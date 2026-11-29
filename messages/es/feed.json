@@ -61,9 +61,14 @@
       "people": "{count, plural, one {# persona} other {# personas}}",
       "followTitle": "Sigue a más gente",
       "followDescription": "Sigue a personas con tus gustos y verás aquí lo que valoran y reseñan.",
-      "joinTitle": "Únete a la comunidad",
+      "joinTitle": "Súmate a la conversación",
       "joinDescription": "Crea tu cuenta para valorar, reseñar y seguir a otras personas.",
-      "joinAction": "Crear cuenta"
+      "joinAction": "Crear cuenta",
+      "joinBenefits": {
+        "rate": "Valora con estrellas o con un puntaje de 1 a 100",
+        "review": "Escribe reseñas y comenta discos",
+        "follow": "Sigue a otras personas y mira lo que escuchan"
+      }
     }
   },
   "favoriteLabel": "Marcó como favorito",

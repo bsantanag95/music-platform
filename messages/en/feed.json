@@ -61,9 +61,14 @@
       "people": "{count, plural, one {# person} other {# people}}",
       "followTitle": "Follow more people",
       "followDescription": "Follow people who share your taste and you will see what they rate and review here.",
-      "joinTitle": "Join the community",
+      "joinTitle": "Join the conversation",
       "joinDescription": "Create an account to rate, review and follow other people.",
-      "joinAction": "Create account"
+      "joinAction": "Create account",
+      "joinBenefits": {
+        "rate": "Rate with stars or a 1–100 score",
+        "review": "Write reviews and comment on albums",
+        "follow": "Follow other people and see what they listen to"
+      }
     }
   },
   "favoriteLabel": "Added a favorite",

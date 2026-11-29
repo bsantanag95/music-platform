@@ -495,8 +495,15 @@ carátula (o el disco de reserva), el título truncado y, en las valoraciones, l
 más» lleva al perfil. Las corridas de seguir conservan la línea de texto. La fila de una reseña dobla su carátula desde `sm` (96 px; 48
 en el teléfono) y su tarjeta lleva el titular a 20 px y el extracto en serif de 16 px. Comentarios y notas pasan a 16 px, el metadato a
 13 px con avatar de 22 px y los encabezados de bloque de fecha a 12 px. `/me/feed`, Inicio y el diario no pasan `weighted` y no cambian.
-Queda la Fase 3: contexto (tira «Con más conversación» dentro del feed en el teléfono, invitación dentro del feed sin sesión, riel con
-beneficios).
+**Contexto dentro del feed** (`redesign-activity-phase3`): por debajo de `lg` el riel va después de la lista, así que
+«Con más conversación esta semana» entra al feed como una tira horizontal de carátulas (`ConversationStrip`) después de la cuarta fila y,
+sin sesión, una invitación compacta (`JoinInvite variant="compact"`) después de la octava (o al final si hay menos filas). Las dos van
+como `interludes` de `FeedActivityList` (`li role="presentation" lg:hidden`; los encabezados de bloque de fecha no cuentan) en las tres
+pestañas, y debajo del estado vacío si el panel no tiene filas. Desde `lg` siguen en el riel, que las oculta por debajo de `lg`
+(`inlineBelowLg`); en el teléfono, el riel solo conserva «Sigue a más gente» (con sesión, si sigue a menos de 3). La tarjeta del riel sin
+sesión es «Súmate a la conversación», con tres beneficios (valorar con estrellas o de 1 a 100, reseñar y comentar, seguir personas) y el
+botón neutro: el ámbar queda para la acción de la cabecera. La tira no muestra avatares de quienes conversan: la cifra se esconde por
+debajo de 5 personas justamente para no delatar quiénes son.
 
 La pestaña activa vive en `?tab=` (`following`, `you`; sin parámetro, Recientes; sin sesión se
 ignora). `ActivityTabs` la deriva de `useSearchParams` y la escribe con `history.replaceState`, sin

@@ -11,7 +11,7 @@ import { getCommunityActivity, getFeed } from "@/lib/api/diary";
 import { getRecentActivity } from "@/lib/api/home";
 import { queryKeys } from "@/lib/query/keys";
 import type { CommunityActivityKind, FeedKind, FeedResponse } from "@/lib/api/schemas";
-import { FeedActivityList } from "@/components/feed/FeedActivityList";
+import { FeedActivityList, type FeedInterlude } from "@/components/feed/FeedActivityList";
 import { FeedKindChips } from "@/components/feed/FeedKindChips";
 import { ACTIVITY_FILTER_KINDS, kindFromParam, type ActivitySource } from "./activity-tab-param";
 
@@ -81,6 +81,9 @@ interface CommunityActivitySectionProps {
   // las otras dos con contenido; sin pestañas (headingKey) nunca hace falta porque page.tsx ya omite la sección entera
   // si "Recientes" viene vacío.
   empty?: ActivityEmpty;
+  // Bloques intercalados en la lista por debajo de `lg` (redesign-activity-phase3): tira de conversación e invitación sin
+  // sesión. Con el panel vacío van debajo del estado vacío, para que el contexto no desaparezca en el teléfono.
+  interludes?: FeedInterlude[];
 }
 
 // Una sección de `/activity` (Recientes, Siguiendo, Tú). La primera página llega renderizada del servidor cuando es
@@ -93,6 +96,7 @@ export function CommunityActivitySection({
   initialKind,
   headingKey,
   empty,
+  interludes = [],
 }: CommunityActivitySectionProps) {
   const t = useTranslations("feed");
   const headingId = useId();
@@ -174,7 +178,15 @@ export function CommunityActivitySection({
           dateSections
           reviewCard
           weighted
+          interludes={interludes}
         />
+      ) : null}
+      {!isPending && entries.length === 0 && interludes.length > 0 ? (
+        <div className="mt-4 flex flex-col gap-6 lg:hidden">
+          {interludes.map((interlude) => (
+            <div key={interlude.key}>{interlude.node}</div>
+          ))}
+        </div>
       ) : null}
 
       {isError ? (

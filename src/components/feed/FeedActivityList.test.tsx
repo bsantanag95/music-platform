@@ -1157,3 +1157,48 @@ describe("filas por peso de /activity (redesign-activity-phase2)", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Antes" })).toHaveClass("text-xs");
   });
 });
+
+describe("bloques intercalados (redesign-activity-phase3)", () => {
+  const many = (n: number): FeedEntry[] =>
+    Array.from({ length: n }, (_, i) =>
+      comment({
+        id: `ic${i}`,
+        body: `Comentario ${i}`,
+        createdAt: `2026-08-${String(20 - i).padStart(2, "0")}T00:00:00Z`,
+        target: { type: "release-group", id: `rgi${i}`, title: `Disco ${i}`, artistName: null, coverThumbUrl: null },
+      }),
+    );
+  const blocks = [{ key: "strip", after: 4, node: <p>TIRA</p> }];
+
+  it("intercala el bloque después de la cuarta fila, oculto desde lg", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(6)} interludes={blocks} />);
+
+    const items = [...container.querySelectorAll(":scope > ul > li")];
+    expect(items).toHaveLength(7);
+    expect(items[4]).toHaveTextContent("TIRA");
+    expect(items[4]).toHaveAttribute("role", "presentation");
+    expect(items[4]).toHaveClass("lg:hidden");
+  });
+
+  it("con menos filas, el bloque va al final", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(2)} interludes={blocks} />);
+
+    const items = [...container.querySelectorAll(":scope > ul > li")];
+    expect(items.at(-1)).toHaveTextContent("TIRA");
+  });
+
+  it("los encabezados de bloque de fecha no cuentan como filas", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(6)} interludes={blocks} dateSections />);
+
+    const rows = [...container.querySelectorAll(":scope > ul > li")];
+    const strip = rows.findIndex((li) => li.textContent === "TIRA");
+    const before = rows.slice(0, strip).filter((li) => !li.querySelector("h3"));
+    expect(before).toHaveLength(4);
+  });
+
+  it("sin interludes no agrega nada", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(6)} />);
+
+    expect(container.querySelectorAll(":scope > ul > li")).toHaveLength(6);
+  });
+});

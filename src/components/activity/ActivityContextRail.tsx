@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import type { TrendingConversation } from "@/services/activity/trending-conversations";
+import { JoinInvite } from "./JoinInvite";
 
 // Por debajo de este número de seguidos, "Sigue a más gente" invita a descubrir personas (redesign-activity-page, D10).
 export const FOLLOW_MORE_THRESHOLD = 3;
@@ -14,19 +15,27 @@ interface ActivityContextRailProps {
   conversations: TrendingConversation[];
   // `null` sin sesión: la tarjeta invita a crear una cuenta en vez de a descubrir personas.
   followingCount: number | null;
+  // Por debajo de `lg`, la conversación y la invitación sin sesión van dentro del feed (redesign-activity-phase3): acá se
+  // ocultan en ese ancho para no repetirlas después de la lista.
+  inlineBelowLg?: boolean;
 }
 
 // Riel lateral de `/activity` (redesign-activity-page, fase 3): contexto real junto al feed, nunca relleno. Cada módulo
 // se oculta cuando no tiene nada que decir; sin ninguno, el riel no renderiza nada.
-export async function ActivityContextRail({ conversations, followingCount }: ActivityContextRailProps) {
+export async function ActivityContextRail({
+  conversations,
+  followingCount,
+  inlineBelowLg = false,
+}: ActivityContextRailProps) {
   const t = await getTranslations("feed");
   const showFollowCard = followingCount === null || followingCount < FOLLOW_MORE_THRESHOLD;
   if (conversations.length === 0 && !showFollowCard) return null;
+  const desktopOnly = inlineBelowLg ? "hidden lg:block" : "";
 
   return (
     <aside aria-label={t("community.rail.label")} className="flex w-full flex-col gap-4">
       {conversations.length > 0 ? (
-        <section className="rounded-lg border border-ink-border bg-ink-surface px-4 py-4">
+        <section className={`rounded-lg border border-ink-border bg-ink-surface px-4 py-4 ${desktopOnly}`}>
           <h2 className="font-display text-base text-paper">{t("community.rail.conversationTitle")}</h2>
           <ol className="mt-3 flex flex-col gap-3">
             {conversations.map((album) => (
@@ -64,19 +73,20 @@ export async function ActivityContextRail({ conversations, followingCount }: Act
         </section>
       ) : null}
 
-      {showFollowCard ? (
+      {showFollowCard && followingCount === null ? (
+        // Sin sesión: la invitación con lo que permite la cuenta (redesign-activity-phase3).
+        <div className={desktopOnly}>
+          <JoinInvite variant="rail" />
+        </div>
+      ) : showFollowCard ? (
         <section className="rounded-lg border border-ink-border px-4 py-4">
-          <h2 className="font-display text-base text-paper">
-            {followingCount === null ? t("community.rail.joinTitle") : t("community.rail.followTitle")}
-          </h2>
-          <p className="mt-1 font-body text-sm text-paper-muted">
-            {followingCount === null ? t("community.rail.joinDescription") : t("community.rail.followDescription")}
-          </p>
+          <h2 className="font-display text-base text-paper">{t("community.rail.followTitle")}</h2>
+          <p className="mt-1 font-body text-sm text-paper-muted">{t("community.rail.followDescription")}</p>
           <Link
-            href={followingCount === null ? "/auth/register" : "/users"}
+            href="/users"
             className="mt-3 inline-flex w-full items-center justify-center rounded border border-ink-border bg-ink-surface px-4 py-2 font-display text-sm font-medium text-paper transition-colors hover:border-amber"
           >
-            {followingCount === null ? t("community.rail.joinAction") : t("community.empty.discoverAction")}
+            {t("community.empty.discoverAction")}
           </Link>
         </section>
       ) : null}
