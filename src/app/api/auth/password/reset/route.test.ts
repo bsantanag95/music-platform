@@ -12,6 +12,7 @@ vi.mock("@/services/auth/rate-limit", () => ({
   consumeAuthAttempt: mocks.consumeAuthAttempt,
   clearAuthAttempts: mocks.clearAuthAttempts,
   getAuthClientIp: () => "127.0.0.1",
+  ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
 }));
 
 import { POST } from "./route";
@@ -37,7 +38,9 @@ describe("POST /api/auth/password/reset", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
     expect(mocks.resetPassword).toHaveBeenCalledWith("tok", "new-password");
-    expect(mocks.clearAuthAttempts).toHaveBeenCalledOnce();
+    // Un éxito no borra el contador por IP: un token propio válido no reinicia los intentos de adivinar otros.
+    expect(mocks.clearAuthAttempts).not.toHaveBeenCalled();
+    expect(mocks.consumeAuthAttempt).toHaveBeenCalledWith(["password-reset:ip:127.0.0.1"]);
   });
 
   it("responde 400 INVALID_RESET_TOKEN si el token no es válido", async () => {

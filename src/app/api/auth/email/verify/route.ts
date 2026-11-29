@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { VerifyEmailRequestSchema } from "@/lib/api/schemas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { verifyEmail } from "@/services/auth/email-verification";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const body = VerifyEmailRequestSchema.safeParse(await request.json().catch(() => null));
@@ -13,8 +13,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`email-verify:ip:${ip}`])) {
+  const ip = getAuthClientIp(request.headers);
+  if (!consumeAuthAttempt(ipAttemptKeys("email-verify", ip))) {
     return NextResponse.json(
       { error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" },
       { status: 429 },

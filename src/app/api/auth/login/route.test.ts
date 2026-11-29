@@ -18,6 +18,7 @@ vi.mock("@/services/auth/rate-limit", () => ({
   consumeAuthAttempt: mocks.consumeAuthAttempt,
   clearAuthAttempts: mocks.clearAuthAttempts,
   getAuthClientIp: () => "127.0.0.1",
+  ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
 }));
 
 import { POST } from "./route";
@@ -86,6 +87,14 @@ describe("POST /api/auth/login", () => {
     expect(response.status).toBe(200);
     expect(rotateCurrentSession).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001", { remember: true });
     expect(setSessionCookie).toHaveBeenCalledWith(response, "opaque", true);
+  });
+
+  it("un login válido borra solo el contador del identificador, no el de la IP", async () => {
+    authenticateUser.mockResolvedValue({ id: "00000000-0000-0000-0000-000000000001", username: "ana", email: "ana@example.com", displayName: null });
+    rotateCurrentSession.mockResolvedValue({ token: "opaque", expiresAt: new Date(), remember: true });
+    await POST(request({ identifier: "Ana@Example.com", password: "correcta" }));
+    expect(mocks.consumeAuthAttempt).toHaveBeenCalledWith(["login:ip:127.0.0.1", "login:identifier:ana@example.com"]);
+    expect(mocks.clearAuthAttempts).toHaveBeenCalledWith(["login:identifier:ana@example.com"]);
   });
 
   describe("mantener la sesión", () => {

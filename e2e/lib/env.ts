@@ -36,5 +36,8 @@ export function serverEnv(): Record<string, string> {
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
   for (const key of EXTERNAL_USER_AGENTS) env[key] = "";
   env.NEXT_TELEMETRY_DISABLED = "1";
+  // El build de producción exige decidir los proxies de confianza (src/instrumentation.ts): el navegador de los tests
+  // habla directo con el servidor, sin proxy.
+  env.AUTH_TRUSTED_PROXY ??= "0";
   return env;
 }

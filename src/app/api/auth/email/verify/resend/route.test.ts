@@ -20,6 +20,7 @@ vi.mock("@/services/auth/oauth-flow", () => ({ resolveLocale: mocks.resolveLocal
 vi.mock("@/services/auth/rate-limit", () => ({
   consumeAuthAttempt: mocks.consumeAuthAttempt,
   getAuthClientIp: () => "127.0.0.1",
+  ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
 }));
 vi.mock("@/services/email", () => ({ EmailConfigError: mocks.EmailConfigError }));
 

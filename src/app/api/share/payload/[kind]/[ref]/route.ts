@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { isShareLocale, isShareTargetKind } from "@/lib/share/kinds";
 import { withErrorHandling } from "@/lib/with-error-handling";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { sharePayloadFor } from "@/services/share/metadata";
 import { loadShareTarget } from "@/services/share/targets";
 
@@ -21,8 +21,8 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Pa
     throw new ApiError("VALIDATION_ERROR", 400, "Datos para compartir inválidos");
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`share-payload:ip:${ip}`], Date.now(), { max: REQUESTS_PER_WINDOW, windowMs: WINDOW_MS })) {
+  const ip = getAuthClientIp(request.headers);
+  if (!consumeAuthAttempt(ipAttemptKeys("share-payload", ip), Date.now(), { max: REQUESTS_PER_WINDOW, windowMs: WINDOW_MS })) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados pedidos. Probá en un minuto");
   }
 

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { RegisterRequestSchema } from "@/lib/api/schemas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { createSession, setSessionCookie } from "@/services/auth/sessions";
-import { getAuthClientIp, consumeAuthAttempt } from "@/services/auth/rate-limit";
+import { getAuthClientIp, consumeAuthAttempt, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { registerUser } from "@/services/auth/users";
 import { resolveLocale } from "@/services/auth/oauth-flow";
 import { requestEmailVerification } from "@/services/auth/email-verification";
@@ -13,8 +13,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     return NextResponse.json({ error: "Los datos de registro no son válidos", code: "VALIDATION_ERROR" }, { status: 400 });
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`register:ip:${ip}`, `register:email:${body.data.email}`])) {
+  const ip = getAuthClientIp(request.headers);
+  if (!consumeAuthAttempt([...ipAttemptKeys("register", ip), `register:email:${body.data.email}`])) {
     return NextResponse.json({ error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" }, { status: 429 });
   }
 
