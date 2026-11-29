@@ -121,6 +121,26 @@ describe("CommunityActivitySection", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("sin sesión (headingKey) nombra la sección 'Recientes' sin un encabezado visible que repita el título", () => {
+    render(
+      <CommunityActivitySection
+        source="recent"
+        headingKey="community.recentHeading"
+        initial={{ entries: [entry], page: 1, pageSize: 10, hasNext: false }}
+      />,
+    );
+
+    expect(screen.getByRole("region", { name: "Recientes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Recientes" })).toHaveClass("sr-only");
+  });
+
+  it("los chips van en una franja fija bajo la cabecera global por debajo de lg, con el desvanecido activado", () => {
+    render(<CommunityActivitySection source="recent" initial={{ entries: [entry], page: 1, pageSize: 10, hasNext: false }} />);
+
+    const band = screen.getByRole("group", { name: "Filtrar por tipo" }).parentElement!;
+    expect(band).toHaveClass("sticky", "top-[4.3125rem]", "lg:static");
+  });
+
   it("dentro de pestañas, una fuente sin entradas muestra su estado vacío con la acción", () => {
     render(
       <CommunityActivitySection

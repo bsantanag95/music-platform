@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import CommunityActivityPage from "./page";
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn().mockResolvedValue((key: string) => key),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children }: { children: unknown }) => children,
+  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.resolveSession }));
 vi.mock("@/services/activity/community-activity", () => ({
@@ -196,5 +197,38 @@ describe("/activity", () => {
     await renderPage();
 
     expect(screen.getByTestId("rail")).toHaveTextContent("null");
+  });
+
+  describe("cabecera de página (redesign-activity-phase1)", () => {
+    it("sin sesión invita a crear cuenta e iniciar sesión", async () => {
+      mocks.resolveSession.mockResolvedValue(null);
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+
+      await renderPage();
+
+      expect(screen.getByRole("heading", { level: 1, name: "community.heading" })).toBeInTheDocument();
+      expect(screen.getByText("community.subtitle")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "createAccount" })).toHaveAttribute("href", "/auth/register");
+      expect(screen.getByRole("link", { name: "login" })).toHaveAttribute("href", "/auth/login");
+    });
+
+    it("con sesión no muestra la invitación", async () => {
+      mocks.resolveSession.mockResolvedValue({ user: { id: "u1" } });
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+
+      await renderPage();
+
+      expect(screen.queryByRole("link", { name: "createAccount" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "login" })).not.toBeInTheDocument();
+    });
+
+    it("usa el marco de 88rem de Inicio y Explorar", async () => {
+      mocks.resolveSession.mockResolvedValue(null);
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+
+      await renderPage();
+
+      expect(screen.getByRole("main")).toHaveClass("max-w-[88rem]");
+    });
   });
 });

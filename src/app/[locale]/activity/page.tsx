@@ -6,6 +6,7 @@ import { listFeed, listFeedAuthors } from "@/services/feed/feed";
 import { listMyRecentActivity } from "@/services/home/home";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Link } from "@/i18n/navigation";
 import { CommunityActivitySection } from "@/components/activity/CommunityActivitySection";
 import { ActivityTabs } from "@/components/activity/ActivityTabs";
 import { ActivityContextRail } from "@/components/activity/ActivityContextRail";
@@ -70,17 +71,40 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
   const explore = { label: t("community.empty.exploreAction"), href: "/explore" };
   const discover = { label: t("community.empty.discoverAction"), href: "/users" };
 
-  // Riel de contexto (fase 3, D10): desde `lg` a la derecha del feed, que conserva su ancho de lectura (`max-w-3xl`);
-  // por debajo, después de la lista.
+  // Marco de 88rem de Inicio y Explorar (redesign-activity-phase1). Riel de contexto (redesign-activity-page, D10): desde
+  // `lg` a la derecha del feed, que conserva su ancho de lectura (`max-w-3xl`) — el espacio sobrante queda entre los dos,
+  // no estira la lectura; por debajo, después de la lista.
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col items-start gap-6 px-4 py-8 sm:gap-8 sm:py-12">
-      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: t("community.heading") }]} />
-      <header className="-mt-2 flex flex-col gap-1 sm:-mt-4">
-        <h1 className="font-display text-3xl text-paper">{t("community.heading")}</h1>
-        <p className="font-body text-sm text-paper-muted">{t("community.subtitle")}</p>
+    <main className="mx-auto flex min-h-screen w-full max-w-[88rem] flex-col items-start gap-8 px-4 pb-16 pt-10 sm:px-8 xl:px-12">
+      {/* Cabecera de página: miga, título en la escala de Explorar y una frase de entrada. Sin sesión, la invitación va acá
+          y no solo en el riel, que en el teléfono queda debajo de la lista (redesign-activity-phase1). */}
+      <header className="flex w-full flex-col gap-3 border-b border-ink-border pb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-10 sm:pb-8">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: t("community.heading") }]} />
+          <h1 className="font-display text-[clamp(2.5rem,5vw,4rem)] font-bold leading-[0.95] tracking-[-0.035em] text-paper">
+            {t("community.heading")}
+          </h1>
+          <p className="max-w-[56ch] font-body text-lg text-paper-muted">{t("community.subtitle")}</p>
+        </div>
+        {viewerId ? null : (
+          <div className="mt-2 flex shrink-0 items-center gap-2 font-display text-sm sm:mt-0">
+            <Link
+              href="/auth/register"
+              className="inline-flex h-11 flex-1 items-center justify-center rounded-md bg-accent px-5 font-medium text-ink transition-colors hover:bg-amber-hover sm:h-10 sm:flex-none"
+            >
+              {tCommon("createAccount")}
+            </Link>
+            <Link
+              href="/auth/login"
+              className="inline-flex h-11 items-center rounded-md px-3.5 text-paper-muted transition-colors hover:bg-ink-surface hover:text-paper sm:h-10"
+            >
+              {tCommon("login")}
+            </Link>
+          </div>
+        )}
       </header>
 
-      <div className="grid w-full grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-12">
+      <div className="grid w-full grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div className="w-full min-w-0 max-w-3xl">
           {!anySection ? (
             <EmptyState title={t("community.emptyTitle")} description={t("community.emptyDescription")} />
