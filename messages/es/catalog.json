@@ -378,6 +378,10 @@
       "submit": "Buscar",
       "apply": "Aplicar",
       "clearAll": "Quitar todo",
+      "filtersButton": "{count, plural, =0 {Filtros} other {Filtros · #}}",
+      "filtersTitle": "Filtros",
+      "closeFilters": "Cerrar filtros",
+      "decade": "Década de {from}",
       "mainPlaceholder": "{field} (opcional)",
       "landingTitle": {
         "artist": "Elige filtros o escribe un nombre",
@@ -387,8 +391,6 @@
       "landingCatalog": "Los filtros «Del catálogo» miran solo lo que ya está cargado aquí.",
       "clear": "Limpiar",
       "resultsTitle": "Resultados",
-      "editSearch": "Editar búsqueda",
-      "hideForm": "Ocultar formulario",
       "criteriaLabel": "Criterios de la búsqueda",
       "removeCriterion": "Quitar {criterion}",
       "chips": {

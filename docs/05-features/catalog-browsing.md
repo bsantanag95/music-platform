@@ -149,9 +149,9 @@ media (ningún álbum llega a 5 valoraciones), Canciones (necesita apariciones l
 fechas.
 
 **Recorrido de la búsqueda avanzada (cambio `refine-advanced-search-phase1`).** Con una búsqueda en
-curso, el formulario (desde `redesign-advanced-search-phase2`, solo por debajo de `lg`) se recoge tras una barra con una pastilla por criterio (un rango es una; cada país
-y cada tipo de lanzamiento, una) que enlaza a la búsqueda sin él, y "Editar búsqueda" lo vuelve a
-abrir; así los resultados quedan arriba también en móvil. El encabezado dice la cifra completa y qué se
+curso, los resultados quedan bajo una barra con una pastilla por criterio (un rango es una; cada país y cada tipo de
+lanzamiento, una) que enlaza a la búsqueda sin él. Desde `redesign-advanced-search-phase3`, por debajo de `lg` la barra
+empieza con «Filtros · N», que abre la hoja de filtros (antes, «Editar búsqueda» desplegaba el formulario en el flujo). El encabezado dice la cifra completa y qué se
 cuenta ("53 grupos", "14.514 álbumes"), sin el tope "más de 1000" de `/search`. Sin coincidencias, la
 página ofrece quitar cada criterio y, con 2 a 4 criterios, la cifra que daría cada alternativa (llega
 por streaming; cada una es una búsqueda más); con nombre, la misma consulta en la búsqueda rápida, que
@@ -192,8 +192,14 @@ criterios una introducción con los ejemplos y las recientes. Es un solo formula
 Época, Del catálogo; Artista, Lanzamiento; Artista y álbum) son secciones `<details>` con la cifra de sus criterios: se
 abren las que tienen un valor de la URL o, sin búsqueda, las dos primeras; un error de validación o una sugerencia de la
 búsqueda amplia abre la sección de su campo. El pie de la columna cuenta los criterios y ofrece «Quitar todo» y «Aplicar».
-Desde `lg` los filtros ya no se recogen; por debajo siguen tras la barra con «Editar búsqueda». Pendiente: fase 3 (hoja de
-filtros en el teléfono y atajos de década).
+Desde `lg` los filtros ya no se recogen. Fase 3: por debajo de `lg`, «Filtros · N» (N = criterios de la URL sin el campo
+principal) abre los filtros en una hoja modal desde abajo, de hasta el 85 % del alto. La hoja es el mismo panel, sin
+portal, así el formulario sigue en el DOM. Tiene título y cerrar, sus secciones se desplazan por dentro y el pie con «Aplicar»
+queda al final. Atrapa el foco, se cierra con Escape, con el fondo o con cerrar, deja quieta la página y devuelve el foco
+a «Filtros»; al pasar a `lg` se cierra. Sin JavaScript, «Filtros» es un ancla a `#advanced-search-filters` y CSS abre la
+hoja con `:target`. Bajo los rangos de año de nacimiento o formación (Artistas) y de lanzamiento (Álbumes) hay atajos de
+década (60s a 2020s) que llenan desde y hasta, se marcan si el rango coincide y, pulsados de nuevo, lo vacían; solo
+aparecen con JavaScript. Con esta fase el rediseño queda completo.
 
 **Tiempos de respuesta (cambio `speed-up-search`).** En `/search` y `/search/advanced`, los tres
 tipos pintan primero las coincidencias locales y transmiten lo de MusicBrainz cuando llega; en

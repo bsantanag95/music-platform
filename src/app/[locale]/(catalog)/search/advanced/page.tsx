@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import {
   advancedSearchHref,
   criteriaForTab,
+  criterionChips,
   fromRecord,
   hasCriteria,
   ignoredParams,
@@ -16,7 +17,7 @@ import { AdvancedSearchForm } from "@/components/catalog/advanced-search/Advance
 import {
   AdvancedFiltersPanel,
   AdvancedFiltersProvider,
-  EditSearchButton,
+  FiltersButton,
 } from "@/components/catalog/advanced-search/AdvancedSearchDisclosure";
 import { AdvancedMainField } from "@/components/catalog/advanced-search/AdvancedMainField";
 import { CriteriaChips } from "@/components/catalog/advanced-search/CriteriaChips";
@@ -78,6 +79,8 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
   const genreName = genreRow ? genreDisplayName(genreRow, genreLocaleOf(locale)) : null;
   // Remonta el formulario con otra URL: sus campos no controlados muestran siempre la búsqueda en curso.
   const formKey = JSON.stringify([type, query, criteria]);
+  // «Filtros · N» del teléfono: los criterios de la URL sin el campo principal, que ya se ve (phase3, design D3).
+  const filterCount = criterionChips(type, query, criteria).filter((chip) => chip.id !== "q").length;
 
   return (
     // Marco de 88rem del resto del sitio (openspec: redesign-advanced-search-phase1, design D4).
@@ -125,9 +128,10 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
 
         {/* Facetas (openspec: redesign-advanced-search-phase2, design D2). Desde `lg`, la columna de filtros a la
             izquierda, fija bajo la cabecera, y a la derecha el campo principal, los criterios y los resultados. Por
-            debajo, una sola columna en el orden del DOM: campo principal, barra, filtros (recogidos con una búsqueda) y
-            resultados. La fila final es flexible: así la columna, que abarca todas, no estira las de arriba. */}
-        <AdvancedFiltersProvider searching={searching} searchKey={formKey}>
+            debajo, una sola columna: campo principal, barra con «Filtros · N» y resultados; los filtros son una hoja
+            (redesign-advanced-search-phase3) que en el DOM va antes de los resultados.
+            La fila final es flexible: así la columna, que abarca todas, no estira las de arriba. */}
+        <AdvancedFiltersProvider searchKey={formKey}>
           <div
             className={`grid w-full grid-cols-1 gap-y-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-x-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,9fr)] xl:gap-x-12 ${
               searching ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"
@@ -136,8 +140,14 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
             <div className="min-w-0 lg:col-start-2 lg:row-start-1">
               <AdvancedMainField key={formKey} type={type} query={query} exact={criteria.exact ?? false} />
             </div>
-            {searching ? (
-              <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-ink-border bg-ink-surface/70 px-3 py-2.5 lg:col-start-2 lg:row-start-2 lg:border-0 lg:bg-transparent lg:p-0">
+            {/* Por debajo de `lg`, «Filtros · N» abre la hoja (phase3); desde `lg`, solo las pastillas con búsqueda. */}
+            <div
+              className={`flex min-w-0 flex-wrap items-center gap-2 ${
+                searching ? "lg:col-start-2 lg:row-start-2" : "lg:hidden"
+              }`}
+            >
+              <FiltersButton count={filterCount} />
+              {searching ? (
                 <CriteriaChips
                   type={type}
                   query={query}
@@ -145,9 +155,8 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
                   genreName={genreName}
                   clearHref={advancedSearchHref(type, "")}
                 />
-                <EditSearchButton />
-              </div>
-            ) : null}
+              ) : null}
+            </div>
             <AdvancedFiltersPanel
               className={`min-w-0 lg:sticky lg:top-[calc(var(--site-header-h)+1rem)] lg:col-start-1 lg:row-start-1 lg:self-start ${
                 searching ? "lg:row-span-3" : "lg:row-span-2"

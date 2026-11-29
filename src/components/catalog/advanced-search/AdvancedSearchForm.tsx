@@ -19,8 +19,9 @@ import {
 } from "@/services/catalog/search/filters";
 import type { SearchType } from "../search-types";
 import { useAdvancedSearchTransition } from "./AdvancedSearchPending";
+import { CloseFiltersLink } from "./AdvancedSearchDisclosure";
 import { CountryMultiPicker } from "./CountryMultiPicker";
-import { ADVANCED_FORM_ID } from "./form-id";
+import { ADVANCED_FILTERS_TITLE_ID, ADVANCED_FORM_ID } from "./form-id";
 import { GenrePicker } from "./GenrePicker";
 
 // Formulario de una pestaña de la búsqueda avanzada (openspec: redesign-advanced-search, refine-advanced-search-phase2),
@@ -66,6 +67,11 @@ const hintClass = "font-data text-xs text-paper-muted";
 // visualmente ocultos dentro de su etiqueta, así el formulario GET envía lo mismo también sin JavaScript.
 const pillClass =
   "inline-flex h-9 cursor-pointer select-none items-center rounded-full border border-ink-border px-3.5 font-data text-[13px] text-paper-muted transition-colors hover:border-amber/60 hover:text-paper has-[:checked]:border-amber has-[:checked]:bg-amber/10 has-[:checked]:text-amber has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-amber";
+
+/** Atajos de década de los rangos de año (openspec: redesign-advanced-search-phase3, design D6). */
+const DECADES = [1960, 1970, 1980, 1990, 2000, 2010, 2020];
+const decadeClass =
+  "inline-flex h-8 items-center rounded-full border border-ink-border px-3 font-data text-xs text-paper-muted transition-colors hover:border-amber/60 hover:text-paper aria-pressed:border-amber aria-pressed:bg-amber/10 aria-pressed:text-amber";
 
 /** Banderas que solo tienen sentido con su campo. */
 const EXACT_OF: Record<string, string> = { exact: "q", artistExact: "artist", albumExact: "album" };
@@ -124,6 +130,14 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
   // Sin JavaScript valida el navegador (`pattern`); hidratado, la validación es propia y en español.
   const [hydrated, setHydrated] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<RangeKey, { error: FormRangeError; field: string }>>>({});
+  // Lo escrito en los rangos de año con atajos de década: marca el atajo que coincide (openspec:
+  // redesign-advanced-search-phase3, design D6).
+  const [yearValues, setYearValues] = useState<Record<string, string>>(() => ({
+    beginFrom: criteria.beginFrom?.toString() ?? "",
+    beginTo: criteria.beginTo?.toString() ?? "",
+    yearFrom: criteria.yearFrom?.toString() ?? "",
+    yearTo: criteria.yearTo?.toString() ?? "",
+  }));
   // Criterios de la URL: deciden qué secciones empiezan abiertas (design D3). Los del formulario, la cifra del pie y de
   // cada sección.
   const [initialActive] = useState<ChipId[]>(() => criterionChips(type, query, criteria).map((chip) => chip.id));
@@ -178,7 +192,8 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
     startTransition(() => router.push(`/search/advanced?${params.toString()}`));
   };
 
-  const onInput = (name: string) => {
+  const onInput = (name: string, value: string) => {
+    if (name in yearValues) setYearValues((current) => ({ ...current, [name]: value.trim() }));
     // Al corregir un campo con error, el mensaje se va.
     const range = (Object.keys(errors) as RangeKey[]).find((key) => RANGE_FIELDS[key].includes(name));
     if (range) {
@@ -187,6 +202,23 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
         delete next[range];
         return next;
       });
+    }
+  };
+
+  /** Escribe una década (o vacía el rango) como si se hubiera tecleado: el recuento y los errores siguen igual. */
+  const setDecade = (key: RangeKey, decade: number | null) => {
+    const form = formRef.current;
+    if (!form) return;
+    const [fromName, toName] = RANGE_FIELDS[key];
+    const values: [string, string][] = [
+      [fromName, decade === null ? "" : String(decade)],
+      [toName, decade === null ? "" : String(decade + 9)],
+    ];
+    for (const [name, value] of values) {
+      const input = form.elements.namedItem(name);
+      if (!(input instanceof HTMLInputElement)) continue;
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     }
   };
 
@@ -228,6 +260,8 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
     format: (value: number) => string = String,
     /** Formato que hay que escribir, junto a "desde" y "hasta". Sin él (años), basta la palabra. */
     placeholder?: string,
+    /** Atajos de década bajo el rango (solo años de nacimiento o formación y de lanzamiento). */
+    decades = false,
   ) => {
     const [fromName, toName] = RANGE_FIELDS[key];
     const error = errors[key];
@@ -251,12 +285,32 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
                 title={pattern === DURATION_PATTERN ? t("durationInvalid") : undefined}
                 placeholder={placeholder ? `${(label as string).toLowerCase()} ${placeholder}` : (label as string)}
                 aria-invalid={error ? true : undefined}
-                onInput={() => onInput(name as string)}
+                onInput={(event) => onInput(name as string, event.currentTarget.value)}
                 className={inputClass}
               />
             </label>
           ))}
         </div>
+        {/* Sin JavaScript serían botones que no hacen nada: se muestran tras hidratar. */}
+        {decades && hydrated ? (
+          <div className="flex flex-wrap gap-1.5">
+            {DECADES.map((decade) => {
+              const pressed = yearValues[fromName] === String(decade) && yearValues[toName] === String(decade + 9);
+              return (
+                <button
+                  key={decade}
+                  type="button"
+                  aria-pressed={pressed}
+                  aria-label={t("decade", { from: decade })}
+                  onClick={() => setDecade(key, pressed ? null : decade)}
+                  className={decadeClass}
+                >
+                  {decade < 2000 ? `${String(decade).slice(2)}s` : `${decade}s`}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         {hint ? <p className={hintClass}>{hint}</p> : null}
         {error ? (
           <p id={errorId} role="alert" className="font-data text-xs text-danger">
@@ -415,7 +469,7 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
         legend: t("groups.period"),
         ids: ["begin", "ended"],
         fields: <>
-          {range("begin", t(beginLabel), null, criteria.beginFrom, criteria.beginTo, YEAR_PATTERN)}
+          {range("begin", t(beginLabel), null, criteria.beginFrom, criteria.beginTo, YEAR_PATTERN, String, undefined, true)}
           {radioPills("ended", t("ended"), t("endedHint"), criteria.ended === undefined ? "" : criteria.ended ? "1" : "0", [
             ["", t("any")],
             ["0", t("endedActive")],
@@ -450,7 +504,7 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
         legend: t("groups.release"),
         ids: ["year", "category"],
         fields: <>
-          {range("year", t("releaseYear"), null, criteria.yearFrom, criteria.yearTo, YEAR_PATTERN)}
+          {range("year", t("releaseYear"), null, criteria.yearFrom, criteria.yearTo, YEAR_PATTERN, String, undefined, true)}
           {categories}
         </>,
       },
@@ -517,11 +571,18 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
       onClick={recount}
       aria-busy={isPending || undefined}
       aria-label={t("formLabel", { type: t(`tabs.${type}`) })}
-      className="flex w-full flex-col rounded-lg border border-ink-border bg-ink-surface/70 lg:max-h-[calc(100dvh-var(--site-header-h)-2rem)]"
+      className="flex max-h-[85dvh] w-full flex-col rounded-t-xl border border-ink-border bg-ink-surface lg:max-h-[calc(100dvh-var(--site-header-h)-2rem)] lg:rounded-lg lg:bg-ink-surface/70"
     >
       <input type="hidden" name="type" value={type} />
-      {/* Desde `lg` las secciones se desplazan dentro de la columna y el pie queda siempre a la vista (design D2). */}
-      <div className="flex flex-col px-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-4 lg:[scrollbar-width:thin]">
+      {/* Cabecera de la hoja del teléfono (openspec: redesign-advanced-search-phase3, design D4). */}
+      <div className="flex items-center justify-between gap-3 border-b border-ink-border px-4 py-2 sm:px-6 lg:hidden">
+        <h2 id={ADVANCED_FILTERS_TITLE_ID} className="font-display text-lg text-paper">
+          {t("filtersTitle")}
+        </h2>
+        <CloseFiltersLink label={t("closeFilters")} />
+      </div>
+      {/* Las secciones se desplazan dentro de la columna o de la hoja y el pie queda siempre a la vista (phase2, D2). */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 [scrollbar-width:thin] sm:px-6 lg:px-4">
         {groups.map(({ legend, ids, fields, hint: groupHint }, index) => {
           const inGroup = active.filter((chip) => ids.includes(chip)).length;
           const open = searching ? initialActive.some((chip) => ids.includes(chip)) : index < 2;
@@ -558,8 +619,8 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
           );
         })}
       </div>
-      {/* Pie de la columna (design D4); fijo al pie de la pantalla en móvil, así Aplicar queda siempre a mano. */}
-      <div className="sticky bottom-0 flex items-center gap-3 rounded-b-lg border-t border-ink-border bg-ink px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 md:static md:pb-3 lg:px-4">
+      {/* Pie de la columna o de la hoja (phase2, design D4): al final del formulario, que tiene su propio alto. */}
+      <div className="flex items-center gap-3 border-t border-ink-border bg-ink px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:rounded-b-lg lg:px-4 lg:pb-3">
         {/* Sin criterios no hay cifra a la vista ni nada que quitar; la región sigue montada para anunciar los cambios. */}
         <span className={count === 0 ? "sr-only" : "font-data text-xs text-paper-muted"} aria-live="polite">
           {t("criteriaCount", { count })}
