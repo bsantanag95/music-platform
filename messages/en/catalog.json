@@ -376,6 +376,15 @@
       "durationPlaceholder": "m:ss",
       "durationInvalid": "Write the length as m:ss (for example 7:00)",
       "submit": "Search",
+      "apply": "Apply",
+      "clearAll": "Clear all",
+      "mainPlaceholder": "{field} (optional)",
+      "landingTitle": {
+        "artist": "Pick filters or type a name",
+        "album": "Pick filters or type a title",
+        "song": "Pick filters or type a title"
+      },
+      "landingCatalog": "“From the catalog” filters only look at what's already loaded here.",
       "clear": "Clear",
       "resultsTitle": "Results",
       "editSearch": "Edit search",
@@ -424,7 +433,9 @@
         "narrow": "To narrow it down, add:"
       },
       "groups": {
-        "identity": "Identity",
+        "type": "Artist type",
+        "artist": "Artist",
+        "artistAlbum": "Artist and album",
         "origin": "Origin",
         "period": "Period",
         "release": "Release",

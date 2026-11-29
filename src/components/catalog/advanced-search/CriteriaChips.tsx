@@ -83,12 +83,15 @@ export function CriteriaChips({
   query,
   criteria,
   genreName,
+  clearHref,
 }: {
   type: SearchType;
   query: string;
   criteria: SearchCriteria;
   /** Nombre del género filtrado, resuelto en el servidor. */
   genreName?: string | null;
+  /** Con él, "Quitar todo" al final: la pestaña sin campos (openspec: redesign-advanced-search-phase2, design D5). */
+  clearHref?: string;
 }) {
   const t = useTranslations("catalog.search.advanced");
   const label = useCriterionLabel(query, criteria, genreName);
@@ -111,6 +114,16 @@ export function CriteriaChips({
           </li>
         );
       })}
+      {clearHref ? (
+        <li className="flex items-center">
+          <Link
+            href={clearHref}
+            className="px-1.5 font-data text-xs text-paper-muted underline-offset-4 transition-colors hover:text-paper hover:underline"
+          >
+            {t("clearAll")}
+          </Link>
+        </li>
+      ) : null}
     </ul>
   );
 }

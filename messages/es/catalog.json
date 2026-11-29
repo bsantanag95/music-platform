@@ -376,6 +376,15 @@
       "durationPlaceholder": "m:ss",
       "durationInvalid": "Escribe la duración como m:ss (por ejemplo 7:00)",
       "submit": "Buscar",
+      "apply": "Aplicar",
+      "clearAll": "Quitar todo",
+      "mainPlaceholder": "{field} (opcional)",
+      "landingTitle": {
+        "artist": "Elige filtros o escribe un nombre",
+        "album": "Elige filtros o escribe un título",
+        "song": "Elige filtros o escribe un título"
+      },
+      "landingCatalog": "Los filtros «Del catálogo» miran solo lo que ya está cargado aquí.",
       "clear": "Limpiar",
       "resultsTitle": "Resultados",
       "editSearch": "Editar búsqueda",
@@ -424,7 +433,9 @@
         "narrow": "Para acotar, agrega:"
       },
       "groups": {
-        "identity": "Identidad",
+        "type": "Tipo de artista",
+        "artist": "Artista",
+        "artistAlbum": "Artista y álbum",
         "origin": "Origen",
         "period": "Época",
         "release": "Lanzamiento",
