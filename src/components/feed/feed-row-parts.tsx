@@ -101,10 +101,13 @@ export function ProsePanel({
   variant,
   clamp = false,
   accent = "neutral",
+  size = "sm",
 }: {
   body: string;
   variant: "impression" | "comment";
   clamp?: boolean;
+  // "base": tamaño de lectura (16 px) de `/activity` (redesign-activity-phase2); el resto conserva 14 px.
+  size?: "sm" | "base";
   // "review": borde izquierdo en el segundo acento del sistema (petróleo) en
   // vez del hairline neutro — único caso en reposo fuera del rating (openspec:
   // add-feed-kind-differentiation, ver DESIGN.md Regla de Rareza).
@@ -148,7 +151,7 @@ export function ProsePanel({
     <div ref={containerRef} className="mt-2 max-w-[60ch]">
       <p
         ref={ref}
-        className={`whitespace-pre-wrap border-l-2 ${accent === "review" ? "border-petrol" : "border-ink-border"} pl-3 font-body text-sm text-paper${
+        className={`whitespace-pre-wrap border-l-2 ${accent === "review" ? "border-petrol" : "border-ink-border"} pl-3 font-body ${size === "base" ? "text-base" : "text-sm"} text-paper${
           impression ? " italic" : ""
         }${collapsed ? " line-clamp-6" : ""}`}
       >
@@ -169,7 +172,16 @@ export function ProsePanel({
 
 // `className` suma visibilidad por breakpoint (ver `InlineDate`/`ColumnDate` en `FeedActivityList`). Sin formato
 // abreviado a propósito: en español `short` y `narrow` dan "hace 2 m" (mes) y "hace 2 a" (año), ambiguos.
-export function RelativeDate({ iso, className = "" }: { iso: string; className?: string }) {
+// `sizeClass` aparte de `className` para no combinar dos tamaños de fuente: `/activity` usa 13 px (redesign-activity-phase2).
+export function RelativeDate({
+  iso,
+  className = "",
+  sizeClass = "text-xs",
+}: {
+  iso: string;
+  className?: string;
+  sizeClass?: string;
+}) {
   const format = useFormatter();
   const locale = useLocale();
   // `now` explícito: sin él, next-intl cae a `new Date()` en cada render y emite
@@ -179,7 +191,7 @@ export function RelativeDate({ iso, className = "" }: { iso: string; className?:
     <time
       dateTime={iso}
       title={new Date(iso).toLocaleString(locale)}
-      className={`shrink-0 font-data text-xs text-paper-muted ${className}`}
+      className={`shrink-0 font-data ${sizeClass} text-paper-muted ${className}`}
     >
       {format.relativeTime(new Date(iso), now)}
     </time>
