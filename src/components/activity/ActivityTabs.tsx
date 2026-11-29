@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CommunityActivitySection, activityQueryOptions, type ActivityEmpty } from "./CommunityActivitySection";
 import { TAB_PARAM, tabFromParam, type ActivitySource } from "./activity-tab-param";
 import type { FeedKind, FeedResponse } from "@/lib/api/schemas";
+import type { FeedInterlude } from "@/components/feed/FeedActivityList";
 import { OVERFLOW_FADE_CLASS, useOverflowFade } from "@/components/ui/use-overflow-fade";
 
 interface ActivityTabDef {
@@ -20,6 +21,8 @@ interface ActivityTabDef {
 interface ActivityTabsProps {
   tabs: ActivityTabDef[];
   tablistLabel: string;
+  // Mismos bloques intercalados en todas las pestañas: son contexto de la comunidad, no de la pestaña (redesign-activity-phase3).
+  interludes?: FeedInterlude[];
 }
 
 // Pestañas de `/activity` para usuarios con sesión: Recientes, Siguiendo y Tú. Apiladas como tres secciones la página
@@ -29,7 +32,7 @@ interface ActivityTabsProps {
 // `history.replaceState`, que Next sincroniza sin volver a renderizar el server component ni apilar historial. Solo
 // se monta la pestaña activa; el caché de React Query hace que volver a una pestaña ya visitada no vuelva a pedir la
 // página 1.
-export function ActivityTabs({ tabs, tablistLabel }: ActivityTabsProps) {
+export function ActivityTabs({ tabs, tablistLabel, interludes }: ActivityTabsProps) {
   const baseId = useId();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -118,6 +121,7 @@ export function ActivityTabs({ tabs, tablistLabel }: ActivityTabsProps) {
           initial={activeTab.initial}
           initialKind={activeTab.initialKind}
           empty={activeTab.empty}
+          interludes={interludes}
         />
       </div>
     </div>

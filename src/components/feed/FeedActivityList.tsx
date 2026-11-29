@@ -27,6 +27,15 @@ import type { FeedComment, FeedEntry } from "@/lib/api/schemas";
 
 type FeedT = (key: string, values?: Record<string, string | number>) => string;
 
+// Bloque intercalado entre filas (redesign-activity-phase3): `/activity` mete ahí, por debajo de `lg`, la tira de «Con más
+// conversación» y la invitación sin sesión. `after` cuenta filas visibles (no los encabezados de bloque de fecha); si la lista
+// tiene menos, el bloque va al final.
+export interface FeedInterlude {
+  key: string;
+  after: number;
+  node: ReactNode;
+}
+
 interface FeedActivityListProps {
   entries: FeedEntry[];
   // "feed": actividad ajena — cada fila abre con la celda de carátula/disco y
@@ -51,6 +60,8 @@ interface FeedActivityListProps {
   // dibujan como estante de carátulas, la reseña lleva carátula grande y tarjeta de lectura, la prosa va a 16 px y el
   // metadato a 13 px. Sin él, todo se dibuja como antes.
   weighted?: boolean;
+  // Bloques entre filas, solo por debajo de `lg` (redesign-activity-phase3). Opt-in: solo `/activity`.
+  interludes?: FeedInterlude[];
   // Última visita a `/me/feed`: con `dateSections`, lo posterior va bajo "Nuevo desde tu última visita"
   // (redesign-feed-people, D7).
   newSince?: string | null;
@@ -68,6 +79,7 @@ export function FeedActivityList({
   dateSections = false,
   reviewCard = false,
   weighted = false,
+  interludes = [],
   newSince = null,
 }: FeedActivityListProps) {
   const t = useTranslations("feed");
@@ -91,7 +103,7 @@ export function FeedActivityList({
           : "divide-y divide-ink-border"
       }
     >
-      {(dateSections ? withDateSections(rows, now, timeZone, newSince) : rows).map((row) => {
+      {withInterludes(dateSections ? withDateSections(rows, now, timeZone, newSince) : rows, interludes, (row) => {
         if (row.kind === "date-section") {
           // Encabezado de bloque: `role="presentation"` para no contarse como un elemento más de la lista; sin el
           // borde inferior de `divide-y`, así se lee pegado a las filas que agrupa.
@@ -249,6 +261,31 @@ export function FeedActivityList({
       })}
     </ul>
   );
+}
+
+// Dibuja las filas e intercala los bloques después de la fila `after` (sin contar encabezados de fecha); los que no
+// alcanzaron su posición van al final. Cada bloque aparece una sola vez.
+function withInterludes<R extends { kind: string }>(
+  list: R[],
+  interludes: FeedInterlude[],
+  render: (row: R) => ReactNode,
+): ReactNode[] {
+  const pending = [...interludes].sort((a, b) => a.after - b.after);
+  const block = (interlude: FeedInterlude) => (
+    <li key={`interlude-${interlude.key}`} role="presentation" className="py-4 first:pt-0 last:pb-0 lg:hidden">
+      {interlude.node}
+    </li>
+  );
+  const items: ReactNode[] = [];
+  let count = 0;
+  for (const row of list) {
+    items.push(render(row));
+    if (row.kind === "date-section") continue;
+    count += 1;
+    while (pending.length > 0 && pending[0]!.after <= count) items.push(block(pending.shift()!));
+  }
+  for (const interlude of pending) items.push(block(interlude));
+  return items;
 }
 
 // Corrida de sola presencia (3+ escuchas o favoritos consecutivos de un autor)

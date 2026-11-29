@@ -9,7 +9,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Link } from "@/i18n/navigation";
 import { CommunityActivitySection } from "@/components/activity/CommunityActivitySection";
 import { ActivityTabs } from "@/components/activity/ActivityTabs";
-import { ActivityContextRail } from "@/components/activity/ActivityContextRail";
+import { ActivityContextRail, FOLLOW_MORE_THRESHOLD } from "@/components/activity/ActivityContextRail";
+import { ConversationStrip } from "@/components/activity/ConversationStrip";
+import { JoinInvite } from "@/components/activity/JoinInvite";
+import type { FeedInterlude } from "@/components/feed/FeedActivityList";
 import { listTrendingConversations } from "@/services/activity/trending-conversations";
 import { kindFromParam, tabFromParam, type ActivitySource } from "@/components/activity/activity-tab-param";
 import type { CommunityActivityKind } from "@/lib/api/schemas";
@@ -69,6 +72,17 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
   // "no sigue a nadie" de "la gente que sigue no publicó nada".
   const followsAnyone = (followedAuthors?.length ?? 0) > 0;
   const explore = { label: t("community.empty.exploreAction"), href: "/explore" };
+
+  // Por debajo de `lg` el riel va después de la lista: la conversación y la invitación sin sesión entran al feed, tras la cuarta y
+  // la octava fila (redesign-activity-phase3). Desde `lg` siguen en el riel.
+  const interludes: FeedInterlude[] = [
+    ...(conversations.length > 0
+      ? [{ key: "conversation", after: 4, node: <ConversationStrip conversations={conversations} /> }]
+      : []),
+    ...(viewerId ? [] : [{ key: "join", after: 8, node: <JoinInvite variant="compact" /> }]),
+  ];
+  // Lo único del riel que queda para después de la lista en el teléfono es «Sigue a más gente» (con sesión).
+  const railBelowLg = Boolean(viewerId) && (followedAuthors?.length ?? 0) < FOLLOW_MORE_THRESHOLD;
   const discover = { label: t("community.empty.discoverAction"), href: "/users" };
 
   // Marco de 88rem de Inicio y Explorar (redesign-activity-phase1). Riel de contexto (redesign-activity-page, D10): desde
@@ -111,6 +125,7 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
           ) : fromFollowing && own ? (
             <ActivityTabs
               tablistLabel={t("community.tablistLabel")}
+              interludes={interludes}
               tabs={[
                 {
                   key: "recent",
@@ -158,11 +173,16 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
               headingKey="community.recentHeading"
               initial={recent}
               initialKind={kind}
+              interludes={interludes}
             />
           ) : null}
         </div>
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <ActivityContextRail conversations={conversations} followingCount={followedAuthors?.length ?? null} />
+        <div className={`lg:sticky lg:top-24 lg:block lg:self-start${railBelowLg ? "" : " hidden"}`}>
+          <ActivityContextRail
+            conversations={conversations}
+            followingCount={followedAuthors?.length ?? null}
+            inlineBelowLg
+          />
         </div>
       </div>
     </main>

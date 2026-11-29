@@ -20,6 +20,9 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@/components/catalog/CoverThumb", () => ({ CoverThumb: () => <span data-testid="cover" /> }));
+vi.mock("./JoinInvite", () => ({
+  JoinInvite: ({ variant }: { variant: string }) => <div data-testid="join-invite">{variant}</div>,
+}));
 
 const album = {
   releaseGroupId: "rg1",
@@ -64,9 +67,29 @@ describe("ActivityContextRail", () => {
     expect(screen.getByRole("link", { name: "community.empty.discoverAction" })).toHaveAttribute("href", "/users");
   });
 
-  it("sin sesión invita a crear una cuenta", async () => {
+  it("sin sesión invita a crear una cuenta con la tarjeta de beneficios", async () => {
     await renderRail({ conversations: [], followingCount: null });
 
-    expect(screen.getByRole("link", { name: "community.rail.joinAction" })).toHaveAttribute("href", "/auth/register");
+    expect(screen.getByTestId("join-invite")).toHaveTextContent("rail");
+  });
+
+  describe("por debajo de lg (redesign-activity-phase3)", () => {
+    it("con inlineBelowLg, la conversación y la invitación sin sesión se ocultan hasta lg", async () => {
+      await renderRail({ conversations: [album], followingCount: null, inlineBelowLg: true });
+
+      expect(screen.getByRole("heading", { name: "community.rail.conversationTitle" }).closest("section")).toHaveClass(
+        "hidden",
+        "lg:block",
+      );
+      expect(screen.getByTestId("join-invite").parentElement).toHaveClass("hidden", "lg:block");
+    });
+
+    it("«Sigue a más gente» sigue visible en el teléfono", async () => {
+      await renderRail({ conversations: [], followingCount: 1, inlineBelowLg: true });
+
+      expect(screen.getByRole("heading", { name: "community.rail.followTitle" }).closest("section")).not.toHaveClass(
+        "hidden",
+      );
+    });
   });
 });
