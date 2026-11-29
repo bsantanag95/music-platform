@@ -297,3 +297,41 @@ describe("pastillas (openspec: redesign-advanced-search-phase1)", () => {
     expect(mockPush).toHaveBeenLastCalledWith("/search/advanced?type=album&q=the+wall&category=studio&category=live_other");
   });
 });
+
+describe("atajos de década (openspec: redesign-advanced-search-phase3)", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const decade = (from: number) => screen.getByRole("button", { name: labels.decade.replace("{from}", String(from)) });
+
+  it("una década llena desde y hasta, se marca y suma un criterio", () => {
+    renderForm(<AdvancedSearchForm type="artist" query="" criteria={{}} />);
+    fireEvent.click(decade(1980));
+    expect(screen.getAllByLabelText(labels.from)[0]).toHaveValue("1980");
+    expect(screen.getAllByLabelText(labels.to)[0]).toHaveValue("1989");
+    expect(decade(1980)).toHaveAttribute("aria-pressed", "true");
+    submit();
+    expect(mockPush).toHaveBeenCalledWith("/search/advanced?type=artist&beginFrom=1980&beginTo=1989");
+  });
+
+  it("la década de la URL se ve marcada y, pulsada de nuevo, vacía el rango", () => {
+    renderForm(<AdvancedSearchForm type="album" query="" criteria={{ yearFrom: 1990, yearTo: 1999 }} />);
+    expect(decade(1990)).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(decade(1990));
+    expect(screen.getAllByLabelText(labels.from)[0]).toHaveValue("");
+    expect(screen.getAllByLabelText(labels.to)[0]).toHaveValue("");
+    expect(decade(1990)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("un rango que no es una década no marca ningún atajo", () => {
+    renderForm(<AdvancedSearchForm type="artist" query="" criteria={{}} />);
+    fireEvent.input(screen.getAllByLabelText(labels.from)[0]!, { target: { value: "1985" } });
+    fireEvent.input(screen.getAllByLabelText(labels.to)[0]!, { target: { value: "1989" } });
+    for (const from of [1960, 1970, 1980, 1990, 2000, 2010, 2020]) {
+      expect(decade(from)).toHaveAttribute("aria-pressed", "false");
+    }
+  });
+
+  it("Canciones no tiene atajos de década", () => {
+    renderForm(<AdvancedSearchForm type="song" query="" criteria={{}} />);
+    expect(screen.queryByRole("button", { name: labels.decade.replace("{from}", "1980") })).not.toBeInTheDocument();
+  });
+});

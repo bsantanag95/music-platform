@@ -378,6 +378,10 @@
       "submit": "Search",
       "apply": "Apply",
       "clearAll": "Clear all",
+      "filtersButton": "{count, plural, =0 {Filters} other {Filters · #}}",
+      "filtersTitle": "Filters",
+      "closeFilters": "Close filters",
+      "decade": "The {from}s",
       "mainPlaceholder": "{field} (optional)",
       "landingTitle": {
         "artist": "Pick filters or type a name",
@@ -387,8 +391,6 @@
       "landingCatalog": "“From the catalog” filters only look at what's already loaded here.",
       "clear": "Clear",
       "resultsTitle": "Results",
-      "editSearch": "Edit search",
-      "hideForm": "Hide form",
       "criteriaLabel": "Search criteria",
       "removeCriterion": "Remove {criterion}",
       "chips": {
