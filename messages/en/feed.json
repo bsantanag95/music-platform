@@ -16,7 +16,7 @@
     "tablistLabel": "Activity sections",
     "emptyTitle": "No activity to show yet",
     "emptyDescription": "Once the community rates, comments or reviews something, it will show up here.",
-    "subtitle": "What people are rating, commenting on and reviewing right now.",
+    "subtitle": "What people are rating, commenting on and reviewing right now, newest first.",
     "empty": {
       "recentTitle": "No public activity yet",
       "recentDescription": "Once someone rates, comments on or reviews a record, it will show up here.",

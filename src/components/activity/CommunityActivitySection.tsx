@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -73,7 +74,8 @@ interface CommunityActivitySectionProps {
   initialKind?: FeedKind;
   // Encabezado propio: solo lo usa el caso sin sesión (una sola sección,
   // "Recientes", sin pestañas — ver page.tsx). Dentro de ActivityTabs el botón
-  // de la pestaña ya cumple ese rol y se omite.
+  // de la pestaña ya cumple ese rol y se omite. Es solo para tecnologías de
+  // asistencia: a la vista repetía el título de la página (redesign-activity-phase1).
   headingKey?: "community.recentHeading";
   // Estado vacío del panel. Solo lo pasa ActivityTabs: con pestañas, un panel vacío sin nada sería confuso al lado de
   // las otras dos con contenido; sin pestañas (headingKey) nunca hace falta porque page.tsx ya omite la sección entera
@@ -93,6 +95,7 @@ export function CommunityActivitySection({
   empty,
 }: CommunityActivitySectionProps) {
   const t = useTranslations("feed");
+  const headingId = useId();
   const searchParams = useSearchParams();
   const kind = kindFromParam(source, searchParams.get("kind"));
   const kinds: readonly FeedKind[] = ACTIVITY_FILTER_KINDS[source];
@@ -114,9 +117,20 @@ export function CommunityActivitySection({
   if (!isPending && entries.length === 0 && !empty && !kind && !isError) return null;
 
   return (
-    <section className="flex w-full flex-col gap-3">
-      {headingKey ? <h2 className="font-display text-xl text-paper">{t(headingKey)}</h2> : null}
-      {kinds.length > 0 ? <FeedKindChips kinds={kinds} active={kind} onChange={setKind} /> : null}
+    <section aria-labelledby={headingKey ? headingId : undefined} className="flex w-full flex-col gap-3">
+      {headingKey ? (
+        <h2 id={headingId} className="sr-only">
+          {t(headingKey)}
+        </h2>
+      ) : null}
+      {kinds.length > 0 ? (
+        // Por debajo de `lg` los chips quedan fijos bajo la cabecera global (69 px) mientras se recorre la lista del panel,
+        // de borde a borde; desde `lg` vuelven a su lugar, porque la fila entra completa y el riel ya es fijo
+        // (redesign-activity-phase1). Al vivir dentro de la sección, dejan de estar fijos cuando la lista termina.
+        <div className="sticky top-[4.3125rem] z-10 -mx-4 border-b border-ink-border bg-ink/90 px-4 py-2.5 backdrop-blur-md supports-[backdrop-filter]:bg-ink/75 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
+          <FeedKindChips kinds={kinds} active={kind} onChange={setKind} fadeOverflow />
+        </div>
+      ) : null}
 
       {isPending ? (
         <ActivitySkeleton label={t("loadingMore")} />

@@ -475,8 +475,20 @@ Las tres pestañas usan la **misma presentación** (`FeedActivityList` con `clam
 avatar ni artista) y la misma valoración se veía distinta al cambiar de pestaña. Para eso
 `listCommunityActivity` puebla `artistName`/`artistId` con el artista principal acreditado
 (`PRIMARY_ARTIST_SQL` / `PRIMARY_ARTIST_ID_SQL`, como `listFeed`). Las pestañas son subrayadas (como la
-navegación del Header); el hover de una pestaña inactiva cambia solo el color del texto. La página
-tiene miga de pan, título y una línea de subtítulo.
+navegación del Header); el hover de una pestaña inactiva cambia solo el color del texto.
+
+**Marco y cabecera** (`redesign-activity-phase1`, 2026-11, dirección «B · Pulso» de la auditoría en
+`mockups/activity-2026-11/`): la página usa el marco de 88rem de Inicio y Explorar (`px-4 sm:px-8 xl:px-12`), con el feed en su
+ancho de lectura (`max-w-3xl`) y el riel en 300 px. Abre con una cabecera de página: miga de pan, título en la escala de Explorar y
+la frase «…en orden de llegada». Sin sesión, la cabecera suma «Crear cuenta» (`/auth/register`) e «Iniciar sesión»
+(`/auth/login`), con los textos de `common`: en el teléfono la tarjeta del riel queda debajo de la lista y la invitación no entraba
+en la primera pantalla. Sin sesión, el encabezado «Recientes» de la única sección es solo para lectores de pantalla (`sr-only`, la
+sección se etiqueta con él), porque a la vista repetía el título. Por debajo de `lg`, los chips de tipo van en una franja fija bajo
+la cabecera global (`top-[4.3125rem]`) mientras se recorre la lista del panel, y su borde derecho se desvanece si la fila desborda
+(`fadeOverflow` de `FeedKindChips`, con el hook `useOverflowFade` que también usa la barra de pestañas; `/me/feed` no lo activa).
+Fases siguientes, en `openspec/changes/archive/2026-11-29-redesign-activity-phase1/design.md`: filas por peso solo en `/activity` (estante de
+carátulas para las valoraciones agrupadas, tarjeta de reseña con carátula grande, comentarios en serif) y contexto (tira «Con más
+conversación» dentro del feed en el teléfono, invitación dentro del feed sin sesión, riel con beneficios).
 
 La pestaña activa vive en `?tab=` (`following`, `you`; sin parámetro, Recientes; sin sesión se
 ignora). `ActivityTabs` la deriva de `useSearchParams` y la escribe con `history.replaceState`, sin

@@ -16,7 +16,7 @@
     "tablistLabel": "Secciones de actividad",
     "emptyTitle": "Todavía no hay actividad para mostrar",
     "emptyDescription": "Cuando la comunidad valore, comente o reseñe algo, aparecerá aquí.",
-    "subtitle": "Lo que la gente está valorando, comentando y reseñando ahora.",
+    "subtitle": "Lo que la gente está valorando, comentando y reseñando ahora, en orden de llegada.",
     "empty": {
       "recentTitle": "Todavía no hay actividad pública",
       "recentDescription": "Cuando alguien valore, comente o reseñe un disco, aparecerá aquí.",
