@@ -173,6 +173,7 @@ export function CommunityActivitySection({
           clamp
           dateSections
           reviewCard
+          weighted
         />
       ) : null}
 

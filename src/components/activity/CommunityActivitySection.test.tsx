@@ -87,7 +87,7 @@ describe("CommunityActivitySection", () => {
 
     expect(screen.getByTestId("feed-activity-list")).toBeInTheDocument();
     expect(feedActivityListMock).toHaveBeenCalledWith(
-      expect.objectContaining({ clamp: true, variant: "feed" }),
+      expect.objectContaining({ clamp: true, variant: "feed", weighted: true }),
     );
   });
 
@@ -96,7 +96,7 @@ describe("CommunityActivitySection", () => {
 
     expect(screen.getByTestId("feed-activity-list")).toBeInTheDocument();
     expect(feedActivityListMock).toHaveBeenCalledWith(
-      expect.objectContaining({ clamp: true, variant: "own" }),
+      expect.objectContaining({ clamp: true, variant: "own", weighted: true }),
     );
   });
 
@@ -105,7 +105,7 @@ describe("CommunityActivitySection", () => {
 
     expect(screen.getByTestId("feed-activity-list")).toBeInTheDocument();
     expect(feedActivityListMock).toHaveBeenCalledWith(
-      expect.objectContaining({ clamp: true, variant: "feed" }),
+      expect.objectContaining({ clamp: true, variant: "feed", weighted: true }),
     );
   });
 

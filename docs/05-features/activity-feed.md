@@ -486,9 +486,17 @@ en la primera pantalla. Sin sesión, el encabezado «Recientes» de la única se
 sección se etiqueta con él), porque a la vista repetía el título. Por debajo de `lg`, los chips de tipo van en una franja fija bajo
 la cabecera global (`top-[4.3125rem]`) mientras se recorre la lista del panel, y su borde derecho se desvanece si la fila desborda
 (`fadeOverflow` de `FeedKindChips`, con el hook `useOverflowFade` que también usa la barra de pestañas; `/me/feed` no lo activa).
-Fases siguientes, en `openspec/changes/archive/2026-11-29-redesign-activity-phase1/design.md`: filas por peso solo en `/activity` (estante de
-carátulas para las valoraciones agrupadas, tarjeta de reseña con carátula grande, comentarios en serif) y contexto (tira «Con más
-conversación» dentro del feed en el teléfono, invitación dentro del feed sin sesión, riel con beneficios).
+Plan de tres fases en `openspec/changes/archive/2026-11-29-redesign-activity-phase1/design.md`.
+
+**Filas por peso** (`redesign-activity-phase2`, opt-in `weighted` de `FeedActivityList`, solo `/activity` y en sus tres pestañas):
+una corrida plegada con objetivos de catálogo (valoraciones; en «Siguiendo» también escuchas, favoritos, colección y «En tu búsqueda»)
+deja de ser una fila subordinada con títulos separados por comas y pasa a un **estante** de hasta 4 elementos. Cada uno muestra la
+carátula (o el disco de reserva), el título truncado y, en las valoraciones, la nota compacta `★ 4,5` / `★ 86/100`; si hay más, «y N
+más» lleva al perfil. Las corridas de seguir conservan la línea de texto. La fila de una reseña dobla su carátula desde `sm` (96 px; 48
+en el teléfono) y su tarjeta lleva el titular a 20 px y el extracto en serif de 16 px. Comentarios y notas pasan a 16 px, el metadato a
+13 px con avatar de 22 px y los encabezados de bloque de fecha a 12 px. `/me/feed`, Inicio y el diario no pasan `weighted` y no cambian.
+Queda la Fase 3: contexto (tira «Con más conversación» dentro del feed en el teléfono, invitación dentro del feed sin sesión, riel con
+beneficios).
 
 La pestaña activa vive en `?tab=` (`following`, `you`; sin parámetro, Recientes; sin sesión se
 ignora). `ActivityTabs` la deriva de `useSearchParams` y la escribe con `history.replaceState`, sin

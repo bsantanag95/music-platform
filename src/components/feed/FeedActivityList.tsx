@@ -47,6 +47,10 @@ interface FeedActivityListProps {
   // La reseña como tarjeta de lectura —estrellas, titular, extracto a 4 líneas y "Leer reseña"— en vez de la cita
   // con borde petróleo (redesign-activity-page, D8). Opt-in: solo `/activity`.
   reviewCard?: boolean;
+  // Filas por peso (redesign-activity-phase2). Opt-in: solo `/activity`. Las corridas plegadas con objetivo de catálogo se
+  // dibujan como estante de carátulas, la reseña lleva carátula grande y tarjeta de lectura, la prosa va a 16 px y el
+  // metadato a 13 px. Sin él, todo se dibuja como antes.
+  weighted?: boolean;
   // Última visita a `/me/feed`: con `dateSections`, lo posterior va bajo "Nuevo desde tu última visita"
   // (redesign-feed-people, D7).
   newSince?: string | null;
@@ -63,6 +67,7 @@ export function FeedActivityList({
   clamp = false,
   dateSections = false,
   reviewCard = false,
+  weighted = false,
   newSince = null,
 }: FeedActivityListProps) {
   const t = useTranslations("feed");
@@ -99,7 +104,7 @@ export function FeedActivityList({
                 </p>
               ) : null}
               <h3
-                className={`font-data text-[11px] uppercase tracking-wider ${row.bucket === "new" ? "text-amber" : "text-paper-muted"}`}
+                className={`font-data ${weighted ? "text-xs" : "text-[11px]"} uppercase tracking-wider ${row.bucket === "new" ? "text-amber" : "text-paper-muted"}`}
               >
                 {t(`community.dateSection.${row.bucket}`)}
               </h3>
@@ -124,10 +129,13 @@ export function FeedActivityList({
         }
 
         if (row.kind === "group") {
+          // Con `weighted`, una corrida con objetivos de catálogo deja de ser subordinada: va a todo el ancho, con su
+          // estante de carátulas (redesign-activity-phase2). Las de seguir conservan la línea de texto.
+          const shelf = weighted && !self && isShelfGroup(row);
           return (
-            <li key={row.id} className={subordinateClass}>
+            <li key={row.id} className={shelf ? "py-4 first:pt-0 last:pb-0" : subordinateClass}>
               {subordinateDot}
-              <GroupRow group={row} t={t} hideAuthor={hideAuthor} />
+              <GroupRow group={row} t={t} hideAuthor={hideAuthor} shelf={shelf} weighted={weighted} />
             </li>
           );
         }
@@ -136,7 +144,15 @@ export function FeedActivityList({
           return (
             <li key={row.id} className={`${self ? "relative py-3 pl-4" : "py-4"} first:pt-0 last:pb-0`}>
               {self ? <TimelineDot filled top="top-4" /> : null}
-              <OpinionRow row={row} t={t} self={self} hideAuthor={hideAuthor} clamp={clamp} reviewCard={reviewCard} />
+              <OpinionRow
+                row={row}
+                t={t}
+                self={self}
+                hideAuthor={hideAuthor}
+                clamp={clamp}
+                reviewCard={reviewCard}
+                weighted={weighted}
+              />
             </li>
           );
         }
@@ -144,7 +160,7 @@ export function FeedActivityList({
         if (row.kind === "album-day") {
           return (
             <li key={row.id} className="py-4 first:pt-0 last:pb-0">
-              <AlbumDayRow row={row} t={t} clamp={clamp} reviewCard={reviewCard} />
+              <AlbumDayRow row={row} t={t} clamp={clamp} reviewCard={reviewCard} weighted={weighted} />
             </li>
           );
         }
@@ -204,14 +220,14 @@ export function FeedActivityList({
         return (
           <li key={entryKey(row)} className={`${heavy ? "py-4" : "py-3"} first:pt-0 last:pb-0`}>
             <div className="flex gap-3 sm:gap-4">
-              <FeedCell entry={row} />
+              <FeedCell entry={row} large={weighted && row.kind === "review"} />
               <div className="min-w-0 flex-1">
-                <MetaLine entry={row} t={t} hideAuthor={hideAuthor} />
+                <MetaLine entry={row} t={t} hideAuthor={hideAuthor} weighted={weighted} />
                 <TargetTitle {...targetLink(row)} />
                 <EntryReaction entry={row} />
                 {row.kind === "rating" ? <RatingValue entry={row} t={t} locale={locale} /> : null}
                 {row.kind === "review" && reviewCard ? (
-                  <ReviewCard review={row} t={t} />
+                  <ReviewCard review={row} t={t} weighted={weighted} />
                 ) : (
                   <>
                     {row.kind === "review" ? <ReviewKicker title={row.title} /> : null}
@@ -221,6 +237,7 @@ export function FeedActivityList({
                         variant={row.kind === "listen" ? "impression" : "comment"}
                         clamp={clamp}
                         accent={row.kind === "review" ? "review" : undefined}
+                        size={weighted ? "base" : "sm"}
                       />
                     ) : null}
                   </>
@@ -241,10 +258,15 @@ function GroupRow({
   group,
   t,
   hideAuthor,
+  shelf = false,
+  weighted = false,
 }: {
   group: FeedEntryGroup;
   t: FeedT;
   hideAuthor: boolean;
+  // Estante de carátulas en vez de la línea de títulos (redesign-activity-phase2).
+  shelf?: boolean;
+  weighted?: boolean;
 }) {
   const locale = useLocale();
   const shown = group.entries.slice(0, 4);
@@ -264,11 +286,22 @@ function GroupRow({
                 ? t("groupWanted", { count: group.entries.length })
                 : ratingGroupVerb(group.entries, t, locale);
 
+  const metaSize = weighted ? "text-[13px]" : "text-xs";
+  const moreLink =
+    more > 0 ? (
+      <Link
+        href={`/users/${encodeURIComponent(group.author.username)}`}
+        className="transition-colors hover:text-amber"
+      >
+        {t("groupMore", { count: more })}
+      </Link>
+    ) : null;
+
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 font-data text-xs text-paper-muted">
-          {hideAuthor ? null : <AuthorIdentity author={group.author} />}
+        <span className={`min-w-0 font-data ${metaSize} text-paper-muted`}>
+          {hideAuthor ? null : <AuthorIdentity author={group.author} size={weighted ? "md" : "sm"} />}
           {/* El verbo sigue al autor ("@ana · registró 3 escuchas"); sin autor (el propio rastro) abre la línea y va
               con mayúscula, como "Creó un Camino". */}
           <MetaUnit separator={!hideAuthor}>
@@ -276,8 +309,14 @@ function GroupRow({
           </MetaUnit>
           <InlineDate iso={group.createdAt} />
         </span>
-        <ColumnDate iso={group.createdAt} />
+        <ColumnDate iso={group.createdAt} sizeClass={metaSize} />
       </div>
+      {shelf ? (
+        <>
+          <ShelfGrid entries={shown} t={t} locale={locale} />
+          {moreLink ? <p className="mt-2 font-data text-xs text-paper-muted">{moreLink}</p> : null}
+        </>
+      ) : (
       <p className="mt-1 font-data text-xs text-paper-muted">
         {shown.map((entry, index) => {
           const { href, label } = targetLink(entry);
@@ -293,19 +332,50 @@ function GroupRow({
             </span>
           );
         })}
-        {more > 0 ? (
-          <>
-            {" "}
-            <Link
-              href={`/users/${encodeURIComponent(group.author.username)}`}
-              className="transition-colors hover:text-amber"
-            >
-              {t("groupMore", { count: more })}
-            </Link>
-          </>
-        ) : null}
+        {moreLink ? <> {moreLink}</> : null}
       </p>
+      )}
     </div>
+  );
+}
+
+// Una corrida se dibuja como estante cuando sus elementos tienen un objetivo de catálogo con (posible) carátula; las de
+// seguir a una persona o a un artista no tienen qué mostrar en una celda.
+function isShelfGroup(group: FeedEntryGroup): boolean {
+  return group.groupedKind !== "follow" && group.groupedKind !== "follow-artist";
+}
+
+// Estante de una corrida plegada (redesign-activity-phase2): hasta 4 elementos con carátula (o el disco de reserva),
+// título truncado y, en las valoraciones, la nota compacta de rating-display (`★ 4,5` / `★ 86/100`).
+function ShelfGrid({ entries, t, locale }: { entries: FeedEntryGroup["entries"]; t: FeedT; locale: string }) {
+  return (
+    <ul className="mt-3 grid max-w-[26rem] grid-cols-4 gap-2 sm:gap-3">
+      {entries.map((entry) => {
+        const { href, label } = targetLink(entry);
+        return (
+          <li key={entry.id} className="min-w-0">
+            <Link href={href} title={label} className="group flex flex-col gap-1.5">
+              <CoverThumb
+                cover={coverForEntry(entry)}
+                label=""
+                className="aspect-square w-full shadow-sm shadow-black/40 ring-1 ring-ink-border"
+              />
+              <span className="truncate font-display text-xs text-paper transition-colors group-hover:text-amber">
+                {label}
+              </span>
+            </Link>
+            {entry.kind === "rating" ? (
+              <p className="mt-0.5 font-data text-xs text-paper">
+                <span className="sr-only">{ratingLabel(entry.stars, entry.detailedScore, t, locale)}</span>
+                <span aria-hidden="true">
+                  <span className="text-amber">★</span> {ratingGroupValue(entry, locale)}
+                </span>
+              </p>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -472,19 +542,22 @@ function ReviewCard({
   review,
   t,
   rating = null,
+  weighted = false,
 }: {
   review: Extract<FeedEntry, { kind: "review" }>;
   t: FeedT;
   rating?: ReactNode;
+  // Tarjeta de lectura de `/activity` (redesign-activity-phase2): titular a 20 px y extracto a 16 px.
+  weighted?: boolean;
 }) {
   return (
     <div className="mt-2 max-w-[60ch] rounded-lg border border-ink-border bg-ink-surface px-3 py-3 sm:px-4">
       {rating ? <div className="[&>span]:mt-0">{rating}</div> : null}
       {review.title ? (
-        <p className={`font-display text-base text-paper${rating ? " mt-1.5" : ""}`}>{review.title}</p>
+        <p className={`font-display ${weighted ? "text-xl leading-snug" : "text-base"} text-paper${rating ? " mt-1.5" : ""}`}>{review.title}</p>
       ) : null}
       <p
-        className={`line-clamp-4 whitespace-pre-wrap font-body text-sm text-paper${rating || review.title ? " mt-1" : ""}`}
+        className={`line-clamp-4 whitespace-pre-wrap font-body ${weighted ? "text-base" : "text-sm"} text-paper${rating || review.title ? " mt-1" : ""}`}
       >
         {review.body}
       </p>
@@ -680,12 +753,14 @@ function coverForEntry(entry: FeedEntry): string | null {
 
 // Celda izquierda fija: carátula del objetivo o disco de vinilo. Columna
 // rígida — la ausencia de arte no deja hueco. Decorativa: el título va al lado.
-function FeedCell({ entry }: { entry: FeedEntry }) {
+// `large`: la reseña en `/activity` (redesign-activity-phase2) dobla la celda desde `sm`; en el teléfono se queda en 48 px
+// para no quitarle ancho a la tarjeta.
+function FeedCell({ entry, large = false }: { entry: FeedEntry; large?: boolean }) {
   return (
     <CoverThumb
       cover={coverForEntry(entry)}
       label=""
-      className="size-11 shadow-sm shadow-black/40 ring-1 ring-ink-border sm:size-12"
+      className={`${large ? "size-12 sm:size-24" : "size-11 sm:size-12"} shadow-sm shadow-black/40 ring-1 ring-ink-border`}
     />
   );
 }
@@ -700,10 +775,13 @@ function MetaLine({
   label,
   iconKind,
   topic,
+  weighted = false,
 }: {
   entry: FeedEntry;
   t: FeedT;
   hideAuthor: boolean;
+  // Metadato a 13 px y avatar de 22 px en `/activity` (redesign-activity-phase2).
+  weighted?: boolean;
   // Verbo e ícono propios de la fila fusionada de opinión (ver `OpinionRow`).
   label?: string;
   iconKind?: FeedEntry["kind"];
@@ -718,8 +796,8 @@ function MetaLine({
   const icon = FEED_KIND_ICONS[iconKind ?? entry.kind];
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="min-w-0 font-data text-xs text-paper-muted">
-        {hideAuthor ? null : <AuthorIdentity author={entry.author} />}
+      <span className={`min-w-0 font-data ${weighted ? "text-[13px]" : "text-xs"} text-paper-muted`}>
+        {hideAuthor ? null : <AuthorIdentity author={entry.author} size={weighted ? "md" : "sm"} />}
         {/* El ícono va pegado a su verbo dentro de la misma unidad: antes se separaban en móvil ("· 📄" arriba,
             "Valoró, reseñó y comentó" abajo). */}
         <MetaUnit separator={!hideAuthor}>
@@ -738,7 +816,7 @@ function MetaLine({
         ) : null}
         <InlineDate iso={entry.createdAt} />
       </span>
-      <ColumnDate iso={entry.createdAt} />
+      <ColumnDate iso={entry.createdAt} sizeClass={weighted ? "text-[13px]" : undefined} />
     </div>
   );
 }
@@ -767,14 +845,15 @@ function InlineDate({ iso }: { iso: string }) {
       {" "}
       <span className="whitespace-nowrap">
         {"· "}
-        <RelativeDate iso={iso} />
+        {/* Hereda el tamaño de la línea de metadato, también los 13 px de `/activity`. */}
+        <RelativeDate iso={iso} sizeClass="" />
       </span>
     </span>
   );
 }
 
-function ColumnDate({ iso }: { iso: string }) {
-  return <RelativeDate iso={iso} className="hidden sm:inline" />;
+function ColumnDate({ iso, sizeClass }: { iso: string; sizeClass?: string }) {
+  return <RelativeDate iso={iso} className="hidden sm:inline" sizeClass={sizeClass} />;
 }
 
 // Fila fusionada de opinión (openspec: expand-feed-coverage, D6): valoración,
@@ -789,6 +868,7 @@ function OpinionRow({
   hideAuthor,
   clamp,
   reviewCard = false,
+  weighted = false,
 }: {
   row: FeedOpinionRow;
   t: FeedT;
@@ -796,6 +876,7 @@ function OpinionRow({
   hideAuthor: boolean;
   clamp: boolean;
   reviewCard?: boolean;
+  weighted?: boolean;
 }) {
   const locale = useLocale();
   const primary: FeedEntry = row.rating ?? row.review ?? row.comment!;
@@ -805,7 +886,15 @@ function OpinionRow({
 
   const content = (
     <>
-      <MetaLine entry={primary} t={t} hideAuthor={hideAuthor} label={verb} iconKind={iconKind} topic={row.comment?.topic} />
+      <MetaLine
+        entry={primary}
+        t={t}
+        hideAuthor={hideAuthor}
+        label={verb}
+        iconKind={iconKind}
+        topic={row.comment?.topic}
+        weighted={weighted}
+      />
       <TargetTitle {...targetLink(primary)} layout={self ? "inline" : undefined} />
       {row.review && reviewCard ? (
         // Con tarjeta, las estrellas de la valoración fusionada van dentro de ella, junto al texto que califican.
@@ -813,6 +902,7 @@ function OpinionRow({
           review={row.review}
           t={t}
           rating={row.rating ? <RatingValue entry={row.rating} t={t} locale={locale} /> : null}
+          weighted={weighted}
         />
       ) : (
         <>
@@ -825,14 +915,16 @@ function OpinionRow({
           ) : null}
         </>
       )}
-      {row.comment ? <ProsePanel body={row.comment.body} variant="comment" clamp={clamp} /> : null}
+      {row.comment ? (
+        <ProsePanel body={row.comment.body} variant="comment" clamp={clamp} size={weighted ? "base" : "sm"} />
+      ) : null}
     </>
   );
 
   if (self) return content;
   return (
     <div className="flex gap-3 sm:gap-4">
-      <FeedCell entry={primary} />
+      <FeedCell entry={primary} large={weighted && Boolean(row.review)} />
       <div className="min-w-0 flex-1">{content}</div>
     </div>
   );
@@ -845,12 +937,15 @@ function AlbumDayRow({
   t,
   clamp,
   reviewCard,
+  weighted = false,
 }: {
   row: FeedAlbumDayRow;
   t: FeedT;
   clamp: boolean;
   reviewCard: boolean;
+  weighted?: boolean;
 }) {
+  const prose = weighted ? "base" : "sm";
   const locale = useLocale();
   const chips: { key: string; kind: FeedEntry["kind"]; label: ReactNode; ariaLabel?: string }[] = [];
   if (row.rating) {
@@ -884,14 +979,14 @@ function AlbumDayRow({
 
   return (
     <div className="flex gap-3 sm:gap-4">
-      <FeedCell entry={row.primary} />
+      <FeedCell entry={row.primary} large={weighted && Boolean(row.review)} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 font-data text-xs text-paper-muted">
-            <AuthorIdentity author={row.author} />
+          <span className={`min-w-0 font-data ${weighted ? "text-[13px]" : "text-xs"} text-paper-muted`}>
+            <AuthorIdentity author={row.author} size={weighted ? "md" : "sm"} />
             <InlineDate iso={row.createdAt} />
           </span>
-          <ColumnDate iso={row.createdAt} />
+          <ColumnDate iso={row.createdAt} sizeClass={weighted ? "text-[13px]" : undefined} />
         </div>
         <TargetTitle {...targetLink(row.primary)} />
         {chips.length > 0 ? (
@@ -917,7 +1012,7 @@ function AlbumDayRow({
         ) : null}
         {row.review ? (
           reviewCard ? (
-            <ReviewCard review={row.review} t={t} />
+            <ReviewCard review={row.review} t={t} weighted={weighted} />
           ) : (
             <>
               <ReviewKicker title={row.review.title} />
@@ -925,8 +1020,10 @@ function AlbumDayRow({
             </>
           )
         ) : null}
-        {row.comment ? <ProsePanel body={row.comment.body} variant="comment" clamp={clamp} /> : null}
-        {row.listen?.body ? <ProsePanel body={row.listen.body} variant="impression" clamp={clamp} /> : null}
+        {row.comment ? <ProsePanel body={row.comment.body} variant="comment" clamp={clamp} size={prose} /> : null}
+        {row.listen?.body ? (
+          <ProsePanel body={row.listen.body} variant="impression" clamp={clamp} size={prose} />
+        ) : null}
       </div>
     </div>
   );
@@ -979,10 +1076,11 @@ function initialFor(author: FeedEntry["author"]): string {
 // Decorativo: el nombre ya lo dice `AuthorLink` al lado — repetirlo acá
 // duplicaría el anuncio para lector de pantalla sin agregar información.
 // `size="lg"` es el de la franja de personas de `/me/feed` (redesign-feed-people, D5).
-export function AuthorAvatar({ author, size = "sm" }: { author: FeedEntry["author"]; size?: "sm" | "lg" }) {
-  const box = size === "lg" ? "size-10" : "size-5";
+// `size="md"` (22 px) es el de las filas de `/activity` (redesign-activity-phase2).
+export function AuthorAvatar({ author, size = "sm" }: { author: FeedEntry["author"]; size?: "sm" | "md" | "lg" }) {
+  const box = size === "lg" ? "size-10" : size === "md" ? "size-[22px]" : "size-5";
   if (author.avatarUrl) {
-    const px = size === "lg" ? 40 : 20;
+    const px = size === "lg" ? 40 : size === "md" ? 22 : 20;
     return (
       <AppImage
         src={author.avatarUrl}
@@ -1003,10 +1101,10 @@ export function AuthorAvatar({ author, size = "sm" }: { author: FeedEntry["autho
   );
 }
 
-function AuthorIdentity({ author }: { author: FeedEntry["author"] }) {
+function AuthorIdentity({ author, size = "sm" }: { author: FeedEntry["author"]; size?: "sm" | "md" }) {
   return (
     <span className="inline-flex items-center gap-1.5 align-middle">
-      <AuthorAvatar author={author} />
+      <AuthorAvatar author={author} size={size} />
       <AuthorLink author={author} />
     </span>
   );
