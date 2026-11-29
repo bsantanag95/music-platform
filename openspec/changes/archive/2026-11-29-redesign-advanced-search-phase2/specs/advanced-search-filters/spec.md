@@ -15,7 +15,7 @@ SHALL verse abiertos y sin barra.
 - **THEN** ve la columna de filtros abierta, con Tipo de artista, Origen y Época desplegados, y a su derecha las pastillas "Grupo",
   "Chile" e "Inicio 1980–1989", **Quitar todo** y los resultados
 
-#### Scenario: Buscar en el teléfono recoge los filtros
+#### Scenario: Buscar recoge el formulario
 - **WHEN** una persona en 390 px hace la misma búsqueda
 - **THEN** ve el campo Nombre, la barra con las pastillas y **Editar búsqueda**, y los resultados debajo, sin los filtros
 
@@ -27,7 +27,7 @@ SHALL verse abiertos y sin barra.
 - **WHEN** una persona pulsa **Quitar todo**
 - **THEN** la página navega a la pestaña Artistas sin campos
 
-#### Scenario: Editar en el teléfono
+#### Scenario: Editar
 - **WHEN** una persona en 390 px pulsa **Editar búsqueda**
 - **THEN** los filtros se abren con los campos de la búsqueda en curso
 
@@ -77,6 +77,10 @@ usarlo. Ningún texto del formulario (ayudas, contadores, leyendas) SHALL medir 
 #### Scenario: Un solo formulario
 - **WHEN** una persona escribe "Los Prisioneros" en Nombre, marca Grupo en la columna y pulsa **Aplicar**
 - **THEN** la URL lleva `q=Los+Prisioneros` y `artistType=group`, también sin JavaScript
+
+#### Scenario: Grupo de tres campos
+- **WHEN** una persona abre la sección Del catálogo de la pestaña Álbumes en 1440 px
+- **THEN** Género, País del artista y Premios quedan uno por fila en la columna, sin celdas vacías
 
 #### Scenario: Tipo como pastillas
 - **WHEN** una persona en Artistas elige la pastilla Grupo
