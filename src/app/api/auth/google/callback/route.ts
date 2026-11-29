@@ -10,7 +10,7 @@ import {
 } from "@/services/auth/identities";
 import type { ExternalIdentity } from "@/services/auth/providers";
 import { createSession, resolveSession, rotateCurrentSession, setSessionCookie } from "@/services/auth/sessions";
-import { clearAuthAttempts, consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { reactivateAccount } from "@/services/auth/account-lifecycle";
 
 function errorRedirect(locale: string, code: string): NextResponse {
@@ -97,9 +97,9 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     return errorRedirect(locale, "OAUTH_CONFIG_MISSING");
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  const rateLimitKeys = [`oauth:callback:ip:${ip}`];
-  if (!consumeAuthAttempt(rateLimitKeys)) {
+  const ip = getAuthClientIp(request.headers);
+  // El contador por IP no se borra al completar el flujo: un éxito propio no reinicia los intentos fallidos.
+  if (!consumeAuthAttempt(ipAttemptKeys("oauth:callback", ip))) {
     return errorRedirect(locale, "RATE_LIMITED");
   }
 
@@ -121,7 +121,6 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const identity = adapter.toIdentity(claims);
 
   if (isAccountIntent(flowState.intent)) {
-    clearAuthAttempts(rateLimitKeys);
     return completeAccountIntent(flowState, identity, locale);
   }
 
@@ -138,7 +137,6 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     throw error;
   }
 
-  clearAuthAttempts(rateLimitKeys);
 
   // Iniciar sesión con Google en una cuenta desactivada la reactiva (spec account-lifecycle).
   if (user.deactivatedAt) await reactivateAccount(user.id);

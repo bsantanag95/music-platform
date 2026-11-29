@@ -11,7 +11,7 @@ import {
 } from "@/services/auth/oauth-flow";
 import { parseBuildIntent } from "@/lib/laminas/intent";
 import { resolveSession } from "@/services/auth/sessions";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 
 function errorRedirect(locale: string, code: string): NextResponse {
   return NextResponse.redirect(new URL(`/${locale}/auth/error?code=${code}`, process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"));
@@ -21,8 +21,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const url = new URL(request.url);
   const locale = resolveLocale(url.searchParams.get("locale"));
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`oauth:start:ip:${ip}`])) {
+  const ip = getAuthClientIp(request.headers);
+  if (!consumeAuthAttempt(ipAttemptKeys("oauth:start", ip))) {
     return errorRedirect(locale, "RATE_LIMITED");
   }
 

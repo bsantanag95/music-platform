@@ -64,6 +64,7 @@ vi.mock("@/services/auth/sessions", () => ({
 vi.mock("@/services/auth/rate-limit", () => ({
   consumeAuthAttempt: mocks.consumeAuthAttempt,
   getAuthClientIp: mocks.getAuthClientIp,
+  ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
   clearAuthAttempts: vi.fn(),
 }));
 

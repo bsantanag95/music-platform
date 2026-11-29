@@ -5,7 +5,7 @@ import { RequestEmailChangeRequestSchema } from "@/lib/api/schemas";
 import { requireSession } from "@/services/auth/authorization";
 import { getPendingEmailChange, requestEmailChange } from "@/services/auth/email-change";
 import { resolveLocale } from "@/services/auth/oauth-flow";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { EmailConfigError } from "@/services/email";
 
 // Cambio de email pendiente de confirmar de la persona (Ajustes lo avisa).
@@ -28,8 +28,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   // Cada pedido manda un correo: cuenta dentro de la ventana, por usuario y por IP.
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`email-change:user:${current.user.id}`, `email-change:ip:${ip}`])) {
+  const ip = getAuthClientIp(request.headers);
+  if (!consumeAuthAttempt([`email-change:user:${current.user.id}`, ...ipAttemptKeys("email-change", ip)])) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados intentos. Probá más tarde");
   }
 

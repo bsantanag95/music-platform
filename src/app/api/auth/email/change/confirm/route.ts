@@ -4,7 +4,7 @@ import { ConfirmEmailChangeRequestSchema } from "@/lib/api/schemas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { confirmEmailChange } from "@/services/auth/email-change";
 import { resolveLocale } from "@/services/auth/oauth-flow";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 
 // Confirma el cambio de email desde el enlace del correo (spec
 // account-credentials). El token es el factor: no exige sesión, igual que la
@@ -15,8 +15,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     throw new ApiError("VALIDATION_ERROR", 400, "El token no es válido");
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`email-change-confirm:ip:${ip}`])) {
+  const ip = getAuthClientIp(request.headers);
+  if (!consumeAuthAttempt(ipAttemptKeys("email-change-confirm", ip))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados intentos. Probá más tarde");
   }
 

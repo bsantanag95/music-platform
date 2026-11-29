@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { consumeAuthAttempt, clearAuthAttempts, getAuthClientIp } from "./rate-limit";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  AuthProxyConfigError,
+  consumeAuthAttempt,
+  clearAuthAttempts,
+  getAuthClientIp,
+  ipAttemptKeys,
+  isIpAddress,
+  trustedProxyHops,
+} from "./rate-limit";
 
 describe("rate limit de autenticación", () => {
   it("limita por ventana y permite nuevos intentos después de ella", () => {
@@ -10,18 +18,66 @@ describe("rate limit de autenticación", () => {
     clearAuthAttempts([key]);
   });
 
-  it("no confía en X-Forwarded-For sin proxy confiable explícito", () => {
-    expect(getAuthClientIp(new Headers({ "x-forwarded-for": "198.51.100.10" }))).toBe("unknown");
-  });
+  describe("IP del cliente", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const forwarded = (value: string) => new Headers({ "x-forwarded-for": value });
 
-  it("acepta X-Forwarded-For solo con configuración explícita", () => {
-    vi.stubEnv("AUTH_TRUSTED_PROXY", "1");
-    expect(getAuthClientIp(new Headers({ "x-forwarded-for": "198.51.100.10, 10.0.0.1" }))).toBe("198.51.100.10");
-    vi.unstubAllEnvs();
-  });
+    it("sin proxy de confianza no confía en X-Forwarded-For: la IP es desconocida", () => {
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "0");
+      expect(getAuthClientIp(forwarded("198.51.100.10"))).toBeNull();
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "");
+      vi.stubEnv("NODE_ENV", "development");
+      expect(getAuthClientIp(forwarded("198.51.100.10"))).toBeNull();
+    });
 
-  it("prefiere la IP entregada por el runtime", () => {
-    expect(getAuthClientIp(new Headers({ "x-forwarded-for": "198.51.100.10" }), "192.0.2.20")).toBe("192.0.2.20");
+    it("con un proxy toma la entrada que añadió el proxy (la de la derecha), no la que escribe el cliente", () => {
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "1");
+      // El cliente manda «X-Forwarded-For: 1.2.3.4» para hacerse pasar por otro; el proxy añade su IP real.
+      expect(getAuthClientIp(forwarded("1.2.3.4, 198.51.100.10"))).toBe("198.51.100.10");
+      expect(getAuthClientIp(forwarded("198.51.100.10"))).toBe("198.51.100.10");
+    });
+
+    it("con dos proxies (CDN + balanceador) cuenta dos saltos desde la derecha", () => {
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "2");
+      expect(getAuthClientIp(forwarded("1.2.3.4, 198.51.100.10, 10.0.0.1"))).toBe("198.51.100.10");
+      // Menos entradas que proxies: la cadena no es la esperada y la IP queda desconocida.
+      expect(getAuthClientIp(forwarded("10.0.0.1"))).toBeNull();
+    });
+
+    it("sin cabecera o con un valor que no es una IP, desconocida", () => {
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "1");
+      expect(getAuthClientIp(new Headers())).toBeNull();
+      expect(getAuthClientIp(forwarded("no-es-una-ip"))).toBeNull();
+    });
+
+    it("en producción exige decidir AUTH_TRUSTED_PROXY y rechaza valores inválidos", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "");
+      expect(() => trustedProxyHops()).toThrow(AuthProxyConfigError);
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "0");
+      expect(trustedProxyHops()).toBe(0);
+      vi.stubEnv("AUTH_TRUSTED_PROXY", "true");
+      expect(() => trustedProxyHops()).toThrow(AuthProxyConfigError);
+    });
+
+    it("reconoce IPv4 e IPv6 válidas y rechaza lo demás", () => {
+      for (const ip of ["198.51.100.10", "0.0.0.0", "255.255.255.255", "2001:db8::1", "::1", "fe80::1:2:3:4", "::ffff:192.0.2.1", "2001:db8:0:0:0:0:0:1"]) {
+        expect(isIpAddress(ip), ip).toBe(true);
+      }
+      for (const ip of ["256.1.1.1", "1.2.3", "01.2.3.4x", "unknown", "2001:db8:::1", "1::2::3", "2001:db8:0:0:0:0:0:0:1", "gggg::1", "198.51.100.10:443", ""]) {
+        expect(isIpAddress(ip), ip).toBe(false);
+      }
+    });
+
+    it("una IP desconocida no es una clave: no hay un contador compartido entre todos los clientes", () => {
+      expect(ipAttemptKeys("login", null)).toEqual([]);
+      expect(ipAttemptKeys("login", "198.51.100.10")).toEqual(["login:ip:198.51.100.10"]);
+      // Once personas distintas sin IP conocida, un intento cada una: nadie bloquea a nadie.
+      const now = Date.now();
+      for (let i = 0; i < 11; i++) {
+        expect(consumeAuthAttempt([...ipAttemptKeys("login", null), `login:identifier:unknown-ip-${i}-${now}`], now + i)).toBe(true);
+      }
+    });
   });
 
   it("limita la cardinalidad del mapa", () => {
