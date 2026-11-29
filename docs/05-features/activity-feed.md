@@ -486,7 +486,7 @@ en la primera pantalla. Sin sesión, el encabezado «Recientes» de la única se
 sección se etiqueta con él), porque a la vista repetía el título. Por debajo de `lg`, los chips de tipo van en una franja fija bajo
 la cabecera global (`top-[4.3125rem]`) mientras se recorre la lista del panel, y su borde derecho se desvanece si la fila desborda
 (`fadeOverflow` de `FeedKindChips`, con el hook `useOverflowFade` que también usa la barra de pestañas; `/me/feed` no lo activa).
-Fases siguientes, en `openspec/changes/redesign-activity-phase1/design.md`: filas por peso solo en `/activity` (estante de
+Fases siguientes, en `openspec/changes/archive/2026-11-29-redesign-activity-phase1/design.md`: filas por peso solo en `/activity` (estante de
 carátulas para las valoraciones agrupadas, tarjeta de reseña con carátula grande, comentarios en serif) y contexto (tira «Con más
 conversación» dentro del feed en el teléfono, invitación dentro del feed sin sesión, riel con beneficios).
 
