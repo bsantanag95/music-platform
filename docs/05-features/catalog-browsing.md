@@ -149,7 +149,7 @@ media (ningún álbum llega a 5 valoraciones), Canciones (necesita apariciones l
 fechas.
 
 **Recorrido de la búsqueda avanzada (cambio `refine-advanced-search-phase1`).** Con una búsqueda en
-curso, el formulario se recoge tras una barra con una pastilla por criterio (un rango es una; cada país
+curso, el formulario (desde `redesign-advanced-search-phase2`, solo por debajo de `lg`) se recoge tras una barra con una pastilla por criterio (un rango es una; cada país
 y cada tipo de lanzamiento, una) que enlaza a la búsqueda sin él, y "Editar búsqueda" lo vuelve a
 abrir; así los resultados quedan arriba también en móvil. El encabezado dice la cifra completa y qué se
 cuenta ("53 grupos", "14.514 álbumes"), sin el tope "más de 1000" de `/search`. Sin coincidencias, la
@@ -184,8 +184,16 @@ el navegador y "Cargar más" la respeta. En el teléfono siempre se ve la lista.
 con el contenido a su ancho de lectura, título de página grande y pestañas en pastillas como en `/search`. Tipo de artista y
 Estado pasan de desplegable a pastillas de radio (Cualquiera = valor vacío, que se omite o el servidor ignora) y Tipo de lanzamiento a casillas
 en pastilla: siguen siendo campos del formulario GET, con los mismos parámetros. El grupo «Del catálogo» lleva la etiqueta
-«solo lo ya cargado» y su ayuda en texto legible; ningún texto del formulario baja de 12 px. Pendiente: fase 2 (resultados
-primero con los filtros en una columna izquierda desde `lg`) y fase 3 (hoja de filtros en el teléfono y atajos de década).
+«solo lo ya cargado» y su ayuda en texto legible; ningún texto del formulario baja de 12 px. Fase 2: desde `lg`, los
+filtros van en una columna izquierda fija bajo la cabecera (4/12; 3/12 desde `xl`) y a la derecha, el campo principal
+(nombre o título, su coincidencia exacta y Buscar), los criterios aplicados con «Quitar todo» y los resultados, o sin
+criterios una introducción con los ejemplos y las recientes. Es un solo formulario GET: el campo principal está fuera del
+`<form>` y se asocia con el atributo `form`, así que sin JavaScript se envía igual. Los grupos (Tipo de artista, Origen,
+Época, Del catálogo; Artista, Lanzamiento; Artista y álbum) son secciones `<details>` con la cifra de sus criterios: se
+abren las que tienen un valor de la URL o, sin búsqueda, las dos primeras; un error de validación o una sugerencia de la
+búsqueda amplia abre la sección de su campo. El pie de la columna cuenta los criterios y ofrece «Quitar todo» y «Aplicar».
+Desde `lg` los filtros ya no se recogen; por debajo siguen tras la barra con «Editar búsqueda». Pendiente: fase 3 (hoja de
+filtros en el teléfono y atajos de década).
 
 **Tiempos de respuesta (cambio `speed-up-search`).** En `/search` y `/search/advanced`, los tres
 tipos pintan primero las coincidencias locales y transmiten lo de MusicBrainz cuando llega; en
