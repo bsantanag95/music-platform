@@ -520,7 +520,9 @@ describe("servicio de listas", () => {
     mocks.db.select
       .mockReturnValueOnce(chain([listRow])) // validar lista
       .mockReturnValueOnce(chain([{ id: target.id }])) // resolveListTarget
+      .mockReturnValueOnce(chain([{ id: listRow.id }])) // bloqueo de la lista (FOR NO KEY UPDATE)
       .mockReturnValueOnce(chain([{ max: 2 }])); // max position
+    mocks.db.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(mocks.db));
     mockOwnedList(listRow); // getOwnedList al final
     mocks.db.insert.mockReturnValue(chain([{ id: "i1" }]));
     mocks.db.update.mockReturnValue(chain([]));
@@ -540,7 +542,9 @@ describe("servicio de listas", () => {
     mocks.db.select
       .mockReturnValueOnce(chain([listRow])) // validar lista
       .mockReturnValueOnce(chain([{ id: target.id }])) // resolveListTarget
+      .mockReturnValueOnce(chain([{ id: listRow.id }])) // bloqueo de la lista (FOR NO KEY UPDATE)
       .mockReturnValueOnce(chain([{ max: 2 }])); // max position
+    mocks.db.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(mocks.db));
     mockOwnedList(listRow); // getOwnedList al final
     mocks.db.insert.mockReturnValue(chain([])); // onConflictDoNothing: nada insertado
 

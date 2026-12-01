@@ -217,7 +217,7 @@
           "Sesiones: una sesión mantenida caduca a los 30 días sin actividad; una sin mantener, a las 24 horas. Cerrar sesión la elimina al instante.",
           "Enlaces de confirmación de email y de restablecimiento de contraseña: duran 24 horas y 30 minutos, respectivamente, y se usan una sola vez.",
           "Avisos: al abrir tu bandeja se borran los leídos de más de 90 días y cualquiera de más de 180 días.",
-          "Medición de compartir: se conserva sin datos personales.",
+          "Medición de compartir: se conserva 12 meses y después se borra; nunca guarda datos personales.",
           "Copias de seguridad y registros técnicos: el plazo todavía no está definido (ver «Por definir»)."
         ]
       },

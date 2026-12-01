@@ -278,6 +278,11 @@ export const contentReport = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_content_report_comment").on(t.commentId).where(sql`${t.commentId} IS NOT NULL`),
+    index("idx_content_report_review").on(t.reviewId).where(sql`${t.reviewId} IS NOT NULL`),
+    index("idx_content_report_concert").on(t.concertId).where(sql`${t.concertId} IS NOT NULL`),
+    index("idx_content_report_user").on(t.userId).where(sql`${t.userId} IS NOT NULL`),
     index("idx_content_report_status_created").on(t.status, t.createdAt),
     check("chk_content_report_status", sql`${t.status} IN ('pending', 'resolved', 'dismissed')`),
     check(
@@ -314,6 +319,8 @@ export const moderationAction = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_moderation_action_user").on(t.userId).where(sql`${t.userId} IS NOT NULL`),
     index("idx_moderation_action_created").on(t.createdAt),
     check(
       "chk_moderation_action_action",
@@ -1062,11 +1069,11 @@ export const rating = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => appUser.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
-    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     stars: numeric("stars", { precision: 2, scale: 1 }).notNull(),
     detailedScore: smallint("detailed_score"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -1129,11 +1136,11 @@ export const favorite = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => appUser.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
-    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     audience: text("audience").notNull().default("followers"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1161,9 +1168,9 @@ export const wantToListenEntry = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => appUser.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1223,7 +1230,7 @@ isOfficial: boolean("is_official").notNull().default(false),
     laminaShowScores: boolean("lamina_show_scores").notNull().default(false),
     // Tier list (migración 0086): `kind = 'tier'`, las seis etiquetas de S a E. El color de cada nivel no se guarda.
     tierLabels: text("tier_labels").array(),
-    journeyArtistId: uuid("journey_artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    journeyArtistId: uuid("journey_artist_id").references(() => artist.id, { onDelete: "restrict" }),
     journeyArchivedAt: timestamp("journey_archived_at", { withTimezone: true }),
     // Tema y "sobre qué" (migración 0098, openspec: add-list-themes-phase1). `theme` de LIST_THEMES
     // (src/services/lists/types.ts); NULL = sin tema (listas previas, colecciones generadas, borradores
@@ -1276,17 +1283,21 @@ export const userListItem = pgTable(
     listId: uuid("list_id")
       .notNull()
       .references(() => userList.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
-    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     position: integer("position").notNull(),
     // Nivel en una tier list (0086): 0 = S … 5 = E; NULL = bandeja. Solo lo escribe el servicio de tier lists.
     tier: smallint("tier"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_user_list_item_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
+    index("idx_user_list_item_recording").on(t.recordingId).where(sql`${t.recordingId} IS NOT NULL`),
+    index("idx_user_list_item_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
     index("idx_user_list_item_list").on(t.listId, t.position),
     check("chk_user_list_item_tier", sql`${t.tier} IS NULL OR ${t.tier} BETWEEN 0 AND 5`),
     check(
@@ -1339,6 +1350,8 @@ export const userListPin = pgTable(
     pinnedAt: timestamp("pinned_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_user_list_pin_list").on(t.listId),
     primaryKey({ columns: [t.ownerId, t.listId] }),
     index("idx_user_list_pin_owner_pinned").on(t.ownerId, t.pinnedAt),
   ],
@@ -1451,7 +1464,7 @@ export const collectionEntry = pgTable(
       .references(() => appUser.id, { onDelete: "cascade" }),
     releaseGroupId: uuid("release_group_id")
       .notNull()
-      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+      .references(() => releaseGroup.id, { onDelete: "restrict" }),
     format: text("format").notNull(),
     attributes: text("attributes")
       .array()
@@ -1492,7 +1505,7 @@ export const concertEntry = pgTable(
       .references(() => appUser.id, { onDelete: "cascade" }),
     artistId: uuid("artist_id")
       .notNull()
-      .references(() => artist.id, { onDelete: "cascade" }),
+      .references(() => artist.id, { onDelete: "restrict" }),
     eventDate: text("event_date").notNull(),
     country: text("country"),
     city: text("city"),
@@ -1674,7 +1687,7 @@ export const wantedEntry = pgTable(
       .references(() => appUser.id, { onDelete: "cascade" }),
     releaseGroupId: uuid("release_group_id")
       .notNull()
-      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+      .references(() => releaseGroup.id, { onDelete: "restrict" }),
     format: text("format"),
     attributes: text("attributes")
       .array()
@@ -1719,6 +1732,8 @@ export const userProfileLink = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    unique("uq_user_profile_link_position").on(t.userId, t.position),
     index("idx_user_profile_link_user").on(t.userId, t.position),
     check(
       "chk_user_profile_link_kind",
@@ -1735,16 +1750,21 @@ export const userPinnedItem = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => appUser.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
-    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     note: text("note"),
     position: integer("position").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_user_pinned_item_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
+    index("idx_user_pinned_item_recording").on(t.recordingId).where(sql`${t.recordingId} IS NOT NULL`),
+    index("idx_user_pinned_item_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
+    unique("uq_user_pinned_item_position").on(t.userId, t.position),
     index("idx_user_pinned_item_user").on(t.userId, t.position),
     check("chk_user_pinned_item_note", sql`${t.note} IS NULL OR length(${t.note}) <= 120`),
     check(
@@ -1965,7 +1985,7 @@ export const releaseGroupGenreVote = pgTable(
       .references(() => appUser.id, { onDelete: "cascade" }),
     releaseGroupId: uuid("release_group_id")
       .notNull()
-      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+      .references(() => releaseGroup.id, { onDelete: "restrict" }),
     genreId: uuid("genre_id")
       .notNull()
       .references(() => genre.id, { onDelete: "restrict" }),
@@ -2020,7 +2040,7 @@ export const artistFollow = pgTable(
       .references(() => appUser.id, { onDelete: "cascade" }),
     artistId: uuid("artist_id")
       .notNull()
-      .references(() => artist.id, { onDelete: "cascade" }),
+      .references(() => artist.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -2060,6 +2080,8 @@ export const ratingHighlight = pgTable(
     highlightedAt: timestamp("highlighted_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_rating_highlight_rating").on(t.ratingId),
     primaryKey({ columns: [t.userId, t.ratingId] }),
     index("idx_rating_highlight_user_highlighted").on(t.userId, t.highlightedAt),
   ],
@@ -2094,7 +2116,7 @@ export const discographyShare = pgTable(
       .references(() => appUser.id, { onDelete: "cascade" }),
     artistId: uuid("artist_id")
       .notNull()
-      .references(() => artist.id, { onDelete: "cascade" }),
+      .references(() => artist.id, { onDelete: "restrict" }),
     sharedAt: timestamp("shared_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.artistId] }), index("idx_discography_share_artist").on(t.artistId)],
@@ -2139,9 +2161,11 @@ export const yearTop = pgTable(
     position: smallint("position").notNull(),
     releaseGroupId: uuid("release_group_id")
       .notNull()
-      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+      .references(() => releaseGroup.id, { onDelete: "restrict" }),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_year_top_release_group").on(t.releaseGroupId),
     primaryKey({ columns: [t.userId, t.year, t.position] }),
     unique("uq_year_top_disc").on(t.userId, t.year, t.releaseGroupId),
     check("chk_year_top_year", sql`${t.year} BETWEEN 2000 AND 2100`),
@@ -2159,10 +2183,15 @@ export const yearHidden = pgTable(
     year: smallint("year").notNull(),
     releaseGroupId: uuid("release_group_id")
       .notNull()
-      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+      .references(() => releaseGroup.id, { onDelete: "restrict" }),
     hiddenAt: timestamp("hidden_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.year, t.releaseGroupId] }), check("chk_year_hidden_year", sql`${t.year} BETWEEN 2000 AND 2100`)],
+  (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_year_hidden_release_group").on(t.releaseGroupId),
+    primaryKey({ columns: [t.userId, t.year, t.releaseGroupId] }),
+    check("chk_year_hidden_year", sql`${t.year} BETWEEN 2000 AND 2100`),
+  ],
 );
 
 // Preferencias del dueño en su discografía (migración 0085, openspec: add-discography-lamina-phase2): secciones que suma a la
@@ -2175,7 +2204,7 @@ export const discographyPreference = pgTable(
       .references(() => appUser.id, { onDelete: "cascade" }),
     artistId: uuid("artist_id")
       .notNull()
-      .references(() => artist.id, { onDelete: "cascade" }),
+      .references(() => artist.id, { onDelete: "restrict" }),
     sections: text("sections").array().notNull().default(sql`'{}'::text[]`),
     defaultView: text("default_view").notNull().default("disc"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -2206,6 +2235,8 @@ export const listenEntryHighlight = pgTable(
     highlightedAt: timestamp("highlighted_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_listen_entry_highlight_entry").on(t.listenEntryId),
     primaryKey({ columns: [t.userId, t.listenEntryId] }),
     index("idx_listen_entry_highlight_user_highlighted").on(t.userId, t.highlightedAt),
   ],
@@ -2221,11 +2252,11 @@ export const comment = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => appUser.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
-    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     body: text("body").notNull(),
     // Tema del comentario de artista (add-artist-comment-topics); NULL en álbum y canción.
     topic: text("topic").$type<CommentTopic>(),
@@ -2332,6 +2363,14 @@ export const notification = pgTable(
     readAt: timestamp("read_at", { withTimezone: true }),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_notification_actor").on(t.actorId).where(sql`${t.actorId} IS NOT NULL`),
+    index("idx_notification_comment").on(t.commentId).where(sql`${t.commentId} IS NOT NULL`),
+    index("idx_notification_follow").on(t.followId).where(sql`${t.followId} IS NOT NULL`),
+    index("idx_notification_list").on(t.listId).where(sql`${t.listId} IS NOT NULL`),
+    index("idx_notification_moderation_action").on(t.moderationActionId).where(sql`${t.moderationActionId} IS NOT NULL`),
+    index("idx_notification_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
+    index("idx_notification_award_ceremony").on(t.awardCeremonyId).where(sql`${t.awardCeremonyId} IS NOT NULL`),
     index("idx_notification_recipient_created").on(t.recipientId, t.createdAt.desc()),
     // idx_notification_recipient_unread y los únicos parciales por objeto se
     // definen en la migración SQL cruda (índices parciales).
@@ -2367,11 +2406,11 @@ export const listenEntry = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => appUser.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
-    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     listenContext: text("listen_context").notNull(), // 'first_listen' | 'relisten' | 'rediscovery'
     body: text("body"),
     reaction: text("reaction"), // 'liked' | 'loved' | 'obsessed' | 'neutral' | 'disliked'
@@ -2406,11 +2445,11 @@ export const review = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => appUser.id, { onDelete: "cascade" }),
-    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, {
-      onDelete: "cascade",
+      onDelete: "restrict",
     }),
-    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     title: text("title"),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -2481,6 +2520,8 @@ export const releaseCalendarEntry = pgTable(
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_release_calendar_entry_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
     index("idx_release_calendar_entry_date").on(t.releaseDate),
     index("idx_release_calendar_entry_artists").using("gin", t.artistMbids),
     index("idx_release_calendar_entry_rank").on(t.anonymousRank).where(sql`${t.anonymousRank} IS NOT NULL`),
@@ -2675,6 +2716,8 @@ export const awardNomination = pgTable(
     sortOrder: smallint("sort_order").notNull(),
   },
   (t) => [
+    // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
+    index("idx_award_nomination_anchor").on(t.anchorReleaseGroupId).where(sql`${t.anchorReleaseGroupId} IS NOT NULL`),
     unique("uq_award_nomination_order").on(t.categoryEditionId, t.sortOrder),
     index("idx_award_nomination_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
     index("idx_award_nomination_recording").on(t.recordingId).where(sql`${t.recordingId} IS NOT NULL`),

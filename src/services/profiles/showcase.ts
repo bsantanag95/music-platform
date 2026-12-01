@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { lockUserRow } from "./user-lock";
 import { artist, recording, releaseGroup, userPinnedItem, userShowcase } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { PRIMARY_ARTIST_SQL } from "@/services/feed/feed";
@@ -280,6 +281,9 @@ export async function replacePinned(
 
   try {
     await db.transaction(async (tx) => {
+      // Bloquea la fila de la persona durante el reemplazo: dos guardados simultáneos no dejan las dos tandas
+      // (openspec: fix-db-medium-priority, D3); `uq_user_pinned_item_position` lo garantiza en la base.
+      await lockUserRow(tx, userId);
       await tx.delete(userPinnedItem).where(eq(userPinnedItem.userId, userId));
       if (items.length === 0) return;
       await tx.insert(userPinnedItem).values(
