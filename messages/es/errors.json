@@ -342,5 +342,21 @@
   "CONCERT_LINK_CONFLICT": {
     "title": "Ya tienes ese concierto",
     "description": "Otro de tus recuerdos ya está enlazado a ese concierto."
+  },
+  "CATALOG_REPORT_LIMIT": {
+    "title": "Límite diario",
+    "description": "Llegaste al límite de reportes por hoy. Vuelve mañana."
+  },
+  "CATALOG_REPORT_NOT_FOUND": {
+    "title": "Reporte no encontrado",
+    "description": "Ese reporte no existe."
+  },
+  "CATALOG_REPORT_CLOSED": {
+    "title": "Reporte cerrado",
+    "description": "Ese reporte ya está cerrado."
+  },
+  "CATALOG_REFRESH_UNAVAILABLE": {
+    "title": "No se puede actualizar",
+    "description": "Esta ficha no tiene origen en MusicBrainz, ya no existe allí o la fusionaron con otra."
   }
 }

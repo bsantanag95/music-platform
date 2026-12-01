@@ -36,6 +36,7 @@ import {
 } from "./song-data";
 import { withClientMessages } from "@/i18n/client-messages";
 import { buildShareMetadata } from "@/services/share/metadata";
+import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
 
 // Página de canción como ficha compacta de biblioteca (openspec: redesign-song-page): sin
 // pestañas; una tarjeta con la carátula del disco principal, la identidad, la ficha en dos columnas y la comunidad, y una
@@ -235,6 +236,12 @@ async function SongPage({ params }: SongPageProps) {
       <SongAppearances grouped={grouped} years={years} />
 
       {versions && <SongVersions versions={versions} songTitle={detail.recording.title} songArtistIds={primaryArtists.map((artist) => artist.artistId)} />}
+
+      {userId ? (
+        <div>
+          <ReportDataButton type="recording" id={recordingId} name={detail.recording.title} />
+        </div>
+      ) : null}
 
       {/* Ancho de lectura, como en álbum y artista (openspec: refine-song-page-phase1). */}
       <div className="w-full max-w-3xl">

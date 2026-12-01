@@ -2557,3 +2557,37 @@ Registra un uso de la hoja de compartir en `share_event`. Cuerpo:
 `download`. Respuesta `204` sin cuerpo. No guarda usuario, IP ni agente. Errores: `VALIDATION_ERROR` (400) con un
 valor fuera de lista o una referencia vacía o de más de 200 caracteres; `RATE_LIMITED` (429) con más de 30 eventos
 por minuto por IP. El cliente lo dispara sin esperar la respuesta: un fallo nunca impide compartir.
+
+## Reportes de datos del catálogo (`add-catalog-data-reports`)
+
+### `POST /api/catalog-reports`
+
+Con sesión. Cuerpo según `kind`:
+
+```json
+{ "kind": "wrong_data", "target": { "type": "release_group", "id": "<uuid>" }, "field": "date", "details": "…", "sourceUrl": "https://…" }
+{ "kind": "missing_release", "artistId": "<uuid>", "title": "…", "releaseType": "album", "year": 2021, "sourceUrl": "https://…" }
+{ "kind": "missing_artist", "name": "…", "sourceUrl": "https://…" }
+{ "kind": "duplicate_or_misattributed", "target": { "type": "artist", "id": "<uuid>" }, "details": "…" }
+```
+
+`missing_info` usa la forma de `wrong_data`. `target.type` es `artist`, `release_group` o `recording`; los campos válidos
+de cada uno están en `src/lib/catalog-reports.ts`. `201 { "created": true }`, o `200 { "created": false }` si ya había uno
+abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL_SUSPENSION_ACTIVE` (403), `ARTIST_NOT_FOUND`,
+`ALBUM_NOT_FOUND`, `RECORDING_NOT_FOUND` (404), `EMAIL_NOT_VERIFIED` (409), `CATALOG_REPORT_LIMIT` (429).
+
+### Curación (permiso `catalog.curate`; sin él `403 ROLE_REQUIRED`)
+
+- `GET /api/curation/reports?status=pending&kind=&page=`: `{ reports, status, kind, page, pageSize, total, pendingTotal }`.
+  Los abiertos del más antiguo al más nuevo; los cerrados, del último cierre al primero.
+- `PATCH /api/curation/reports/{id}`: `{ "status": "on_hold" | "pending", "note"? }`,
+  `{ "status": "resolved", "code": "corrected" | "already_available", "note"? }`,
+  `{ "status": "rejected", "code": "no_evidence" | "not_an_error" | "not_supported", "note" }` o
+  `{ "status": "duplicate", "duplicateOfId", "note"? }`. `{ "ok": true }`. `404 CATALOG_REPORT_NOT_FOUND`,
+  `409 CATALOG_REPORT_CLOSED`.
+- `POST /api/curation/refresh`: `{ "target": "artist" | "release_group", "id", "reportId"? }`. Responde el resumen de lo que
+  cambió (por paso en un artista; título, ediciones y pistas en un álbum). Puede tardar decenas de segundos.
+  `409 CATALOG_REFRESH_UNAVAILABLE`.
+
+La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
+preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.

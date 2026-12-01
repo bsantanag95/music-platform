@@ -153,6 +153,7 @@
             ["Datos opcionales del perfil", "Si los agregas: bio, país, ciudad, pronombres, zona horaria, enlaces y foto.", "Mostrarlos en tu perfil (ver «Datos personales opcionales del perfil»).", "Según la privacidad de tu perfil."],
             ["Aceptación de los Términos", "Al crear la cuenta.", "Saber qué versión de los Términos aceptaste y cómo: con la casilla del registro o con el aviso de Google.", "Tú, en la descarga de tus datos, y quienes operan el servicio."],
             ["Lo que creas", "Cuando lo registras: valoraciones, reseñas, comentarios, escuchas y notas del diario, favoritos, listas, colección, conciertos, seguimientos, bloqueos y reportes.", "Ofrecerte la biblioteca y la comunidad.", "Según la audiencia de cada cosa (ver «Quién ve tus datos»). Las notas del diario son privadas."],
+            ["Reportes de datos del catálogo", "Cuando usas «Reportar un dato», «Falta un disco» o «¿No encuentras un artista?».", "Revisar lo que señalas y avisarte del resultado: qué reportaste, el detalle y el enlace que escribas.", "Tú, en la descarga de tus datos, y quienes curan el catálogo, junto a tu usuario."],
             ["Datos de sesión", "Al iniciar sesión.", "Mantenerte identificado y mostrarte tus sesiones activas: un token del que solo guardamos el hash, fechas, última actividad y una etiqueta del dispositivo.", "Tú, en Ajustes, y quienes operan el servicio."],
             ["Dirección IP", "En cada solicitud.", "Limitar los intentos de inicio de sesión y registro para proteger las cuentas. Se usa en memoria y no se guarda en nuestra base de datos.", "Nadie, salvo los registros técnicos de la infraestructura (ver «Por definir»)."],
             ["Avisos y preferencias", "Cuando ocurre algo que te concierne y cuando eliges tus ajustes.", "Mostrarte la bandeja de avisos y, si lo activaste, enviarte el resumen semanal.", "Solo tú."],
@@ -180,7 +181,7 @@
         "paragraphs": [
           "Tú controlas la audiencia. Tu perfil es público o privado y, además, tus escuchas, favoritos, listas, colección y conciertos tienen audiencia propia (privada, solo para quienes te siguen, o pública), que puedes cambiar después. En un perfil privado solo tú y quienes te siguen con la solicitud aprobada ven lo que no sea público. Las notas del diario son privadas.",
           "Los comentarios son públicos. Las valoraciones las ven tú y quienes te siguen, salvo las que destacas, las que compartes y las que acompañan una reseña. Tu actividad pública puede aparecer en la actividad de la comunidad; los promedios y rankings se calculan con la actividad de muchas personas y no muestran quién aportó cada dato.",
-          "El equipo de moderación puede ver los contenidos reportados y los datos necesarios para resolver un reporte. Quienes operan el servicio pueden acceder técnicamente a la base de datos, incluidos los datos privados; solo lo hacemos para mantener el servicio, resolver incidentes y moderar."
+          "El equipo de moderación puede ver los contenidos reportados y los datos necesarios para resolver un reporte. Quienes operan el servicio pueden acceder técnicamente a la base de datos, incluidos los datos privados; solo lo hacemos para mantener el servicio, resolver incidentes y moderar. Tus reportes de datos del catálogo no son públicos: los ve quien cura el catálogo, con tu usuario, y la respuesta que recibes no dice quién lo revisó."
         ]
       },
       {
@@ -218,6 +219,7 @@
           "Enlaces de confirmación de email y de restablecimiento de contraseña: duran 24 horas y 30 minutos, respectivamente, y se usan una sola vez.",
           "Avisos: al abrir tu bandeja se borran los leídos de más de 90 días y cualquiera de más de 180 días.",
           "Medición de compartir: se conserva 12 meses y después se borra; nunca guarda datos personales.",
+          "Reportes de datos del catálogo: se conservan, también una vez cerrados, hasta que eliminas tu cuenta.",
           "Copias de seguridad y registros técnicos: el plazo todavía no está definido (ver «Por definir»)."
         ]
       },
@@ -283,7 +285,7 @@
         "id": "delete",
         "title": "Eliminar tu cuenta",
         "paragraphs": [
-          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste y sesiones. Los datos de otras personas no se ven afectados.",
+          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste (de contenido y de datos del catálogo) y sesiones. Lo que se actualizó en el catálogo desde la fuente se conserva. Los datos de otras personas no se ven afectados.",
           "Eliminar es inmediato e irreversible: hoy no hay período de gracia. Para confirmarlo te pedimos escribir tu usuario y confirmar tu identidad. Si solo quieres una pausa, desactiva la cuenta."
         ]
       },
@@ -291,7 +293,7 @@
         "id": "export",
         "title": "Descargar tus datos",
         "paragraphs": [
-          "En el mismo lugar puedes descargar un archivo JSON con tus datos: cuenta, perfil, biblioteca (incluidas las notas privadas del diario), actividad, listas y red. De quienes te siguen o sigues solo figura el usuario público. El archivo nunca incluye tu contraseña, tokens ni sesiones. Se permite una descarga por minuto."
+          "En el mismo lugar puedes descargar un archivo JSON con tus datos: cuenta, perfil, biblioteca (incluidas las notas privadas del diario), actividad, listas, red y tus reportes de datos del catálogo con la respuesta recibida. De quienes te siguen o sigues solo figura el usuario público. El archivo nunca incluye tu contraseña, tokens ni sesiones. Se permite una descarga por minuto."
         ]
       },
       {

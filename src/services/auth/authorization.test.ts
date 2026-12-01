@@ -18,7 +18,13 @@ describe("permisos de plataforma", () => {
       "editorial.author",
       "editorial.publish",
       "platform.manage_roles",
+      "catalog.curate",
     ]);
+  });
+
+  it("curar el catálogo es solo de administración: moderar no basta", () => {
+    expect(getPermissionsForRoles(["moderator"])).not.toContain("catalog.curate");
+    expect(getPermissionsForRoles(["admin"])).toContain("catalog.curate");
   });
 
   it("el curador editorial autor pero no publica", () => {

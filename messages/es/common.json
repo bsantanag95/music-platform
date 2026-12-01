@@ -249,5 +249,69 @@
     "music": "Tu música",
     "social": "Social"
   },
-  "laminas": "Láminas"
+  "laminas": "Láminas",
+  "curation": "Reportes de datos",
+  "curationConsole": {
+    "title": "Curación del catálogo",
+    "description": "Reportes de datos: revisa la fuente, actualiza desde MusicBrainz y cierra cada uno.",
+    "pendingTotal": "{count, plural, =0 {No hay pendientes} one {# pendiente} other {# pendientes}}",
+    "status": "Estado",
+    "kind": "Tipo",
+    "allKinds": "Todos",
+    "empty": "No hay reportes con este filtro.",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "page": "Página {page} de {pages}",
+    "statuses": {
+      "pending": "Pendiente",
+      "on_hold": "En espera",
+      "resolved": "Resuelto",
+      "rejected": "Rechazado",
+      "duplicate": "Duplicado"
+    },
+    "kinds": {
+      "wrong_data": "Dato equivocado",
+      "missing_info": "Falta un dato",
+      "missing_release": "Falta un disco",
+      "missing_artist": "Falta un artista",
+      "duplicate_or_misattributed": "Duplicado o mal atribuido"
+    },
+    "field": "Dato",
+    "proposed": "Propuesto",
+    "details": "Detalle",
+    "source": "Fuente",
+    "note": "Nota",
+    "otherOpen": "{count, plural, one {# reporte abierto más sobre esta ficha} other {# reportes abiertos más sobre esta ficha}}",
+    "searchArtist": "Buscar este artista",
+    "disc": "Disco a actualizar",
+    "refreshAlbum": "Actualizar el álbum desde la fuente",
+    "refreshArtist": "Actualizar a {name} desde la fuente",
+    "refreshing": "Consultando la fuente; puede tardar…",
+    "result": {
+      "profile": "Ficha e integrantes: {step, select, updated {actualizada} failed {falló} other {sin cambios}}",
+      "discography": "Discografía: {step, select, updated {actualizada} failed {falló} other {sin cambios}}",
+      "wikimedia": "Foto y textos: {step, select, updated {actualizados} failed {falló} other {sin fuente}}",
+      "discs": "Discos nuevos: {added} · ocultados: {unlisted} · recuperados: {relisted}",
+      "titleChanged": "El título cambió",
+      "titleSame": "El título no cambió",
+      "editions": "Ediciones en la fuente: {editions} · listas de canciones renovadas: {tracklists}",
+      "tracks": "Canciones agregadas: {added} · quitadas: {removed}"
+    },
+    "decision": "Decisión",
+    "decisions": {
+      "resolved:corrected": "Resuelto: corregido",
+      "resolved:already_available": "Resuelto: ya estaba disponible",
+      "rejected:no_evidence": "Rechazado: sin fuente suficiente",
+      "rejected:not_an_error": "Rechazado: no es un error",
+      "rejected:not_supported": "Rechazado: no se puede corregir",
+      "on_hold": "Dejar en espera",
+      "pending": "Volver a pendiente",
+      "duplicate": "Duplicado de otro reporte"
+    },
+    "duplicateOf": "Identificador del reporte original",
+    "noteRequired": "Nota para quien reportó (obligatoria)",
+    "noteOptional": "Nota para quien reportó (opcional)",
+    "apply": "Aplicar",
+    "saving": "Guardando…"
+  }
 }

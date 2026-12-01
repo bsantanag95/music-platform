@@ -90,7 +90,15 @@ export type ReleaseNotificationEvent = {
   releaseGroupId: string;
 };
 
+/** Cierre de un reporte de datos propio (openspec: add-catalog-data-reports). Sin actor: no nombra a quien cura. */
+export type CatalogReportNotificationEvent = {
+  kind: "catalog_report";
+  recipientId: string;
+  catalogReportId: string;
+};
+
 export type NotificationEvent =
+  | CatalogReportNotificationEvent
   | CommentNotificationEvent
   | FollowNotificationEvent
   | ModerationNotificationEvent
@@ -124,6 +132,8 @@ function groupKeyFor(event: NotificationEvent): string {
       return `release:${event.releaseGroupId}`;
     case "artist_release_announced":
       return `announced:${event.releaseGroupId}`;
+    case "catalog_report":
+      return `catalog_report:${event.catalogReportId}`;
   }
 }
 
@@ -153,6 +163,8 @@ function eventKey(event: NotificationEvent): string {
     case "artist_release_announced":
     case "artist_single":
       return `${base}:${event.releaseGroupId}`;
+    case "catalog_report":
+      return `${base}:${event.catalogReportId}`;
   }
 }
 
@@ -286,6 +298,7 @@ export async function emitNotifications(
             ? event.milestone
             : null,
         listId: event.kind === "list_save_milestone" ? event.listId : null,
+        catalogReportId: event.kind === "catalog_report" ? event.catalogReportId : null,
         releaseGroupId:
           event.kind === "artist_release" ||
           event.kind === "artist_release_announced" ||

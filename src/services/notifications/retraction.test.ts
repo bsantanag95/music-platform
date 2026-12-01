@@ -30,6 +30,7 @@ describe("retracción por cascada de las notificaciones", () => {
     expect(deletes.map((fk) => fk.name).sort()).toEqual([
       "notification_actor_id_app_user_id_fk",
       "notification_award_ceremony_id_award_ceremony_id_fk",
+      "notification_catalog_report_id_catalog_report_id_fk",
       "notification_comment_id_comment_id_fk",
       "notification_follow_id_user_follow_id_fk",
       "notification_list_id_user_list_id_fk",

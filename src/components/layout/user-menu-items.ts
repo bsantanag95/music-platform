@@ -47,6 +47,7 @@ export type UserMenuLabelKey =
   | "following"
   | "laminas"
   | "lists"
+  | "curation"
   | "moderation"
   | "profile"
   | "progress"
@@ -127,6 +128,15 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
     group: "tools",
     surfaces: BOTH,
     requires: ["moderation.review_content", "moderation.suspend_social"],
+  },
+  {
+    // Reportes de datos del catálogo (openspec: add-catalog-data-reports).
+    id: "curation",
+    href: "/curation",
+    labelKey: "curation",
+    group: "tools",
+    surfaces: BOTH,
+    requires: ["catalog.curate"],
   },
   {
     id: "administration",

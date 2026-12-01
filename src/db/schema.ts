@@ -17,6 +17,7 @@ import {
   smallint,
   numeric,
   boolean,
+  jsonb,
   timestamp,
   date,
   check,
@@ -28,6 +29,13 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { ShareChannel, ShareFormat, ShareTargetKind } from "../lib/share/kinds";
+import type {
+  CatalogReportField,
+  CatalogReportKind,
+  CatalogReportReleaseType,
+  CatalogReportResolutionCode,
+  CatalogReportStatus,
+} from "../lib/catalog-reports";
 
 /**
  * Temas de los comentarios de artista (add-artist-comment-topics). Catálogo cerrado: el
@@ -42,7 +50,7 @@ export const DEFAULT_COMMENT_TOPIC: CommentTopic = "general";
  * Tipos de notificación (openspec: add-notifications-core,
  * add-notification-milestones-and-releases y
  * add-notification-digest-and-awards). La lista debe coincidir con
- * `chk_notification_kind` de la migración 0077.
+ * `chk_notification_kind` de la migración 0101.
  */
 export const NOTIFICATION_KINDS = [
   "comment_reply",
@@ -60,6 +68,8 @@ export const NOTIFICATION_KINDS = [
   "artist_award_win",
   // Invitación de diciembre a "Tu año en discos" (0089, add-year-in-discs-phase3).
   "year_in_discs",
+  // Cierre de un reporte de datos del catálogo (0101, add-catalog-data-reports). Fijo: no se desactiva.
+  "catalog_report",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -2358,6 +2368,10 @@ export const notification = pgTable(
     // Aviso de "Tu año en discos" (migración 0089): el año del destinatario. Solo
     // ese tipo la lleva (`chk_notification_year`); un aviso por persona y año.
     year: smallint("year"),
+    // Aviso de cierre de un reporte de datos (migración 0101): solo `catalog_report` la lleva.
+    catalogReportId: uuid("catalog_report_id").references((): AnyPgColumn => catalogReport.id, {
+      onDelete: "cascade",
+    }),
     groupKey: text("group_key").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),
@@ -2761,3 +2775,58 @@ export const shareEvent = pgTable(
 );
 
 export type ShareEventRow = typeof shareEvent.$inferSelect;
+
+// Reportes de datos del catálogo (migración 0101, openspec: add-catalog-data-reports, ADR 0064). Las listas viven en
+// src/lib/catalog-reports.ts y coinciden con los CHECK de la migración.
+export const catalogReport = pgTable(
+  "catalog_report",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CatalogReportKind>().notNull(),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    field: text("field").$type<CatalogReportField>(),
+    details: text("details"),
+    sourceUrl: text("source_url"),
+    proposedName: text("proposed_name"),
+    proposedReleaseType: text("proposed_release_type").$type<CatalogReportReleaseType>(),
+    proposedYear: smallint("proposed_year"),
+    status: text("status").$type<CatalogReportStatus>().notNull().default("pending"),
+    resolutionCode: text("resolution_code").$type<CatalogReportResolutionCode>(),
+    curatorNote: text("curator_note"),
+    duplicateOfId: uuid("duplicate_of_id").references((): AnyPgColumn => catalogReport.id, { onDelete: "set null" }),
+    resolvedBy: uuid("resolved_by").references(() => appUser.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_catalog_report_queue").on(t.status, t.createdAt, t.id),
+    index("idx_catalog_report_reporter").on(t.reporterId, t.createdAt),
+    // Los CHECK por tipo, el único parcial de abiertos (`uq_catalog_report_open`) y los índices
+    // parciales viven en la migración SQL cruda.
+  ],
+);
+
+export type CatalogReportRow = typeof catalogReport.$inferSelect;
+
+export const catalogCurationAction = pgTable(
+  "catalog_curation_action",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorId: uuid("actor_id").references(() => appUser.id, { onDelete: "set null" }),
+    action: text("action").$type<"refresh_artist" | "refresh_release_group" | "status_change">().notNull(),
+    reportId: uuid("report_id").references(() => catalogReport.id, { onDelete: "set null" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "set null" }),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "set null" }),
+    summary: jsonb("summary").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_catalog_curation_action_created").on(t.createdAt)],
+);
+
+export type CatalogCurationActionRow = typeof catalogCurationAction.$inferSelect;

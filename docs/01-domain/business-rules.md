@@ -487,3 +487,17 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   de sus escuchas, que tienen audiencia propia. La de una colección solo cuenta las entradas públicas, y la de una
   huella, lo que un anónimo puede ver.
 - Una lista o un Camino ocultos por moderación solo los ve su dueño, también con la dirección directa.
+
+## Reportes de datos del catálogo
+
+- El catálogo no se edita a mano: un reporte se resuelve corrigiendo en la fuente y volviendo a leerla (ADR 0064).
+- Reportan personas con sesión, email confirmado y sin suspensión social, hasta **10 en 24 horas**. No hay dos reportes
+  abiertos iguales (persona, tipo, ficha, campo y nombre propuesto normalizado).
+- Los **géneros no se reportan**: se corrigen con sus votos.
+- El enlace de fuente es `http`/`https`; el servidor lo guarda y no lo visita.
+- Estados: pendiente y en espera (abiertos); resuelto, rechazado (con nota) y duplicado (cerrados, no se reabren).
+- Curar exige `catalog.curate` (solo `admin`) y todo queda registrado. Actualizar desde la fuente no cierra el reporte.
+- La actualización forzada **reemplaza** pistas y créditos, y nunca borra álbumes ni grabaciones: valoraciones, diario,
+  listas y comentarios se conservan aunque una canción salga de un disco. Una entidad fusionada en la fuente no se toca.
+- Quien reportó recibe un aviso al cerrarse (no al quedar en espera ni si lo cerró ella misma), sin nombrar a quien lo
+  cerró. Los reportes salen en la descarga de datos y se borran al eliminar la cuenta.
