@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
+import { MAX_PAGE } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
 import { CommentRequestSchema, SocialTargetTypeSchema } from "@/lib/api/schemas";
 import { getCurrentUser, requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
@@ -7,7 +8,7 @@ import { createComment, listComments, resolveSocialTarget } from "@/services/soc
 import { z } from "zod";
 
 const CommentsPaginationSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 

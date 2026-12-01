@@ -1,3 +1,4 @@
+import { readPageParam } from "@/lib/api/pagination";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -30,11 +31,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: `${t("concerts")} · ${artist.name}` };
 }
 
-function readPage(value: string | string[] | undefined): number {
-  const page = typeof value === "string" ? Number(value) : 1;
-  return Number.isInteger(page) && page >= 1 && page <= 1000 ? page : 1;
-}
-
 async function ArtistConcertsPage({ params, searchParams }: PageProps) {
   const { id: segment } = await params;
   const parsed = parseCatalogSegment(segment);
@@ -53,7 +49,7 @@ async function ArtistConcertsPage({ params, searchParams }: PageProps) {
 
   await ensureArtistConcerts(artist);
   const session = await loadSession();
-  const page = readPage(query.pagina);
+  const page = readPageParam(query.pagina);
   let data = await listArtistConcerts(artist, session?.user.id ?? null, page);
   if (page > 1 && data.past.length === 0) data = await listArtistConcerts(artist, session?.user.id ?? null, 1);
 
