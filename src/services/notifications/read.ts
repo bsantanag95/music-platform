@@ -741,26 +741,36 @@ export async function markSeen(
     .where(eq(appUser.id, recipientId));
 }
 
+/** Días que se conserva una notificación leída y cualquier notificación (D10). */
+export const NOTIFICATION_READ_RETENTION_DAYS = 90;
+export const NOTIFICATION_HARD_RETENTION_DAYS = 180;
+
+/** Notificaciones vencidas: leídas de más de 90 días o cualquiera de más de 180. */
+export function expiredNotificationCondition(now: Date): SQL {
+  const readCutoff = new Date(now.getTime() - NOTIFICATION_READ_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  const hardCutoff = new Date(now.getTime() - NOTIFICATION_HARD_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  return or(
+    and(sql`${notification.readAt} is not null`, lt(notification.createdAt, readCutoff)),
+    lt(notification.createdAt, hardCutoff),
+  )!;
+}
+
 /**
  * Retención en código (D10): borra las leídas de más de 90 días y cualquier
  * notificación de más de 180, solo del destinatario. Se llama desde el
  * `after()` del listado para no depender de un proceso operativo.
  */
 export async function pruneNotifications(recipientId: string, now = new Date()): Promise<void> {
-  const readCutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-  const hardCutoff = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
+  await db.delete(notification).where(and(eq(notification.recipientId, recipientId), expiredNotificationCondition(now)));
+}
 
-  await db
-    .delete(notification)
-    .where(
-      and(
-        eq(notification.recipientId, recipientId),
-        or(
-          and(sql`${notification.readAt} is not null`, lt(notification.createdAt, readCutoff)),
-          lt(notification.createdAt, hardCutoff),
-        ),
-      ),
-    );
+/**
+ * La misma retención en todas las bandejas, también las que nadie abre (job de mantenimiento, openspec:
+ * fix-db-medium-priority). Devuelve cuántas borró.
+ */
+export async function pruneAllNotifications(now = new Date()): Promise<number> {
+  const rows = await db.delete(notification).where(expiredNotificationCondition(now)).returning({ id: notification.id });
+  return rows.length;
 }
 
 // ---------------------------------------------------------------------------

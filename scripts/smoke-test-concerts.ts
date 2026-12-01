@@ -147,9 +147,16 @@ async function main() {
     await db.delete(appUser).where(eq(appUser.id, owner.id));
     const [byOwner] = await db.select({ n: sql<number>`count(*)::int` }).from(concertEntry).where(eq(concertEntry.userId, owner.id));
     check(byOwner?.n === 0, "borrar la cuenta borra sus conciertos");
-    await db.delete(artist).where(eq(artist.id, art.id));
-    const [byArtist] = await db.select({ n: sql<number>`count(*)::int` }).from(concertEntry).where(eq(concertEntry.artistId, art.id));
-    check(byArtist?.n === 0, "borrar el artista borra los registros que lo referencian");
+    // El catálogo no borra contenido de la gente (0100, fix-db-medium-priority): con registros de otra persona, borrar el
+    // artista falla y los conserva.
+    const [others] = await db.select({ n: sql<number>`count(*)::int` }).from(concertEntry).where(eq(concertEntry.artistId, art.id));
+    check((others?.n ?? 0) > 0, "quedan registros de otra persona sobre el artista");
+    const artistDelete = await db
+      .delete(artist)
+      .where(eq(artist.id, art.id))
+      .then(() => null)
+      .catch((error: { code?: string; cause?: { code?: string } }) => error.code ?? error.cause?.code ?? "error");
+    check(artistDelete === "23001", "borrar el artista con registros de la gente falla (RESTRICT) y no los borra");
 
     console.log("\nSmoke test de Mis conciertos: OK");
   } finally {

@@ -46,6 +46,7 @@ function chain(result: unknown, onValues?: (values: unknown) => void) {
     orderBy: () => obj,
     offset: () => obj,
     groupBy: () => obj,
+    for: () => obj,
     values: (values: unknown) => {
       onValues?.(values);
       return obj;
@@ -316,6 +317,7 @@ describe("servicio de artist-journeys", () => {
     mocks.db.select
       .mockReturnValueOnce(chain([journeyRow])) // requireOwnedJourney
       .mockReturnValueOnce(chain([{ releaseGroupId: sg1 }])) // selectedReleaseGroupIds (actual: sg1)
+      .mockReturnValueOnce(chain([{ id: listId }])) // bloqueo del recorrido (FOR NO KEY UPDATE)
       .mockReturnValueOnce(chain([{ max: 0 }])) // max(position) dentro de la transacción
       .mockReturnValueOnce(chain([{ releaseGroupId: sg2 }])) // selectedReleaseGroupIds (buildDetail)
       .mockReturnValueOnce(chain([])); // listenedReleaseGroupIds
@@ -341,6 +343,7 @@ describe("servicio de artist-journeys", () => {
     mocks.db.select
       .mockReturnValueOnce(chain([journeyRow])) // requireOwnedJourney
       .mockReturnValueOnce(chain([{ releaseGroupId: sg1 }])) // selectedReleaseGroupIds (actual)
+      .mockReturnValueOnce(chain([{ id: listId }])) // bloqueo del recorrido (FOR NO KEY UPDATE)
       .mockReturnValueOnce(chain([])) // selectedReleaseGroupIds (buildDetail): vacío
       .mockReturnValueOnce(chain([])); // listenedReleaseGroupIds
     mocks.db.delete.mockReturnValueOnce(chain(undefined));

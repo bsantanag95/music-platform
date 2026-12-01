@@ -217,7 +217,7 @@
           "Sessions: a remembered session expires after 30 days without activity; one that is not remembered, after 24 hours. Signing out removes it immediately.",
           "Email confirmation and password reset links: they last 24 hours and 30 minutes respectively, and can be used only once.",
           "Notifications: when you open your inbox, read ones older than 90 days and any older than 180 days are deleted.",
-          "Sharing measurement: kept without personal data.",
+          "Sharing measurement: kept for 12 months and then deleted; it never stores personal data.",
           "Backups and technical logs: the period is not yet defined (see “To be defined”)."
         ]
       },

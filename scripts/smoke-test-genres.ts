@@ -545,10 +545,12 @@ Segundo párrafo de ${title}.`,
 
       const trap = await genreId(G.trap);
       const stamp3 = `${stamp}ad`;
+      const sectionUserIds: string[] = [];
       const mkUser3 = async (name: string) => {
         const u = await registerUser({ username: `smoke_gen_${stamp3}_${name}`, email: `smoke-gen-${stamp3}-${name}@example.test`, password: "smoke-password-123" });
         if (!u) throw new Error(`no se creó ${name}`);
         userIds.push(u.id);
+        sectionUserIds.push(u.id);
         return u;
       };
 
@@ -694,6 +696,9 @@ Segundo párrafo de ${title}.`,
       check(ids(await list({ shortOnly: true, debutDecade: 2010 })).includes(unexplored.id), "y entra en discografía corta y en el debut de 2010 (2017)");
 
       // Los fixtures de esta sección se borran aquí para no alterar las siguientes (las reseñas, votos y retiro de género).
+      // Primero las personas de la sección (su cascada se lleva sus seguimientos, valoraciones y escuchas): el catálogo ya
+      // no borra contenido de la gente en cascada (0100, RESTRICT).
+      await db.delete(schema.appUser).where(inArray(schema.appUser.id, sectionUserIds));
       await db.delete(schema.artist).where(inArray(schema.artist.id, [...ours]));
       await db.delete(schema.releaseGroup).where(like(sql`${schema.releaseGroup.mbid}::text`, `${SMOKE_PREFIX}-0000-4000-8000-0000000074%`));
       await db.delete(schema.releaseGroup).where(eq(schema.releaseGroup.mbid, smokeMbid(SMOKE_PREFIX, 0x7311)));

@@ -690,6 +690,21 @@ export async function getUserListDetail(
   return withThemeMeta(serializeDetail(listRow, await listItems(listId)));
 }
 
+type ListTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Bloquea la fila de la lista hasta el fin de la transacción (openspec: fix-db-medium-priority, D3). `FOR NO KEY UPDATE`
+ * serializa a quienes añaden a la misma lista sin chocar con las inserciones de otras tablas que la referencian.
+ */
+export async function lockList(tx: ListTx, listId: string): Promise<void> {
+  await tx.select({ id: userList.id }).from(userList).where(eq(userList.id, listId)).for("no key update");
+}
+
+/** Marca la lista como actualizada: una actualización real (`title = title`) para que el trigger estampe `updated_at`. */
+export async function touchList(tx: ListTx, listId: string): Promise<void> {
+  await tx.update(userList).set({ title: sql`${userList.title}` }).where(eq(userList.id, listId));
+}
+
 /** Agrega un ítem al final de la lista propia. Idempotente: no duplica. */
 export async function addItemToList(
   listId: string,
@@ -708,12 +723,8 @@ export async function addItemToList(
     throw new ApiError("VALIDATION_ERROR", 400, "El ítem no coincide con el tipo de la lista");
   }
 
-  const [maxPos] = await db
-    .select({ max: max(userListItem.position) })
-    .from(userListItem)
-    .where(eq(userListItem.listId, listId));
-
-  // Insertar en posición (maxPos + 1). La unicidad por objetivo hace la
+  // Insertar en posición (maxPos + 1), con la fila de la lista bloqueada mientras se calcula
+  // (openspec: fix-db-medium-priority, D3): dos altas simultáneas no leen el mismo máximo. La unicidad por objetivo hace la
   // operación idempotente: el conflict target se especifica explícitamente
   // sobre la columna de objetivo correspondiente, porque la restricción
   // (list_id, position) es DEFERRABLE y PostgreSQL no la acepta como árbitro
@@ -725,23 +736,28 @@ export async function addItemToList(
         ? [userListItem.listId, userListItem.releaseGroupId]
         : [userListItem.listId, userListItem.recordingId];
 
-  const inserted = await db
-    .insert(userListItem)
-    .values({
-      listId,
-      ...targetValues(target.type, target.id),
-      position: (maxPos?.max ?? 0) + 1,
-    })
-    .onConflictDoNothing({ target: conflictTarget })
-    .returning();
+  await db.transaction(async (tx) => {
+    await lockList(tx, listId);
+    const [maxPos] = await tx
+      .select({ max: max(userListItem.position) })
+      .from(userListItem)
+      .where(eq(userListItem.listId, listId));
+    const inserted = await tx
+      .insert(userListItem)
+      .values({
+        listId,
+        ...targetValues(target.type, target.id),
+        position: (maxPos?.max ?? 0) + 1,
+      })
+      .onConflictDoNothing({ target: conflictTarget })
+      .returning({ id: userListItem.id });
 
-  // Solo si insertó de verdad (no un reintento idempotente sobre un ítem ya
-  // presente): agregar un ítem cuenta como actualizar la lista, para que
-  // vuelva a aparecer en el feed — hoy `updated_at` solo lo tocaba editar
-  // metadatos (openspec: add-feed-kind-differentiation).
-  if (inserted.length > 0) {
-    await db.update(userList).set({ updatedAt: new Date() }).where(eq(userList.id, listId));
-  }
+    // Solo si insertó de verdad (no un reintento idempotente sobre un ítem ya
+    // presente): agregar un ítem cuenta como actualizar la lista, para que
+    // vuelva a aparecer en el feed (openspec: add-feed-kind-differentiation).
+    // `updated_at` lo estampa el trigger, nunca la app.
+    if (inserted.length > 0) await touchList(tx, listId);
+  });
 
   return getOwnedList(listId, ownerId);
 }

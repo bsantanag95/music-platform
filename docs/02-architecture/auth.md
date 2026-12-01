@@ -80,7 +80,9 @@ El job periódico se ejecuta en el monolito con `pnpm run db:cleanup-sessions` (
 `DATABASE_URL` en `.env`). El scheduler del entorno de despliegue debe invocarlo con la frecuencia
 operativa elegida, por ejemplo cada hora. El comando es idempotente y comparte
 `cleanupExpiredSessions()` con la limpieza oportunista; esta última conserva su ejecución
-asíncrona y no bloqueante dentro de las requests.
+asíncrona y no bloqueante dentro de las requests. El job general de mantenimiento,
+`pnpm run db:maintenance` (`docs/06-operations/maintenance.md`), hace esta limpieza y además la de los tokens de cambio de
+email y los alias de usuario vencidos: es el que conviene programar.
 
 **Por qué esto y no JWT:** ver ADR 0008. La razón corta es que el proyecto es un monolito de
 un proceso — no hay beneficio de "stateless" que cobrar, y sí hay costo real: un JWT robado

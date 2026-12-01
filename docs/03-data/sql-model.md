@@ -68,6 +68,23 @@ usuario declaran `ON DELETE CASCADE`; solo las de auditoría (`moderation_action
 `editorial_action` como actor y `user_list.editorial_*`) usan `RESTRICT`, y por eso una cuenta con
 historial no se puede eliminar (Postgres responde `23001`).
 
+**El catálogo no borra contenido de la gente (migración `0100`, openspec `fix-db-medium-priority`):** las claves foráneas
+del contenido que escribe o elige la gente hacia `release_group`, `recording` y `artist` son `ON DELETE RESTRICT`:
+`rating`, `review`, `comment`, `favorite`, `listen_entry`, `collection_entry`, `wanted_entry`, `want_to_listen_entry`,
+`user_list_item`, `user_pinned_item`, `user_list.journey_artist_id`, `artist_follow`, `concert_entry`,
+`release_group_genre_vote`, `discography_preference`, `discography_share`, `year_top` y `year_hidden`. Borrar una entidad
+del catálogo con contenido de usuarios falla con `23001` en vez de borrarlo en silencio; una futura fusión de duplicados
+tendrá que mover antes ese contenido. Los datos derivados del catálogo (créditos, ediciones, semillas y herencia de géneros,
+enlaces y textos del artista, pertenencias, `notification.release_group_id`) siguen en cascada. Cada una de esas claves
+tiene un índice que empieza por su columna (parcial `WHERE … IS NOT NULL` en las columnas de objetivo excluyentes), igual
+que las de `notification`, `content_report`, `moderation_action.user_id`, los resaltados, `user_list_pin.list_id`,
+`release_calendar_entry.release_group_id` y `award_nomination.anchor_release_group_id`. Las columnas de auditoría
+(`moderated_by`, `editorial_*`) no se indexan: solo se recorren al borrar una cuenta.
+
+**Una posición por persona (migración `0100`):** `uq_user_pinned_item_position` y `uq_user_profile_link_position`,
+`UNIQUE (user_id, position)`. El reemplazo de destacados y enlaces bloquea además la fila de `app_user` con
+`FOR NO KEY UPDATE`; las altas en listas, Caminos y recorridos bloquean la de `user_list` mientras calculan la posición.
+
 **Última visita al feed (migración `0078`, `redesign-feed-people`):** `feed_seen_at` (TIMESTAMPTZ nullable; nulo =
 nunca abrió `/me/feed` desde esa versión). La mueve `PUT /api/me/feed/seen` al abrir la página; las entradas posteriores
 a la marca anterior se muestran bajo "Nuevo desde tu última visita". Mismo patrón que `notifications_seen_at`.
@@ -1407,6 +1424,8 @@ Sirve solo para medir qué se comparte y por dónde.
   `<slug>:<año>` para ceremonia y clase; `-` en los índices). Un evento histórico no impide borrar el objeto. La
   eliminación de cuenta borra en la misma transacción, antes de la cascada, los eventos de su perfil, su colección,
   su huella y sus reseñas, comentarios, listas, Caminos, valoraciones y escuchas.
+- **Retención de 12 meses** (`fix-db-medium-priority`): cada registro nuevo poda, con `after()`, los de más de un año
+  (`pruneShareEvents`, índice por `created_at`), y el job `pnpm run db:maintenance` hace lo mismo aunque nadie comparta.
 - **Listas cerradas** con `CHECK` (`chk_share_event_target_kind`, `chk_share_event_channel`,
   `chk_share_event_format`, `chk_share_event_target_ref` de 1 a 200 caracteres), espejo de
   `src/lib/share/kinds.ts`. Sumar un formato o un canal es una migración nueva.
