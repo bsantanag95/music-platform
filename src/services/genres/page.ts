@@ -61,6 +61,10 @@ function childrenOf(genreId: string) {
 /**
  * Cantidad de álbumes del subárbol de cada subgénero directo de `genreId`, en una sola consulta
  * (no una por subgénero). Un subgénero sin álbumes no figura en el resultado.
+ *
+ * La vista se filtra con `genre_id = ANY(ARRAY(...))` y no solo uniéndola con el árbol: con un arreglo, Postgres empuja el
+ * filtro a la rama de géneros heredados y usa su índice; con la unión sola calculaba la vista entera (108 000 filas en
+ * scratch) y la ordenaba en disco: 186–392 ms frente a 58 ms (openspec: fix-db-high-priority, D2).
  */
 export async function childAlbumCounts(genreId: string): Promise<Map<string, number>> {
   const rows = await db.execute<{ id: string; album_count: number }>(sql`
@@ -77,6 +81,7 @@ export async function childAlbumCounts(genreId: string): Promise<Map<string, num
     SELECT sub.root_id AS id, count(DISTINCT e.release_group_id)::int AS album_count
     FROM sub
     JOIN release_group_effective_genre e ON e.genre_id = sub.id
+    WHERE e.genre_id = ANY(ARRAY(SELECT id FROM sub))
     GROUP BY sub.root_id
   `);
   return new Map(rows.map((r) => [r.id, Number(r.album_count)]));

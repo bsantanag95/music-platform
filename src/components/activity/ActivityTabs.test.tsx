@@ -39,13 +39,13 @@ vi.mock("./CommunityActivitySection", () => ({
   CommunityActivitySection: (props: { source: string; empty?: { title: string } }) => sectionMock(props),
   activityQueryOptions: (source: string) => ({
     queryKey: ["activity-test", source],
-    queryFn: () => Promise.resolve({ entries: [], page: 1, pageSize: 10, hasNext: false }),
+    queryFn: () => Promise.resolve({ entries: [], nextCursor: null, pageSize: 10, hasNext: false }),
     initialPageParam: 1,
     getNextPageParam: () => undefined,
   }),
 }));
 
-const emptyPage = { entries: [], page: 1, pageSize: 10, hasNext: false };
+const emptyPage = { entries: [], nextCursor: null, pageSize: 10, hasNext: false };
 const empty = (title: string) => ({ title, description: "d" });
 const tabs = [
   { key: "recent" as const, label: "Recientes", initial: emptyPage, empty: empty("vacío-recientes") },

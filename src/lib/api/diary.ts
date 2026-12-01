@@ -77,8 +77,10 @@ export interface FeedFiltersParams {
   q?: string;
 }
 
-export function getFeed(page = 1, pageSize = 20, filters?: FeedFiltersParams): Promise<FeedResponse> {
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+/** Una página del feed; sin `cursor`, la primera (paginación por cursor, openspec: fix-db-high-priority). */
+export function getFeed(cursor: string | null = null, pageSize = 20, filters?: FeedFiltersParams): Promise<FeedResponse> {
+  const params = new URLSearchParams({ pageSize: String(pageSize) });
+  if (cursor) params.set("cursor", cursor);
   if (filters?.kind) params.set("kind", filters.kind);
   if (filters?.authorId) params.set("authorId", filters.authorId);
   if (filters?.q) params.set("q", filters.q);
@@ -97,11 +99,12 @@ export function markFeedSeen(): Promise<{ ok: boolean }> {
 // usa `@/lib/api/home.ts` para "Tu rastro reciente" (actividad propia,
 // `/api/me/recent-activity`) — mismo shape de página, concepto distinto.
 export function getCommunityActivity(
-  page = 1,
+  cursor: string | null = null,
   pageSize = 10,
   filters?: { kind?: CommunityActivityKind },
 ): Promise<FeedResponse> {
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  const params = new URLSearchParams({ pageSize: String(pageSize) });
+  if (cursor) params.set("cursor", cursor);
   if (filters?.kind) params.set("kind", filters.kind);
   return apiFetch(`/api/activity/recent?${params.toString()}`, FeedResponseSchema);
 }

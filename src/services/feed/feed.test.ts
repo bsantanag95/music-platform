@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   db: { select: vi.fn() },
 }));
 
+import { withSortAt } from "@/test/feed-rows";
 vi.mock("@/db", () => ({ db: mocks.db }));
 
 // Los filtros de `listFeed` arman condiciones reales de drizzle (no están
@@ -26,7 +27,7 @@ function followedQuery(followedIds: string[]) {
 
 // leftJoin()×n.where().orderBy().limit() → terminal de cada fuente del feed
 function sourceQuery(rows: unknown[]) {
-  const limit = vi.fn().mockResolvedValue(rows);
+  const limit = vi.fn().mockResolvedValue(withSortAt(rows));
   const orderBy = vi.fn(() => ({ limit }));
   const where = vi.fn(() => ({ orderBy }));
   const chain = { leftJoin: vi.fn(() => chain), where };
@@ -37,7 +38,7 @@ function sourceQuery(rows: unknown[]) {
 // Igual que `sourceQuery`, pero exponiendo el mock de `where` para inspeccionar
 // la condición SQL real que recibió (filtros de tipo/autor/búsqueda).
 function sourceQueryCapturing(rows: unknown[]) {
-  const limit = vi.fn().mockResolvedValue(rows);
+  const limit = vi.fn().mockResolvedValue(withSortAt(rows));
   const orderBy = vi.fn(() => ({ limit }));
   const where = vi.fn<(condition: SQL) => { orderBy: typeof orderBy }>(() => ({ orderBy }));
   const chain = { leftJoin: vi.fn(() => chain), where };
@@ -84,12 +85,12 @@ describe("servicio de feed ampliado", () => {
   });
 
   it("rechaza paginación inválida", async () => {
-    await expect(listFeed(author.id, 0)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(listFeed(author.id, "no-es-un-cursor")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
   it("devuelve lista vacía sin seguidos", async () => {
     mocks.db.select.mockReturnValue(followedQuery([]));
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
     expect(result.entries).toEqual([]);
     expect(result.hasNext).toBe(false);
   });
@@ -131,7 +132,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([]))  // follows
       .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
 
     expect(result.entries.length).toBe(3);
     expect(result.entries[0]!.kind).toBe("list");
@@ -186,7 +187,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([]))  // follows
       .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
 
     const album = result.entries.find((e) => e.id === "00000000-0000-4000-8000-0000000000a1");
     const artistFav = result.entries.find((e) => e.id === "00000000-0000-4000-8000-0000000000a3");
@@ -225,7 +226,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([]))  // follows
       .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
     expect(result.entries[0]!.kind).toBe("list");
     expect((result.entries[0] as { event: string }).event).toBe("updated");
   });
@@ -258,7 +259,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([]))  // follows
       .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
 
     expect(result.entries.length).toBe(1);
     expect(result.entries[0]).toMatchObject({ kind: "rating", stars: "4.5", detailedScore: 90 });
@@ -317,7 +318,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([])) // follows
       .mockReturnValueOnce(sourceQuery([])); // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
 
     const song = result.entries.find((e) => e.id === "00000000-0000-4000-8000-0000000000b1");
     const artistRating = result.entries.find((e) => e.id === "00000000-0000-4000-8000-0000000000b5");
@@ -361,7 +362,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([])) // follows
       .mockReturnValueOnce(sourceQuery([])); // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
 
     const fav = result.entries.find((e) => e.id === "00000000-0000-4000-8000-0000000000c1");
     expect(fav && "target" in fav ? fav.target : null).toMatchObject({
@@ -402,7 +403,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([]))  // follows
       .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
 
     expect(result.entries.length).toBe(2);
     expect(result.entries.every((entry) => entry.kind === "comment")).toBe(true);
@@ -467,7 +468,7 @@ describe("servicio de feed ampliado", () => {
       .mockReturnValueOnce(sourceQuery([]))  // follows
       .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-    const result = await listFeed(author.id, 1, 20);
+    const result = await listFeed(author.id, null, 20);
 
     expect(result.entries.map((entry) => entry.kind)).toEqual(["rating", "review", "comment", "listen"]);
   });
@@ -504,7 +505,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(sourceQuery([]))  // follows
         .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-      const result = await listFeed(author.id, 1, 20);
+      const result = await listFeed(author.id, null, 20);
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).toMatchObject({
@@ -528,7 +529,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(sourceQuery([]))  // follows
         .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-      const result = await listFeed(author.id, 1, 20);
+      const result = await listFeed(author.id, null, 20);
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]!.createdAt).toBe("2026-04-01T12:00:00.000Z");
@@ -539,7 +540,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(followedQuery(["u2"]))
         .mockReturnValueOnce(sourceQuery([reviewRow()]));
 
-      const result = await listFeed(author.id, 1, 20, { kind: "review" });
+      const result = await listFeed(author.id, null, 20, { kind: "review" });
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]!.kind).toBe("review");
@@ -550,7 +551,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "review" });
+      await listFeed(author.id, null, 20, { kind: "review" });
 
       const { sql } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql.toLowerCase()).toContain("block");
@@ -560,7 +561,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "review" });
+      await listFeed(author.id, null, 20, { kind: "review" });
 
       const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql).toContain('"review"."moderation_status" = $');
@@ -571,7 +572,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "comment" });
+      await listFeed(author.id, null, 20, { kind: "comment" });
 
       const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql).toContain('"comment"."moderation_status" = $');
@@ -582,7 +583,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "review", q: "rainbows" });
+      await listFeed(author.id, null, 20, { kind: "review", q: "rainbows" });
 
       const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql.toLowerCase()).toContain("ilike");
@@ -617,7 +618,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(sourceQuery([followRow()])) // follows
         .mockReturnValueOnce(sourceQuery([])); // follow-artist
 
-      const result = await listFeed(author.id, 1, 20);
+      const result = await listFeed(author.id, null, 20);
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).toMatchObject({
@@ -640,7 +641,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(capturing)
         .mockReturnValueOnce(sourceQuery([])); // follow-artist
 
-      await listFeed(author.id, 1, 20);
+      await listFeed(author.id, null, 20);
 
       const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       const lower = sql.toLowerCase();
@@ -652,7 +653,7 @@ describe("servicio de feed ampliado", () => {
     it("con `q` o `kind` de otro tipo, no consulta la fuente de seguir a un usuario", async () => {
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(sourceQuery([]));
 
-      await listFeed(author.id, 1, 20, { kind: "comment", q: "algo" });
+      await listFeed(author.id, null, 20, { kind: "comment", q: "algo" });
 
       // Solo seguidos + la única fuente pedida (comment): la fuente de
       // seguir a un usuario no tiene título que buscar, así que se saltea
@@ -694,7 +695,7 @@ describe("servicio de feed ampliado", () => {
         }]),
       });
 
-      const result = await listFeed(author.id, 1, 20);
+      const result = await listFeed(author.id, null, 20);
 
       expect(result.entries).toEqual([
         {
@@ -727,7 +728,7 @@ describe("servicio de feed ampliado", () => {
         }]),
       });
 
-      const result = await listFeed(author.id, 1, 20);
+      const result = await listFeed(author.id, null, 20);
 
       expect(result.entries[0]).toMatchObject({ kind: "wanted", format: null, audience: "public" });
     });
@@ -737,7 +738,7 @@ describe("servicio de feed ampliado", () => {
       const wanted = sourceQueryCapturing([]);
       withSources({ 8: collection, 9: wanted });
 
-      await listFeed(author.id, 1, 20, { q: "wish" });
+      await listFeed(author.id, null, 20, { q: "wish" });
 
       for (const capturing of [collection, wanted]) {
         const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
@@ -764,7 +765,7 @@ describe("servicio de feed ampliado", () => {
         11: sourceQuery([{ ...caminoRow, at: "2026-03-05 10:00:00+00" }]),
       });
 
-      const result = await listFeed(author.id, 1, 20);
+      const result = await listFeed(author.id, null, 20);
 
       expect(result.entries.map((entry) => entry.kind === "camino" && [entry.event, entry.createdAt])).toEqual([
         ["completed", "2026-03-05T10:00:00.000Z"],
@@ -780,7 +781,7 @@ describe("servicio de feed ampliado", () => {
       const completed = sourceQueryCapturing([]);
       withSources({ 10: created, 11: completed });
 
-      await listFeed(author.id, 1, 20);
+      await listFeed(author.id, null, 20);
 
       for (const capturing of [created, completed]) {
         const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
@@ -800,7 +801,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(sourceQuery([]))
         .mockReturnValueOnce(sourceQuery([]));
 
-      await listFeed(author.id, 1, 20, { kind: "camino" });
+      await listFeed(author.id, null, 20, { kind: "camino" });
 
       expect(mocks.db.select).toHaveBeenCalledTimes(3);
     });
@@ -809,7 +810,7 @@ describe("servicio de feed ampliado", () => {
       const lists = sourceQueryCapturing([]);
       withSources({ 2: lists });
 
-      await listFeed(author.id, 1, 20);
+      await listFeed(author.id, null, 20);
 
       const { params } = dialect.sqlToQuery(lists.where.mock.calls[0]![0]);
       expect(params).toEqual(expect.arrayContaining(["standard", "visible"]));
@@ -840,7 +841,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(sourceQuery([])) // follows
         .mockReturnValueOnce(sourceQuery([followArtistRow()])); // follow-artist
 
-      const result = await listFeed(author.id, 1, 20);
+      const result = await listFeed(author.id, null, 20);
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).toMatchObject({
@@ -863,7 +864,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(sourceQuery([]))
         .mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20);
+      await listFeed(author.id, null, 20);
 
       const { sql } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       const lower = sql.toLowerCase();
@@ -874,7 +875,7 @@ describe("servicio de feed ampliado", () => {
     it("con `q` o `kind` de otro tipo, no consulta la fuente de seguir a un artista", async () => {
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(sourceQuery([]));
 
-      await listFeed(author.id, 1, 20, { kind: "comment", q: "algo" });
+      await listFeed(author.id, null, 20, { kind: "comment", q: "algo" });
 
       // Solo seguidos + la única fuente pedida (comment): mismo criterio que
       // "follow", no tiene título que buscar.
@@ -887,7 +888,7 @@ describe("servicio de feed ampliado", () => {
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"]));
 
       await expect(
-        listFeed(author.id, 1, 20, { authorId: "u9-no-seguido" }),
+        listFeed(author.id, null, 20, { authorId: "u9-no-seguido" }),
       ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
 
       // Solo la consulta de seguidos: ninguna de las cinco fuentes se llegó a pedir.
@@ -916,7 +917,7 @@ describe("servicio de feed ampliado", () => {
       // Las fuentes no registradas caen en el fallback vacío: la cuenta de
       // llamadas de abajo es la que verifica que no se consultaron.
 
-      const result = await listFeed(author.id, 1, 20, { kind: "rating" });
+      const result = await listFeed(author.id, null, 20, { kind: "rating" });
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]!.kind).toBe("rating");
@@ -930,7 +931,7 @@ describe("servicio de feed ampliado", () => {
         .mockReturnValueOnce(followedHelper)
         .mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "listen", authorId: "u3" });
+      await listFeed(author.id, null, 20, { kind: "listen", authorId: "u3" });
 
       const { params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(params).toContain("u3");
@@ -941,7 +942,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "comment", q: "  Radiohead  " });
+      await listFeed(author.id, null, 20, { kind: "comment", q: "  Radiohead  " });
 
       const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql.toLowerCase()).toContain("ilike");
@@ -957,7 +958,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "comment", q: "   " });
+      await listFeed(author.id, null, 20, { kind: "comment", q: "   " });
 
       const { sql } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql.toLowerCase()).not.toContain("ilike");
@@ -967,7 +968,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "list", q: "favoritos" });
+      await listFeed(author.id, null, 20, { kind: "list", q: "favoritos" });
 
       const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql.toLowerCase()).toContain("ilike");
@@ -979,7 +980,7 @@ describe("servicio de feed ampliado", () => {
       const capturing = sourceQueryCapturing([]);
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2", "u3"])).mockReturnValueOnce(capturing);
 
-      await listFeed(author.id, 1, 20, { kind: "favorite", authorId: "u2", q: "currents" });
+      await listFeed(author.id, null, 20, { kind: "favorite", authorId: "u2", q: "currents" });
 
       const { sql, params } = dialect.sqlToQuery(capturing.where.mock.calls[0]![0]);
       expect(sql.toLowerCase()).toContain("ilike");
@@ -993,11 +994,11 @@ describe("servicio de feed ampliado", () => {
     it("filtros sin resultados devuelven lista vacía con paginación válida", async () => {
       mocks.db.select.mockReturnValueOnce(followedQuery(["u2"])).mockReturnValueOnce(sourceQuery([]));
 
-      const result = await listFeed(author.id, 1, 20, { kind: "rating", q: "nada-coincide" });
+      const result = await listFeed(author.id, null, 20, { kind: "rating", q: "nada-coincide" });
 
       expect(result.entries).toEqual([]);
       expect(result.hasNext).toBe(false);
-      expect(result.page).toBe(1);
+      expect(result.nextCursor).toBeNull();
     });
   });
 });

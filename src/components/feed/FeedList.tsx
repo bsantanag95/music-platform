@@ -130,11 +130,11 @@ export function FeedList({ initial, authors, initialFilters, lastVisitAt = null,
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isPending, isError } = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => getFeed(pageParam, PAGE_SIZE, apiFilters),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     // La página 1 de la combinación que pidió la URL ya vino resuelta del servidor — no tiene sentido volver a pedirla
     // apenas se monta. Cualquier otra combinación es una serie nueva, sin nada que sembrar.
-    initialData: sameFilters(filters, seedFilters) ? () => ({ pages: [initial], pageParams: [1] }) : undefined,
+    initialData: sameFilters(filters, seedFilters) ? () => ({ pages: [initial], pageParams: [null] }) : undefined,
     staleTime: Infinity,
     // Al cambiar un filtro, sigue mostrando los resultados anteriores hasta
     // que llegan los nuevos en vez de vaciar la lista por un instante.

@@ -181,12 +181,12 @@ async function main() {
     check(!later.some((album) => album.releaseGroupId === popular.id), "ocho días después la actividad sale de la ventana");
 
     console.log("Recientes: filtro kind");
-    const onlyReviews = await listCommunityActivity(null, 1, 20, { kind: "review" });
+    const onlyReviews = await listCommunityActivity(null, null, 20, { kind: "review" });
     check(onlyReviews.entries.length > 0, "con kind=review hay entradas");
     check(onlyReviews.entries.every((entry) => entry.kind === "review"), "con kind=review todas son reseñas");
-    const onlyRatings = await listCommunityActivity(null, 1, 20, { kind: "rating" });
+    const onlyRatings = await listCommunityActivity(null, null, 20, { kind: "rating" });
     check(onlyRatings.entries.every((entry) => entry.kind === "rating"), "con kind=rating todas son valoraciones");
-    const all = await listCommunityActivity(null, 1, 30);
+    const all = await listCommunityActivity(null, null, 30);
     check(new Set(all.entries.map((entry) => entry.kind)).size > 1, "sin kind mezcla los tipos");
 
     console.log("Contenido oculto por moderación en Recientes y el feed");
@@ -201,24 +201,24 @@ async function main() {
     const [hiddenReview] = await db.select({ id: review.id }).from(review).where(sql`${review.userId} = ${hidden.id}`);
     await db.insert(userFollow).values({ followerId: viewer.id, followedId: hidden.id, status: "accepted" });
 
-    const recentIds = new Set((await listCommunityActivity(null, 1, 50)).entries.map((entry) => entry.id));
+    const recentIds = new Set((await listCommunityActivity(null, null, 50)).entries.map((entry) => entry.id));
     check(recentIds.has(visibleComment!.id), "Recientes muestra el comentario visible");
     check(!recentIds.has(hiddenComment!.id), "Recientes no muestra el comentario oculto");
     check(!recentIds.has(hiddenReview!.id), "Recientes no muestra la reseña oculta");
-    const recentReviews = await listCommunityActivity(null, 1, 50, { kind: "review" });
+    const recentReviews = await listCommunityActivity(null, null, 50, { kind: "review" });
     check(!recentReviews.entries.some((entry) => entry.id === hiddenReview!.id), "tampoco con el filtro kind=review");
 
-    const feed = await listFeed(viewer.id, 1, 50);
+    const feed = await listFeed(viewer.id, null, 50);
     const feedIds = new Set(feed.entries.map((entry) => entry.id));
     check(feedIds.has(visibleComment!.id), "el feed de quien lo sigue muestra el comentario visible");
     check(!feedIds.has(hiddenComment!.id), "el feed no muestra el comentario oculto");
     check(!feedIds.has(hiddenReview!.id), "el feed no muestra la reseña oculta");
-    const feedReviews = await listFeed(viewer.id, 1, 50, { kind: "review" });
+    const feedReviews = await listFeed(viewer.id, null, 50, { kind: "review" });
     check(feedReviews.entries.length === 0, "con kind=review el feed no trae la reseña oculta");
 
     await db.update(review).set({ moderationStatus: "visible" }).where(sql`${review.id} = ${hiddenReview!.id}`);
     check(
-      (await listFeed(viewer.id, 1, 50, { kind: "review" })).entries.some((entry) => entry.id === hiddenReview!.id),
+      (await listFeed(viewer.id, null, 50, { kind: "review" })).entries.some((entry) => entry.id === hiddenReview!.id),
       "al restaurarla, la reseña vuelve al feed",
     );
 

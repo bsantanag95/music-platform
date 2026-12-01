@@ -2634,10 +2634,11 @@ export const FeedEntrySchema = z.discriminatedUnion("kind", [
 ]);
 export type FeedEntry = z.infer<typeof FeedEntrySchema>;
 
+// Paginación por cursor (openspec: fix-db-high-priority): `nextCursor` opaco, `null` en la última página.
 export const FeedResponseSchema = z.object({
   entries: z.array(FeedEntrySchema),
-  page: z.number().int(),
   pageSize: z.number().int(),
+  nextCursor: z.string().nullable(),
   hasNext: z.boolean(),
 });
 export type FeedResponse = z.infer<typeof FeedResponseSchema>;
@@ -2659,8 +2660,8 @@ export type RecentActivityEntry = z.infer<typeof RecentActivityEntrySchema>;
 
 export const RecentActivityResponseSchema = z.object({
   entries: z.array(RecentActivityEntrySchema),
-  page: z.number().int(),
   pageSize: z.number().int(),
+  nextCursor: z.string().nullable(),
   hasNext: z.boolean(),
 });
 export type RecentActivityResponse = z.infer<typeof RecentActivityResponseSchema>;
