@@ -49,13 +49,13 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
   const sizeFor = (source: ActivitySource) => (source === active ? PAGE_SIZE : 1);
   const kindFor = (source: ActivitySource) => (source === active ? kind : undefined);
   const [recent, fromFollowing, own, followedAuthors, conversations] = await Promise.all([
-    listCommunityActivity(viewerId, 1, sizeFor("recent"), {
+    listCommunityActivity(viewerId, null, sizeFor("recent"), {
       kind: kindFor("recent") as CommunityActivityKind | undefined,
     }),
     viewerId
-      ? listFeed(viewerId, 1, sizeFor("from-following"), { kind: kindFor("from-following") })
+      ? listFeed(viewerId, null, sizeFor("from-following"), { kind: kindFor("from-following") })
       : Promise.resolve(null),
-    viewerId ? listMyRecentActivity(viewerId, 1, sizeFor("own")) : Promise.resolve(null),
+    viewerId ? listMyRecentActivity(viewerId, null, sizeFor("own")) : Promise.resolve(null),
     viewerId ? listFeedAuthors(viewerId) : Promise.resolve(null),
     listTrendingConversations(viewerId),
   ]);

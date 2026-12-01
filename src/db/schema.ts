@@ -1076,7 +1076,9 @@ export const rating = pgTable(
     index("idx_rating_recording").on(t.recordingId),
     index("idx_rating_release_group").on(t.releaseGroupId),
     index("idx_rating_artist").on(t.artistId),
-    index("idx_rating_user").on(t.userId),
+    // Recencia global y por autor (0099, fix-db-high-priority): "Recientes", el feed y el rastro propio.
+    index("idx_rating_updated").on(t.updatedAt.desc(), t.id.desc()),
+    index("idx_rating_user_updated").on(t.userId, t.updatedAt.desc(), t.id.desc()),
     check(
       "chk_rating_single_target",
       sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,
@@ -1234,6 +1236,8 @@ isOfficial: boolean("is_official").notNull().default(false),
   },
   (t) => [
     index("idx_user_list_owner_created").on(t.ownerId, t.createdAt),
+    // Listas públicas recientes de Inicio (0099, fix-db-high-priority).
+    index("idx_user_list_updated").on(t.updatedAt.desc(), t.id.desc()),
     index("idx_user_list_theme_created").on(t.theme, t.createdAt).where(sql`${t.theme} IS NOT NULL`),
     index("idx_user_list_subject_artist").on(t.subjectArtistId).where(sql`${t.subjectArtistId} IS NOT NULL`),
     index("idx_user_list_subject_genre").on(t.subjectGenreId).where(sql`${t.subjectGenreId} IS NOT NULL`),
@@ -2238,6 +2242,9 @@ export const comment = pgTable(
     index("idx_comment_artist_topic")
       .on(t.artistId, t.topic, t.createdAt.desc())
       .where(sql`${t.artistId} IS NOT NULL`),
+    // Recencia global y por autor (0099, fix-db-high-priority); el de autor cubre también la FK `user_id`.
+    index("idx_comment_created").on(t.createdAt.desc(), t.id.desc()),
+    index("idx_comment_user_created").on(t.userId, t.createdAt.desc(), t.id.desc()),
     check(
       "chk_comment_topic_values",
       sql`${t.topic} IS NULL OR ${t.topic} IN ('start', 'albums', 'songs', 'general')`,
@@ -2417,6 +2424,9 @@ export const review = pgTable(
     index("idx_review_artist").on(t.artistId),
     index("idx_review_release_group").on(t.releaseGroupId),
     index("idx_review_recording").on(t.recordingId),
+    // Recencia global y por autor (0099, fix-db-high-priority).
+    index("idx_review_updated").on(t.updatedAt.desc(), t.id.desc()),
+    index("idx_review_user_updated").on(t.userId, t.updatedAt.desc(), t.id.desc()),
     check(
       "chk_review_single_target",
       sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,

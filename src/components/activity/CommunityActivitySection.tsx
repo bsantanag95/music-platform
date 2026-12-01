@@ -28,14 +28,14 @@ function sourceQuery(source: ActivitySource, kind: FeedKind | undefined) {
       const filters = kind ? { kind: kind as CommunityActivityKind } : {};
       return {
         queryKey: queryKeys.activityRecent(filters),
-        fetch: (page: number, pageSize: number) => getCommunityActivity(page, pageSize, filters),
+        fetch: (cursor: string | null, pageSize: number) => getCommunityActivity(cursor, pageSize, filters),
       };
     }
     case "from-following": {
       const filters = kind ? { kind } : {};
       return {
         queryKey: queryKeys.myFeed(filters),
-        fetch: (page: number, pageSize: number) => getFeed(page, pageSize, filters),
+        fetch: (cursor: string | null, pageSize: number) => getFeed(cursor, pageSize, filters),
       };
     }
     case "own":
@@ -50,9 +50,9 @@ export function activityQueryOptions(source: ActivitySource, kind?: FeedKind) {
   const { fetch, queryKey } = sourceQuery(source, kind);
   return {
     queryKey: queryKey as readonly unknown[],
-    queryFn: ({ pageParam }: { pageParam: number }) => fetch(pageParam, ACTIVITY_PAGE_SIZE),
-    initialPageParam: 1,
-    getNextPageParam: (last: FeedResponse) => (last.hasNext ? last.page + 1 : undefined),
+    queryFn: ({ pageParam }: { pageParam: string | null }) => fetch(pageParam, ACTIVITY_PAGE_SIZE),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last: FeedResponse) => last.nextCursor ?? undefined,
     staleTime: 30_000,
   };
 }
@@ -114,7 +114,7 @@ export function CommunityActivitySection({
 
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } = useInfiniteQuery({
     ...activityQueryOptions(source, kind),
-    ...(initial && kind === initialKind ? { initialData: { pages: [initial], pageParams: [1] } } : {}),
+    ...(initial && kind === initialKind ? { initialData: { pages: [initial], pageParams: [null] } } : {}),
   });
 
   const entries = data?.pages.flatMap((page) => page.entries) ?? [];

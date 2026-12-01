@@ -8,6 +8,7 @@
     "build": "next build",
     "db:cleanup-sessions": "tsx --env-file=.env scripts/cleanup-expired-sessions.ts",
     "db:backup": "tsx --env-file=.env scripts/backup-db.ts",
+    "db:slow-queries": "tsx --env-file=.env scripts/db-slow-queries.ts",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

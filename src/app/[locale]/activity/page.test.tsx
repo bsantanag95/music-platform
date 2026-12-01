@@ -61,7 +61,7 @@ vi.mock("@/components/activity/ActivityTabs", () => ({
 }));
 
 const entry = { kind: "rating", id: "e1" };
-const page = (entries: unknown[]) => ({ entries, page: 1, pageSize: 10, hasNext: false });
+const page = (entries: unknown[]) => ({ entries, nextCursor: null, pageSize: 10, hasNext: false });
 
 async function renderPage(search: Record<string, string> = {}) {
   render(await CommunityActivityPage({ searchParams: Promise.resolve(search) }));
@@ -89,9 +89,9 @@ describe("/activity", () => {
     expect(screen.queryByTestId("section")).not.toBeInTheDocument();
     // Sin ?tab= solo Recientes trae su página completa; de las otras basta una entrada para saber si tienen algo.
     expect(screen.getByTestId("initial").textContent).toBe("recent");
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", 1, 10, { kind: undefined });
-    expect(mocks.listFeed).toHaveBeenCalledWith("u1", 1, 1, { kind: undefined });
-    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", 1, 1);
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", null, 10, { kind: undefined });
+    expect(mocks.listFeed).toHaveBeenCalledWith("u1", null, 1, { kind: undefined });
+    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", null, 1);
   });
 
   it("?tab=you renderiza en el servidor la página completa de 'Tú'", async () => {
@@ -101,8 +101,8 @@ describe("/activity", () => {
     await renderPage({ tab: "you" });
 
     expect(screen.getByTestId("initial").textContent).toBe("own");
-    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", 1, 10);
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", 1, 1, { kind: undefined });
+    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", null, 10);
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", null, 1, { kind: undefined });
   });
 
   it("?kind= filtra solo la página completa de la pestaña activa", async () => {
@@ -110,9 +110,9 @@ describe("/activity", () => {
 
     await renderPage({ tab: "following", kind: "listen" });
 
-    expect(mocks.listFeed).toHaveBeenCalledWith("u1", 1, 10, { kind: "listen" });
+    expect(mocks.listFeed).toHaveBeenCalledWith("u1", null, 10, { kind: "listen" });
     // Las otras fuentes se piden sin filtro (solo para saber si tienen algo).
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", 1, 1, { kind: undefined });
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", null, 1, { kind: undefined });
     // Con un filtro activo no cae al estado vacío global aunque la página filtrada venga vacía.
     expect(screen.getByTestId("tabs")).toBeInTheDocument();
   });
@@ -123,7 +123,7 @@ describe("/activity", () => {
 
     await renderPage({ kind: "listen" });
 
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, 1, 10, { kind: undefined });
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, null, 10, { kind: undefined });
   });
 
   it("un ?tab= desconocido cae a Recientes", async () => {
@@ -164,7 +164,7 @@ describe("/activity", () => {
 
     expect(mocks.listFeed).not.toHaveBeenCalled();
     expect(mocks.listFeedAuthors).not.toHaveBeenCalled();
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, 1, 10, { kind: undefined });
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, null, 10, { kind: undefined });
     expect(mocks.listMyRecentActivity).not.toHaveBeenCalled();
     expect(screen.queryByTestId("tabs")).not.toBeInTheDocument();
     expect(screen.getByTestId("section")).toHaveTextContent("community.recentHeading");

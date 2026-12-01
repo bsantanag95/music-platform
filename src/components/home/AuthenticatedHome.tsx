@@ -70,13 +70,13 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
   const [following, recentActivity, recentListens, backdropAlbums, resumeList, communityActivity, publicLists, popularComments, homeReleases, personalReleases, featuredCollections, , yearInvitation] =
     await Promise.all([
       listFollowing(user.id, 1, 1),
-      listMyRecentActivity(user.id, 1, LAST_TOUCH_SCAN),
+      listMyRecentActivity(user.id, null, LAST_TOUCH_SCAN),
       listMyRecentListens(user.id),
       // Fondo de la cabecera con tus álbumes (personalize-signed-in-hero-backdrop).
       listMyBackdropAlbums(user.id),
       getMostRecentEditedList(user.id),
       // Sin la actividad propia: Inicio ya la muestra en sus bloques (redesign-signed-in-home-phase3).
-      listCommunityActivity(user.id, 1, COMMUNITY_CARD_LIMIT, { excludeViewer: true }).then((page) => page.entries),
+      listCommunityActivity(user.id, null, COMMUNITY_CARD_LIMIT, { excludeViewer: true }).then((page) => page.entries),
       listPublicLists(user.id, PUBLIC_LIST_LIMIT),
       listPopularComments(undefined, user.id),
       listHomeReleases(),
@@ -90,7 +90,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
 
   const hasFollows = following.users.length > 0;
   const feedSelection = hasFollows
-    ? selectHomeFeedCards((await listFeed(user.id, 1, FEED_CARDS_SCAN)).entries)
+    ? selectHomeFeedCards((await listFeed(user.id, null, FEED_CARDS_SCAN)).entries)
     : null;
 
   // "Última vez" necesita un objetivo de catálogo enlazable (carátula +

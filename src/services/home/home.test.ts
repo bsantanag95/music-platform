@@ -13,11 +13,12 @@ const mocks = vi.hoisted(() => ({
   db: { select: vi.fn() },
 }));
 
+import { withSortAt } from "@/test/feed-rows";
 vi.mock("@/db", () => ({ db: mocks.db }));
 
 // innerJoin()/leftJoin()×n.where().orderBy().limit() → terminal de cada query de Inicio
 function sourceQuery(rows: unknown[]) {
-  const limit = vi.fn().mockResolvedValue(rows);
+  const limit = vi.fn().mockResolvedValue(withSortAt(rows));
   const orderBy = vi.fn(() => ({ limit }));
   const where = vi.fn(() => ({ orderBy }));
   const chain = { innerJoin: vi.fn(() => chain), leftJoin: vi.fn(() => chain), where };
@@ -272,10 +273,10 @@ describe("servicio de datos de Inicio", () => {
         .mockReturnValueOnce(sourceQuery([]))  // follows
         .mockReturnValueOnce(sourceQuery([]));  // follow-artist
 
-      const result = await listMyRecentActivity(author.id, 1, 5);
+      const result = await listMyRecentActivity(author.id, null, 5);
 
       expect(result.entries.map((entry) => entry.kind)).toEqual(["rating", "comment", "listen"]);
-      expect(result).toMatchObject({ page: 1, pageSize: 5, hasNext: false });
+      expect(result).toMatchObject({ nextCursor: null, pageSize: 5, hasNext: false });
     });
 
     it("incluye las reseñas propias, fechadas por su última edición", async () => {
@@ -303,7 +304,7 @@ describe("servicio de datos de Inicio", () => {
         .mockReturnValueOnce(sourceQuery([])) // follows
         .mockReturnValueOnce(sourceQuery([])); // follow-artist
 
-      const result = await listMyRecentActivity(author.id, 1, 5);
+      const result = await listMyRecentActivity(author.id, null, 5);
 
       expect(result.entries.map((entry) => entry.kind)).toEqual(["review", "listen"]);
       expect(result.entries[0]).toMatchObject({
@@ -323,7 +324,7 @@ describe("servicio de datos de Inicio", () => {
         .mockReturnValueOnce(sourceQuery([]))
         .mockReturnValueOnce(sourceQuery([]));
 
-      const result = await listMyRecentActivity(author.id, 1, 5);
+      const result = await listMyRecentActivity(author.id, null, 5);
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).toMatchObject({ kind: "listen", audience: "private" });
@@ -343,7 +344,7 @@ describe("servicio de datos de Inicio", () => {
         .mockReturnValueOnce(sourceQuery([]))
         .mockReturnValueOnce(sourceQuery([]));
 
-      const result = await listMyRecentActivity(author.id, 1, 5);
+      const result = await listMyRecentActivity(author.id, null, 5);
 
       expect(result.entries).toHaveLength(1);
       const entry = result.entries[0]!;
@@ -370,7 +371,7 @@ describe("servicio de datos de Inicio", () => {
         }]))
         .mockReturnValueOnce(sourceQuery([])); // follow-artist
 
-      const result = await listMyRecentActivity(author.id, 1, 5);
+      const result = await listMyRecentActivity(author.id, null, 5);
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).toMatchObject({
@@ -395,7 +396,7 @@ describe("servicio de datos de Inicio", () => {
           artistName: "Radiohead",
         }])); // follow-artist
 
-      const result = await listMyRecentActivity(author.id, 1, 5);
+      const result = await listMyRecentActivity(author.id, null, 5);
 
       expect(result.entries).toHaveLength(1);
       expect(result.entries[0]).toMatchObject({
@@ -444,7 +445,7 @@ describe("servicio de datos de Inicio", () => {
           authorDisplayName: author.displayName,
         }]));
 
-      const result = await listMyRecentActivity(author.id, 1, 10);
+      const result = await listMyRecentActivity(author.id, null, 10);
 
       expect(result.entries.map((entry) => entry.kind)).toEqual(["collection", "wanted", "camino"]);
     });
@@ -458,7 +459,7 @@ describe("servicio de datos de Inicio", () => {
         .mockReturnValueOnce(sourceQuery([]))
         .mockReturnValueOnce(sourceQuery([]));
 
-      const result = await listMyRecentActivity(author.id, 1, 5);
+      const result = await listMyRecentActivity(author.id, null, 5);
 
       expect(result.entries).toEqual([]);
       expect(result.hasNext).toBe(false);
@@ -476,14 +477,14 @@ describe("servicio de datos de Inicio", () => {
         .mockReturnValueOnce(sourceQuery([]))
         .mockReturnValueOnce(sourceQuery([]));
 
-      const result = await listMyRecentActivity(author.id, 1, 1);
+      const result = await listMyRecentActivity(author.id, null, 1);
 
       expect(result.entries).toHaveLength(1);
       expect(result.hasNext).toBe(true);
     });
 
     it("rechaza paginación inválida", async () => {
-      await expect(listMyRecentActivity(author.id, 0)).rejects.toMatchObject({
+      await expect(listMyRecentActivity(author.id, "no-es-un-cursor")).rejects.toMatchObject({
         code: "VALIDATION_ERROR",
       });
     });

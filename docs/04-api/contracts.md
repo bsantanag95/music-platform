@@ -1222,23 +1222,30 @@ vacía NO revela si el usuario tiene entradas.
 **200 OK:** `{ entries: [ListenEntry], page, pageSize, hasNext }`. **404** con `USER_NOT_FOUND` si
 el `username` no existe. **400** con `VALIDATION_ERROR` si la paginación es inválida.
 
-### `GET /api/me/feed?page=&pageSize=&kind=&authorId=&q=`
+### `GET /api/me/feed?cursor=&pageSize=&kind=&authorId=&q=`
 
 Feed de actividad de los usuarios seguidos (relación `accepted`) que sean visibles para el lector:
 escuchas del diario, favoritos, eventos de listas, ratings vigentes, comentarios, reseñas, seguir a
 un usuario, seguir a un artista y —desde `expand-feed-coverage`— altas de colección física, altas
 de wishlist ("En tu búsqueda") y Caminos creados o completados. Se calcula bajo demanda uniendo las
-fuentes, ordenado por `createdAt` descendente. Requiere sesión. Detalle de cada fuente y de sus
+fuentes, ordenado por `createdAt` descendente (desempate por id). Requiere sesión. Detalle de cada fuente y de sus
 reglas de visibilidad en `05-features/activity-feed.md`.
+
+**Paginación por cursor** (`fix-db-high-priority`; antes `page`): la primera página se pide sin `cursor` y cada siguiente
+con el `nextCursor` de la anterior. El cursor es **opaco** (la posición de la última entrada devuelta: su instante en
+microsegundos y su id) y cada fuente lee solo lo anterior a él, así que recorrer las páginas devuelve cada entrada una sola
+vez, sin huecos, aunque una sola fuente tenga más entradas que una página. `pageSize` va de 1 a 50 (por defecto 20). Un
+cursor que no emitió el sistema responde `400 VALIDATION_ERROR`. Una entrada cuya fecha cambia durante el recorrido (una
+valoración editada) aparece arriba en la próxima carga desde cero.
 
 **Filtros opcionales y combinables:** `kind` ∈ `listen · favorite · list · rating · comment ·
 review · collection · wanted · camino` (`follow` y `follow-artist` no son filtrables);
 `authorId` (UUID de un seguido aceptado); `q` (coincidencia parcial sobre el título del objetivo y
 el artista acreditado; para listas y Caminos, sobre su título).
 
-**200 OK:** `{ entries: [FeedEntry], page, pageSize, hasNext }`. **401** con `AUTH_REQUIRED` sin
-sesión. **400** con `VALIDATION_ERROR` si la paginación es inválida, `kind` no pertenece al enum o
-`authorId` no es un seguido aceptado.
+**200 OK:** `{ entries: [FeedEntry], pageSize, nextCursor, hasNext }` (`nextCursor: string | null`, `null` en la última
+página). **401** con `AUTH_REQUIRED` sin sesión. **400** con `VALIDATION_ERROR` si `pageSize` está fuera de rango, el
+cursor es inválido, `kind` no pertenece al enum o `authorId` no es un seguido aceptado.
 
 ### `PUT /api/me/feed/seen`
 
@@ -1295,25 +1302,26 @@ artista; `albumId`/`albumTitle` opcionales en escucha, favorito y valoración de
 La fusión de valoración + reseña + comentario contiguos en una sola fila es solo de presentación
 (`groupFeedRuns`): la API sigue devolviendo una entrada por fuente.
 
-### `GET /api/me/recent-activity?page=&pageSize=`
+### `GET /api/me/recent-activity?cursor=&pageSize=`
 
-"Tu rastro reciente" de Inicio: la actividad del propio usuario, sin filtro de audiencia. Misma
-paginación y forma que el feed, con los `kind` `listen · rating · comment · review · follow ·
+"Tu rastro reciente" de Inicio y la pestaña "Tú" de `/activity`: la actividad del propio usuario, sin filtro de
+audiencia. Misma paginación por cursor y forma que el feed (`{ entries, pageSize, nextCursor, hasNext }`), con los `kind` `listen · rating · comment · review · follow ·
 follow-artist · collection · wanted · camino` (sin favoritos ni listas).
 
-### `GET /api/activity/recent?page=&pageSize=&kind=`
+### `GET /api/activity/recent?cursor=&pageSize=&kind=`
 
 "Recientes" de `/activity` y el bloque de actividad de la comunidad de Inicio. **Público**: no
 requiere sesión. Devuelve valoraciones vigentes, comentarios raíz y reseñas de cualquier usuario con
 perfil `public` y cuenta activa, en orden cronológico descendente. Con sesión excluye a los autores
 con un bloqueo en cualquier dirección.
 
-- `page` (desde 1) y `pageSize` (1–50, por defecto **10**). Una paginación inválida responde `400 { code: "VALIDATION_ERROR" }`.
+- `cursor` (opaco, el `nextCursor` de la página anterior; sin él, la primera) y `pageSize` (1–50, por defecto **10**), con la
+  misma paginación por cursor que el feed. Un cursor inválido o un `pageSize` fuera de rango responde `400 { code: "VALIDATION_ERROR" }`.
 - `kind` (opcional, `redesign-activity-page`): `rating`, `comment` o `review`. Devuelve solo ese tipo;
   sin `kind`, los tres. Un valor fuera de esa lista, incluidos otros `kind` del feed como `listen`,
   responde `400 { code: "VALIDATION_ERROR" }`.
 
-Responde `200` con la misma forma que el feed (`{ entries, page, pageSize, hasNext }`), con entradas
+Responde `200` con la misma forma que el feed (`{ entries, pageSize, nextCursor, hasNext }`), con entradas
 `kind: "rating" | "comment" | "review"`.
 
 ## Ratings y comentarios

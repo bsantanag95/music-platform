@@ -48,7 +48,7 @@ export async function AnonymousHome() {
     topRated,
     featuredCollections,
   ] = await Promise.all([
-    listCommunityActivity(null, 1, ACTIVITY_CARD_LIMIT).then((page) => page.entries),
+    listCommunityActivity(null, null, ACTIVITY_CARD_LIMIT).then((page) => page.entries),
     listPublicLists(null, PUBLIC_LIST_LIMIT),
     listPopularComments(),
     listHomeReleases(),

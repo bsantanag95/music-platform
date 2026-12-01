@@ -7,11 +7,12 @@ const mocks = vi.hoisted(() => ({
   db: { select: vi.fn() },
 }));
 
+import { withSortAt } from "@/test/feed-rows";
 vi.mock("@/db", () => ({ db: mocks.db }));
 
 // innerJoin()×n.where().orderBy().limit() → terminal de cada query de fuente.
 function sourceQuery(rows: unknown[]) {
-  const limit = vi.fn().mockResolvedValue(rows);
+  const limit = vi.fn().mockResolvedValue(withSortAt(rows));
   const orderBy = vi.fn(() => ({ limit }));
   const where = vi.fn(() => ({ orderBy }));
   const chain = { innerJoin: vi.fn(() => chain), leftJoin: vi.fn(() => chain), where };
@@ -89,17 +90,17 @@ describe("listCommunityActivity", () => {
       [reviewRow("00000000-0000-4000-8000-000000000005", "2026-01-02T00:00:00Z")],
     );
 
-    const result = await listCommunityActivity(null, 1, 10);
+    const result = await listCommunityActivity(null, null, 10);
 
     expect(result.entries.map((entry) => entry.kind)).toEqual(["comment", "review", "rating"]);
-    expect(result.page).toBe(1);
+    expect(result.nextCursor).toBeNull();
     expect(result.hasNext).toBe(false);
   });
 
   it("incluye el título y el cuerpo de una reseña", async () => {
     mockSources([], [], [reviewRow("00000000-0000-4000-8000-000000000005", "2026-01-02T00:00:00Z")]);
 
-    const result = await listCommunityActivity(null, 1, 10);
+    const result = await listCommunityActivity(null, null, 10);
 
     expect(result.entries[0]).toMatchObject({
       kind: "review",
@@ -117,17 +118,17 @@ describe("listCommunityActivity", () => {
     );
     mockSources(ratings, [], []);
 
-    const result = await listCommunityActivity(null, 1, 10);
+    const result = await listCommunityActivity(null, null, 10);
 
     expect(result.entries).toHaveLength(10);
     expect(result.hasNext).toBe(true);
   });
 
   it("valida la paginación", async () => {
-    await expect(listCommunityActivity(null, 0, 10)).rejects.toMatchObject({
+    await expect(listCommunityActivity(null, "no-es-un-cursor", 10)).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
-    await expect(listCommunityActivity(null, 1, 999)).rejects.toMatchObject({
+    await expect(listCommunityActivity(null, null, 999)).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
   });
@@ -135,7 +136,7 @@ describe("listCommunityActivity", () => {
   it("funciona sin lector (anónimo)", async () => {
     mockSources([ratingRow("00000000-0000-4000-8000-000000000003", "2026-01-01T00:00:00Z")], [], []);
 
-    const result = await listCommunityActivity(null, 1, 10);
+    const result = await listCommunityActivity(null, null, 10);
 
     expect(result.entries).toHaveLength(1);
   });
@@ -145,7 +146,7 @@ describe("listCommunityActivity", () => {
       sourceQuery([reviewRow("00000000-0000-4000-8000-000000000005", "2026-01-02T00:00:00Z")]),
     );
 
-    const result = await listCommunityActivity(null, 1, 10, { kind: "review" });
+    const result = await listCommunityActivity(null, null, 10, { kind: "review" });
 
     // Una sola consulta: valoraciones y comentarios ni se piden.
     expect(mocks.db.select).toHaveBeenCalledTimes(1);
@@ -167,7 +168,7 @@ describe("listCommunityActivity", () => {
     };
     mocks.db.select.mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing());
 
-    await listCommunityActivity(null, 1, 10);
+    await listCommunityActivity(null, null, 10);
 
     const [ratingWhere, commentWhere, reviewWhere] = wheres.map((w) => dialect.sqlToQuery(w));
     expect(commentWhere!.sql).toContain('"comment"."moderation_status" = $');
@@ -195,7 +196,7 @@ describe("listCommunityActivity", () => {
         return { from: vi.fn(() => chain) };
       };
       mocks.db.select.mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing());
-      await listCommunityActivity(viewer, 1, 10, { excludeViewer });
+      await listCommunityActivity(viewer, null, 10, { excludeViewer });
       return wheres.map((w) => dialect.sqlToQuery(w));
     };
 

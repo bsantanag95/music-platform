@@ -9,12 +9,39 @@ export const DEFAULT_POOL_MAX = 5;
  */
 export const IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
 
-/** `DATABASE_POOL_MAX`: entero positivo; vacío o ausente → 5. */
-export function parsePoolMax(raw: string | undefined): number {
-  if (raw === undefined || raw.trim() === "") return DEFAULT_POOL_MAX;
+/**
+ * Límite por sentencia (openspec: fix-db-high-priority, D4): holgado para una petición web y para los scripts de
+ * mantenimiento que pasan por `@/db`; una sentencia descontrolada se cancela y devuelve su conexión al pool.
+ */
+export const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
+
+/**
+ * Espera máxima de un bloqueo (filas, tablas y `pg_advisory_xact_lock`): las transacciones de la app son cortas (ADR 0063),
+ * así que esperar más que esto es un error, no una cola normal.
+ */
+export const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
+
+/** Entero positivo de una variable de entorno; vacío o ausente → `fallback`. Un valor inválido nombra la variable. */
+function parsePositiveInt(name: string, raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw.trim() === "") return fallback;
   const value = Number(raw.trim());
   if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`DATABASE_POOL_MAX debe ser un entero positivo (recibido: "${raw}")`);
+    throw new Error(`${name} debe ser un entero positivo (recibido: "${raw}")`);
   }
   return value;
+}
+
+/** `DATABASE_POOL_MAX`: entero positivo; vacío o ausente → 5. */
+export function parsePoolMax(raw: string | undefined): number {
+  return parsePositiveInt("DATABASE_POOL_MAX", raw, DEFAULT_POOL_MAX);
+}
+
+/** `DATABASE_STATEMENT_TIMEOUT_MS`: milisegundos, entero positivo; vacío o ausente → 30 000. */
+export function parseStatementTimeoutMs(raw: string | undefined): number {
+  return parsePositiveInt("DATABASE_STATEMENT_TIMEOUT_MS", raw, DEFAULT_STATEMENT_TIMEOUT_MS);
+}
+
+/** `DATABASE_LOCK_TIMEOUT_MS`: milisegundos, entero positivo; vacío o ausente → 10 000. */
+export function parseLockTimeoutMs(raw: string | undefined): number {
+  return parsePositiveInt("DATABASE_LOCK_TIMEOUT_MS", raw, DEFAULT_LOCK_TIMEOUT_MS);
 }

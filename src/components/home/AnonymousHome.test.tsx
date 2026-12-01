@@ -76,7 +76,7 @@ describe("AnonymousHome", () => {
   it("el muro del hero es estático y no consulta datos de usuario", async () => {
     await AnonymousHome();
 
-    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith(null, 1, 7);
+    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith(null, null, 7);
   });
 
   const album = {

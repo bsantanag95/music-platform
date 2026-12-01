@@ -100,9 +100,12 @@ visibles para el lector, en orden cronológico descendente con paginación. Se i
 
 La composición se calcula **bajo demanda** uniendo las doce fuentes (el Camino aporta dos
 queries, creado y completado) (no hay tabla de eventos
-materializada), ordenando por `created_at DESC` con desempate por fuente e id. La paginación
-consulta una página ampliada por fuente y la fusiona en memoria; materialización y
-deduplicación se evalúan con volumen real.
+materializada), ordenando por fecha descendente con desempate por id. La paginación es **por cursor**
+(`fix-db-high-priority`): cada fuente lee `pageSize + 1` filas anteriores al cursor `(fecha, id)`, con la fecha en
+microsegundos, y la fusión en memoria usa la misma clave; el `nextCursor` de la respuesta es la posición de la última
+entrada devuelta. Así ninguna página pierde entradas aunque una sola fuente tenga más que una página (con `page` y
+`pageSize + 1` por fuente sin desplazamiento, desde la página 2 se perdían). La fuente de listas ordena por `updated_at`,
+la misma fecha que muestra la entrada. Materialización y deduplicación se evalúan con volumen real.
 
 ### Reglas de visibilidad
 
@@ -144,7 +147,6 @@ actividad — no hace falta una audiencia explícita. Ver `design.md` del cambio
 - Ponderar los tipos de interacción de la convergencia entre sí (reseña > registro) —
   `add-network-convergence` los cuenta por igual en Fase 1 (D9: "pendiente de afinar").
 - Materializar el feed como tabla de eventos si el volumen lo justifica.
-- Keyset pagination en lugar de offset.
 - Audiencia por actividad para rating/comment (alineado con el diseño maestro de Fase 5,
   fuera de alcance de `add-ratings-comments-feed` por requerir migración de esquema).
 
@@ -523,10 +525,8 @@ ninguna de las fuentes disponibles tiene contenido.
 
 El servicio que alimenta "Recientes" —`listCommunityActivity` (antes en
 `src/services/home/home.ts`, solo ratings + comentarios, sin paginar)— se generalizó a
-`src/services/activity/community-activity.ts`: suma reseñas y pagina de verdad
-(`page`/`pageSize`/`hasNext`) con el mismo criterio de "fusión en memoria por fuente" que ya
-usa `listFeed` (`pageSize + 1` por fuente, sin offset propio, merge + sort + slice — se
-degrada en páginas profundas con volumen alto, aceptado igual que en `listFeed`). El bloque
+`src/services/activity/community-activity.ts`: suma reseñas y pagina por cursor
+(`cursor`/`pageSize`/`nextCursor`/`hasNext`, `fix-db-high-priority`) con la misma fusión por fuente que `listFeed`. El bloque
 compacto de Inicio (`CommunityActivity`, `AnonymousHome`/`AuthenticatedHome`) pasa a
 consumir esta versión pidiendo una sola página chica; su composición visual no cambia, salvo
 que ahora también puede mostrar una reseña reciente.

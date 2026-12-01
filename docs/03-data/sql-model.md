@@ -764,9 +764,19 @@ creados antes del cambio se conservan intactos; solo cambia qué renderiza la UI
 - Índices únicos parciales (`uq_rating_user_*`): un usuario solo puede tener una valoración vigente por objetivo.
 - **Trigger `trg_rating_touch`**: mantiene `updated_at` automáticamente en cada edición.
 
+**Índices de recencia (migración `0099`, openspec `fix-db-high-priority`):** `idx_rating_updated (updated_at DESC, id DESC)`
+para "Recientes" de `/activity` e Inicio, e `idx_rating_user_updated (user_id, updated_at DESC, id DESC)` para el feed y el
+rastro propio. Coinciden con el orden y con el cursor `(updated_at, id) < (…)` de esas listas. El de autor reemplaza al
+antiguo `idx_rating_user (user_id)`, que borra la misma migración. Además, índices por objetivo (`idx_rating_artist`,
+`idx_rating_release_group`, `idx_rating_recording`).
+
 ## `comment`
 
 **Propósito:** comentarios de texto libre, independientes de la valoración — a diferencia de `rating`, no hay restricción de unicidad por usuario y objetivo.
+
+**Índices de recencia (migración `0099`):** `idx_comment_created (created_at DESC, id DESC)` y
+`idx_comment_user_created (user_id, created_at DESC, id DESC)`, con el mismo uso que los de `rating`. El de autor cubre
+también la FK `user_id`.
 
 **Restricciones:** `CHECK (num_nonnulls(artist_id, release_group_id, recording_id) = 1)`, igual que `credit` y `rating`.
 
@@ -818,6 +828,8 @@ rating; borrar el rating deja la reseña con rating `null`.
 - `CHECK (title IS NULL OR char_length(title) BETWEEN 1 AND 120)` y `CHECK (char_length(body) BETWEEN 1 AND 10000)`.
 - Índices únicos parciales (`uq_review_user_*`): **una reseña vigente por usuario y objetivo** (como `rating`).
 - **Trigger `trg_review_touch`**: mantiene `updated_at`.
+- **Índices de recencia (migración `0099`):** `idx_review_updated (updated_at DESC, id DESC)` e
+  `idx_review_user_updated (user_id, updated_at DESC, id DESC)`, con el mismo uso que los de `rating`.
 
 **Restricción de producto (no de esquema):** en esta versión solo se escriben reseñas de álbum
 (`REVIEWABLE_TARGET_TYPES` en `src/services/reviews.ts`). La tabla admite los tres objetivos desde
@@ -939,8 +951,9 @@ propiedad de un único usuario (no colaborativa) y de un solo tipo de entidad (n
   conserva el valor anterior (migración `0037`, cambio `apply-default-audience`); sin el indicador
   pone `now()` como siempre. Solo lo activa "Aplicar a lo existente".
 
-**Índices:** `idx_user_list_owner_created` (listas propias, fecha descendente) y
-`idx_user_list_owner_audience` (listas públicas de un usuario en su perfil).
+**Índices:** `idx_user_list_owner_created` (listas propias, fecha descendente),
+`idx_user_list_owner_audience` (listas públicas de un usuario en su perfil) e `idx_user_list_updated
+(updated_at DESC, id DESC)` (listas públicas recientes de Inicio y eventos de lista del feed; migración `0099`).
 
 **Subtipos vía `kind`:** además de `'standard'`, `kind` admite `'artist_journey'` (migración
 `0027`, cambio `add-artist-journey` — recorrido personal sobre la discografía de un artista,
