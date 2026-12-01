@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Link } from "@/i18n/navigation";
 import { CommunityActivitySection } from "@/components/activity/CommunityActivitySection";
 import { ActivityTabs } from "@/components/activity/ActivityTabs";
-import { ActivityContextRail, FOLLOW_MORE_THRESHOLD } from "@/components/activity/ActivityContextRail";
+import { ActivityContextRail } from "@/components/activity/ActivityContextRail";
 import { ConversationStrip } from "@/components/activity/ConversationStrip";
 import { JoinInvite } from "@/components/activity/JoinInvite";
 import type { FeedInterlude } from "@/components/feed/FeedActivityList";
@@ -81,8 +81,9 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
       : []),
     ...(viewerId ? [] : [{ key: "join", after: 8, node: <JoinInvite variant="compact" /> }]),
   ];
-  // Lo único del riel que queda para después de la lista en el teléfono es «Sigue a más gente» (con sesión).
-  const railBelowLg = Boolean(viewerId) && (followedAuthors?.length ?? 0) < FOLLOW_MORE_THRESHOLD;
+  // Lo que queda del riel para después de la lista en el teléfono es, con sesión, «Sigue a más gente»
+  // (con menos de 3 seguidos) o «Gente que sigues» (balance-activity-layout): con sesión siempre hay uno.
+  const railBelowLg = Boolean(viewerId);
   const discover = { label: t("community.empty.discoverAction"), href: "/users" };
 
   // Marco de 88rem de Inicio y Explorar (redesign-activity-phase1). Riel de contexto (redesign-activity-page, D10): desde
@@ -118,8 +119,10 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
         )}
       </header>
 
-      <div className="grid w-full grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
-        <div className="w-full min-w-0 max-w-3xl">
+      {/* El feed crece hasta 52rem y el riel a 360 px desde `xl`, para no dejar media página vacía a la derecha
+          (balance-activity-layout). La lectura no se estira: reseñas y comentarios limitan su ancho a 60 caracteres. */}
+      <div className="grid w-full grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="w-full min-w-0 max-w-[52rem]">
           {!anySection ? (
             <EmptyState title={t("community.emptyTitle")} description={t("community.emptyDescription")} />
           ) : fromFollowing && own ? (
@@ -181,6 +184,7 @@ async function CommunityActivityPage({ searchParams }: { searchParams: SearchPar
           <ActivityContextRail
             conversations={conversations}
             followingCount={followedAuthors?.length ?? null}
+            following={followedAuthors}
             inlineBelowLg
           />
         </div>
