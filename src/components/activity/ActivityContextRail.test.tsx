@@ -20,6 +20,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@/components/catalog/CoverThumb", () => ({ CoverThumb: () => <span data-testid="cover" /> }));
+vi.mock("@/components/feed/FeedActivityList", () => ({ AuthorAvatar: () => <span data-testid="avatar" /> }));
 vi.mock("./JoinInvite", () => ({
   JoinInvite: ({ variant }: { variant: string }) => <div data-testid="join-invite">{variant}</div>,
 }));
@@ -90,6 +91,36 @@ describe("ActivityContextRail", () => {
       expect(screen.getByRole("heading", { name: "community.rail.followTitle" }).closest("section")).not.toHaveClass(
         "hidden",
       );
+    });
+  });
+
+  describe("«Gente que sigues» (balance-activity-layout)", () => {
+    const people = Array.from({ length: 10 }, (_, i) => ({
+      id: `u${i}`,
+      username: `persona${i}`,
+      displayName: i === 0 ? "Ana" : null,
+      avatarUrl: null,
+    }));
+
+    it("con 3 o más seguidos y sin conversación, el riel no queda vacío", async () => {
+      await renderRail({ conversations: [], followingCount: 10, following: people });
+
+      expect(screen.getByRole("heading", { name: "community.rail.followingTitle" })).toBeInTheDocument();
+      expect(screen.getAllByTestId("avatar")).toHaveLength(6);
+      expect(screen.getByRole("link", { name: "Ana" })).toHaveAttribute("href", "/users/persona0");
+      expect(screen.getByRole("link", { name: "@persona1" })).toBeInTheDocument();
+      expect(screen.getByText('community.rail.followingCount({"count":10})')).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "community.rail.followingAction" })).toHaveAttribute(
+        "href",
+        "/activity?tab=following",
+      );
+    });
+
+    it("con menos de 3 seguidos queda «Sigue a más gente» y no la lista", async () => {
+      await renderRail({ conversations: [], followingCount: 2, following: people.slice(0, 2) });
+
+      expect(screen.getByRole("heading", { name: "community.rail.followTitle" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "community.rail.followingTitle" })).not.toBeInTheDocument();
     });
   });
 });

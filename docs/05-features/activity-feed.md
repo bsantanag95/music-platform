@@ -505,6 +505,11 @@ sesión es «Súmate a la conversación», con tres beneficios (valorar con estr
 botón neutro: el ámbar queda para la acción de la cabecera. La tira no muestra avatares de quienes conversan: la cifra se esconde por
 debajo de 5 personas justamente para no delatar quiénes son.
 
+**Riel nunca vacío y ancho repartido** (`balance-activity-layout`): con sesión y 3 o más seguidos, el riel suma «Gente que sigues» (las
+primeras 6 de `listFeedAuthors`, en orden alfabético, con avatar y nombre, el total y «Ver su actividad» hacia `/activity?tab=following`).
+Antes, sin conversaciones de la semana, el riel quedaba vacío y la mitad derecha de la página también. Con sesión, por debajo de `lg`, el
+riel siempre va después de la lista. El feed crece hasta 52rem y el riel mide 360 px desde `xl`.
+
 La pestaña activa vive en `?tab=` (`following`, `you`; sin parámetro, Recientes; sin sesión se
 ignora). `ActivityTabs` la deriva de `useSearchParams` y la escribe con `history.replaceState`, sin
 apilar historial ni volver a renderizar el server component. El servidor pide la página 1
