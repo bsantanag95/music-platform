@@ -16,6 +16,7 @@ import { ArtistTabs } from "@/components/artist/ArtistTabs";
 import { ARTIST_TABS_ANCHOR, lineupFact, lineupTabOf } from "@/components/artist/lineup-fact";
 import { itemListsHref } from "@/components/lists/lists-shared";
 import { Comments } from "@/components/social/Comments";
+import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
 import { DISCOGRAPHY_MIN_DISCS } from "@/lib/laminas/discography";
@@ -177,6 +178,12 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
           />
           {children}
         </div>
+
+        {userId ? (
+          <div>
+            <ReportDataButton type="artist" id={artist.id} name={artist.name} />
+          </div>
+        ) : null}
 
         <div className="w-full max-w-3xl">
           <Comments

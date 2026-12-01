@@ -119,7 +119,8 @@ export async function saveReleaseEditions(
   await db.transaction((tx) => writeReleaseEditions(tx, releaseGroupId, items));
 }
 
-async function writeReleaseEditions(
+/** La escritura de `saveReleaseEditions` dentro de una transacción ya abierta. */
+export async function writeReleaseEditions(
   tx: Transaction,
   releaseGroupId: string,
   items: MBReleaseBrowseByGroupItem[],

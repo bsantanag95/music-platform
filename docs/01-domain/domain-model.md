@@ -165,6 +165,13 @@ contenido o su cuenta, un **hito** de su comentario o de su lista, un **lanzamie
   propio correo.
 - La notificación de moderación no identifica al moderador: describe la acción, el objeto y el motivo.
 
+## Reporte de datos
+
+Aviso de una persona sobre el catálogo: un dato equivocado o que falta en un Artista, un Álbum o una Canción, un disco o un
+artista que no está, o un duplicado o una atribución errónea. Pertenece a quien lo envió, apunta a lo sumo a una ficha y
+tiene un estado (pendiente, en espera, resuelto, rechazado, duplicado) y una respuesta. No es contenido público ni social, y
+es distinto del reporte de moderación. Lo atiende quien cura el catálogo, y cada acción suya queda registrada.
+
 ## Entidades sociales (a definir en detalle en `05-features/`, cuando se llegue a su entrega)
 
 - **Diario de escucha**: registro histórico de escuchas sobre Artista, Álbum o Canción.

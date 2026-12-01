@@ -1752,5 +1752,85 @@
       },
       "limit": "You've already voted on the maximum of 8 genres for this album. Remove one to vote on another."
     }
+  },
+  "report": {
+    "sent": "Report sent. We'll let you know once we review it.",
+    "alreadyOpen": "That report is already under review.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "verifyEmail": "Confirm your email first in Settings → Account and security.",
+    "sourceOptional": "Link to a source (optional)",
+    "sourceRequired": "Link to a source",
+    "detailsOptional": "Details (optional)",
+    "data": {
+      "open": "Report a data issue",
+      "title": "Report a data issue on {name}",
+      "kindLabel": "What's wrong?",
+      "field": "Field",
+      "kinds": {
+        "wrong_data": "Something is incorrect",
+        "missing_info": "Something is missing",
+        "duplicate_or_misattributed": "It's a duplicate or doesn't belong here"
+      },
+      "details": {
+        "wrong_data": "What's wrong and what it should be",
+        "missing_info": "What's missing",
+        "duplicate_or_misattributed": "What it duplicates or whom it belongs to"
+      }
+    },
+    "fields": {
+      "artist": {
+        "name": "Name",
+        "dates_place": "Dates or place",
+        "members": "Members",
+        "links": "Links",
+        "biography": "Biography",
+        "photo": "Photo",
+        "discography": "Discography",
+        "other": "Other"
+      },
+      "release_group": {
+        "title": "Title",
+        "type": "Release type",
+        "date": "Date",
+        "artist_credit": "Credited artist",
+        "tracklist": "Track list",
+        "credits": "Credits",
+        "editions": "Editions",
+        "cover": "Cover",
+        "other": "Other"
+      },
+      "recording": {
+        "title": "Title",
+        "duration": "Duration",
+        "credits": "Credits",
+        "other": "Other"
+      }
+    },
+    "release": {
+      "open": "A release is missing",
+      "title": "Missing release by {name}",
+      "name": "Release title",
+      "type": "Type",
+      "year": "Year (optional)",
+      "types": {
+        "album": "Album",
+        "ep": "EP",
+        "single": "Single",
+        "compilation": "Compilation",
+        "live": "Live",
+        "other": "Other"
+      }
+    },
+    "artist": {
+      "open": "Can't find an artist?",
+      "title": "Missing artist",
+      "guide": "The catalog comes from MusicBrainz, an open database. Anyone can add an artist there; once it exists, search for it here by name.",
+      "guideLink": "Add the artist on MusicBrainz",
+      "fallback": "If you can't add it there, tell us with this form.",
+      "name": "Artist name"
+    }
   }
 }

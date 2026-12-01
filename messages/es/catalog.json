@@ -1752,5 +1752,85 @@
       },
       "limit": "Ya votaste el máximo de 8 géneros en este álbum. Retira alguno para votar otro."
     }
+  },
+  "report": {
+    "sent": "Reporte enviado. Te avisaremos cuando lo revisemos.",
+    "alreadyOpen": "Ese reporte ya está en revisión.",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "submit": "Enviar reporte",
+    "sending": "Enviando…",
+    "verifyEmail": "Primero confirma tu email en Ajustes → Cuenta y seguridad.",
+    "sourceOptional": "Enlace a una fuente (opcional)",
+    "sourceRequired": "Enlace a una fuente",
+    "detailsOptional": "Detalles (opcional)",
+    "data": {
+      "open": "Reportar un dato",
+      "title": "Reportar un dato de {name}",
+      "kindLabel": "¿Qué pasa?",
+      "field": "Dato",
+      "kinds": {
+        "wrong_data": "Hay un dato equivocado",
+        "missing_info": "Falta un dato",
+        "duplicate_or_misattributed": "Está duplicado o no corresponde aquí"
+      },
+      "details": {
+        "wrong_data": "Qué está mal y cómo debería ser",
+        "missing_info": "Qué falta",
+        "duplicate_or_misattributed": "Con qué se repite o a quién corresponde"
+      }
+    },
+    "fields": {
+      "artist": {
+        "name": "Nombre",
+        "dates_place": "Fechas o lugar",
+        "members": "Integrantes",
+        "links": "Enlaces",
+        "biography": "Biografía",
+        "photo": "Foto",
+        "discography": "Discografía",
+        "other": "Otro"
+      },
+      "release_group": {
+        "title": "Título",
+        "type": "Tipo de disco",
+        "date": "Fecha",
+        "artist_credit": "Artista acreditado",
+        "tracklist": "Lista de canciones",
+        "credits": "Créditos",
+        "editions": "Ediciones",
+        "cover": "Carátula",
+        "other": "Otro"
+      },
+      "recording": {
+        "title": "Título",
+        "duration": "Duración",
+        "credits": "Créditos",
+        "other": "Otro"
+      }
+    },
+    "release": {
+      "open": "Falta un disco",
+      "title": "Falta un disco de {name}",
+      "name": "Título del disco",
+      "type": "Tipo",
+      "year": "Año (opcional)",
+      "types": {
+        "album": "Álbum",
+        "ep": "EP",
+        "single": "Sencillo",
+        "compilation": "Compilado",
+        "live": "En vivo",
+        "other": "Otro"
+      }
+    },
+    "artist": {
+      "open": "¿No encuentras un artista?",
+      "title": "Falta un artista",
+      "guide": "El catálogo viene de MusicBrainz, una base abierta. Cualquiera puede dar de alta un artista allí; una vez creado, búscalo aquí por su nombre.",
+      "guideLink": "Agregar el artista en MusicBrainz",
+      "fallback": "Si no puedes agregarlo allí, avísanos con este formulario.",
+      "name": "Nombre del artista"
+    }
   }
 }

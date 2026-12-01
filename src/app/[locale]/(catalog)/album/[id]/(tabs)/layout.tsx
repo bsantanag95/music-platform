@@ -32,6 +32,7 @@ import {
 } from "../album-data";
 import { withClientMessages } from "@/i18n/client-messages";
 import { buildShareMetadata } from "@/services/share/metadata";
+import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
 
 // Layout común de la página de álbum (openspec: redesign-album-page, D2 y D15): la portada
 // (openspec: modernize-album-page-phase1: carátula en su funda, identidad, ficha, comunidad y la acción principal, el panel
@@ -208,6 +209,12 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
         </div>
 
         {strip && detail.primaryArtist && <DiscographyStrip artistName={detail.primaryArtist.name} strip={strip} authenticated={userId !== null} />}
+
+        {userId ? (
+          <div>
+            <ReportDataButton type="release_group" id={releaseGroupId} name={detail.releaseGroup.title} />
+          </div>
+        ) : null}
 
         <div className="w-full max-w-3xl">
           <Comments

@@ -1431,3 +1431,15 @@ Sirve solo para medir qué se comparte y por dónde.
   `src/lib/share/kinds.ts`. Sumar un formato o un canal es una migración nueva.
 - Filas inmutables: sin `updated_at`. Índices por `created_at` y por `(target_kind, target_ref)`.
 - No entra en la exportación de datos personales (no contiene datos de quien comparte).
+
+## Reportes de datos del catálogo (migración `0101`, openspec `add-catalog-data-reports`, ADR 0064)
+
+- `catalog_report`: quién (`reporter_id`, `CASCADE`), tipo (`kind`), a lo sumo una ficha (`artist_id`, `release_group_id` o
+  `recording_id`, `RESTRICT`), `field`, `details`, `source_url`, lo propuesto (`proposed_name`, `proposed_release_type`,
+  `proposed_year`), `status`, `resolution_code`, `curator_note`, `duplicate_of_id`, `resolved_by`/`resolved_at`. Los `CHECK`
+  fijan qué exige cada tipo, la lista de campos por ficha (sin géneros) y la coherencia entre estado y cierre. Único parcial
+  `uq_catalog_report_open` (persona, tipo, ficha, campo, `search_key` del nombre) sobre los abiertos. Las listas se repiten
+  en `src/lib/catalog-reports.ts`.
+- `catalog_curation_action`: registro de curación (`refresh_artist`, `refresh_release_group`, `status_change`) con un
+  resumen en `jsonb`.
+- `notification`: columna `catalog_report_id` (`CASCADE`) y tipo `catalog_report`, sin actor y sin preferencia.

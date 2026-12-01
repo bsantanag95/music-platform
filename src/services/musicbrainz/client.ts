@@ -17,6 +17,7 @@ import type {
   MBArtistSummary,
   MBArtistDetail,
   MBArtistSearchResponse,
+  MBReleaseGroup,
   MBReleaseGroupBrowseResponse,
   MBReleaseGroupSearchResponse,
   MBRelease,
@@ -321,6 +322,14 @@ export const musicbrainz = {
    */
   getArtistWithRelations(mbid: string) {
     return mbFetch<MBArtistDetail>(`/artist/${mbid}`, { inc: "artist-rels+url-rels" });
+  },
+
+  /**
+   * Un release-group con su crédito de artista y sus enlaces. Solo lo usa la actualización forzada de un álbum
+   * (openspec: add-catalog-data-reports). Si MusicBrainz lo fusionó en otro, la respuesta trae otro `id`.
+   */
+  getReleaseGroup(mbid: string) {
+    return mbFetch<MBReleaseGroup>(`/release-group/${mbid}`, { inc: "artist-credits+url-rels" });
   },
 
   /**

@@ -58,7 +58,15 @@ export function NotificationRow({
   const reason =
     group.target?.type === "moderation"
       ? t("moderation.reason", { reason: group.target.reason })
-      : null;
+      : group.target?.type === "catalog_report"
+        ? // El motivo del cierre y, si la hay, la nota de quien lo revisó (sin nombrarle).
+          [
+            group.target.code ? t(`catalogReport.code.${group.target.code}`) : null,
+            group.target.note ? t("catalogReport.note", { note: group.target.note }) : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || null
+        : null;
 
   const requester = group.kind === "follow_request" ? group.actors[0] : undefined;
   const [busy, setBusy] = useState(false);
@@ -196,6 +204,7 @@ interface LeadingVisualProps {
 /** Icono, carátula o avatar de la fila, según la familia de la entrada. */
 function LeadingVisual({ group, actor, actorName }: LeadingVisualProps) {
   if (group.kind === "moderation") return <ModerationIcon />;
+  if (group.kind === "catalog_report") return <ReportIcon />;
   if (group.kind === "comment_like_milestone") return <MilestoneIcon kind="like" />;
   if (group.kind === "list_save_milestone") return <MilestoneIcon kind="save" />;
   if (group.target?.type === "release") return <ReleaseCover target={group.target} />;
@@ -260,8 +269,31 @@ function targetHref(group: NotificationGroupValue): string | null {
       ? hallClassHref(target.awardSlug, target.year)
       : ceremonyHref(target.awardSlug, target.year);
   }
+  // La ficha reportada; un artista que faltaba no tiene a dónde ir.
+  if (target.type === "catalog_report") {
+    const entity = target.entity;
+    if (!entity) return null;
+    if (entity.type === "artist") return artistHref(entity.name, entity.id);
+    return entity.type === "release_group"
+      ? albumHref(entity.artistName, entity.name, entity.id)
+      : songHref(entity.artistName, entity.name, entity.id);
+  }
   if (target.type === "year") return `/users/${encodeURIComponent(target.username)}/year/${target.year}`;
   return null;
+}
+
+/** Banderín: la respuesta a un reporte de datos propio. */
+function ReportIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber/15 text-amber"
+    >
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 21V4h11l-2 4 2 4H5" />
+      </svg>
+    </span>
+  );
 }
 
 /** Calendario: la invitación a "Tu año en discos". */

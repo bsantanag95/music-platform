@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { ArtistDiscography } from "@/components/artist/ArtistDiscography";
+import { MissingReleaseButton } from "@/components/catalog-reports/MissingReleaseButton";
 import { SearchOriginNotice } from "@/components/catalog/search-results/SearchOriginNotice";
 import { artistSegment } from "@/lib/catalog-links";
 import { resolveCatalogRoute } from "@/lib/catalog-route";
@@ -65,6 +66,7 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
         marks={marks}
         discographyComplete={artist.discographyCompleteAt !== null}
       />
+      {session ? <MissingReleaseButton artistId={artist.id} artistName={artist.name} /> : null}
     </div>
   );
 }

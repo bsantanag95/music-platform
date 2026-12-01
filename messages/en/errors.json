@@ -342,5 +342,21 @@
   "CONCERT_LINK_CONFLICT": {
     "title": "You already have that concert",
     "description": "Another of your memories is already linked to that concert."
+  },
+  "CATALOG_REPORT_LIMIT": {
+    "title": "Daily limit",
+    "description": "You reached today's report limit. Come back tomorrow."
+  },
+  "CATALOG_REPORT_NOT_FOUND": {
+    "title": "Report not found",
+    "description": "That report doesn't exist."
+  },
+  "CATALOG_REPORT_CLOSED": {
+    "title": "Report closed",
+    "description": "That report is already closed."
+  },
+  "CATALOG_REFRESH_UNAVAILABLE": {
+    "title": "Can't refresh",
+    "description": "This page has no MusicBrainz source, no longer exists there, or was merged into another."
   }
 }
