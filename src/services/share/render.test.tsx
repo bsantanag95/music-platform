@@ -2,7 +2,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShareTarget } from "./types";
 
 const images = vi.hoisted(() => ({ cover: vi.fn(), image: vi.fn() }));
@@ -53,6 +53,14 @@ const samples = process.env.SHARE_RENDER_SAMPLES;
 async function keep(name: string, bytes: Buffer) {
   if (samples) await writeFile(join(samples, `${name}.png`), bytes);
 }
+
+// La primera imagen carga las fuentes y las librerías nativas del render (unos 0,6 s sola). Con la suite entera en
+// paralelo ese arranque superó los 5 s del primer test, así que se paga aquí, con su propio límite, y ningún test lo mide.
+beforeAll(async () => {
+  images.cover.mockResolvedValue(null);
+  images.image.mockResolvedValue(null);
+  await (await renderShareImage(target(), "es")).arrayBuffer();
+}, 60_000);
 
 beforeEach(async () => {
   images.cover.mockResolvedValue(await coverDataUri({ r: 180, g: 40, b: 30 }));
