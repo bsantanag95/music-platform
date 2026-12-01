@@ -1157,7 +1157,7 @@ perfil; el orden de texto deja la fecha más precisa antes que la parcial del mi
 exacta), `venue` (1–300) + `venue_mbid`, `city` (1–200) + `area_mbid`, `country` (ISO, `NULL` si MusicBrainz solo da la
 ciudad), `source` (`musicbrainz` / `community`), `status` (`confirmed` / `pending` / `hidden`, default `confirmed`),
 `cancelled`, `synced_at`, `created_at` / `updated_at` (trigger `fn_touch_updated_at`). `CHECK`: dominios de tipo, origen
-y estado, largos, país, y `mbid` obligatorio cuando el origen es MusicBrainz. Índice `idx_concert_date`. Las lecturas
+y estado, largos, país, y `mbid` obligatorio cuando el origen es MusicBrainz. Índice `idx_concert_date_city_key (event_date, city_key)`, que sirve también el orden por fecha (`idx_concert_date`, redundante, se borró en la migración `0102`). Las lecturas
 públicas filtran `status = 'confirmed' AND NOT cancelled`.
 
 **`concert_performer`:** cartel. `concert_id` (`ON DELETE CASCADE`), `artist_mbid` y `artist_name` (de MusicBrainz),

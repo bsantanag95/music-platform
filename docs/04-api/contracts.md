@@ -10,6 +10,11 @@ Fase 3. Ver ADR 0006 sobre por qué este contrato es REST y no tRPC.
 > `release-group/[id]`, `recording/[id]`, `me/lists/[listId]`, etc. esperan el UUID, y los
 > clientes lo obtienen decodificando el segmento público con `parseCatalogSegment`.
 
+> **Paginación por número de página:** `page` va de 1 a **1000** (`MAX_PAGE`, `src/lib/api/pagination.ts`) en todos los
+> listados que la aceptan; un valor mayor responde `400 { code: "VALIDATION_ERROR" }`, porque obligaría a la base a saltar
+> millones de filas. En las páginas (`?page=` / `?pagina=`), un valor fuera de rango se trata como la página 1. Las listas
+> de actividad (feed, "Recientes", rastro propio) paginan por cursor y no tienen `page`.
+
 ## `GET /api/catalog/search?type=<tipo>&q=<texto>` — ✅ Existe
 
 Búsqueda del catálogo **por tipo** (openspec `redesign-scoped-search`): cada solicitud busca un

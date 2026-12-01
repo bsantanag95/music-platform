@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PAGE } from "./pagination";
 import { routing } from "@/i18n/routing";
 import { GENRE_SLUG_PATTERN } from "@/services/genres/slug";
 import { LIST_THEMES } from "@/services/lists/types";
@@ -531,7 +532,7 @@ export const ModerationTargetTypeSchema = z.enum(["comment", "review", "list", "
 export const ModerationReportQuerySchema = z.object({
   status: ModerationStatusSchema.default("pending"),
   targetType: z.enum(["comment", "review", "user", "concert"]).optional(),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 export const ModerationActionRequestSchema = z.object({

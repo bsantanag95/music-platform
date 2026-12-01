@@ -241,7 +241,6 @@ export const userRole = pgTable(
   },
   (t) => [
     uniqueIndex("uq_user_role_user_role").on(t.userId, t.role),
-    index("idx_user_role_user").on(t.userId),
     check("chk_user_role_role", sql`${t.role} IN ('moderator', 'admin', 'editorial_curator')`),
   ],
 );
@@ -725,7 +724,6 @@ export const membership = pgTable(
     leftOn: date("left_on"),
   },
   (t) => [
-    index("idx_membership_person").on(t.personId),
     index("idx_membership_group").on(t.groupId),
     uniqueIndex("uq_membership_person_group").on(t.personId, t.groupId),
     check("chk_membership_not_self", sql`${t.personId} <> ${t.groupId}`),
@@ -1308,7 +1306,6 @@ export const userListItem = pgTable(
     index("idx_user_list_item_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
     index("idx_user_list_item_recording").on(t.recordingId).where(sql`${t.recordingId} IS NOT NULL`),
     index("idx_user_list_item_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
-    index("idx_user_list_item_list").on(t.listId, t.position),
     check("chk_user_list_item_tier", sql`${t.tier} IS NULL OR ${t.tier} BETWEEN 0 AND 5`),
     check(
       "chk_user_list_item_single_target",
@@ -1595,7 +1592,6 @@ export const concert = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index("idx_concert_date").on(t.eventDate),
     index("idx_concert_created_by").on(t.createdBy, t.createdAt).where(sql`${t.createdBy} IS NOT NULL`),
     index("idx_concert_date_city_key").on(t.eventDate, t.cityKey),
     check(

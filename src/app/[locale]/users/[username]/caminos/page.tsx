@@ -1,3 +1,4 @@
+import { readPageParam } from "@/lib/api/pagination";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +24,7 @@ const PAGE_SIZE = 20;
 async function ProfileCaminosPage({ params, searchParams }: PageProps) {
   const { username } = await params;
   const { page: pageParam } = await searchParams;
-  const page = Math.max(1, Number(pageParam) || 1);
+  const page = readPageParam(pageParam);
   const t = await getTranslations("camino");
   const tUsers = await getTranslations("users");
 
