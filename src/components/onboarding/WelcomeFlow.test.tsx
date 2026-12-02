@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import onboardingEs from "../../../messages/es/onboarding.json";
+import { useWelcomeClosed } from "@/lib/welcome-exit";
 import { WelcomeFlow } from "./WelcomeFlow";
 
 const mocks = vi.hoisted(() => ({
@@ -211,6 +212,20 @@ describe("WelcomeFlow", () => {
     // La estantería en abanico, decorativa, y «Ver mi perfil» como salida secundaria (redesign-welcome-phase3).
     expect(screen.getByTestId("summary-fan")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("link", { name: "Ver mi perfil" })).toHaveAttribute("href", "/users/ana");
+  });
+
+  it("al mostrar el resumen marca la bienvenida como cerrada para la cabecera, y al desmontarse la reabre", async () => {
+    const user = userEvent.setup();
+    const { result } = renderHook(() => useWelcomeClosed());
+    const flow = renderFlow();
+    expect(result.current).toBe(false);
+
+    await finishFromStepper(user);
+    await screen.findByRole("heading", { name: "Todo listo" });
+
+    expect(result.current).toBe(true);
+    act(() => flow.unmount());
+    expect(result.current).toBe(false);
   });
 
   it("en el último paso «Terminar» cierra y «Ir a Inicio» navega y refresca", async () => {
