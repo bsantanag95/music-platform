@@ -88,10 +88,14 @@ el tipo de la URL o Artistas, y las búsquedas recientes, sin ejecutar ninguna b
 Cuando ni la base local ni MusicBrainz devuelven coincidencias para el texto en el tipo pedido,
 el endpoint SHALL responder `200` con una lista vacía y la página SHALL mostrar un estado vacío
 que ofrezca buscar el mismo texto en los otros tipos. El estado vacío SHALL decir qué no coincidió
-("Ningún álbum coincide con «x»"), dar consejos (ortografía; en Álbumes y Canciones, «Artista - Título»),
+("Nada coincide con «x» en álbumes"), dar consejos (ortografía, menos palabras; en Álbumes y Canciones, «Artista - Título»),
 enlazar a la búsqueda avanzada del tipo (salvo en Usuarios) y, si el catálogo propio tiene un nombre o un
-título parecido (similitud de trigramas ≥ 0,45, sin consultar MusicBrainz), ofrecer "¿Quisiste decir …?"
-con la misma búsqueda sobre ese texto. La misma sugerencia SHALL mostrarse sobre una lista "débil", en la que
+título parecido (similitud de trigramas ≥ 0,45, sin consultar MusicBrainz), ofrecer primero "¿Quisiste decir …?"
+con la misma búsqueda sobre ese texto. En la búsqueda rápida, el estado vacío SHALL mostrar además, por cada otro tipo de
+catálogo con coincidencias **en la base propia** (sin solicitudes a MusicBrainz), hasta tres de ellas con un enlace a esa
+búsqueda. Los tipos sin coincidencias locales, y Usuarios, SHALL quedar como accesos simples. También SHALL ofrecer "O empieza
+por aquí" con Explorar, Lanzamientos y Listas, y SHALL mostrar en la columna lateral las búsquedas recientes del navegador,
+si las hay. La misma sugerencia "¿Quisiste decir …?" SHALL mostrarse sobre una lista "débil", en la que
 ningún resultado cubre todas las palabras de la consulta (MusicBrainz devuelve coincidencias parciales para un error
 de tipeo en lugar de una lista vacía). Sin resultados y sin filtro activo, las pastillas de filtro SHALL NOT
 mostrarse. Con un filtro activo (tipo de artista, categoría o década), el estado vacío SHALL decir que no hay
@@ -112,13 +116,23 @@ emitir `ARTIST_NOT_FOUND` para una búsqueda sin resultados.
 #### Scenario: Sin coincidencias
 
 - **WHEN** una persona busca `xqzvqzzq` en Álbumes y nada coincide
-- **THEN** el estado vacío dice "Ningún álbum coincide con «xqzvqzzq»", da consejos, ofrece los otros tipos y la
-  búsqueda avanzada, y no muestra pastillas de filtro
+- **THEN** el estado vacío dice "Nada coincide con «xqzvqzzq» en álbumes", da consejos, ofrece los otros tipos, la
+  búsqueda avanzada y "O empieza por aquí", y no muestra pastillas de filtro
 
 #### Scenario: Filtro que vacía la lista
 
 - **WHEN** una persona busca `the wall` en Álbumes con la década 1960s y nada coincide
 - **THEN** el estado vacío dice "Nada con estos filtros" y ofrece "Quitar filtros" hacia la misma búsqueda sin ellos
+
+#### Scenario: Coincidencias en otro tipo
+
+- **WHEN** una persona busca en Álbumes el título de una canción que no es título de ningún disco, y la base propia tiene
+  esa canción
+- **THEN** el estado vacío muestra "En canciones" con la canción y "Ver canciones →", sin solicitudes a MusicBrainz
+
+#### Scenario: Búsquedas recientes
+- **WHEN** una persona que ya buscó en este navegador llega a una búsqueda sin resultados en escritorio
+- **THEN** la columna lateral muestra sus búsquedas recientes
 
 ### Requirement: Persistencia de stubs desde la búsqueda
 
@@ -445,17 +459,18 @@ usuario SHALL mostrar su tarjeta de perfil con la acción social.
 
 ### Requirement: Acceso directo a la canción resuelta
 
-En el tipo Canciones, el grupo resuelto (el que expone `recordingId`) SHALL ofrecer un enlace
-directo a `/song/<id>` además de listar los álbumes que la contienen. El enlace SHALL mostrarse
-solo cuando `recordingId` no sea `null`; sin identidad resuelta, el panel SHALL conservar la lista
-de álbumes como único destino. Los grupos no resueltos SHALL seguir abriendo su propia búsqueda. El
-título de la canción es dato del catálogo y SHALL NOT traducirse; el texto del enlace sí.
+En el tipo Canciones de la búsqueda rápida, el grupo resuelto SHALL mostrarse como una ficha de la canción: título,
+artista, duración si se conoce, la carátula del primer disco que la contiene y "Aparece en N discos" con hasta 5 de esos
+discos y "Ver N más" para el resto. Si el grupo expone `recordingId`, la ficha SHALL ofrecer "Ver la canción", un enlace
+directo a `/song/<id>`. El enlace SHALL mostrarse solo cuando `recordingId` no sea `null`; sin identidad resuelta, la
+ficha SHALL conservar la lista de discos como único destino. Los grupos no resueltos SHALL seguir abriendo su propia
+búsqueda. El título de la canción es dato del catálogo y SHALL NOT traducirse; el texto del enlace sí.
 
 #### Scenario: Búsqueda exacta de canción
 
 - **WHEN** una persona busca `dokken kiss of death` en Canciones y el grupo resuelto es
   "Kiss of Death — Dokken" con `recordingId`
-- **THEN** el panel muestra "Ver canción" enlazando a `/song/<recordingId>` junto a los álbumes
+- **THEN** la ficha muestra "Ver la canción" enlazando a `/song/<recordingId>` junto a los discos
   que contienen la canción
 
 #### Scenario: Enlace en el primer render local
@@ -467,12 +482,18 @@ título de la canción es dato del catálogo y SHALL NOT traducirse; el texto de
 #### Scenario: Grupo sin identidad resuelta
 
 - **WHEN** un grupo no logra una grabación identidad (`recordingId` es `null`)
-- **THEN** el panel no muestra el enlace directo y solo lista sus álbumes
+- **THEN** la ficha no muestra el enlace directo y solo lista sus discos
 
 #### Scenario: Grupos no resueltos
 
 - **WHEN** la respuesta incluye "Otras canciones con ese título"
 - **THEN** esas filas siguen abriendo su propia búsqueda y no enlazan a `/song/<id>`
+
+#### Scenario: Ficha de Creep
+
+- **WHEN** una persona busca `creep` en Canciones
+- **THEN** ve la ficha "Creep — Radiohead" con su duración, la carátula de su primer disco, "Aparece en 12 discos" con 5
+  carátulas y "Ver 7 más"
 
 ### Requirement: Modo de elección en Canciones
 
@@ -551,21 +572,35 @@ página resuelta.
 
 ### Requirement: Encabezado compacto con resultados
 
-Con una consulta, `/search` SHALL dejar el título "Buscar" y la etiqueta del campo solo para lectores de pantalla,
-mostrar el campo y el botón en una sola fila también en móvil y el resumen como "Resultados para «texto»" con la cifra.
-La cifra SHALL ser exacta hasta 1.000 y "más de 1.000" por encima (el total de MusicBrainz no es lo que se recorre). La sugerencia para acotar una consulta genérica SHALL usar la
-misma cifra ("Más de 1.000 álbumes coinciden…").
-En móvil, las pastillas de categoría y década de Álbumes SHALL plegarse tras un botón **Filtros** que indica cuántos hay
-activos; en escritorio se ven siempre. El primer resultado SHALL quedar en la primera pantalla de un móvil de 375 × 812.
+Con una consulta, `/search` SHALL dejar el título "Buscar", la etiqueta del campo y el resumen "Resultados para «texto»" solo
+para lectores de pantalla. SHALL mostrar el campo grande de la página (selector de tipo, texto y Buscar) en una sola fila,
+también en móvil, y debajo las pestañas de tipo, con la cifra de resultados en la pestaña activa.
+La cifra SHALL ser exacta hasta 1.000 y "más de 1.000" por encima (el total de MusicBrainz no es lo que se recorre). La
+sugerencia para acotar una consulta genérica SHALL usar la misma cifra ("Más de 1.000 álbumes coinciden…"). La cifra SHALL
+NOT ser menor que la cantidad de resultados listados: si el total informado por MusicBrainz es menor (por ejemplo, 0 con
+coincidencias locales), SHALL mostrarse la cantidad listada.
+Por debajo de `lg`, las pastillas de categoría y década de Álbumes SHALL plegarse tras un botón **Filtros** que indica
+cuántos hay activos. Desde `lg` SHALL verse siempre, en la columna lateral. El primer resultado SHALL quedar en la primera
+pantalla de un móvil de 375 × 812.
 
 #### Scenario: Álbumes en móvil
 - **WHEN** una persona abre `/search?type=album&q=the wall` en 375 px
-- **THEN** ve el campo en una fila, las pestañas, "Filtros", el resumen con "más de 1.000" y los primeros resultados
-  sin desplazarse
+- **THEN** ve el campo en una fila, las pestañas con "más de 1.000" en Álbumes, "Filtros" y los primeros resultados sin
+  desplazarse
 
 #### Scenario: Filtro activo en móvil
 - **WHEN** la búsqueda tiene la década 1970s
 - **THEN** el botón dice "Filtros · 1" y al pulsarlo muestra las pastillas con 1970s marcada
+
+#### Scenario: Total remoto menor que la lista
+- **WHEN** una persona busca `radiohed` en Artistas, MusicBrainz informa un total de 0 y la lista muestra 8 artistas del
+  catálogo
+- **THEN** la pestaña Artistas dice "8 resultados", nunca "0 resultados"
+
+#### Scenario: Filtros de Álbumes en escritorio
+- **WHEN** una persona abre `/search?type=album&q=the wall` en 1440 px
+- **THEN** las pastillas de categoría y década se ven en la columna lateral, sin botón **Filtros**, y el primer disco
+  aparece justo debajo de las pestañas
 
 ### Requirement: Portada sin consulta
 
@@ -614,4 +649,121 @@ búsqueda avanzada. Con alguno de ellos, el endpoint SHALL responder sin solicit
 #### Scenario: Solo un campo del catálogo
 - **WHEN** un cliente pide `type=artist&award=any` sin `q`
 - **THEN** recibe `200` con los artistas nominados, no `400`
+
+### Requirement: Marco ancho con columna lateral
+
+Con una consulta, `/search` SHALL usar el marco de 88rem del resto del sitio. Desde `lg` SHALL repartirlo en una columna
+de resultados (8 de 12) y una columna lateral (4 de 12) que queda fija bajo el Header al desplazarse. La columna lateral
+SHALL reunir los filtros del tipo (Persona/Grupo en Artistas, categoría y década en Álbumes) y la sugerencia para acotar
+por artista (Álbumes y Canciones). Cuando el tipo no tiene nada que mostrar ahí, la columna de resultados SHALL conservar
+su ancho de 8 columnas. Por debajo de `lg`, la página SHALL tener una sola columna y ese contenido SHALL ir sobre los
+resultados. `/search/advanced` SHALL NOT cambiar.
+
+#### Scenario: Escritorio con filtros
+- **WHEN** una persona abre `/search?type=artist&q=pink` en 1440 px
+- **THEN** los resultados ocupan la columna izquierda y Todos/Persona/Grupo se ven en la columna lateral, que sigue
+  visible al desplazarse por la lista
+
+#### Scenario: Teléfono
+- **WHEN** una persona abre la misma búsqueda en 390 px
+- **THEN** la página tiene una sola columna sin desbordes, con Todos/Persona/Grupo sobre los resultados
+
+#### Scenario: Búsqueda avanzada sin cambios
+- **WHEN** una persona abre `/search/advanced?type=album&q=the wall`
+- **THEN** la página conserva su formulario, su resumen y su lista, sin columna lateral
+
+### Requirement: Encabezados de los grupos de resultados
+
+En la búsqueda rápida, los grupos de resultados ("Otros artistas llamados «x»", "Más resultados", "Otras canciones con
+este título") SHALL llevar un encabezado de sección visible (tipografía de display, de mayor peso que los nombres de las
+filas) y, cuando se conoce, la cantidad del grupo. Estos encabezados SHALL ser de un nivel inferior al título oculto de los
+resultados.
+
+#### Scenario: Homónimos
+- **WHEN** una persona busca `kiss` en Artistas
+- **THEN** sobre los otros KISS se ve el encabezado "Otros artistas llamados «kiss»" con su cantidad, como `h3`
+
+### Requirement: Marca de presencia en el catálogo
+
+Los resultados y las sugerencias cuya discografía o tracklist ya está en la plataforma SHALL marcarse como "en el catálogo"
+("in the catalog"), con o sin sesión, y SHALL NOT decir "en tu catálogo": el catálogo es de la plataforma, no de quien busca.
+
+#### Scenario: Visitante sin sesión
+- **WHEN** una persona sin sesión busca `the wall` en Álbumes
+- **THEN** el disco de Pink Floyd, con su tracklist ya guardada, lleva la marca "en el catálogo"
+
+### Requirement: Ficha de respuesta en Álbumes
+
+En la búsqueda rápida de Álbumes, cuando el primer resultado cubre la consulta (su título es la consulta, o la consulta es
+artista + título), la página SHALL mostrarlo en una ficha: carátula en miniatura de 250 px (nunca a resolución completa),
+título, artista, categoría y año, la media de la comunidad en forma compacta si la hay, y "Ver el disco". Si el disco
+tiene una edición representativa ya guardada en la base propia, la ficha SHALL mostrar sus primeras 6 canciones y cuántas
+más tiene. La búsqueda SHALL NOT ingerir la tracklist para mostrarla. Si la lista trae otros discos del mismo artista con
+el mismo título, la ficha SHALL enlazarlos ("También: Single · 2023") y SHALL NOT repetirlos debajo. El resto de
+resultados SHALL ir debajo: si son al menos 4 y la mitad o más se llama igual que la consulta, en una rejilla de carátulas
+bajo "Otros discos llamados «x»", con el artista como titular, categoría y año, y el menú de acciones del disco; si no, en
+filas bajo "Otros álbumes". "Cargar más" SHALL agregar en la misma vista. Sin un primer resultado que cubra la consulta no
+hay ficha; tampoco cuando la consulta es solo el nombre del artista del primer disco.
+
+#### Scenario: The Wall
+- **WHEN** una persona busca `the wall` en Álbumes
+- **THEN** ve la ficha de "The Wall" de Pink Floyd (De estudio · 1979) con "Ver el disco" y "También: Singles y EPs · 2023",
+  y debajo "Otros discos llamados «the wall»" en una rejilla de carátulas con ARTY, buzzG, Ember Falls… como titulares
+
+#### Scenario: Títulos distintos
+- **WHEN** una persona busca `ok computer` en Álbumes y la mayoría de los otros discos se llaman distinto ("OK Computer
+  Turns 10", tributos)
+- **THEN** debajo de la ficha van en filas bajo "Otros álbumes"
+
+#### Scenario: Cargar más en la rejilla
+- **WHEN** la rejilla de "the wall" tiene más páginas y la persona pulsa "Cargar más"
+- **THEN** las tarjetas nuevas se agregan a la misma rejilla
+
+#### Scenario: Tracklist guardada
+- **WHEN** el disco de la ficha ya tiene su edición representativa con canciones en la base propia
+- **THEN** la ficha muestra las 6 primeras y "y N más", sin solicitudes a MusicBrainz
+
+#### Scenario: Tracklist no guardada
+- **WHEN** el disco de la ficha no tiene canciones guardadas
+- **THEN** la ficha se muestra sin canciones y la búsqueda no las ingiere
+
+#### Scenario: Solo el nombre del artista
+- **WHEN** una persona busca `paranoid android` en Álbumes y el primer resultado es un disco del grupo Paranoid Android con
+  otro título
+- **THEN** no hay ficha: la consulta no nombra un disco
+
+#### Scenario: Consulta que no es un título
+- **WHEN** una persona busca `pink floid` en Álbumes y ningún título cubre la consulta
+- **THEN** no hay ficha y la lista se muestra como antes
+
+### Requirement: La consulta en otros tipos
+
+En la búsqueda rápida, la columna lateral SHALL mostrar hasta tres coincidencias del mismo texto en otro tipo, tomadas
+**solo de la base propia** (sin solicitudes a MusicBrainz): Artistas muestra álbumes; Álbumes, canciones; y Canciones,
+álbumes. Cada panel SHALL llevar un enlace a esa misma búsqueda en el otro tipo. Si no hay coincidencias locales, el panel
+SHALL NOT mostrarse. Usuarios no tiene este panel. El panel SHALL transmitirse aparte, sin retrasar los resultados.
+
+#### Scenario: Artistas
+- **WHEN** una persona busca `pink` en Artistas y el catálogo tiene álbumes titulados "Pink"
+- **THEN** la columna lateral muestra "«pink» en álbumes" con hasta tres de ellos y "Ver álbumes →" a
+  `/search?type=album&q=pink`
+
+#### Scenario: Sin coincidencias locales
+- **WHEN** una persona busca `qzxvbnmqk` en Canciones
+- **THEN** la columna lateral no muestra el panel de álbumes
+
+#### Scenario: Sin MusicBrainz
+- **WHEN** la página arma el panel de otro tipo
+- **THEN** no se hace ninguna solicitud a MusicBrainz para él
+
+### Requirement: Canciones con el mismo título
+
+En la búsqueda rápida de Canciones, una fila de "Otras canciones con ese título" cuyo título es igual a la consulta SHALL
+mostrar el artista como titular y el título en la línea de datos, con la duración a la derecha. Las filas con otro título
+SHALL conservar el título como titular. La búsqueda avanzada SHALL NOT cambiar.
+
+#### Scenario: Creep
+- **WHEN** una persona busca `creep` en Canciones
+- **THEN** las otras canciones se leen "Lena Hall" / "Creep · 3:38", "The Piano Tribute Players" / "Creep · 3:40"…, en vez
+  de 25 filas tituladas "Creep"
 

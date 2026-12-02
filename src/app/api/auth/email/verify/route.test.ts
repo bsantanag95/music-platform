@@ -10,6 +10,7 @@ vi.mock("@/services/auth/email-verification", () => ({ verifyEmail: mocks.verify
 vi.mock("@/services/auth/rate-limit", () => ({
   consumeAuthAttempt: mocks.consumeAuthAttempt,
   getAuthClientIp: () => "127.0.0.1",
+  ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
 }));
 
 import { POST } from "./route";

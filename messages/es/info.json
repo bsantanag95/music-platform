@@ -102,7 +102,7 @@
         ],
         "items": [
           "Crear una cuenta: con tu email, un nombre de usuario y una contraseña, o con tu cuenta de Google. Al registrarte aceptas los [Términos del servicio](/terms): con email, marcando una casilla; con Google, al continuar (hay un aviso junto al botón). No te pedimos nada más.",
-          "Confirmar tu email: te enviamos un enlace. Confirmarlo permite recuperar la cuenta si olvidas la contraseña, y algunas funciones, como crear un concierto en el catálogo compartido, lo exigen.",
+          "Confirmar tu email: te enviamos un enlace. Confirmarlo permite recuperar la cuenta si olvidas la contraseña, y algunas funciones, como crear un concierto en el catálogo compartido o reportar un dato del catálogo, lo exigen.",
           "La guía de bienvenida: la primera vez te proponemos marcar álbumes favoritos y elegir artistas a seguir. Es opcional y puedes saltarla."
         ]
       },
@@ -111,8 +111,8 @@
         "title": "Buscar y encontrar música",
         "items": [
           "Buscar: usa el buscador de la cabecera para artistas, álbumes y canciones. La búsqueda avanzada permite afinar con filtros.",
-          "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, tampoco estará aquí.",
-          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita. Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar."
+          "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, tampoco estará aquí. Con tu sesión puedes avisarnos: «Falta un disco» en la discografía del artista, o «¿No encuentras un artista?» al buscar artistas.",
+          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita a mano. Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente."
         ]
       },
       {
@@ -132,7 +132,7 @@
           "Diario: registra cuándo escuchaste algo, con una nota privada opcional.",
           "Favoritos: lo que más te importa, por tipo (artistas, álbumes, canciones).",
           "Pendientes: lo que quieres escuchar, sin presión ni plazos.",
-          "Listas: agrupa artistas, álbumes o canciones; cada lista es de un solo tipo. Las listas para completar son selecciones de álbumes que recorres a tu ritmo.",
+          "Listas: agrupa artistas, álbumes o canciones; cada lista es de un solo tipo y elige un tema (por ejemplo, Recomendaciones o Por dónde empezar) que sirve para encontrarla en Listas. Puedes indicar también de qué artista o género trata. Las listas para completar son selecciones de álbumes que recorres a tu ritmo.",
           "Colección física: los discos que tienes o quieres, con su formato y edición.",
           "Conciertos: los conciertos a los que fuiste. Los que figuran en el catálogo compartido de un artista pueden confirmarse entre varias personas.",
           "Láminas: imágenes de tu gusto (un Top, tu discografía de un artista, una tier list, tu año en discos) para compartir."
@@ -162,7 +162,7 @@
         "id": "notifications",
         "title": "Avisos y correos",
         "paragraphs": [
-          "Los avisos (respuestas, seguidores, lanzamientos y premios de artistas que sigues, hitos de tu contenido) llegan a la campana de la cabecera y se configuran en Ajustes → Notificaciones. Por correo solo recibes los mensajes necesarios de la cuenta (confirmar el email, cambiarlo, restablecer la contraseña) y, únicamente si lo activas, un resumen semanal."
+          "Los avisos (respuestas, seguidores, lanzamientos y premios de artistas que sigues, hitos de tu contenido, resultado de tus reportes de datos) llegan a la campana de la cabecera y se configuran en Ajustes → Notificaciones. Por correo solo recibes los mensajes necesarios de la cuenta (confirmar el email, cambiarlo, restablecer la contraseña) y, únicamente si lo activas, un resumen semanal."
         ]
       },
       {
@@ -178,7 +178,7 @@
         "id": "report",
         "title": "Reportar contenido y problemas",
         "paragraphs": [
-          "Si ves un comentario, una reseña, un perfil o un concierto que incumple las [Directrices de la comunidad](/guidelines), usa «Reportar». El equipo de moderación lo revisa y puede ocultar el contenido o suspender la actividad social de una cuenta. Si lo que encuentras es un error técnico o un dato equivocado, escríbenos."
+          "Si ves un comentario, una reseña, un perfil o un concierto que incumple las [Directrices de la comunidad](/guidelines), usa «Reportar». El equipo de moderación lo revisa y puede ocultar el contenido o suspender la actividad social de una cuenta. Si lo que encuentras es un dato equivocado o que falta en el catálogo, usa «Reportar un dato» (hay un límite diario); cuando lo revisemos te avisamos en la campana, sin un plazo comprometido. Si es un error técnico, escríbenos."
         ]
       },
       {
@@ -292,7 +292,7 @@
         "id": "corrections",
         "title": "Corregir un dato o pedir un retiro",
         "items": [
-          "Un dato del catálogo (nombre, fecha, créditos, ediciones): corrígelo en [MusicBrainz](https://musicbrainz.org). Aquí se actualizará cuando se vuelva a consultar la fuente.",
+          "Un dato del catálogo (nombre, fecha, créditos, ediciones): corrígelo en [MusicBrainz](https://musicbrainz.org). Aquí se actualizará cuando se vuelva a consultar la fuente. Con tu sesión también puedes avisarnos con «Reportar un dato» en la ficha, y quien cura el catálogo puede volver a consultar la fuente.",
           "Una carátula: escribe a [{takedownContact}](mailto:{takedownContact}).",
           "La foto de un artista o un texto de Wikipedia: corrige el archivo o el artículo en Wikimedia, o escríbenos a [{contactEmail}](mailto:{contactEmail}) para retirarlo de aquí.",
           "Una reseña, un comentario o una lista de una persona: usa «Reportar» y mira las [Directrices de la comunidad](/guidelines).",

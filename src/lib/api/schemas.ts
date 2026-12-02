@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { MAX_PAGE } from "./pagination";
 import { routing } from "@/i18n/routing";
 import { GENRE_SLUG_PATTERN } from "@/services/genres/slug";
+import { LIST_THEMES } from "@/services/lists/types";
 import {
   isSingleLine,
   isValidTimezone,
@@ -9,6 +11,20 @@ import {
   PROMPT_KEYS,
   SELF_ROLES,
 } from "@/lib/music-identity";
+import {
+  CATALOG_REPORT_DETAILS_MAX,
+  CATALOG_REPORT_FIELDS,
+  CATALOG_REPORT_KINDS,
+  CATALOG_REPORT_NAME_MAX,
+  CATALOG_REPORT_NOTE_MAX,
+  CATALOG_REPORT_REJECTED_CODES,
+  CATALOG_REPORT_RELEASE_TYPES,
+  CATALOG_REPORT_RESOLVED_CODES,
+  CATALOG_REPORT_STATUSES,
+  CATALOG_REPORT_URL_MAX,
+  CATALOG_REPORT_YEAR_MAX,
+  CATALOG_REPORT_YEAR_MIN,
+} from "@/lib/catalog-reports";
 import { isValidCountry, PRONOUN_SETS } from "@/lib/personal-info";
 import { normalizeLinkInput } from "@/lib/profile-links";
 import {
@@ -150,6 +166,8 @@ export const AlbumSearchResultSchema = z.object({
   category: ReleaseGroupCategorySchema,
   year: z.number().int().nullable(),
   cached: z.boolean(),
+  coverThumbUrl: z.string().nullable(),
+  coverResolved: z.boolean(),
   community: z.object({ average: z.number().nullable(), count: z.number().int() }).optional(),
   yourStars: z.number().nullable().optional(),
   genre: z.object({ slug: z.string(), name: z.string(), nameEs: z.string().nullable() }).nullable().optional(),
@@ -163,6 +181,8 @@ export const SongAlbumSchema = z.object({
   title: z.string(),
   category: ReleaseGroupCategorySchema,
   year: z.number().int().nullable(),
+  coverThumbUrl: z.string().nullable(),
+  coverResolved: z.boolean(),
 });
 export type SongAlbum = z.infer<typeof SongAlbumSchema>;
 
@@ -249,6 +269,8 @@ export const SearchSuggestionSchema = z.discriminatedUnion("kind", [
     // El servidor siempre la envía (redesign-welcome-phase1); opcional para quien no la necesita.
     category: ReleaseGroupCategorySchema.optional(),
     bridge: z.boolean(),
+    coverThumbUrl: z.string().nullable(),
+    coverResolved: z.boolean(),
   }),
   z.object({
     kind: z.literal("song"),
@@ -435,6 +457,11 @@ export const ErrorCodeSchema = z.enum([
   "LAMINA_NOT_FOUND",
   "DISCOGRAPHY_NOT_FOUND",
   "YEAR_NOT_FOUND",
+  // Reportes de datos del catálogo (openspec: add-catalog-data-reports).
+  "CATALOG_REPORT_LIMIT",
+  "CATALOG_REPORT_NOT_FOUND",
+  "CATALOG_REPORT_CLOSED",
+  "CATALOG_REFRESH_UNAVAILABLE",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 
@@ -507,7 +534,7 @@ export const ModerationTargetTypeSchema = z.enum(["comment", "review", "list", "
 export const ModerationReportQuerySchema = z.object({
   status: ModerationStatusSchema.default("pending"),
   targetType: z.enum(["comment", "review", "user", "concert"]).optional(),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 export const ModerationActionRequestSchema = z.object({
@@ -1834,12 +1861,30 @@ export const ListTargetSchema = z.object({
 });
 export type ListTarget = z.infer<typeof ListTargetSchema>;
 
+// Tema y "sobre qué" de una lista (openspec: add-list-themes-phase1). Vocabulario cerrado en LIST_THEMES.
+export const ListThemeSchema = z.enum(LIST_THEMES);
+export type ListTheme = z.infer<typeof ListThemeSchema>;
+
+export const ListSubjectSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("artist"), id: z.uuid(), name: z.string() }),
+  z.object({
+    type: z.literal("genre"),
+    id: z.uuid(),
+    slug: z.string(),
+    name: z.string(),
+    nameEs: z.string().nullable(),
+  }),
+]);
+export type ListSubject = z.infer<typeof ListSubjectSchema>;
+
 export const UserListSummarySchema = z.object({
   id: z.uuid(),
   entityType: ListEntityTypeSchema,
   title: z.string(),
   description: z.string().nullable(),
   audience: DiaryAudienceSchema,
+  theme: ListThemeSchema.nullable(),
+  subject: ListSubjectSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   itemCount: z.number().int(),
@@ -2006,12 +2051,25 @@ export const LaminaSourceOptionsSchema = z.object({
 });
 export type LaminaSourceOptions = z.infer<typeof LaminaSourceOptionsSchema>;
 
-export const CreateListRequestSchema = z.object({
-  entityType: ListEntityTypeSchema,
-  title: z.string().trim().min(1).max(100),
-  description: z.string().trim().max(500).nullable().optional(),
-  audience: DiaryAudienceSchema.optional(),
-});
+// Un "sobre" es un artista o un género, nunca los dos con valor.
+const subjectFields = {
+  subjectArtistId: z.uuid().nullable().optional(),
+  subjectGenreId: z.uuid().nullable().optional(),
+};
+const singleSubject = (value: { subjectArtistId?: string | null; subjectGenreId?: string | null }) =>
+  !(value.subjectArtistId && value.subjectGenreId);
+
+export const CreateListRequestSchema = z
+  .object({
+    entityType: ListEntityTypeSchema,
+    title: z.string().trim().min(1).max(100),
+    description: z.string().trim().max(500).nullable().optional(),
+    audience: DiaryAudienceSchema.optional(),
+    // Obligatorio al crear (openspec: add-list-themes-phase1).
+    theme: ListThemeSchema,
+    ...subjectFields,
+  })
+  .refine(singleSubject, { message: "Una lista trata sobre un artista o un género, no ambos" });
 export type CreateListRequest = z.infer<typeof CreateListRequestSchema>;
 
 export const UpdateListRequestSchema = z
@@ -2019,10 +2077,14 @@ export const UpdateListRequestSchema = z
     title: z.string().trim().min(1).max(100).optional(),
     description: z.string().trim().max(500).nullable().optional(),
     audience: DiaryAudienceSchema.optional(),
+    // Se puede cambiar, nunca volver a null (openspec: add-list-themes-phase1).
+    theme: ListThemeSchema.optional(),
+    ...subjectFields,
   })
   .refine((changes) => Object.keys(changes).length > 0, {
     message: "Debe indicarse al menos un campo a modificar",
-  });
+  })
+  .refine(singleSubject, { message: "Una lista trata sobre un artista o un género, no ambos" });
 export type UpdateListRequest = z.infer<typeof UpdateListRequestSchema>;
 
 export const AddListItemRequestSchema = z.object({
@@ -2072,7 +2134,11 @@ export const ListTypeCountsSchema = z.object({
 export type ListTypeCounts = z.infer<typeof ListTypeCountsSchema>;
 
 // Listas propias (`/me/lists`): la página, más las cifras por tipo para los segmentos y el total de la pestaña.
-export const MyListsResponseSchema = ListsListResponseSchema.extend({ counts: ListTypeCountsSchema });
+export const MyListsResponseSchema = ListsListResponseSchema.extend({
+  counts: ListTypeCountsSchema,
+  /** Listas propias sin tema, para el aviso de clasificación (openspec: add-list-themes-phase1). */
+  unthemedCount: z.number().int(),
+});
 export type MyListsResponse = z.infer<typeof MyListsResponseSchema>;
 
 // Listado de las listas visibles de un perfil: además de la página trae el
@@ -2142,6 +2208,8 @@ export const DiscoverListSummarySchema = z.object({
   itemCount: z.number().int(),
   coverThumbs: z.array(z.string()),
   owner: ListOwnerSchema,
+  theme: ListThemeSchema.nullable(),
+  subject: ListSubjectSchema.nullable(),
   isOfficial: z.boolean(),
   saved: z.boolean(),
   following: z.boolean(),
@@ -2588,10 +2656,11 @@ export const FeedEntrySchema = z.discriminatedUnion("kind", [
 ]);
 export type FeedEntry = z.infer<typeof FeedEntrySchema>;
 
+// Paginación por cursor (openspec: fix-db-high-priority): `nextCursor` opaco, `null` en la última página.
 export const FeedResponseSchema = z.object({
   entries: z.array(FeedEntrySchema),
-  page: z.number().int(),
   pageSize: z.number().int(),
+  nextCursor: z.string().nullable(),
   hasNext: z.boolean(),
 });
 export type FeedResponse = z.infer<typeof FeedResponseSchema>;
@@ -2613,8 +2682,8 @@ export type RecentActivityEntry = z.infer<typeof RecentActivityEntrySchema>;
 
 export const RecentActivityResponseSchema = z.object({
   entries: z.array(RecentActivityEntrySchema),
-  page: z.number().int(),
   pageSize: z.number().int(),
+  nextCursor: z.string().nullable(),
   hasNext: z.boolean(),
 });
 export type RecentActivityResponse = z.infer<typeof RecentActivityResponseSchema>;
@@ -3083,7 +3152,7 @@ export type MyRatingsListResponse = z.infer<typeof MyRatingsListResponseSchema>;
 
 // GET /api/genres/search (openspec: show-genres): géneros de estilo que coinciden con el texto.
 export const GenreSearchResponseSchema = z.object({
-  genres: z.array(z.object({ slug: z.string(), name: z.string(), nameEs: z.string().nullable() })),
+  genres: z.array(z.object({ id: z.uuid(), slug: z.string(), name: z.string(), nameEs: z.string().nullable() })),
 });
 export type GenreSearchResponse = z.infer<typeof GenreSearchResponseSchema>;
 
@@ -3134,6 +3203,7 @@ export const NotificationKindSchema = z.enum([
   "artist_award_nomination",
   "artist_award_win",
   "year_in_discs",
+  "catalog_report",
 ]);
 export type NotificationKindValue = z.infer<typeof NotificationKindSchema>;
 
@@ -3173,6 +3243,23 @@ export const NotificationTargetSchema = z.discriminatedUnion("type", [
     rootId: z.uuid(),
   }),
   z.object({ type: z.literal("profile"), username: z.string() }),
+  // Cierre de un reporte de datos propio (openspec: add-catalog-data-reports).
+  z.object({
+    type: z.literal("catalog_report"),
+    status: z.enum(["resolved", "rejected", "duplicate"]),
+    code: z.enum([...CATALOG_REPORT_RESOLVED_CODES, ...CATALOG_REPORT_REJECTED_CODES]).nullable(),
+    note: z.string().nullable(),
+    reportKind: z.enum(CATALOG_REPORT_KINDS),
+    proposedName: z.string().nullable(),
+    entity: z
+      .object({
+        type: z.enum(["artist", "release_group", "recording"]),
+        id: z.uuid(),
+        name: z.string(),
+        artistName: z.string().nullable(),
+      })
+      .nullable(),
+  }),
   z.object({
     type: z.literal("moderation"),
     action: z.enum(["hide", "restore", "suspend_social", "revoke_social"]),
@@ -3273,6 +3360,8 @@ export const NotificationPreferencesSchema = z.object({
   // Una sola clave para las dos clases de premio (D6).
   artist_award: z.boolean(),
   year_in_discs: z.boolean(),
+  // Fija: responde a un reporte propio (add-catalog-data-reports).
+  catalog_report: z.boolean(),
 });
 export type NotificationPreferencesValue = z.infer<typeof NotificationPreferencesSchema>;
 
@@ -3537,3 +3626,186 @@ export type MergeConcertRequest = z.infer<typeof MergeConcertRequestSchema>;
 /** Enlazar un recuerdo a un concierto o descartarlo como sugerencia. */
 export const ConcertLinkRequestSchema = z.object({ concertId: z.uuid() });
 export type ConcertLinkRequest = z.infer<typeof ConcertLinkRequestSchema>;
+
+// ----- Reportes de datos del catálogo y curación (openspec: add-catalog-data-reports, ADR 0064) -----
+// Las listas (tipos, estados, campos por ficha) viven en el esquema de la base y coinciden con sus CHECK.
+
+/**
+ * Enlace de fuente: solo http y https. El servidor lo guarda y nunca lo visita; quien cura lo abre desde la cola.
+ * Se guarda normalizado (URL.href), por eso el largo se mide después.
+ */
+export const CatalogSourceUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .transform((value, ctx) => {
+    let url: URL | null = null;
+    try {
+      url = new URL(value);
+    } catch {
+      url = null;
+    }
+    if (!url || (url.protocol !== "http:" && url.protocol !== "https:") || url.href.length > CATALOG_REPORT_URL_MAX) {
+      ctx.addIssue({ code: "custom", message: "El enlace no es válido" });
+      return z.NEVER;
+    }
+    return url.href;
+  });
+
+const optionalSourceUrl = z
+  .union([z.literal(""), z.null(), CatalogSourceUrlSchema])
+  .optional()
+  .transform((value) => (value ? value : null));
+
+export const CatalogReportTargetTypeSchema = z.enum(["artist", "release_group", "recording"]);
+
+const catalogReportTarget = z.object({ type: CatalogReportTargetTypeSchema, id: z.uuid() });
+
+const catalogFieldReport = {
+  target: catalogReportTarget,
+  field: z.string(),
+  details: requiredText(CATALOG_REPORT_DETAILS_MAX),
+  sourceUrl: optionalSourceUrl,
+};
+
+export const CreateCatalogReportRequestSchema = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("wrong_data"), ...catalogFieldReport }),
+    z.object({ kind: z.literal("missing_info"), ...catalogFieldReport }),
+    z.object({
+      kind: z.literal("duplicate_or_misattributed"),
+      target: catalogReportTarget,
+      details: requiredText(CATALOG_REPORT_DETAILS_MAX),
+      sourceUrl: optionalSourceUrl,
+    }),
+    z.object({
+      kind: z.literal("missing_release"),
+      artistId: z.uuid(),
+      title: requiredText(CATALOG_REPORT_NAME_MAX),
+      releaseType: z.enum(CATALOG_REPORT_RELEASE_TYPES),
+      year: z.number().int().min(CATALOG_REPORT_YEAR_MIN).max(CATALOG_REPORT_YEAR_MAX).nullable().optional(),
+      sourceUrl: CatalogSourceUrlSchema,
+      details: optionalText(CATALOG_REPORT_DETAILS_MAX),
+    }),
+    z.object({
+      kind: z.literal("missing_artist"),
+      name: requiredText(CATALOG_REPORT_NAME_MAX),
+      sourceUrl: CatalogSourceUrlSchema,
+      details: optionalText(CATALOG_REPORT_DETAILS_MAX),
+    }),
+  ])
+  .superRefine((value, ctx) => {
+    if (value.kind !== "wrong_data" && value.kind !== "missing_info") return;
+    const fields: readonly string[] = CATALOG_REPORT_FIELDS[value.target.type];
+    if (!fields.includes(value.field)) {
+      ctx.addIssue({ code: "custom", path: ["field"], message: "El campo no es válido para esa ficha" });
+    }
+  });
+export type CreateCatalogReportRequest = z.input<typeof CreateCatalogReportRequestSchema>;
+export type CreateCatalogReportInput = z.output<typeof CreateCatalogReportRequestSchema>;
+
+export const CreateCatalogReportResponseSchema = z.object({
+  /** false: ya había un reporte abierto igual de la misma persona. */
+  created: z.boolean(),
+});
+export type CreateCatalogReportResponse = z.infer<typeof CreateCatalogReportResponseSchema>;
+
+export const CatalogReportKindSchema = z.enum(CATALOG_REPORT_KINDS);
+export const CatalogReportStatusSchema = z.enum(CATALOG_REPORT_STATUSES);
+
+export const CurationReportQuerySchema = z.object({
+  status: CatalogReportStatusSchema.default("pending"),
+  kind: CatalogReportKindSchema.optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+});
+
+const catalogRef = z.object({ id: z.uuid(), name: z.string() });
+
+export const CurationReportSchema = z.object({
+  id: z.uuid(),
+  kind: CatalogReportKindSchema,
+  status: CatalogReportStatusSchema,
+  field: z.string().nullable(),
+  details: z.string().nullable(),
+  sourceUrl: z.string().nullable(),
+  proposedName: z.string().nullable(),
+  proposedReleaseType: z.enum(CATALOG_REPORT_RELEASE_TYPES).nullable(),
+  proposedYear: z.number().int().nullable(),
+  resolutionCode: z.string().nullable(),
+  curatorNote: z.string().nullable(),
+  duplicateOfId: z.uuid().nullable(),
+  createdAt: z.string(),
+  resolvedAt: z.string().nullable(),
+  reporter: z.object({ username: z.string() }),
+  /** La ficha reportada; nula en un artista que falta. */
+  target: catalogRef.extend({ type: CatalogReportTargetTypeSchema }).nullable(),
+  /** Artista principal del disco o la canción, para distinguir homónimos. */
+  targetArtist: catalogRef.nullable(),
+  /** En un reporte de canción, los discos donde aparece (para actualizar uno). */
+  releaseGroups: z.array(catalogRef),
+  /** Otros reportes abiertos sobre la misma ficha. */
+  otherOpen: z.number().int().min(0),
+});
+export type CurationReport = z.infer<typeof CurationReportSchema>;
+
+export const CurationReportsResponseSchema = z.object({
+  reports: z.array(CurationReportSchema),
+  status: CatalogReportStatusSchema,
+  kind: CatalogReportKindSchema.nullable(),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  total: z.number().int().min(0),
+  /** Pendientes en total, sin filtros. */
+  pendingTotal: z.number().int().min(0),
+});
+export type CurationReportsResponse = z.infer<typeof CurationReportsResponseSchema>;
+
+const curatorNote = optionalText(CATALOG_REPORT_NOTE_MAX);
+
+export const UpdateCurationReportRequestSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("pending"), note: curatorNote }),
+  z.object({ status: z.literal("on_hold"), note: curatorNote }),
+  z.object({ status: z.literal("resolved"), code: z.enum(CATALOG_REPORT_RESOLVED_CODES), note: curatorNote }),
+  z.object({
+    status: z.literal("rejected"),
+    code: z.enum(CATALOG_REPORT_REJECTED_CODES),
+    note: requiredText(CATALOG_REPORT_NOTE_MAX),
+  }),
+  z.object({ status: z.literal("duplicate"), duplicateOfId: z.uuid(), note: curatorNote }),
+]);
+export type UpdateCurationReportRequest = z.input<typeof UpdateCurationReportRequestSchema>;
+export type UpdateCurationReportInput = z.output<typeof UpdateCurationReportRequestSchema>;
+
+export const CurationOkResponseSchema = z.object({ ok: z.literal(true) });
+
+export const RefreshCatalogRequestSchema = z.object({
+  target: z.enum(["artist", "release_group"]),
+  id: z.uuid(),
+  reportId: z.uuid().optional(),
+});
+export type RefreshCatalogRequest = z.input<typeof RefreshCatalogRequestSchema>;
+
+const refreshStep = z.enum(["updated", "failed", "skipped"]);
+
+export const RefreshCatalogResponseSchema = z.discriminatedUnion("target", [
+  z.object({
+    target: z.literal("artist"),
+    profile: refreshStep,
+    discography: refreshStep,
+    wikimedia: refreshStep,
+    /** Discos nuevos, ocultados y recuperados en la discografía. */
+    added: z.number().int().min(0),
+    unlisted: z.number().int().min(0),
+    relisted: z.number().int().min(0),
+  }),
+  z.object({
+    target: z.literal("release_group"),
+    titleChanged: z.boolean(),
+    editions: z.number().int().min(0),
+    /** Ediciones guardadas cuya lista de canciones y créditos se reemplazaron. */
+    tracklists: z.number().int().min(0),
+    tracksAdded: z.number().int().min(0),
+    tracksRemoved: z.number().int().min(0),
+  }),
+]);
+export type RefreshCatalogResponse = z.infer<typeof RefreshCatalogResponseSchema>;

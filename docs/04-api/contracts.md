@@ -10,6 +10,11 @@ Fase 3. Ver ADR 0006 sobre por qué este contrato es REST y no tRPC.
 > `release-group/[id]`, `recording/[id]`, `me/lists/[listId]`, etc. esperan el UUID, y los
 > clientes lo obtienen decodificando el segmento público con `parseCatalogSegment`.
 
+> **Paginación por número de página:** `page` va de 1 a **1000** (`MAX_PAGE`, `src/lib/api/pagination.ts`) en todos los
+> listados que la aceptan; un valor mayor responde `400 { code: "VALIDATION_ERROR" }`, porque obligaría a la base a saltar
+> millones de filas. En las páginas (`?page=` / `?pagina=`), un valor fuera de rango se trata como la página 1. Las listas
+> de actividad (feed, "Recientes", rastro propio) paginan por cursor y no tienen `page`.
+
 ## `GET /api/catalog/search?type=<tipo>&q=<texto>` — ✅ Existe
 
 Búsqueda del catálogo **por tipo** (openspec `redesign-scoped-search`): cada solicitud busca un
@@ -109,11 +114,17 @@ Presupuesto: **1** solicitud a MusicBrainz.
       "artistName": "string | null",
       "category": "studio | single_ep | compilation | live_other",
       "year": "int | null",
-      "cached": "boolean"
+      "cached": "boolean",
+      "coverThumbUrl": "string | null",
+      "coverResolved": "boolean"
     }
   ]
 }
 ```
+
+`coverThumbUrl`/`coverResolved` (mismo criterio que la discografía, `isCoverResolved`): con `coverResolved: true` el
+cliente pinta la carátula en la carga inicial (o la silueta si `coverThumbUrl` es `null`: sin carátula o retirada) y no
+pide `GET /api/catalog/release-group/:id/cover` por fila; solo los no resueltos la piden al hacerse visibles.
 
 Orden por **cobertura de términos** (las palabras pueden repartirse entre título y artista, en
 cualquier orden): (1) un artista acreditado ocupa un extremo de la consulta y el resto es el
@@ -154,7 +165,9 @@ el primer orden vacío).
           "mbid": "uuid | null",
           "title": "string",
           "category": "studio | single_ep | compilation | live_other",
-          "year": "int | null"
+          "year": "int | null",
+          "coverThumbUrl": "string | null",
+          "coverResolved": "boolean"
         }
       ],
       "query": "string"
@@ -185,7 +198,8 @@ el primer orden vacío).
   ingeridas) y se ingiere su grabación identidad (la de más ediciones; `recordingId` solo en ese
   grupo). `albums` va
   deduplicado por `release_group` (año mínimo entre fuentes), ordenado por categoría → año →
-  título, máximo **12**. Los demás grupos llegan con `albums: []` y `query` =
+  título, máximo **12**. La carátula de todos los álbumes de la respuesta se lee en **una** consulta al final (mismo
+  `coverThumbUrl`/`coverResolved` que `type=album`). Los demás grupos llegan con `albums: []` y `query` =
   `"<artista> - <título>"` para abrirlos como primer grupo.
 - El grupo resuelto (`recordingId` no nulo) ofrece un enlace directo a `/song/<id>` («Ver canción»)
   además de listar sus álbumes; los grupos no expandidos (`recordingId: null`) siguen abriéndose
@@ -242,7 +256,7 @@ valor o con otro `type` → 400 `VALIDATION_ERROR`. Cada sugerencia de álbum in
 {
   "suggestions": [
     { "kind": "artist", "id": "uuid", "name": "string", "artistType": "person | group | various | unknown", "disambiguation": "string | null" },
-    { "kind": "album", "id": "uuid", "title": "string", "artistName": "string | null", "year": "int | null", "category": "studio | single_ep | compilation | live_other", "bridge": "boolean" },
+    { "kind": "album", "id": "uuid", "title": "string", "artistName": "string | null", "year": "int | null", "category": "studio | single_ep | compilation | live_other", "bridge": "boolean", "coverThumbUrl": "string | null", "coverResolved": "boolean" },
     { "kind": "song", "id": "uuid", "title": "string", "artistName": "string | null" },
     { "kind": "user", "id": "uuid", "username": "string", "displayName": "string | null", "avatarUrl": "string | null" }
   ]
@@ -253,7 +267,9 @@ Orden: exacta → palabra completa → prefijo → resto; a igualdad, actividad 
 contenido cacheado. En `artist`, si un artista local ocupa un extremo de la consulta y el resto
 es el **prefijo** del título de uno de sus álbumes, ese álbum llega primero con `bridge: true`
 (puente artista + título: `dokken back for` → *Back for the Attack*). `user` aplica las mismas
-reglas que `/api/users` (solo cuentas activas).
+reglas que `/api/users` (solo cuentas activas). `album` trae `coverThumbUrl`/`coverResolved` con el mismo criterio que
+`/api/catalog/search?type=album`: con `coverResolved: true`, quien lo muestra (los selectores del onboarding) pinta la
+carátula sin pedir `GET /api/catalog/release-group/:id/cover` por fila.
 
 `song` (openspec `improve-song-suggestions`) tiene su propio orden:
 
@@ -420,9 +436,9 @@ interfaz enlaza a MusicBrainz).
 Búsqueda **pública** (sin sesión) de géneros de estilo por nombre en español o inglés, sin distinguir mayúsculas ni
 tildes (`search_normalize`). `q` de 1 a 60 caracteres; sin `q` devuelve los 12 géneros más usados. Orden: coincidencia
 exacta, prefijo, resto; dentro, por uso y nombre; máximo 20. Nunca devuelve descriptores ni ocultos.
-**200 OK:** `{ genres: [{ slug, name, nameEs }] }` (`name` de MusicBrainz, `nameEs` de Wikidata o `null`; el cliente
+**200 OK:** `{ genres: [{ id, slug, name, nameEs }] }` (`id` aditivo de `add-list-themes-phase1`, para el "sobre" de una lista; `name` de MusicBrainz, `nameEs` de Wikidata o `null`; el cliente
 elige según el idioma). **400 `VALIDATION_ERROR`** con más de 60 caracteres. Lo usa el selector de "Géneros que me
-mueven".
+mueven" y el "sobre" del formulario de lista.
 
 ## `GET /api/catalog/release-group/{id}/genre-votes` (cambio `add-genre-votes`)
 
@@ -1215,23 +1231,30 @@ vacía NO revela si el usuario tiene entradas.
 **200 OK:** `{ entries: [ListenEntry], page, pageSize, hasNext }`. **404** con `USER_NOT_FOUND` si
 el `username` no existe. **400** con `VALIDATION_ERROR` si la paginación es inválida.
 
-### `GET /api/me/feed?page=&pageSize=&kind=&authorId=&q=`
+### `GET /api/me/feed?cursor=&pageSize=&kind=&authorId=&q=`
 
 Feed de actividad de los usuarios seguidos (relación `accepted`) que sean visibles para el lector:
 escuchas del diario, favoritos, eventos de listas, ratings vigentes, comentarios, reseñas, seguir a
 un usuario, seguir a un artista y —desde `expand-feed-coverage`— altas de colección física, altas
 de wishlist ("En tu búsqueda") y Caminos creados o completados. Se calcula bajo demanda uniendo las
-fuentes, ordenado por `createdAt` descendente. Requiere sesión. Detalle de cada fuente y de sus
+fuentes, ordenado por `createdAt` descendente (desempate por id). Requiere sesión. Detalle de cada fuente y de sus
 reglas de visibilidad en `05-features/activity-feed.md`.
+
+**Paginación por cursor** (`fix-db-high-priority`; antes `page`): la primera página se pide sin `cursor` y cada siguiente
+con el `nextCursor` de la anterior. El cursor es **opaco** (la posición de la última entrada devuelta: su instante en
+microsegundos y su id) y cada fuente lee solo lo anterior a él, así que recorrer las páginas devuelve cada entrada una sola
+vez, sin huecos, aunque una sola fuente tenga más entradas que una página. `pageSize` va de 1 a 50 (por defecto 20). Un
+cursor que no emitió el sistema responde `400 VALIDATION_ERROR`. Una entrada cuya fecha cambia durante el recorrido (una
+valoración editada) aparece arriba en la próxima carga desde cero.
 
 **Filtros opcionales y combinables:** `kind` ∈ `listen · favorite · list · rating · comment ·
 review · collection · wanted · camino` (`follow` y `follow-artist` no son filtrables);
 `authorId` (UUID de un seguido aceptado); `q` (coincidencia parcial sobre el título del objetivo y
 el artista acreditado; para listas y Caminos, sobre su título).
 
-**200 OK:** `{ entries: [FeedEntry], page, pageSize, hasNext }`. **401** con `AUTH_REQUIRED` sin
-sesión. **400** con `VALIDATION_ERROR` si la paginación es inválida, `kind` no pertenece al enum o
-`authorId` no es un seguido aceptado.
+**200 OK:** `{ entries: [FeedEntry], pageSize, nextCursor, hasNext }` (`nextCursor: string | null`, `null` en la última
+página). **401** con `AUTH_REQUIRED` sin sesión. **400** con `VALIDATION_ERROR` si `pageSize` está fuera de rango, el
+cursor es inválido, `kind` no pertenece al enum o `authorId` no es un seguido aceptado.
 
 ### `PUT /api/me/feed/seen`
 
@@ -1288,25 +1311,26 @@ artista; `albumId`/`albumTitle` opcionales en escucha, favorito y valoración de
 La fusión de valoración + reseña + comentario contiguos en una sola fila es solo de presentación
 (`groupFeedRuns`): la API sigue devolviendo una entrada por fuente.
 
-### `GET /api/me/recent-activity?page=&pageSize=`
+### `GET /api/me/recent-activity?cursor=&pageSize=`
 
-"Tu rastro reciente" de Inicio: la actividad del propio usuario, sin filtro de audiencia. Misma
-paginación y forma que el feed, con los `kind` `listen · rating · comment · review · follow ·
+"Tu rastro reciente" de Inicio y la pestaña "Tú" de `/activity`: la actividad del propio usuario, sin filtro de
+audiencia. Misma paginación por cursor y forma que el feed (`{ entries, pageSize, nextCursor, hasNext }`), con los `kind` `listen · rating · comment · review · follow ·
 follow-artist · collection · wanted · camino` (sin favoritos ni listas).
 
-### `GET /api/activity/recent?page=&pageSize=&kind=`
+### `GET /api/activity/recent?cursor=&pageSize=&kind=`
 
 "Recientes" de `/activity` y el bloque de actividad de la comunidad de Inicio. **Público**: no
 requiere sesión. Devuelve valoraciones vigentes, comentarios raíz y reseñas de cualquier usuario con
 perfil `public` y cuenta activa, en orden cronológico descendente. Con sesión excluye a los autores
 con un bloqueo en cualquier dirección.
 
-- `page` (desde 1) y `pageSize` (1–50, por defecto **10**). Una paginación inválida responde `400 { code: "VALIDATION_ERROR" }`.
+- `cursor` (opaco, el `nextCursor` de la página anterior; sin él, la primera) y `pageSize` (1–50, por defecto **10**), con la
+  misma paginación por cursor que el feed. Un cursor inválido o un `pageSize` fuera de rango responde `400 { code: "VALIDATION_ERROR" }`.
 - `kind` (opcional, `redesign-activity-page`): `rating`, `comment` o `review`. Devuelve solo ese tipo;
   sin `kind`, los tres. Un valor fuera de esa lista, incluidos otros `kind` del feed como `listen`,
   responde `400 { code: "VALIDATION_ERROR" }`.
 
-Responde `200` con la misma forma que el feed (`{ entries, page, pageSize, hasNext }`), con entradas
+Responde `200` con la misma forma que el feed (`{ entries, pageSize, nextCursor, hasNext }`), con entradas
 `kind: "rating" | "comment" | "review"`.
 
 ## Ratings y comentarios
@@ -1634,10 +1658,17 @@ ajenas aplican la matriz de visibilidad.
 
 Crea una lista vacía. `entityType` queda fijo y no es modificable después.
 
-**Body:** `{ entityType, title, description?, audience? }`.
-**201 OK:** `{ list }` con `{ id, entityType, title, description, audience, createdAt, updatedAt, items: [] }`.
+**Body:** `{ entityType, title, description?, audience?, theme, subjectArtistId?, subjectGenreId? }`.
+`theme` es **obligatorio** (cambio `add-list-themes-phase1`): uno de `start_here`, `recommendations`,
+`personal_ranking`, `hidden_gems`, `moment`, `history`, `connections`, `year_review`, `curiosities`, `other`. El "sobre"
+es opcional: un artista **o** un género (ids locales); los dos con valor, un id inexistente o un tema fuera del
+vocabulario responden **400** `VALIDATION_ERROR`.
+**201 OK:** `{ list }` con `{ id, entityType, title, description, audience, theme, subject, createdAt, updatedAt, items: [] }`.
 
-### `GET /api/me/lists?page=&pageSize=&q=&entityType=&sort=`
+**Tema y "sobre" en las respuestas de lista** (propias, de perfil, públicas, detalle): `theme` (uno de los diez o
+`null` = sin tema) y `subject`: `{ type: "artist", id, name }`, `{ type: "genre", id, slug, name, nameEs }` o `null`.
+
+### `GET /api/me/lists?page=&pageSize=&q=&entityType=&theme=&sort=`
 
 Lista paginada de las listas propias (cambio `rework-lists-section`). Query params opcionales:
 `q` (búsqueda parcial por título), `entityType` (`artist`/`release-group`/`recording`), `sort`
@@ -1645,9 +1676,10 @@ Lista paginada de las listas propias (cambio `rework-lists-section`). Query para
 con `VALIDATION_ERROR`. Las listas **fijadas** aparecen primero. Cada lista incluye `itemCount`,
 `coverThumbs` (hasta 4 carátulas de sus ítems) y `pinned`. `counts` (cambio `redesign-me-lists-toolbar`) dice cuántas
 listas propias hay de cada tipo, contadas **sin** `q` ni `entityType`: son las cifras de los segmentos de tipo y su suma es
-el total de la pestaña "Mis listas".
+el total de la pestaña "Mis listas". `theme` (cambio `add-list-themes-phase1`) filtra por tema; `theme=none` devuelve las
+listas sin tema; un valor desconocido se ignora. `unthemedCount` cuenta las listas propias sin tema (aviso de clasificación).
 
-**200 OK:** `{ lists: [{ id, entityType, title, description, audience, createdAt, updatedAt, itemCount, coverThumbs, pinned }], page, pageSize, hasNext, counts: { artist, "release-group", recording } }`.
+**200 OK:** `{ lists: [{ id, entityType, title, description, audience, theme, subject, createdAt, updatedAt, itemCount, coverThumbs, pinned }], page, pageSize, hasNext, counts: { artist, "release-group", recording }, unthemedCount }`.
 
 ### `POST` / `DELETE /api/me/lists/{listId}/pin`
 
@@ -1667,10 +1699,11 @@ carátula de un álbum representativo que la contiene, `null` si ninguna edició
 
 ### `PATCH /api/me/lists/{listId}`
 
-Modifica título, descripción o audiencia de una lista propia. Al menos un campo obligatorio;
-`entityType` no es modificable.
+Modifica título, descripción, audiencia, tema o "sobre" de una lista propia. Al menos un campo obligatorio;
+`entityType` no es modificable. `theme` se puede cambiar pero no volver a `null` (400). Fijar `subjectArtistId` o
+`subjectGenreId` limpia el otro; `null` quita el "sobre".
 
-**Body:** `{ title?, description?, audience? }`. **200 OK:** `{ list }`. **404** con `LIST_NOT_FOUND`.
+**Body:** `{ title?, description?, audience?, theme?, subjectArtistId?, subjectGenreId? }`. **200 OK:** `{ list }`. **404** con `LIST_NOT_FOUND`.
 
 ### `DELETE /api/me/lists/{listId}`
 
@@ -1755,7 +1788,7 @@ un valor fuera de vocabulario responde `400` con `VALIDATION_ERROR`. `counts` cu
 por plantilla (el cliente deriva su título en el idioma activo y enlaza a `/explore/collections/<slug>-<id>`), o `null`
 (cambio `localize-collection-titles`).
 
-### `GET /api/lists/discover?page=&pageSize=&q=&entityType=&sort=` (cambio `rework-public-lists-surface`)
+### `GET /api/lists/discover?page=&pageSize=&q=&entityType=&theme=&sort=` (cambio `rework-public-lists-surface`)
 
 Listas de audiencia `public` de perfiles `public`, excluyendo cualquier bloqueo y —con
 sesión— las propias, en orden cronológico descendente (sin recomendación algorítmica).
@@ -1767,15 +1800,18 @@ Parámetros opcionales (cambio `rework-public-lists-surface`):
 - `q` — texto libre; coincide con título **y** descripción de la lista.
 - `entityType` — `artist` | `release-group` | `recording`.
 - `sort` — `recent` (default, cronológico) | `popular`.
+- `theme` — uno de los diez temas (cambio `add-list-themes-phase1`): solo listas con ese tema. Un valor desconocido se
+  ignora; las listas sin tema solo aparecen sin este filtro. Cada lista de la respuesta trae `theme` y `subject`.
 
 Sin texto (`q`), la respuesta excluye las colecciones generadas por plantilla de `@exploracion`, también con
 `sort` o `entityType` (cambio `redesign-lists-page`: antes un orden o un tipo sin texto las traía); una búsqueda por
 texto sí las encuentra. Con `sort=popular` se ordena por conteo
 agregado de guardados descendente (a igualdad, por creación) e **incluye** las listas sin
 guardados al final; esto difiere de la sección "Populares" (`/api/lists/popular`), que exige
-un mínimo de guardados (`MIN_POPULAR_SAVES`, 2). En ese orden, cada entrada incluye `saveCount`.
+un mínimo de guardados (`MIN_POPULAR_SAVES`, 2). Cada entrada incluye `saveCount` en cualquier orden (0 si no tiene; cambio
+`redesign-lists-phase2`: las filas del lector de `/lists` lo muestran en todas las pestañas; antes solo venía con `sort=popular`).
 
-**200 OK:** `{ lists: [{ ..., owner, saved, following, saveCount?, generated }], page, pageSize, hasNext }`. Sin
+**200 OK:** `{ lists: [{ ..., owner, saved, following, saveCount, generated }], page, pageSize, hasNext }`. Sin
 sesión, `saved`/`following` son `false`. `generated` es `{ templateKey, periodKey }` si la lista es una colección
 generada por plantilla, o `null`: con él el cliente muestra el título del idioma y enlaza a `/explore/collections/<slug>-<id>`
 sin pasar por la ruta de usuario (cambio `redesign-lists-page`; mismo campo que `SavedListSummary`). Lo traen también
@@ -1800,7 +1836,8 @@ Sección "De la gente que seguís" de `/lists`: listas de audiencia `public` o `
 usuarios que el lector sigue con relación aceptada, orden cronológico descendente, excluyendo
 bloqueos y las listas propias.
 
-**200 OK:** `{ lists: [{ ..., owner, saved, following }], page, pageSize, hasNext }`.
+**200 OK:** `{ lists: [{ ..., owner, saved, following, saveCount }], page, pageSize, hasNext }` (`saveCount` desde
+`redesign-lists-phase2`).
 **400** con `VALIDATION_ERROR` si la paginación es inválida. **401** con `AUTH_REQUIRED` sin sesión.
 
 ## Camino (cambio `add-camino`)
@@ -2529,3 +2566,37 @@ Registra un uso de la hoja de compartir en `share_event`. Cuerpo:
 `download`. Respuesta `204` sin cuerpo. No guarda usuario, IP ni agente. Errores: `VALIDATION_ERROR` (400) con un
 valor fuera de lista o una referencia vacía o de más de 200 caracteres; `RATE_LIMITED` (429) con más de 30 eventos
 por minuto por IP. El cliente lo dispara sin esperar la respuesta: un fallo nunca impide compartir.
+
+## Reportes de datos del catálogo (`add-catalog-data-reports`)
+
+### `POST /api/catalog-reports`
+
+Con sesión. Cuerpo según `kind`:
+
+```json
+{ "kind": "wrong_data", "target": { "type": "release_group", "id": "<uuid>" }, "field": "date", "details": "…", "sourceUrl": "https://…" }
+{ "kind": "missing_release", "artistId": "<uuid>", "title": "…", "releaseType": "album", "year": 2021, "sourceUrl": "https://…" }
+{ "kind": "missing_artist", "name": "…", "sourceUrl": "https://…" }
+{ "kind": "duplicate_or_misattributed", "target": { "type": "artist", "id": "<uuid>" }, "details": "…" }
+```
+
+`missing_info` usa la forma de `wrong_data`. `target.type` es `artist`, `release_group` o `recording`; los campos válidos
+de cada uno están en `src/lib/catalog-reports.ts`. `201 { "created": true }`, o `200 { "created": false }` si ya había uno
+abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL_SUSPENSION_ACTIVE` (403), `ARTIST_NOT_FOUND`,
+`ALBUM_NOT_FOUND`, `RECORDING_NOT_FOUND` (404), `EMAIL_NOT_VERIFIED` (409), `CATALOG_REPORT_LIMIT` (429).
+
+### Curación (permiso `catalog.curate`; sin él `403 ROLE_REQUIRED`)
+
+- `GET /api/curation/reports?status=pending&kind=&page=`: `{ reports, status, kind, page, pageSize, total, pendingTotal }`.
+  Los abiertos del más antiguo al más nuevo; los cerrados, del último cierre al primero.
+- `PATCH /api/curation/reports/{id}`: `{ "status": "on_hold" | "pending", "note"? }`,
+  `{ "status": "resolved", "code": "corrected" | "already_available", "note"? }`,
+  `{ "status": "rejected", "code": "no_evidence" | "not_an_error" | "not_supported", "note" }` o
+  `{ "status": "duplicate", "duplicateOfId", "note"? }`. `{ "ok": true }`. `404 CATALOG_REPORT_NOT_FOUND`,
+  `409 CATALOG_REPORT_CLOSED`.
+- `POST /api/curation/refresh`: `{ "target": "artist" | "release_group", "id", "reportId"? }`. Responde el resumen de lo que
+  cambió (por paso en un artista; título, ediciones y pistas en un álbum). Puede tardar decenas de segundos.
+  `409 CATALOG_REFRESH_UNAVAILABLE`.
+
+La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
+preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.

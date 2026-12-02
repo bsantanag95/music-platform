@@ -114,6 +114,7 @@ describe("emitNotifications", () => {
         moderationActionId: null,
         milestone: null,
         listId: null,
+        catalogReportId: null,
         releaseGroupId: null,
         groupKey: `thread:${ROOT}`,
       },
@@ -225,6 +226,7 @@ describe("emitNotifications", () => {
         moderationActionId: ACTION,
         milestone: null,
         listId: null,
+        catalogReportId: null,
         releaseGroupId: null,
         groupKey: `moderation:${ACTION}`,
       },
@@ -262,6 +264,7 @@ describe("emitNotifications", () => {
         moderationActionId: null,
         milestone: 25,
         listId: null,
+        catalogReportId: null,
         releaseGroupId: null,
         groupKey: `likes:${REPLY}`,
       },
@@ -274,6 +277,7 @@ describe("emitNotifications", () => {
         moderationActionId: null,
         milestone: 5,
         listId: ACTION,
+        catalogReportId: null,
         releaseGroupId: null,
         groupKey: `saves:${ACTION}`,
       },
@@ -298,6 +302,7 @@ describe("emitNotifications", () => {
         moderationActionId: null,
         milestone: null,
         listId: null,
+        catalogReportId: null,
         releaseGroupId: REPLY,
         groupKey: `release:${REPLY}`,
       },
@@ -327,6 +332,7 @@ describe("emitMilestoneNotification", () => {
         moderationActionId: null,
         milestone: 25,
         listId: null,
+        catalogReportId: null,
         releaseGroupId: null,
         groupKey: `likes:${REPLY}`,
       },
@@ -370,6 +376,7 @@ describe("emitMilestoneNotification", () => {
         moderationActionId: null,
         milestone: 5,
         listId: ACTION,
+        catalogReportId: null,
         releaseGroupId: null,
         groupKey: `saves:${ACTION}`,
       },
@@ -600,5 +607,24 @@ describe("retractFollowRequestNotifications", () => {
     await retractFollowRequestNotifications(tx, []);
 
     expect(tx.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe("aviso de cierre de un reporte de datos", () => {
+  it("se inserta sin actor, con el reporte y agrupado por él", async () => {
+    const { tx, inserted } = fakeTx();
+
+    await emitNotifications(tx, [{ kind: "catalog_report", recipientId: ANA, catalogReportId: ACTION }]);
+
+    expect(inserted).toEqual([
+      expect.objectContaining({
+        recipientId: ANA,
+        kind: "catalog_report",
+        actorId: null,
+        catalogReportId: ACTION,
+        releaseGroupId: null,
+        groupKey: `catalog_report:${ACTION}`,
+      }),
+    ]);
   });
 });

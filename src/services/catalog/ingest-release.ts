@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { release, recording, track, releaseGroup, type ReleaseRow } from "@/db/schema";
+import { credit, release, recording, track, releaseGroup, type ReleaseRow } from "@/db/schema";
 import { musicbrainz } from "../musicbrainz/client";
 import { normalizeReleaseDate, yearFromMbDate } from "../musicbrainz/mappers";
 import { ingestCredits } from "./ingest-discography";
@@ -8,7 +8,9 @@ import { pickRepresentativeRelease, deriveEditionLabel } from "./representative-
 import { fetchReleaseEditions, saveReleaseEditions } from "./release-editions";
 import { completePersonnelSync, savePersonnelCredits } from "./personnel-credits";
 import { saveWorkCredits } from "./work-credits";
-import type { MBReleaseSummary } from "../musicbrainz/types";
+import type { MBRelease, MBReleaseSummary } from "../musicbrainz/types";
+
+type Executor = Pick<typeof db, "select" | "insert" | "delete">;
 
 /**
  * Persiste la fecha de lanzamiento canónica del release-group
@@ -108,38 +110,7 @@ export async function ingestReleaseTracklist(
   const releaseRow = insertedReleases[0];
   if (!releaseRow) throw new Error(`No se pudo hacer upsert de la edición ${full.id}`);
 
-  for (const medium of full.media ?? []) {
-    for (const mbTrack of medium.tracks ?? []) {
-      const insertedRecordings = await db
-        .insert(recording)
-        .values({
-          mbid: mbTrack.recording.id,
-          title: mbTrack.recording.title,
-          durationSec: mbTrack.recording.length
-            ? Math.round(mbTrack.recording.length / 1000)
-            : null,
-        })
-        .onConflictDoUpdate({ target: recording.mbid, set: { title: mbTrack.recording.title } })
-        .returning();
-
-      const recordingRow = insertedRecordings[0];
-      if (!recordingRow) continue;
-
-      await db
-        .insert(track)
-        .values({
-          releaseId: releaseRow.id,
-          recordingId: recordingRow.id,
-          discNumber: medium.position,
-          position: mbTrack.position,
-        })
-        .onConflictDoNothing();
-
-      if (mbTrack["artist-credit"]?.length) {
-        await ingestCredits(mbTrack["artist-credit"], { recordingId: recordingRow.id });
-      }
-    }
-  }
+  await writeTracks(releaseRow.id, full);
 
   // Créditos de personal: vienen en la misma respuesta (`getRelease` pide las relaciones).
   await savePersonnelCredits(releaseRow.id, full);
@@ -148,6 +119,48 @@ export async function ingestReleaseTracklist(
   await saveWorkCredits(releaseRow.id, full);
 
   return releaseRow;
+}
+
+/**
+ * Grabaciones y pistas de una edición, con sus créditos de artista, a partir de la respuesta de `getRelease`.
+ * En la primera ingesta (`replace: false`) solo agrega. La actualización forzada (`replace: true`, openspec:
+ * add-catalog-data-reports) ya borró las pistas de la edición: además renueva la duración y reemplaza los créditos de
+ * artista de cada grabación. Las grabaciones nunca se borran.
+ */
+export async function writeTracks(
+  releaseId: string,
+  full: MBRelease,
+  { executor = db, replace = false }: { executor?: Executor; replace?: boolean } = {},
+): Promise<string[]> {
+  const recordingIds: string[] = [];
+  for (const medium of full.media ?? []) {
+    for (const mbTrack of medium.tracks ?? []) {
+      const durationSec = mbTrack.recording.length ? Math.round(mbTrack.recording.length / 1000) : null;
+      const insertedRecordings = await executor
+        .insert(recording)
+        .values({ mbid: mbTrack.recording.id, title: mbTrack.recording.title, durationSec })
+        .onConflictDoUpdate({
+          target: recording.mbid,
+          set: { title: mbTrack.recording.title, ...(replace ? { durationSec } : {}) },
+        })
+        .returning();
+
+      const recordingRow = insertedRecordings[0];
+      if (!recordingRow) continue;
+      recordingIds.push(recordingRow.id);
+
+      await executor
+        .insert(track)
+        .values({ releaseId, recordingId: recordingRow.id, discNumber: medium.position, position: mbTrack.position })
+        .onConflictDoNothing();
+
+      if (mbTrack["artist-credit"]?.length) {
+        if (replace) await executor.delete(credit).where(eq(credit.recordingId, recordingRow.id));
+        await ingestCredits(mbTrack["artist-credit"], { recordingId: recordingRow.id }, executor);
+      }
+    }
+  }
+  return recordingIds;
 }
 
 /**

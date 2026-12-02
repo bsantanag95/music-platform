@@ -53,6 +53,13 @@ mira `performance.now()`/`hrtime`):
 
 ## Fixtures por script
 
+- `smoke-test-catalog-reports.ts` (migración 0101, `add-catalog-data-reports`) crea artistas, álbumes y grabaciones sintéticos
+  (MBID `5e0ce000-0000-4000-8000-00000ca7a0*`) y usuarios `smoke_cr_*`, y los borra al terminar, también si falla. Verifica los
+  `CHECK` y el único parcial de abiertos, el tope diario, el doble cierre, el aviso, la exportación y la actualización forzada de un
+  álbum y de un artista con MusicBrainz simulado. Si se interrumpió, volver a correrlo (limpia antes de empezar) o limpiar con
+  `DELETE FROM app_user WHERE username LIKE 'smoke_cr_%'; DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000ca7a0%';
+  DELETE FROM recording WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000ca7a0%'; DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000ca7a0%';`
+  (en ese orden: borrar las cuentas quita sus reportes, que referencian el catálogo con `RESTRICT`). En el CI.
 - `smoke-test-recording-search.ts` crea un artista, dos grabaciones y dos álbumes sintéticos (MBID `aaaaaaaa-0000-4000-8000-9100000000*`,
   `bbbbbbbb-…`, `cccccccc-…` y `dddddddd-…`) y los borra al terminar con una limpieza por MBID, también si falla. Si se interrumpió, volver a correrlo
   (limpia antes de empezar).

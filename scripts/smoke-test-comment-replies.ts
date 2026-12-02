@@ -186,14 +186,14 @@ async function main() {
     console.log("Superficies: ninguna muestra respuestas");
     await db.insert(userFollow).values({ followerId: follower.id, followedId: replier.id, status: "accepted" } as never);
     await db.insert(userFollow).values({ followerId: follower.id, followedId: author.id, status: "accepted" } as never);
-    const feedResult = await feed.listFeed(follower.id, 1, 50);
+    const feedResult = await feed.listFeed(follower.id, null, 50);
     const feedIds = feedResult.entries.filter((e) => e.kind === "comment").map((e) => e.id);
     check(feedIds.includes(root.id), "el feed trae el comentario raíz de quien sigue");
     check(![first.id, second.id, third.id].some((id) => feedIds.includes(id)), "el feed no trae ninguna respuesta");
-    const community = await activity.listCommunityActivity(follower.id, 1, 50);
+    const community = await activity.listCommunityActivity(follower.id, null, 50);
     const communityIds = community.entries.filter((e) => e.kind === "comment").map((e) => e.id);
     check(communityIds.includes(root.id) && ![first.id, second.id, third.id].some((id) => communityIds.includes(id)), "la actividad de la comunidad trae la raíz y no las respuestas");
-    const mine = await home.listMyRecentActivity(replier.id, 1, 20);
+    const mine = await home.listMyRecentActivity(replier.id, null, 20);
     const mineIds = mine.entries.filter((e) => e.kind === "comment").map((e) => e.id);
     check(mineIds.length === 0, "el rastro propio de quien solo respondió no muestra sus respuestas");
     const popular = await home.listPopularComments(200, null);

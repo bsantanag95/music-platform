@@ -50,11 +50,18 @@ export function AdvancedSearchLanding({ type }: { type: AdvancedType }) {
 
   return (
     <div className="flex w-full flex-col gap-6">
+      {/* Introducción en la columna de los resultados (openspec: redesign-advanced-search-phase2, design D6). */}
+      <div className="flex flex-col gap-1.5 rounded-lg border border-dashed border-ink-border px-5 py-5 sm:px-6">
+        <h2 className="font-display text-xl font-bold tracking-[-0.015em] text-paper">{t(`landingTitle.${type}`)}</h2>
+        <p className="max-w-[60ch] font-body text-sm text-paper-muted">
+          {t("intro")} {type === "song" ? null : t("landingCatalog")}
+        </p>
+      </div>
       <section aria-labelledby="advanced-examples" className="flex flex-col gap-3">
         <h2 id="advanced-examples" className="font-data text-xs uppercase tracking-wider text-paper-muted">
           {t("examplesTitle")}
         </h2>
-        <ul className="grid gap-2 sm:grid-cols-3">
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {ADVANCED_EXAMPLES[type].map((example) => (
             <li key={example.key}>
               <Link

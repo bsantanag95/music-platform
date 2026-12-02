@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslations } from "next-intl";
-import { LazyCoverImage } from "@/components/catalog/LazyCoverImage";
+import { ReleaseGroupCover } from "@/components/catalog/ReleaseGroupCover";
 import { useTargetSearch } from "@/components/quick-actions/use-target-search";
 import { removeFavorite, toggleFavorite } from "@/lib/api/favorites";
 import { isRecord } from "@/lib/session-state";
@@ -16,6 +16,9 @@ export interface PickedAlbum {
   title: string;
   artistName: string | null;
   year: number | null;
+  /** Carátula que trajo el candidato elegido; ausente en un valor guardado antes (se resuelve aparte). */
+  coverThumbUrl?: string | null;
+  coverResolved?: boolean;
   /**
    * El álbum ya era favorito antes de elegirlo aquí: quitarlo de la selección no borra el favorito. Ausente en lo
    * guardado antes de que la bienvenida creara los favoritos al elegir: «aún no creado» (lo crea el cierre).
@@ -31,6 +34,8 @@ export function isPickedAlbum(value: unknown): value is PickedAlbum {
     typeof value.title === "string" &&
     (value.artistName === null || typeof value.artistName === "string") &&
     (value.year === null || typeof value.year === "number") &&
+    (value.coverThumbUrl === undefined || value.coverThumbUrl === null || typeof value.coverThumbUrl === "string") &&
+    (value.coverResolved === undefined || typeof value.coverResolved === "boolean") &&
     (value.preexisting === undefined || typeof value.preexisting === "boolean")
   );
 }
@@ -96,7 +101,15 @@ export function AlbumIdentityPicker({ picked, onChange, audience }: AlbumIdentit
         await toggleFavorite(target);
         preexisting = true;
       }
-      const chosen: PickedAlbum = { id: album.id, title: album.title, artistName: album.subtitle, year: album.year, preexisting };
+      const chosen: PickedAlbum = {
+        id: album.id,
+        title: album.title,
+        artistName: album.subtitle,
+        year: album.year,
+        coverThumbUrl: album.coverThumbUrl,
+        coverResolved: album.coverResolved,
+        preexisting,
+      };
       onChange((prev) => (prev.some((a) => a.id === album.id) ? prev : [...prev, chosen]));
       // El resultado elegido sale de la lista: se limpia el texto (salvo que ya se haya escrito otra búsqueda
       // mientras se guardaba) y el foco vuelve al campo, o al aviso del tope si el campo desaparece.
@@ -143,7 +156,14 @@ export function AlbumIdentityPicker({ picked, onChange, audience }: AlbumIdentit
               key={album.id}
               className="flex items-center gap-3 rounded border border-ink-border bg-ink p-2"
             >
-              <span aria-hidden="true" className="contents"><LazyCoverImage releaseGroupId={album.id} coverLabel="" className="size-10" /></span>
+              <span aria-hidden="true" className="contents">
+                <ReleaseGroupCover
+                  releaseGroupId={album.id}
+                  coverThumbUrl={album.coverThumbUrl}
+                  coverResolved={album.coverResolved}
+                  className="size-10"
+                />
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-display text-sm text-paper">{album.title}</span>
                 <span className="block truncate font-data text-xs text-paper-muted">
@@ -214,7 +234,14 @@ export function AlbumIdentityPicker({ picked, onChange, audience }: AlbumIdentit
                       onClick={() => void pick(album)}
                       className="flex min-h-11 w-full items-center gap-2 rounded border border-ink-border bg-ink px-2 py-1.5 text-left transition-colors hover:border-amber disabled:opacity-50"
                     >
-                      <span aria-hidden="true" className="contents"><LazyCoverImage releaseGroupId={album.id} coverLabel="" className="size-8 shrink-0" /></span>
+                      <span aria-hidden="true" className="contents">
+                        <ReleaseGroupCover
+                          releaseGroupId={album.id}
+                          coverThumbUrl={album.coverThumbUrl}
+                          coverResolved={album.coverResolved}
+                          className="size-8 shrink-0"
+                        />
+                      </span>
                       <span className="min-w-0">
                         <span className="block truncate font-body text-sm text-paper">{album.title}</span>
                         {detail && (

@@ -249,5 +249,69 @@
     "music": "Your music",
     "social": "Social"
   },
-  "laminas": "Cards"
+  "laminas": "Cards",
+  "curation": "Data reports",
+  "curationConsole": {
+    "title": "Catalog curation",
+    "description": "Data reports: check the source, refresh from MusicBrainz and close each one.",
+    "pendingTotal": "{count, plural, =0 {Nothing pending} one {# pending} other {# pending}}",
+    "status": "Status",
+    "kind": "Type",
+    "allKinds": "All",
+    "empty": "No reports match this filter.",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "statuses": {
+      "pending": "Pending",
+      "on_hold": "On hold",
+      "resolved": "Resolved",
+      "rejected": "Rejected",
+      "duplicate": "Duplicate"
+    },
+    "kinds": {
+      "wrong_data": "Incorrect data",
+      "missing_info": "Missing data",
+      "missing_release": "Missing release",
+      "missing_artist": "Missing artist",
+      "duplicate_or_misattributed": "Duplicate or misattributed"
+    },
+    "field": "Field",
+    "proposed": "Proposed",
+    "details": "Details",
+    "source": "Source",
+    "note": "Note",
+    "otherOpen": "{count, plural, one {# more open report on this page} other {# more open reports on this page}}",
+    "searchArtist": "Search for this artist",
+    "disc": "Release to refresh",
+    "refreshAlbum": "Refresh the album from the source",
+    "refreshArtist": "Refresh {name} from the source",
+    "refreshing": "Querying the source; this can take a while…",
+    "result": {
+      "profile": "Profile and members: {step, select, updated {updated} failed {failed} other {unchanged}}",
+      "discography": "Discography: {step, select, updated {updated} failed {failed} other {unchanged}}",
+      "wikimedia": "Photo and texts: {step, select, updated {updated} failed {failed} other {no source}}",
+      "discs": "New releases: {added} · hidden: {unlisted} · restored: {relisted}",
+      "titleChanged": "The title changed",
+      "titleSame": "The title didn't change",
+      "editions": "Editions at the source: {editions} · track lists renewed: {tracklists}",
+      "tracks": "Tracks added: {added} · removed: {removed}"
+    },
+    "decision": "Decision",
+    "decisions": {
+      "resolved:corrected": "Resolved: corrected",
+      "resolved:already_available": "Resolved: already available",
+      "rejected:no_evidence": "Rejected: not enough evidence",
+      "rejected:not_an_error": "Rejected: not an error",
+      "rejected:not_supported": "Rejected: can't be corrected",
+      "on_hold": "Put on hold",
+      "pending": "Back to pending",
+      "duplicate": "Duplicate of another report"
+    },
+    "duplicateOf": "Original report id",
+    "noteRequired": "Note to the reporter (required)",
+    "noteOptional": "Note to the reporter (optional)",
+    "apply": "Apply",
+    "saving": "Saving…"
+  }
 }

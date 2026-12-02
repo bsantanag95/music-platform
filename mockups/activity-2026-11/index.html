@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comunidad · Auditoría y tres direcciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  .doc { max-width: 1180px; margin: 0 auto; padding: 0 var(--pad); }
+  header.d { padding: 56px 0 32px; border-bottom: 1px solid var(--border); }
+  header.d h1 { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4.2vw, 54px); letter-spacing: -.03em; line-height: 1.02; max-width: 22ch; }
+  header.d p { margin-top: 16px; font-size: 19px; color: var(--muted); max-width: 66ch; }
+  .metaline { margin-top: 16px; font: 500 12.5px var(--data); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(20,18,15,.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  nav.toc .doc { display: flex; gap: 4px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; scrollbar-width: none; }
+  nav.toc a { white-space: nowrap; font-family: var(--display); font-size: 14px; color: var(--muted); padding: 6px 12px; border-radius: 8px; }
+  nav.toc a:hover { background: var(--surface); color: var(--paper); }
+  nav.toc a.cta { background: var(--amber); color: var(--amber-ink); }
+  section.s { padding-top: 64px; }
+  h2.h { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 2.6vw, 34px); letter-spacing: -.02em; }
+  h2.h + p { margin-top: 10px; color: var(--muted); font-size: 17px; max-width: 70ch; }
+  .shots { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  figure { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: 10px 14px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); }
+  .stats { margin-top: 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .stat { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--ink-2); }
+  .stat b { display: block; font-family: var(--display); font-size: 28px; letter-spacing: -.02em; }
+  .stat span { font-size: 14px; color: var(--muted); }
+  .issues { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .issue { border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; background: var(--ink-2); }
+  .issue h3 { font-family: var(--display); font-size: 18px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .sev { font: 500 11.5px var(--data); padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+  .sev.hi { background: rgba(217,108,95,.16); color: #e58a7f; }
+  .sev.md { background: rgba(232,184,75,.14); color: var(--amber); }
+  .sev.lo { background: var(--surface-2); color: var(--muted); }
+  .issue ul { margin-top: 10px; padding-left: 18px; list-style: disc; color: var(--muted); font-size: 15px; }
+  .issue li + li { margin-top: 6px; }
+  .issue li b { color: var(--paper); font-weight: 500; }
+  .issue code { font: 500 13px var(--data); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; color: var(--paper); }
+  .crit { margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; }
+  .crit li { padding: 14px 0; border-top: 1px solid var(--border); }
+  .crit h3 { font-family: var(--display); font-size: 17px; }
+  .crit p { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .props { margin-top: 24px; display: grid; gap: 20px; }
+  .prop { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--ink-2); }
+  .prop > a img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .prop .body { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .prop h3 { font-family: var(--display); font-weight: 700; font-size: 24px; letter-spacing: -.015em; }
+  .prop .thesis { color: var(--muted); font-size: 15.5px; }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 14.5px; }
+  .pc h4 { font: 500 12px var(--data); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .pc .pro h4 { color: var(--petrol); } .pc .con h4 { color: #e58a7f; }
+  .pc ul { padding-left: 16px; list-style: disc; color: var(--muted); }
+  .pc li + li { margin-top: 4px; }
+  .prop .open { margin-top: auto; align-self: start; }
+  table { margin-top: 22px; width: 100%; border-collapse: collapse; font-size: 15px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  thead th { font: 500 12px var(--data); color: var(--muted); background: var(--surface); }
+  td.s { font: 500 14px var(--data); }
+  tr.best td.s:nth-child(3) { color: var(--amber); }
+  .rec { margin-top: 24px; border-radius: 18px; padding: clamp(24px, 3.5vw, 44px); background: var(--surface); border: 1px solid var(--border-2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 36px; }
+  .rec h3 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -.02em; line-height: 1.1; }
+  .rec p, .rec li { color: var(--muted); font-size: 15.5px; }
+  .rec ul { padding-left: 18px; list-style: disc; margin-top: 10px; }
+  .rec li + li { margin-top: 8px; }
+  .rec b { color: var(--paper); font-weight: 500; }
+  .notes { margin: 56px 0 40px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; max-width: 92ch; }
+  .notes p + p { margin-top: 8px; }
+  @media (max-width: 900px) {
+    .shots, .issues, .crit, .prop, .rec, .pc { grid-template-columns: minmax(0, 1fr); }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    table { display: block; overflow-x: auto; }
+  }
+  .prop > a { display: block; max-height: 620px; overflow: hidden; border-right: 1px solid var(--border); }
+  .shots figure img { max-height: 900px; object-fit: cover; object-position: top; }
+</style>
+</head>
+<body>
+<header class="d doc">
+  <p class="crumbs">Auditoría de diseño · 28 nov 2026</p>
+  <h1>Comunidad (/activity) sin sesión: auditoría y tres direcciones</h1>
+  <p>La página pública de actividad es la puerta de la capa social para quien todavía no tiene cuenta. Funciona, pero se quedó atrás de Inicio y Explorar: un marco más angosto, una lista en la que todo pesa igual y ninguna invitación visible en el teléfono. Tres propuestas con el mismo sistema visual y la misma regla de datos; cambian la estructura.</p>
+  <div class="metaline"><span>Base: main 15d4b974</span><span>Vista: sin sesión, es</span><span>Anchos: 1440 · 1024 · 390</span><span>Mockups: comunidad de ejemplo, discos y carátulas reales</span></div>
+</header>
+<nav class="toc"><div class="doc"><a href="#actual">Estado actual</a><a href="#problemas">Problemas</a><a href="#criterios">Criterios</a><a href="#propuestas">Propuestas</a><a href="#comparacion">Comparación</a><a class="cta" href="#recomendacion">Recomendación</a></div></nav>
+<main class="doc">
+  <section class="s" id="actual">
+    <h2 class="h">Estado actual</h2>
+    <p>Sin sesión, /activity muestra una sola fuente, «Recientes»: valoraciones, comentarios raíz y reseñas de perfiles públicos, en orden cronológico, con chips de tipo, bloques de fecha, «Cargar más» de 10 en 10 y un riel con «Con más conversación esta semana» (si hay al menos dos personas por disco) y «Únete a la comunidad». La base local tiene poca actividad (solo valoraciones), así que las capturas muestran el esqueleto; las reseñas y comentarios se revisaron en el código (<code>FeedActivityList</code>, <code>ReviewCard</code>, <code>ActivityContextRail</code>).</p>
+    <div class="shots">
+      <figure><img src="shots/actual-1440.png" alt="/activity actual a 1440 px"><figcaption>1440 px: marco de 1152 px (max-w-6xl) centrado; el contenido ocupa 768 px + un riel de 280 px con una sola tarjeta.</figcaption></figure>
+      <figure><img src="shots/actual-390-top.png" alt="/activity actual a 390 px, primera pantalla"><figcaption>390 px: «Comunidad» + «Recientes» apilados; la invitación a crear cuenta aparece recién a 946 px, debajo de la lista.</figcaption></figure>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>1152 px</b><span>ancho máximo, frente a los 1408 px (88rem) de Inicio, Explorar y la cabecera</span></div>
+      <div class="stat"><b>946 px</b><span>altura a la que aparece «Crear cuenta» en el teléfono (pantalla de 812)</span></div>
+      <div class="stat"><b>10–12 px</b><span>tamaños del metadato, los bloques de fecha y las listas agrupadas</span></div>
+      <div class="stat"><b>2 títulos</b><span>«Comunidad» (h1) y «Recientes» (h2) para una sola sección</span></div>
+    </div>
+  </section>
+
+  <section class="s" id="problemas">
+    <h2 class="h">Problemas encontrados</h2>
+    <p>Ordenados por impacto para quien llega sin cuenta.</p>
+    <div class="issues">
+      <div class="issue"><h3>Todo pesa igual <span class="sev hi">Alto</span></h3><ul>
+        <li>Una valoración suelta y una reseña de cuatro párrafos comparten la misma anatomía: carátula de 48 px, metadato y título. Lo escrito, que es lo que mejor vende la comunidad, no se distingue al recorrer la lista.</li>
+        <li>La tarjeta de reseña existe, pero va indentada bajo una carátula chica y el título del disco compite con el titular de la reseña.</li></ul></div>
+      <div class="issue"><h3>Valoraciones agrupadas como texto <span class="sev hi">Alto</span></h3><ul>
+        <li>«valoró 4 discos» se lee como una lista separada por comas en 12 px mono con la nota entre paréntesis: <code>In Rainbows (★ 80/100), OK Computer (★ 99/100)…</code>. Sin carátulas, en la página más visual del sitio.</li>
+        <li>La fila deja vacío el hueco de la carátula, así que queda desalineada respecto de las demás.</li></ul></div>
+      <div class="issue"><h3>Sin invitación en el teléfono <span class="sev hi">Alto</span></h3><ul>
+        <li>La única invitación es la tarjeta del riel. Por debajo de <code>lg</code>, el riel va después de la lista, a 946 px: no entra en la primera pantalla.</li>
+        <li>Nada le explica al visitante qué puede hacer acá (valorar, reseñar, seguir) ni por qué la lista es cronológica.</li></ul></div>
+      <div class="issue"><h3>Marco y jerarquía desalineados <span class="sev md">Medio</span></h3><ul>
+        <li><code>max-w-6xl</code> (1152 px) frente a los 88rem de la cabecera, Inicio y Explorar: a 1440 px el borde izquierdo no coincide con el logo y queda un margen vacío de 136 px por lado.</li>
+        <li>h1 de 30 px más un h2 «Recientes» de 20 px que repite lo mismo: sin sesión no hay pestañas, así que el h2 sobra.</li></ul></div>
+      <div class="issue"><h3>Contexto que casi nunca aparece <span class="sev md">Medio</span></h3><ul>
+        <li>«Con más conversación esta semana» exige dos personas por disco en 7 días: con poca actividad desaparece y el riel queda con una tarjeta corta en una columna sticky de 280 px.</li>
+        <li>En el teléfono ese módulo, si aparece, va al final de todo.</li></ul></div>
+      <div class="issue"><h3>Tipografía chica y fechas dobles <span class="sev lo">Bajo</span></h3><ul>
+        <li>Metadato de 12 px, bloques de fecha de 11 px y avatar de 10 px. En el teléfono la fecha baja a su propia línea («· hace 2 semanas»).</li>
+        <li>Bloques «Esta semana» y además «hace 4 días» en cada fila: es redundante, aunque útil al saltar (se conserva en las tres propuestas).</li>
+        <li>Los chips desbordan a 375 px sin pista de que hay más (la barra de pestañas sí tiene el desvanecido).</li></ul></div>
+    </div>
+  </section>
+
+  <section class="s" id="criterios">
+    <h2 class="h">Criterios de la modernización</h2>
+    <p>Lo que comparten las tres direcciones, para que la elección sea de estructura y no de identidad.</p>
+    <ul class="crit">
+      <li><h3>Mismo sistema que Inicio y Explorar</h3><p>Marco de 88rem, encabezados de sección grandes, fuentes actuales (Space Grotesk, Source Serif 4, IBM Plex Mono) y la paleta tinta/papel/ámbar.</p></li>
+      <li><h3>Lo escrito primero</h3><p>Las reseñas y los comentarios se leen en serif de 16 px o más. Una valoración suelta ocupa menos lugar que un texto.</p></li>
+      <li><h3>Sin popularidad fabricada</h3><p>Se mantienen el orden cronológico y las reglas vigentes: dos personas para entrar en «conversación», la cifra solo desde cinco y ningún ranking de personas.</p></li>
+      <li><h3>Valoraciones según rating-display</h3><p><code>★ 4,5</code> o <code>★ 92/100</code>, nunca ambas escalas; sin colores por puntaje.</p></li>
+      <li><h3>Invitación sin interrumpir</h3><p>Crear cuenta en la primera pantalla, también a 390 px, y una sola invitación más dentro del contenido.</p></li>
+      <li><h3>Teléfono como caso principal</h3><p>Chips de 44 px, nada desborda a 390 px y el contexto aparece cerca del principio, no al final.</p></li>
+    </ul>
+  </section>
+
+  <section class="s" id="propuestas">
+    <h2 class="h">Tres direcciones</h2>
+    <p>Abre cada una para recorrerla; todas responden de 390 a 1440 px.</p>
+    <div class="props">
+      <article class="prop"><a href="a-tablon.html"><img src="shots/a-1440.png" alt="Mockup A · Tablón"></a><div class="body">
+        <h3>A · Tablón</h3>
+        <p class="thesis">Lectura primero. Las valoraciones se vuelven una tira de carátulas («Marcador», con quién y cuánto) y lo escrito ocupa un tablón de tarjetas en tres columnas, con la reseña como pieza principal.</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>La más visual: reseñas grandes, carátulas en todas partes.</li><li>Usa todo el ancho de 88rem.</li><li>Las valoraciones sueltas dejan de ocupar filas enteras.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>Rompe la cronología: dos flujos separados y un tablón en columnas, que se lee de arriba abajo, no en el orden del tiempo.</li><li>Masonry: el orden de lectura y del teclado no coincide con el visual.</li><li>Más alta en el teléfono; reescribe la presentación en vez de reutilizar <code>FeedActivityList</code>.</li></ul></div></div>
+        <a class="btn open" href="a-tablon.html">Abrir A</a></div></article>
+
+      <article class="prop"><a href="b-pulso.html"><img src="shots/b-1440.png" alt="Mockup B · Pulso"></a><div class="body">
+        <h3>B · Pulso</h3>
+        <p class="thesis">La línea de tiempo actual, ordenada. Tres columnas desde <code>xl</code> (filtros e índice de fechas · feed de lectura · contexto), filas por peso, valoraciones agrupadas como estante de carátulas e invitación en la cabecera.</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>Conserva la cronología, los bloques de fecha, los chips y la paginación: evoluciona lo que hay.</li><li>Reutiliza <code>FeedActivityList</code>, <code>ReviewCard</code> y el riel: el cambio más barato.</li><li>En el teléfono, «Crear cuenta» en la primera pantalla, chips sticky y «Con más conversación» como tira después de la cuarta entrada.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>Sigue siendo una lista: menos novedosa que A o C.</li><li>Con poca actividad, la columna izquierda y el riel tienen poco que decir.</li><li>Tres columnas solo desde 1280 px; entre 1024 y 1279 vuelve a dos.</li></ul></div></div>
+        <a class="btn open" href="b-pulso.html">Abrir B</a></div></article>
+
+      <article class="prop"><a href="c-sala.html"><img src="shots/c-1440.png" alt="Mockup C · Sala"></a><div class="body">
+        <h3>C · Sala</h3>
+        <p class="thesis">La página se ordena por disco. Arriba, «Esta semana se habla de» (la regla de conversación sube de riel a portada) con todo lo que dijo cada persona; debajo, los demás discos agrupados y al final la línea de tiempo compacta.</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>Pone la música en el centro: responde «¿de qué se habla?» de un vistazo.</li><li>Junta opiniones distintas sobre el mismo disco, algo que hoy no existe.</li><li>Portada potente cuando hay actividad.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>Necesita un servicio nuevo de agregación por disco con paginación propia.</li><li>Con poca actividad la portada desaparece y «Por disco» se llena de tarjetas con una sola voz (se ve en el mockup).</li><li>Las personas y el orden de llegada pasan a segundo plano; se acerca a una señal de popularidad.</li></ul></div></div>
+        <a class="btn open" href="c-sala.html">Abrir C</a></div></article>
+    </div>
+    <div class="shots" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+      <figure><img src="shots/a-390-top.png" alt="A a 390 px"><figcaption>A a 390 px</figcaption></figure>
+      <figure><img src="shots/b-390-top.png" alt="B a 390 px"><figcaption>B a 390 px</figcaption></figure>
+      <figure><img src="shots/c-390-top.png" alt="C a 390 px"><figcaption>C a 390 px</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="s" id="comparacion">
+    <h2 class="h">Comparación</h2>
+    <p>De 1 a 5, más es mejor.</p>
+    <table>
+      <thead><tr><th>Criterio</th><th>A · Tablón</th><th>B · Pulso</th><th>C · Sala</th></tr></thead>
+      <tbody>
+        <tr><td>Lo escrito se distingue</td><td class="s">5</td><td class="s">4</td><td class="s">3</td></tr>
+        <tr><td>Respeta la cronología</td><td class="s">2</td><td class="s">5</td><td class="s">3</td></tr>
+        <tr><td>Aguanta poca actividad</td><td class="s">3</td><td class="s">4</td><td class="s">2</td></tr>
+        <tr><td>Teléfono (390 px)</td><td class="s">3</td><td class="s">5</td><td class="s">4</td></tr>
+        <tr><td>Invitación sin interrumpir</td><td class="s">4</td><td class="s">5</td><td class="s">4</td></tr>
+        <tr><td>Accesibilidad (orden de lectura)</td><td class="s">2</td><td class="s">5</td><td class="s">4</td></tr>
+        <tr><td>Costo (reutiliza lo que hay)</td><td class="s">2</td><td class="s">5</td><td class="s">1</td></tr>
+        <tr class="best"><td><b>Total</b></td><td class="s">21</td><td class="s">33</td><td class="s">21</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="s" id="recomendacion">
+    <h2 class="h">Recomendación</h2>
+    <div class="rec">
+      <div><h3>B · Pulso, con dos piezas de A</h3><p style="margin-top:12px">Resuelve los tres problemas altos sin cambiar qué es la página: una línea de tiempo pública, honesta y cronológica. Es además la que mejor aguanta una comunidad chica, que es el caso real hoy.</p></div>
+      <div><ul>
+        <li><b>De B:</b> marco de 88rem, cabecera con invitación (crear cuenta / iniciar sesión) visible desde 390 px, h1 sin el h2 «Recientes», filas por peso, valoraciones agrupadas como estante de carátulas, chips sticky en el teléfono y «Con más conversación» como tira después de la cuarta entrada.</li>
+        <li><b>De A:</b> la tarjeta de reseña con carátula de 96 px y titular en 19–22 px, y los comentarios en serif de 16 px o más.</li>
+        <li><b>Columna izquierda:</b> opcional. Si se quiere un cambio más chico, B funciona en dos columnas (feed + riel) con los chips arriba, como hoy entre 1024 y 1279 px.</li>
+        <li><b>C queda como idea futura:</b> la vista por disco tiene sentido cuando haya volumen. Hoy produciría tarjetas de una sola voz y necesita una agregación nueva.</li>
+        <li><b>Plan sugerido en tres fases</b> (como Inicio y Explorar): 1) marco, cabecera con invitación y jerarquía; 2) filas por peso, estante de valoraciones y tarjeta de reseña; 3) contexto (tira móvil, índice de fechas y columna de filtros) y la invitación dentro del feed.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <div class="notes">
+    <p>Personas, reseñas y comentarios de los mockups son de ejemplo; los discos y las carátulas (miniaturas de 250 px del espejo local) son reales. Con sesión, /activity tiene además las pestañas Siguiendo y Tú: las tres direcciones las conservan, y quedaron fuera de esta auditoría por pedido (sin iniciar sesión).</p>
+    <p>No se modificó la aplicación: los mockups son HTML estáticos en <code>mockups/activity-2026-11/</code>.</p>
+  </div>
+</main>
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>mockBar("index.html");</script>
+</body>
+</html>

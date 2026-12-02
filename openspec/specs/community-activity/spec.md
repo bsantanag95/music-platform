@@ -230,6 +230,10 @@ Valoraciones. En Siguiendo, además: Escuchas y Listas. "Tú" SHALL NOT mostrar 
 SHALL exponer su estado seleccionado a tecnologías de asistencia y, en móvil, SHALL poder
 desplazarse en una sola fila sin desbordar la página.
 
+En `/activity`, por debajo de 1024 px, la fila de chips SHALL quedar fija bajo la cabecera global mientras se recorre la lista de su
+panel, y cuando la fila desborda y no se llegó a su final, su borde derecho SHALL desvanecerse para indicar que hay más chips. Este
+comportamiento SHALL NOT aplicarse a los chips de `/me/feed`.
+
 #### Scenario: Elegir un filtro
 
 - **WHEN** en Recientes una persona toca "Comentarios"
@@ -239,6 +243,16 @@ desplazarse en una sola fila sin desbordar la página.
 
 - **WHEN** con un filtro activo la persona toca "Todo"
 - **THEN** la lista vuelve a mostrar todos los tipos de esa pestaña y `kind` sale de la URL
+
+#### Scenario: Chips a mano en el teléfono
+
+- **WHEN** en un viewport de 390 px una persona baja por la lista de Recientes
+- **THEN** la fila de chips sigue visible justo debajo de la cabecera global hasta que termina la lista
+
+#### Scenario: Pista de que hay más chips
+
+- **WHEN** en un viewport de 375 px la fila de chips no entra completa
+- **THEN** su borde derecho se desvanece y, al desplazarla hasta el final, el desvanecido desaparece
 
 ### Requirement: Estados vacíos con acción
 
@@ -302,17 +316,26 @@ SHALL presentarse como una tarjeta de lectura: estrellas (si hay valoración), t
 reseña (si existe), un extracto del cuerpo plegado a un máximo de 4 líneas y un enlace "Leer
 reseña" a la página de la reseña.
 
+La fila de una reseña SHALL tener más peso que una valoración suelta: desde 640 px su carátula SHALL medir 96 px (el doble que la de una
+valoración). El titular SHALL mostrarse a 20 px y el extracto en la tipografía de lectura (serif) a 16 px.
+
 #### Scenario: Reseña larga
 
 - **WHEN** "Recientes" incluye una reseña cuyo cuerpo ocupa más de 4 líneas
 - **THEN** la tarjeta muestra las primeras líneas y un enlace "Leer reseña" que abre
   `/review/...` de esa reseña
 
+#### Scenario: Reseña junto a una valoración suelta
+
+- **WHEN** en un viewport de 1440 px «Recientes» muestra una reseña seguida de una valoración sin texto
+- **THEN** la carátula de la reseña mide 96 px y la de la valoración 48 px, y el titular de la reseña se ve más grande que el título del
+  disco valorado
+
 ### Requirement: Riel de contexto
 
 Desde un ancho de 1024px, `/activity` SHALL mostrar junto al feed un riel lateral, sin
 reducir la columna del feed por debajo de su ancho de lectura. En anchos menores, el riel
-SHALL mostrarse después de la lista. El riel SHALL contener:
+SHALL mostrarse después de la lista, salvo los módulos que van dentro del feed (ver más abajo). El riel SHALL contener:
 
 - **"Con más conversación esta semana"**: hasta 5 álbumes con al menos 2 personas distintas
   que, en los últimos 7 días, los valoraron, comentaron (sin contar respuestas) o reseñaron,
@@ -321,9 +344,15 @@ SHALL mostrarse después de la lista. El riel SHALL contener:
   igualdad por la actividad más reciente. Cada álbum SHALL mostrar su carátula, su título y su
   artista; la cantidad de personas SHALL mostrarse solo desde 5, como en el resto de las cifras
   de comunidad. Si no hay ningún álbum que cumpla el umbral, el módulo SHALL NOT mostrarse y
-  SHALL NOT completarse con otros álbumes.
+  SHALL NOT completarse con otros álbumes. El módulo SHALL NOT mostrar quiénes son esas personas.
 - **"Sigue a más gente"**: con sesión, solo cuando la persona sigue a menos de 3 usuarios,
-  con un enlace a `/users`; sin sesión, con una invitación a crear una cuenta.
+  con un enlace a `/users`; sin sesión, una invitación a crear una cuenta que nombra lo que la cuenta permite: valorar con estrellas o con
+  un puntaje de 1 a 100, escribir reseñas y comentar discos, y seguir a otras personas.
+
+Por debajo de 1024px, "Con más conversación esta semana" SHALL mostrarse dentro de la lista del panel activo, como una tira horizontal
+después de su cuarta fila (o al final de la lista si tiene menos), y SHALL NOT repetirse después de la lista. Sin sesión, la invitación a
+crear una cuenta SHALL mostrarse dentro de la lista después de su octava fila (o al final si tiene menos), en una versión compacta, y SHALL
+NOT repetirse después de la lista. Desde 1024px ninguno de los dos SHALL aparecer dentro de la lista.
 
 #### Scenario: Álbum con conversación
 
@@ -351,4 +380,159 @@ SHALL mostrarse después de la lista. El riel SHALL contener:
 
 - **WHEN** una persona con sesión que sigue a 10 usuarios abre `/activity`
 - **THEN** no ve la tarjeta "Sigue a más gente"
+
+#### Scenario: Conversación dentro del feed en el teléfono
+
+- **WHEN** en un viewport de 390px «Recientes» tiene 10 filas y hay álbumes con conversación esta semana
+- **THEN** la tira «Con más conversación esta semana» aparece entre la cuarta y la quinta fila, y no se repite después de la lista
+
+#### Scenario: Lista corta
+
+- **WHEN** en un viewport de 390px la lista tiene 2 filas y hay álbumes con conversación
+- **THEN** la tira aparece después de la segunda fila
+
+#### Scenario: Invitación dentro del feed sin sesión
+
+- **WHEN** una persona sin sesión recorre «Recientes» en un viewport de 390px
+- **THEN** ve la invitación compacta a crear una cuenta después de la octava fila, y no otra vez después de la lista
+
+#### Scenario: Escritorio sin bloques en el feed
+
+- **WHEN** se abre `/activity` en un viewport de 1440px
+- **THEN** «Con más conversación» y la invitación están en el riel lateral y no dentro de la lista
+
+#### Scenario: Invitación del riel con beneficios
+
+- **WHEN** una persona sin sesión abre `/activity` en un viewport de 1440px
+- **THEN** la tarjeta del riel lista valorar (estrellas o 1 a 100), reseñar y comentar, y seguir a otras personas, con «Crear cuenta»
+
+### Requirement: Cabecera de la página
+
+`/activity` SHALL abrir con una cabecera de página: miga de pan, el título «Comunidad» («Community») y una frase de entrada que
+describe la página y aclara que la actividad aparece en orden de llegada. La página SHALL usar el mismo marco ancho que Inicio y Explorar,
+y el feed SHALL conservar su ancho de lectura.
+
+Sin sesión, la cabecera SHALL incluir una acción principal «Crear cuenta» hacia `/auth/register` y una secundaria «Iniciar sesión» hacia
+`/auth/login`, visibles sin desplazarse en un viewport de 390 × 812 px. Con sesión, la cabecera SHALL NOT mostrar esas acciones.
+
+Sin sesión, la única sección («Recientes») SHALL NOT mostrar un segundo encabezado visible que repita el título de la página; SHALL
+conservar un nombre accesible («Recientes»). Con sesión, las pestañas cumplen ese papel y no cambian.
+
+#### Scenario: Invitación en la primera pantalla del teléfono
+
+- **WHEN** una persona sin sesión abre `/es/activity` en un viewport de 390 × 812 px
+- **THEN** ve «Crear cuenta» e «Iniciar sesión» en la cabecera de la página sin desplazarse
+
+#### Scenario: Con sesión no hay invitación
+
+- **WHEN** una persona con sesión abre `/activity`
+- **THEN** la cabecera muestra título y frase de entrada, sin «Crear cuenta» ni «Iniciar sesión»
+
+#### Scenario: Un solo título visible sin sesión
+
+- **WHEN** una persona sin sesión abre `/activity` y hay actividad pública
+- **THEN** el único encabezado visible de la página es «Comunidad» y la lista sigue expuesta a tecnologías de asistencia como la sección
+  «Recientes»
+
+#### Scenario: Marco alineado con la cabecera global
+
+- **WHEN** se abre `/activity` en un viewport de 1440 px
+- **THEN** el contenido usa el marco de 88rem de Inicio y Explorar, y la columna del feed no supera su ancho de lectura
+
+### Requirement: Corridas plegadas como estante de carátulas
+
+En `/activity`, una corrida plegada del feed cuyos elementos tienen un objetivo de catálogo (valoraciones, escuchas, favoritos, altas de
+colección y «En tu búsqueda») SHALL mostrarse como un estante: cada elemento con su carátula (o el disco de reserva si no la tiene), su
+título enlazado y, si es una valoración, la nota en la forma compacta (`★ 4,5`, o `★ 86/100` con puntaje detallado). El estante SHALL
+mostrar como máximo 4 elementos; si la corrida tiene más, SHALL agregar «y N más» hacia el perfil del autor. La línea de metadato (autor,
+verbo y fecha) SHALL conservarse sobre el estante. Las corridas de «seguir a un usuario» y «seguir a un artista» SHALL conservar la lista de
+texto. Fuera de `/activity` la corrida plegada SHALL NOT cambiar.
+
+#### Scenario: Valoraciones agrupadas con carátula
+
+- **WHEN** «Recientes» pliega 4 valoraciones de una misma persona, una de ellas con puntaje 86
+- **THEN** la fila muestra «valoró 4 discos» y debajo 4 carátulas con su título, una con `★ 86/100` y las demás con `★` y su nota en
+  estrellas
+
+#### Scenario: Más de cuatro elementos
+
+- **WHEN** una corrida plegada tiene 6 valoraciones
+- **THEN** el estante muestra 4 y un enlace «y 2 más» al perfil del autor
+
+#### Scenario: Sin carátula
+
+- **WHEN** un elemento del estante es una canción o un disco sin carátula
+- **THEN** su lugar muestra el disco de reserva, con el mismo tamaño que las carátulas
+
+#### Scenario: /me/feed sin cambios
+
+- **WHEN** `/me/feed` pliega 3 valoraciones de una persona
+- **THEN** se muestran como hoy, en una línea de texto con la nota compacta entre paréntesis
+
+### Requirement: Lectura de la actividad
+
+En `/activity`, el cuerpo de los comentarios y de las notas de escucha SHALL mostrarse en la tipografía de lectura (serif) a 16 px como
+mínimo. La línea de metadato (autor, verbo, tema y fecha) SHALL mostrarse a 13 px y los encabezados de bloque de fecha a 12 px como mínimo.
+Fuera de `/activity` estos tamaños SHALL NOT cambiar.
+
+#### Scenario: Comentario legible
+
+- **WHEN** «Recientes» muestra un comentario de dos líneas
+- **THEN** el texto del comentario se ve en serif a 16 px, con su borde a la izquierda
+
+#### Scenario: Metadato en el teléfono
+
+- **WHEN** se abre `/activity` en un viewport de 390 px
+- **THEN** ninguna línea de metadato ni encabezado de fecha baja de 12 px y ninguna línea termina en «·»
+
+### Requirement: Riel con sesión nunca vacío
+
+Con sesión, cuando la persona sigue a 3 o más usuarios, el riel de `/activity` SHALL mostrar «Gente que sigues» («People you follow»): hasta
+6 de esas personas con su avatar y su nombre, cada una enlazada a su perfil, el total de personas seguidas y un enlace «Ver su actividad»
+a la pestaña «Siguiendo» (`/activity?tab=following`). Con menos de 3 seguidos SHALL mostrarse «Sigue a más gente» en su lugar. Así, con
+sesión, el riel SHALL tener siempre al menos un módulo, y por debajo de 1024px ese módulo SHALL mostrarse después de la lista.
+
+Desde 1280px el riel SHALL medir 360px y la columna del feed SHALL poder crecer hasta 52rem.
+
+#### Scenario: Sigue a muchas personas y no hay conversación
+
+- **WHEN** una persona con sesión que sigue a 10 usuarios abre `/activity` y ningún disco tiene conversación esta semana
+- **THEN** el riel muestra «Gente que sigues» con 6 personas, «10 personas» y «Ver su actividad» hacia `/activity?tab=following`
+
+#### Scenario: Sigue a pocas personas
+
+- **WHEN** una persona con sesión que sigue a 2 usuarios abre `/activity`
+- **THEN** el riel muestra «Sigue a más gente» y no «Gente que sigues»
+
+#### Scenario: Sin sesión
+
+- **WHEN** una persona sin sesión abre `/activity`
+- **THEN** el riel no muestra «Gente que sigues»
+
+### Requirement: Paginación por cursor de "Recientes" y "Tú"
+
+`GET /api/activity/recent` (fuente "Recientes") y `GET /api/me/recent-activity` (fuente "Tú" y "Tu rastro reciente" de
+Inicio) SHALL paginar por cursor: la primera página se pide sin `cursor` y cada página siguiente con el `nextCursor` de la
+anterior, y la respuesta SHALL tener la forma `{ entries, pageSize, nextCursor, hasNext }`. El cursor SHALL ser opaco para
+el cliente. Recorrer las páginas siguiendo `nextCursor` SHALL devolver cada entrada exactamente una vez, de la más reciente
+a la más antigua, sin importar cómo se repartan las entradas entre las fuentes que componen la lista (valoraciones,
+comentarios, reseñas, escuchas y demás), con o sin filtro de tipo. `nextCursor` SHALL ser `null` en la última página. Un
+cursor que no fue emitido por el sistema o un tamaño de página fuera de rango SHALL responder `400` con código
+`VALIDATION_ERROR`.
+
+#### Scenario: "Cargar más" recorre toda la actividad reciente
+
+- **WHEN** una persona abre "Recientes" con el filtro de valoraciones y pulsa "cargar más" hasta que no quedan más
+- **THEN** ve todas las valoraciones visibles de perfiles públicos exactamente una vez, de la más reciente a la más antigua
+
+#### Scenario: "Cargar más" en el rastro propio
+
+- **WHEN** una persona con sesión abre la pestaña "Tú" y pulsa "cargar más" hasta que no quedan más
+- **THEN** ve toda su actividad propia exactamente una vez, aunque una sola fuente (por ejemplo, sus valoraciones) tenga
+  más entradas que una página
+
+#### Scenario: Cursor inválido
+
+- **WHEN** un cliente pide `GET /api/activity/recent?cursor=xyz`
+- **THEN** recibe `400` con `{ error, code: "VALIDATION_ERROR" }`
 

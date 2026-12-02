@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { albumHref, albumSegment, artistHref } from "@/lib/catalog-links";
@@ -234,10 +234,16 @@ async function renderLayout(children: React.ReactNode = <p>contenido</p>) {
 }
 
 describe("layout de la página de álbum", () => {
+  // La primera importación del layout tarda varios segundos en frío: se hace aquí, con su propio plazo, para que no cuente
+  // contra el primer test (con la máquina cargada superaba los 5 s).
+  beforeAll(async () => {
+    await import("./layout");
+  }, 30_000);
+
   it("muestra el título sin traducir, el tipo de obra y el breadcrumb con artista", async () => {
     await renderLayout();
     expect(screen.getByRole("heading", { level: 1, name: "The Dark Side of the Moon" })).toBeInTheDocument();
-    expect(screen.getByText(catalogEs.album.workType.studio)).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").startsWith(catalogEs.album.workType.studio))).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Pink Floyd" })[0]).toHaveAttribute("href", artistHref("Pink Floyd", ARTIST_ID));
   });
 
@@ -266,9 +272,11 @@ describe("layout de la página de álbum", () => {
     expect(screen.getByRole("heading", { name: catalogEs.social.commentsHeading })).toBeInTheDocument();
   });
 
-  it("a un visitante anónimo le muestra el panel para iniciar sesión", async () => {
+  it("a un visitante anónimo le muestra «Valorar este disco» en lugar del panel (modernize-album-page-phase1)", async () => {
     await renderLayout();
-    expect(screen.getByText(catalogEs.album.relation.signInPrompt)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: catalogEs.album.rateInvite })).toHaveAttribute("href", "/auth/login");
+    expect(screen.getByRole("link", { name: catalogEs.album.wantInvite })).toHaveAttribute("href", "/auth/login");
+    expect(screen.queryByText(catalogEs.album.relation.signInPrompt)).not.toBeInTheDocument();
     expect(mocks.loadPersonalState).not.toHaveBeenCalled();
   });
 

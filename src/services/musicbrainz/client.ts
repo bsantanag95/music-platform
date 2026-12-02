@@ -12,10 +12,12 @@
 // Redis, ya previsto en docs/02-architecture/architecture.md). Para el
 // alcance de la Fase 2 esta cola en memoria es suficiente.
 
+import { assertNoOpenTransaction } from "@/db/transaction-guard";
 import type {
   MBArtistSummary,
   MBArtistDetail,
   MBArtistSearchResponse,
+  MBReleaseGroup,
   MBReleaseGroupBrowseResponse,
   MBReleaseGroupSearchResponse,
   MBRelease,
@@ -201,6 +203,8 @@ async function mbFetch<T>(
   params: Record<string, string> = {},
   signal?: AbortSignal,
 ): Promise<T> {
+  // Nunca con una transacción abierta (ADR 0063): la cola de 1,1 s retendría una conexión del pool.
+  assertNoOpenTransaction("MusicBrainz");
   return schedule(async () => {
     const url = new URL(`${MB_BASE_URL}${path}`);
     url.searchParams.set("fmt", "json");
@@ -318,6 +322,14 @@ export const musicbrainz = {
    */
   getArtistWithRelations(mbid: string) {
     return mbFetch<MBArtistDetail>(`/artist/${mbid}`, { inc: "artist-rels+url-rels" });
+  },
+
+  /**
+   * Un release-group con su crédito de artista y sus enlaces. Solo lo usa la actualización forzada de un álbum
+   * (openspec: add-catalog-data-reports). Si MusicBrainz lo fusionó en otro, la respuesta trae otro `id`.
+   */
+  getReleaseGroup(mbid: string) {
+    return mbFetch<MBReleaseGroup>(`/release-group/${mbid}`, { inc: "artist-credits+url-rels" });
   },
 
   /**

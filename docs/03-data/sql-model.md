@@ -68,6 +68,23 @@ usuario declaran `ON DELETE CASCADE`; solo las de auditoría (`moderation_action
 `editorial_action` como actor y `user_list.editorial_*`) usan `RESTRICT`, y por eso una cuenta con
 historial no se puede eliminar (Postgres responde `23001`).
 
+**El catálogo no borra contenido de la gente (migración `0100`, openspec `fix-db-medium-priority`):** las claves foráneas
+del contenido que escribe o elige la gente hacia `release_group`, `recording` y `artist` son `ON DELETE RESTRICT`:
+`rating`, `review`, `comment`, `favorite`, `listen_entry`, `collection_entry`, `wanted_entry`, `want_to_listen_entry`,
+`user_list_item`, `user_pinned_item`, `user_list.journey_artist_id`, `artist_follow`, `concert_entry`,
+`release_group_genre_vote`, `discography_preference`, `discography_share`, `year_top` y `year_hidden`. Borrar una entidad
+del catálogo con contenido de usuarios falla con `23001` en vez de borrarlo en silencio; una futura fusión de duplicados
+tendrá que mover antes ese contenido. Los datos derivados del catálogo (créditos, ediciones, semillas y herencia de géneros,
+enlaces y textos del artista, pertenencias, `notification.release_group_id`) siguen en cascada. Cada una de esas claves
+tiene un índice que empieza por su columna (parcial `WHERE … IS NOT NULL` en las columnas de objetivo excluyentes), igual
+que las de `notification`, `content_report`, `moderation_action.user_id`, los resaltados, `user_list_pin.list_id`,
+`release_calendar_entry.release_group_id` y `award_nomination.anchor_release_group_id`. Las columnas de auditoría
+(`moderated_by`, `editorial_*`) no se indexan: solo se recorren al borrar una cuenta.
+
+**Una posición por persona (migración `0100`):** `uq_user_pinned_item_position` y `uq_user_profile_link_position`,
+`UNIQUE (user_id, position)`. El reemplazo de destacados y enlaces bloquea además la fila de `app_user` con
+`FOR NO KEY UPDATE`; las altas en listas, Caminos y recorridos bloquean la de `user_list` mientras calculan la posición.
+
 **Última visita al feed (migración `0078`, `redesign-feed-people`):** `feed_seen_at` (TIMESTAMPTZ nullable; nulo =
 nunca abrió `/me/feed` desde esa versión). La mueve `PUT /api/me/feed/seen` al abrir la página; las entradas posteriores
 a la marca anterior se muestran bajo "Nuevo desde tu última visita". Mismo patrón que `notifications_seen_at`.
@@ -365,7 +382,7 @@ tokens ya vencidos al crearse.
 
 **Evolución (migración `0050_search_trigram_indexes.sql`, openspec `redesign-scoped-search`):** los stubs que crea la búsqueda cuando MusicBrainz no informa el tipo del artista se guardan como `'unknown'` (antes caían en `'various'`, reservado a Various Artists). La migración corrigió los 369 stubs existentes en ese estado (ninguno tenía discografía sincronizada); el enriquecimiento bajo demanda re-deriva su tipo en la primera visita.
 
-**Discografía completa (migración `0053_artist_discography_sync.sql`, openspec `fix-artist-discography-ingestion`):** `discography_synced_at` indica que hay discografía guardada; `discography_complete_at` (`TIMESTAMPTZ` nullable) que se recorrieron **todas** las páginas del browse de MusicBrainz (con `release-group-status=website-default`, sin bootlegs). Arranca en `NULL` para todos los artistas existentes, porque la ingesta anterior se cortaba en 100 release-groups: la próxima lectura completa la discografía en segundo plano. Una discografía completa se vuelve a sincronizar en segundo plano cuando `discography_complete_at` tiene más de 7 días, con un `pg_advisory_xact_lock` por artista.
+**Discografía completa (migración `0053_artist_discography_sync.sql`, openspec `fix-artist-discography-ingestion`):** `discography_synced_at` indica que hay discografía guardada; `discography_complete_at` (`TIMESTAMPTZ` nullable) que se recorrieron **todas** las páginas del browse de MusicBrainz (con `release-group-status=website-default`, sin bootlegs). Arranca en `NULL` para todos los artistas existentes, porque la ingesta anterior se cortaba en 100 release-groups: la próxima lectura completa la discografía en segundo plano. Una discografía completa se vuelve a sincronizar en segundo plano cuando `discography_complete_at` tiene más de 7 días, con un `pg_advisory_xact_lock` por artista. Las páginas se piden a MusicBrainz fuera de toda transacción; la transacción del candado relee el artista y guarda release-groups, créditos y marcas con su propio ejecutor (ADR 0063).
 
 **Resincronización (migración `0064_artist_discography_refresh.sql`, openspec `refresh-discography-on-new-releases`):** tres columnas nullable, todas aditivas:
 
@@ -440,7 +457,7 @@ Chile"). Si un idioma no tiene artículo, la lectura usa el resumen del otro e i
 
 Antes de crear la unicidad, la migración `0006_membership_sync.sql` consolida cualquier duplicado existente: conserva una fila canónica, combina los roles y conserva el intervalo más amplio representable. La inspección previa a aplicar esta migración en `music_platform_scratch` no encontró duplicados.
 
-`artist.memberships_synced_at` es nullable. `NULL` indica que todavía debe intentarse la ingesta de memberships desde MusicBrainz; una fecha indica que la sincronización terminó correctamente y permite leer las relaciones exclusivamente desde PostgreSQL. La ingesta toma un `pg_advisory_xact_lock` por artista y relee este flag dentro de la transacción para que las solicitudes concurrentes no dupliquen la llamada externa. La misma transacción hace upsert de artistas y memberships, elimina solo las relaciones actuales del artista que ya no aparecen en la respuesta válida y marca el flag al final; cualquier error revierte el conjunto completo.
+`artist.memberships_synced_at` es nullable. `NULL` indica que todavía debe intentarse la ingesta de memberships desde MusicBrainz; una fecha indica que la sincronización terminó correctamente y permite leer las relaciones exclusivamente desde PostgreSQL. La request a MusicBrainz sale fuera de toda transacción (ADR 0063): las solicitudes concurrentes del mismo proceso comparten una sola ejecución (`singleFlight`) y, después, una transacción corta toma un `pg_advisory_xact_lock` por artista y relee este flag; si otro proceso ya lo marcó, no escribe. Esa transacción hace upsert de artistas y memberships, elimina solo las relaciones actuales del artista que ya no aparecen en la respuesta válida y marca el flag al final; cualquier error revierte el conjunto completo.
 
 **Resumen derivado (migración `0055_artist_lineup.sql`):** desde `add-artist-lineup-data`, `role`, `joined_on` y `left_on` son un resumen de los períodos de `membership_period` (unión ordenada de instrumentos, sin las marcas `original` ni `additional`; inicio y fin con `mergeMembershipDates`), escrito en la misma transacción. Los consumidores que solo necesitan el par (discografía de una persona, niveles de créditos, API del artista) siguen leyendo `membership`.
 
@@ -764,9 +781,19 @@ creados antes del cambio se conservan intactos; solo cambia qué renderiza la UI
 - Índices únicos parciales (`uq_rating_user_*`): un usuario solo puede tener una valoración vigente por objetivo.
 - **Trigger `trg_rating_touch`**: mantiene `updated_at` automáticamente en cada edición.
 
+**Índices de recencia (migración `0099`, openspec `fix-db-high-priority`):** `idx_rating_updated (updated_at DESC, id DESC)`
+para "Recientes" de `/activity` e Inicio, e `idx_rating_user_updated (user_id, updated_at DESC, id DESC)` para el feed y el
+rastro propio. Coinciden con el orden y con el cursor `(updated_at, id) < (…)` de esas listas. El de autor reemplaza al
+antiguo `idx_rating_user (user_id)`, que borra la misma migración. Además, índices por objetivo (`idx_rating_artist`,
+`idx_rating_release_group`, `idx_rating_recording`).
+
 ## `comment`
 
 **Propósito:** comentarios de texto libre, independientes de la valoración — a diferencia de `rating`, no hay restricción de unicidad por usuario y objetivo.
+
+**Índices de recencia (migración `0099`):** `idx_comment_created (created_at DESC, id DESC)` y
+`idx_comment_user_created (user_id, created_at DESC, id DESC)`, con el mismo uso que los de `rating`. El de autor cubre
+también la FK `user_id`.
 
 **Restricciones:** `CHECK (num_nonnulls(artist_id, release_group_id, recording_id) = 1)`, igual que `credit` y `rating`.
 
@@ -818,6 +845,8 @@ rating; borrar el rating deja la reseña con rating `null`.
 - `CHECK (title IS NULL OR char_length(title) BETWEEN 1 AND 120)` y `CHECK (char_length(body) BETWEEN 1 AND 10000)`.
 - Índices únicos parciales (`uq_review_user_*`): **una reseña vigente por usuario y objetivo** (como `rating`).
 - **Trigger `trg_review_touch`**: mantiene `updated_at`.
+- **Índices de recencia (migración `0099`):** `idx_review_updated (updated_at DESC, id DESC)` e
+  `idx_review_user_updated (user_id, updated_at DESC, id DESC)`, con el mismo uso que los de `rating`.
 
 **Restricción de producto (no de esquema):** en esta versión solo se escriben reseñas de álbum
 (`REVIEWABLE_TARGET_TYPES` en `src/services/reviews.ts`). La tabla admite los tres objetivos desde
@@ -939,8 +968,9 @@ propiedad de un único usuario (no colaborativa) y de un solo tipo de entidad (n
   conserva el valor anterior (migración `0037`, cambio `apply-default-audience`); sin el indicador
   pone `now()` como siempre. Solo lo activa "Aplicar a lo existente".
 
-**Índices:** `idx_user_list_owner_created` (listas propias, fecha descendente) y
-`idx_user_list_owner_audience` (listas públicas de un usuario en su perfil).
+**Índices:** `idx_user_list_owner_created` (listas propias, fecha descendente),
+`idx_user_list_owner_audience` (listas públicas de un usuario en su perfil) e `idx_user_list_updated
+(updated_at DESC, id DESC)` (listas públicas recientes de Inicio y eventos de lista del feed; migración `0099`).
 
 **Subtipos vía `kind`:** además de `'standard'`, `kind` admite `'artist_journey'` (migración
 `0027`, cambio `add-artist-journey` — recorrido personal sobre la discografía de un artista,
@@ -950,6 +980,20 @@ propiedad de un único usuario (no colaborativa) y de un solo tipo de entidad (n
 lectura contra `listen_entry` (`src/services/journeys/progress.ts`) — nunca lo persisten — y
 quedan excluidos de toda lectura genérica de `user_list` (Mis listas, Guardadas, Descubrir,
 conteos de la huella de gusto).
+
+**Tema y "sobre qué"** (migración `0098`, cambio `add-list-themes-phase1`):
+
+- `theme`: para qué existe la lista, de un vocabulario cerrado (`chk_user_list_theme`):
+  `start_here`, `recommendations`, `personal_ranking`, `hidden_gems`, `moment`, `history`,
+  `connections`, `year_review`, `curiosities`, `other`. `NULL` = sin tema: listas previas a la
+  migración (sin backfill) y altas del sistema que todavía no lo declaran (colecciones generadas,
+  borradores editoriales). La API lo exige al crear una lista y no deja volver a `NULL`. Camino y
+  recorrido de artista nacen con `start_here`; Top N y tier list, con `personal_ranking`.
+- `subject_artist_id` / `subject_genre_id`: de qué trata la lista, a lo sumo uno
+  (`chk_user_list_single_subject`), `ON DELETE SET NULL`. Independiente del contenido. El recorrido
+  de artista guarda su artista también aquí.
+- Índices parciales: `idx_user_list_theme_created` (`theme, created_at` donde hay tema) para el
+  filtro de `/lists`, e `idx_user_list_subject_artist` / `idx_user_list_subject_genre`.
 
 ## `user_list_featured`
 
@@ -1113,7 +1157,7 @@ perfil; el orden de texto deja la fecha más precisa antes que la parcial del mi
 exacta), `venue` (1–300) + `venue_mbid`, `city` (1–200) + `area_mbid`, `country` (ISO, `NULL` si MusicBrainz solo da la
 ciudad), `source` (`musicbrainz` / `community`), `status` (`confirmed` / `pending` / `hidden`, default `confirmed`),
 `cancelled`, `synced_at`, `created_at` / `updated_at` (trigger `fn_touch_updated_at`). `CHECK`: dominios de tipo, origen
-y estado, largos, país, y `mbid` obligatorio cuando el origen es MusicBrainz. Índice `idx_concert_date`. Las lecturas
+y estado, largos, país, y `mbid` obligatorio cuando el origen es MusicBrainz. Índice `idx_concert_date_city_key (event_date, city_key)`, que sirve también el orden por fecha (`idx_concert_date`, redundante, se borró en la migración `0102`). Las lecturas
 públicas filtran `status = 'confirmed' AND NOT cancelled`.
 
 **`concert_performer`:** cartel. `concert_id` (`ON DELETE CASCADE`), `artist_mbid` y `artist_name` (de MusicBrainz),
@@ -1380,8 +1424,22 @@ Sirve solo para medir qué se comparte y por dónde.
   `<slug>:<año>` para ceremonia y clase; `-` en los índices). Un evento histórico no impide borrar el objeto. La
   eliminación de cuenta borra en la misma transacción, antes de la cascada, los eventos de su perfil, su colección,
   su huella y sus reseñas, comentarios, listas, Caminos, valoraciones y escuchas.
+- **Retención de 12 meses** (`fix-db-medium-priority`): cada registro nuevo poda, con `after()`, los de más de un año
+  (`pruneShareEvents`, índice por `created_at`), y el job `pnpm run db:maintenance` hace lo mismo aunque nadie comparta.
 - **Listas cerradas** con `CHECK` (`chk_share_event_target_kind`, `chk_share_event_channel`,
   `chk_share_event_format`, `chk_share_event_target_ref` de 1 a 200 caracteres), espejo de
   `src/lib/share/kinds.ts`. Sumar un formato o un canal es una migración nueva.
 - Filas inmutables: sin `updated_at`. Índices por `created_at` y por `(target_kind, target_ref)`.
 - No entra en la exportación de datos personales (no contiene datos de quien comparte).
+
+## Reportes de datos del catálogo (migración `0101`, openspec `add-catalog-data-reports`, ADR 0064)
+
+- `catalog_report`: quién (`reporter_id`, `CASCADE`), tipo (`kind`), a lo sumo una ficha (`artist_id`, `release_group_id` o
+  `recording_id`, `RESTRICT`), `field`, `details`, `source_url`, lo propuesto (`proposed_name`, `proposed_release_type`,
+  `proposed_year`), `status`, `resolution_code`, `curator_note`, `duplicate_of_id`, `resolved_by`/`resolved_at`. Los `CHECK`
+  fijan qué exige cada tipo, la lista de campos por ficha (sin géneros) y la coherencia entre estado y cierre. Único parcial
+  `uq_catalog_report_open` (persona, tipo, ficha, campo, `search_key` del nombre) sobre los abiertos. Las listas se repiten
+  en `src/lib/catalog-reports.ts`.
+- `catalog_curation_action`: registro de curación (`refresh_artist`, `refresh_release_group`, `status_change`) con un
+  resumen en `jsonb`.
+- `notification`: columna `catalog_report_id` (`CASCADE`) y tipo `catalog_report`, sin actor y sin preferencia.

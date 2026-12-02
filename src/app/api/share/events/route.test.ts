@@ -14,15 +14,16 @@ function request(body: unknown, ip = "203.0.113.7"): NextRequest {
   const req = new NextRequest("http://localhost/api/share/events", {
     method: "POST",
     body: JSON.stringify(body),
-    headers: { "content-type": "application/json", cookie: "session=abc", "user-agent": "Test/1.0" },
+    headers: { "content-type": "application/json", cookie: "session=abc", "user-agent": "Test/1.0", "x-forwarded-for": ip },
   });
-  Object.defineProperty(req, "ip", { value: ip });
   return req;
 }
 
 const valid = { kind: "album", ref: "0b6c4a9e-1d8a-4e0f-9c1e-2b3f4a5d6e7f", channel: "x", format: "link" };
 
 beforeEach(() => {
+  // La IP llega como en producción: por X-Forwarded-For detrás de un proxy de confianza (Next 15 no tiene `request.ip`).
+  vi.stubEnv("AUTH_TRUSTED_PROXY", "1");
   vi.clearAllMocks();
   clearAuthAttempts();
   mocks.values.mockResolvedValue(undefined);

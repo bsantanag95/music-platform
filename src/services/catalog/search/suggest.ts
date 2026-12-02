@@ -10,8 +10,9 @@ import { db } from "@/db";
 import { appUser } from "@/db/schema";
 import { activeUserCondition } from "@/services/auth/account-status";
 import { resolveImageUrls } from "@/services/storage/avatar-urls";
+import { coverFields } from "../cover-resolution";
 import { activityScores, type ActivityKind } from "./activity";
-import { edgeSplits, restAfterEdgeArtist } from "./coverage";
+import { edgeSplits, groupEdgeArtistsByRest } from "./coverage";
 import {
   findArtistsByKeys,
   matchLocalArtists,
@@ -58,6 +59,10 @@ export type SearchSuggestion =
       category: ReleaseGroupCategoryValue;
       /** Vino del puente artista + título (se marca con su tipo en Artistas). */
       bridge: boolean;
+      /** Carátula conocida (nula si no hay o fue retirada). */
+      coverThumbUrl: string | null;
+      /** La carátula ya tiene respuesta: quien la muestra no la pide aparte (`isCoverResolved`). */
+      coverResolved: boolean;
     }
   | { kind: "song"; id: string; title: string; artistName: string | null }
   | {
@@ -110,13 +115,7 @@ async function bridgeAlbums(text: string, limit: number) {
   const artists = await findArtistsByKeys(keys);
   // Una consulta por resto de título distinto, no una por artista: «soda st» encuentra decenas
   // de artistas «Soda» con el mismo resto (openspec: speed-up-search).
-  const idsByRest = new Map<string, string[]>();
-  for (const artist of artists) {
-    const rest = restAfterEdgeArtist(tokens, artist.name);
-    if (!rest) continue;
-    const key = rest.join(" ");
-    idsByRest.set(key, [...(idsByRest.get(key) ?? []), artist.id]);
-  }
+  const idsByRest = groupEdgeArtistsByRest(tokens, artists);
   const rowsByArtist = new Map<string, ArtistTitleMatch[]>();
   for (const [rest, ids] of idsByRest) {
     for (const match of await releaseGroupsByArtistsAndTitle(ids, rest, { limit, mode: "prefix" })) {
@@ -168,6 +167,7 @@ async function albumSuggestions(
     year: row.firstReleaseYear,
     category: row.category as ReleaseGroupCategoryValue,
     bridge,
+    ...coverFields(row),
   }));
 }
 

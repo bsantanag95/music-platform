@@ -80,7 +80,9 @@ El job periódico se ejecuta en el monolito con `pnpm run db:cleanup-sessions` (
 `DATABASE_URL` en `.env`). El scheduler del entorno de despliegue debe invocarlo con la frecuencia
 operativa elegida, por ejemplo cada hora. El comando es idempotente y comparte
 `cleanupExpiredSessions()` con la limpieza oportunista; esta última conserva su ejecución
-asíncrona y no bloqueante dentro de las requests.
+asíncrona y no bloqueante dentro de las requests. El job general de mantenimiento,
+`pnpm run db:maintenance` (`docs/06-operations/maintenance.md`), hace esta limpieza y además la de los tokens de cambio de
+email y los alias de usuario vencidos: es el que conviene programar.
 
 **Por qué esto y no JWT:** ver ADR 0008. La razón corta es que el proyecto es un monolito de
 un proceso — no hay beneficio de "stateless" que cobrar, y sí hay costo real: un JWT robado
@@ -111,11 +113,27 @@ llamadas **entrantes**. Comparte la misma limitación documentada ahí: en un de
 una instancia sirviendo tráfico, dos instancias distintas podrían sumar más intentos que el
 límite nominal entre ambas. Para ese escenario hace falta un limitador distribuido (token
 bucket en Redis, mismo camino ya previsto en `architecture.md` para el rate limit de
-MusicBrainz). La IP del runtime se usa cuando está disponible; `X-Forwarded-For` solo se acepta si
-`AUTH_TRUSTED_PROXY=1` está configurado explícitamente. Sin esa configuración la IP se considera
-desconocida, pero el límite por identificador se conserva. El mapa tiene limpieza de entradas
-expiradas y un máximo de cardinalidad. Fuera de alcance mientras el proyecto siga siendo de una
-sola instancia.
+MusicBrainz). El mapa tiene limpieza de entradas expiradas y un máximo de cardinalidad. Fuera de
+alcance mientras el proyecto siga siendo de una sola instancia.
+
+**IP del cliente.** Next 15 no expone la IP en los route handlers (`request.ip` ya no existe), así que
+la única fuente es `X-Forwarded-For` y solo detrás de proxies de confianza. `AUTH_TRUSTED_PROXY` es el
+**número** de proxies de confianza delante de la app (`0` si ninguno) y la IP es la entrada de la
+cabecera en esa posición contando desde la derecha: cada proxy añade la IP de quien le habló, así que
+las entradas de la izquierda las escribe el cliente y se pueden falsificar (`getAuthClientIp`).
+
+- **IP desconocida no es una clave** (`ipAttemptKeys`): sin proxy, sin cabecera o con un valor que no es
+  una IP, el endpoint cuenta solo por usuario o identificador. Si la IP desconocida fuera una clave, todos
+  esos clientes compartirían un contador y el intento número 11 de cualquiera bloquearía a todos (pasó
+  hasta 2026-11-28: con `request.ip` siempre vacío, todo el login contaba en `login:ip:unknown`). Los
+  endpoints que solo cuentan por IP (verificar email, restablecer contraseña, OAuth, Compartir) no
+  tienen límite cuando no hay IP.
+- **En producción hay que decidirlo**: sin `AUTH_TRUSTED_PROXY`, `src/instrumentation.ts` hace fallar el
+  arranque del servidor (y `getAuthClientIp` lanza `AuthProxyConfigError`), igual que el email y el
+  almacenamiento. Fuera de producción, sin valor equivale a `0`.
+- **Un éxito nunca borra el contador por IP**: un login correcto borra solo el del identificador, y
+  restablecer la contraseña o completar OAuth no borran nada. Si no, quien prueba contraseñas contra otras
+  cuentas reiniciaría su contador iniciando sesión en la suya entre intento e intento.
 
 ### 5. Autorización en mutaciones
 

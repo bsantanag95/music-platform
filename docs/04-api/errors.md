@@ -103,6 +103,10 @@ además del `error` legible:
 | `CONCERT_CREATE_LIMIT` | 429 | Conciertos de la comunidad: la persona ya creó 5 conciertos en las últimas 24 horas. |
 | `CONCERT_LINK_INVALID` | 400 | Mis conciertos: el recuerdo no coincide con ese concierto (artista, fecha o lugar) o ya está enlazado a otro. |
 | `CONCERT_LINK_CONFLICT` | 409 | Mis conciertos: la persona ya tiene otro recuerdo enlazado a ese concierto. |
+| `CATALOG_REPORT_LIMIT` | 429 | Reportes de datos: más de 10 en 24 horas. |
+| `CATALOG_REPORT_NOT_FOUND` | 404 | Curación: el reporte (o el original de un duplicado) no existe. |
+| `CATALOG_REPORT_CLOSED` | 409 | Curación: el reporte ya está cerrado. |
+| `CATALOG_REFRESH_UNAVAILABLE` | 409 | Curación: la ficha no tiene identificador de MusicBrainz, es «Various Artists», o la fuente ya no la tiene o la fusionó en otra. No se escribe nada. |
 | `CONCERT_MERGE_INVALID` | 400 | Moderación de conciertos: fusión consigo mismo, destino oculto, origen ya fusionado, o restaurar uno fusionado. |
 | `CONCERT_NOT_FOUND` | 404 | Mis conciertos: el registro no existe, el id no es un UUID o pertenece a otra persona (404 para no revelar registros ajenos). |
 | `COLLECTION_ENTRY_NOT_FOUND` | 404 | Colección física: la entrada no existe o no pertenece al usuario autenticado (se responde 404 para no revelar existencia de entradas ajenas). |

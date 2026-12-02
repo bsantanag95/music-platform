@@ -45,7 +45,11 @@
     "approve": "Approve",
     "reject": "Reject",
     "yearInDiscs": "Your {year} in albums is ready: pick your Top 5 and share it",
-    "yearInDiscsFallback": "Your year in albums is ready"
+    "yearInDiscsFallback": "Your year in albums is ready",
+    "catalogReportResolved": "We reviewed your report about {subject}: it is resolved",
+    "catalogReportRejected": "We reviewed your report about {subject}: no changes will be made",
+    "catalogReportDuplicate": "Your report about {subject} was already on file",
+    "catalogReportFallback": "We reviewed a report you sent"
   },
   "moderation": {
     "hideComment": "Your comment was hidden",
@@ -104,7 +108,8 @@
       "artist_release_announced": "Announced releases",
       "artist_single": "New singles",
       "artist_award": "Awards for artists you follow",
-      "year_in_discs": "Your year in albums"
+      "year_in_discs": "Your year in albums",
+      "catalog_report": "Replies to your data reports"
     },
     "descriptions": {
       "comment_reply": "When someone replies to the thread you opened.",
@@ -119,7 +124,8 @@
       "artist_release_announced": "When an artist you follow announces a release with a date.",
       "artist_single": "When an artist you follow releases a single.",
       "artist_award": "When an artist you follow is nominated for or wins an award.",
-      "year_in_discs": "In December, when your year in albums is ready to put together and share."
+      "year_in_discs": "In December, when your year in albums is ready to put together and share.",
+      "catalog_report": "Always sent: they answer something you submitted."
     }
   },
   "digest": {
@@ -145,5 +151,15 @@
     "error": "The unsubscribe couldn't be processed. Please try again.",
     "goToSettings": "Notification settings",
     "goHome": "Back home"
+  },
+  "catalogReport": {
+    "code": {
+      "corrected": "We corrected it from the source.",
+      "already_available": "It was already available.",
+      "no_evidence": "We found no source to back it up.",
+      "not_an_error": "According to the source, the data is correct.",
+      "not_supported": "We can't correct it yet."
+    },
+    "note": "Note: {note}"
   }
 }

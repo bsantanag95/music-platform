@@ -1,0 +1,416 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { RelativeDate } from "@/components/feed/feed-row-parts";
+import { Button } from "@/components/ui/Button";
+import { Link } from "@/i18n/navigation";
+import { listCurationReports, refreshCatalog, updateCurationReport } from "@/lib/api/catalog-reports";
+import { ApiError } from "@/lib/api/errors";
+import type {
+  CurationReport,
+  CurationReportsResponse,
+  RefreshCatalogResponse,
+  UpdateCurationReportRequest,
+} from "@/lib/api/schemas";
+import {
+  CATALOG_REPORT_KINDS,
+  CATALOG_REPORT_NOTE_MAX,
+  CATALOG_REPORT_STATUSES,
+  type CatalogReportKind,
+  type CatalogReportStatus,
+} from "@/lib/catalog-reports";
+import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
+import { fieldClass, labelClass } from "./ReportDialog";
+
+// Cola de curación (openspec: add-catalog-data-reports, capability `catalog-report-review`). Cada reporte se atiende en
+// su tarjeta: mirar la fuente, actualizar desde MusicBrainz y cerrar son acciones separadas. El texto de la persona se
+// muestra como texto plano y el enlace de fuente con su dominio a la vista.
+
+const DECISIONS = [
+  "resolved:corrected",
+  "resolved:already_available",
+  "rejected:no_evidence",
+  "rejected:not_an_error",
+  "rejected:not_supported",
+  "on_hold",
+  "pending",
+  "duplicate",
+] as const;
+type Decision = (typeof DECISIONS)[number];
+
+type Query = { status: CatalogReportStatus; kind?: CatalogReportKind; page: number };
+
+const isOpen = (status: CatalogReportStatus) => status === "pending" || status === "on_hold";
+const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : "INTERNAL_ERROR");
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
+export function CurationConsole({ initial }: { initial: CurationReportsResponse }) {
+  const t = useTranslations("common.curationConsole");
+  const tErrors = useTranslations("errors");
+  const [data, setData] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+
+  async function load(next: Query) {
+    setLoading(true);
+    setErrorCode(null);
+    try {
+      setData(await listCurationReports(next));
+    } catch (error) {
+      setErrorCode(codeOf(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const current: Query = { status: data.status, kind: data.kind ?? undefined, page: data.page };
+  const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
+
+  return (
+    <div className="flex w-full max-w-4xl flex-col gap-5">
+      <p className="font-data text-sm text-paper-muted">{t("pendingTotal", { count: data.pendingTotal })}</p>
+      <div className="flex flex-wrap gap-3">
+        <label className={labelClass}>
+          {t("status")}
+          <select
+            className={fieldClass}
+            value={data.status}
+            disabled={loading}
+            onChange={(e) => void load({ ...current, status: e.target.value as CatalogReportStatus, page: 1 })}
+          >
+            {CATALOG_REPORT_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {t(`statuses.${value}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={labelClass}>
+          {t("kind")}
+          <select
+            className={fieldClass}
+            value={data.kind ?? ""}
+            disabled={loading}
+            onChange={(e) => void load({ ...current, kind: (e.target.value || undefined) as CatalogReportKind | undefined, page: 1 })}
+          >
+            <option value="">{t("allKinds")}</option>
+            {CATALOG_REPORT_KINDS.map((value) => (
+              <option key={value} value={value}>
+                {t(`kinds.${value}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {errorCode && (
+        <p role="alert" className="font-data text-sm text-danger">
+          {tErrors(`${errorCode}.description`)}
+        </p>
+      )}
+
+      {data.reports.length === 0 ? (
+        <p className="font-body text-sm text-paper-muted">{t("empty")}</p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {data.reports.map((report) => (
+            <li key={report.id}>
+              <ReportCard report={report} onChanged={() => load(current)} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <Button type="button" variant="secondary" disabled={loading || data.page <= 1} onClick={() => void load({ ...current, page: data.page - 1 })}>
+            {t("previous")}
+          </Button>
+          <span className="font-data text-xs text-paper-muted">{t("page", { page: data.page, pages })}</span>
+          <Button type="button" variant="secondary" disabled={loading || data.page >= pages} onClick={() => void load({ ...current, page: data.page + 1 })}>
+            {t("next")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TargetLink({ report }: { report: CurationReport }) {
+  const { target, targetArtist } = report;
+  if (!target) return null;
+  const href =
+    target.type === "artist"
+      ? artistHref(target.name, target.id)
+      : target.type === "release_group"
+        ? albumHref(targetArtist?.name ?? null, target.name, target.id)
+        : songHref(targetArtist?.name ?? null, target.name, target.id);
+  return (
+    <p className="font-body text-sm text-paper">
+      <Link href={href} className="text-amber underline underline-offset-4">
+        {target.name}
+      </Link>
+      {targetArtist ? <span className="text-paper-muted"> · {targetArtist.name}</span> : null}
+    </p>
+  );
+}
+
+function ReportCard({ report, onChanged }: { report: CurationReport; onChanged: () => Promise<void> }) {
+  const t = useTranslations("common.curationConsole");
+  const tReport = useTranslations("catalog.report");
+  const titleName = report.proposedName ?? report.target?.name ?? "";
+
+  return (
+    <article aria-label={`${t(`kinds.${report.kind}`)}: ${titleName}`} className="flex flex-col gap-3 rounded-lg border border-ink-border bg-ink-surface p-4">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-base text-paper">{t(`kinds.${report.kind}`)}</h2>
+        <span className="flex items-center gap-2 font-data text-xs text-paper-muted">
+          <Link href={`/users/${encodeURIComponent(report.reporter.username)}`} className="hover:text-amber">
+            @{report.reporter.username}
+          </Link>
+          <RelativeDate iso={report.createdAt} />
+        </span>
+      </header>
+
+      <TargetLink report={report} />
+
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 font-body text-sm">
+        {report.field && report.target && (
+          <>
+            <dt className="text-paper-muted">{t("field")}</dt>
+            <dd className="text-paper">{tReport(`fields.${report.target.type}.${report.field}`)}</dd>
+          </>
+        )}
+        {report.proposedName && (
+          <>
+            <dt className="text-paper-muted">{t("proposed")}</dt>
+            <dd className="break-words text-paper">
+              {report.proposedName}
+              {report.proposedReleaseType ? ` · ${tReport(`release.types.${report.proposedReleaseType}`)}` : ""}
+              {report.proposedYear ? ` · ${report.proposedYear}` : ""}
+            </dd>
+          </>
+        )}
+        {report.details && (
+          <>
+            <dt className="text-paper-muted">{t("details")}</dt>
+            <dd className="whitespace-pre-wrap break-words text-paper">{report.details}</dd>
+          </>
+        )}
+        {report.sourceUrl && (
+          <>
+            <dt className="text-paper-muted">{t("source")}</dt>
+            <dd className="min-w-0">
+              <a href={report.sourceUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all text-amber underline underline-offset-4">
+                {report.sourceUrl}
+              </a>
+              <span className="block font-data text-xs text-paper-muted">{hostOf(report.sourceUrl)}</span>
+            </dd>
+          </>
+        )}
+        {report.curatorNote && (
+          <>
+            <dt className="text-paper-muted">{t("note")}</dt>
+            <dd className="whitespace-pre-wrap break-words text-paper">{report.curatorNote}</dd>
+          </>
+        )}
+      </dl>
+
+      {report.otherOpen > 0 && <p className="font-data text-xs text-paper-muted">{t("otherOpen", { count: report.otherOpen })}</p>}
+
+      {isOpen(report.status) ? (
+        <>
+          <RefreshActions report={report} />
+          <CloseForm report={report} onChanged={onChanged} />
+        </>
+      ) : (
+        <p className="font-data text-xs text-paper-muted">
+          {t(`statuses.${report.status}`)}
+          {report.resolutionCode ? ` · ${t(`decisions.${report.status}:${report.resolutionCode}`)}` : ""}
+        </p>
+      )}
+    </article>
+  );
+}
+
+function RefreshActions({ report }: { report: CurationReport }) {
+  const t = useTranslations("common.curationConsole");
+  const tErrors = useTranslations("errors");
+  const [albumId, setAlbumId] = useState(report.releaseGroups[0]?.id ?? "");
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<RefreshCatalogResponse | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+
+  const artist = report.target?.type === "artist" ? report.target : report.targetArtist;
+  const album = report.target?.type === "release_group" ? report.target.id : report.target?.type === "recording" ? albumId : null;
+
+  async function run(target: "artist" | "release_group", id: string) {
+    setRunning(true);
+    setResult(null);
+    setErrorCode(null);
+    try {
+      setResult(await refreshCatalog({ target, id, reportId: report.id }));
+    } catch (error) {
+      setErrorCode(codeOf(error));
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  if (report.kind === "missing_artist") {
+    return (
+      <p className="font-body text-sm">
+        <Link href={`/search?type=artist&q=${encodeURIComponent(report.proposedName ?? "")}`} className="text-amber underline underline-offset-4">
+          {t("searchArtist")}
+        </Link>
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-ink-border pt-3">
+      {report.target?.type === "recording" && report.releaseGroups.length > 0 && (
+        <label className={labelClass}>
+          {t("disc")}
+          <select className={fieldClass} value={albumId} onChange={(e) => setAlbumId(e.target.value)} disabled={running}>
+            {report.releaseGroups.map((disc) => (
+              <option key={disc.id} value={disc.id}>
+                {disc.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {album ? (
+          <Button type="button" variant="secondary" disabled={running} onClick={() => void run("release_group", album)}>
+            {t("refreshAlbum")}
+          </Button>
+        ) : null}
+        {artist ? (
+          <Button type="button" variant="secondary" disabled={running} onClick={() => void run("artist", artist.id)}>
+            {t("refreshArtist", { name: artist.name })}
+          </Button>
+        ) : null}
+      </div>
+      {running && (
+        <p role="status" className="font-data text-xs text-paper-muted">
+          {t("refreshing")}
+        </p>
+      )}
+      {result && <RefreshSummary result={result} />}
+      {errorCode && (
+        <p role="alert" className="font-data text-xs text-danger">
+          {tErrors(`${errorCode}.description`)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RefreshSummary({ result }: { result: RefreshCatalogResponse }) {
+  const t = useTranslations("common.curationConsole.result");
+  const lines =
+    result.target === "artist"
+      ? [
+          t("profile", { step: result.profile }),
+          t("discography", { step: result.discography }),
+          t("wikimedia", { step: result.wikimedia }),
+          t("discs", { added: result.added, unlisted: result.unlisted, relisted: result.relisted }),
+        ]
+      : [
+          result.titleChanged ? t("titleChanged") : t("titleSame"),
+          t("editions", { editions: result.editions, tracklists: result.tracklists }),
+          t("tracks", { added: result.tracksAdded, removed: result.tracksRemoved }),
+        ];
+  return (
+    <ul role="status" className="flex flex-col gap-0.5 font-data text-xs text-paper">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
+function requestOf(decision: Decision, note: string, duplicateOfId: string): UpdateCurationReportRequest {
+  if (decision === "pending" || decision === "on_hold") return { status: decision, note };
+  if (decision === "duplicate") return { status: "duplicate", duplicateOfId, note };
+  const [status, code] = decision.split(":") as ["resolved" | "rejected", string];
+  return { status, code, note } as UpdateCurationReportRequest;
+}
+
+function CloseForm({ report, onChanged }: { report: CurationReport; onChanged: () => Promise<void> }) {
+  const t = useTranslations("common.curationConsole");
+  const tErrors = useTranslations("errors");
+  const [decision, setDecision] = useState<Decision>("resolved:corrected");
+  const [note, setNote] = useState(report.curatorNote ?? "");
+  const [duplicateOfId, setDuplicateOfId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const noteRequired = decision.startsWith("rejected");
+
+  async function submit(event: React.SyntheticEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setErrorCode(null);
+    try {
+      await updateCurationReport(report.id, requestOf(decision, note.trim(), duplicateOfId.trim()));
+      await onChanged();
+    } catch (error) {
+      setErrorCode(codeOf(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2 border-t border-ink-border pt-3">
+      <label className={labelClass}>
+        {t("decision")}
+        <select className={fieldClass} value={decision} onChange={(e) => setDecision(e.target.value as Decision)} disabled={saving}>
+          {DECISIONS.filter((value) => value !== report.status).map((value) => (
+            <option key={value} value={value}>
+              {t(`decisions.${value}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {decision === "duplicate" && (
+        <label className={labelClass}>
+          {t("duplicateOf")}
+          <input className={fieldClass} value={duplicateOfId} onChange={(e) => setDuplicateOfId(e.target.value)} required disabled={saving} />
+        </label>
+      )}
+      <label className={labelClass}>
+        {noteRequired ? t("noteRequired") : t("noteOptional")}
+        <textarea
+          className={`min-h-16 ${fieldClass}`}
+          value={note}
+          maxLength={CATALOG_REPORT_NOTE_MAX}
+          required={noteRequired}
+          onChange={(e) => setNote(e.target.value)}
+          disabled={saving}
+        />
+      </label>
+      {errorCode && (
+        <p role="alert" className="font-data text-xs text-danger">
+          {tErrors(`${errorCode}.description`)}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-3">
+        <code className="break-all font-data text-[0.65rem] text-paper-muted">{report.id}</code>
+        <Button type="submit" disabled={saving}>
+          {saving ? t("saving") : t("apply")}
+        </Button>
+      </div>
+    </form>
+  );
+}

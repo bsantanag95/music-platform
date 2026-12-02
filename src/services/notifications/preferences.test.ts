@@ -87,6 +87,7 @@ describe("getNotificationPreferences", () => {
       artist_single: false,
       artist_award: true,
       year_in_discs: true,
+      catalog_report: true,
     });
   });
 

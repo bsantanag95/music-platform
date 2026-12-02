@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { artistHref, artistSegment } from "@/lib/catalog-links";
@@ -79,6 +79,7 @@ vi.mock("../../artist-data", () => ({ loadArtist: mocks.loadArtist, loadProfile:
 vi.mock("@/services/catalog/artist-lineup-sync", () => ({ scheduleLineupMembersSync: mocks.scheduleLineupMembersSync }));
 vi.mock("@/services/catalog/ingest-discography", () => ({ readArtistDiscography: vi.fn().mockResolvedValue([]) }));
 vi.mock("@/services/catalog/artist-profile-sync", () => ({ scheduleArtistProfileRefresh: mocks.scheduleArtistProfileRefresh }));
+vi.mock("@/services/catalog/stage-covers", () => ({ stageCoversToResolve: () => [], resolveStageCovers: vi.fn().mockResolvedValue(new Map()) }));
 vi.mock("@/services/social", () => ({
   resolveSocialTarget: vi.fn().mockResolvedValue({ type: "artist", id: "a", column: "artistId" }),
   listComments: vi.fn().mockResolvedValue({ comments: [], page: 1, pageSize: 20, hasNext: false }),
@@ -258,6 +259,12 @@ beforeEach(() => {
 });
 
 describe("layout de la página de artista", () => {
+  // La primera importación del layout (portada, ficha, panel, comentarios) tarda varios segundos en frío: se hace aquí, con su
+  // propio plazo, para que no cuente contra el primer test.
+  beforeAll(async () => {
+    await import("./layout");
+  }, 30_000);
+
   it("con premios suma la pestaña Premios y la fila de la ficha (refine-artist-page-phase3)", async () => {
     mocks.getArtistAwards.mockResolvedValue(SOME_AWARDS);
     await renderLayout();
@@ -328,9 +335,10 @@ describe("layout de la página de artista", () => {
     expect(screen.queryByRole("link", { name: artistEs.tabs.biography })).not.toBeInTheDocument();
   });
 
-  it("anónimo: el panel invita a iniciar sesión y no hay botones sueltos", async () => {
+  it("anónimo: «Seguir a {artista}» en lugar del panel y sin controles de escritura", async () => {
     await renderLayout();
-    expect(screen.getByText(artistEs.relation.signInPrompt)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Seguir a Pink Floyd" })).toHaveAttribute("href", "/auth/login");
+    expect(screen.queryByText(artistEs.relation.signInPrompt)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: artistEs.relation.follow })).not.toBeInTheDocument();
   });
 
