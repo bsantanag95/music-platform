@@ -7,6 +7,7 @@
 // fusiona en el importado (add-shared-concerts-phase2). Fase 3 (add-shared-concerts-phase3, ADR 0059): cada concierto
 // enlaza su gira y, si es un día o un escenario, su festival, que se guarda sin cartel si no existía.
 
+import { jitteredTtl } from "@/lib/ttl-jitter";
 import { after } from "next/server";
 import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -200,7 +201,8 @@ export async function ensureArtistConcerts(target: SyncTarget, now: Date = new D
     }
     return;
   }
-  if (now.getTime() - target.concertsSyncedAt.getTime() > CONCERTS_REFRESH_MS) {
+  // TTL con jitter determinista por artista (`@/lib/ttl-jitter`): los conciertos ingeridos juntos no vencen juntos.
+  if (now.getTime() - target.concertsSyncedAt.getTime() > jitteredTtl(CONCERTS_REFRESH_MS, target.id)) {
     schedule(() => syncArtistConcerts(target), `refresco de los conciertos de ${target.id}`);
   }
 }

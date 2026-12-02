@@ -1,3 +1,4 @@
+import { jitteredTtl } from "@/lib/ttl-jitter";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, artistLink, type ArtistRow } from "@/db/schema";
@@ -17,9 +18,9 @@ export const ARTIST_PROFILE_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
 type Executor = Pick<typeof db, "update" | "delete" | "insert">;
 
-/** Nunca sincronizada o con más de 30 días. */
-export function isStale(syncedAt: Date | null, now = Date.now()): boolean {
-  return syncedAt === null || now - syncedAt.getTime() > ARTIST_PROFILE_REFRESH_MS;
+/** Nunca sincronizada o con más de 30 días (hasta un 10 % antes según la entidad `key`: TTL con jitter, `@/lib/ttl-jitter`). */
+export function isStale(syncedAt: Date | null, now = Date.now(), key?: string): boolean {
+  return syncedAt === null || now - syncedAt.getTime() > jitteredTtl(ARTIST_PROFILE_REFRESH_MS, key);
 }
 
 /** Escribe la ficha y reemplaza los enlaces curados del artista. */
@@ -40,8 +41,8 @@ export async function saveArtistProfileFacts(
 export type ArtistProfileSyncResult = { status: "skipped" } | { status: "synced"; facts: ArtistProfileFacts };
 
 /** La ficha tiene más de 30 días o nunca se sincronizó, o la alineación nunca se guardó con períodos. */
-export function needsFactsRefresh(target: Pick<ArtistRow, "profileSyncedAt" | "lineupSyncedAt">): boolean {
-  return isStale(target.profileSyncedAt) || target.lineupSyncedAt === null;
+export function needsFactsRefresh(target: Pick<ArtistRow, "profileSyncedAt" | "lineupSyncedAt"> & { id?: string }): boolean {
+  return isStale(target.profileSyncedAt, Date.now(), target.id) || target.lineupSyncedAt === null;
 }
 
 /**
@@ -85,7 +86,7 @@ async function runProfileSync(artistId: string, dryRun: boolean, force: boolean)
 
 /** La ficha, la alineación o el enriquecimiento de Wikimedia del artista están pendientes o vencidos. */
 export function needsProfileRefresh(
-  target: Pick<ArtistRow, "mbid" | "profileSyncedAt" | "lineupSyncedAt" | "wikimediaSyncedAt">,
+  target: Pick<ArtistRow, "mbid" | "profileSyncedAt" | "lineupSyncedAt" | "wikimediaSyncedAt"> & { id?: string },
 ): boolean {
-  return target.mbid !== null && (needsFactsRefresh(target) || isStale(target.wikimediaSyncedAt));
+  return target.mbid !== null && (needsFactsRefresh(target) || isStale(target.wikimediaSyncedAt, Date.now(), target.id));
 }

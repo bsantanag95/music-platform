@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
+import { singleFlight } from "@/db/entity-sync";
 import { releaseGroup, type ReleaseGroupRow } from "@/db/schema";
 import { NEGATIVE_RETRY_MS } from "@/lib/config/cover-mirror";
 import { coverThumbUrl, fetchCoverThumb } from "../cover-art";
@@ -22,6 +23,10 @@ import { isCoverMirrorEnabled, mirrorCover } from "./cover-mirror";
  *
  * Un error transitorio no escribe nada, así el próximo acceso reintenta. Un
  * `404` sí es concluyente: guarda `null` y `cover_checked_at`.
+ *
+ * Request coalescing: las resoluciones simultáneas del mismo disco comparten una sola (`singleFlight` por id). Sin
+ * esto, cada visitante de una página con la carátula sin resolver hacía su propia descarga a Cover Art Archive y su
+ * propia escritura (8 peticiones simultáneas = 8 descargas, medido en 2026-12-01).
  */
 export async function findOrResolveCover(rg: ReleaseGroupRow): Promise<string | null> {
   if (rg.coverBlockedAt) return null;
@@ -34,7 +39,12 @@ export async function findOrResolveCover(rg: ReleaseGroupRow): Promise<string | 
 
   if (!rg.mbid) return null;
 
-  const fetched = await fetchCoverThumb(rg.mbid);
+  const mbid = rg.mbid;
+  return singleFlight(`cover:${rg.id}`, () => resolveCover(rg, mbid));
+}
+
+async function resolveCover(rg: ReleaseGroupRow, mbid: string): Promise<string | null> {
+  const fetched = await fetchCoverThumb(mbid);
   if (fetched.status === "transient") return null;
 
   if (fetched.status === "missing") {
@@ -49,7 +59,7 @@ export async function findOrResolveCover(rg: ReleaseGroupRow): Promise<string | 
     return mirrorCover(rg, fetched.bytes);
   }
 
-  const url = coverThumbUrl(rg.mbid);
+  const url = coverThumbUrl(mbid);
   await db
     .update(releaseGroup)
     .set({ coverThumbUrl: url, coverCheckedAt: new Date() })

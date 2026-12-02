@@ -8,7 +8,7 @@ import { enrichGenreFromWikimedia, isAboutStale } from "./about-sync";
 // un fallo de Wikimedia solo se registra, no afecta la respuesta ni la marca de sincronización.
 
 export function scheduleGenreAboutSync(genre: Pick<GenreRow, "id" | "slug" | "kind" | "wikimediaSyncedAt">): void {
-  if (genre.kind !== "style" || !isAboutStale(genre.wikimediaSyncedAt)) return;
+  if (genre.kind !== "style" || !isAboutStale(genre.wikimediaSyncedAt, Date.now(), genre.id)) return;
   after(async () => {
     try {
       await enrichGenreFromWikimedia(genre.id);

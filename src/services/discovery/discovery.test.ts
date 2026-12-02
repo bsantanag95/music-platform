@@ -1,6 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+// La vigencia lleva jitter: lo garantizado fresco es TTL × (1 − jitter) (src/lib/ttl-cache.ts).
+import { DEFAULT_TTL_JITTER } from "@/lib/ttl-cache";
 import {
   listAlbumsByDecade,
   listAlbumsByFamily,
@@ -345,7 +347,7 @@ describe("listGenreFamilies", () => {
     const start = 1_000_000;
 
     await listGenreFamilies(start);
-    await listGenreFamilies(start + FAMILY_COUNTS_TTL_MS - 1);
+    await listGenreFamilies(start + FAMILY_COUNTS_TTL_MS * (1 - DEFAULT_TTL_JITTER) - 1);
     expect(mocks.db.execute).toHaveBeenCalledTimes(1);
 
     await listGenreFamilies(start + FAMILY_COUNTS_TTL_MS);

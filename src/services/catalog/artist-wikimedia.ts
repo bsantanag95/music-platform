@@ -204,7 +204,7 @@ async function runWikimediaEnrichment(
 ): Promise<WikimediaSyncResult> {
   const [before] = await db.select().from(artist).where(eq(artist.id, artistId)).limit(1);
   if (!before?.mbid) return { status: "skipped" };
-  if (!force && !isStale(before.wikimediaSyncedAt)) return { status: "skipped" };
+  if (!force && !isStale(before.wikimediaSyncedAt, Date.now(), before.id)) return { status: "skipped" };
 
   const source = dryRun && wikidataId !== undefined ? { ...before, wikidataId } : before;
   const enrichment = await fetchWikimediaEnrichment(source);
@@ -214,7 +214,7 @@ async function runWikimediaEnrichment(
     const [current] = await tx.select().from(artist).where(eq(artist.id, artistId)).limit(1);
     if (!current?.mbid || current.wikidataId !== before.wikidataId) return { status: "skipped" };
     if ((current.photoBlockedAt === null) !== (before.photoBlockedAt === null)) return { status: "skipped" };
-    if (!force && !isStale(current.wikimediaSyncedAt)) return { status: "skipped" };
+    if (!force && !isStale(current.wikimediaSyncedAt, Date.now(), current.id)) return { status: "skipped" };
 
     const now = new Date();
     if (!enrichment) {
