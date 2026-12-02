@@ -139,6 +139,35 @@ const offlineCovers: CoverResolver = {
   exhausted: false,
 };
 
+/** Prefijos de MBID de los discos sintéticos de este smoke test. */
+const SMOKE_ALBUM_MBID_PREFIXES = ["0000000009c", "000000009d", "0000000009e", "0000000009f", "0000000006d"].map(
+  (suffix) => `5e0ce000-0000-4000-8000-${suffix}%`,
+);
+
+/**
+ * Borra el contenido que todavía apunte a los discos sintéticos, en toda tabla cuya clave foránea a `release_group` impida
+ * el borrado (RESTRICT / NO ACTION). Desde 0100 (fix-db-medium-priority) el catálogo no borra contenido de la gente en
+ * cascada; si el test se corta a medias, quedan listas, valoraciones o reseñas sobre los discos de prueba y la limpieza
+ * fallaba. Las tablas salen del catálogo de Postgres, así que una tabla nueva con RESTRICT no vuelve a romperla. Solo
+ * toca filas sobre discos con los MBID sintéticos de este test.
+ */
+async function deleteContentOnSmokeAlbums(): Promise<void> {
+  const smokeAlbums = sql`(SELECT id FROM release_group WHERE ${sql.join(
+    SMOKE_ALBUM_MBID_PREFIXES.map((prefix) => sql`mbid::text LIKE ${prefix}`),
+    sql` OR `,
+  )})`;
+  const references = (await db.execute(sql`
+    SELECT c.conrelid::regclass::text AS "table", a.attname AS "column"
+    FROM pg_constraint c
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.contype = 'f' AND c.confrelid = 'release_group'::regclass AND c.confdeltype IN ('r', 'a')
+  `)) as unknown as { table: string; column: string }[];
+  for (const { table, column } of references) {
+    // Identificadores del catálogo de Postgres (no entrada externa), entre comillas por si acaso.
+    await db.execute(sql`DELETE FROM ${sql.identifier(table)} WHERE ${sql.identifier(column)} IN ${smokeAlbums}`);
+  }
+}
+
 async function cleanup(): Promise<void> {
   await db.execute(
     sql`DELETE FROM user_list WHERE id IN (SELECT list_id FROM user_list_featured WHERE template_key LIKE 'smoke-%' OR (source = 'curated' AND rank = 99))`,
@@ -154,6 +183,7 @@ async function cleanup(): Promise<void> {
     .delete(releaseCalendarEntry)
     .where(like(sql`${releaseCalendarEntry.releaseGroupMbid}::text`, "5e0ce000-0000-4000-8000-000000009d%"));
   await db.delete(exploreCollectionSync).where(like(exploreCollectionSync.templateKey, "smoke-%"));
+  await deleteContentOnSmokeAlbums();
   await db.delete(releaseGroup).where(like(sql`${releaseGroup.mbid}::text`, "5e0ce000-0000-4000-8000-0000000009c%"));
   await db.delete(releaseGroup).where(like(sql`${releaseGroup.mbid}::text`, "5e0ce000-0000-4000-8000-000000009d%"));
   await db.delete(releaseGroup).where(like(sql`${releaseGroup.mbid}::text`, "5e0ce000-0000-4000-8000-0000000009e%"));
@@ -1084,6 +1114,9 @@ async function main() {
     const unknown = await presentCollection({ ...base, templateKey: "genre-spotlight", periodKey: "2026-W41-no-existe", family: "discovery" });
     check(unknown.summary === undefined, "una familia de géneros desconocida se abstiene y cae a la familia");
 
+    // Primero los votantes (su cascada se lleva sus valoraciones y reseñas): el catálogo ya no borra contenido de la gente
+    // en cascada (0100, RESTRICT), así que borrar antes los discos fallaría.
+    await db.delete(appUser).where(inArray(appUser.id, voters));
     await db.delete(releaseGroup).where(sql`mbid::text like '5e0ce000-0000-4000-8000-0000000009e%'`);
   }
 
