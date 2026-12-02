@@ -4,13 +4,13 @@
   "intro": "Four short steps to get started. None is required, and you can skip any of them.",
   "door1": {
     "heading": "Albums that define you",
-    "intro": "Pick 3 to 5 albums that represent you. They're saved to your favorites.",
+    "intro": "The albums that represent you. Each one is added to your favorites as soon as you pick it.",
     "searchLabel": "Search albums",
     "searchPlaceholder": "e.g. In Rainbows",
     "searching": "Searching...",
     "noResults": "No results.",
     "selected": "You picked {count, plural, one {# album} other {# albums}}",
-    "suggestion": "We suggest 3 to 5.",
+    "suggestion": "We suggest 3 to 5 (6 at most).",
     "remove": "Remove",
     "max": "You've reached the maximum of 6.",
     "removeLabel": "Remove {title}"
@@ -107,6 +107,7 @@
     "removed": "Removed from Pending: {title}",
     "remove": "Remove",
     "removeLabel": "Remove {title} from Pending",
-    "note": "Pending is a list only you can see."
+    "note": "Pending is a list only you can see.",
+    "alreadyFavorite": "Already a favorite"
   }
 }

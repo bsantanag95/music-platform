@@ -76,6 +76,34 @@ beforeEach(() => {
 });
 
 describe("WantToListenPicker", () => {
+  it("un álbum elegido como favorito en el paso 1 se marca y no se ofrece", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<WantToListenPicker favoriteIds={[blondeId]} />);
+
+    await user.type(screen.getByRole("searchbox"), "blonde");
+
+    expect(await screen.findByText(onboardingEs.wanted.alreadyFavorite)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Frank Ocean · 2016/ })).not.toBeInTheDocument();
+    expect(mocks.toggleWantToListen).not.toHaveBeenCalled();
+  });
+
+  it("si se escribió otra búsqueda mientras se guardaba, el campo la conserva", async () => {
+    let resolveSave: (value: { id: string }) => void = () => {};
+    mocks.toggleWantToListen.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)));
+    const user = userEvent.setup();
+    renderWithIntl(<WantToListenPicker />);
+
+    const input = screen.getByRole("searchbox");
+    await user.type(input, "blonde");
+    await user.click(await screen.findByRole("button", { name: /Frank Ocean · 2016/ }));
+    await user.clear(input);
+    await user.type(input, "channel orange");
+    resolveSave({ id: "w1" });
+
+    await screen.findByRole("button", { name: "Quitar Blonde de Pendientes" });
+    expect(input).toHaveValue("channel orange");
+  });
+
   it("guarda el álbum elegido, lo lista aparte y lo saca de los resultados", async () => {
     const onCount = vi.fn();
     const user = userEvent.setup();

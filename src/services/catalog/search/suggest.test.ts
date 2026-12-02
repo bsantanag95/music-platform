@@ -139,6 +139,18 @@ describe("suggest", () => {
     ]);
   });
 
+  it("Álbumes con categoría: solo esa categoría, y cada sugerencia la informa (redesign-welcome-phase1)", async () => {
+    const best = { ...attack, id: "best", title: "Back for the Best", category: "compilation" } as ReleaseGroupRow;
+    const studio = { ...attack, category: "studio" } as ReleaseGroupRow;
+    vi.mocked(localMatch.matchLocalReleaseGroups).mockResolvedValue([best, studio]);
+
+    const filtered = await suggest("album", "back for", { category: "studio" });
+    expect(filtered.map((item) => (item.kind === "album" ? [item.id, item.category] : item.kind))).toEqual([["attack", "studio"]]);
+
+    const all = await suggest("album", "back for");
+    expect(all.map((item) => (item.kind === "album" ? item.category : item.kind))).toEqual(["compilation", "studio"]);
+  });
+
   it("con 2 letras, Artistas y Álbumes buscan por inicio de palabra (openspec: speed-up-short-suggestions)", async () => {
     vi.mocked(localMatch.shortPrefixArtists).mockResolvedValue([dokken]);
     vi.mocked(localMatch.shortPrefixReleaseGroups).mockResolvedValue([attack]);

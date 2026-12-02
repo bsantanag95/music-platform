@@ -82,6 +82,23 @@ describe("ArtistFollowPicker", () => {
     expect(input).toHaveFocus();
   });
 
+  it("si se escribió otra búsqueda mientras se seguía, el campo la conserva", async () => {
+    let resolveFollow: (value: { following: true }) => void = () => {};
+    mocks.followArtist.mockReturnValue(new Promise((resolve) => (resolveFollow = resolve)));
+    const user = userEvent.setup();
+    renderWithIntl(<ArtistFollowPicker />);
+
+    const input = screen.getByRole("searchbox");
+    await user.type(input, "radiohead");
+    await user.click(await screen.findByRole("button", { name: /rock británico/ }));
+    await user.clear(input);
+    await user.type(input, "beatles");
+    resolveFollow({ following: true });
+
+    await screen.findByRole("button", { name: "Dejar de seguir a Radiohead" });
+    expect(input).toHaveValue("beatles");
+  });
+
   it("sigue una sola vez aunque se haga clic dos veces seguidas", async () => {
     let resolveFollow: (value: { following: true }) => void = () => {};
     mocks.followArtist.mockReturnValue(new Promise((resolve) => (resolveFollow = resolve)));

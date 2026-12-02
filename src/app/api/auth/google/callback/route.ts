@@ -6,7 +6,7 @@ import { consumeOAuthFlowCookies, isAccountIntent, resolveLocale, type OAuthFlow
 import {
   findIdentityByProvider,
   linkIdentityToUser,
-  resolveOrCreateOAuthUser,
+  resolveOrCreateOAuthUserOutcome,
 } from "@/services/auth/identities";
 import type { ExternalIdentity } from "@/services/auth/providers";
 import { createSession, resolveSession, rotateCurrentSession, setSessionCookie } from "@/services/auth/sessions";
@@ -125,8 +125,9 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   }
 
   let user;
+  let created;
   try {
-    user = await resolveOrCreateOAuthUser(identity);
+    ({ user, created } = await resolveOrCreateOAuthUserOutcome(identity));
   } catch (error) {
     if (error instanceof Error && error.message === "EMAIL_TAKEN_BY_LOCAL") {
       return errorRedirect(locale, "EMAIL_TAKEN_BY_LOCAL");
@@ -148,14 +149,14 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     ? await rotateCurrentSession(user.id, { remember })
     : await createSession(user.id, { remember });
 
-  // Un usuario sin onboarding completado (alta nueva, o preexistente sin la
-  // marca) entra por /welcome; el resto, al destino habitual
-  // (cambio add-two-door-onboarding).
+  // Solo el alta entra por /welcome (add-two-door-onboarding); un login posterior con la
+  // bienvenida pendiente va al destino habitual e Inicio ofrece retomarla
+  // (redesign-welcome-phase1: salir de la bienvenida sin cerrarla no la vuelve obligatoria).
   // La preferencia de idioma guardada en la cuenta manda sobre el idioma desde el
   // que se inició el flujo (spec account-preferences).
   const destinationLocale = resolveLocale(user.locale ?? locale);
   // La intención "Arma la tuya" sale del estado del flujo y la ruta la arma el código (ADR 0052 y 0054).
-  const home = user.onboardedAt ? `/${destinationLocale}` : `/${destinationLocale}/welcome`;
+  const home = created && !user.onboardedAt ? `/${destinationLocale}/welcome` : `/${destinationLocale}`;
   const destination = flowState.buildIntent ? `/${destinationLocale}${buildIntentDestination(flowState.buildIntent, user.username)}` : home;
   const response = NextResponse.redirect(
     new URL(destination, process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta C · Una pregunta a la vez — bienvenida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  .progress { height: 3px; background: var(--line); }
+  .progress i { display: block; height: 100%; background: var(--amber); transition: width .35s cubic-bezier(.2,.7,.2,1); }
+  .stage { flex: 1; width: 100%; max-width: 880px; margin: 0 auto; padding: 48px 24px 140px; }
+  .q-eyebrow { font: 600 12px var(--data); letter-spacing: .08em; color: var(--amber); text-transform: uppercase; }
+  .q { margin-top: 10px; font: 700 clamp(32px, 4.6vw, 58px)/1.02 var(--display); letter-spacing: -.03em; max-width: 18ch; text-wrap: balance; }
+  .q + p { margin-top: 14px; font-size: 18px; color: var(--muted); max-width: 52ch; }
+  .screen { animation: rise .35s cubic-bezier(.2,.7,.2,1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { .screen { animation: none; } .progress i { transition: none; } }
+
+  .genres { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .genre { min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line-2); font: 500 17px var(--display); transition: background-color .15s, border-color .15s, color .15s; }
+  .genre:hover { border-color: var(--muted); }
+  .genre[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+
+  .tools { margin-top: 28px; display: flex; gap: 12px; align-items: center; }
+  .tools .field { flex: 1; }
+  .filters { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters span { font: 12px var(--data); color: var(--muted); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); }
+  .wall { margin-top: 20px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .pick { position: relative; display: block; min-width: 0; text-align: left; }
+  .pick .cv { border-radius: 7px; transition: transform .15s, opacity .15s; }
+  .pick:hover .cv { transform: scale(1.03); }
+  .pick .t { display: block; margin-top: 5px; font: 500 12px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick .n { position: absolute; right: 6px; top: 6px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--amber); color: var(--amber-ink); font: 700 13px/26px var(--display); text-align: center; }
+  .wall.full .pick:not(.on) .cv { opacity: .35; }
+  .pick.on .cv { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  .artists { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .artist { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--ink-2); text-align: center; }
+  .artist .avatar { width: 76px; height: 76px; font-size: 24px; }
+  .artist b { font: 600 15px var(--display); }
+  .artist small { font: 11px var(--data); color: var(--muted); }
+  .artist .why { font: 11px var(--data); color: var(--amber); }
+  .artist[aria-pressed="true"] { border-color: var(--petrol-2); background: rgba(91,148,148,.10); }
+  .artist .st { margin-top: 4px; font: 600 13px var(--display); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-2); }
+  .artist[aria-pressed="true"] .st { background: var(--petrol-2); color: var(--ink); border-color: transparent; }
+
+  .np { margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .np button { text-align: left; display: block; min-width: 0; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--ink-2); }
+  .np button[aria-pressed="true"] { border-color: var(--amber); }
+  .np .t { display: block; margin-top: 8px; font: 500 14px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np .s { display: block; font: 11px var(--data); color: var(--muted); }
+  .np .lab { display: block; margin-top: 8px; font: 600 12px var(--data); color: var(--amber); }
+  .or { margin-top: 24px; display: flex; align-items: center; gap: 14px; font: 12px var(--data); color: var(--muted); }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  /* Final */
+  .fan { margin-top: 36px; position: relative; height: 230px; }
+  .fan .cv { position: absolute; width: 180px; left: 50%; top: 10px; box-shadow: 0 20px 40px rgba(0,0,0,.5); border-radius: 8px; transform-origin: 50% 120%; }
+  .done-grid { margin-top: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat { padding: 16px; border-radius: 12px; background: var(--ink-2); border: 1px solid var(--line); }
+  .stat b { display: block; font: 700 30px var(--display); }
+  .stat span { font: 12px var(--data); color: var(--muted); }
+  .next { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; background: linear-gradient(transparent, var(--ink) 30%); padding: 30px 24px 18px; }
+  .dock .in { max-width: 880px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .dock .hint { flex: 1; font: 12px var(--data); color: var(--muted); }
+  .dock .hint kbd { font: 500 11px var(--data); border: 1px solid var(--line-2); border-radius: 4px; padding: 1px 5px; color: var(--paper); }
+  .dots { display: flex; gap: 6px; }
+  .dots button { width: 9px; height: 9px; border-radius: 50%; background: var(--line-2); padding: 0; }
+  .dots button[aria-current="step"] { background: var(--amber); width: 22px; border-radius: 5px; }
+  .dots button.done { background: var(--petrol-2); }
+
+  @media (max-width: 760px) {
+    .stage { padding: 28px 16px 140px; }
+    .wall { grid-template-columns: repeat(3, 1fr); }
+    .np { grid-template-columns: repeat(2, 1fr); }
+    .done-grid { grid-template-columns: repeat(2, 1fr); }
+    .dock .hint { display: none; }
+    .dock .btn.pri { flex: 1; }
+    .focusbar .in { padding: 0 16px; }
+    .fan .cv { width: 130px; }
+  }
+</style>
+</head>
+<body>
+<span class="mock-label">Propuesta C · Una pregunta a la vez</span>
+<header class="focusbar"><div class="in">
+  <a class="brand" href="#"><i>♪</i><span class="nm">music-platform</span></a>
+  <span class="sp"></span>
+  <a class="exit" href="#">Saltar bienvenida</a>
+  <div class="lang"><b>ES</b><span>EN</span></div>
+</div></header>
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+<main class="stage" id="stage"></main>
+<div class="dock"><div class="in">
+  <button class="btn ghost" type="button" id="back">← Atrás</button>
+  <nav class="dots" aria-label="Preguntas" id="dots"></nav>
+  <p class="hint" id="hint"></p>
+  <button class="btn pri" type="button" id="next"></button>
+</div></div>
+
+<script src="data.js"></script>
+<script>
+const S = { i: 0, genres: ["rock", "alt", "latin"], picks: ["in-rainbows", "kid-a", "motomami"], follows: [], now: null, q: "" };
+const byslug = (s) => ALBUMS.find((a) => a.slug === s);
+const art = (n) => ARTISTS.find((a) => a.name === n);
+const $ = (id) => document.getElementById(id);
+const N = 5;
+
+const screens = [
+  () => `<p class="q-eyebrow">1 · Para afinar las sugerencias</p><h1 class="q">¿Qué suena en tu vida?</h1><p>Elige los géneros que escuchas. Los usamos para proponerte discos y quedan en tu identidad musical (puedes cambiarlos en Ajustes).</p>
+    <div class="genres" role="group" aria-label="Géneros">${GENRES.map((g) => `<button type="button" class="genre" data-genre="${g.id}" aria-pressed="${S.genres.includes(g.id)}">${g.label}</button>`).join("")}</div>`,
+  () => {
+    const pool = S.q.trim().length >= 2 ? searchAlbums(S.q) : ALBUMS.filter((a) => !S.genres.length || a.genres.some((g) => S.genres.includes(g)));
+    return `<p class="q-eyebrow">2 · Tu estantería</p><h1 class="q">¿Qué discos te definen?</h1><p>Toca de 3 a 5. El número es su lugar en tu estantería; serán tus favoritos.</p>
+    <div class="tools"><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Buscar álbumes</span><input id="q" type="search" autocomplete="off" placeholder="¿No está? Búscalo por título o artista" value="${S.q}"></label></div>
+    ${S.q.trim().length >= 2 ? "" : `<div class="filters">${S.genres.map((g) => `<span>${GENRES.find((x) => x.id === g).label}</span>`).join("")}</div>`}
+    <div class="wall ${S.picks.length >= 6 ? "full" : ""}">${pool.map((a) => { const n = S.picks.indexOf(a.slug); return `<button type="button" class="pick ${n >= 0 ? "on" : ""}" data-pick="${a.slug}" aria-pressed="${n >= 0}" aria-label="${a.title}, ${a.artist}"><span class="cv"><img src="${cover(a.slug)}" alt=""></span>${n >= 0 ? `<span class="n">${n + 1}</span>` : ""}<span class="t">${a.title}</span></button>`; }).join("") || '<p class="note">Sin resultados.</p>'}</div>`;
+  },
+  () => {
+    const derived = [...new Set(S.picks.map((s) => byslug(s).artist))].map(art).filter(Boolean);
+    const extra = ARTISTS.filter((a) => !a.homonym && !derived.includes(a)).slice(0, 8 - derived.length);
+    const card = (a, why) => { const on = S.follows.includes(a.name); return `<button type="button" class="artist" data-follow="${a.name}" aria-pressed="${on}"><span class="avatar" style="background:hsl(${a.hue} 45% 62%)">${initials(a.name)}</span><b>${a.name}</b><small>${a.sub}</small>${why ? `<span class="why">${why}</span>` : ""}<span class="st">${on ? "Siguiendo" : "Seguir"}</span></button>`; };
+    return `<p class="q-eyebrow">3 · Tu radar</p><h1 class="q">¿A quién no quieres perderle la pista?</h1><p>Sus lanzamientos aparecerán en Inicio. Empezamos por los artistas de tu estantería.</p>
+    <div class="artists">${derived.map((a) => card(a, "de tu estantería")).join("")}${extra.map((a) => card(a, "")).join("")}</div>`;
+  },
+  () => `<p class="q-eyebrow">4 · Hoy</p><h1 class="q">¿Qué estás escuchando estos días?</h1><p>Lo registramos en tu diario con fecha de hoy. Solo tú lo ves.</p>
+    <div class="np">${S.picks.map((s) => { const a = byslug(s); const on = S.now === s; return `<button type="button" data-now="${s}" aria-pressed="${on}"><span class="cv"><img src="${cover(s)}" alt=""></span><span class="t">${a.title}</span><span class="s">${a.artist}</span><span class="lab">${on ? "● Registrado hoy" : "Lo estoy escuchando"}</span></button>`; }).join("")}</div>
+    <p class="or">o busca otro álbum o canción</p>
+    <div class="tools"><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Buscar</span><input type="search" placeholder="Ej: Espresso"></label></div>`,
+  () => {
+    const fan = S.picks.slice(0, 5);
+    const mid = (fan.length - 1) / 2;
+    return `<p class="q-eyebrow">Listo</p><h1 class="q">Tu perfil ya suena a ti.</h1><p>Todo quedó guardado. Esto es lo que verán quienes te visiten.</p>
+    <div class="fan" aria-hidden="true">${fan.map((s, k) => `<span class="cv" style="transform: translateX(calc(-50% + ${(k - mid) * 92}px)) rotate(${(k - mid) * 6}deg); z-index:${10 - Math.abs(k - mid)}"><img src="${cover(s)}" alt=""></span>`).join("")}</div>
+    <div class="done-grid"><div class="stat"><b>${S.picks.length}</b><span>discos en tu estantería</span></div><div class="stat"><b>${S.follows.length}</b><span>artistas en tu radar</span></div><div class="stat"><b>${S.now ? 1 : 0}</b><span>escucha en tu diario</span></div><div class="stat"><b>${S.genres.length}</b><span>géneros en tu identidad</span></div></div>
+    <div class="next"><a class="btn pri" href="#">Ir a Inicio</a><a class="btn sec" href="#">Ver mi perfil</a><a class="btn ghost" href="#">Buscar gente</a></div>`;
+  },
+];
+const nexts = ["Ver discos para mí", "Continuar", "Continuar", "Terminar", ""];
+const hints = ["Elige los que quieras · <kbd>Enter</kbd> para seguir", "", "Toca para seguir o dejar de seguir", "Opcional", ""];
+
+function render(focus) {
+  $("stage").innerHTML = `<div class="screen">${screens[S.i]()}</div>`;
+  $("bar").style.width = `${(S.i / (N - 1)) * 100}%`;
+  $("back").style.visibility = S.i > 0 && S.i < N - 1 ? "visible" : "hidden";
+  $("next").hidden = S.i === N - 1;
+  $("next").textContent = S.i === 1 && S.picks.length < 3 ? `Continuar con ${S.picks.length}` : nexts[S.i];
+  $("hint").innerHTML = S.i === 1 ? `${S.picks.length} de 3–5 · máximo 6` : hints[S.i];
+  $("dots").innerHTML = Array.from({ length: N }, (_, k) => `<button type="button" data-go="${k}" aria-label="Pregunta ${k + 1}" ${k === S.i ? 'aria-current="step"' : ""} class="${k < S.i ? "done" : ""}"></button>`).join("");
+  if (focus) { const q = $("q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+  else { const h = document.querySelector(".q"); h.setAttribute("tabindex", "-1"); }
+}
+const toggle = (k, v) => { S[k] = S[k].includes(v) ? S[k].filter((x) => x !== v) : [...S[k], v]; };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.genre) { toggle("genres", b.dataset.genre); render(); }
+  if (b.dataset.pick) { const s = b.dataset.pick; if (!S.picks.includes(s) && S.picks.length >= 6) return; toggle("picks", s); render(!!S.q); }
+  if (b.dataset.follow) { toggle("follows", b.dataset.follow); render(); }
+  if (b.dataset.now) { S.now = S.now === b.dataset.now ? null : b.dataset.now; render(); }
+  if (b.dataset.go) { S.i = +b.dataset.go; S.q = ""; render(); }
+  if (b.id === "next") { S.i = Math.min(N - 1, S.i + 1); S.q = ""; render(); window.scrollTo({ top: 0 }); }
+  if (b.id === "back") { S.i = Math.max(0, S.i - 1); S.q = ""; render(); }
+});
+document.addEventListener("input", (e) => { if (e.target.id === "q") { S.q = e.target.value; render(true); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.matches("input,button,a")) $("next").click(); });
+const P = new URLSearchParams(location.search); if (P.has('i')) S.i = +P.get('i'); if (S.i >= 2) S.follows = ['Radiohead', 'ROSALÍA']; if (S.i >= 3) S.now = 'motomami'; if (S.i === 4) S.picks = ['in-rainbows', 'kid-a', 'motomami', 'the-dark-side-of-the-moon', 'el-mal-querer'];
+render();
+</script>
+</body>
+</html>

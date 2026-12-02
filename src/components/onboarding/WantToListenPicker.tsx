@@ -51,9 +51,11 @@ interface WantToListenPickerProps {
   onCountChange?: (count: number) => void;
   /** Clave de `sessionStorage` para conservar lo guardado al recargar; sin ella solo vive en memoria. */
   storageKey?: string;
+  /** Álbumes elegidos en el paso 1: ya son favoritos y no se ofrecen para escuchar después. */
+  favoriteIds?: readonly string[];
 }
 
-export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPickerProps) {
+export function WantToListenPicker({ onCountChange, storageKey, favoriteIds = [] }: WantToListenPickerProps) {
   const t = useTranslations("onboarding");
   const [type, setType] = useState<(typeof WANTED_TYPES)[number]>("album");
   const [query, setQuery] = useState("");
@@ -74,6 +76,9 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
     (c) => (c.type === "release-group" || c.type === "artist") && !savedKeys.has(itemKey(c.type, c.id)),
   );
 
+  const isFavorite = (candidate: TargetCandidate) =>
+    candidate.type === "release-group" && favoriteIds.includes(candidate.id);
+
   function setBusy(key: string, busy: boolean) {
     if (busy) inFlight.current.add(key);
     else inFlight.current.delete(key);
@@ -83,7 +88,8 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
   async function save(candidate: TargetCandidate) {
     if (candidate.type !== "release-group" && candidate.type !== "artist") return;
     const key = itemKey(candidate.type, candidate.id);
-    if (inFlight.current.has(key) || savedKeys.has(key)) return;
+    if (inFlight.current.has(key) || savedKeys.has(key) || isFavorite(candidate)) return;
+    const queryAtClick = query;
     setBusy(key, true);
     setErrored(false);
     try {
@@ -96,7 +102,8 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
         ...prev,
       ]);
       setAnnouncement(t("wanted.saved", { title: candidate.title }));
-      setQuery("");
+      // Salvo que ya se haya escrito otra búsqueda mientras se guardaba (redesign-welcome-phase1).
+      setQuery((current) => (current === queryAtClick ? "" : current));
       inputRef.current?.focus();
     } catch {
       setErrored(true);
@@ -203,6 +210,29 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
               const detail = [candidate.subtitle, candidate.year, category && t(`categories.${category}`)]
                 .filter(Boolean)
                 .join(" · ");
+              // Elegido en el paso 1: ya es favorito, no tiene sentido guardarlo para escuchar después.
+              if (isFavorite(candidate)) {
+                return (
+                  <li
+                    key={key}
+                    className="flex min-h-11 w-full items-center gap-2 rounded border border-ink-border bg-ink px-2 py-1.5 opacity-70"
+                  >
+                    <span aria-hidden="true" className="contents">
+                      <ReleaseGroupCover
+                        releaseGroupId={candidate.id}
+                        coverThumbUrl={candidate.coverThumbUrl}
+                        coverResolved={candidate.coverResolved}
+                        className="size-8 shrink-0"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-body text-sm text-paper">{candidate.title}</span>
+                      {detail && <span className="block truncate font-data text-xs text-paper-muted">{detail}</span>}
+                    </span>
+                    <span className="shrink-0 font-data text-xs text-paper-muted">{t("wanted.alreadyFavorite")}</span>
+                  </li>
+                );
+              }
               return (
                 <li key={key}>
                   <button

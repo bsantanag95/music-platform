@@ -44,13 +44,15 @@ export function clearSessionState(prefix: string) {
 
 /**
  * Como `useState`, pero con copia en `sessionStorage` bajo `key`. Con `key` nulo es `useState`
- * normal. Un valor guardado que no pasa `isValid` se descarta.
+ * normal. Un valor guardado que no pasa `isValid` se descarta. El tercer elemento dice si ya se leyó lo
+ * guardado: hasta entonces el valor es `initial` (el del servidor), y quien no quiera mostrar un estado que
+ * va a cambiar enseguida puede esperar (la bienvenida no pinta el paso 1 antes de saltar al guardado).
  */
 export function useSessionState<T>(
   key: string | null,
   initial: T,
   isValid: (value: unknown) => value is T,
-): [T, Dispatch<SetStateAction<T>>] {
+): [T, Dispatch<SetStateAction<T>>, boolean] {
   const [value, setValue] = useState<T>(initial);
   const [hydrated, setHydrated] = useState(false);
 
@@ -70,7 +72,7 @@ export function useSessionState<T>(
   }, [key, hydrated, value]);
 
   const set = useCallback<Dispatch<SetStateAction<T>>>((next) => setValue(next), []);
-  return [value, set];
+  return [value, set, hydrated];
 }
 
 export function isArrayOf<T>(item: (value: unknown) => value is T) {

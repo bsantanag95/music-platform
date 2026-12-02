@@ -65,6 +65,7 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPla
   const [announcement, setAnnouncement] = useState("");
   // Fuera del estado: dos clics seguidos llegan antes de que React vuelva a pintar el botón.
   const inFlight = useRef(new Set<string>());
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     onCountChange?.(logged.length);
@@ -92,6 +93,9 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPla
         ...prev,
       ]);
       setAnnouncement(t("door2.logged", { title: candidate.title }));
+      // La fila registrada sale de la lista: el foco vuelve al campo en lugar de caer al <body>. El texto se
+      // conserva a propósito (suele registrarse más de una del mismo artista).
+      inputRef.current?.focus();
     } catch {
       setErrored(true);
     } finally {
@@ -162,6 +166,7 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPla
       <label className="flex flex-col gap-1 font-data text-xs text-paper">
         {t("door2.searchLabel")}
         <input
+          ref={inputRef}
           type="search"
           autoComplete="off"
           value={query}

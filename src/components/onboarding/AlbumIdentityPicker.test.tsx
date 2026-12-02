@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,7 +12,10 @@ const mocks = vi.hoisted(() => ({
   searchSongs: vi.fn(),
   searchArtists: vi.fn(),
   getSearchSuggestions: vi.fn(),
+  toggleFavorite: vi.fn(),
+  removeFavorite: vi.fn(),
 }));
+vi.mock("@/lib/api/favorites", () => ({ toggleFavorite: mocks.toggleFavorite, removeFavorite: mocks.removeFavorite }));
 vi.mock("@/lib/api/catalog", () => ({
   searchAlbums: mocks.searchAlbums,
   searchSongs: mocks.searchSongs,
@@ -47,23 +50,25 @@ const response = {
   ],
 };
 
-function Harness({ onPicked }: { onPicked?: (picked: PickedAlbum[]) => void }) {
-  const [picked, setPicked] = useState<PickedAlbum[]>([]);
-  return (
-    <AlbumIdentityPicker
-      audience="public"
-      picked={picked}
-      onChange={(next) => {
-        setPicked(next);
-        onPicked?.(next);
-      }}
-    />
-  );
+function Harness({ onPicked, initial = [] }: { onPicked?: (picked: PickedAlbum[]) => void; initial?: PickedAlbum[] }) {
+  const [picked, setPicked] = useState<PickedAlbum[]>(initial);
+  useEffect(() => {
+    onPicked?.(picked);
+  }, [picked, onPicked]);
+  return <AlbumIdentityPicker audience="public" picked={picked} onChange={setPicked} />;
 }
+
+function stub(n: number): PickedAlbum {
+  return { id: `a1b2c3d4-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`, title: `Disco ${n}`, artistName: "X", year: 2000, preexisting: false };
+}
+
+const favorite = { id: "f0000000-0000-4000-8000-000000000001" };
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getSearchSuggestions.mockResolvedValue({ suggestions: [] });
+  mocks.toggleFavorite.mockResolvedValue(favorite);
+  mocks.removeFavorite.mockResolvedValue(null);
 });
 
 describe("AlbumIdentityPicker", () => {
@@ -88,6 +93,18 @@ describe("AlbumIdentityPicker", () => {
     );
   });
 
+  it("acota también las coincidencias locales a álbumes de estudio", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    await user.type(screen.getByRole("searchbox"), "toto");
+
+    await waitFor(() =>
+      expect(mocks.getSearchSuggestions).toHaveBeenCalledWith("album", "toto", expect.any(AbortSignal), "studio"),
+    );
+  });
+
   it("distingue las filas homónimas con año y tipo", async () => {
     mocks.searchAlbums.mockResolvedValue(response);
     const user = userEvent.setup();
@@ -109,9 +126,131 @@ describe("AlbumIdentityPicker", () => {
     await user.type(input, "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
 
-    expect(onPicked).toHaveBeenCalledWith([{ id: inRainbowsId, title: "In Rainbows", artistName: "Radiohead", year: 2007 }]);
+    await waitFor(() =>
+      expect(onPicked).toHaveBeenLastCalledWith([
+        { id: inRainbowsId, title: "In Rainbows", artistName: "Radiohead", year: 2007, preexisting: false },
+      ]),
+    );
     expect(input).toHaveValue("");
     expect(input).toHaveFocus();
+  });
+
+  it("elegir crea el favorito en el momento, con la audiencia por defecto", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
+
+    await waitFor(() => expect(mocks.toggleFavorite).toHaveBeenCalledWith({ type: "release-group", id: inRainbowsId }));
+    expect(mocks.toggleFavorite).toHaveBeenCalledTimes(1);
+  });
+
+  it("un doble clic crea un solo favorito", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    let resolve: (value: unknown) => void = () => {};
+    mocks.toggleFavorite.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    const row = await screen.findByRole("button", { name: /Radiohead · 2007$/ });
+    await user.click(row);
+    await user.click(row);
+    resolve(favorite);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Quitar In Rainbows" })).toBeInTheDocument());
+    expect(mocks.toggleFavorite).toHaveBeenCalledTimes(1);
+  });
+
+  it("si ya era favorito lo deja como estaba y quitarlo no lo borra", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    mocks.toggleFavorite.mockResolvedValueOnce(null).mockResolvedValueOnce(favorite);
+    const onPicked = vi.fn();
+    const user = userEvent.setup();
+    renderWithIntl(<Harness onPicked={onPicked} />);
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
+    await waitFor(() => expect(onPicked).toHaveBeenLastCalledWith([expect.objectContaining({ preexisting: true })]));
+    expect(mocks.toggleFavorite).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole("button", { name: "Quitar In Rainbows" }));
+
+    await waitFor(() => expect(onPicked).toHaveBeenLastCalledWith([]));
+    expect(mocks.removeFavorite).not.toHaveBeenCalled();
+  });
+
+  it("quitar un álbum elegido aquí borra su favorito y devuelve el foco al campo", async () => {
+    const user = userEvent.setup();
+    const onPicked = vi.fn();
+    renderWithIntl(<Harness onPicked={onPicked} initial={[stub(1)]} />);
+
+    await user.click(screen.getByRole("button", { name: "Quitar Disco 1" }));
+
+    await waitFor(() => expect(onPicked).toHaveBeenLastCalledWith([]));
+    expect(mocks.removeFavorite).toHaveBeenCalledWith({ type: "release-group", id: stub(1).id });
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
+
+  it("una elección guardada antes de crear favoritos al elegir solo sale de la selección", async () => {
+    const user = userEvent.setup();
+    const legacy = { id: stub(1).id, title: "Disco 1", artistName: "X", year: 2000 };
+    renderWithIntl(<Harness initial={[legacy]} />);
+
+    await user.click(screen.getByRole("button", { name: "Quitar Disco 1" }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Quitar Disco 1" })).not.toBeInTheDocument());
+    expect(mocks.removeFavorite).not.toHaveBeenCalled();
+  });
+
+  it("un fallo al crear el favorito se dice como error y no lista la elección", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    mocks.toggleFavorite.mockRejectedValue(new Error("boom"));
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(onboardingEs.error);
+    expect(screen.queryByRole("button", { name: "Quitar In Rainbows" })).not.toBeInTheDocument();
+  });
+
+  it("al llegar al máximo el foco pasa al aviso y al quitar uno vuelve al campo", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    const user = userEvent.setup();
+    renderWithIntl(<Harness initial={[1, 2, 3, 4, 5].map(stub)} />);
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
+
+    const notice = await screen.findByText(onboardingEs.door1.max);
+    await waitFor(() => expect(notice).toHaveFocus());
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Quitar Disco 1" }));
+
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+  });
+
+  it("no vacía el campo si se escribió otra búsqueda mientras se guardaba", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    let resolve: (value: unknown) => void = () => {};
+    mocks.toggleFavorite.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    const input = screen.getByRole("searchbox");
+    await user.type(input, "in rainbows");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
+    await user.clear(input);
+    await user.type(input, "kid a");
+    resolve(favorite);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Quitar In Rainbows" })).toBeInTheDocument());
+    expect(input).toHaveValue("kid a");
   });
 
   it("el botón de quitar nombra el álbum", async () => {

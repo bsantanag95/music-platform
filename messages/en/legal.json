@@ -356,7 +356,8 @@
         "id": "storage",
         "title": "Browser local storage",
         "paragraphs": [
-          "We store some view preferences on your device (for example, list or grid, how a discography is grouped or the view mode of the lists to complete, or whether you hid the \"Your profile\" strip on your own profile) and your recent searches. They stay on your device, are never sent to the server and you can delete them from your browser settings."
+          "We store some view preferences on your device (for example, list or grid, how a discography is grouped or the view mode of the lists to complete, or whether you hid the \"Your profile\" strip on your own profile) and your recent searches. They stay on your device, are never sent to the server and you can delete them from your browser settings.",
+          "While you go through the welcome of a new account, we keep in that tab's storage (sessionStorage) which step you're on and what you picked in each one, so reloading the page doesn't lose it. It's cleared when you finish the welcome or close the tab, and that copy is never sent to the server."
         ]
       },
       {

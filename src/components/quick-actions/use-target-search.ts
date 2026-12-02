@@ -92,7 +92,7 @@ function fromSuggestions(suggestions: SearchSuggestion[], type: PickerType, quer
             title: suggestion.title,
             subtitle: suggestion.artistName,
             year: suggestion.year,
-            category: null,
+            category: suggestion.category ?? null,
             coverThumbUrl: suggestion.coverThumbUrl,
             coverResolved: suggestion.coverResolved,
           },
@@ -237,8 +237,13 @@ export function useTargetSearch(type: PickerType, rawQuery: string, options: Tar
   const searchable = query.length >= TARGET_SEARCH_MIN_LENGTH;
   const remoteExpected = query.length >= REMOTE_MIN_LENGTH;
 
+  // La categoría acota también lo local: sin ella, la bienvenida («solo de estudio») mostraba
+  // recopilaciones y sencillos locales sin rótulo (redesign-welcome-phase1).
   const local = usePhase(key, searchable, LOCAL_DEBOUNCE_MS, (signal) =>
-    getSearchSuggestions(type, query, signal).then((res) => fromSuggestions(res.suggestions, type, query)),
+    (type === "album" && category
+      ? getSearchSuggestions(type, query, signal, category)
+      : getSearchSuggestions(type, query, signal)
+    ).then((res) => fromSuggestions(res.suggestions, type, query)),
   );
   const remote = usePhase(key, remoteExpected, REMOTE_DEBOUNCE_MS, (signal) =>
     searchByType(type, query, signal, category).then(fromSearch),
@@ -250,7 +255,7 @@ export function useTargetSearch(type: PickerType, rawQuery: string, options: Tar
   const remoteByKey = new Map((remote?.candidates ?? []).map((c) => [`${c.type}:${c.id}`, c]));
   const localCandidates = (local?.candidates ?? []).map((c) => {
     const twin = remoteByKey.get(`${c.type}:${c.id}`);
-    return twin ? { ...c, subtitle: c.subtitle ?? twin.subtitle, year: c.year ?? twin.year, category: twin.category } : c;
+    return twin ? { ...c, subtitle: c.subtitle ?? twin.subtitle, year: c.year ?? twin.year, category: twin.category ?? c.category } : c;
   });
   const seen = new Set(localCandidates.map((c) => `${c.type}:${c.id}`));
   const candidates = [

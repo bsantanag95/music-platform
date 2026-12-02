@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+const accountCreated = vi.hoisted(() => ({ value: true }));
+
 const mocks = vi.hoisted(() => {
   const buildAuthUrl = vi.fn();
   const exchangeCode = vi.fn();
@@ -50,7 +52,10 @@ vi.mock("@/services/auth/oauth-flow", () => ({
   isAccountIntent: (intent: string | undefined) => intent === "link" || intent === "reauth",
 }));
 vi.mock("@/services/auth/identities", () => ({
-  resolveOrCreateOAuthUser: mocks.resolveOrCreateOAuthUser,
+  // El callback usa la variante que dice si creó la cuenta; los tests fijan el usuario con
+  // `resolveOrCreateOAuthUser` y el «recién creado» con `accountCreated` (por defecto, alta nueva).
+  resolveOrCreateOAuthUserOutcome: (identity: unknown) =>
+    Promise.resolve(mocks.resolveOrCreateOAuthUser(identity)).then((user) => ({ user, created: accountCreated.value })),
   findIdentityByProvider: mocks.findIdentityByProvider,
   linkIdentityToUser: mocks.linkIdentityToUser,
 }));
@@ -89,6 +94,7 @@ function startRequest(locale = "es", intent?: string, remember?: string): NextRe
 describe("GET /api/auth/google/start", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    accountCreated.value = true;
     mocks.consumeAuthAttempt.mockReturnValue(true);
     mockConfig();
     mocks.generateOAuthFlowState.mockReturnValue({
@@ -219,6 +225,7 @@ describe("GET /api/auth/google/start", () => {
 describe("GET /api/auth/google/callback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    accountCreated.value = true;
     mocks.consumeAuthAttempt.mockReturnValue(true);
     mockConfig();
     mocks.resolveSession.mockResolvedValue(null);
@@ -388,6 +395,19 @@ describe("GET /api/auth/google/callback", () => {
     expect(response.headers.get("location")).toContain("/en/welcome");
   });
 
+  it("un login posterior con la bienvenida pendiente va a Inicio, no a /welcome", async () => {
+    mocks.consumeOAuthFlowCookies.mockResolvedValue({ state: "valid-state", codeVerifier: "verifier", nonce: "nonce", locale: "en" });
+    mocks.exchangeCode.mockResolvedValue({ idToken: "id-token", accessToken: "at", tokenType: "Bearer", expiresIn: 3600 });
+    mocks.validateIdToken.mockResolvedValue({ sub: "sub-123", email: "old@gmail.com", emailVerified: true, nonce: "nonce" });
+    mocks.toIdentity.mockReturnValue({ provider: "google", providerAccountId: "sub-123", email: "old@gmail.com", emailVerified: true });
+    mocks.resolveOrCreateOAuthUser.mockResolvedValue({ id: "u", username: "old", email: "old@gmail.com", displayName: null, onboardedAt: null });
+    accountCreated.value = false;
+
+    const response = await callbackGet(new NextRequest("http://localhost:3000/api/auth/google/callback?code=auth-code&state=valid-state"));
+
+    expect(response.headers.get("location")).toMatch(/\/en$/);
+  });
+
   it("un usuario YA onboardeado no pasa por /welcome", async () => {
     mocks.consumeOAuthFlowCookies.mockResolvedValue({
       state: "valid-state",
@@ -501,6 +521,7 @@ describe("GET /api/auth/google/callback con intención de cuenta", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    accountCreated.value = true;
     mocks.consumeAuthAttempt.mockReturnValue(true);
     mockConfig();
     mocks.resolveSession.mockResolvedValue({ user: { id: "u1" } });
@@ -604,6 +625,7 @@ describe("GET /api/auth/google/callback con intención de cuenta", () => {
 describe("GET /api/auth/google/callback: idioma preferido de la cuenta", () => {
   it("un usuario con idioma guardado va a ese idioma aunque haya iniciado el flujo en otro", async () => {
     vi.clearAllMocks();
+    accountCreated.value = true;
     mocks.consumeAuthAttempt.mockReturnValue(true);
     mockConfig();
     mocks.resolveSession.mockResolvedValue(null);
@@ -631,6 +653,7 @@ describe("GET /api/auth/google/callback: idioma preferido de la cuenta", () => {
 describe("GET /api/auth/google/callback: cuenta desactivada", () => {
   function loginFlow(user: Record<string, unknown>) {
     vi.clearAllMocks();
+    accountCreated.value = true;
     mocks.consumeAuthAttempt.mockReturnValue(true);
     mockConfig();
     mocks.resolveSession.mockResolvedValue(null);
