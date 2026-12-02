@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useTargetSearch, type TargetCandidate } from "@/components/quick-actions/use-target-search";
 import { followArtist, unfollowArtist } from "@/lib/api/catalog";
+import { getSuggestedArtists } from "@/lib/api/onboarding";
 import { isArrayOf, isRecord, useSessionState } from "@/lib/session-state";
 import { SearchStatus } from "./SearchStatus";
-import { BuiltList, joinDetail, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
+import { useResultsCombobox } from "./use-results-combobox";
+import { BuiltList, joinDetail, OffersHeading, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
 
 interface FollowedArtist {
   id: string;
@@ -30,6 +32,10 @@ interface ArtistFollowPickerProps {
   onCountChange?: (count: number) => void;
   /** Clave de `sessionStorage` para conservar lo seguido al recargar; sin ella solo vive en memoria. */
   storageKey?: string;
+  /** El paso está a la vista: entonces se piden los artistas de la estantería. */
+  active?: boolean;
+  /** Cambia con la estantería (ids de los álbumes elegidos): vuelve a pedir sus artistas. */
+  shelfKey?: string;
 }
 
 // Paso 2 del onboarding: seguir artistas. Al elegir uno se sigue de inmediato
@@ -37,7 +43,7 @@ interface ArtistFollowPickerProps {
 // los resultados y se lista aparte con «Dejar de seguir». Mismo patrón que la
 // Puerta 2: un clic repetido no repite la solicitud y un clic errado se corrige.
 // Seguir artistas alimenta «De tus artistas» en los lanzamientos de Inicio.
-export function ArtistFollowPicker({ onCountChange, storageKey }: ArtistFollowPickerProps) {
+export function ArtistFollowPicker({ onCountChange, storageKey, active = false, shelfKey = "" }: ArtistFollowPickerProps) {
   const t = useTranslations("onboarding");
   const [query, setQuery] = useState("");
   const search = useTargetSearch("artist", query);
@@ -54,6 +60,46 @@ export function ArtistFollowPicker({ onCountChange, storageKey }: ArtistFollowPi
 
   const followedIds = new Set(followed.map((a) => a.id));
   const results = search.candidates.filter((c) => !followedIds.has(c.id));
+
+  // «De tu estantería» (redesign-welcome-phase3): se pide al mostrarse el paso y cada vez que cambia la estantería.
+  // El servidor ya excluye lo seguido; aquí también, para lo seguido en esta pestaña antes de volver a pedir.
+  const [shelfArtists, setShelfArtists] = useState<TargetCandidate[]>([]);
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    getSuggestedArtists()
+      .then(({ artists }) => {
+        if (cancelled) return;
+        setShelfArtists(
+          artists.map((artist) => ({
+            type: "artist",
+            id: artist.id,
+            title: artist.name,
+            subtitle: artist.disambiguation,
+            year: null,
+            category: null,
+            coverThumbUrl: null,
+            coverResolved: false,
+          })),
+        );
+      })
+      // Sin sugerencias, el paso funciona igual: el buscador sigue ahí.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [active, shelfKey]);
+  const offers = search.searchable ? results : shelfArtists.filter((artist) => !followedIds.has(artist.id));
+  const combobox = useResultsCombobox({
+    count: offers.length,
+    resetKey: query,
+    onSelect: (index) => {
+      const candidate = offers[index];
+      if (candidate) void follow(candidate);
+    },
+    onClear: () => setQuery(""),
+    hasText: query.length > 0,
+  });
 
   function setBusy(id: string, busy: boolean) {
     if (busy) inFlight.current.add(id);
@@ -128,6 +174,7 @@ export function ArtistFollowPicker({ onCountChange, storageKey }: ArtistFollowPi
                 autoComplete="off"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                {...combobox.inputProps}
                 placeholder={t("artists.searchPlaceholder")}
                 className="min-h-11 rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
               />
@@ -147,11 +194,15 @@ export function ArtistFollowPicker({ onCountChange, storageKey }: ArtistFollowPi
             <p role="status" aria-live="polite" className="sr-only">
               {announcement}
             </p>
-            {results.length > 0 && (
-              <ResultList>
-                {results.map((candidate) => (
+            {/* Con el campo vacío, los artistas de la estantería (redesign-welcome-phase3); al escribir, los resultados. */}
+            {!search.searchable && offers.length > 0 && <OffersHeading>{t("artists.fromShelf")}</OffersHeading>}
+            {offers.length > 0 && (
+              <ResultList id={combobox.listId} label={search.searchable ? t("artists.searchLabel") : t("artists.fromShelf")}>
+                {offers.map((candidate, index) => (
                   <ResultRow
                     key={candidate.id}
+                    optionId={combobox.optionId(index)}
+                    active={combobox.active === index}
                     title={candidate.title}
                     detail={candidate.subtitle ?? undefined}
                     action={t("actions.follow")}

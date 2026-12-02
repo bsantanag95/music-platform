@@ -28,7 +28,9 @@
     "undone": "Undone: {title}",
     "panelHeading": "Today in your diary",
     "panelCount": "{count}",
-    "panelEmpty": "Nothing logged yet."
+    "panelEmpty": "Nothing logged yet.",
+    "fromShelf": "One from your shelf?",
+    "songFrom": "from {album}"
   },
   "finish": {
     "saving": "Saving..."
@@ -68,7 +70,8 @@
     "note": "Following an artist can appear in your activity, depending on your profile privacy.",
     "panelHeading": "Your radar",
     "panelCount": "{count, plural, one {# artist} other {# artists}}",
-    "panelEmpty": "You're not following anyone yet."
+    "panelEmpty": "You're not following anyone yet.",
+    "fromShelf": "From your shelf"
   },
   "audience": {
     "favorites": "Who sees your favorites: {audience}",
@@ -81,18 +84,19 @@
   "summary": {
     "heading": "You're all set",
     "intro": "Here's what we saved:",
-    "favorites": "{count, plural, one {# favorite album} other {# favorite albums}}",
-    "following": "{count, plural, one {You follow # artist} other {You follow # artists}}",
-    "listens": "{count, plural, one {# listen in your diary} other {# listens in your diary}}",
     "empty": "You didn't save anything for now. You can start whenever you like from Home.",
     "next": "What next",
     "goHome": "Go to Home",
     "explore": "Explore albums",
     "findPeople": "Find people",
-    "wanted": "{count, plural, one {# item in your Pending list} other {# items in your Pending list}}",
     "suggestGenres": "Pick your genres",
     "suggestRate": "Rate an album",
-    "also": "You can also"
+    "also": "You can also",
+    "statFavorites": "{count, plural, one {favorite album} other {favorite albums}}",
+    "statFollowing": "{count, plural, one {artist followed} other {artists followed}}",
+    "statListens": "{count, plural, one {listen in your diary} other {listens in your diary}}",
+    "statWanted": "{count, plural, one {in Pending} other {in Pending}}",
+    "viewProfile": "View my profile"
   },
   "wanted": {
     "heading": "To listen to later",
@@ -111,7 +115,8 @@
     "alreadyFavorite": "Already a favorite",
     "panelHeading": "Pending",
     "panelCount": "{count}",
-    "panelEmpty": "Nothing saved yet."
+    "panelEmpty": "Nothing saved yet.",
+    "popular": "Popular ones you haven't picked"
   },
   "stepCount": {
     "album": "{count} picked",

@@ -64,15 +64,40 @@ interface ResultRowProps {
   onAction: () => void;
   /** En lugar del botón, una nota (p. ej. «Ya es favorito»): el resultado no se puede elegir. */
   note?: string;
+  /** Id de la opción en el combobox del buscador (redesign-welcome-phase3). */
+  optionId?: string;
+  /** Es el resultado activo del combobox (↑/↓). */
+  active?: boolean;
+  /** Contexto extra bajo el detalle (p. ej. «de A Night at the Opera · 1975» en una canción). */
+  context?: string;
 }
 
 /**
  * Fila de resultado con la acción como botón con verbo: tocar el texto no escribe en la cuenta
  * (redesign-welcome-phase2, «Acciones explícitas en los resultados»).
  */
-export function ResultRow({ cover, title, detail, action, actionLabel, busy, busyText, onAction, note }: ResultRowProps) {
+export function ResultRow({
+  cover,
+  title,
+  detail,
+  action,
+  actionLabel,
+  busy,
+  busyText,
+  onAction,
+  note,
+  optionId,
+  active = false,
+  context,
+}: ResultRowProps) {
   return (
-    <li className={`flex min-h-14 items-center gap-3 rounded border border-ink-border bg-ink px-2 py-1.5 ${note ? "opacity-70" : ""}`}>
+    <li
+      id={optionId}
+      role={optionId ? "option" : undefined}
+      aria-selected={optionId ? active : undefined}
+      aria-label={optionId ? (note ? `${title} · ${note}` : actionLabel) : undefined}
+      className={`flex min-h-14 items-center gap-3 rounded border bg-ink px-2 py-1.5 ${active ? "border-amber" : "border-ink-border"} ${note ? "opacity-70" : ""}`}
+    >
       {cover && (
         <span aria-hidden="true" className="contents">
           <ReleaseGroupCover
@@ -86,6 +111,7 @@ export function ResultRow({ cover, title, detail, action, actionLabel, busy, bus
       <span className="min-w-0 flex-1">
         <span className="block truncate font-body text-sm text-paper">{title}</span>
         {detail && <span className="block truncate font-data text-xs text-paper-muted">{detail}</span>}
+        {context && <span className="block truncate font-data text-xs text-paper-muted">{context}</span>}
       </span>
       {note ? (
         <span className="shrink-0 font-data text-xs text-paper-muted">{note}</span>
@@ -105,8 +131,17 @@ export function ResultRow({ cover, title, detail, action, actionLabel, busy, bus
 }
 
 /** Lista de resultados con desplazamiento propio. */
-export function ResultList({ children }: { children: ReactNode }) {
-  return <ul className="themed-scrollbar flex max-h-96 flex-col gap-1.5 overflow-y-auto">{children}</ul>;
+export function ResultList({ children, id, label }: { children: ReactNode; id?: string; label?: string }) {
+  return (
+    <ul id={id} role={id ? "listbox" : undefined} aria-label={label} className="themed-scrollbar flex max-h-96 flex-col gap-1.5 overflow-y-auto">
+      {children}
+    </ul>
+  );
+}
+
+/** Encabezado de un bloque de sugerencias del paso («De tu estantería», «¿Uno de tu estantería?»). */
+export function OffersHeading({ children }: { children: ReactNode }) {
+  return <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{children}</p>;
 }
 
 export interface BuiltItem {

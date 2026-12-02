@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getSearchSuggestions, searchAlbums, searchArtists, searchSongs } from "@/lib/api/catalog";
-import type { CatalogSearchResponse, ReleaseGroupCategory, SearchSuggestion } from "@/lib/api/schemas";
+import type { CatalogSearchResponse, ReleaseGroupCategory, SearchSuggestion, SongAlbum } from "@/lib/api/schemas";
 import type { PickerType, PickTarget } from "./types";
 
 /** Coincidencias locales: responden en ~0,1 s y nunca salen a MusicBrainz. */
@@ -26,9 +26,35 @@ export interface TargetCandidate extends PickTarget {
    */
   coverThumbUrl: string | null;
   coverResolved: boolean;
+  /**
+   * Solo canciones de la búsqueda completa: el álbum donde aparece (de estudio si lo hay), para distinguir versiones
+   * («de A Night at the Opera · 1975», redesign-welcome-phase3). Las sugerencias locales llegan sin él.
+   */
+  context?: SongContext;
+}
+
+export interface SongContext {
+  albumId: string;
+  albumTitle: string;
+  year: number | null;
+  coverThumbUrl: string | null;
+  coverResolved: boolean;
 }
 
 const NO_COVER = { coverThumbUrl: null, coverResolved: false } as const;
+
+/** El álbum que da contexto a una canción: el primero de estudio y, si no hay, el primero. */
+function songContext(albums: SongAlbum[]): SongContext | undefined {
+  const album = albums.find((candidate) => candidate.category === "studio") ?? albums[0];
+  if (!album) return undefined;
+  return {
+    albumId: album.id,
+    albumTitle: album.title,
+    year: album.year,
+    coverThumbUrl: album.coverThumbUrl,
+    coverResolved: album.coverResolved,
+  };
+}
 
 /** Resultado de una fase, etiquetado con la consulta que lo produjo. */
 interface Phase {
@@ -155,6 +181,7 @@ function fromSearch(response: CatalogSearchResponse): TargetCandidate[] {
             year: null,
             category: null,
             ...NO_COVER,
+            context: songContext(group.albums),
           },
         ]
       : [],
@@ -255,7 +282,15 @@ export function useTargetSearch(type: PickerType, rawQuery: string, options: Tar
   const remoteByKey = new Map((remote?.candidates ?? []).map((c) => [`${c.type}:${c.id}`, c]));
   const localCandidates = (local?.candidates ?? []).map((c) => {
     const twin = remoteByKey.get(`${c.type}:${c.id}`);
-    return twin ? { ...c, subtitle: c.subtitle ?? twin.subtitle, year: c.year ?? twin.year, category: twin.category ?? c.category } : c;
+    return twin
+      ? {
+          ...c,
+          subtitle: c.subtitle ?? twin.subtitle,
+          year: c.year ?? twin.year,
+          category: twin.category ?? c.category,
+          context: c.context ?? twin.context,
+        }
+      : c;
   });
   const seen = new Set(localCandidates.map((c) => `${c.type}:${c.id}`));
   const candidates = [

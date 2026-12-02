@@ -412,7 +412,9 @@ describe("searchSongs en modo de elección (openspec: speed-up-quick-actions-sea
     const response = await searchSongs("holy wars", { purpose: "pick" });
 
     expect(response.results).toHaveLength(1);
-    expect(response.results[0]).toMatchObject({ recordingId: "loc-wars", mbid: "wars-known", albums: [] });
+    // Con grabación local, sus apariciones ya conocidas dan contexto (redesign-welcome-phase3); sin solicitudes extra.
+    expect(response.results[0]).toMatchObject({ recordingId: "loc-wars", mbid: "wars-known" });
+    expect(response.results[0]!.albums.map((a) => a.title)).toEqual(["Rust in Peace"]);
     expect(ingestRecording.findOrIngestRecording).not.toHaveBeenCalled();
   });
 

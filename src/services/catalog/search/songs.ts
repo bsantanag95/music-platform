@@ -524,6 +524,9 @@ async function pickedResult(group: Group, signal?: AbortSignal): Promise<SongGro
       artistName: best.artistName ?? group.artistName,
       recordingId: best.row.id,
       mbid: best.row.mbid,
+      // Las apariciones que el catálogo ya conoce (ya cargadas: ni solicitudes ni escrituras) dan contexto para
+      // distinguir versiones, p. ej. «de A Night at the Opera · 1975» en la bienvenida (redesign-welcome-phase3).
+      albums: toSongAlbums(mergeAppearances(group.local.map((contribution) => contribution.appearances))),
     };
   }
   const item = group.remote.find((candidate) => !candidate.disambiguation) ?? group.remote[0];

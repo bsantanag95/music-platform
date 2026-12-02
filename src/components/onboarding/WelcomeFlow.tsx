@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { completeOnboarding } from "@/lib/api/onboarding";
 import { clearSessionState, isArrayOf, useSessionState } from "@/lib/session-state";
@@ -12,6 +12,7 @@ import { AlbumIdentityPicker, isPickedAlbum, type PickedAlbum } from "./AlbumIde
 import { ArtistFollowPicker } from "./ArtistFollowPicker";
 import { NowPlayingPicker } from "./NowPlayingPicker";
 import { WantToListenPicker } from "./WantToListenPicker";
+import { WelcomeSummary, type WelcomeSummaryData } from "./WelcomeSummary";
 
 // Onboarding guiado en cuatro pasos (openspec: redesign-welcome-flow y
 // extend-welcome-steps, sobre add-two-door-onboarding): 1 álbumes que te
@@ -32,6 +33,8 @@ const isStep = (value: unknown): value is number =>
 interface WelcomeFlowProps {
   /** Persona que hace el onboarding: separa lo guardado en la pestaña entre cuentas. */
   userId: string;
+  /** Para «Ver mi perfil» en el cierre. */
+  username: string;
   /** Audiencia efectiva de un favorito nuevo y de una entrada de diario nueva. */
   favoriteAudience: Audience;
   diaryAudience: Audience;
@@ -43,14 +46,7 @@ interface WelcomeFlowProps {
   starters?: WelcomeStarterAlbum[];
 }
 
-interface Summary {
-  favorites: number;
-  following: number;
-  listens: number;
-  wanted: number;
-}
-
-export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEnabled, notice, starters = [] }: WelcomeFlowProps) {
+export function WelcomeFlow({ userId, username, favoriteAudience, diaryAudience, exploreEnabled, notice, starters = [] }: WelcomeFlowProps) {
   const t = useTranslations("onboarding");
   const router = useRouter();
   const progressRef = useRef<HTMLDivElement>(null);
@@ -68,7 +64,7 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
   const [wantedCount, setWantedCount] = useState(0);
   const [pending, setPending] = useState(false);
   const [errored, setErrored] = useState(false);
-  const [summary, setSummary] = useState<Summary | null>(null);
+  const [summary, setSummary] = useState<WelcomeSummaryData | null>(null);
 
   const countByStep = [picked.length, followingCount, listenCount, wantedCount];
 
@@ -105,7 +101,13 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
     setErrored(false);
     try {
       await completeOnboarding(picked.map((a) => a.id));
-      setSummary({ favorites: picked.length, following: followingCount, listens: listenCount, wanted: wantedCount });
+      setSummary({
+        favorites: picked.length,
+        following: followingCount,
+        listens: listenCount,
+        wanted: wantedCount,
+        shelf: picked,
+      });
       clearSessionState(storagePrefix);
     } catch {
       setErrored(true);
@@ -121,50 +123,7 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
   }
 
   if (summary) {
-    const lines = [
-      summary.favorites > 0 && t("summary.favorites", { count: summary.favorites }),
-      summary.following > 0 && t("summary.following", { count: summary.following }),
-      summary.listens > 0 && t("summary.listens", { count: summary.listens }),
-      summary.wanted > 0 && t("summary.wanted", { count: summary.wanted }),
-    ].filter(Boolean);
-
-    return (
-      <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="font-display text-3xl text-paper">{t("summary.heading")}</h1>
-          <p className="font-body text-paper-muted">{lines.length > 0 ? t("summary.intro") : t("summary.empty")}</p>
-        </header>
-        {lines.length > 0 && (
-          <ul className="flex flex-col gap-2 rounded-lg border border-ink-border bg-ink-surface p-6">
-            {lines.map((line) => (
-              <li key={String(line)} className="flex items-center gap-3 font-body text-paper">
-                <span aria-hidden="true" className="font-data text-sm text-petrol-hover">
-                  ✓
-                </span>
-                {line}
-              </li>
-            ))}
-          </ul>
-        )}
-        {/* Una sola acción principal; lo demás son salidas secundarias en lista, no cinco botones iguales. */}
-        <div className="flex flex-col gap-3">
-          <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("summary.next")}</p>
-          <Button type="button" className="min-h-11 w-full sm:w-auto sm:self-start" onClick={goHome}>
-            {t("summary.goHome")}
-          </Button>
-        </div>
-        <nav aria-label={t("summary.also")} className="flex flex-col gap-3">
-          <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("summary.also")}</p>
-          <ul className="flex flex-col divide-y divide-ink-border overflow-hidden rounded-lg border border-ink-border bg-ink-surface">
-            {/* Lo que aún no hizo (géneros de su identidad musical, valorar un disco) va primero. */}
-            <SummaryLink href="/me/settings/profile">{t("summary.suggestGenres")}</SummaryLink>
-            {summary.listens === 0 && <SummaryLink href="/search?type=album">{t("summary.suggestRate")}</SummaryLink>}
-            {exploreEnabled && <SummaryLink href="/explore">{t("summary.explore")}</SummaryLink>}
-            <SummaryLink href="/users">{t("summary.findPeople")}</SummaryLink>
-          </ul>
-        </nav>
-      </div>
-    );
+    return <WelcomeSummary summary={summary} username={username} exploreEnabled={exploreEnabled} onGoHome={goHome} />;
   }
 
   const stepHasContent = (countByStep[step] ?? 0) > 0;
@@ -223,16 +182,27 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
           <AlbumIdentityPicker picked={picked} onChange={setPicked} audience={favoriteAudience} starters={starters} />
         </div>
         <div data-step="1" hidden={step !== 1}>
-          <ArtistFollowPicker onCountChange={setFollowingCount} storageKey={`${storagePrefix}artists`} />
+          <ArtistFollowPicker
+            onCountChange={setFollowingCount}
+            storageKey={`${storagePrefix}artists`}
+            active={hydrated && step === 1}
+            shelfKey={picked.map((album) => album.id).join(",")}
+          />
         </div>
         <div data-step="2" hidden={step !== 2}>
-          <NowPlayingPicker audience={diaryAudience} onCountChange={setListenCount} storageKey={`${storagePrefix}listens`} />
+          <NowPlayingPicker
+            audience={diaryAudience}
+            onCountChange={setListenCount}
+            storageKey={`${storagePrefix}listens`}
+            shelf={picked}
+          />
         </div>
         <div data-step="3" hidden={step !== 3}>
           <WantToListenPicker
             onCountChange={setWantedCount}
             storageKey={`${storagePrefix}wanted`}
             favoriteIds={picked.map((album) => album.id)}
+            starters={starters}
           />
         </div>
 
@@ -276,28 +246,3 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
   );
 }
 
-// Salida secundaria del resumen: fila de lista con flecha, para que no compita con «Ir a Inicio».
-function SummaryLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <li>
-      <Link
-        href={href}
-        className="group flex min-h-11 items-center justify-between gap-3 px-4 py-3 font-body text-paper transition-colors hover:bg-ink hover:text-amber"
-      >
-        {children}
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="size-4 shrink-0 text-paper-muted transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-amber"
-        >
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </Link>
-    </li>
-  );
-}

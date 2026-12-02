@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   createListenEntry: vi.fn(),
   deleteListenEntry: vi.fn(),
   completeOnboarding: vi.fn(),
+  getSuggestedArtists: vi.fn(),
   toggleWantToListen: vi.fn(),
   removeFromWantToListen: vi.fn(),
   toggleFavorite: vi.fn(),
@@ -41,7 +42,10 @@ vi.mock("@/lib/api/want-to-listen", () => ({
   toggleWantToListen: mocks.toggleWantToListen,
   removeFromWantToListen: mocks.removeFromWantToListen,
 }));
-vi.mock("@/lib/api/onboarding", () => ({ completeOnboarding: mocks.completeOnboarding }));
+vi.mock("@/lib/api/onboarding", () => ({
+  completeOnboarding: mocks.completeOnboarding,
+  getSuggestedArtists: mocks.getSuggestedArtists,
+}));
 vi.mock("@/lib/api/favorites", () => ({ toggleFavorite: mocks.toggleFavorite, removeFavorite: mocks.removeFavorite }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
@@ -96,7 +100,7 @@ const artistResponse = {
 
 function renderFlow(props: Partial<Parameters<typeof WelcomeFlow>[0]> = {}) {
   return renderWithIntl(
-    <WelcomeFlow userId="user-1" favoriteAudience="public" diaryAudience="private" exploreEnabled notice={<p>aviso-email</p>} {...props} />,
+    <WelcomeFlow userId="user-1" username="ana" favoriteAudience="public" diaryAudience="private" exploreEnabled notice={<p>aviso-email</p>} {...props} />,
   );
 }
 
@@ -125,6 +129,7 @@ beforeEach(() => {
   mocks.toggleWantToListen.mockResolvedValue({ id: "w1" });
   mocks.removeFromWantToListen.mockResolvedValue(null);
   mocks.completeOnboarding.mockResolvedValue({ onboardedAt: "2026-10-09T00:00:00.000Z" });
+  mocks.getSuggestedArtists.mockResolvedValue({ artists: [] });
   mocks.toggleFavorite.mockResolvedValue({ id: "f1" });
   mocks.removeFavorite.mockResolvedValue(null);
 });
@@ -143,7 +148,7 @@ describe("WelcomeFlow", () => {
     const user = userEvent.setup();
     renderFlow();
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
 
@@ -191,18 +196,21 @@ describe("WelcomeFlow", () => {
     const user = userEvent.setup();
     renderFlow();
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.type(screen.getByRole("combobox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
     await finishFromStepper(user);
 
     await waitFor(() => expect(mocks.completeOnboarding).toHaveBeenCalledWith([inRainbowsId]));
     expect(await screen.findByRole("heading", { name: "Todo listo" })).toBeInTheDocument();
-    expect(screen.getByText("1 álbum favorito")).toBeInTheDocument();
-    expect(screen.getByText("Sigues a 1 artista")).toBeInTheDocument();
+    expect(screen.getByText("álbum favorito")).toBeInTheDocument();
+    expect(screen.getByText("artista seguido")).toBeInTheDocument();
     expect(screen.queryByText(/escucha en tu diario/)).not.toBeInTheDocument();
+    // La estantería en abanico, decorativa, y «Ver mi perfil» como salida secundaria (redesign-welcome-phase3).
+    expect(screen.getByTestId("summary-fan")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("link", { name: "Ver mi perfil" })).toHaveAttribute("href", "/users/ana");
   });
 
   it("en el último paso «Terminar» cierra y «Ir a Inicio» navega y refresca", async () => {
@@ -227,29 +235,29 @@ describe("WelcomeFlow", () => {
     await user.click(screen.getByRole("button", { name: "Saltar este paso" }));
     await user.click(screen.getByRole("button", { name: "Saltar este paso" }));
     await user.click(screen.getByRole("button", { name: "Saltar este paso" }));
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await screen.findByRole("button", { name: "Quitar In Rainbows de Pendientes" });
     await user.click(screen.getByRole("button", { name: "Terminar" }));
 
     await screen.findByRole("heading", { name: "Todo listo" });
-    expect(screen.getByText("1 elemento en tus Pendientes")).toBeInTheDocument();
+    expect(screen.getByText("en Pendientes")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Elegir tus géneros" })).toHaveAttribute("href", "/me/settings/profile");
     expect(screen.getByRole("link", { name: "Valorar un disco" })).toBeInTheDocument();
   });
 
-  it("no sugiere valorar si ya registró una escucha", async () => {
+  it("sugiere valorar un disco también si ya registró una escucha", async () => {
     const user = userEvent.setup();
     renderFlow();
     await user.click(screen.getByRole("button", { name: "Saltar este paso" }));
     await user.click(screen.getByRole("button", { name: "Saltar este paso" }));
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await screen.findByRole("button", { name: "Deshacer el registro de In Rainbows" });
     await finishFromStepper(user);
 
     await screen.findByRole("heading", { name: "Todo listo" });
-    expect(screen.queryByRole("link", { name: "Valorar un disco" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Valorar un disco" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Elegir tus géneros" })).toBeInTheDocument();
   });
 
@@ -289,24 +297,24 @@ describe("WelcomeFlow", () => {
     const user = userEvent.setup();
     const first = renderFlow();
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.type(screen.getByRole("combobox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
     await screen.findByRole("button", { name: "Dejar de seguir a Radiohead" });
     await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await screen.findByRole("button", { name: "Deshacer el registro de In Rainbows" });
     await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
     // In Rainbows ya es favorito (paso 1): en Pendientes se marca y no se ofrece; se guarda el artista.
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     expect(await screen.findByText("Ya es favorito")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Radiohead · 2007/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "Artista" }));
-    await user.clear(screen.getByRole("searchbox"));
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.clear(screen.getByRole("combobox"));
+    await user.type(screen.getByRole("combobox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
     await screen.findByRole("button", { name: "Quitar Radiohead de Pendientes" });
     first.unmount();
@@ -328,7 +336,7 @@ describe("WelcomeFlow", () => {
   it("el HTML del servidor no muestra ningún paso: solo el marcador, hasta leer lo guardado", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="es" messages={{ onboarding: onboardingEs }}>
-        <WelcomeFlow userId="user-1" favoriteAudience="public" diaryAudience="private" exploreEnabled />
+        <WelcomeFlow userId="user-1" username="ana" favoriteAudience="public" diaryAudience="private" exploreEnabled />
       </NextIntlClientProvider>,
     );
     const container = document.createElement("div");
@@ -354,7 +362,7 @@ describe("WelcomeFlow", () => {
   it("lo guardado es por persona: otra cuenta en la misma pestaña empieza de cero", async () => {
     const user = userEvent.setup();
     const first = renderFlow({ userId: "user-1" });
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     first.unmount();
 
@@ -366,7 +374,7 @@ describe("WelcomeFlow", () => {
   it("al cerrar borra lo guardado en la pestaña", async () => {
     const user = userEvent.setup();
     renderFlow();
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await waitFor(() => expect(window.sessionStorage.getItem("welcome:user-1:albums")).not.toBeNull());
 
@@ -402,7 +410,7 @@ describe("WelcomeFlow", () => {
     const user = userEvent.setup();
     renderFlow();
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
 
     expect(await screen.findByRole("button", { name: /^Discos que te definen\s*1 elegido/ })).toBeInTheDocument();
@@ -416,7 +424,7 @@ describe("WelcomeFlow", () => {
     const user = userEvent.setup();
     renderFlow();
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
 
     expect(await screen.findByRole("button", { name: "Siguiente: Artistas a seguir" })).toBeInTheDocument();

@@ -112,7 +112,7 @@ describe("AlbumIdentityPicker", () => {
     renderWithIntl(<HarnessWithStarters starters={starters} />);
 
     expect(screen.getByRole("button", { name: "Añadir Kid A de Radiohead" })).toBeInTheDocument();
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
 
     expect(screen.queryByRole("button", { name: "Añadir Kid A de Radiohead" })).not.toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /^Añadir In Rainbows · Radiohead · 2007$/ })).toBeInTheDocument();
@@ -123,10 +123,26 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click((await screen.findAllByText("In Rainbows"))[0]!);
 
     expect(mocks.toggleFavorite).not.toHaveBeenCalled();
+  });
+
+  it("con el teclado: flecha abajo y Enter añaden el resultado activo", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    const input = screen.getByRole("combobox");
+    await user.type(input, "in rainbows");
+    await screen.findByRole("button", { name: /Radiohead · 2007$/ });
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowUp}");
+
+    expect(screen.getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(mocks.toggleFavorite).toHaveBeenCalledWith({ type: "release-group", id: inRainbowsId }));
   });
 
   it("acota la búsqueda completa a álbumes de estudio", async () => {
@@ -134,7 +150,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
 
     await waitFor(() =>
       expect(mocks.searchAlbums).toHaveBeenCalledWith("in rainbows", {
@@ -149,7 +165,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "toto");
+    await user.type(screen.getByRole("combobox"), "toto");
 
     await waitFor(() =>
       expect(mocks.getSearchSuggestions).toHaveBeenCalledWith("album", "toto", expect.any(AbortSignal), "studio"),
@@ -161,7 +177,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
 
     expect(await screen.findByRole("button", { name: /Radiohead · 2007$/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Radiohead · 2008 · En vivo u otro/ })).toBeInTheDocument();
@@ -173,7 +189,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness onPicked={onPicked} />);
 
-    const input = screen.getByRole("searchbox");
+    const input = screen.getByRole("combobox");
     await user.type(input, "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
 
@@ -191,7 +207,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
 
     await waitFor(() => expect(mocks.toggleFavorite).toHaveBeenCalledWith({ type: "release-group", id: inRainbowsId }));
@@ -205,7 +221,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     const row = await screen.findByRole("button", { name: /Radiohead · 2007$/ });
     await user.click(row);
     await user.click(row);
@@ -222,7 +238,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness onPicked={onPicked} />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
     await waitFor(() => expect(onPicked).toHaveBeenLastCalledWith([expect.objectContaining({ preexisting: true })]));
     expect(mocks.toggleFavorite).toHaveBeenCalledTimes(2);
@@ -242,7 +258,7 @@ describe("AlbumIdentityPicker", () => {
 
     await waitFor(() => expect(onPicked).toHaveBeenLastCalledWith([]));
     expect(mocks.removeFavorite).toHaveBeenCalledWith({ type: "release-group", id: stub(1).id });
-    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(screen.getByRole("combobox")).toHaveFocus();
   });
 
   it("una elección guardada antes de crear favoritos al elegir solo sale de la selección", async () => {
@@ -262,7 +278,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(onboardingEs.error);
@@ -274,16 +290,16 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness initial={[1, 2, 3, 4, 5].map(stub)} />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
 
     const notice = await screen.findByText(onboardingEs.door1.max);
     await waitFor(() => expect(notice).toHaveFocus());
-    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Quitar Disco 1" }));
 
-    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveFocus());
   });
 
   it("no vacía el campo si se escribió otra búsqueda mientras se guardaba", async () => {
@@ -293,7 +309,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    const input = screen.getByRole("searchbox");
+    const input = screen.getByRole("combobox");
     await user.type(input, "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
     await user.clear(input);
@@ -309,7 +325,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007$/ }));
 
     expect(screen.getByRole("button", { name: "Quitar In Rainbows" })).toBeInTheDocument();
@@ -321,7 +337,7 @@ describe("AlbumIdentityPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<Harness />);
 
-    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.type(screen.getByRole("combobox"), "in rainbows");
 
     expect(await screen.findByText(onboardingEs.searchError)).toBeInTheDocument();
     expect(screen.queryByText(onboardingEs.door1.noResults)).not.toBeInTheDocument();
