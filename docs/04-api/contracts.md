@@ -232,13 +232,17 @@ Sugerencias del buscador mientras se escribe (openspec `redesign-scoped-search`,
 caracteres tras normalizar → `{ "suggestions": [] }`. Máximo 6. `Cache-Control: private,
 max-age=30`.
 
+`category` (opcional, solo con `type=album`): `studio | single_ep | compilation | live_other`; limita las
+sugerencias a esa categoría (la bienvenida pide solo álbumes de estudio, cambio `redesign-welcome-phase1`). Con otro
+valor o con otro `type` → 400 `VALIDATION_ERROR`. Cada sugerencia de álbum informa su `category`.
+
 **200 OK**
 
 ```json
 {
   "suggestions": [
     { "kind": "artist", "id": "uuid", "name": "string", "artistType": "person | group | various | unknown", "disambiguation": "string | null" },
-    { "kind": "album", "id": "uuid", "title": "string", "artistName": "string | null", "year": "int | null", "bridge": "boolean" },
+    { "kind": "album", "id": "uuid", "title": "string", "artistName": "string | null", "year": "int | null", "category": "studio | single_ep | compilation | live_other", "bridge": "boolean" },
     { "kind": "song", "id": "uuid", "title": "string", "artistName": "string | null" },
     { "kind": "user", "id": "uuid", "username": "string", "displayName": "string | null", "avatarUrl": "string | null" }
   ]

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
@@ -53,8 +53,13 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
   const progressRef = useRef<HTMLDivElement>(null);
   // Recargar la pestaña no pierde el paso ni lo elegido (sessionStorage, por persona).
   const storagePrefix = `welcome:${userId}:`;
-  const [step, setStep] = useSessionState<number>(`${storagePrefix}step`, 0, isStep);
-  const [picked, setPicked] = useSessionState<PickedAlbum[]>(`${storagePrefix}albums`, [], isPickedList);
+  const [step, setStep, stepHydrated] = useSessionState<number>(`${storagePrefix}step`, 0, isStep);
+  const [picked, setPicked, pickedHydrated] = useSessionState<PickedAlbum[]>(`${storagePrefix}albums`, [], isPickedList);
+  // Hasta leer lo guardado, el servidor solo conoce el paso 1 vacío: pintarlo y saltar después al paso guardado
+  // hacía que lo tocado en ese intervalo cayera en otro paso (redesign-welcome-phase1).
+  const hydrated = stepHydrated && pickedHydrated;
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const focusStepHeading = useRef(false);
   const [followingCount, setFollowingCount] = useState(0);
   const [listenCount, setListenCount] = useState(0);
   const [wantedCount, setWantedCount] = useState(0);
@@ -69,7 +74,18 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
     setStep(next);
     // En móvil los botones quedan al pie de un paso largo: el paso nuevo empieza arriba.
     progressRef.current?.scrollIntoView?.({ block: "start" });
+    // El botón pulsado puede desaparecer (Atrás en el paso 1): el foco va al título del paso nuevo.
+    focusStepHeading.current = true;
   }
+
+  useEffect(() => {
+    if (!focusStepHeading.current) return;
+    focusStepHeading.current = false;
+    const heading = stepsRef.current?.querySelector<HTMLElement>(`[data-step="${step}"] h2`);
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }, [step]);
 
   async function finish() {
     setPending(true);
@@ -150,79 +166,89 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
 
       {notice}
 
-      <div ref={progressRef} className="flex scroll-mt-4 flex-col gap-2">
-        <p aria-live="polite" className="font-data text-xs text-paper-muted">
-          {t("steps.progress", { current: step + 1, total: STEPS.length })}
-        </p>
-        <ol aria-label={t("steps.nav")} className="grid grid-cols-4 gap-2">
-          {STEPS.map((name, index) => (
-            <li
-              key={name}
-              aria-current={index === step ? "step" : undefined}
-              className={`border-t-2 pt-1.5 font-data text-xs ${
-                index === step
-                  ? "border-amber text-paper"
-                  : index < step
-                    ? "border-petrol-hover text-paper-muted"
-                    : "border-ink-border text-paper-muted"
-              }`}
+      {/* Marcador de alto estable mientras se lee lo guardado en la pestaña: nunca el paso 1 antes del guardado. */}
+      {!hydrated && <div aria-busy="true" data-testid="welcome-loading" className="min-h-[28rem] rounded-lg border border-ink-border bg-ink-surface" />}
+
+      {/* Los pasos se montan igual (cada uno lee lo suyo de la pestaña) pero no se muestran hasta entonces. */}
+      <div ref={stepsRef} hidden={!hydrated} className={hydrated ? "flex flex-col gap-8" : "hidden"}>
+        <div ref={progressRef} className="flex scroll-mt-4 flex-col gap-2">
+          <p aria-live="polite" className="font-data text-xs text-paper-muted">
+            {t("steps.progress", { current: step + 1, total: STEPS.length })}
+          </p>
+          <ol aria-label={t("steps.nav")} className="grid grid-cols-4 gap-2">
+            {STEPS.map((name, index) => (
+              <li
+                key={name}
+                aria-current={index === step ? "step" : undefined}
+                className={`border-t-2 pt-1.5 font-data text-xs ${
+                  index === step
+                    ? "border-amber text-paper"
+                    : index < step
+                      ? "border-petrol-hover text-paper-muted"
+                      : "border-ink-border text-paper-muted"
+                }`}
+              >
+                {t(`steps.${name}`)}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div data-step="0" hidden={step !== 0}>
+          <AlbumIdentityPicker picked={picked} onChange={setPicked} audience={favoriteAudience} />
+        </div>
+        <div data-step="1" hidden={step !== 1}>
+          <ArtistFollowPicker onCountChange={setFollowingCount} storageKey={`${storagePrefix}artists`} />
+        </div>
+        <div data-step="2" hidden={step !== 2}>
+          <NowPlayingPicker audience={diaryAudience} onCountChange={setListenCount} storageKey={`${storagePrefix}listens`} />
+        </div>
+        <div data-step="3" hidden={step !== 3}>
+          <WantToListenPicker
+            onCountChange={setWantedCount}
+            storageKey={`${storagePrefix}wanted`}
+            favoriteIds={picked.map((album) => album.id)}
+          />
+        </div>
+
+        {errored && (
+          <p role="alert" className="font-data text-sm text-danger">
+            {t("error")}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          {step > 0 && (
+            <Button type="button" variant="secondary" className="min-h-11" disabled={pending} onClick={() => goTo(step - 1)}>
+              {t("nav.back")}
+            </Button>
+          )}
+          {isLast ? (
+            <Button type="button" className="min-h-11" disabled={pending} onClick={() => void finish()}>
+              {pending ? t("finish.saving") : t("nav.finish")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant={stepHasContent ? "primary" : "secondary"}
+              className="min-h-11"
+              disabled={pending}
+              onClick={() => goTo(step + 1)}
             >
-              {t(`steps.${name}`)}
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      <div hidden={step !== 0}>
-        <AlbumIdentityPicker picked={picked} onChange={setPicked} audience={favoriteAudience} />
-      </div>
-      <div hidden={step !== 1}>
-        <ArtistFollowPicker onCountChange={setFollowingCount} storageKey={`${storagePrefix}artists`} />
-      </div>
-      <div hidden={step !== 2}>
-        <NowPlayingPicker audience={diaryAudience} onCountChange={setListenCount} storageKey={`${storagePrefix}listens`} />
-      </div>
-      <div hidden={step !== 3}>
-        <WantToListenPicker onCountChange={setWantedCount} storageKey={`${storagePrefix}wanted`} />
-      </div>
-
-      {errored && (
-        <p role="alert" className="font-data text-sm text-danger">
-          {t("error")}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        {step > 0 && (
-          <Button type="button" variant="secondary" className="min-h-11" disabled={pending} onClick={() => goTo(step - 1)}>
-            {t("nav.back")}
-          </Button>
-        )}
-        {isLast ? (
-          <Button type="button" className="min-h-11" disabled={pending} onClick={() => void finish()}>
-            {pending ? t("finish.saving") : t("nav.finish")}
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant={stepHasContent ? "primary" : "secondary"}
-            className="min-h-11"
-            disabled={pending}
-            onClick={() => goTo(step + 1)}
-          >
-            {stepHasContent ? t("nav.next") : t("nav.skipStep")}
-          </Button>
-        )}
-        {!isLast && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => void finish()}
-            className="min-h-11 px-2 font-data text-sm text-paper-muted underline hover:text-paper disabled:opacity-50"
-          >
-            {pending ? t("finish.saving") : anythingDone ? t("finish.now") : t("finish.skip")}
-          </button>
-        )}
+              {stepHasContent ? t("nav.next") : t("nav.skipStep")}
+            </Button>
+          )}
+          {!isLast && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void finish()}
+              className="min-h-11 px-2 font-data text-sm text-paper-muted underline hover:text-paper disabled:opacity-50"
+            >
+              {pending ? t("finish.saving") : anythingDone ? t("finish.now") : t("finish.skip")}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

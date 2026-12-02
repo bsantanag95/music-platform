@@ -182,8 +182,11 @@ vinculación enlaza por el identificador de la cuenta de Google y no por el emai
 que la cuenta conserve otro método de acceso. La vinculación **implícita** por coincidencia de email
 sigue prohibida.
 
-**Retorno post-autenticación.** El destino tras un login o alta exitosa vía Google es fijo:
-`/<locale>/search`, usando el locale validado y persistido en el estado del flujo. No se acepta un
+**Retorno post-autenticación.** El destino tras un login o alta exitosa vía Google es fijo: tras el
+**alta** (cuenta recién creada, con `onboarded_at` nula), `/<locale>/welcome`; tras un **login**, `/<locale>` (Inicio),
+aunque la bienvenida siga pendiente —Inicio ofrece retomarla— (cambio `redesign-welcome-phase1`:
+`resolveOrCreateOAuthUserOutcome` dice si creó la cuenta). El locale es el de la cuenta o, sin él, el validado y
+persistido en el estado del flujo. No se acepta un
 parámetro `returnTo` dinámico ni ninguna URL de retorno controlada por el cliente, para evitar
 abrir una redirección abierta. Las únicas intenciones que cambian el destino son cerradas: el id validado de una Lámina
 (`lamina=<uuid>`) o de un artista (`discografia=<uuid>`), de "Arma la tuya". Con ellas el código arma

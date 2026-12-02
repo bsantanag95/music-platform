@@ -1,13 +1,20 @@
 # Onboarding guiado (cuatro pasos)
 
 **Fase 1 de `redefine-content-hierarchy` · cambios `add-two-door-onboarding`,
-`improve-welcome-onboarding`, `redesign-welcome-flow`, `harden-welcome-flow` y
-`extend-welcome-steps` · Estado: ✅ implementado**
+`improve-welcome-onboarding`, `redesign-welcome-flow`, `harden-welcome-flow`,
+`extend-welcome-steps` y `redesign-welcome-phase1` · Estado: ✅ implementado**
 
 Un usuario recién registrado aterriza en **`/[locale]/welcome`**: cuatro pasos con un
 indicador «Paso N de 4», ninguno obligatorio. Solo un paso es visible a la vez; se puede
-avanzar, retroceder y saltar cualquiera, y lo elegido se conserva al ir y volver (los tres
-pasos viven montados y el inactivo se oculta con `hidden`). El flujo nació como «dos puertas»
+avanzar, retroceder y saltar cualquiera, y lo elegido se conserva al ir y volver (los cuatro
+pasos viven montados y el inactivo se oculta con `hidden`). **Todo lo que se elige se guarda en el momento**,
+en los cuatro pasos: cerrar la pestaña o salir a Inicio no pierde nada.
+
+**Rediseño en curso** (auditoría del 2026-12-01 con una cuenta nueva, informe y mockups en
+`mockups/welcome-2026-12/`; dirección «A · Guía afinada» con el cierre de «C»). Fase 1 (`redesign-welcome-phase1`,
+esta): corregir el flujo sin cambio visual. Fase 2: sugerencias con carátula, panel lateral, verbos, stepper navegable,
+barra fija y «Terminar más tarde». Fase 3: artistas desde la estantería, combobox con teclado y el cierre con la
+estantería. Plan completo en el `design.md` del cambio. El flujo nació como «dos puertas»
 (de ahí los nombres «Puerta 1» y «Puerta 2», que se conservan en código, docs e historial):
 
 1. **Puerta 1 — "Álbumes que te definen"** (identidad): *"¿qué música te representa?"*
@@ -21,7 +28,14 @@ pasos viven montados y el inactivo se oculta con `hidden`). El flujo nació como
 
 "¿Qué álbumes te definen?" y "¿cuáles son tus álbumes favoritos?" son la misma pregunta
 (IQ5): no hay colección temporal aparte. El usuario busca álbumes y elige entre 3 y 5
-(tope 6). Al guardar:
+(tope 6). **Cada álbum es favorito en cuanto se elige** (cambio `redesign-welcome-phase1`; antes la selección vivía
+en la pestaña hasta pulsar Terminar y se perdía al cerrarla): el picker llama a `POST /api/me/favorites` sin
+audiencia. Ese `POST` alterna: si responde `null`, el álbum ya era favorito y se acaba de quitar, así que vuelve a
+llamar para dejarlo como estaba y anota la elección como **preexistente**. «Quitar» borra el favorito
+(`DELETE /api/me/favorites`) solo si lo creó la bienvenida; uno preexistente solo sale de la selección. Un doble clic
+no repite la solicitud y un fallo se dice como error sin listar la elección. Al cerrar, `POST /api/me/onboarding`
+sigue recibiendo los ids y crea los que falten (red de seguridad: una selección guardada en una pestaña abierta antes
+de este cambio). En todos los casos:
 
 - se crea el `favorite` de álbum de cada uno que falte, con la audiencia que resuelve
   `resolveNewContentAudience(userId, "favorite")` (preferencia del usuario o, sin ella, `public`),
@@ -36,11 +50,15 @@ Los álbumes que definen al usuario se eligen después desde la Tarjeta de Ident
 
 **Búsqueda** (cambio `improve-welcome-onboarding`): usa el mismo motor que el diálogo «Añadir»
 (`useTargetSearch`: coincidencias locales primero, búsqueda completa después, con cancelación) y
-acota la búsqueda completa a **álbumes de estudio** (`category=studio`): sin el filtro, «dark side of
-the moon» no traía el disco de Pink Floyd entre 33 sencillos y versiones. Cada fila muestra artista,
-año y —si no es de estudio— el tipo, para distinguir homónimos. Al elegir un álbum el texto se limpia
-y el foco vuelve al campo. El ranking de la búsqueda completa sigue sin poner primero al álbum
-conocido cuando hay cientos de homónimos (trabajo aparte).
+acota la búsqueda a **álbumes de estudio** (`category=studio`) en sus dos fases: la completa y, desde
+`redesign-welcome-phase1`, también las coincidencias locales (`GET /api/search/suggest?…&category=studio`; antes «toto»
+mostraba «The Best of Toto» sin rótulo). Sin el filtro, «dark side of the moon» no traía el disco de Pink Floyd entre
+33 sencillos y versiones. Cada fila muestra artista, año y —si no es de estudio— el tipo, para distinguir homónimos.
+Al elegir un álbum el texto se limpia (salvo que ya se haya escrito otra búsqueda mientras se guardaba) y el foco
+vuelve al campo; al llegar al tope el campo desaparece y el foco pasa al aviso «Llegaste al máximo de 6», y al quitar
+uno desde ahí vuelve al campo. El ranking de la búsqueda completa sigue sin poner primero al álbum conocido cuando hay
+cientos de homónimos, y buscar al artista sin tilde («rosalia») no trae sus discos: trabajo aparte sobre
+`catalog-search`.
 
 ## Puerta 2 — registrar el presente
 
@@ -53,7 +71,8 @@ Con «Canción» la lista ofrece **todas** las canciones registrables (`purpose:
 primera: antes «Bohemian Rhapsody» ofrecía la versión de Rolf Harris y «Blinding Lights» no dejaba
 registrar la de The Weeknd. Lo registrado sale de los resultados y se lista aparte con **Deshacer**
 (`DELETE /api/me/diary/{id}`): un clic repetido no duplica la entrada y un clic errado se corrige. Un
-fallo de búsqueda se dice como error, nunca como «Sin resultados».
+fallo de búsqueda se dice como error, nunca como «Sin resultados». Tras registrar, el texto se conserva (suelen
+registrarse varias del mismo artista) y el foco vuelve al campo.
 
 ## Pantalla de foco
 
@@ -75,14 +94,22 @@ entrada, para poder deshacerlas) se guardan en `sessionStorage` bajo `welcome:<u
 (`src/lib/session-state.ts`, cambio `harden-welcome-flow`): recargar la pestaña no devuelve al paso 1 ni
 permite registrar de nuevo la misma escucha. Se hidrata tras el primer render, un valor con otra forma
 se descarta, sin almacenamiento el flujo sigue en memoria, otra cuenta en la misma pestaña empieza de
-cero y todo se borra al cerrar el onboarding.
+cero y todo se borra al cerrar el onboarding. Como el servidor solo conoce el paso 1 vacío, hasta leer lo
+guardado el flujo muestra un **marcador de posición** de alto estable (`aria-busy`) y los pasos montados pero
+ocultos (`useSessionState` devuelve `hydrated`): antes se pintaba «Paso 1 de 4, 0 álbumes» y luego saltaba al paso
+guardado, y lo tocado en ese intervalo caía en otro paso. Lo que guarda la pestaña es la **vista** del flujo; los
+datos ya están en la base desde que se eligen.
+
+Al cambiar de paso, el foco va al título del paso nuevo (el botón pulsado puede desaparecer, como «Atrás» en el
+paso 1).
 
 ## Paso de artistas
 
 El usuario busca artistas y, al elegir uno, lo sigue de inmediato (`PUT /api/artists/{id}/follow`,
 idempotente y sin tope). Lo seguido sale de los resultados y se lista aparte con «Dejar de seguir»
 (`DELETE`), igual que la Puerta 2 con «Deshacer»; un clic repetido no repite la solicitud. No pide
-mínimo ni máximo y no cierra el onboarding. Un seguimiento fallido se dice como error y no se lista.
+mínimo ni máximo y no cierra el onboarding. Un seguimiento fallido se dice como error y no se lista. Si mientras
+se confirma el seguimiento se escribe otra búsqueda, el campo la conserva (antes se vaciaba al confirmarse).
 
 ## Paso de Pendientes
 
@@ -92,12 +119,14 @@ resultados y se lista aparte con «Quitar» (`DELETE`). Es una lista **solo del 
 audiencia) y el paso lo dice. El `POST` es un *toggle* —repetir quita—: por eso el picker oculta lo ya
 guardado, protege el doble clic y, si la respuesta es `null` (el objetivo ya estaba y se acaba de quitar),
 vuelve a llamar para dejarlo guardado. Sin mínimo ni máximo; no cierra el onboarding. Se conserva al
-recargar como los demás pasos (`welcome:<userId>:wanted`).
+recargar como los demás pasos (`welcome:<userId>:wanted`). Un álbum elegido en el paso 1 aparece en los resultados
+como «Ya es favorito», sin acción; lo registrado hoy en el paso 3 sí se puede guardar (volver a escucharlo es
+legítimo). Como en el paso de artistas, el texto escrito durante un guardado se conserva.
 
 ## Aviso de audiencia
 
 Los pasos de álbumes y de escucha dicen con quién se comparte lo que se elige («Visibilidad de tus
-favoritos: Público», «Visibilidad de tu diario: Solo tú») y enlazan a Privacidad y audiencia en
+favoritos: Todos», «Visibilidad de tu diario: Solo tú») y enlazan a Privacidad y audiencia en
 una pestaña nueva (no pierde lo elegido). La página resuelve las audiencias en el servidor con
 `resolveNewContentAudience`, la misma función que usan los servicios al crear contenido, así que el
 aviso nunca contradice lo que se guarda. El paso de artistas aclara que seguir puede aparecer en la
@@ -105,9 +134,9 @@ actividad según la privacidad del perfil.
 
 ## Salida y resumen
 
-Un solo botón de salida en los pasos 1 y 2: «Saltar por ahora» si no se hizo nada y «Terminar ahora»
-si ya hay algo; ambos guardan los álbumes elegidos (antes «Saltar» los descartaba en silencio). El paso
-3 termina con «Terminar». Tras el cierre (`POST /api/me/onboarding`) se muestra un **resumen** («Todo
+Un solo botón de salida en los pasos 1 a 3: «Saltar por ahora» si no se hizo nada y «Terminar ahora»
+si ya hay algo; ambos cierran el onboarding (los álbumes ya son favoritos desde que se eligieron). El paso
+4 termina con «Terminar». Tras el cierre (`POST /api/me/onboarding`) se muestra un **resumen** («Todo
 listo»: favoritos guardados, artistas seguidos, escuchas registradas —solo los conteos mayores que
 cero—) con una **única acción principal**, «Ir a Inicio», y el resto como lista secundaria «También
 puedes» (cambio `polish-welcome-layout`): primero lo que no hizo, «Elegir tus géneros» (Ajustes → Perfil,
@@ -115,17 +144,24 @@ donde ya está el selector de géneros de la identidad musical) y «Valorar un d
 registró ninguna escucha); después Explorar (solo si `EXPLORE_ENABLED` lo permite) y Buscar gente. Los géneros y la valoración no son pasos del flujo: con ellos serían seis y
 duplicarían pantallas que ya existen. Es estado del cliente, sin ruta propia: recargar redirige a Inicio.
 
-**Saltar sigue fijando `onboarded_at`** aunque no se haya hecho nada. Dejarlo nulo haría que el login con
-Google (que envía a `/welcome` mientras sea nulo) devolviera a la persona al flujo en cada inicio de sesión.
+**Saltar sigue fijando `onboarded_at`** aunque no se haya hecho nada. Hasta `redesign-welcome-phase1`, dejarlo nulo
+hacía que el login con Google devolviera a la persona al flujo en cada inicio de sesión; hoy Google solo desvía a
+`/welcome` tras el alta (ver «Una sola vez»), lo que permitirá en la Fase 2 una salida «Terminar más tarde» que no
+cierre el onboarding.
 
 ## Una sola vez
 
 `app_user.onboarded_at` (nulo = pendiente). Se fija al **completar o saltar** el flujo,
-mediante `POST /api/me/onboarding` (que también siembra los álbumes de la Puerta 1).
+mediante `POST /api/me/onboarding` (que también crea los favoritos de la Puerta 1 que falten).
 Mientras sea nulo:
 
-- la redirección post-alta (formulario local y Google) lleva a `/welcome`;
-- Inicio muestra un enlace pasivo "completá tu perfil musical" → `/welcome`.
+- la redirección post-**alta** (formulario local y Google) lleva a `/welcome`; un **login** posterior va al destino
+  habitual (Inicio), también con Google desde `redesign-welcome-phase1` (`resolveOrCreateOAuthUserOutcome` dice si
+  creó la cuenta);
+- Inicio ofrece "completar tu perfil musical" → `/welcome` en su cabecera: en la bienvenida de una cuenta sin
+  actividad y, desde `redesign-welcome-phase1`, también con actividad («Tu bienvenida quedó a medias: puedes
+  completar tu perfil musical»). Antes solo se ofrecía sin actividad, y el paso 3 crea escuchas: quien registraba
+  una y salía se quedaba sin camino de vuelta.
 
 Una vez fijado, `/welcome` redirige a Inicio y los dos accesos anteriores desaparecen. Los
 usuarios que ya existían cuando se introdujo la capacidad quedaron marcados como

@@ -62,14 +62,16 @@ export function ArtistFollowPicker({ onCountChange, storageKey }: ArtistFollowPi
 
   async function follow(candidate: TargetCandidate) {
     if (inFlight.current.has(candidate.id) || followedIds.has(candidate.id)) return;
+    const queryAtClick = query;
     setBusy(candidate.id, true);
     setErrored(false);
     try {
       await followArtist(candidate.id);
       setFollowed((prev) => [{ id: candidate.id, name: candidate.title, subtitle: candidate.subtitle }, ...prev]);
       setAnnouncement(t("artists.followed", { name: candidate.title }));
-      // El resultado elegido sale de la lista: se limpia el texto y el foco vuelve al campo.
-      setQuery("");
+      // El resultado elegido sale de la lista: se limpia el texto —salvo que ya se haya escrito otra búsqueda
+      // mientras se seguía (redesign-welcome-phase1)— y el foco vuelve al campo.
+      setQuery((current) => (current === queryAtClick ? "" : current));
       inputRef.current?.focus();
     } catch {
       setErrored(true);

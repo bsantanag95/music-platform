@@ -203,6 +203,10 @@ scroll interno, eventos de poco valor agrupados). Tres fases:
   Inicio y dos enlaces en prosa —buscar gente y, si el onboarding está pendiente, completar el
   perfil musical— en lugar del antiguo `WelcomeLink` suelto; a la derecha, una cuadrícula decorativa
   de 8 carátulas del mosaico.
+- **Con actividad y la bienvenida pendiente** (cambio `redesign-welcome-phase1`): bajo la ayuda del campo, una
+  línea en prosa «Tu bienvenida quedó a medias: puedes completar tu perfil musical» con el enlace a `/welcome`. El
+  paso 3 de la bienvenida registra escuchas, así que quien salía a mitad del flujo dejaba de ser «cuenta sin
+  actividad» y perdía la vuelta.
 
 ### Nota técnica — "lista con actividad más reciente"
 

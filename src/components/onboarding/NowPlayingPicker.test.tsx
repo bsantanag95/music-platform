@@ -138,6 +138,20 @@ describe("NowPlayingPicker", () => {
     expect(screen.getByText(/Registrado: OK Computer/)).toBeInTheDocument();
   });
 
+  it("tras registrar, el foco vuelve al campo y el texto se conserva", async () => {
+    mocks.searchAlbums.mockResolvedValue(albumResponse);
+    const user = userEvent.setup();
+    renderWithIntl(<NowPlayingPicker audience="private" />);
+
+    const input = screen.getByRole("searchbox");
+    await user.type(input, "ok computer");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 1997/ }));
+
+    await screen.findByRole("button", { name: "Deshacer el registro de OK Computer" });
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("ok computer");
+  });
+
   it("deshace el registro borrando la entrada y devuelve el resultado a la lista", async () => {
     mocks.searchAlbums.mockResolvedValue(albumResponse);
     const user = userEvent.setup();

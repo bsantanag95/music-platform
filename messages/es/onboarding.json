@@ -4,13 +4,13 @@
   "intro": "Cuatro pasos cortos para empezar. Ninguno es obligatorio y puedes saltar cualquiera.",
   "door1": {
     "heading": "Álbumes que te definen",
-    "intro": "Elige entre 3 y 5 álbumes que te representan. Quedan guardados entre tus favoritos.",
+    "intro": "Los álbumes que te representan. Cada uno queda entre tus favoritos en cuanto lo eliges.",
     "searchLabel": "Buscar álbumes",
     "searchPlaceholder": "Ej: In Rainbows",
     "searching": "Buscando...",
     "noResults": "Sin resultados.",
     "selected": "Elegiste {count, plural, one {# álbum} other {# álbumes}}",
-    "suggestion": "Sugerimos entre 3 y 5.",
+    "suggestion": "Sugerimos entre 3 y 5 (máximo 6).",
     "remove": "Quitar",
     "max": "Llegaste al máximo de 6.",
     "removeLabel": "Quitar {title}"
@@ -107,6 +107,7 @@
     "removed": "Quitado de Pendientes: {title}",
     "remove": "Quitar",
     "removeLabel": "Quitar {title} de Pendientes",
-    "note": "Pendientes es una lista solo tuya: nadie más la ve."
+    "note": "Pendientes es una lista solo tuya: nadie más la ve.",
+    "alreadyFavorite": "Ya es favorito"
   }
 }

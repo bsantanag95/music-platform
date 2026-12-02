@@ -33,6 +33,7 @@ import {
 } from "./normalize";
 import { songSuggestions as rankedSongSuggestions } from "./song-suggestions";
 import type { CatalogArtistType, SearchType } from "./types";
+import type { ReleaseGroupCategoryValue } from "../ingest-release-group";
 
 export const SUGGESTION_LIMIT = 6;
 /** Candidatos que se piden antes de desempatar por actividad. */
@@ -53,6 +54,8 @@ export type SearchSuggestion =
       title: string;
       artistName: string | null;
       year: number | null;
+      /** Categoría del álbum: permite rotular sencillos y recopilaciones (redesign-welcome-phase1). */
+      category: ReleaseGroupCategoryValue;
       /** Vino del puente artista + título (se marca con su tipo en Artistas). */
       bridge: boolean;
     }
@@ -127,7 +130,11 @@ async function bridgeAlbums(text: string, limit: number) {
   return matches.slice(0, limit);
 }
 
-async function albumSuggestions(text: string, bridgeOnly: boolean): Promise<SearchSuggestion[]> {
+async function albumSuggestions(
+  text: string,
+  bridgeOnly: boolean,
+  category?: ReleaseGroupCategoryValue,
+): Promise<SearchSuggestion[]> {
   const bridged = await bridgeAlbums(text, SUGGESTION_LIMIT);
   const byTitle = bridgeOnly
     ? []
@@ -146,16 +153,20 @@ async function albumSuggestions(text: string, bridgeOnly: boolean): Promise<Sear
     ...byTitle.map((row) => ({ row, artistName: null as string | null, bridge: false })),
   ].filter(({ row }) => {
     if (seen.has(row.id)) return false;
+    // Con categoría, sobre el conjunto ya ordenado: el pozo de candidatos alcanza para llenar las seis.
+    if (category && row.category !== category) return false;
     seen.add(row.id);
     return true;
   });
-  const artists = await primaryArtistsByReleaseGroup(rows.map(({ row }) => row.id));
-  return rows.slice(0, SUGGESTION_LIMIT).map(({ row, artistName, bridge }) => ({
+  const shown = rows.slice(0, SUGGESTION_LIMIT);
+  const artists = await primaryArtistsByReleaseGroup(shown.map(({ row }) => row.id));
+  return shown.map(({ row, artistName, bridge }) => ({
     kind: "album",
     id: row.id,
     title: row.title,
     artistName: artistName ?? artists.get(row.id)?.map((artist) => artist.name).join(", ") ?? null,
     year: row.firstReleaseYear,
+    category: row.category as ReleaseGroupCategoryValue,
     bridge,
   }));
 }
@@ -217,11 +228,16 @@ async function userSuggestions(text: string): Promise<SearchSuggestion[]> {
   }));
 }
 
-export async function suggest(type: SearchType, query: string): Promise<SearchSuggestion[]> {
+export interface SuggestOptions {
+  /** Solo con Álbumes: limita las sugerencias a una categoría (p. ej. solo de estudio en la bienvenida). */
+  category?: ReleaseGroupCategoryValue;
+}
+
+export async function suggest(type: SearchType, query: string, options: SuggestOptions = {}): Promise<SearchSuggestion[]> {
   const text = withoutSeparator(query.trim());
   if (normalizeSearchText(text).length < MIN_SUGGEST_LENGTH) return [];
   if (type === "artist") return artistSuggestions(text);
-  if (type === "album") return albumSuggestions(text, false);
+  if (type === "album") return albumSuggestions(text, false, options.category);
   if (type === "song") return songSuggestions(text);
   return userSuggestions(text);
 }

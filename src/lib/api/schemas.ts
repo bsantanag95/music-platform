@@ -246,6 +246,8 @@ export const SearchSuggestionSchema = z.discriminatedUnion("kind", [
     title: z.string(),
     artistName: z.string().nullable(),
     year: z.number().int().nullable(),
+    // El servidor siempre la envía (redesign-welcome-phase1); opcional para quien no la necesita.
+    category: ReleaseGroupCategorySchema.optional(),
     bridge: z.boolean(),
   }),
   z.object({

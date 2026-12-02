@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: WelcomePageProps): Promise<Me
   return { title: t("pageTitle") };
 }
 
-// Onboarding guiado en tres pasos (openspec: add-two-door-onboarding, redesign-welcome-flow). Guard:
+// Onboarding guiado en cuatro pasos (openspec: add-two-door-onboarding, redesign-welcome-flow, extend-welcome-steps). Guard:
 // sin sesión → login; ya onboardeado → Inicio. Solo un usuario con
 // `onboarded_at` nulo ve el flujo, y una sola vez.
 async function WelcomePage({ params }: WelcomePageProps) {

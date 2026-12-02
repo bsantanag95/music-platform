@@ -354,7 +354,8 @@
         "id": "storage",
         "title": "Almacenamiento local del navegador",
         "paragraphs": [
-          "Guardamos en tu dispositivo algunas preferencias de vista (por ejemplo, lista o cuadrícula, el agrupamiento de una discografía o el modo de vista de las listas para completar) y tus búsquedas recientes. Se quedan en tu dispositivo, nunca se envían al servidor y puedes borrarlas desde los ajustes de tu navegador."
+          "Guardamos en tu dispositivo algunas preferencias de vista (por ejemplo, lista o cuadrícula, el agrupamiento de una discografía o el modo de vista de las listas para completar) y tus búsquedas recientes. Se quedan en tu dispositivo, nunca se envían al servidor y puedes borrarlas desde los ajustes de tu navegador.",
+          "Mientras haces la bienvenida de una cuenta nueva, guardamos en el almacenamiento de esa pestaña (sessionStorage) en qué paso vas y lo que elegiste en cada uno, para que recargar la página no lo pierda. Se borra al terminar la bienvenida o al cerrar la pestaña, y esa copia no se envía al servidor."
         ]
       },
       {

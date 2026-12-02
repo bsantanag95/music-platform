@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bienvenida (/welcome) · Auditoría de flujo, bugs y tres direcciones — music-platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f6f4ef; --card: #fff; --tx: #18160f; --tx-2: #4a463d; --tx-3: #6d675b; --line: #e3ded3; --hi: #8a5a00; --ok: #1f6f5c; --no: #b23a2e; --warn: #9a6a00; --display: "Space Grotesk", system-ui, sans-serif; --body: "Source Serif 4", Georgia, serif; --data: "IBM Plex Mono", ui-monospace, monospace; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--tx); font: 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+  a { color: var(--hi); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
+  code { font: 0.86em var(--data); background: #ece7dc; padding: 1px 5px; border-radius: 4px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+  header.doc { padding: 64px 0 36px; border-bottom: 1px solid var(--line); }
+  .kicker { font: 600 12px var(--data); letter-spacing: .08em; text-transform: uppercase; color: var(--tx-3); }
+  h1 { margin-top: 10px; font: 700 clamp(34px, 4.4vw, 56px)/1.04 var(--display); letter-spacing: -.03em; max-width: 22ch; }
+  .intro { margin-top: 18px; font-size: 19px; color: var(--tx-2); max-width: 66ch; }
+  .meta { margin-top: 20px; font: 13px var(--data); color: var(--tx-3); display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(246,244,239,.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 4px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; }
+  nav.toc a { white-space: nowrap; color: var(--tx-2); text-decoration: none; font: 500 14px var(--display); padding: 6px 12px; border-radius: 8px; }
+  nav.toc a:hover { background: #ebe6db; color: var(--tx); }
+  nav.toc a.cta { background: var(--tx); color: #fff; }
+  section { padding: 68px 0 0; }
+  h2 { font: 700 clamp(26px, 2.6vw, 36px)/1.1 var(--display); letter-spacing: -.02em; }
+  h2 + p { margin-top: 10px; color: var(--tx-2); max-width: 72ch; }
+  h3 { font: 600 19px var(--display); letter-spacing: -.01em; }
+  .stats { margin-top: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .stat b { display: block; font: 700 32px/1.1 var(--display); }
+  .stat span { font-size: 15px; color: var(--tx-2); }
+  .shots { margin-top: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .shots.two { grid-template-columns: 1fr 1fr; }
+  figure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: 10px 14px; font-size: 14px; color: var(--tx-3); border-top: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  th { font: 600 12px var(--data); letter-spacing: .04em; text-transform: uppercase; color: var(--tx-3); background: #faf8f3; }
+  tr:last-child td { border-bottom: 0; }
+  td .where { display: block; margin-top: 4px; font: 12px var(--data); color: var(--tx-3); }
+  .sev { font: 600 11px var(--data); padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
+  .sev.hi { background: #f7dcd8; color: var(--no); }
+  .sev.md { background: #f6e8c8; color: var(--warn); }
+  .sev.lo { background: #e6eee9; color: var(--ok); }
+  .r-ok { color: var(--ok); font-weight: 600; }
+  .r-no { color: var(--no); font-weight: 600; }
+  .r-mid { color: var(--warn); font-weight: 600; }
+  ul.dots { margin-top: 16px; padding-left: 20px; list-style: disc; color: var(--tx-2); }
+  ul.dots li { margin-top: 8px; }
+  ul.dots b { color: var(--tx); }
+  .cols { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .crit { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .crit p { margin-top: 6px; font-size: 15px; color: var(--tx-2); }
+  .prop { margin-top: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .prop .hd { padding: 22px 24px 6px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  .prop .hd h3 { font-size: 24px; }
+  .prop .hd a.open { margin-left: auto; font: 600 14px var(--display); }
+  .prop .lede { padding: 0 24px; color: var(--tx-2); max-width: 80ch; }
+  .prop .imgs { padding: 18px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .prop .imgs img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .pc { padding: 0 24px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pc h4 { font: 600 12px var(--data); letter-spacing: .06em; text-transform: uppercase; }
+  .pc .pro h4 { color: var(--ok); } .pc .con h4 { color: var(--no); }
+  .pc ul { margin-top: 8px; padding-left: 18px; list-style: disc; font-size: 15px; color: var(--tx-2); }
+  .pc li { margin-top: 5px; }
+  .verdict { margin-top: 24px; background: var(--tx); color: #f2ede4; border-radius: 16px; padding: 30px 32px; }
+  .verdict h3 { font-size: 26px; color: #fff; }
+  .verdict p, .verdict li { color: #d8d1c3; }
+  .verdict p { margin-top: 10px; max-width: 78ch; }
+  .verdict ol { margin-top: 14px; padding-left: 22px; }
+  .verdict li { margin-top: 8px; }
+  .verdict b { color: #fff; }
+  .verdict code { background: #2c2823; color: #f2c866; }
+  footer { margin-top: 80px; padding: 30px 0 60px; border-top: 1px solid var(--line); font: 13px var(--data); color: var(--tx-3); }
+  @media (max-width: 900px) { .stats, .cols, .shots, .shots.two, .prop .imgs, .pc { grid-template-columns: 1fr; } table { display: block; overflow-x: auto; } }
+</style>
+</head>
+<body>
+<header class="doc"><div class="wrap">
+  <p class="kicker">Auditoría · 1 de diciembre de 2026</p>
+  <h1>La bienvenida (/welcome): flujo, bugs y tres direcciones</h1>
+  <p class="intro">Recorrido completo con una cuenta nueva de prueba, desde el alta hasta el resumen: cada buscador y selector, la recarga, el cambio de idioma y la salida a mitad del flujo, con los datos verificados en la base. Después, tres mockups de alta fidelidad y una recomendación.</p>
+  <p class="meta"><span>Cuenta: <code>audit_welcome_1201</code> (BD <code>music_platform_scratch</code>)</span><span>localhost:3100 · next dev · main 9f318230</span><span>Escritorio 1280 px y móvil 375 px</span></p>
+</div></header>
+
+<nav class="toc" aria-label="Secciones"><div class="wrap">
+  <a href="#recorrido">Recorrido</a><a href="#bugs">Bugs</a><a href="#buscadores">Buscadores</a><a href="#ux">Diseño y UX</a><a href="#criterios">Criterios</a><a href="#propuestas">Propuestas</a><a href="#comparativa">Comparativa</a><a class="cta" href="#recomendacion">Recomendación</a>
+</div></nav>
+
+<main class="wrap">
+<section id="recorrido">
+  <h2>El recorrido actual</h2>
+  <p>Alta → <code>/welcome</code> con navegación reducida → cuatro pasos (Álbumes, Artistas, Escucha, Después) → «Todo listo». Nada es obligatorio. El paso 1 guarda solo al terminar; los pasos 2–4 escriben en el momento.</p>
+  <div class="stats">
+    <div class="stat"><b>4 + 1</b><span>pasos más el resumen; ninguno obligatorio</span></div>
+    <div class="stat"><b>6</b><span>buscadores y conmutadores probados con más de 25 consultas</span></div>
+    <div class="stat"><b>11</b><span>bugs: 2 de flujo graves, 4 medios y 5 menores</span></div>
+    <div class="stat"><b>~10 s</b><span>búsqueda completa de canciones («bohemian rhapsody»)</span></div>
+  </div>
+  <div class="shots">
+    <figure><img src="shots/01-paso1-vacio.jpg" alt="Paso 1 vacío: un campo de búsqueda sin sugerencias"><figcaption>Paso 1 al llegar: un campo vacío y dos «Saltar» con significados distintos.</figcaption></figure>
+    <figure><img src="shots/02-paso1-resultados.jpg" alt="Resultados de in rai"><figcaption>«in rai»: tres de Radiohead y luego «Rain Rain» sin artista y ruido de MusicBrainz.</figcaption></figure>
+    <figure><img src="shots/03-paso1-elegidos.jpg" alt="Cinco álbumes elegidos en filas"><figcaption>Lo elegido se apila en filas a todo el ancho y empuja el buscador fuera de la vista.</figcaption></figure>
+    <figure><img src="shots/04-paso2-artistas.jpg" alt="Paso 2 artistas"><figcaption>Paso 2: filas sin foto ni verbo; tocar una fila ya sigue al artista.</figcaption></figure>
+    <figure><img src="shots/05-paso4-pendientes.jpg" alt="Paso 4 pendientes"><figcaption>Paso 4: «In Rainbows», ya elegido como favorito, también entra en Pendientes.</figcaption></figure>
+    <figure><img src="shots/07-resumen.jpg" alt="Resumen Todo listo"><figcaption>Resumen correcto pero solo de texto, sin enlace a tu perfil.</figcaption></figure>
+  </div>
+</section>
+
+<section id="bugs">
+  <h2>Bugs encontrados</h2>
+  <p>Todos se reprodujeron en el navegador o se confirmaron en el código. Lo que se guardó se comprobó en la base: 5 favoritos (audiencia <code>public</code>), 2 seguimientos, 2 escuchas (<code>private</code>), 3 pendientes y <code>onboarded_at</code> fijado.</p>
+  <table>
+    <thead><tr><th style="width:42px">#</th><th style="width:80px">Gravedad</th><th>Qué pasa</th><th style="width:34%">Cómo se reproduce / dónde</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><span class="sev hi">Alta</span></td><td><b>Inicio deja de ofrecer la vuelta a la bienvenida.</b> El enlace «Completa tu perfil musical» solo aparece si la cuenta no tiene ninguna escucha. Como el paso 3 registra escuchas al instante, quien sale a Inicio después de ese paso ya no ve el enlace, aunque <code>onboarded_at</code> siga nulo.</td><td>Registrar una escucha → logo → Inicio: no hay enlace a <code>/welcome</code>.<span class="where">SignedInHero.tsx:95 (<code>isNew &amp;&amp; onboardingPending</code>)</span></td></tr>
+      <tr><td>2</td><td><span class="sev hi">Alta</span></td><td><b>Los álbumes del paso 1 se pierden si no terminas en la misma pestaña.</b> Viven en <code>sessionStorage</code> hasta pulsar Terminar, mientras los pasos 2–4 ya escribieron en la base. Si cierras la pestaña, abres otra o el móvil descarta la página, desaparecen. Sumado al bug 1, no queda camino visible para recuperarlos.</td><td>Elegir 5 álbumes y cerrar la pestaña antes de Terminar: en la base no queda ningún favorito.<span class="where">WelcomeFlow.tsx: <code>finish()</code> es la única escritura de favoritos</span></td></tr>
+      <tr><td>3</td><td><span class="sev md">Media</span></td><td><b>El filtro «solo de estudio» del paso 1 no se aplica a las coincidencias locales.</b> Aparecen sencillos y recopilaciones, y sin rótulo, porque la sugerencia local no trae categoría.</td><td>«toto» → «The Best of Toto», «Toto XX: 1977–1997»; «rosalia» → «Rosanna» (sencillo).<span class="where">use-target-search.ts: la fase local llama a <code>getSearchSuggestions</code> sin <code>category</code></span></td></tr>
+      <tr><td>4</td><td><span class="sev md">Media</span></td><td><b>Se borra lo que escribes mientras se guarda un seguimiento.</b> Al confirmarse el <code>PUT</code>, el campo se vacía aunque ya hayas empezado la siguiente búsqueda. El primer seguimiento tardó más de 1,5 s.</td><td>Seguir a The Beatles y escribir «radiohead» enseguida: el texto desaparece.<span class="where">ArtistFollowPicker y WantToListenPicker: <code>setQuery("")</code> después del <code>await</code></span></td></tr>
+      <tr><td>5</td><td><span class="sev md">Media</span></td><td><b>El foco cae al <code>&lt;body&gt;</code>.</b> Pasa al elegir el 6.º álbum (el campo se desmonta), al quitar uno estando en 6, al registrar una escucha en el paso 3 (que tampoco vuelve al campo, a diferencia de los otros pasos) y al cambiar de paso (no va al título del paso nuevo).</td><td>Teclado o lector de pantalla: tras la acción, Tab empieza desde arriba de la página.<span class="where">AlbumIdentityPicker (<code>atMax</code>), NowPlayingPicker (sin <code>inputRef</code>), WelcomeFlow <code>goTo</code></span></td></tr>
+      <tr><td>6</td><td><span class="sev md">Media</span></td><td><b>Al recargar, el servidor pinta el paso 1 vacío y salta al paso guardado al hidratar.</b> En desarrollo el salto tardó varios segundos; en producción será un parpadeo, pero cualquier cosa que se toque o escriba en ese intervalo cae en el paso equivocado.</td><td>Ir al paso 4 → recargar: «Paso 1 de 4, Elegiste 0 álbumes» → luego «Paso 4 de 4».<span class="where">useSessionState hidrata después del primer render</span></td></tr>
+      <tr><td>7</td><td><span class="sev lo">Baja</span></td><td><b>Buscar al artista sin tilde no trae sus discos.</b> «rosalia» no devuelve ningún álbum de ROSALÍA; «rosalía» los pone en 7.º y 8.º lugar, detrás de «Rosas a Rosalia». La causa está por confirmar: es probable que la homónima mexicana «Rosalía» capte la regla «la consulta es un artista».</td><td>Paso 1: comparar «rosalia» con «rosalía».<span class="where">albums.ts <code>localCandidates</code> → <code>findArtistsByKeys</code></span></td></tr>
+      <tr><td>8</td><td><span class="sev lo">Baja</span></td><td><b>Pendientes acepta un disco que acabas de elegir como favorito</b> o que registraste hoy, sin ningún aviso.</td><td>Paso 1: In Rainbows → paso 4: «Guardar In Rainbows» se acepta.</td></tr>
+      <tr><td>9</td><td><span class="sev lo">Baja</span></td><td><b>Resultados sin artista o duplicados:</b> «Rain Rain · 2016» y «雨 RAIN RAIN RAIN» sin crédito; «The Dark Side of the Moon · Pink Floyd» repetido sin año, debajo del de 1973.</td><td>Paso 1: «in rai», «dark side of the moon».</td></tr>
+      <tr><td>10</td><td><span class="sev lo">Baja</span></td><td><b>Textos que se contradicen o repiten:</b> «Elige entre 3 y 5» + «Sugerimos entre 3 y 5» + tope 6; la nota de audiencia dice «Todos» y los docs «Público»; el comentario de <code>page.tsx</code> habla de «tres pasos»; <code>onboarding.md</code> describe la salida de los «pasos 1 y 2» con 3 pasos.</td><td>Textos de <code>messages/es/onboarding.json</code> y docs.</td></tr>
+      <tr><td>11</td><td><span class="sev lo">Baja</span></td><td><b>El resumen solo ofrece «Valorar un disco» si no registraste escuchas</b>, una condición sin relación con valorar, y no enlaza a tu perfil, donde están los favoritos que acabas de elegir.</td><td>WelcomeFlow.tsx: <code>summary.listens === 0</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="buscadores">
+  <h2>Cada buscador y selector</h2>
+  <p>Mismo motor en los cuatro pasos (<code>useTargetSearch</code>): primero las coincidencias locales y después la búsqueda en MusicBrainz, que se suma al final. Lo local aparece en ~0,3–0,5 s.</p>
+  <table>
+    <thead><tr><th style="width:18%">Campo</th><th>Probado</th><th style="width:30%">Resultado</th></tr></thead>
+    <tbody>
+      <tr><td><b>Álbumes</b> (paso 1)</td><td>prefijo «in rai»; «ok» (2 letras, solo local); «&nbsp;&nbsp;» (espacios); «zzqxwvbn»; «debi tirar mas fotos» sin tildes; «el mal querer»; «ok computer»; «dark side of the moon»; «radiohead»; «toto»; «rosalia» / «rosalía»; llegar al tope de 6; quitar; recargar</td><td><span class="r-ok">Bien:</span> prefijos, sin tildes en título, 2 letras, vacío, sin resultados, tope y recarga. <span class="r-mid">Flojo:</span> el disco conocido sale 7.º en «dark side…»; homónimos antes que la discografía. <span class="r-no">Mal:</span> bugs 3, 5, 7 y 9.</td></tr>
+      <tr><td><b>Artistas</b> (paso 2)</td><td>«rosalia», «beatles», «queen»; doble clic; dejar de seguir y volver a buscar; escribir durante el guardado</td><td><span class="r-ok">Bien:</span> doble clic = 1 solo <code>PUT</code>; «Dejar de seguir» devuelve el artista a su posición. <span class="r-mid">Flojo:</span> la desambiguación llega en inglés y larga («Not to be confused with…»), sin foto ni país. <span class="r-no">Mal:</span> bug 4.</td></tr>
+      <tr><td><b>Escucha · Álbum</b> (paso 3)</td><td>«currents»; registrar; deshacer</td><td><span class="r-ok">Bien:</span> rótulos Single / EP y Recopilación; Deshacer funciona (~1,5 s). <span class="r-no">Mal:</span> el foco cae al body tras registrar (bug 5).</td></tr>
+      <tr><td><b>Escucha · Canción</b> (paso 3)</td><td>cambiar de conmutador con texto; «blinding lights»; «bohemian rhapsody»</td><td><span class="r-ok">Bien:</span> el texto se conserva al cambiar de tipo; están todas las versiones. <span class="r-mid">Flojo:</span> la versión de Ravenlight sale antes que The Weeknd, sin año ni álbum para distinguirlas; la búsqueda completa tarda ~10 s.</td></tr>
+      <tr><td><b>Pendientes · Álbum / Artista</b> (paso 4)</td><td>«blonde»; «in rainbows» (ya favorito); «fiona apple»</td><td><span class="r-ok">Bien:</span> guardar y quitar; el <code>POST</code> es un conmutador y está protegido. <span class="r-no">Mal:</span> bugs 4 y 8.</td></tr>
+      <tr><td><b>Conmutadores, idioma y salida</b></td><td>Álbum ↔ Canción, Álbum ↔ Artista; ES → EN a mitad del flujo; salir por el logo y volver; Terminar; volver a <code>/welcome</code> después</td><td><span class="r-ok">Bien:</span> el idioma conserva todo; al volver en la misma pestaña se recupera el estado; Terminar guarda bien; luego <code>/welcome</code> redirige a Inicio. <span class="r-no">Mal:</span> bugs 1, 2 y 6. Ningún campo responde a ↑↓ ni a Enter: no son combobox, a diferencia del buscador del Header.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="ux">
+  <h2>Diseño y experiencia</h2>
+  <p>Problemas que no son bugs pero restan a una pantalla cuyo trabajo es que alguien nuevo se sienta en casa en dos minutos.</p>
+  <ul class="dots">
+    <li><b>Arranque en frío.</b> Cada paso empieza con un campo vacío: no hay un solo disco a la vista hasta que escribes. Quien no tiene un título en la cabeza no tiene por dónde empezar.</li>
+    <li><b>Acciones implícitas.</b> Tocar una fila ya escribe en tu cuenta: sigue, registra o guarda, sin el verbo visible. En el paso 3 eso crea una entrada de diario.</li>
+    <li><b>Dos «Saltar» juntos.</b> «Saltar este paso» y «Saltar por ahora» (que cierra toda la bienvenida) aparecen uno al lado del otro.</li>
+    <li><b>Jerarquía.</b> El aviso de email, con caja y borde, compite con el título; las filas elegidas a todo el ancho empujan el buscador; «Quitar» en rojo sobre lo que acabas de elegir parece una alerta.</li>
+    <li><b>Poca información para elegir.</b> Artistas sin foto, país ni tipo; canciones sin álbum ni año. Los homónimos son difíciles de distinguir.</li>
+    <li><b>El progreso no se puede navegar</b>, y las etiquetas «Escucha» y «Después» son crípticas fuera de contexto.</li>
+    <li><b>Sin recompensa.</b> El resumen es una lista de conteos; no muestra la estantería que acabas de armar ni enlaza a tu perfil.</li>
+    <li><b>Conexiones desaprovechadas.</b> Los artistas de los discos elegidos no se proponen en el paso 2, y lo elegido no se descarta en Pendientes.</li>
+  </ul>
+</section>
+
+<section id="criterios">
+  <h2>Criterios de la modernización</h2>
+  <div class="cols">
+    <div class="crit"><h3>1 · Nunca perder trabajo</h3><p>Todo lo que se elige se guarda en el momento y se recupera desde cualquier pestaña. La vuelta a la bienvenida existe mientras esté pendiente.</p></div>
+    <div class="crit"><h3>2 · Empezar sin escribir</h3><p>Sugerencias visibles desde el primer segundo (lo más valorado de la comunidad, artistas de lo elegido). El buscador es para lo que falta.</p></div>
+    <div class="crit"><h3>3 · Verbos explícitos</h3><p>Cada resultado dice qué hará: Añadir, Seguir, Registrar, Guardar. El estado cambia en la misma fila.</p></div>
+    <div class="crit"><h3>4 · Ver lo que construyes</h3><p>La estantería y el radar se ven crecer; el cierre enseña el resultado y lleva al perfil.</p></div>
+    <div class="crit"><h3>5 · Teclado y lector</h3><p>Combobox con ↑↓ y Enter como el Header; el foco nunca cae al body; el paso nuevo anuncia su título.</p></div>
+    <div class="crit"><h3>6 · Coherencia con el sitio</h3><p>Las mismas fuentes y los mismos tokens (ink, paper, amber, petrol), el Header de foco y la misma regla de calificaciones.</p></div>
+  </div>
+</section>
+
+<section id="propuestas">
+  <h2>Tres direcciones</h2>
+  <p>Todas usan las fuentes y colores actuales y discos reales del catálogo local. Son interactivas: se puede buscar, elegir, seguir y cambiar de paso. Las tres corrigen los bugs anteriores; cambian en cómo organizan el flujo.</p>
+
+  <article class="prop">
+    <div class="hd"><h3>A · Guía afinada</h3><span class="kicker">Mismo flujo de 4 pasos, rehecho</span><a class="open" href="a-guia.html">Abrir el mockup →</a></div>
+    <p class="lede">Conserva los cuatro pasos y el modelo actual, pero cada paso trae sugerencias con carátula y un panel lateral que muestra lo construido («Tu estantería» con 6 huecos, «Tu radar», «Hoy en tu diario», «Pendientes»). Los pasos se pueden navegar y muestran sus conteos, y una barra fija reúne Atrás, el estado y «Siguiente: Artistas a seguir →». El paso 2 empieza por los artistas de tu estantería; el 3 ofrece registrar uno de tus discos; el 4 marca «Ya está en tu estantería». El email baja a una franja fina.</p>
+    <div class="imgs"><img src="shots/a-paso1.png" alt="A, paso 1 con sugerencias y estantería"><img src="shots/a-busqueda.png" alt="A, resultados con verbo Añadir"></div>
+    <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>El menor cambio de modelo: mismas rutas, mismos endpoints, mismas specs; se implementa por fases.</li><li>Corrige todo lo encontrado sin reaprender el flujo.</li><li>El panel lateral resuelve el empuje vertical y da recompensa inmediata.</li></ul></div><div class="con"><h4>En contra</h4><ul><li>Sigue siendo un asistente de 4 pantallas: el más convencional de los tres.</li><li>Necesita un servicio nuevo de «sugeridos para empezar» (lo más valorado + respaldo curado si la comunidad es pequeña).</li></ul></div></div>
+  </article>
+
+  <article class="prop">
+    <div class="hd"><h3>B · Perfil en vivo</h3><span class="kicker">Una página, tres bloques y vista previa</span><a class="open" href="b-perfil-en-vivo.html">Abrir el mockup →</a></div>
+    <p class="lede">Una sola página con tres bloques numerados: Tu estantería, Tu radar y Ahora y después (escuchar hoy y Pendientes juntos, con un conmutador). A la derecha, fija, la placa del perfil «Así te verán» se llena con cada elección, con una lista de logros y un único «Entrar a music-platform». Los buscadores son combobox con verbo, ↑↓ y Enter. En móvil, la vista previa se convierte en una barra inferior con las carátulas apiladas.</p>
+    <div class="imgs"><img src="shots/b-arriba.png" alt="B, página con vista previa del perfil"><img src="shots/b-busqueda.png" alt="B, combobox con número en la estantería"></div>
+    <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>La motivación más clara: ves tu perfil construirse.</li><li>Sin pantallas ocultas: el problema de prehidratación del paso desaparece.</li><li>Junta «ahora» y «después» en un bloque: un paso menos.</li></ul></div><div class="con"><h4>En contra</h4><ul><li>Página larga: en móvil pierde la vista previa, que es su gran baza.</li><li>Menos guía: sin «siguiente», quien llega nuevo puede no saber cuándo terminó.</li><li>La placa debe reflejar fielmente el perfil real: un componente más que mantener sincronizado.</li></ul></div></div>
+  </article>
+
+  <article class="prop">
+    <div class="hd"><h3>C · Una pregunta a la vez</h3><span class="kicker">Conversacional y sembrada por géneros</span><a class="open" href="c-una-pregunta.html">Abrir el mockup →</a></div>
+    <p class="lede">Pantallas completas con una sola pregunta grande: «¿Qué suena en tu vida?» (géneros) → «¿Qué discos te definen?» (muro de carátulas filtrado por esos géneros; tocar numera la estantería) → «¿A quién no quieres perderle la pista?» (tarjetas de artistas, primero los de tu estantería) → «¿Qué estás escuchando estos días?» (un toque sobre tus discos) → «Tu perfil ya suena a ti», con las carátulas en abanico, conteos, «Ir a Inicio» y «Ver mi perfil».</p>
+    <div class="imgs"><img src="shots/c-discos.png" alt="C, muro de carátulas"><img src="shots/c-listo.png" alt="C, cierre con abanico"></div>
+    <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>La más memorable y la mejor en móvil: todo se hace con toques.</li><li>Los géneros dejan de ser un enlace a Ajustes y alimentan sugerencias útiles desde el primer segundo.</li><li>El cierre es una recompensa real.</li></ul></div><div class="con"><h4>En contra</h4><ul><li>El cambio más grande: un paso nuevo (géneros) y sugerencias por género (servicio y datos nuevos).</li><li>Pendientes sale del flujo (o queda como sexta pantalla).</li><li>Con poca actividad en la comunidad, el muro depende de una lista curada.</li></ul></div></div>
+  </article>
+
+  <figure style="margin-top:28px"><img src="shots/movil-tres.png" alt="Las tres propuestas a 390 px"><figcaption>Las tres a 390 px. Página para compararlas lado a lado: <a href="mobile.html">mobile.html</a>.</figcaption></figure>
+</section>
+
+<section id="comparativa">
+  <h2>Comparativa</h2>
+  <table>
+    <thead><tr><th>Criterio</th><th>A · Guía afinada</th><th>B · Perfil en vivo</th><th>C · Una pregunta</th></tr></thead>
+    <tbody>
+      <tr><td>Nunca perder trabajo</td><td class="r-ok">Sí (guardado inmediato en los 4 pasos)</td><td class="r-ok">Sí</td><td class="r-ok">Sí</td></tr>
+      <tr><td>Empezar sin escribir</td><td class="r-ok">Sugerencias en cada paso</td><td class="r-mid">Carrusel en el bloque 1</td><td class="r-ok">Muro por géneros</td></tr>
+      <tr><td>Guía para quien llega nuevo</td><td class="r-ok">Alta</td><td class="r-mid">Media</td><td class="r-ok">Alta</td></tr>
+      <tr><td>Ver lo que construyes</td><td class="r-mid">Panel lateral</td><td class="r-ok">Vista previa del perfil</td><td class="r-mid">Al final</td></tr>
+      <tr><td>Móvil</td><td class="r-ok">Bien (estantería arriba, barra fija)</td><td class="r-mid">Pierde la vista previa</td><td class="r-ok">El mejor</td></tr>
+      <tr><td>Cambio técnico</td><td class="r-ok">Bajo</td><td class="r-mid">Medio</td><td class="r-no">Alto (paso y servicio nuevos)</td></tr>
+      <tr><td>Riesgo sobre specs y tests actuales</td><td class="r-ok">Bajo</td><td class="r-mid">Medio (deja de ser un asistente)</td><td class="r-no">Alto</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="recomendacion">
+  <h2>Recomendación</h2>
+  <div class="verdict">
+    <h3>A · Guía afinada, con el cierre de C</h3>
+    <p>La bienvenida ya tiene buen esqueleto: cuatro pasos opcionales, guardado bien verificado y audiencias correctas. Lo que falla es que se pierde trabajo, se arranca en frío y las acciones son implícitas. A corrige exactamente eso sin cambiar el modelo ni las specs. De C conviene tomar el cierre (estantería en abanico + «Ver mi perfil»); de B, los combobox con verbo y ↑↓ / Enter. Los géneros como semilla (C) quedan anotados para una iteración posterior, cuando haya datos para sugerir por género.</p>
+    <ol>
+      <li><b>Fase 1 · Bugs, sin cambio visual:</b> guardar los favoritos del paso 1 al instante (o al avanzar), mostrar «Completa tu perfil» mientras <code>onboarded_at</code> sea nulo, aplicar <code>category</code> a la fase local, no vaciar el campo si cambió durante el guardado, gestionar el foco, evitar el salto de paso al hidratar, impedir duplicados con Pendientes y corregir los textos.</li>
+      <li><b>Fase 2 · Estructura de A:</b> sugerencias con carátula en cada paso, panel lateral, verbos explícitos, stepper navegable con conteos, barra fija y un solo «Terminar más tarde» en la cabecera.</li>
+      <li><b>Fase 3 · Conexiones y cierre:</b> artistas desde la estantería en el paso 2, «uno de tus discos» en el paso 3, combobox con teclado y el cierre con la estantería y «Ver mi perfil».</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">Mockups estáticos con datos de muestra y carátulas del espejo local (250 px). No modifican la app. La cuenta <code>audit_welcome_1201</code> sigue en la BD de scratch.</div></footer>
+</body>
+</html>
