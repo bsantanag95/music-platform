@@ -31,6 +31,6 @@
 
 ## 7. Verificación
 
-- [ ] 7.1 `pnpm run typecheck && pnpm run lint` y `pnpm run build`
-- [ ] 7.2 `pnpm run verify`
+- [x] 7.1 `pnpm run typecheck && pnpm run lint` y `pnpm run build`
+- [x] 7.2 `pnpm run verify`
 - [x] 7.3 Recorrido con una cuenta nueva en la BD de scratch a 1440 y 375 px: estantería → artistas sugeridos → registrar uno de la estantería → guardar un popular → todo con teclado en un paso → «Terminar» y el cierre en abanico (1440 y 375 px; el contexto de canción solo aparece en canciones ya conocidas por el catálogo, ver design.md)
