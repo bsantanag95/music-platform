@@ -108,6 +108,12 @@ function visibleSteps() {
     .map((h) => h.textContent);
 }
 
+/** Lo único que cierra el onboarding es «Terminar» en el paso 4: se llega desde el indicador de pasos. */
+async function finishFromStepper(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /^Para después/ }));
+  await user.click(screen.getByRole("button", { name: "Terminar" }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.sessionStorage.clear();
@@ -129,8 +135,8 @@ describe("WelcomeFlow", () => {
 
     expect(screen.getByText("Paso 1 de 4")).toBeInTheDocument();
     expect(screen.getByText("aviso-email")).toBeInTheDocument();
-    expect(visibleSteps()).toEqual(["Álbumes que te definen"]);
-    expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Álbumes");
+    expect(visibleSteps()).toEqual(["Discos que te definen"]);
+    expect(screen.getByRole("button", { current: "step" })).toHaveTextContent("Discos que te definen");
   });
 
   it("avanza, retrocede y conserva lo elegido en cada paso", async () => {
@@ -139,10 +145,10 @@ describe("WelcomeFlow", () => {
 
     await user.type(screen.getByRole("searchbox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
-    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
 
     expect(screen.getByText("Paso 2 de 4")).toBeInTheDocument();
-    expect(visibleSteps()).toEqual(["Artistas que quieres seguir"]);
+    expect(visibleSteps()).toEqual(["Artistas a seguir"]);
     await user.click(screen.getByRole("button", { name: "Atrás" }));
 
     expect(screen.getByText("Paso 1 de 4")).toBeInTheDocument();
@@ -169,11 +175,11 @@ describe("WelcomeFlow", () => {
     expect(screen.getByText("Visibilidad de tu diario: Solo tú")).toBeInTheDocument();
   });
 
-  it("sin haber hecho nada la salida dice «Saltar por ahora», cierra con cero álbumes y muestra el resumen vacío", async () => {
+  it("sin haber hecho nada, «Terminar» en el paso 4 cierra con cero álbumes y muestra el resumen vacío", async () => {
     const user = userEvent.setup();
     renderFlow();
 
-    await user.click(screen.getByRole("button", { name: "Saltar por ahora" }));
+    await finishFromStepper(user);
 
     await waitFor(() => expect(mocks.completeOnboarding).toHaveBeenCalledWith([]));
     expect(await screen.findByRole("heading", { name: "Todo listo" })).toBeInTheDocument();
@@ -181,16 +187,16 @@ describe("WelcomeFlow", () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it("con algo hecho la salida dice «Terminar ahora», guarda los álbumes y resume lo hecho", async () => {
+  it("con algo hecho, «Terminar» en el paso 4 envía los álbumes y resume lo hecho", async () => {
     const user = userEvent.setup();
     renderFlow();
 
     await user.type(screen.getByRole("searchbox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
-    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
     await user.type(screen.getByRole("searchbox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
-    await user.click(screen.getByRole("button", { name: "Terminar ahora" }));
+    await finishFromStepper(user);
 
     await waitFor(() => expect(mocks.completeOnboarding).toHaveBeenCalledWith([inRainbowsId]));
     expect(await screen.findByRole("heading", { name: "Todo listo" })).toBeInTheDocument();
@@ -240,7 +246,7 @@ describe("WelcomeFlow", () => {
     await user.type(screen.getByRole("searchbox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await screen.findByRole("button", { name: "Deshacer el registro de In Rainbows" });
-    await user.click(screen.getByRole("button", { name: "Terminar ahora" }));
+    await finishFromStepper(user);
 
     await screen.findByRole("heading", { name: "Todo listo" });
     expect(screen.queryByRole("link", { name: "Valorar un disco" })).not.toBeInTheDocument();
@@ -250,7 +256,7 @@ describe("WelcomeFlow", () => {
   it("el resumen tiene una sola acción principal y las demás salidas van en una lista secundaria", async () => {
     const user = userEvent.setup();
     renderFlow();
-    await user.click(screen.getByRole("button", { name: "Saltar por ahora" }));
+    await finishFromStepper(user);
 
     await screen.findByRole("heading", { name: "Todo listo" });
     // Un único botón de acción: «Ir a Inicio». Lo demás son enlaces dentro de «También puedes».
@@ -268,14 +274,14 @@ describe("WelcomeFlow", () => {
   it("ofrece Explorar en el resumen solo si está activo", async () => {
     const user = userEvent.setup();
     const { unmount } = renderFlow({ exploreEnabled: false });
-    await user.click(screen.getByRole("button", { name: "Saltar por ahora" }));
+    await finishFromStepper(user);
     await screen.findByRole("heading", { name: "Todo listo" });
     expect(screen.queryByRole("link", { name: /Explorar álbumes/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Buscar gente/ })).toBeInTheDocument();
     unmount();
 
     renderFlow({ exploreEnabled: true });
-    await user.click(screen.getByRole("button", { name: "Saltar por ahora" }));
+    await finishFromStepper(user);
     expect(await screen.findByRole("link", { name: /Explorar álbumes/ })).toBeInTheDocument();
   });
 
@@ -285,15 +291,15 @@ describe("WelcomeFlow", () => {
 
     await user.type(screen.getByRole("searchbox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
-    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
     await user.type(screen.getByRole("searchbox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
     await screen.findByRole("button", { name: "Dejar de seguir a Radiohead" });
-    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
     await user.type(screen.getByRole("searchbox"), "in rainbows");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await screen.findByRole("button", { name: "Deshacer el registro de In Rainbows" });
-    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(screen.getByRole("button", { name: /^Siguiente:/ }));
     // In Rainbows ya es favorito (paso 1): en Pendientes se marca y no se ofrece; se guarda el artista.
     await user.type(screen.getByRole("searchbox"), "in rainbows");
     expect(await screen.findByText("Ya es favorito")).toBeInTheDocument();
@@ -315,7 +321,7 @@ describe("WelcomeFlow", () => {
     expect(screen.getByRole("button", { name: "Dejar de seguir a Radiohead" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Atrás" }));
     expect(screen.getByRole("button", { name: "Quitar In Rainbows" })).toBeInTheDocument();
-    expect(screen.getByText("Elegiste 1 álbum · Sugerimos entre 3 y 5 (máximo 6).")).toBeInTheDocument();
+    expect(screen.getByText("1 de 3–5")).toBeInTheDocument();
     // Recorre cuatro pasos con búsquedas de debounce: bajo carga paralela supera los 5 s por defecto.
   }, 30_000);
 
@@ -339,10 +345,10 @@ describe("WelcomeFlow", () => {
     renderFlow();
 
     await user.click(screen.getByRole("button", { name: "Saltar este paso" }));
-    expect(screen.getByRole("heading", { level: 2, name: "Artistas que quieres seguir" })).toHaveFocus();
+    expect(screen.getByRole("heading", { level: 2, name: "Artistas a seguir" })).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Atrás" }));
-    expect(screen.getByRole("heading", { level: 2, name: "Álbumes que te definen" })).toHaveFocus();
+    expect(screen.getByRole("heading", { level: 2, name: "Discos que te definen" })).toHaveFocus();
   });
 
   it("lo guardado es por persona: otra cuenta en la misma pestaña empieza de cero", async () => {
@@ -354,7 +360,7 @@ describe("WelcomeFlow", () => {
 
     renderFlow({ userId: "user-2" });
 
-    expect(screen.getByText("Elegiste 0 álbumes · Sugerimos entre 3 y 5 (máximo 6).")).toBeInTheDocument();
+    expect(screen.getByText("0 de 3–5")).toBeInTheDocument();
   });
 
   it("al cerrar borra lo guardado en la pestaña", async () => {
@@ -364,7 +370,7 @@ describe("WelcomeFlow", () => {
     await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
     await waitFor(() => expect(window.sessionStorage.getItem("welcome:user-1:albums")).not.toBeNull());
 
-    await user.click(screen.getByRole("button", { name: "Terminar ahora" }));
+    await finishFromStepper(user);
 
     await screen.findByRole("heading", { name: "Todo listo" });
     expect(window.sessionStorage.getItem("welcome:user-1:albums")).toBeNull();
@@ -377,7 +383,7 @@ describe("WelcomeFlow", () => {
     renderFlow();
 
     expect(screen.getByText("Paso 1 de 4")).toBeInTheDocument();
-    expect(screen.getByText("Elegiste 0 álbumes · Sugerimos entre 3 y 5 (máximo 6).")).toBeInTheDocument();
+    expect(screen.getByText("0 de 3–5")).toBeInTheDocument();
   });
 
   it("si cerrar falla, muestra el error y se queda en el flujo", async () => {
@@ -385,10 +391,45 @@ describe("WelcomeFlow", () => {
     const user = userEvent.setup();
     renderFlow();
 
-    await user.click(screen.getByRole("button", { name: "Saltar por ahora" }));
+    await finishFromStepper(user);
 
     expect(await screen.findByText("No pudimos completar el paso. Prueba de nuevo.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Todo listo" })).not.toBeInTheDocument();
-    expect(screen.getByText("Paso 1 de 4")).toBeInTheDocument();
+    expect(screen.getByText("Paso 4 de 4")).toBeInTheDocument();
+  });
+
+  it("el indicador de pasos es navegable y muestra cuánto se hizo en cada paso", async () => {
+    const user = userEvent.setup();
+    renderFlow();
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
+
+    expect(await screen.findByRole("button", { name: /^Discos que te definen\s*1 elegido/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Qué suena ahora/ }));
+
+    expect(screen.getByText("Paso 3 de 4")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "¿Qué estás escuchando ahora?" })).toHaveFocus();
+  });
+
+  it("la barra dice adónde lleva el siguiente paso y no ofrece cerrar antes del último", async () => {
+    const user = userEvent.setup();
+    renderFlow();
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.click(await screen.findByRole("button", { name: /Radiohead · 2007/ }));
+
+    expect(await screen.findByRole("button", { name: "Siguiente: Artistas a seguir" })).toBeInTheDocument();
+    expect(screen.getByText("1 disco en tu estantería")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Saltar por ahora|Terminar ahora/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Terminar" })).not.toBeInTheDocument();
+  });
+
+  it("pasa las sugerencias «Para empezar» al paso 1", () => {
+    renderFlow({
+      starters: [{ id: inRainbowsId, title: "In Rainbows", artistName: "Radiohead", year: 2007, coverThumbUrl: null, coverResolved: true }],
+    });
+
+    expect(screen.getByRole("button", { name: "Añadir In Rainbows de Radiohead" })).toBeInTheDocument();
   });
 });

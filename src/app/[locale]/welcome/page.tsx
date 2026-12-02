@@ -7,6 +7,7 @@ import { WelcomeFlow } from "@/components/onboarding/WelcomeFlow";
 import { EmailVerificationNotice } from "@/components/auth/EmailVerificationNotice";
 import { isExploreEnabled } from "@/lib/config/discovery";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
+import { listWelcomeStarters } from "@/services/onboarding/starters";
 import { withClientMessages } from "@/i18n/client-messages";
 
 interface WelcomePageProps {
@@ -37,19 +38,22 @@ async function WelcomePage({ params }: WelcomePageProps) {
 
   // Las audiencias efectivas las resuelve el servidor con la misma regla que usan los
   // servicios al crear contenido: el aviso nunca contradice lo que se guarda.
-  const [favoriteAudience, diaryAudience] = await Promise.all([
+  // «Para empezar» del paso 1 (redesign-welcome-phase2): lecturas locales, nunca MusicBrainz.
+  const [favoriteAudience, diaryAudience, starters] = await Promise.all([
     resolveNewContentAudience(sessionData.user.id, "favorite"),
     resolveNewContentAudience(sessionData.user.id, "diary"),
+    listWelcomeStarters(),
   ]);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] w-full max-w-3xl flex-col gap-10 px-4 py-12">
+    <main className="mx-auto flex min-h-[60vh] w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:py-12">
       <WelcomeFlow
         userId={sessionData.user.id}
         favoriteAudience={favoriteAudience}
         diaryAudience={diaryAudience}
         exploreEnabled={isExploreEnabled()}
-        notice={<EmailVerificationNotice verified={isEmailVerified(sessionData.user)} variant="welcome" />}
+        starters={starters}
+        notice={<EmailVerificationNotice verified={isEmailVerified(sessionData.user)} variant="strip" />}
       />
     </main>
   );

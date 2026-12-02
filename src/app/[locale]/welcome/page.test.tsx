@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   resolveAudience: vi.fn(),
   exploreEnabled: vi.fn(),
+  listWelcomeStarters: vi.fn(),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -23,6 +24,7 @@ vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.resolveSessio
 vi.mock("@/services/auth/email-verification", () => ({ isEmailVerified: () => false }));
 vi.mock("@/services/social/default-audience", () => ({ resolveNewContentAudience: mocks.resolveAudience }));
 vi.mock("@/lib/config/discovery", () => ({ isExploreEnabled: mocks.exploreEnabled }));
+vi.mock("@/services/onboarding/starters", () => ({ listWelcomeStarters: mocks.listWelcomeStarters }));
 vi.mock("@/components/onboarding/WelcomeFlow", () => ({
   WelcomeFlow: () => null,
 }));
@@ -85,10 +87,18 @@ describe("WelcomePage", () => {
     });
   });
 
-  it("entrega el aviso de verificación de email al flujo", async () => {
+  it("entrega el aviso de verificación de email al flujo, en franja", async () => {
     mocks.resolveSession.mockResolvedValue({ user: { id: "u1", onboardedAt: null, emailVerifiedAt: null } });
     const tree = await render();
     const notice = findElement(tree, WelcomeFlow)?.props.notice;
-    expect(findElement(notice, EmailVerificationNotice)).not.toBeNull();
+    expect(findElement(notice, EmailVerificationNotice)?.props).toMatchObject({ variant: "strip" });
+  });
+
+  it("carga las sugerencias «Para empezar» en el servidor y las pasa al flujo", async () => {
+    const starters = [{ id: "rg1", title: "In Rainbows", artistName: "Radiohead", year: 2007, coverThumbUrl: null, coverResolved: true }];
+    mocks.listWelcomeStarters.mockResolvedValue(starters);
+    mocks.resolveSession.mockResolvedValue({ user: { id: "u1", onboardedAt: null, emailVerifiedAt: null } });
+    const tree = await render();
+    expect(findElement(tree, WelcomeFlow)?.props.starters).toEqual(starters);
   });
 });

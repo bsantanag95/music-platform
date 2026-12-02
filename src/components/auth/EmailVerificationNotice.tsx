@@ -11,7 +11,7 @@ const localizedErrorCodes = new Set([
   "INTERNAL_ERROR",
 ]);
 
-type NoticeVariant = "settings" | "welcome" | "inline";
+type NoticeVariant = "settings" | "welcome" | "inline" | "strip";
 
 interface EmailVerificationNoticeProps {
   verified: boolean;
@@ -73,6 +73,39 @@ export function EmailVerificationNotice({ verified, variant = "settings" }: Emai
         </p>
         {errorCode ? (
           <p role="alert" className="mt-1 font-data text-sm text-danger">
+            {tErrors(`${localizedErrorCodes.has(errorCode) ? errorCode : "INTERNAL_ERROR"}.description`)}
+          </p>
+        ) : null}
+      </section>
+    );
+  }
+
+  // En franja (bienvenida, openspec: redesign-welcome-phase2): una sola línea bajo la cabecera, con el reenvío como
+  // enlace, para que el aviso no compita con el título ni empuje los pasos.
+  if (variant === "strip") {
+    return (
+      <section
+        role="status"
+        aria-label={t("verifyEmailStripTitle")}
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-amber/20 bg-amber/5 px-4 py-2 font-data text-xs text-paper-muted"
+      >
+        <p className="min-w-0 flex-1">
+          <span className="font-medium text-paper">{t("verifyEmailStripTitle")}</span> · {t("verifyEmailStripDescription")}
+        </p>
+        {status === "idle" ? (
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={pending}
+            className="min-h-11 cursor-pointer whitespace-nowrap text-amber underline decoration-amber/30 underline-offset-4 transition-colors hover:text-amber-hover disabled:cursor-wait disabled:opacity-60 sm:min-h-0"
+          >
+            {pending ? t("submitting") : t("verifyEmailStripResend")}
+          </button>
+        ) : (
+          <span className="text-paper">{status === "sent" ? t("verifyEmailResent") : t("verifyEmailAlreadyVerified")}</span>
+        )}
+        {errorCode ? (
+          <p role="alert" className="basis-full text-danger">
             {tErrors(`${localizedErrorCodes.has(errorCode) ? errorCode : "INTERNAL_ERROR"}.description`)}
           </p>
         ) : null}

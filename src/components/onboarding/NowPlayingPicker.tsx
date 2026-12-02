@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ReleaseGroupCover } from "@/components/catalog/ReleaseGroupCover";
 import { SearchTypeToggle } from "@/components/catalog/SearchTypeToggle";
 import { useTargetSearch, type TargetCandidate } from "@/components/quick-actions/use-target-search";
 import { createListenEntry, deleteListenEntry } from "@/lib/api/diary";
@@ -11,6 +10,7 @@ import type { Audience } from "@/services/social/types";
 import { AudienceNote } from "./AudienceNote";
 import { categoryKey } from "./ResultCategory";
 import { SearchStatus } from "./SearchStatus";
+import { BuiltList, joinDetail, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
 
 // Puerta 2 del onboarding: registrar una escucha en el diario. Solo eso —
 // sin pedir reacción ni impresión (openspec: add-two-door-onboarding, OQ1);
@@ -119,117 +119,90 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPla
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-ink-border bg-ink-surface p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-display text-xl text-paper">{t("door2.heading")}</h2>
-        <p className="font-body text-sm text-paper-muted">{t("door2.intro")}</p>
-      </div>
+    <WelcomeStepLayout
+      heading={t("door2.heading")}
+      intro={t("door2.intro")}
+      panel={
+        <>
+          <PanelHeading title={t("door2.panelHeading")} count={t("door2.panelCount", { count: logged.length })} />
+          <BuiltList
+            empty={t("door2.panelEmpty")}
+            items={logged.map((entry) => ({
+              key: entry.key,
+              title: entry.title,
+              subtitle: entry.subtitle,
+              // Lo registrado no guarda la carátula: la de un álbum se resuelve por su id.
+              cover: entry.key.startsWith("release-group:") ? { releaseGroupId: entry.key.slice("release-group:".length) } : undefined,
+              actionText: t("door2.undo"),
+              actionLabel: t("door2.undoLabel", { title: entry.title }),
+              busy: busyKeys.includes(entry.key),
+              onAction: () => void undo(entry),
+            }))}
+          />
+          <AudienceNote kind="diary" audience={audience} />
+        </>
+      }
+      task={
+        <>
+          <SearchTypeToggle types={DOOR2_TYPES} value={type} onChange={setType} label={t("door2.typeLabel")} size="touch" />
 
-      {logged.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {logged.map((entry) => (
-            <li
-              key={entry.key}
-              className="flex items-center gap-3 rounded border border-ink-border bg-ink p-2 pl-3"
-            >
-              <span aria-hidden="true" className="font-data text-sm text-petrol-hover">
-                ✓
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-sm text-paper">{entry.title}</span>
-                {entry.subtitle && (
-                  <span className="block truncate font-data text-xs text-paper-muted">{entry.subtitle}</span>
-                )}
-              </span>
-              <button
-                type="button"
-                disabled={busyKeys.includes(entry.key)}
-                aria-label={t("door2.undoLabel", { title: entry.title })}
-                onClick={() => void undo(entry)}
-                className="min-h-11 rounded px-2 font-data text-xs text-paper-muted underline hover:text-paper disabled:opacity-50"
-              >
-                {t("door2.undo")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+          <label className="flex flex-col gap-1 font-data text-xs text-paper">
+            {t("door2.searchLabel")}
+            <input
+              ref={inputRef}
+              type="search"
+              autoComplete="off"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={type === "song" ? t("door2.searchPlaceholderSong") : t("door2.searchPlaceholderAlbum")}
+              className="min-h-11 rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
+            />
+          </label>
 
-      <SearchTypeToggle
-        types={DOOR2_TYPES}
-        value={type}
-        onChange={setType}
-        label={t("door2.typeLabel")}
-        size="touch"
-      />
+          <SearchStatus
+            searchable={search.searchable}
+            pending={search.pending}
+            failed={search.failed}
+            resultCount={results.length}
+            labels={{ searching: t("door2.searching"), noResults: t("door2.noResults"), error: t("searchError") }}
+          />
+          {errored && (
+            <p role="alert" className="font-data text-xs text-danger">
+              {t("error")}
+            </p>
+          )}
+          <p role="status" aria-live="polite" className="sr-only">
+            {announcement}
+          </p>
 
-      <label className="flex flex-col gap-1 font-data text-xs text-paper">
-        {t("door2.searchLabel")}
-        <input
-          ref={inputRef}
-          type="search"
-          autoComplete="off"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={type === "song" ? t("door2.searchPlaceholderSong") : t("door2.searchPlaceholderAlbum")}
-          className="rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
-        />
-      </label>
-
-      <SearchStatus
-        searchable={search.searchable}
-        pending={search.pending}
-        failed={search.failed}
-        resultCount={results.length}
-        labels={{ searching: t("door2.searching"), noResults: t("door2.noResults"), error: t("searchError") }}
-      />
-      {errored && (
-        <p role="alert" className="font-data text-xs text-danger">
-          {t("error")}
-        </p>
-      )}
-      <p role="status" aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
-
-      {results.length > 0 && (
-        <ul className="themed-scrollbar flex max-h-72 flex-col gap-1 overflow-y-auto">
-          {results.map((candidate) => {
-            const key = candidateKey(candidate);
-            const category = categoryKey(candidate.category);
-            const detail = [candidate.subtitle, candidate.year, category && t(`categories.${category}`)]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <li key={key}>
-                <button
-                  type="button"
-                  disabled={busyKeys.includes(key)}
-                  onClick={() => void log(candidate)}
-                  className="flex min-h-11 w-full items-center gap-2 rounded border border-ink-border bg-ink px-2 py-1.5 text-left transition-colors hover:border-amber disabled:opacity-50"
-                >
-                  {candidate.type === "release-group" && (
-                    <span aria-hidden="true" className="contents">
-                      <ReleaseGroupCover
-                        releaseGroupId={candidate.id}
-                        coverThumbUrl={candidate.coverThumbUrl}
-                        coverResolved={candidate.coverResolved}
-                        className="size-8 shrink-0"
-                      />
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="block truncate font-body text-sm text-paper">{candidate.title}</span>
-                    {detail && <span className="block truncate font-data text-xs text-paper-muted">{detail}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <AudienceNote kind="diary" audience={audience} />
-    </section>
+          {results.length > 0 && (
+            <ResultList>
+              {results.map((candidate) => {
+                const key = candidateKey(candidate);
+                const category = categoryKey(candidate.category);
+                const detail = joinDetail([candidate.subtitle, candidate.year, category && t(`categories.${category}`)]);
+                return (
+                  <ResultRow
+                    key={key}
+                    cover={
+                      candidate.type === "release-group"
+                        ? { releaseGroupId: candidate.id, coverThumbUrl: candidate.coverThumbUrl, coverResolved: candidate.coverResolved }
+                        : undefined
+                    }
+                    title={candidate.title}
+                    detail={detail}
+                    action={t("actions.log")}
+                    actionLabel={t("actions.logLabel", { item: joinDetail([candidate.title, detail]) })}
+                    busy={busyKeys.includes(key)}
+                    busyText={t("actions.saving")}
+                    onAction={() => void log(candidate)}
+                  />
+                );
+              })}
+            </ResultList>
+          )}
+        </>
+      }
+    />
   );
 }

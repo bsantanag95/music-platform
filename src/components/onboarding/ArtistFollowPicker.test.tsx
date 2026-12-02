@@ -65,7 +65,7 @@ describe("ArtistFollowPicker", () => {
     await waitFor(() => expect(mocks.followArtist).toHaveBeenCalledWith(radioheadId));
     expect(await screen.findByRole("button", { name: "Dejar de seguir a Radiohead" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /rock británico/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Sigues a 1 artista")).toBeInTheDocument();
+    expect(screen.getByText("1 artista")).toBeInTheDocument();
     expect(onCount).toHaveBeenLastCalledWith(1);
   });
 
@@ -129,7 +129,7 @@ describe("ArtistFollowPicker", () => {
       expect(screen.queryByRole("button", { name: "Dejar de seguir a Radiohead" })).not.toBeInTheDocument(),
     );
     expect(onCount).toHaveBeenLastCalledWith(0);
-    expect(screen.getByText("Todavía no sigues a nadie")).toBeInTheDocument();
+    expect(screen.getByText("Aún no sigues a nadie.")).toBeInTheDocument();
   });
 
   it("si seguir falla, muestra el error y no lista al artista", async () => {

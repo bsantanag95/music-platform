@@ -2,7 +2,7 @@
 
 **Fase 1 de `redefine-content-hierarchy` · cambios `add-two-door-onboarding`,
 `improve-welcome-onboarding`, `redesign-welcome-flow`, `harden-welcome-flow`,
-`extend-welcome-steps` y `redesign-welcome-phase1` · Estado: ✅ implementado**
+`extend-welcome-steps`, `redesign-welcome-phase1` y `redesign-welcome-phase2` · Estado: ✅ implementado**
 
 Un usuario recién registrado aterriza en **`/[locale]/welcome`**: cuatro pasos con un
 indicador «Paso N de 4», ninguno obligatorio. Solo un paso es visible a la vez; se puede
@@ -11,18 +11,40 @@ pasos viven montados y el inactivo se oculta con `hidden`). **Todo lo que se eli
 en los cuatro pasos: cerrar la pestaña o salir a Inicio no pierde nada.
 
 **Rediseño en curso** (auditoría del 2026-12-01 con una cuenta nueva, informe y mockups en
-`mockups/welcome-2026-12/`; dirección «A · Guía afinada» con el cierre de «C»). Fase 1 (`redesign-welcome-phase1`,
-esta): corregir el flujo sin cambio visual. Fase 2: sugerencias con carátula, panel lateral, verbos, stepper navegable,
-barra fija y «Terminar más tarde». Fase 3: artistas desde la estantería, combobox con teclado y el cierre con la
-estantería. Plan completo en el `design.md` del cambio. El flujo nació como «dos puertas»
-(de ahí los nombres «Puerta 1» y «Puerta 2», que se conservan en código, docs e historial):
+`mockups/welcome-2026-12/`; dirección «A · Guía afinada» con el cierre de «C»). Fase 1 (`redesign-welcome-phase1`):
+corregir el flujo sin cambio visual. Fase 2 (`redesign-welcome-phase2`): la estructura de A (abajo). Fase 3: artistas
+desde la estantería, combobox con teclado y el cierre con la estantería. Plan completo en el `design.md` de la Fase 1. El
+flujo nació como «dos puertas» (de ahí los nombres «Puerta 1» y «Puerta 2», que se conservan en código, docs e
+historial):
 
-1. **Puerta 1 — "Álbumes que te definen"** (identidad): *"¿qué música te representa?"*
-2. **Paso de artistas — "Artistas que quieres seguir"**: alimenta «De tus artistas» en los
+1. **Puerta 1 — "Discos que te definen"** (identidad): *"¿qué música te representa?"*
+2. **Paso de artistas — "Artistas a seguir"**: alimenta «De tus artistas» en los
    lanzamientos de Inicio.
-3. **Puerta 2 — "¿Qué estás escuchando ahora?"** (presente): *"¿qué está pasando contigo
+3. **Puerta 2 — "Qué suena ahora"** (presente): *"¿qué está pasando contigo
    ahora?"*
-4. **Paso de Pendientes — "Para escuchar después"**: guardar discos y artistas en Pendientes.
+4. **Paso de Pendientes — "Para después"**: guardar discos y artistas en Pendientes.
+
+## Estructura de cada paso (Fase 2)
+
+Cada paso es `WelcomeStepLayout`: la **tarea** (buscador y resultados) a la izquierda y un **panel de lo construido** a
+la derecha; por debajo de `lg`, el panel va primero. El contenedor de `/welcome` es `max-w-6xl`.
+
+- **Paso 1 — «Tu estantería»** (`WelcomeShelf`): seis huecos que se llenan con la carátula de cada elegido (con «Quitar
+  <título>» de 44 px), los vacíos numerados (el 6.º punteado, opcional) y un medidor hacia la sugerencia de 3–5.
+- **Pasos 2–4** (`BuiltList`): «Tu radar», «Hoy en tu diario» y «Pendientes», con su acción para deshacer y un vacío
+  explícito. Lo registrado y lo guardado muestran la carátula si es un álbum.
+- **«Para empezar»** (`WelcomeStarters`, solo en el paso 1 y con el campo vacío): teselas «Añadir <título> de <artista>»
+  con `aria-pressed`. Las carga el servidor con `listWelcomeStarters` (`src/services/onboarding/starters.ts`): lo mejor
+  valorado de la comunidad entre los álbumes de estudio (`listTopRated`) y, si no llena las 10, la lista curada
+  `WELCOME_STARTERS` (`src/lib/config/welcome-starters.ts`) resuelta solo contra el catálogo propio por `mbid`; nunca sale
+  a MusicBrainz. Sin ninguno disponible, el bloque se omite.
+- **Verbos explícitos** (`ResultRow`): cada resultado lleva un botón «Añadir», «Seguir», «Registrar» o «Guardar» con
+  el elemento en su nombre accesible («Añadir In Rainbows · Radiohead · 2007»); tocar el texto no escribe en la cuenta.
+  En curso, el botón dice «Guardando…».
+- **Indicador navegable**: cuatro botones con la etiqueta del paso y lo hecho en él («3 elegidos», «Sigues a 2»); abrir un
+  paso lleva el foco a su título.
+- **Barra fija** (`sticky` al pie del flujo, no `fixed`, para no tapar el pie de atribución): Atrás, el estado del paso
+  (`aria-live`) y «Siguiente: <paso>», «Saltar este paso» con el paso vacío o «Terminar» en el 4.
 
 ## Puerta 1 — los álbumes elegidos se guardan como favoritos
 
@@ -77,8 +99,9 @@ registrarse varias del mismo artista) y el foco vuelve al campo.
 ## Pantalla de foco
 
 `/welcome` se muestra con navegación reducida (cambio `focus-chrome-on-welcome`, hallazgo 19 de la
-auditoría): el **Header** queda en el logo (la salida a Inicio; el progreso se conserva en la pestaña y
-Inicio sigue ofreciendo «Completa tu perfil musical») y el selector de idioma, sin buscador, navegación
+auditoría): el **Header** queda en el logo, la salida **«Terminar más tarde»** (Fase 2; las dos llevan a Inicio sin
+cerrar el onboarding: lo elegido ya está guardado e Inicio sigue ofreciendo «completar tu perfil musical») y el
+selector de idioma, sin buscador, navegación
 general, acciones rápidas ni menú de usuario; el **pie** queda en la atribución de fuentes de datos y los
 enlaces legales (sin los grupos Explorar, Cuenta, Recursos ni redes). La atribución no se recorta: la
 pantalla muestra carátulas y datos de MusicBrainz y del Cover Art Archive, y el pie es donde se cumple
@@ -134,9 +157,9 @@ actividad según la privacidad del perfil.
 
 ## Salida y resumen
 
-Un solo botón de salida en los pasos 1 a 3: «Saltar por ahora» si no se hizo nada y «Terminar ahora»
-si ya hay algo; ambos cierran el onboarding (los álbumes ya son favoritos desde que se eligieron). El paso
-4 termina con «Terminar». Tras el cierre (`POST /api/me/onboarding`) se muestra un **resumen** («Todo
+Desde la Fase 2 hay **una sola salida antes del final**: «Terminar más tarde» en la cabecera, que lleva a Inicio sin
+cerrar el onboarding (no llama a la API). «Saltar por ahora» y «Terminar ahora» desaparecieron. El onboarding se cierra
+solo con **«Terminar» en el paso 4**; cerrar sin hacer nada sigue siendo posible saltando los pasos. Tras el cierre (`POST /api/me/onboarding`) se muestra un **resumen** («Todo
 listo»: favoritos guardados, artistas seguidos, escuchas registradas —solo los conteos mayores que
 cero—) con una **única acción principal**, «Ir a Inicio», y el resto como lista secundaria «También
 puedes» (cambio `polish-welcome-layout`): primero lo que no hizo, «Elegir tus géneros» (Ajustes → Perfil,
@@ -144,10 +167,9 @@ donde ya está el selector de géneros de la identidad musical) y «Valorar un d
 registró ninguna escucha); después Explorar (solo si `EXPLORE_ENABLED` lo permite) y Buscar gente. Los géneros y la valoración no son pasos del flujo: con ellos serían seis y
 duplicarían pantallas que ya existen. Es estado del cliente, sin ruta propia: recargar redirige a Inicio.
 
-**Saltar sigue fijando `onboarded_at`** aunque no se haya hecho nada. Hasta `redesign-welcome-phase1`, dejarlo nulo
-hacía que el login con Google devolviera a la persona al flujo en cada inicio de sesión; hoy Google solo desvía a
-`/welcome` tras el alta (ver «Una sola vez»), lo que permitirá en la Fase 2 una salida «Terminar más tarde» que no
-cierre el onboarding.
+**«Terminar» fija `onboarded_at`** aunque no se haya hecho nada. Salir sin cerrar es posible porque, desde
+`redesign-welcome-phase1`, Google solo desvía a `/welcome` tras el alta (ver «Una sola vez»): un `onboarded_at` nulo ya
+no devuelve a la persona al flujo en cada inicio de sesión.
 
 ## Una sola vez
 
@@ -175,8 +197,8 @@ onboardeados (`onboarded_at = created_at`): nunca ven `/welcome`.
 Si el usuario recién registrado tiene el email sin verificar (`email_verified_at` nulo),
 `/welcome` muestra un aviso discreto antes del primer paso. El aviso explica que la
 cuenta puede usarse antes de verificar, ofrece reenviar el enlace de verificación y no
-bloquea el onboarding. Es un aviso discreto (botón secundario, ~150 px en móvil) para que el
-primer campo de búsqueda no quede bajo el pliegue. El usuario puede completar o saltar el flujo normalmente. Ver
+bloquea el onboarding. Desde la Fase 2 es una **franja de una línea** antes del título (`EmailVerificationNotice`
+variante `strip`: «Confirma tu email · …» y «Reenviar enlace»), para que no compita con el título ni empuje los pasos. El usuario puede completar o saltar el flujo normalmente. Ver
 `docs/02-architecture/auth.md` sección 9 para el detalle del modo soft.
 
 ## Distinto del onboarding social de Inicio
