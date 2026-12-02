@@ -1,3 +1,4 @@
+import { jitteredTtl } from "@/lib/ttl-jitter";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { genre, genreLocalizedText, type GenreLocalizedTextRow, type GenreRow } from "@/db/schema";
@@ -30,8 +31,9 @@ export type GenreAboutSyncResult =
   | ({ status: "enriched" } & GenreAboutEnrichment);
 
 /** Nunca sincronizado o con más de 30 días. */
-export function isAboutStale(syncedAt: Date | null, now = Date.now()): boolean {
-  return syncedAt === null || now - syncedAt.getTime() > GENRE_ABOUT_REFRESH_MS;
+export function isAboutStale(syncedAt: Date | null, now = Date.now(), key?: string): boolean {
+  // TTL con jitter determinista por género (`@/lib/ttl-jitter`): los estilos ingeridos juntos no vencen juntos.
+  return syncedAt === null || now - syncedAt.getTime() > jitteredTtl(GENRE_ABOUT_REFRESH_MS, key);
 }
 
 /** Reúne lo que Wikimedia tiene del género, sin escribir. `null` si la entidad no existe. */
@@ -100,7 +102,7 @@ export async function enrichGenreFromWikimedia(
 async function runGenreAboutSync(genreId: string, dryRun: boolean, force: boolean): Promise<GenreAboutSyncResult> {
   const [before]: GenreRow[] = await db.select().from(genre).where(eq(genre.id, genreId)).limit(1);
   if (!before || before.kind !== "style") return { status: "skipped" };
-  if (!force && !isAboutStale(before.wikimediaSyncedAt)) return { status: "skipped" };
+  if (!force && !isAboutStale(before.wikimediaSyncedAt, Date.now(), before.id)) return { status: "skipped" };
 
   const enrichment = before.wikidataId ? await fetchGenreAboutEnrichment(before.wikidataId) : null;
   const result: GenreAboutSyncResult = !before.wikidataId
@@ -114,7 +116,7 @@ async function runGenreAboutSync(genreId: string, dryRun: boolean, force: boolea
   return withEntityLock(`genre-wikimedia:${genreId}`, async (tx): Promise<GenreAboutSyncResult> => {
     const [current]: GenreRow[] = await tx.select().from(genre).where(eq(genre.id, genreId)).limit(1);
     if (!current || current.kind !== "style" || current.wikidataId !== before.wikidataId) return { status: "skipped" };
-    if (!force && !isAboutStale(current.wikimediaSyncedAt)) return { status: "skipped" };
+    if (!force && !isAboutStale(current.wikimediaSyncedAt, Date.now(), current.id)) return { status: "skipped" };
 
     if (enrichment) await saveEnrichment(tx, genreId, enrichment);
     await tx.update(genre).set({ wikimediaSyncedAt: new Date() }).where(eq(genre.id, genreId));

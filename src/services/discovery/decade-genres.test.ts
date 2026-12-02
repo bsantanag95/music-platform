@@ -1,6 +1,8 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+// La vigencia lleva jitter: lo garantizado fresco es TTL × (1 − jitter) (src/lib/ttl-cache.ts).
+import { DEFAULT_TTL_JITTER } from "@/lib/ttl-cache";
 
 const mocks = vi.hoisted(() => ({ execute: vi.fn() }));
 vi.mock("@/db", () => ({ db: { execute: mocks.execute } }));
@@ -67,7 +69,7 @@ describe("listDecadeGenres", () => {
 
   it("reutiliza el resultado por década y lo vuelve a leer al vencer", async () => {
     await listDecadeGenres(1990, 1_000);
-    await listDecadeGenres(1990, 1_000 + DECADE_GENRES_TTL_MS - 1);
+    await listDecadeGenres(1990, 1_000 + DECADE_GENRES_TTL_MS * (1 - DEFAULT_TTL_JITTER) - 1);
     expect(mocks.execute).toHaveBeenCalledTimes(1);
 
     await listDecadeGenres(1980, 1_000);

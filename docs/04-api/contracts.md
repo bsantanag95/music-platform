@@ -27,6 +27,9 @@ un artista sin `type` en MusicBrainz se guarda como `unknown` (nunca `various`).
 > **BREAKING** respecto del contrato anterior (`?q=` sin tipo, `results` mezclados y
 > `songContext` opcional): ya no existen la mezcla de tipos, `subtitle` ni `songContext`.
 
+**Caché HTTP:** `private, max-age=30` (como las sugerencias: privada porque los álbumes llevan la nota
+de quien busca). Una respuesta con `remoteFailed: true` es parcial y sale `no-store`.
+
 **Query params:**
 
 | Param | Tipos | Descripción |
@@ -379,6 +382,13 @@ Con el espejo habilitado, la resolución hace un `GET` a Cover Art Archive a niv
 la sube al storage propio y devuelve su URL; sin el espejo, guarda y devuelve la URL de CAA. Un
 `404` confirma la ausencia y se recuerda por la ventana de reintento de negativos (7 días); un
 error transitorio no escribe nada. Nunca construir esta URL a mano en el frontend.
+
+Resoluciones simultáneas del mismo álbum comparten una sola (request coalescing, `singleFlight` por id):
+varios visitantes a la vez hacen una descarga y una escritura, no una cada uno.
+
+**Caché HTTP** (`src/lib/http/cache-control.ts`): con carátula, `public, max-age=3600,
+stale-while-revalidate=86400`; carátula retirada, `public, max-age=3600`; `cover: null` por ausencia
+o fallo pasajero, `no-store` (se reintenta en la próxima visita).
 
 **200 OK**
 

@@ -1,3 +1,4 @@
+import { jitteredTtl } from "@/lib/ttl-jitter";
 import { and, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "@/db";
@@ -104,7 +105,10 @@ export async function readArtistDiscography(artistId: string): Promise<Discograp
 type DiscographyFreshness = Pick<
   ArtistRow,
   "discographyCompleteAt" | "discographyCheckedAt" | "discographyRefreshRequestedAt" | "discographyMbTotal"
->;
+> & {
+  /** Con el id, el TTL lleva jitter determinista por artista (`@/lib/ttl-jitter`). */
+  id?: string;
+};
 
 /** Última vez que la discografía se dio por vigente: recorrido completo o verificación barata. */
 function lastVerifiedAt(target: Pick<DiscographyFreshness, "discographyCompleteAt" | "discographyCheckedAt">): Date | null {
@@ -128,7 +132,7 @@ function hasPendingRefreshRequest(target: DiscographyFreshness): boolean {
 export function needsDiscographyRefresh(target: DiscographyFreshness, now = Date.now()): boolean {
   const verified = lastVerifiedAt(target);
   if (target.discographyCompleteAt === null || verified === null) return true;
-  return now - verified.getTime() > DISCOGRAPHY_REFRESH_MS || hasPendingRefreshRequest(target);
+  return now - verified.getTime() > jitteredTtl(DISCOGRAPHY_REFRESH_MS, target.id) || hasPendingRefreshRequest(target);
 }
 
 /**
@@ -140,7 +144,7 @@ export function needsFullWalk(target: DiscographyFreshness, now = Date.now()): b
     target.discographyMbTotal === null ||
     target.discographyCompleteAt === null ||
     hasPendingRefreshRequest(target) ||
-    now - target.discographyCompleteAt.getTime() > DISCOGRAPHY_FULL_WALK_MS
+    now - target.discographyCompleteAt.getTime() > jitteredTtl(DISCOGRAPHY_FULL_WALK_MS, target.id)
   );
 }
 
