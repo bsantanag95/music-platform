@@ -7,4 +7,4 @@
 ## 2. Documentación y verificación
 
 - [x] 2.1 `docs/05-features/onboarding.md`
-- [ ] 2.2 `pnpm run verify` y comprobación en el navegador (cerrar el flujo: la cabecera queda con logo e idioma)
+- [x] 2.2 `pnpm run verify` y comprobación en el navegador (cerrar el flujo: la cabecera queda con logo e idioma)
