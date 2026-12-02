@@ -42,6 +42,11 @@ Al cerrar el onboarding con éxito, el sistema SHALL mostrar un resumen de lo he
 - **WHEN** el usuario salta los cuatro pasos sin elegir, seguir, registrar ni guardar nada y toca «Terminar»
 - **THEN** el onboarding queda cerrado y el resumen no menciona conteos
 
+#### Scenario: Terminar antes del último paso
+
+- **WHEN** el usuario eligió dos álbumes en el paso 1 y, en el paso 2, sale con «Terminar más tarde»
+- **THEN** los dos álbumes siguen siendo favoritos y el onboarding sigue pendiente: solo «Terminar» en el último paso lo cierra
+
 #### Scenario: Sin cierre antes del último paso
 
 - **WHEN** el usuario está en el paso 2
