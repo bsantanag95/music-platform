@@ -6,6 +6,7 @@ import { useTargetSearch, type TargetCandidate } from "@/components/quick-action
 import { followArtist, unfollowArtist } from "@/lib/api/catalog";
 import { isArrayOf, isRecord, useSessionState } from "@/lib/session-state";
 import { SearchStatus } from "./SearchStatus";
+import { BuiltList, joinDetail, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
 
 interface FollowedArtist {
   id: string;
@@ -96,96 +97,77 @@ export function ArtistFollowPicker({ onCountChange, storageKey }: ArtistFollowPi
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-ink-border bg-ink-surface p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-display text-xl text-paper">{t("artists.heading")}</h2>
-        <p className="font-body text-sm text-paper-muted">{t("artists.intro")}</p>
-      </div>
-
-      {followed.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {followed.map((artist) => (
-            <li
-              key={artist.id}
-              className="flex items-center gap-3 rounded border border-ink-border bg-ink p-2 pl-3"
-            >
-              <span aria-hidden="true" className="font-data text-sm text-petrol-hover">
-                ✓
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-sm text-paper">{artist.name}</span>
-                {artist.subtitle && (
-                  <span className="block truncate font-data text-xs text-paper-muted">{artist.subtitle}</span>
-                )}
-              </span>
-              <button
-                type="button"
-                disabled={busyIds.includes(artist.id)}
-                aria-label={t("artists.unfollowLabel", { name: artist.name })}
-                onClick={() => void unfollow(artist)}
-                className="min-h-11 rounded px-2 font-data text-xs text-paper-muted underline hover:text-paper disabled:opacity-50"
-              >
-                {t("artists.unfollow")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <p className="font-data text-xs text-paper-muted">{t("artists.count", { count: followed.length })}</p>
-
-      <div className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 font-data text-xs text-paper">
-          {t("artists.searchLabel")}
-          <input
-            ref={inputRef}
-            type="search"
-            autoComplete="off"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("artists.searchPlaceholder")}
-            className="rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
+    <WelcomeStepLayout
+      heading={t("artists.heading")}
+      intro={t("artists.intro")}
+      panel={
+        <>
+          <PanelHeading title={t("artists.panelHeading")} count={t("artists.panelCount", { count: followed.length })} />
+          <BuiltList
+            empty={t("artists.panelEmpty")}
+            items={followed.map((artist) => ({
+              key: artist.id,
+              title: artist.name,
+              subtitle: artist.subtitle,
+              actionText: t("artists.unfollow"),
+              actionLabel: t("artists.unfollowLabel", { name: artist.name }),
+              busy: busyIds.includes(artist.id),
+              onAction: () => void unfollow(artist),
+            }))}
           />
-        </label>
-        <SearchStatus
-          searchable={search.searchable}
-          pending={search.pending}
-          failed={search.failed}
-          resultCount={results.length}
-          labels={{ searching: t("artists.searching"), noResults: t("artists.noResults"), error: t("searchError") }}
-        />
-        {errored && (
-          <p role="alert" className="font-data text-xs text-danger">
-            {t("error")}
-          </p>
-        )}
-        <p role="status" aria-live="polite" className="sr-only">
-          {announcement}
-        </p>
-        {results.length > 0 && (
-          <ul className="themed-scrollbar flex max-h-72 flex-col gap-1 overflow-y-auto">
-            {results.map((candidate) => (
-              <li key={candidate.id}>
-                <button
-                  type="button"
-                  disabled={busyIds.includes(candidate.id)}
-                  onClick={() => void follow(candidate)}
-                  className="flex min-h-11 w-full items-center gap-2 rounded border border-ink-border bg-ink px-2 py-1.5 text-left transition-colors hover:border-amber disabled:opacity-50"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-body text-sm text-paper">{candidate.title}</span>
-                    {candidate.subtitle && (
-                      <span className="block truncate font-data text-xs text-paper-muted">{candidate.subtitle}</span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+        </>
+      }
+      task={
+        <>
+          <div className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1 font-data text-xs text-paper">
+              {t("artists.searchLabel")}
+              <input
+                ref={inputRef}
+                type="search"
+                autoComplete="off"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("artists.searchPlaceholder")}
+                className="min-h-11 rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
+              />
+            </label>
+            <SearchStatus
+              searchable={search.searchable}
+              pending={search.pending}
+              failed={search.failed}
+              resultCount={results.length}
+              labels={{ searching: t("artists.searching"), noResults: t("artists.noResults"), error: t("searchError") }}
+            />
+            {errored && (
+              <p role="alert" className="font-data text-xs text-danger">
+                {t("error")}
+              </p>
+            )}
+            <p role="status" aria-live="polite" className="sr-only">
+              {announcement}
+            </p>
+            {results.length > 0 && (
+              <ResultList>
+                {results.map((candidate) => (
+                  <ResultRow
+                    key={candidate.id}
+                    title={candidate.title}
+                    detail={candidate.subtitle ?? undefined}
+                    action={t("actions.follow")}
+                    actionLabel={t("actions.followLabel", { item: joinDetail([candidate.title, candidate.subtitle]) })}
+                    busy={busyIds.includes(candidate.id)}
+                    busyText={t("actions.saving")}
+                    onAction={() => void follow(candidate)}
+                  />
+                ))}
+              </ResultList>
+            )}
+          </div>
 
-      <p className="font-data text-xs text-paper-muted">{t("artists.note")}</p>
-    </section>
+          <p className="font-data text-xs text-paper-muted">{t("artists.note")}</p>
+        </>
+      }
+    />
   );
 }

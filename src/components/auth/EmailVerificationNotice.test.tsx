@@ -57,6 +57,18 @@ describe("EmailVerificationNotice", () => {
     expect(await screen.findByText(authEs.verifyEmailResent)).toBeInTheDocument();
   });
 
+  // openspec: redesign-welcome-phase2
+  it("en franja es una línea con el título, la descripción y el reenvío, sin encabezado propio", async () => {
+    const user = userEvent.setup();
+    mocks.apiFetch.mockResolvedValue({ ok: true });
+    renderWithIntl(<EmailVerificationNotice verified={false} variant="strip" />);
+    const strip = screen.getByRole("status", { name: authEs.verifyEmailStripTitle });
+    expect(strip).toHaveTextContent(authEs.verifyEmailStripDescription);
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: authEs.verifyEmailStripResend }));
+    expect(await screen.findByText(authEs.verifyEmailResent)).toBeInTheDocument();
+  });
+
   it("no renderiza nada con variante welcome si el email está verificado", () => {
     renderWithIntl(<EmailVerificationNotice verified variant="welcome" />);
     expect(screen.queryByText(authEs.verifyEmailWelcomeTitle)).not.toBeInTheDocument();

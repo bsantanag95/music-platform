@@ -6,6 +6,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { completeOnboarding } from "@/lib/api/onboarding";
 import { clearSessionState, isArrayOf, useSessionState } from "@/lib/session-state";
+import type { WelcomeStarterAlbum } from "@/services/onboarding/starters";
 import type { Audience } from "@/services/social/types";
 import { AlbumIdentityPicker, isPickedAlbum, type PickedAlbum } from "./AlbumIdentityPicker";
 import { ArtistFollowPicker } from "./ArtistFollowPicker";
@@ -38,6 +39,8 @@ interface WelcomeFlowProps {
   exploreEnabled: boolean;
   /** Aviso de verificación de email (ya renderizado por el servidor). */
   notice?: ReactNode;
+  /** «Para empezar» del paso 1 (los carga el servidor). */
+  starters?: WelcomeStarterAlbum[];
 }
 
 interface Summary {
@@ -47,7 +50,7 @@ interface Summary {
   wanted: number;
 }
 
-export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEnabled, notice }: WelcomeFlowProps) {
+export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEnabled, notice, starters = [] }: WelcomeFlowProps) {
   const t = useTranslations("onboarding");
   const router = useRouter();
   const progressRef = useRef<HTMLDivElement>(null);
@@ -68,7 +71,6 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
   const [summary, setSummary] = useState<Summary | null>(null);
 
   const countByStep = [picked.length, followingCount, listenCount, wantedCount];
-  const anythingDone = countByStep.some((n) => n > 0);
 
   function goTo(next: number) {
     setStep(next);
@@ -77,6 +79,17 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
     // El botón pulsado puede desaparecer (Atrás en el paso 1): el foco va al título del paso nuevo.
     focusStepHeading.current = true;
   }
+
+  // La barra de acciones es `sticky` al pie: sin este margen, el navegador deja el elemento enfocado con el teclado
+  // (el último resultado, «Quitar») debajo de ella.
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.style.scrollPaddingBottom;
+    root.style.scrollPaddingBottom = "7rem";
+    return () => {
+      root.style.scrollPaddingBottom = previous;
+    };
+  }, []);
 
   useEffect(() => {
     if (!focusStepHeading.current) return;
@@ -171,31 +184,43 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
 
       {/* Los pasos se montan igual (cada uno lee lo suyo de la pestaña) pero no se muestran hasta entonces. */}
       <div ref={stepsRef} hidden={!hydrated} className={hydrated ? "flex flex-col gap-8" : "hidden"}>
-        <div ref={progressRef} className="flex scroll-mt-4 flex-col gap-2">
+        {/* Indicador navegable (redesign-welcome-phase2): cada paso se abre desde aquí y dice cuánto se hizo en él. */}
+        <nav ref={progressRef} aria-label={t("steps.nav")} className="flex scroll-mt-4 flex-col gap-2">
           <p aria-live="polite" className="font-data text-xs text-paper-muted">
             {t("steps.progress", { current: step + 1, total: STEPS.length })}
           </p>
-          <ol aria-label={t("steps.nav")} className="grid grid-cols-4 gap-2">
-            {STEPS.map((name, index) => (
-              <li
-                key={name}
-                aria-current={index === step ? "step" : undefined}
-                className={`border-t-2 pt-1.5 font-data text-xs ${
-                  index === step
-                    ? "border-amber text-paper"
-                    : index < step
-                      ? "border-petrol-hover text-paper-muted"
-                      : "border-ink-border text-paper-muted"
-                }`}
-              >
-                {t(`steps.${name}`)}
-              </li>
-            ))}
+          <ol className="grid grid-cols-4 gap-2">
+            {STEPS.map((name, index) => {
+              const done = countByStep[index] ?? 0;
+              return (
+                <li key={name} className="min-w-0">
+                  <button
+                    type="button"
+                    aria-current={index === step ? "step" : undefined}
+                    onClick={() => goTo(index)}
+                    className={`flex min-h-11 w-full min-w-0 flex-col items-start gap-0.5 border-t-2 pt-1.5 text-left transition-colors ${
+                      index === step
+                        ? "border-amber"
+                        : done > 0
+                          ? "border-petrol-hover hover:border-paper-muted"
+                          : "border-ink-border hover:border-paper-muted"
+                    }`}
+                  >
+                    <span className={`font-display text-xs sm:text-sm ${index === step ? "text-paper" : "text-paper-muted"}`}>
+                      {t(`steps.${name}`)}
+                    </span>
+                    <span className={`hidden font-data text-xs sm:block ${done > 0 ? "text-petrol-hover" : "text-paper-muted"}`}>
+                      {done > 0 ? t(`stepCount.${name}`, { count: done }) : " "}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ol>
-        </div>
+        </nav>
 
         <div data-step="0" hidden={step !== 0}>
-          <AlbumIdentityPicker picked={picked} onChange={setPicked} audience={favoriteAudience} />
+          <AlbumIdentityPicker picked={picked} onChange={setPicked} audience={favoriteAudience} starters={starters} />
         </div>
         <div data-step="1" hidden={step !== 1}>
           <ArtistFollowPicker onCountChange={setFollowingCount} storageKey={`${storagePrefix}artists`} />
@@ -217,37 +242,34 @@ export function WelcomeFlow({ userId, favoriteAudience, diaryAudience, exploreEn
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          {step > 0 && (
-            <Button type="button" variant="secondary" className="min-h-11" disabled={pending} onClick={() => goTo(step - 1)}>
-              {t("nav.back")}
-            </Button>
-          )}
-          {isLast ? (
-            <Button type="button" className="min-h-11" disabled={pending} onClick={() => void finish()}>
-              {pending ? t("finish.saving") : t("nav.finish")}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant={stepHasContent ? "primary" : "secondary"}
-              className="min-h-11"
-              disabled={pending}
-              onClick={() => goTo(step + 1)}
-            >
-              {stepHasContent ? t("nav.next") : t("nav.skipStep")}
-            </Button>
-          )}
-          {!isLast && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => void finish()}
-              className="min-h-11 px-2 font-data text-sm text-paper-muted underline hover:text-paper disabled:opacity-50"
-            >
-              {pending ? t("finish.saving") : anythingDone ? t("finish.now") : t("finish.skip")}
-            </button>
-          )}
+        {/* Barra de acciones fija al pie del flujo (no `fixed`: no tapa el pie de atribución). Lo único que cierra el
+            onboarding es «Terminar» en el último paso; salir sin cerrar es «Terminar más tarde» en la cabecera. */}
+        <div className="sticky bottom-0 z-10 -mx-4 border-t border-ink-border bg-ink/90 px-4 py-3 backdrop-blur-md supports-[backdrop-filter]:bg-ink/75">
+          <div className="flex flex-wrap items-center gap-3">
+            {step > 0 && (
+              <Button type="button" variant="secondary" className="min-h-11" disabled={pending} onClick={() => goTo(step - 1)}>
+                {t("nav.back")}
+              </Button>
+            )}
+            <p aria-live="polite" className="order-first basis-full font-data text-xs text-paper-muted sm:order-none sm:basis-auto sm:flex-1">
+              {t(`bar.${STEPS[step]}`, { count: countByStep[step] ?? 0 })}
+            </p>
+            {isLast ? (
+              <Button type="button" className="min-h-11 flex-1 sm:flex-none" disabled={pending} onClick={() => void finish()}>
+                {pending ? t("finish.saving") : t("nav.finish")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant={stepHasContent ? "primary" : "secondary"}
+                className="min-h-11 flex-1 sm:flex-none"
+                disabled={pending}
+                onClick={() => goTo(step + 1)}
+              >
+                {stepHasContent ? t("nav.nextTo", { step: t(`steps.${STEPS[step + 1]}`) }) : t("nav.skipStep")}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>

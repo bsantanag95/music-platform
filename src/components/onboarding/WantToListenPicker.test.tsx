@@ -115,7 +115,7 @@ describe("WantToListenPicker", () => {
     await waitFor(() => expect(mocks.toggleWantToListen).toHaveBeenCalledWith({ type: "release-group", id: blondeId }));
     expect(await screen.findByRole("button", { name: "Quitar Blonde de Pendientes" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Frank Ocean · 2016/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Guardaste 1 elemento")).toBeInTheDocument();
+    expect(screen.queryByText("Nada guardado todavía.")).not.toBeInTheDocument();
     expect(onCount).toHaveBeenLastCalledWith(1);
   });
 
@@ -170,7 +170,7 @@ describe("WantToListenPicker", () => {
 
     await waitFor(() => expect(mocks.removeFromWantToListen).toHaveBeenCalledWith({ type: "release-group", id: blondeId }));
     await waitFor(() => expect(onCount).toHaveBeenLastCalledWith(0));
-    expect(screen.getByText("Todavía no guardaste nada")).toBeInTheDocument();
+    expect(screen.getByText("Nada guardado todavía.")).toBeInTheDocument();
   });
 
   it("si guardar falla, muestra el error y no lista nada", async () => {

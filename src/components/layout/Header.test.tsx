@@ -80,6 +80,7 @@ vi.mock("next-intl", async () => {
         logoutPending: "Cerrando sesión...",
         signedInAs: "Sesión iniciada como",
         localeSwitcher: "Idioma",
+        finishLater: "Terminar más tarde",
         diary: "Diario",
         feed: "Actividad",
         favorites: "Favoritos",
@@ -666,12 +667,14 @@ describe("Header", () => {
       };
     };
 
-    it("se reduce al logo y al selector de idioma", () => {
+    it("se reduce al logo, «Terminar más tarde» y el selector de idioma", () => {
       const restore = withPathname("/welcome");
       try {
         renderWithIntl(<Header user={{ id: "u1", username: "ana", displayName: "Ana" }} exploreEnabled />);
 
         expect(screen.getByRole("link", { name: "music-platform — Inicio" })).toHaveAttribute("href", "/");
+        // Sale a Inicio sin llamar a la API: el onboarding sigue pendiente (redesign-welcome-phase2).
+        expect(screen.getByRole("link", { name: "Terminar más tarde" })).toHaveAttribute("href", "/");
         expect(screen.getByRole("navigation", { name: "Idioma" })).toBeInTheDocument();
         expect(screen.queryByLabelText("Buscar artista")).not.toBeInTheDocument();
         expect(screen.queryByRole("navigation", { name: "Navegación general" })).not.toBeInTheDocument();

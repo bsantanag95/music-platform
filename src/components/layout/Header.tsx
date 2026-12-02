@@ -196,13 +196,22 @@ export function Header({
     </>
   );
 
-  // Pantalla de foco (onboarding): sin buscador, navegación ni menú de usuario; solo el logo (la
-  // salida a Inicio) y el idioma. Va después de todos los hooks para respetar su orden.
+  // Pantalla de foco (onboarding): sin buscador, navegación ni menú de usuario; solo el logo, la salida
+  // «Terminar más tarde» y el idioma. Las dos salidas llevan a Inicio sin cerrar el onboarding: lo elegido ya
+  // está guardado e Inicio ofrece retomarlo (redesign-welcome-phase2). Va después de todos los hooks para
+  // respetar su orden.
   if (isFocusRoute(pathname)) {
     return (
       <header className="border-b border-ink-border">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3">
           <Logo withName />
+          <span className="flex-1" />
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center whitespace-nowrap px-1 font-data text-xs text-paper-muted underline underline-offset-4 transition-colors hover:text-paper sm:text-sm"
+          >
+            {t("finishLater")}
+          </Link>
           <LocaleSwitcher t={t} currentLocale={currentLocale} onChange={handleLocaleChange} />
         </div>
       </header>

@@ -5,6 +5,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import onboardingEs from "../../../messages/es/onboarding.json";
+import type { WelcomeStarterAlbum } from "@/services/onboarding/starters";
 import { AlbumIdentityPicker, type PickedAlbum } from "./AlbumIdentityPicker";
 
 const mocks = vi.hoisted(() => ({
@@ -58,6 +59,14 @@ function Harness({ onPicked, initial = [] }: { onPicked?: (picked: PickedAlbum[]
   return <AlbumIdentityPicker audience="public" picked={picked} onChange={setPicked} />;
 }
 
+function HarnessWithStarters({ starters, onPicked }: { starters: WelcomeStarterAlbum[]; onPicked?: (picked: PickedAlbum[]) => void }) {
+  const [picked, setPicked] = useState<PickedAlbum[]>([]);
+  useEffect(() => {
+    onPicked?.(picked);
+  }, [picked, onPicked]);
+  return <AlbumIdentityPicker audience="public" picked={picked} onChange={setPicked} starters={starters} />;
+}
+
 function stub(n: number): PickedAlbum {
   return { id: `a1b2c3d4-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`, title: `Disco ${n}`, artistName: "X", year: 2000, preexisting: false };
 }
@@ -72,10 +81,52 @@ beforeEach(() => {
 });
 
 describe("AlbumIdentityPicker", () => {
-  it("sin búsqueda ni elegidos no deja una lista vacía ocupando espacio", () => {
+  it("sin búsqueda ni sugerencias no muestra resultados, y la estantería tiene sus seis huecos vacíos", () => {
     renderWithIntl(<Harness />);
 
-    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /^Añadir/ })).toHaveLength(0);
+    expect(screen.getByText("0 de 3–5")).toBeInTheDocument();
+  });
+
+  it("«Para empezar»: elegir una sugerencia crea el favorito y la llena en la estantería", async () => {
+    const starters = [
+      { id: inRainbowsId, title: "In Rainbows", artistName: "Radiohead", year: 2007, coverThumbUrl: null, coverResolved: true },
+    ];
+    const onPicked = vi.fn();
+    const user = userEvent.setup();
+    renderWithIntl(<HarnessWithStarters starters={starters} onPicked={onPicked} />);
+
+    await user.click(screen.getByRole("button", { name: "Añadir In Rainbows de Radiohead" }));
+
+    await waitFor(() => expect(mocks.toggleFavorite).toHaveBeenCalledWith({ type: "release-group", id: inRainbowsId }));
+    await waitFor(() => expect(onPicked).toHaveBeenLastCalledWith([expect.objectContaining({ id: inRainbowsId })]));
+    expect(screen.getByRole("button", { name: "Añadir In Rainbows de Radiohead" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Quitar In Rainbows" })).toBeInTheDocument();
+    expect(screen.getByText("1 de 3–5")).toBeInTheDocument();
+  });
+
+  it("«Para empezar» deja su lugar a los resultados al escribir", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    const starters = [{ id: "a1b2c3d4-0000-4000-8000-000000000099", title: "Kid A", artistName: "Radiohead", year: 2000, coverThumbUrl: null, coverResolved: true }];
+    const user = userEvent.setup();
+    renderWithIntl(<HarnessWithStarters starters={starters} />);
+
+    expect(screen.getByRole("button", { name: "Añadir Kid A de Radiohead" })).toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+
+    expect(screen.queryByRole("button", { name: "Añadir Kid A de Radiohead" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Añadir In Rainbows · Radiohead · 2007$/ })).toBeInTheDocument();
+  });
+
+  it("tocar el título de un resultado no lo elige: solo el botón «Añadir»", async () => {
+    mocks.searchAlbums.mockResolvedValue(response);
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    await user.type(screen.getByRole("searchbox"), "in rainbows");
+    await user.click((await screen.findAllByText("In Rainbows"))[0]!);
+
+    expect(mocks.toggleFavorite).not.toHaveBeenCalled();
   });
 
   it("acota la búsqueda completa a álbumes de estudio", async () => {
