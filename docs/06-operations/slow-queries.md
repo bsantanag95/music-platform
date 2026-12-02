@@ -54,3 +54,15 @@ concreta, `EXPLAIN (ANALYZE, BUFFERS)` con parámetros reales, en una base de sc
 
 Ninguno de los dos está activado hoy en el Postgres local de desarrollo. En un servidor gestionado, ambos suelen
 configurarse desde el panel del proveedor.
+
+## Patrones conocidos
+
+- **`or` entre dos columnas en una subconsulta correlacionada** (`where t.a = outer.id or t.b = outer.id`): Postgres no
+  puede usar los índices de `a` y `b` por fila y recorre la tabla entera (con sus joins) por cada fila de fuera. Se
+  reescribe como dos ramas con `union all` (o `greatest` de dos subconsultas), una por columna: cada una usa su índice y
+  el resultado es el mismo. Caso real (2026-12-02): la señal de premios de las colecciones de `/explore`
+  (`awardScore`, `src/services/discovery/collections/signal.ts`) tardaba 55–60 s sobre ~18 600 discos, `one-per-decade`
+  superaba el `statement_timeout` en cada corrida y las portadas por década y por familia tardaban 10,5 s y 6,2 s; con
+  `union all`, 1,2 s, 0,7 s y 0,5 s. `discovery.ts` resolvió lo mismo antes con subconsultas no correlacionadas.
+- Para encontrarlo: medir cada subconsulta correlacionada por separado (`select <subconsulta> from <tabla exterior>`)
+  con `set statement_timeout = 0` en la sesión; la que no escala con el número de filas es la culpable.
