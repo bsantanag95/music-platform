@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { screen, fireEvent, within } from "@testing-library/react";
 import { Header } from "./Header";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import { setWelcomeClosed } from "@/lib/welcome-exit";
 
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
@@ -681,6 +682,21 @@ describe("Header", () => {
         expect(screen.queryByRole("button", { name: "Ana" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Abrir menú" })).not.toBeInTheDocument();
       } finally {
+        restore();
+      }
+    });
+
+    it("con la bienvenida ya cerrada (resumen) deja de ofrecer «Terminar más tarde»", () => {
+      const restore = withPathname("/welcome");
+      setWelcomeClosed(true);
+      try {
+        renderWithIntl(<Header user={{ id: "u1", username: "ana", displayName: "Ana" }} exploreEnabled />);
+
+        expect(screen.queryByRole("link", { name: "Terminar más tarde" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "music-platform — Inicio" })).toBeInTheDocument();
+        expect(screen.getByRole("navigation", { name: "Idioma" })).toBeInTheDocument();
+      } finally {
+        setWelcomeClosed(false);
         restore();
       }
     });

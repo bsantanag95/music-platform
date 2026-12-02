@@ -8,6 +8,7 @@ import type { AuthUser } from "@/lib/api/schemas";
 import type { Permission } from "@/services/auth/authorization";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { isFocusRoute } from "@/lib/focus-routes";
+import { useWelcomeClosed } from "@/lib/welcome-exit";
 import { LogoutResponseSchema } from "@/lib/api/schemas";
 import { HeaderSearch } from "./HeaderSearch";
 import { Logo } from "./Logo";
@@ -41,6 +42,7 @@ export function Header({
   platformPermissions = [],
 }: HeaderProps) {
   const t = useTranslations("common");
+  const welcomeClosed = useWelcomeClosed();
   const tExplore = useTranslations("catalog.explore");
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -206,12 +208,15 @@ export function Header({
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3">
           <Logo withName />
           <span className="flex-1" />
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center whitespace-nowrap px-1 font-data text-xs text-paper-muted underline underline-offset-4 transition-colors hover:text-paper sm:text-sm"
-          >
-            {t("finishLater")}
-          </Link>
+          {/* Solo mientras el onboarding sigue abierto: en el resumen ya está cerrado (hide-welcome-exit-after-closing). */}
+          {!welcomeClosed && (
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-1 font-data text-xs text-paper-muted underline underline-offset-4 transition-colors hover:text-paper sm:text-sm"
+            >
+              {t("finishLater")}
+            </Link>
+          )}
           <LocaleSwitcher t={t} currentLocale={currentLocale} onChange={handleLocaleChange} />
         </div>
       </header>

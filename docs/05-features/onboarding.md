@@ -178,7 +178,10 @@ actividad según la privacidad del perfil.
 ## Salida y resumen
 
 Desde la Fase 2 hay **una sola salida antes del final**: «Terminar más tarde» en la cabecera, que lleva a Inicio sin
-cerrar el onboarding (no llama a la API). «Saltar por ahora» y «Terminar ahora» desaparecieron. El onboarding se cierra
+cerrar el onboarding (no llama a la API). Solo se ofrece mientras el onboarding sigue abierto: al mostrarse el resumen,
+`WelcomeFlow` avisa a la cabecera con `setWelcomeClosed` (`src/lib/welcome-exit.ts`, estado del cliente; el Header vive en el
+layout y decide su variante por la ruta) y la cabecera queda en el logo y el idioma (cambio `hide-welcome-exit-after-closing`).
+«Saltar por ahora» y «Terminar ahora» desaparecieron. El onboarding se cierra
 solo con **«Terminar» en el paso 4**; cerrar sin hacer nada sigue siendo posible saltando los pasos. Tras el cierre
 (`POST /api/me/onboarding`) se muestra el **resumen** (`WelcomeSummary`, cierre de «C» desde `redesign-welcome-phase3`):
 «Todo listo» con la **estantería en abanico** (hasta 5 carátulas de lo elegido, decorativas, ocultas a lectores, con

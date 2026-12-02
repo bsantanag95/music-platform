@@ -6,6 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { completeOnboarding } from "@/lib/api/onboarding";
 import { clearSessionState, isArrayOf, useSessionState } from "@/lib/session-state";
+import { setWelcomeClosed } from "@/lib/welcome-exit";
 import type { WelcomeStarterAlbum } from "@/services/onboarding/starters";
 import type { Audience } from "@/services/social/types";
 import { AlbumIdentityPicker, isPickedAlbum, type PickedAlbum } from "./AlbumIdentityPicker";
@@ -65,6 +66,12 @@ export function WelcomeFlow({ userId, username, favoriteAudience, diaryAudience,
   const [pending, setPending] = useState(false);
   const [errored, setErrored] = useState(false);
   const [summary, setSummary] = useState<WelcomeSummaryData | null>(null);
+  // La cabecera de foco deja de ofrecer «Terminar más tarde» cuando el resumen ya está a la vista (el onboarding
+  // está cerrado); al montarse, el flujo empieza abierto (openspec: hide-welcome-exit-after-closing).
+  useEffect(() => {
+    setWelcomeClosed(summary !== null);
+  }, [summary]);
+  useEffect(() => () => setWelcomeClosed(false), []);
 
   const countByStep = [picked.length, followingCount, listenCount, wantedCount];
 
