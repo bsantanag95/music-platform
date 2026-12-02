@@ -75,7 +75,7 @@ describe("WelcomePage", () => {
   });
 
   it("pasa las audiencias efectivas y si Explorar está activo", async () => {
-    mocks.resolveSession.mockResolvedValue({ user: { id: "u1", onboardedAt: null, emailVerifiedAt: null } });
+    mocks.resolveSession.mockResolvedValue({ user: { id: "u1", username: "ana", onboardedAt: null, emailVerifiedAt: null } });
     mocks.exploreEnabled.mockReturnValue(false);
     const tree = await render();
     expect(mocks.resolveAudience).toHaveBeenCalledWith("u1", "favorite");
@@ -84,6 +84,7 @@ describe("WelcomePage", () => {
       favoriteAudience: "public",
       diaryAudience: "private",
       exploreEnabled: false,
+      username: "ana",
     });
   });
 

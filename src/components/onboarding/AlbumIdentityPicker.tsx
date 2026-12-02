@@ -12,6 +12,7 @@ import { categoryKey } from "./ResultCategory";
 import { SearchStatus } from "./SearchStatus";
 import { WelcomeShelf } from "./WelcomeShelf";
 import { WelcomeStarters } from "./WelcomeStarters";
+import { useResultsCombobox } from "./use-results-combobox";
 import { joinDetail, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
 
 export interface PickedAlbum {
@@ -88,6 +89,16 @@ export function AlbumIdentityPicker({ picked, onChange, audience, starters = [] 
   const pickedIds = new Set(picked.map((a) => a.id));
   const atMax = picked.length >= ONBOARDING_MAX_ALBUMS;
   const albums = search.candidates.filter((c) => !pickedIds.has(c.id));
+  const combobox = useResultsCombobox({
+    count: albums.length,
+    resetKey: query,
+    onSelect: (index) => {
+      const album = albums[index];
+      if (album) void pick(album);
+    },
+    onClear: () => setQuery(""),
+    hasText: query.length > 0,
+  });
 
   useEffect(() => {
     const target = pendingFocus.current;
@@ -189,6 +200,7 @@ export function AlbumIdentityPicker({ picked, onChange, audience, starters = [] 
                   autoComplete="off"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  {...combobox.inputProps}
                   placeholder={t("door1.searchPlaceholder")}
                   className="min-h-11 rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
                 />
@@ -201,14 +213,16 @@ export function AlbumIdentityPicker({ picked, onChange, audience, starters = [] 
                 labels={{ searching: t("door1.searching"), noResults: t("door1.noResults"), error: t("searchError") }}
               />
               {albums.length > 0 && (
-                <ResultList>
-                  {albums.map((album) => {
+                <ResultList id={combobox.listId} label={t("door1.searchLabel")}>
+                  {albums.map((album, index) => {
                     const category = categoryKey(album.category);
                     const detail = joinDetail([album.subtitle, album.year, category && t(`categories.${category}`)]);
                     const item = joinDetail([album.title, detail]);
                     return (
                       <ResultRow
                         key={album.id}
+                        optionId={combobox.optionId(index)}
+                        active={combobox.active === index}
                         cover={{ releaseGroupId: album.id, coverThumbUrl: album.coverThumbUrl, coverResolved: album.coverResolved }}
                         title={album.title}
                         detail={detail}

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithIntl } from "@/test/i18n-test-utils";
+import { renderWithIntl, withIntl } from "@/test/i18n-test-utils";
 import onboardingEs from "../../../messages/es/onboarding.json";
 import { ArtistFollowPicker } from "./ArtistFollowPicker";
 
@@ -12,7 +12,9 @@ const mocks = vi.hoisted(() => ({
   getSearchSuggestions: vi.fn(),
   followArtist: vi.fn(),
   unfollowArtist: vi.fn(),
+  getSuggestedArtists: vi.fn(),
 }));
+vi.mock("@/lib/api/onboarding", () => ({ getSuggestedArtists: mocks.getSuggestedArtists }));
 vi.mock("@/lib/api/catalog", () => ({
   searchAlbums: mocks.searchAlbums,
   searchSongs: mocks.searchSongs,
@@ -51,15 +53,73 @@ beforeEach(() => {
   mocks.searchArtists.mockResolvedValue(response);
   mocks.followArtist.mockResolvedValue({ following: true });
   mocks.unfollowArtist.mockResolvedValue({ following: false });
+  mocks.getSuggestedArtists.mockResolvedValue({ artists: [] });
 });
 
 describe("ArtistFollowPicker", () => {
+  it("con el paso a la vista propone los artistas de la estantería y seguir uno lo saca de la lista", async () => {
+    mocks.getSuggestedArtists.mockResolvedValue({
+      artists: [{ id: radioheadId, name: "Radiohead", disambiguation: "rock británico", albumCount: 2 }],
+    });
+    const user = userEvent.setup();
+    renderWithIntl(<ArtistFollowPicker active shelfKey="rg1" />);
+
+    expect(await screen.findByText(onboardingEs.artists.fromShelf)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Seguir a Radiohead · rock británico" }));
+
+    await waitFor(() => expect(mocks.followArtist).toHaveBeenCalledWith(radioheadId));
+    expect(await screen.findByRole("button", { name: "Dejar de seguir a Radiohead" })).toBeInTheDocument();
+    expect(screen.queryByText(onboardingEs.artists.fromShelf)).not.toBeInTheDocument();
+  });
+
+  it("no pide los artistas de la estantería mientras el paso no está a la vista", () => {
+    renderWithIntl(<ArtistFollowPicker shelfKey="rg1" />);
+    expect(mocks.getSuggestedArtists).not.toHaveBeenCalled();
+  });
+
+  it("vuelve a pedirlos cuando cambia la estantería", async () => {
+    const { rerender } = renderWithIntl(<ArtistFollowPicker active shelfKey="rg1" />);
+    await waitFor(() => expect(mocks.getSuggestedArtists).toHaveBeenCalledTimes(1));
+
+    rerender(withIntl(<ArtistFollowPicker active shelfKey="rg1,rg2" />));
+
+    await waitFor(() => expect(mocks.getSuggestedArtists).toHaveBeenCalledTimes(2));
+  });
+
+  it("con el teclado: flecha abajo y Enter siguen al primer resultado; Escape vacía el campo", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ArtistFollowPicker />);
+
+    const input = screen.getByRole("combobox");
+    await user.type(input, "radiohead");
+    await screen.findByRole("button", { name: /rock británico/ });
+    await user.keyboard("{ArrowDown}");
+
+    expect(input).toHaveAttribute("aria-activedescendant", screen.getAllByRole("option")[0]!.id);
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(mocks.followArtist).toHaveBeenCalledWith(radioheadId));
+
+    await user.type(input, "otra");
+    await user.keyboard("{Escape}");
+    expect(input).toHaveValue("");
+  });
+
+  it("Enter sin un resultado activo no sigue a nadie", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ArtistFollowPicker />);
+
+    await user.type(screen.getByRole("combobox"), "radiohead");
+    await screen.findByRole("button", { name: /rock británico/ });
+    await user.keyboard("{Enter}");
+
+    expect(mocks.followArtist).not.toHaveBeenCalled();
+  });
   it("sigue al artista elegido, lo lista aparte y lo saca de los resultados", async () => {
     const onCount = vi.fn();
     const user = userEvent.setup();
     renderWithIntl(<ArtistFollowPicker onCountChange={onCount} />);
 
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.type(screen.getByRole("combobox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
 
     await waitFor(() => expect(mocks.followArtist).toHaveBeenCalledWith(radioheadId));
@@ -73,7 +133,7 @@ describe("ArtistFollowPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<ArtistFollowPicker />);
 
-    const input = screen.getByRole("searchbox");
+    const input = screen.getByRole("combobox");
     await user.type(input, "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
 
@@ -88,7 +148,7 @@ describe("ArtistFollowPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<ArtistFollowPicker />);
 
-    const input = screen.getByRole("searchbox");
+    const input = screen.getByRole("combobox");
     await user.type(input, "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
     await user.clear(input);
@@ -105,7 +165,7 @@ describe("ArtistFollowPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<ArtistFollowPicker />);
 
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.type(screen.getByRole("combobox"), "radiohead");
     const row = await screen.findByRole("button", { name: /rock británico/ });
     await user.click(row);
     await user.click(row);
@@ -120,7 +180,7 @@ describe("ArtistFollowPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<ArtistFollowPicker onCountChange={onCount} />);
 
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.type(screen.getByRole("combobox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
     await user.click(await screen.findByRole("button", { name: "Dejar de seguir a Radiohead" }));
 
@@ -137,7 +197,7 @@ describe("ArtistFollowPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<ArtistFollowPicker />);
 
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.type(screen.getByRole("combobox"), "radiohead");
     await user.click(await screen.findByRole("button", { name: /rock británico/ }));
 
     expect(await screen.findByText(onboardingEs.error)).toBeInTheDocument();
@@ -150,7 +210,7 @@ describe("ArtistFollowPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<ArtistFollowPicker />);
 
-    await user.type(screen.getByRole("searchbox"), "radiohead");
+    await user.type(screen.getByRole("combobox"), "radiohead");
 
     expect(await screen.findByText(onboardingEs.searchError)).toBeInTheDocument();
     expect(screen.queryByText(onboardingEs.artists.noResults)).not.toBeInTheDocument();

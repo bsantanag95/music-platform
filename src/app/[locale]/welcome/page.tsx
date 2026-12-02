@@ -49,6 +49,7 @@ async function WelcomePage({ params }: WelcomePageProps) {
     <main className="mx-auto flex min-h-[60vh] w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:py-12">
       <WelcomeFlow
         userId={sessionData.user.id}
+        username={sessionData.user.username}
         favoriteAudience={favoriteAudience}
         diaryAudience={diaryAudience}
         exploreEnabled={isExploreEnabled()}

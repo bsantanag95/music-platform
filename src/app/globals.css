@@ -74,6 +74,17 @@
   }
 }
 
+/* Abanico del cierre de la bienvenida (WelcomeSummary): solo opacidad, porque cada carátula lleva su propia
+   rotación en `transform`. Solo con `motion-safe:`. */
+@keyframes fan-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Caja de carátulas del hero sin sesión (HeroCrate): cada carril repite su fila
    dos veces, así que desplazarlo la mitad de su ancho cierra el ciclo sin salto.
    Muy lento (80–110 s por vuelta) y solo con `motion-safe:`. */

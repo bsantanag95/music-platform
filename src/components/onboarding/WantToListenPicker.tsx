@@ -8,7 +8,9 @@ import { removeFromWantToListen, toggleWantToListen } from "@/lib/api/want-to-li
 import { isArrayOf, isRecord, useSessionState } from "@/lib/session-state";
 import { categoryKey } from "./ResultCategory";
 import { SearchStatus } from "./SearchStatus";
-import { BuiltList, joinDetail, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
+import type { WelcomeStarterAlbum } from "@/services/onboarding/starters";
+import { useResultsCombobox } from "./use-results-combobox";
+import { BuiltList, joinDetail, OffersHeading, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
 
 // Paso 4 del onboarding: guardar discos y artistas para escuchar después
 // (Want to Listen, «Pendientes»; openspec: extend-welcome-steps). Una lista
@@ -53,9 +55,11 @@ interface WantToListenPickerProps {
   storageKey?: string;
   /** Álbumes elegidos en el paso 1: ya son favoritos y no se ofrecen para escuchar después. */
   favoriteIds?: readonly string[];
+  /** «Para empezar» (paso 1): con el campo vacío se ofrecen los que no están en la estantería (redesign-welcome-phase3). */
+  starters?: WelcomeStarterAlbum[];
 }
 
-export function WantToListenPicker({ onCountChange, storageKey, favoriteIds = [] }: WantToListenPickerProps) {
+export function WantToListenPicker({ onCountChange, storageKey, favoriteIds = [], starters = [] }: WantToListenPickerProps) {
   const t = useTranslations("onboarding");
   const [type, setType] = useState<(typeof WANTED_TYPES)[number]>("album");
   const [query, setQuery] = useState("");
@@ -78,6 +82,36 @@ export function WantToListenPicker({ onCountChange, storageKey, favoriteIds = []
 
   const isFavorite = (candidate: TargetCandidate) =>
     candidate.type === "release-group" && favoriteIds.includes(candidate.id);
+
+  // «Populares que aún no elegiste» (redesign-welcome-phase3): con el campo vacío y Álbum.
+  const popularOffers: TargetCandidate[] =
+    type === "album"
+      ? starters
+          .filter((album) => !favoriteIds.includes(album.id) && !savedKeys.has(itemKey("release-group", album.id)))
+          .map(
+            (album): TargetCandidate => ({
+              type: "release-group",
+              id: album.id,
+              title: album.title,
+              subtitle: album.artistName,
+              year: album.year,
+              category: null,
+              coverThumbUrl: album.coverThumbUrl,
+              coverResolved: album.coverResolved,
+            }),
+          )
+      : [];
+  const offers = search.searchable ? results : popularOffers;
+  const combobox = useResultsCombobox({
+    count: offers.length,
+    resetKey: `${type}|${query}`,
+    onSelect: (index) => {
+      const candidate = offers[index];
+      if (candidate && !isFavorite(candidate)) void save(candidate);
+    },
+    onClear: () => setQuery(""),
+    hasText: query.length > 0,
+  });
 
   function setBusy(key: string, busy: boolean) {
     if (busy) inFlight.current.add(key);
@@ -163,6 +197,7 @@ export function WantToListenPicker({ onCountChange, storageKey, favoriteIds = []
                 autoComplete="off"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                {...combobox.inputProps}
                 placeholder={type === "artist" ? t("wanted.searchPlaceholderArtist") : t("wanted.searchPlaceholderAlbum")}
                 className="min-h-11 rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
               />
@@ -182,15 +217,18 @@ export function WantToListenPicker({ onCountChange, storageKey, favoriteIds = []
             <p role="status" aria-live="polite" className="sr-only">
               {announcement}
             </p>
-            {results.length > 0 && (
-              <ResultList>
-                {results.map((candidate) => {
+            {!search.searchable && offers.length > 0 && <OffersHeading>{t("wanted.popular")}</OffersHeading>}
+            {offers.length > 0 && (
+              <ResultList id={combobox.listId} label={search.searchable ? t("wanted.searchLabel") : t("wanted.popular")}>
+                {offers.map((candidate, index) => {
                   const key = itemKey(candidate.type, candidate.id);
                   const category = categoryKey(candidate.category);
                   const detail = joinDetail([candidate.subtitle, candidate.year, category && t(`categories.${category}`)]);
                   return (
                     <ResultRow
                       key={key}
+                      optionId={combobox.optionId(index)}
+                      active={combobox.active === index}
                       cover={
                         candidate.type === "release-group"
                           ? { releaseGroupId: candidate.id, coverThumbUrl: candidate.coverThumbUrl, coverResolved: candidate.coverResolved }

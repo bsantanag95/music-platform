@@ -2,7 +2,8 @@
 
 **Fase 1 de `redefine-content-hierarchy` · cambios `add-two-door-onboarding`,
 `improve-welcome-onboarding`, `redesign-welcome-flow`, `harden-welcome-flow`,
-`extend-welcome-steps`, `redesign-welcome-phase1` y `redesign-welcome-phase2` · Estado: ✅ implementado**
+`extend-welcome-steps`, `redesign-welcome-phase1`, `redesign-welcome-phase2` y `redesign-welcome-phase3` · Estado: ✅
+implementado**
 
 Un usuario recién registrado aterriza en **`/[locale]/welcome`**: cuatro pasos con un
 indicador «Paso N de 4», ninguno obligatorio. Solo un paso es visible a la vez; se puede
@@ -10,10 +11,11 @@ avanzar, retroceder y saltar cualquiera, y lo elegido se conserva al ir y volver
 pasos viven montados y el inactivo se oculta con `hidden`). **Todo lo que se elige se guarda en el momento**,
 en los cuatro pasos: cerrar la pestaña o salir a Inicio no pierde nada.
 
-**Rediseño en curso** (auditoría del 2026-12-01 con una cuenta nueva, informe y mockups en
+**Rediseño en tres fases** (auditoría del 2026-12-01 con una cuenta nueva, informe y mockups en
 `mockups/welcome-2026-12/`; dirección «A · Guía afinada» con el cierre de «C»). Fase 1 (`redesign-welcome-phase1`):
-corregir el flujo sin cambio visual. Fase 2 (`redesign-welcome-phase2`): la estructura de A (abajo). Fase 3: artistas
-desde la estantería, combobox con teclado y el cierre con la estantería. Plan completo en el `design.md` de la Fase 1. El
+corregir el flujo sin cambio visual. Fase 2 (`redesign-welcome-phase2`): la estructura de A (abajo). Fase 3
+(`redesign-welcome-phase3`): conexiones entre pasos, buscadores con teclado, canciones con contexto y el cierre con la
+estantería (abajo). Plan completo en el `design.md` de la Fase 1. El
 flujo nació como «dos puertas» (de ahí los nombres «Puerta 1» y «Puerta 2», que se conservan en código, docs e
 historial):
 
@@ -45,6 +47,24 @@ la derecha; por debajo de `lg`, el panel va primero. El contenedor de `/welcome`
   paso lleva el foco a su título.
 - **Barra fija** (`sticky` al pie del flujo, no `fixed`, para no tapar el pie de atribución): Atrás, el estado del paso
   (`aria-live`) y «Siguiente: <paso>», «Saltar este paso» con el paso vacío o «Terminar» en el 4.
+
+## Conexiones entre pasos y teclado (Fase 3)
+
+- **Paso 2 — «De tu estantería»:** con el campo vacío, los artistas principales de los álbumes favoritos que la persona
+  aún no sigue (`GET /api/me/onboarding/suggested-artists`, `listShelfArtists`: hasta 8, por cuántos de esos álbumes
+  firman; solo lecturas locales). Se piden al mostrarse el paso y de nuevo si cambió la estantería; lo seguido sale.
+- **Paso 3 — «¿Uno de tu estantería?»:** con el campo vacío y Álbum, los discos del paso 1 sin registrar, con
+  «Registrar».
+- **Paso 4 — «Populares que aún no elegiste»:** con el campo vacío y Álbum, las sugerencias «Para empezar» que no están
+  en la estantería ni en Pendientes, con «Guardar».
+- **Combobox** (`useResultsCombobox`): los cuatro campos son `role="combobox"` con `aria-activedescendant`; ↑/↓
+  recorren lo que se ve (resultados o sugerencias del paso), Enter ejecuta la acción del activo y Escape vacía el
+  campo. Sin activo, Enter no hace nada: la acción escribe en la cuenta.
+- **Canciones con contexto:** cada canción muestra «de <álbum> · <año>» y la carátula de ese álbum (el primero de
+  estudio del grupo, o el primero), tomado de `albums` de la búsqueda completa; las sugerencias locales lo reciben
+  cuando llega esa búsqueda. La bienvenida busca en modo de elección (`purpose=pick`), que solo trae las apariciones
+  que el catálogo ya conoce (sin solicitudes ni escrituras): una canción que solo llega de MusicBrainz sigue **sin
+  contexto**. Darle uno exigiría crear stubs de release-group con las ediciones de cada búsqueda; queda como mejora aparte.
 
 ## Puerta 1 — los álbumes elegidos se guardan como favoritos
 
@@ -159,13 +179,15 @@ actividad según la privacidad del perfil.
 
 Desde la Fase 2 hay **una sola salida antes del final**: «Terminar más tarde» en la cabecera, que lleva a Inicio sin
 cerrar el onboarding (no llama a la API). «Saltar por ahora» y «Terminar ahora» desaparecieron. El onboarding se cierra
-solo con **«Terminar» en el paso 4**; cerrar sin hacer nada sigue siendo posible saltando los pasos. Tras el cierre (`POST /api/me/onboarding`) se muestra un **resumen** («Todo
-listo»: favoritos guardados, artistas seguidos, escuchas registradas —solo los conteos mayores que
-cero—) con una **única acción principal**, «Ir a Inicio», y el resto como lista secundaria «También
-puedes» (cambio `polish-welcome-layout`): primero lo que no hizo, «Elegir tus géneros» (Ajustes → Perfil,
-donde ya está el selector de géneros de la identidad musical) y «Valorar un disco» (buscador de álbumes, si no
-registró ninguna escucha); después Explorar (solo si `EXPLORE_ENABLED` lo permite) y Buscar gente. Los géneros y la valoración no son pasos del flujo: con ellos serían seis y
-duplicarían pantallas que ya existen. Es estado del cliente, sin ruta propia: recargar redirige a Inicio.
+solo con **«Terminar» en el paso 4**; cerrar sin hacer nada sigue siendo posible saltando los pasos. Tras el cierre
+(`POST /api/me/onboarding`) se muestra el **resumen** (`WelcomeSummary`, cierre de «C» desde `redesign-welcome-phase3`):
+«Todo listo» con la **estantería en abanico** (hasta 5 carátulas de lo elegido, decorativas, ocultas a lectores, con
+una entrada solo de opacidad bajo `motion-safe`), las **cifras** de lo hecho (favoritos, artistas seguidos, escuchas,
+Pendientes; solo las mayores que cero), una **única acción principal**, «Ir a Inicio», y «Ver mi perfil»
+(`/users/<usuario>`) como secundaria; después, la lista «También puedes»: «Elegir tus géneros» (Ajustes → Perfil) y
+«Valorar un disco» (buscador de álbumes) **siempre** —antes solo si no había escuchas, una condición sin relación con
+valorar—, y luego Explorar (si `EXPLORE_ENABLED` lo permite) y Buscar gente. Los géneros y la valoración no son pasos
+del flujo: con ellos serían seis y duplicarían pantallas que ya existen. Es estado del cliente, sin ruta propia: recargar redirige a Inicio.
 
 **«Terminar» fija `onboarded_at`** aunque no se haya hecho nada. Salir sin cerrar es posible porque, desde
 `redesign-welcome-phase1`, Google solo desvía a `/welcome` tras el alta (ver «Una sola vez»): un `onboarded_at` nulo ya

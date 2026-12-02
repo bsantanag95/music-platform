@@ -10,7 +10,9 @@ import type { Audience } from "@/services/social/types";
 import { AudienceNote } from "./AudienceNote";
 import { categoryKey } from "./ResultCategory";
 import { SearchStatus } from "./SearchStatus";
-import { BuiltList, joinDetail, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
+import type { PickedAlbum } from "./AlbumIdentityPicker";
+import { useResultsCombobox } from "./use-results-combobox";
+import { BuiltList, joinDetail, OffersHeading, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
 
 // Puerta 2 del onboarding: registrar una escucha en el diario. Solo eso —
 // sin pedir reacción ni impresión (openspec: add-two-door-onboarding, OQ1);
@@ -52,9 +54,11 @@ interface NowPlayingPickerProps {
   onCountChange?: (count: number) => void;
   /** Clave de `sessionStorage` para conservar lo registrado al recargar (y poder deshacerlo); sin ella solo vive en memoria. */
   storageKey?: string;
+  /** Discos de la estantería (paso 1): con el campo vacío se ofrecen para registrar (redesign-welcome-phase3). */
+  shelf?: PickedAlbum[];
 }
 
-export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPlayingPickerProps) {
+export function NowPlayingPicker({ audience, onCountChange, storageKey, shelf = [] }: NowPlayingPickerProps) {
   const t = useTranslations("onboarding");
   const [type, setType] = useState<(typeof DOOR2_TYPES)[number]>("album");
   const [query, setQuery] = useState("");
@@ -73,6 +77,35 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPla
 
   const loggedKeys = new Set(logged.map((entry) => entry.key));
   const results = search.candidates.filter((c) => !loggedKeys.has(candidateKey(c)));
+  // «¿Uno de tu estantería?» (redesign-welcome-phase3): con el campo vacío y Álbum, los discos del paso 1 sin registrar.
+  const shelfOffers: TargetCandidate[] =
+    type === "album"
+      ? shelf
+          .map(
+            (album): TargetCandidate => ({
+              type: "release-group",
+              id: album.id,
+              title: album.title,
+              subtitle: album.artistName,
+              year: album.year,
+              category: null,
+              coverThumbUrl: album.coverThumbUrl ?? null,
+              coverResolved: album.coverResolved ?? false,
+            }),
+          )
+          .filter((candidate) => !loggedKeys.has(candidateKey(candidate)))
+      : [];
+  const offers = search.searchable ? results : shelfOffers;
+  const combobox = useResultsCombobox({
+    count: offers.length,
+    resetKey: `${type}|${query}`,
+    onSelect: (index) => {
+      const candidate = offers[index];
+      if (candidate) void log(candidate);
+    },
+    onClear: () => setQuery(""),
+    hasText: query.length > 0,
+  });
 
   function setBusy(key: string, busy: boolean) {
     if (busy) inFlight.current.add(key);
@@ -154,6 +187,7 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPla
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              {...combobox.inputProps}
               placeholder={type === "song" ? t("door2.searchPlaceholderSong") : t("door2.searchPlaceholderAlbum")}
               className="min-h-11 rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
             />
@@ -175,24 +209,33 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey }: NowPla
             {announcement}
           </p>
 
-          {results.length > 0 && (
-            <ResultList>
-              {results.map((candidate) => {
+          {!search.searchable && offers.length > 0 && <OffersHeading>{t("door2.fromShelf")}</OffersHeading>}
+          {offers.length > 0 && (
+            <ResultList id={combobox.listId} label={search.searchable ? t("door2.searchLabel") : t("door2.fromShelf")}>
+              {offers.map((candidate, index) => {
                 const key = candidateKey(candidate);
                 const category = categoryKey(candidate.category);
                 const detail = joinDetail([candidate.subtitle, candidate.year, category && t(`categories.${category}`)]);
+                // Una canción dice de qué álbum es y su año, con su carátula: distingue versiones (redesign-welcome-phase3).
+                const song = candidate.context;
+                const context = song ? joinDetail([t("door2.songFrom", { album: song.albumTitle }), song.year]) : undefined;
+                const cover =
+                  candidate.type === "release-group"
+                    ? { releaseGroupId: candidate.id, coverThumbUrl: candidate.coverThumbUrl, coverResolved: candidate.coverResolved }
+                    : song
+                      ? { releaseGroupId: song.albumId, coverThumbUrl: song.coverThumbUrl, coverResolved: song.coverResolved }
+                      : undefined;
                 return (
                   <ResultRow
                     key={key}
-                    cover={
-                      candidate.type === "release-group"
-                        ? { releaseGroupId: candidate.id, coverThumbUrl: candidate.coverThumbUrl, coverResolved: candidate.coverResolved }
-                        : undefined
-                    }
+                    optionId={combobox.optionId(index)}
+                    active={combobox.active === index}
+                    cover={cover}
                     title={candidate.title}
                     detail={detail}
+                    context={context}
                     action={t("actions.log")}
-                    actionLabel={t("actions.logLabel", { item: joinDetail([candidate.title, detail]) })}
+                    actionLabel={t("actions.logLabel", { item: joinDetail([candidate.title, detail, context]) })}
                     busy={busyKeys.includes(key)}
                     busyText={t("actions.saving")}
                     onAction={() => void log(candidate)}

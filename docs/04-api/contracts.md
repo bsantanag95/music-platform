@@ -217,7 +217,9 @@ el primer orden vacío).
   orden, pero **sin apariciones**. Devuelve como máximo **10** grupos y **todos** traen
   `recordingId` y `mbid`: la grabación local con más apariciones o, si no hay, la primera remota del
   grupo sin `disambiguation` (la primera si todas la tienen), registrada con sus créditos a partir de
-  la propia búsqueda de recordings. `albums: []` en todos los grupos y `nextOffset: null`.
+  la propia búsqueda de recordings. `nextOffset: null`. `albums`: en un grupo con grabación local, las apariciones que el
+  catálogo ya conoce (ya cargadas: sin solicitudes ni escrituras; dan el «de <álbum> · <año>» de la bienvenida, cambio
+  `redesign-welcome-phase3`); en uno resuelto desde MusicBrainz, `[]`.
   Presupuesto: ≤4 solicitudes (artistas, ≤1 browse de discografía, ≤2 búsquedas de recordings).
 
 **Cancelación** (openspec `speed-up-quick-actions-search`): si quien pidió la búsqueda la abandona
@@ -1171,6 +1173,14 @@ usa `POST /api/me/diary`, no este endpoint.
 **400** con `VALIDATION_ERROR` si hay más de 6 ids, ids duplicados o algún álbum no existe.
 **401** con `AUTH_REQUIRED` sin sesión. Idempotente: si el usuario ya está onboardeado,
 responde `200` con el estado vigente sin volver a crear favoritos.
+
+### `GET /api/me/onboarding/suggested-artists`
+
+«De tu estantería» en el paso 2 de la bienvenida (cambio `redesign-welcome-phase3`): los artistas principales
+(`credit.role = 'primary'`) de los **álbumes favoritos** de la persona que **aún no sigue**, ordenados por cuántos de
+esos álbumes firman y luego por nombre. Máximo 8. Solo lecturas locales: nunca sale a MusicBrainz.
+**200 OK:** `{ artists: [{ id, name, disambiguation, albumCount }] }` (lista vacía sin favoritos).
+`Cache-Control: private, no-store`. **401** con `AUTH_REQUIRED` sin sesión.
 
 ### `GET /api/me/diary?page=&pageSize=&q=&context=&reaction=&audience=&type=&year=&month=&tz=`
 

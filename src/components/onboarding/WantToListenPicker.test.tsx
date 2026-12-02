@@ -76,11 +76,28 @@ beforeEach(() => {
 });
 
 describe("WantToListenPicker", () => {
+  it("con el campo vacío ofrece los populares que no están en la estantería, y guardarlo lo saca", async () => {
+    const starters = [
+      { id: blondeId, title: "Blonde", artistName: "Frank Ocean", year: 2016, coverThumbUrl: null, coverResolved: true },
+      { id: "a1b2c3d4-0000-4000-8000-0000000000a9", title: "In Rainbows", artistName: "Radiohead", year: 2007, coverThumbUrl: null, coverResolved: true },
+    ];
+    const user = userEvent.setup();
+    renderWithIntl(<WantToListenPicker starters={starters} favoriteIds={["a1b2c3d4-0000-4000-8000-0000000000a9"]} />);
+
+    expect(screen.getByText(onboardingEs.wanted.popular)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Guardar In Rainbows/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Guardar Blonde · Frank Ocean · 2016 en Pendientes" }));
+
+    await waitFor(() => expect(mocks.toggleWantToListen).toHaveBeenCalledWith({ type: "release-group", id: blondeId }));
+    expect(await screen.findByRole("button", { name: "Quitar Blonde de Pendientes" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Guardar Blonde/ })).not.toBeInTheDocument();
+  });
+
   it("un álbum elegido como favorito en el paso 1 se marca y no se ofrece", async () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker favoriteIds={[blondeId]} />);
 
-    await user.type(screen.getByRole("searchbox"), "blonde");
+    await user.type(screen.getByRole("combobox"), "blonde");
 
     expect(await screen.findByText(onboardingEs.wanted.alreadyFavorite)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Frank Ocean · 2016/ })).not.toBeInTheDocument();
@@ -93,7 +110,7 @@ describe("WantToListenPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker />);
 
-    const input = screen.getByRole("searchbox");
+    const input = screen.getByRole("combobox");
     await user.type(input, "blonde");
     await user.click(await screen.findByRole("button", { name: /Frank Ocean · 2016/ }));
     await user.clear(input);
@@ -109,7 +126,7 @@ describe("WantToListenPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker onCountChange={onCount} />);
 
-    await user.type(screen.getByRole("searchbox"), "blonde");
+    await user.type(screen.getByRole("combobox"), "blonde");
     await user.click(await screen.findByRole("button", { name: /Frank Ocean · 2016/ }));
 
     await waitFor(() => expect(mocks.toggleWantToListen).toHaveBeenCalledWith({ type: "release-group", id: blondeId }));
@@ -124,7 +141,7 @@ describe("WantToListenPicker", () => {
     renderWithIntl(<WantToListenPicker />);
 
     await user.click(screen.getByRole("radio", { name: "Artista" }));
-    await user.type(screen.getByRole("searchbox"), "fiona");
+    await user.type(screen.getByRole("combobox"), "fiona");
     await user.click(await screen.findByRole("button", { name: /cantautora/ }));
 
     await waitFor(() => expect(mocks.toggleWantToListen).toHaveBeenCalledWith({ type: "artist", id: fionaId }));
@@ -137,7 +154,7 @@ describe("WantToListenPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker />);
 
-    await user.type(screen.getByRole("searchbox"), "blonde");
+    await user.type(screen.getByRole("combobox"), "blonde");
     const row = await screen.findByRole("button", { name: /Frank Ocean · 2016/ });
     await user.click(row);
     await user.click(row);
@@ -152,7 +169,7 @@ describe("WantToListenPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker />);
 
-    await user.type(screen.getByRole("searchbox"), "blonde");
+    await user.type(screen.getByRole("combobox"), "blonde");
     await user.click(await screen.findByRole("button", { name: /Frank Ocean · 2016/ }));
 
     await screen.findByRole("button", { name: "Quitar Blonde de Pendientes" });
@@ -164,7 +181,7 @@ describe("WantToListenPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker onCountChange={onCount} />);
 
-    await user.type(screen.getByRole("searchbox"), "blonde");
+    await user.type(screen.getByRole("combobox"), "blonde");
     await user.click(await screen.findByRole("button", { name: /Frank Ocean · 2016/ }));
     await user.click(await screen.findByRole("button", { name: "Quitar Blonde de Pendientes" }));
 
@@ -178,7 +195,7 @@ describe("WantToListenPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker />);
 
-    await user.type(screen.getByRole("searchbox"), "blonde");
+    await user.type(screen.getByRole("combobox"), "blonde");
     await user.click(await screen.findByRole("button", { name: /Frank Ocean · 2016/ }));
 
     expect(await screen.findByText(onboardingEs.error)).toBeInTheDocument();
@@ -191,7 +208,7 @@ describe("WantToListenPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<WantToListenPicker />);
 
-    await user.type(screen.getByRole("searchbox"), "blonde");
+    await user.type(screen.getByRole("combobox"), "blonde");
 
     expect(await screen.findByText(onboardingEs.searchError)).toBeInTheDocument();
     expect(screen.queryByText(onboardingEs.wanted.noResults)).not.toBeInTheDocument();

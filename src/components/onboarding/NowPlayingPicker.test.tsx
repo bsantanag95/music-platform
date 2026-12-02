@@ -91,12 +91,52 @@ beforeEach(() => {
 });
 
 describe("NowPlayingPicker", () => {
+  it("con el campo vacío ofrece registrar los discos de la estantería que aún no registró", async () => {
+    const shelf = [
+      { id: okComputerId, title: "OK Computer", artistName: "Radiohead", year: 1997, preexisting: false },
+      { id: "a1b2c3d4-0000-4000-8000-000000000064", title: "Kid A", artistName: "Radiohead", year: 2000, preexisting: false },
+    ];
+    const user = userEvent.setup();
+    renderWithIntl(<NowPlayingPicker audience="private" shelf={shelf} />);
+
+    expect(screen.getByText(onboardingEs.door2.fromShelf)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Registrar OK Computer · Radiohead · 1997" }));
+
+    await waitFor(() => expect(mocks.createListenEntry).toHaveBeenCalledWith({ type: "release-group", id: okComputerId }));
+    expect(await screen.findByRole("button", { name: "Deshacer el registro de OK Computer" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Registrar OK Computer/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Registrar Kid A/ })).toBeInTheDocument();
+  });
+
+  it("cada canción dice de qué álbum es y su año, prefiriendo el de estudio", async () => {
+    const withAlbums = {
+      ...songResponse,
+      results: [
+        {
+          ...songGroup(espressoSabrinaId, "Espresso", "Sabrina Carpenter"),
+          albums: [
+            { id: "a1b2c3d4-0000-4000-8000-0000000000a1", mbid: null, title: "Espresso (single)", category: "single_ep" as const, year: 2024, coverThumbUrl: null, coverResolved: true },
+            { id: "a1b2c3d4-0000-4000-8000-0000000000a2", mbid: null, title: "Short n' Sweet", category: "studio" as const, year: 2024, coverThumbUrl: null, coverResolved: true },
+          ],
+        },
+      ],
+    };
+    mocks.searchSongs.mockResolvedValue(withAlbums);
+    const user = userEvent.setup();
+    renderWithIntl(<NowPlayingPicker audience="private" />);
+
+    await user.click(screen.getByRole("radio", { name: "Canción" }));
+    await user.type(screen.getByRole("combobox"), "espresso");
+
+    expect(await screen.findByText("de Short n' Sweet · 2024")).toBeInTheDocument();
+  });
+
   it("muestra año y tipo en cada resultado de álbum", async () => {
     mocks.searchAlbums.mockResolvedValue(albumResponse);
     const user = userEvent.setup();
     renderWithIntl(<NowPlayingPicker audience="private" />);
 
-    await user.type(screen.getByRole("searchbox"), "ok computer");
+    await user.type(screen.getByRole("combobox"), "ok computer");
 
     expect(await screen.findByRole("button", { name: /Radiohead · 1997/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Lemaitre · 2021 · Single \/ EP/ })).toBeInTheDocument();
@@ -108,7 +148,7 @@ describe("NowPlayingPicker", () => {
     renderWithIntl(<NowPlayingPicker audience="private" />);
 
     await user.click(screen.getByRole("radio", { name: "Canción" }));
-    await user.type(screen.getByRole("searchbox"), "espresso");
+    await user.type(screen.getByRole("combobox"), "espresso");
 
     await waitFor(() => expect(screen.getAllByRole("button", { name: /Espresso/ })).toHaveLength(2));
     expect(mocks.searchSongs).toHaveBeenCalledWith("espresso", { purpose: "pick", signal: expect.any(AbortSignal) });
@@ -122,7 +162,7 @@ describe("NowPlayingPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<NowPlayingPicker audience="private" />);
 
-    await user.type(screen.getByRole("searchbox"), "ok computer");
+    await user.type(screen.getByRole("combobox"), "ok computer");
     const row = await screen.findByRole("button", { name: /Radiohead · 1997/ });
     await user.click(row);
     await user.click(row);
@@ -143,7 +183,7 @@ describe("NowPlayingPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<NowPlayingPicker audience="private" />);
 
-    const input = screen.getByRole("searchbox");
+    const input = screen.getByRole("combobox");
     await user.type(input, "ok computer");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 1997/ }));
 
@@ -157,7 +197,7 @@ describe("NowPlayingPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<NowPlayingPicker audience="private" />);
 
-    await user.type(screen.getByRole("searchbox"), "ok computer");
+    await user.type(screen.getByRole("combobox"), "ok computer");
     await user.click(await screen.findByRole("button", { name: /Radiohead · 1997/ }));
     await user.click(await screen.findByRole("button", { name: "Deshacer el registro de OK Computer" }));
 
@@ -172,7 +212,7 @@ describe("NowPlayingPicker", () => {
     const user = userEvent.setup();
     renderWithIntl(<NowPlayingPicker audience="private" />);
 
-    await user.type(screen.getByRole("searchbox"), "ok computer");
+    await user.type(screen.getByRole("combobox"), "ok computer");
 
     expect(await screen.findByText(onboardingEs.searchError)).toBeInTheDocument();
     expect(screen.queryByText(onboardingEs.door2.noResults)).not.toBeInTheDocument();

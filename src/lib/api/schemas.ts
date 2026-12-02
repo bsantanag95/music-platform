@@ -1464,6 +1464,14 @@ export const OnboardingResponseSchema = z.object({
 });
 export type OnboardingResponse = z.infer<typeof OnboardingResponseSchema>;
 
+// «De tu estantería» en el paso 2 de la bienvenida (openspec: redesign-welcome-phase3).
+export const SuggestedArtistsResponseSchema = z.object({
+  artists: z.array(
+    z.object({ id: z.uuid(), name: z.string(), disambiguation: z.string().nullable(), albumCount: z.number().int() }),
+  ),
+});
+export type SuggestedArtistsResponse = z.infer<typeof SuggestedArtistsResponseSchema>;
+
 // --- Valoraciones destacadas (openspec: rework-user-profile) ---
 
 export const RatingHighlightSchema = z.object({
