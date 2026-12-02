@@ -24,10 +24,20 @@ const communityScore = sql`(
   having count(*) >= ${MIN_RATINGS_PER_ALBUM}
 )`;
 
-/** 2 si ganó un premio, 1 si fue nominado, `null` si no tiene. Solo premios competitivos: un salón de la fama no cuenta (ADR 0044). */
+/**
+ * 2 si ganó un premio, 1 si fue nominado, `null` si no tiene. Solo premios competitivos: un salón de la fama no cuenta (ADR 0044).
+ *
+ * Dos ramas con `union all` (una por columna) y no `release_group_id = … or anchor_release_group_id = …`: con el `or`
+ * correlacionado Postgres no usa los índices de `award_nomination` y recorre todas las nominaciones competitivas (con sus
+ * ediciones y ceremonias) por cada disco. Con ~18 600 discos y ~4 700 nominaciones eso tardaba 55–60 s y `one-per-decade`
+ * superaba el `statement_timeout`; así, cada rama usa su índice parcial y tarda ~0,2 s con el mismo resultado (2026-12-02).
+ */
 const awardScore = sql`(
-  select max(case when n.won then 2 else 1 end) from ${competitionNominations} n
-  where n.release_group_id = ${RG} or n.anchor_release_group_id = ${RG}
+  select max(x.score) from (
+    select case when n.won then 2 else 1 end as score from ${competitionNominations} n where n.release_group_id = ${RG}
+    union all
+    select case when n.won then 2 else 1 end from ${competitionNominations} n where n.anchor_release_group_id = ${RG}
+  ) x
 )`;
 
 /** Mejor (menor) rango de popularidad del calendario, o `null`. */
