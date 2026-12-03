@@ -207,8 +207,15 @@ async function main(ctx: SmokeContext) {
   const beforePick = { ...fetchCounts };
   const picked = await searchSongs(QUERY, { purpose: "pick" });
   check(
-    "modo de elección: el grupo trae la grabación de estudio ya registrada, sin apariciones",
-    picked.results.length === 1 && picked.results[0]?.recordingId === recRow?.id && picked.results[0]?.albums.length === 0,
+    "modo de elección: el grupo trae la grabación de estudio ya registrada",
+    picked.results.length === 1 && picked.results[0]?.recordingId === recRow?.id,
+  );
+  // openspec: add-pick-song-release-context — un solo álbum de contexto (estudio primero); como ya está en el
+  // catálogo (stub de la primera búsqueda) va en `albums` con su id local, no como texto en `releaseContext`.
+  const pickedAlbums = picked.results[0]?.albums ?? [];
+  check(
+    "modo de elección: el álbum de contexto es el de estudio ya registrado",
+    pickedAlbums.length === 1 && pickedAlbums[0]?.id === rgRow?.id && picked.results[0]?.releaseContext === undefined,
   );
   check("modo de elección: sin browse de apariciones", fetchCounts["/ws/2/release"] === beforePick["/ws/2/release"]);
   check("modo de elección: sin paginar", picked.nextOffset === null);
