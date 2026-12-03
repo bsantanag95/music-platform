@@ -193,6 +193,14 @@ el primer orden vacío).
   de cover, grabaciones canónicas sin artist-credit como el *Stairway to Heaven* de estudio). Sin
   rgids degrada a `recording:"…" AND artist:"…"`. Filtro de relevancia: contención mutua por
   palabras completas entre título y canción, ≤2 tokens extra en el título.
+- Sin artista (consulta completa como título, libre o exacta), la búsqueda de recordings lleva un
+  **desempate por difusión** (openspec `rank-canonical-song-version`): `(T) OR ((T) AND
+  (format:(CD OR vinyl OR cassette) OR country:(US OR GB OR JP OR DE OR FR OR XE)))`. Coincide con
+  lo mismo que `T` (`total` y paginación no cambian) y solo reordena los empates a score 100: sin él,
+  `blinding lights` traía solo covers y la grabación de The Weeknd no estaba en la página.
+- Orden de los grupos: nivel de cobertura → actividad → artista explorado → **notoriedad** (ediciones
+  de la grabación más editada del grupo en la respuesta, o sus apariciones locales si son más) →
+  cacheado → orden de MusicBrainz. Igual en `purpose=pick`.
 - `results` son grupos **(título base, artista principal)**: las versiones (`(live)`,
   `[demo]`, ` - Live at …`) cuentan como la misma canción, pero nunca se mezclan artistas. Solo
   el primer grupo se expande: se leen las ediciones de sus primeras **4** grabaciones, que la
