@@ -1,4 +1,5 @@
 import argon2 from "argon2";
+import { PASSWORD_MAX } from "./account-rules";
 
 // OWASP recomienda al menos 19 MiB, dos iteraciones y un carril para Argon2id.
 const ARGON2_OPTIONS = {
@@ -8,7 +9,19 @@ const ARGON2_OPTIONS = {
   parallelism: 1,
 } as const;
 
+/**
+ * Tope de longitud también aquí, no solo en los schemas de la API: Argon2 sobre una entrada enorme gasta CPU, y un
+ * llamador nuevo (un script, otra ruta) podría saltarse la validación. Las rutas ya rechazan más de 128 caracteres.
+ */
+export class PasswordTooLongError extends Error {
+  constructor() {
+    super(`La contraseña supera ${PASSWORD_MAX} caracteres`);
+    this.name = "PasswordTooLongError";
+  }
+}
+
 export function hashPassword(password: string): Promise<string> {
+  if (password.length > PASSWORD_MAX) return Promise.reject(new PasswordTooLongError());
   return argon2.hash(password, ARGON2_OPTIONS);
 }
 
@@ -16,7 +29,7 @@ export async function verifyPassword(
   passwordHash: string | null,
   password: string,
 ): Promise<boolean> {
-  if (!passwordHash) return false;
+  if (!passwordHash || password.length > PASSWORD_MAX) return false;
   try {
     return await argon2.verify(passwordHash, password);
   } catch {

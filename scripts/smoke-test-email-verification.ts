@@ -180,7 +180,7 @@ async function main() {
 
     // 5) Reenvío de una cuenta ya verificada → 409.
     const sessionA = await createSession(userA.id);
-    cookieJar.set("music_session", sessionA.token);
+    cookieJar.set("__Host-music_session", sessionA.token);
     const resendVerified = await resendPost(
       jsonRequest(NextRequest, resendUrl, { locale: "es" }),
     );
@@ -211,7 +211,7 @@ async function main() {
     createdUserIds.push(userB.id);
 
     const sessionB = await createSession(userB.id);
-    cookieJar.set("music_session", sessionB.token);
+    cookieJar.set("__Host-music_session", sessionB.token);
     const tokenBResent = await captureVerificationToken(async () => {
       const response = await resendPost(jsonRequest(NextRequest, resendUrl, { locale: "en" }));
       if (response.status !== 200) {

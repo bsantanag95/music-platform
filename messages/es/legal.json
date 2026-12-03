@@ -346,7 +346,7 @@
           "caption": "Cookies de la aplicación, para qué sirven, cuánto duran y de qué tipo son",
           "headers": ["Nombre", "Para qué sirve", "Duración", "Tipo"],
           "rows": [
-            ["music_session", "Mantiene tu sesión iniciada; solo se crea al iniciar sesión. No se puede leer desde JavaScript y solo viaja por conexiones seguras.", "Con «Mantener la sesión iniciada»: la sesión dura hasta 30 días desde tu última actividad (la cookie puede quedar hasta 400 días en el navegador, pero deja de valer cuando la sesión caduca). Sin marcarla: la sesión caduca a las 24 horas.", "Estrictamente necesaria."],
+            ["__Host-music_session", "Mantiene tu sesión iniciada; solo se crea al iniciar sesión. No se puede leer desde JavaScript y solo viaja por conexiones seguras.", "Con «Mantener la sesión iniciada»: la sesión dura hasta 30 días desde tu última actividad (la cookie puede quedar hasta 400 días en el navegador, pero deja de valer cuando la sesión caduca). Sin marcarla: la sesión caduca a las 24 horas.", "Estrictamente necesaria."],
             ["oauth_state", "Protege el inicio de sesión con Google contra falsificaciones y recuerda a qué página volver. Se borra al terminar el flujo.", "10 minutos como máximo.", "Estrictamente necesaria."],
             ["tz", "Guarda tu zona horaria para mostrar las fechas y agrupar tu diario según tu hora. Se crea al visitar el sitio.", "1 año.", "Preferencia."],
             ["year_invite_dismissed", "Recuerda que descartaste la invitación a armar tu «año en discos», para no volver a mostrarla.", "1 año.", "Preferencia."],
