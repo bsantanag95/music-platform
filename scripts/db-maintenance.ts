@@ -16,6 +16,7 @@ const LABELS: Record<keyof MaintenanceReport, string> = {
   usernameAliases: "alias de usuario vencidos",
   notifications: "notificaciones fuera de su retención",
   shareEvents: "registros de compartir de más de 12 meses",
+  securityEvents: "eventos de seguridad de más de 90 días",
 };
 
 async function main(): Promise<void> {

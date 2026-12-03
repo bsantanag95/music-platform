@@ -36,7 +36,7 @@ beforeEach(() => vi.clearAllMocks());
 
 function patch(targetType: string, targetId: string, body: unknown) {
   return PATCH(
-    new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify(body) }),
+    new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     { params: Promise.resolve({ targetType, targetId }) },
   );
 }

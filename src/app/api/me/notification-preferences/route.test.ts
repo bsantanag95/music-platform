@@ -35,7 +35,7 @@ const settings = { preferences, emailDigest: false, emailVerified: true };
 function request(body: unknown) {
   return new NextRequest("http://localhost/api/me/notification-preferences", {
     method: "PUT",
-    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body),
   });
 }
 

@@ -63,7 +63,7 @@ describe("POST reportes de moderación", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ targetType: "user", targetId: USER_ID, reason: "Spam" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ targetType: "user", targetId: USER_ID, reason: "Spam" }),
       }),
     );
 
@@ -77,7 +77,7 @@ describe("POST reportes de moderación", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ targetType: "user", targetId: USER_ID, reason: "Spam" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ targetType: "user", targetId: USER_ID, reason: "Spam" }),
       }),
     );
 
@@ -91,7 +91,7 @@ describe("POST reportes de moderación", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ targetType: "album", targetId: USER_ID, reason: "Spam" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ targetType: "album", targetId: USER_ID, reason: "Spam" }),
       }),
     );
 

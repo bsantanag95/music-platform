@@ -155,7 +155,8 @@
             ["Lo que creas", "Cuando lo registras: valoraciones, reseñas, comentarios, escuchas y notas del diario, favoritos, listas, colección, conciertos, seguimientos, bloqueos y reportes.", "Ofrecerte la biblioteca y la comunidad.", "Según la audiencia de cada cosa (ver «Quién ve tus datos»). Las notas del diario son privadas."],
             ["Reportes de datos del catálogo", "Cuando usas «Reportar un dato», «Falta un disco» o «¿No encuentras un artista?».", "Revisar lo que señalas y avisarte del resultado: qué reportaste, el detalle y el enlace que escribas.", "Tú, en la descarga de tus datos, y quienes curan el catálogo, junto a tu usuario."],
             ["Datos de sesión", "Al iniciar sesión.", "Mantenerte identificado y mostrarte tus sesiones activas: un token del que solo guardamos el hash, fechas, última actividad y una etiqueta del dispositivo.", "Tú, en Ajustes, y quienes operan el servicio."],
-            ["Dirección IP", "En cada solicitud.", "Limitar los intentos de inicio de sesión y registro para proteger las cuentas. Se usa en memoria y no se guarda en nuestra base de datos.", "Nadie, salvo los registros técnicos de la infraestructura (ver «Por definir»)."],
+            ["Dirección IP", "En cada solicitud.", "Limitar los intentos de inicio de sesión y registro para proteger las cuentas. Para eso se usa en memoria y no se guarda; solo queda guardada en el registro de seguridad de la cuenta (fila siguiente).", "Nadie, salvo quienes operan el servicio y los registros técnicos de la infraestructura (ver «Por definir»)."],
+            ["Registro de seguridad de la cuenta", "Cuando ocurre algo sensible en tu cuenta: un inicio de sesión (también uno fallido con tu usuario), un cambio o restablecimiento de contraseña, un cambio de email, cerrar sesiones, vincular o desvincular Google y desactivar la cuenta.", "Detectar e investigar accesos indebidos: qué pasó, cuándo, desde qué dirección IP y con qué dispositivo (el user agent del navegador).", "Quienes operan el servicio."],
             ["Avisos y preferencias", "Cuando ocurre algo que te concierne y cuando eliges tus ajustes.", "Mostrarte la bandeja de avisos y, si lo activaste, enviarte el resumen semanal.", "Solo tú."],
             ["Medición de compartir", "Cuando usas el botón Compartir.", "Saber qué contenido se comparte y por qué canal. No guarda quién lo compartió ni su IP.", "Solo quienes operan el servicio, y sin datos personales."]
           ]
@@ -220,6 +221,7 @@
           "Avisos: al abrir tu bandeja se borran los leídos de más de 90 días y cualquiera de más de 180 días.",
           "Medición de compartir: se conserva 12 meses y después se borra; nunca guarda datos personales.",
           "Reportes de datos del catálogo: se conservan, también una vez cerrados, hasta que eliminas tu cuenta.",
+          "Registro de seguridad de la cuenta: cada evento se borra a los 90 días, y todos al eliminar la cuenta.",
           "Copias de seguridad y registros técnicos: el plazo todavía no está definido (ver «Por definir»)."
         ]
       },
@@ -227,7 +229,7 @@
         "id": "security",
         "title": "Seguridad",
         "paragraphs": [
-          "Lo que aplicamos hoy: las contraseñas se guardan con un hash Argon2id y nunca en texto plano; la sesión usa una cookie protegida (httpOnly, segura y SameSite) con un token del que solo guardamos el hash; las sesiones se pueden cerrar una a una o todas; limitamos los intentos de inicio de sesión y de registro; y pedimos confirmar tu identidad para acciones sensibles, como desactivar o eliminar la cuenta.",
+          "Lo que aplicamos hoy: las contraseñas se guardan con un hash Argon2id y nunca en texto plano; la sesión usa una cookie protegida (httpOnly, segura y SameSite) con un token del que solo guardamos el hash; las sesiones se pueden cerrar una a una o todas; limitamos los intentos de inicio de sesión y de registro; registramos los eventos sensibles de la cuenta para detectar accesos indebidos; y pedimos confirmar tu identidad para acciones sensibles, como desactivar o eliminar la cuenta.",
           "Ninguna medida es infalible: no podemos garantizar una seguridad absoluta. Usa una contraseña única, mantén tu dispositivo protegido y avísanos si ves algo raro. Todavía no está definido el procedimiento de aviso ante una brecha de seguridad (ver «Por definir»)."
         ]
       },
@@ -285,7 +287,7 @@
         "id": "delete",
         "title": "Eliminar tu cuenta",
         "paragraphs": [
-          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste (de contenido y de datos del catálogo) y sesiones. Lo que se actualizó en el catálogo desde la fuente se conserva. Los datos de otras personas no se ven afectados.",
+          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste (de contenido y de datos del catálogo), sesiones y el registro de seguridad de la cuenta. Lo que se actualizó en el catálogo desde la fuente se conserva. Los datos de otras personas no se ven afectados.",
           "Eliminar es inmediato e irreversible: hoy no hay período de gracia. Para confirmarlo te pedimos escribir tu usuario y confirmar tu identidad. Si solo quieres una pausa, desactiva la cuenta."
         ]
       },

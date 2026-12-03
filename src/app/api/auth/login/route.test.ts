@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   consumeAuthAttempt: vi.fn(() => true),
   clearAuthAttempts: vi.fn(),
   reactivateAccount: vi.fn(),
+  recordSecurityEvent: vi.fn(),
 }));
 const { authenticateUser, rotateCurrentSession, setSessionCookie, consumeAuthAttempt } = mocks;
 
@@ -20,6 +21,8 @@ vi.mock("@/services/auth/rate-limit", () => ({
   getAuthClientIp: () => "127.0.0.1",
   ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
 }));
+
+vi.mock("@/services/auth/security-events", () => ({ recordSecurityEvent: mocks.recordSecurityEvent }));
 
 import { POST } from "./route";
 
@@ -72,6 +75,30 @@ describe("POST /api/auth/login", () => {
     rotateCurrentSession.mockResolvedValue({ token: "opaque", expiresAt: new Date() });
     await POST(request({ identifier: "ana", password: "correcta" }));
     expect(mocks.reactivateAccount).not.toHaveBeenCalled();
+    expect(mocks.recordSecurityEvent).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001", "login_succeeded");
+  });
+
+  it("rechaza con 415 un login enviado como text/plain (CSRF de login desde un formulario de otro sitio)", async () => {
+    const forged = new NextRequest("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ identifier: "atacante", password: "x" }),
+    });
+    const response = await POST(forged);
+    expect(response.status).toBe(415);
+    expect(authenticateUser).not.toHaveBeenCalled();
+  });
+
+  it("rechaza con 403 un login desde otro origen", async () => {
+    const forged = new NextRequest("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "https://evil.example", host: "localhost" },
+      body: JSON.stringify({ identifier: "atacante", password: "x" }),
+    });
+    const response = await POST(forged);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "CSRF_ORIGIN_MISMATCH" });
+    expect(authenticateUser).not.toHaveBeenCalled();
   });
 
   it("credenciales inválidas no reactivan nada", async () => {

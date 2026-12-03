@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { emailChangeToken, emailVerificationToken, passwordResetToken, session, usernameAlias } from "@/db/schema";
 import { pruneAllNotifications } from "@/services/notifications/read";
 import { pruneShareEvents } from "@/services/share/events";
+import { pruneSecurityEvents } from "@/services/auth/security-events";
 
 // Job de mantenimiento (openspec: fix-db-medium-priority): las retenciones que no dependen de que alguien abra una
 // pantalla. Cada paso borra lo vencido a `now` y devuelve cuántas filas borró; correrlo otra vez no borra nada más.
@@ -15,6 +16,7 @@ export interface MaintenanceReport {
   usernameAliases: number;
   notifications: number;
   shareEvents: number;
+  securityEvents: number;
 }
 
 export async function runMaintenance(now = new Date()): Promise<MaintenanceReport> {
@@ -37,5 +39,7 @@ export async function runMaintenance(now = new Date()): Promise<MaintenanceRepor
     usernameAliases: await deleted(db.delete(usernameAlias).where(lte(usernameAlias.expiresAt, now)).returning({ id: usernameAlias.id })),
     notifications: await pruneAllNotifications(now),
     shareEvents: await pruneShareEvents(now),
+    // Eventos de seguridad: 90 días (IP y dispositivo son datos personales; docs/06-operations/security.md).
+    securityEvents: await pruneSecurityEvents(now),
   };
 }

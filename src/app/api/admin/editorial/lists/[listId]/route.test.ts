@@ -24,7 +24,7 @@ describe("PATCH borrador editorial", () => {
     mocks.requirePermission.mockRejectedValue(new ApiError("ROLE_REQUIRED", 403, "Sin permiso"));
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ title: "X" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: "X" }) }),
       { params: Promise.resolve({ listId: LIST_ID }) },
     );
 
@@ -35,7 +35,7 @@ describe("PATCH borrador editorial", () => {
     mocks.requirePermission.mockResolvedValue({ id: "person-1" });
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ title: "X" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: "X" }) }),
       { params: Promise.resolve({ listId: "no-es-uuid" }) },
     );
 
@@ -48,7 +48,7 @@ describe("PATCH borrador editorial", () => {
     mocks.updateEditorialDraft.mockResolvedValue({ id: LIST_ID, title: "X" });
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ title: "X" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: "X" }) }),
       { params: Promise.resolve({ listId: LIST_ID }) },
     );
 
@@ -61,7 +61,7 @@ describe("PATCH borrador editorial", () => {
     mocks.requirePermission.mockResolvedValue({ id: "person-1" });
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({}) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({}) }),
       { params: Promise.resolve({ listId: LIST_ID }) },
     );
 

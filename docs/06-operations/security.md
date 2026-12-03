@@ -76,16 +76,19 @@ usuario de la sesión y los servicios filtran por dueño; ningún `sql.raw` con 
 `dangerouslySetInnerHTML`; enlaces de perfil solo `https`; `withErrorHandling` no filtra trazas; sin CORS (un solo origen);
 sin secretos en el repositorio; `sharp` con `limitInputPixels`; rate limiting de entrada (2026-11-28).
 
-**Pendiente (prioridad media):**
+**Resuelto (prioridad media, `fix/security-medium-priority`):**
 
-- CSRF de login: `readJsonBody` no exige `Content-Type: application/json`, así que un formulario `text/plain` de otro sitio
-  podría iniciar sesión con la cuenta del atacante. Exigir JSON y un `Origin` propio en las mutaciones.
-- El login responde antes cuando la cuenta no existe o no tiene contraseña (no corre Argon2): permite saber qué emails
-  están registrados. Verificar contra un hash ficticio. El registro responde `EMAIL_TAKEN`: decisión de producto.
-- Imágenes de Compartir (`src/services/share/images.ts`): siguen redirecciones sin revalidar el host y leen la respuesta
-  entera antes del tope.
-- Sin registro de eventos de seguridad de la cuenta (inicios de sesión, cambios de contraseña o email, sesiones revocadas,
-  vinculación con Google, borrado). Las acciones con privilegios sí tienen sus tablas `*_action`.
+- CSRF de login y de mutaciones: `Origin` de otro host → 403 `CSRF_ORIGIN_MISMATCH`, y cuerpo JSON obligatorio → 415
+  `UNSUPPORTED_MEDIA_TYPE` (`docs/02-architecture/auth.md` §3).
+- Enumeración por tiempo en el login: Argon2 contra un hash ficticio cuando la cuenta no existe o no tiene contraseña
+  (`verifyPasswordUniformly`). El registro sigue respondiendo `EMAIL_TAKEN`: decisión de producto.
+- Imágenes de Compartir (`src/services/share/images.ts`): redirecciones a mano (máximo 4) revalidando el host en cada
+  salto, y lectura en streaming cortada a 5 MB.
+- Registro de eventos de seguridad de la cuenta en `security_event` (`docs/03-data/sql-model.md`): inicios de sesión
+  (también fallidos contra una cuenta existente y con Google), cambio y restablecimiento de contraseña, cambio de email,
+  sesiones cerradas, vinculación con Google y desactivación, con IP y user agent; 90 días de retención
+  (`db:maintenance`) y borrado con la cuenta. La eliminación de cuenta no se registra: borra los eventos con ella. Las
+  acciones con privilegios siguen en sus tablas `*_action`.
 
 **Pendiente (prioridad baja):** contraseña sin longitud máxima (Argon2 sobre una entrada enorme gasta CPU) ni chequeo de
 contraseñas filtradas; cookie de sesión sin prefijo `__Host-`.

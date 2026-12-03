@@ -1,12 +1,13 @@
 import { eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser } from "@/db/schema";
-import { hashPassword, verifyPassword } from "./password";
+import { hashPassword, verifyPasswordUniformly } from "./password";
 import type { RegisterRequest } from "@/lib/api/schemas";
 import { USERNAME_MAX, USERNAME_MIN, USERNAME_REGEX } from "./account-rules";
 import { termsAcceptanceValues, type TermsAcceptanceMethod } from "@/lib/terms";
 import { isUsernameReserved } from "./username";
 import { isUniqueViolation } from "@/db/errors";
+import { recordSecurityEvent } from "./security-events";
 
 
 /**
@@ -53,7 +54,12 @@ export async function authenticateUser(identifier: string, password: string) {
     .from(appUser)
     .where(or(eq(appUser.email, normalized), eq(appUser.username, identifier)))
     .limit(1);
-  if (!user || !(await verifyPassword(user.passwordHash, password))) return null;
+  // Argon2 corre siempre, también sin cuenta o sin contraseña: el tiempo de respuesta no dice si el email existe.
+  const valid = await verifyPasswordUniformly(user?.passwordHash ?? null, password);
+  // Un intento fallido contra una cuenta que existe queda en su historia; uno contra una cuenta inexistente no se
+  // guarda (sería guardar lo que escribió otra persona).
+  if (user && !valid) await recordSecurityEvent(user.id, "login_failed");
+  if (!user || !valid) return null;
   return user;
 }
 

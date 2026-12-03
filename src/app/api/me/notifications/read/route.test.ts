@@ -16,7 +16,7 @@ const user = { id: "00000000-0000-4000-8000-000000000001" };
 function request(body: unknown, query = "") {
   return new NextRequest(`http://localhost/api/me/notifications/read${query}`, {
     method: "POST",
-    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body),
   });
 }
 

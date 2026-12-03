@@ -101,11 +101,26 @@ PATCH, DELETE) originado desde otro sitio no lleva la cookie, así que no hay se
 falsificar. Esto cubre el alcance actual del proyecto (mismo origen siempre, sin necesidad de
 embeds cross-site ni integraciones de terceros que posteen a la API).
 
+`lax` no cubre el **CSRF de login** (el atacante no necesita la cookie de la víctima: la hace iniciar sesión en su
+cuenta) ni un sitio hermano del mismo *site*. Dos capas más, desde la auditoría de 2026-12-03:
+
+- `withErrorHandling` llama a `assertSameOrigin` (`src/lib/http/same-origin.ts`) en toda petición que no sea
+  GET/HEAD/OPTIONS: si trae `Origin` y su host no es el de la petición (`X-Forwarded-Host`, `Host`) ni el de
+  `NEXT_PUBLIC_APP_URL`, responde 403 `CSRF_ORIGIN_MISMATCH`. Compara solo el host, como las server actions de Next.
+  Sin `Origin` (curl, scripts) pasa: los navegadores lo envían siempre en un POST.
+- `readJsonBody` exige `Content-Type: application/json` (o `*+json`), si no 415 `UNSUPPORTED_MEDIA_TYPE`: un formulario
+  HTML solo puede mandar `text/plain`, `urlencoded` o `multipart`, y JSON obliga al preflight de CORS, que la API no
+  concede. `apiFetch` agrega la cabecera a todo cuerpo de texto.
+
 Un token de doble-submit (header custom + cookie, ambos deben coincidir) queda anotado como
 escalón futuro — se agrega solo si aparece una necesidad concreta (por ejemplo, si en Fase 5
 un flujo de scrobbling externo empieza a postear directo a la API desde otro origen), no antes.
 
 ### 4. Rate limiting de login/registro
+
+El login tarda lo mismo exista o no la cuenta: `verifyPasswordUniformly` (`src/services/auth/password.ts`) corre Argon2
+contra un hash ficticio cuando no hay usuario o no tiene contraseña, para no revelar por tiempo qué emails están
+registrados. Cada intento fallido contra una cuenta que existe queda en `security_event` (`login_failed`).
 
 Un limitador en memoria, por IP y/o por identificador de usuario, con ventana deslizante —
 mismo patrón que ya usa `musicbrainz/client.ts` para las llamadas salientes, aplicado ahora a

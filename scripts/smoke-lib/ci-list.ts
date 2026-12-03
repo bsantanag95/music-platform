@@ -29,6 +29,7 @@ export const CI_SMOKES: readonly string[] = [
   "google-oauth",
   "keep-signed-in",
   "password-reset",
+  "security-events",
   // Social
   "social",
   "comment-likes",

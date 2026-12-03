@@ -6,6 +6,7 @@ import { authenticateUser } from "@/services/auth/users";
 import { reactivateAccount } from "@/services/auth/account-lifecycle";
 import { rotateCurrentSession, setSessionCookie } from "@/services/auth/sessions";
 import { readJsonBody } from "@/lib/http/request-body";
+import { recordSecurityEvent } from "@/services/auth/security-events";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const body = LoginRequestSchema.safeParse(await readJsonBody(request));
@@ -31,6 +32,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Iniciar sesión en una cuenta desactivada la reactiva (spec account-lifecycle).
   if (user.deactivatedAt) await reactivateAccount(user.id);
   const session = await rotateCurrentSession(user.id, { remember: body.data.remember ?? true });
+  await recordSecurityEvent(user.id, "login_succeeded");
   const response = NextResponse.json({ user: publicUser(user) });
   setSessionCookie(response, session.token, session.remember);
   return response;

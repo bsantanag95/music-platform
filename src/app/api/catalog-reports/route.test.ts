@@ -12,7 +12,7 @@ const ID = "00000000-0000-4000-8000-000000000001";
 const albumTarget = { type: "release_group", id: ID };
 
 const post = (body: unknown) =>
-  POST(new NextRequest("http://localhost/api/catalog-reports", { method: "POST", body: JSON.stringify(body) }));
+  POST(new NextRequest("http://localhost/api/catalog-reports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));
 
 beforeEach(() => {
   vi.clearAllMocks();

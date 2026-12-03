@@ -50,7 +50,7 @@ describe("PATCH /api/me/saved-lists/[listId]", () => {
   beforeEach(() => vi.clearAllMocks());
 
   function patchRequest(body: unknown) {
-    return new NextRequest("http://localhost/x", { method: "PATCH", body: JSON.stringify(body) });
+    return new NextRequest("http://localhost/x", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   }
 
   it("activa el tracking y devuelve la lista actualizada", async () => {

@@ -23,7 +23,7 @@ const put = (body: unknown) =>
   PUT(
     new NextRequest(`http://localhost/api/me/release-groups/${ID}/genre-votes/shoegaze`, {
       method: "PUT",
-      body: JSON.stringify(body),
+      headers: { "content-type": "application/json" }, body: JSON.stringify(body),
     }),
     ctx,
   );
