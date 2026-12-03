@@ -4,13 +4,14 @@ import { ApiError } from "@/lib/api/errors";
 import { ReplaceProfileLinksRequestSchema } from "@/lib/api/schemas";
 import { requireUser } from "@/services/auth/authorization";
 import { replaceLinks } from "@/services/profiles/identity";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // PUT reemplaza el conjunto ordenado de enlaces externos del perfil (0..5).
 // La posición se deriva del orden del array.
 export const PUT = withErrorHandling(async (request: NextRequest) => {
   const user = await requireUser();
   const parsed = ReplaceProfileLinksRequestSchema.safeParse(
-    await request.json().catch(() => null),
+    await readJsonBody(request),
   );
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "Los enlaces del perfil no son válidos");

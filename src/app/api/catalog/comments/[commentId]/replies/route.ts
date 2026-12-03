@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/errors";
 import { CommentRequestSchema } from "@/lib/api/schemas";
 import { getCurrentUser, requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createReply, listReplies } from "@/services/social";
+import { readJsonBody } from "@/lib/http/request-body";
 
 type Context = { params: Promise<{ commentId: string }> };
 
@@ -35,7 +36,7 @@ export const POST = withErrorHandling(async (request: NextRequest, context: Cont
   const commentId = await validId(context);
   const user = await requireUser();
   await requireSocialActivityAllowed(user.id);
-  const parsed = CommentRequestSchema.shape.body.safeParse((await request.json().catch(() => null))?.body);
+  const parsed = CommentRequestSchema.shape.body.safeParse(((await readJsonBody(request)) as { body?: unknown } | null)?.body);
   if (!parsed.success) throw new ApiError("INVALID_COMMENT", 400, "El comentario no es válido");
   return NextResponse.json({ comment: await createReply(commentId, user.id, parsed.data) }, { status: 201 });
 });

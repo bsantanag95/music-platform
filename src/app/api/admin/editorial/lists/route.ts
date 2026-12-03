@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { CreateEditorialDraftRequestSchema } from "@/lib/api/schemas";
 import { requirePermission } from "@/services/auth/authorization";
 import { createEditorialDraft, listEditorialLists, type EditorialStatusFilter } from "@/services/lists/editorial";
+import { readJsonBody } from "@/lib/http/request-body";
 
 const STATUS_FILTERS: EditorialStatusFilter[] = ["draft", "submitted", "published", "withdrawn"];
 
@@ -17,7 +18,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CreateEditorialDraftRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El borrador editorial no es válido");

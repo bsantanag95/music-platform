@@ -5,9 +5,10 @@ import { getAuthClientIp, consumeAuthAttempt, clearAuthAttempts, ipAttemptKeys }
 import { authenticateUser } from "@/services/auth/users";
 import { reactivateAccount } from "@/services/auth/account-lifecycle";
 import { rotateCurrentSession, setSessionCookie } from "@/services/auth/sessions";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = LoginRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = LoginRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json({ error: "Las credenciales no son válidas", code: "VALIDATION_ERROR" }, { status: 400 });
   }

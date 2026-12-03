@@ -5,6 +5,7 @@ import { UpdateListenEntryRequestSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { deleteListenEntry, updateListenEntry } from "@/services/diary/diary";
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http/request-body";
 
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) {
@@ -16,7 +17,7 @@ export const PATCH = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ id: string }> }) => {
     const { id } = await context.params;
     validId(id);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = UpdateListenEntryRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "La modificación de la escucha no es válida");

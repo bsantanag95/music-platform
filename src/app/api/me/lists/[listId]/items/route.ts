@@ -5,6 +5,7 @@ import { AddListItemRequestSchema, ReorderListItemsRequestSchema } from "@/lib/a
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { addItemToList, reorderListItems } from "@/services/lists/lists";
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http/request-body";
 
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) {
@@ -16,7 +17,7 @@ export const POST = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ listId: string }> }) => {
     const { listId } = await context.params;
     validId(listId);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = AddListItemRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "El ítem no es válido");
@@ -32,7 +33,7 @@ export const PUT = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ listId: string }> }) => {
     const { listId } = await context.params;
     validId(listId);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = ReorderListItemsRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "El reordenamiento no es válido");

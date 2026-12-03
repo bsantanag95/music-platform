@@ -6,6 +6,7 @@ import { parseListFilters } from "@/lib/api/list-filters";
 import { CreateListRequestSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createList, listMyLists } from "@/services/lists/lists";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
@@ -16,7 +17,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CreateListRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "La lista no es válida");

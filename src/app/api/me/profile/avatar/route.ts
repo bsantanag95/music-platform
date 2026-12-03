@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { requireUser } from "@/services/auth/authorization";
 import { consumeAuthAttempt } from "@/services/auth/rate-limit";
 import { STORAGE_LIMITS } from "@/lib/config/storage";
+import { readBodyBytes } from "@/lib/http/request-body";
 import { db } from "@/db";
 import { appUser } from "@/db/schema";
 import {
@@ -15,6 +16,7 @@ import {
 
 const AVATAR_RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 const AVATAR_RATE_LIMIT_MAX = 6;
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 function mapStorageError(err: unknown): never {
   if (err instanceof StorageConfigError) {
@@ -54,12 +56,23 @@ export const PUT = withErrorHandling(async (request: Request) => {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados intentos de subida. Esperá unos minutos");
   }
 
-  const contentLength = request.headers.get("content-length");
-  if (contentLength && Number(contentLength) > STORAGE_LIMITS.maxByteSize) {
-    throw new ApiError("IMAGE_TOO_LARGE", 413, "El archivo excede el tamaño máximo de 10 MB");
+  // El cuerpo se lee con tope antes de `formData()`: `Content-Length` es opcional (una subida chunked no lo manda) y
+  // `formData()` cargaría en memoria lo que llegue. El margen cubre los separadores y cabeceras del multipart.
+  let body: Uint8Array<ArrayBuffer>;
+  try {
+    body = await readBodyBytes(request, STORAGE_LIMITS.maxByteSize + MULTIPART_OVERHEAD_BYTES);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "PAYLOAD_TOO_LARGE") {
+      throw new ApiError("IMAGE_TOO_LARGE", 413, "El archivo excede el tamaño máximo de 10 MB");
+    }
+    throw err;
   }
 
-  const formData = await request.formData().catch(() => null);
+  const formData = await new Response(body, {
+    headers: { "content-type": request.headers.get("content-type") ?? "" },
+  })
+    .formData()
+    .catch(() => null);
   if (!formData) {
     throw new ApiError("VALIDATION_ERROR", 400, "Se esperaba un archivo en el cuerpo de la solicitud");
   }

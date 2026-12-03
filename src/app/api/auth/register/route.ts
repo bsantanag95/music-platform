@@ -6,9 +6,10 @@ import { getAuthClientIp, consumeAuthAttempt, ipAttemptKeys } from "@/services/a
 import { registerUser } from "@/services/auth/users";
 import { resolveLocale } from "@/services/auth/oauth-flow";
 import { requestEmailVerification } from "@/services/auth/email-verification";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = RegisterRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = RegisterRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json({ error: "Los datos de registro no son válidos", code: "VALIDATION_ERROR" }, { status: 400 });
   }

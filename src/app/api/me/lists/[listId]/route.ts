@@ -5,6 +5,7 @@ import { UpdateListRequestSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { deleteList, getOwnedList, updateList } from "@/services/lists/lists";
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http/request-body";
 
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) {
@@ -25,7 +26,7 @@ export const PATCH = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ listId: string }> }) => {
     const { listId } = await context.params;
     validId(listId);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = UpdateListRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "La modificación de la lista no es válida");

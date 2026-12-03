@@ -5,6 +5,7 @@ import { parseTimeZoneParam } from "@/lib/api/time-zone-param";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";
 import { markRead } from "@/services/notifications/read";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // POST /api/me/notifications/read (openspec: add-notifications-core, D6).
 // Marca las entradas indicadas o todas. El destinatario sale siempre de la
@@ -13,7 +14,7 @@ import { markRead } from "@/services/notifications/read";
 // seguidores lleva su día local.
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const parsed = MarkNotificationsReadRequestSchema.safeParse(
-    await request.json().catch(() => null),
+    await readJsonBody(request),
   );
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "La petición no es válida");

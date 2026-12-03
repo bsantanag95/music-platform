@@ -8,6 +8,7 @@ import {
   addEditorialItem,
   reorderEditorialItems,
 } from "@/services/lists/editorial";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (
   request: NextRequest,
@@ -15,7 +16,7 @@ export const POST = withErrorHandling(async (
 ) => {
   const { listId } = await params;
   if (!isValidUuid(listId)) throw new ApiError("LIST_NOT_FOUND", 404, "La lista no existe");
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = AddListItemRequestSchema.safeParse(body);
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "El ítem no es válido");
   const actor = await requirePermission("editorial.author");
@@ -29,7 +30,7 @@ export const PUT = withErrorHandling(async (
 ) => {
   const { listId } = await params;
   if (!isValidUuid(listId)) throw new ApiError("LIST_NOT_FOUND", 404, "La lista no existe");
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = ReorderListItemsRequestSchema.safeParse(body);
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "El reordenamiento no es válido");
   const actor = await requirePermission("editorial.author");

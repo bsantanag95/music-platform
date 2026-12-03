@@ -4,9 +4,10 @@ import { ApiError } from "@/lib/api/errors";
 import { ReorderFeaturedRequestSchema } from "@/lib/api/schemas";
 import { requirePermission } from "@/services/auth/authorization";
 import { reorderFeatured } from "@/services/discovery/featured";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const PUT = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = ReorderFeaturedRequestSchema.safeParse(body);
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "El orden de las destacadas no es válido");
   const actor = await requirePermission("editorial.publish");

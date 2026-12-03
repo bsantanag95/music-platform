@@ -5,6 +5,7 @@ import { DefiningTargetRequestSchema } from "@/lib/api/schemas";
 import { requireUser } from "@/services/auth/authorization";
 import { clearDefiningEntity, getShowcase, setDefiningEntity } from "@/services/profiles/showcase";
 import { refreshProfileTone } from "@/services/profiles/tone";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // Tono del perfil (openspec: redesign-user-profile-phase3): al cambiar el álbum
 // definitorio se recalcula desde su carátula después de responder, sin demorar el
@@ -24,7 +25,7 @@ function scheduleToneRefresh(userId: string) {
 // mismo tipo (spec `profile-showcase`, "Marcar un destacado como
 // definitorio"). No requiere que la entidad sea un destacado o un favorito.
 export const PUT = withErrorHandling(async (request: NextRequest) => {
-  const parsed = DefiningTargetRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = DefiningTargetRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El destacado no es válido");
   }
@@ -37,7 +38,7 @@ export const PUT = withErrorHandling(async (request: NextRequest) => {
 // DELETE quita el marcador del tipo dado, sin afectar destacados ni
 // favoritos. Quitar el álbum borra también el tono (en `clearDefiningEntity`).
 export const DELETE = withErrorHandling(async (request: NextRequest) => {
-  const parsed = DefiningTargetRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = DefiningTargetRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El destacado no es válido");
   }
