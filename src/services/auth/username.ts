@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { appUser, usernameAlias } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { USERNAME_CHANGE_COOLDOWN_MS, validateUsernameFormat, type UsernameProblem } from "./account-rules";
+import { isUniqueViolation } from "@/db/errors";
 
 // Cambio de usuario (spec account-username): un cambio cada 30 días, el usuario
 // anterior queda reservado 30 días (`username_alias`) y su enlace redirige.
@@ -10,9 +11,6 @@ import { USERNAME_CHANGE_COOLDOWN_MS, validateUsernameFormat, type UsernameProbl
 // las distingue por historia (existen `Ana` y `ana`), pero un cambio nuevo no
 // debe permitir suplantar a alguien por diferir en una mayúscula.
 
-function isUniqueViolation(error: unknown): error is { code: "23505" } {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 const lowerUsername = (candidate: string) => sql`lower(${appUser.username}) = ${candidate.toLowerCase()}`;
 const lowerAlias = (candidate: string) => sql`lower(${usernameAlias.username}) = ${candidate.toLowerCase()}`;

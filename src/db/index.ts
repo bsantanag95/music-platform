@@ -4,6 +4,10 @@ import * as schema from "./schema";
 import { IDLE_IN_TRANSACTION_TIMEOUT_MS, parseLockTimeoutMs, parsePoolMax, parseStatementTimeoutMs } from "./pool-config";
 import { guardDatabase } from "./transaction-guard";
 import { parseQueryCounterMode, queryCounterLogger } from "./query-counter";
+import { installQueryErrorRedaction } from "./errors";
+
+// Los logs de una consulta fallida no muestran sus parámetros (`errors.ts`).
+installQueryErrorRedaction();
 
 if (!process.env.DATABASE_URL) {
   throw new Error("Falta DATABASE_URL en las variables de entorno");

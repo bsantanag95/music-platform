@@ -6,10 +6,8 @@ import type { RegisterRequest } from "@/lib/api/schemas";
 import { USERNAME_MAX, USERNAME_MIN, USERNAME_REGEX } from "./account-rules";
 import { termsAcceptanceValues, type TermsAcceptanceMethod } from "@/lib/terms";
 import { isUsernameReserved } from "./username";
+import { isUniqueViolation } from "@/db/errors";
 
-function isUniqueViolation(error: unknown): error is { code: "23505" } {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 /**
  * Crea la cuenta local. `acceptance` es cómo aceptó los Términos quien se registra: solo el handler de

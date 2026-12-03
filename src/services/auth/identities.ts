@@ -5,10 +5,8 @@ import { ApiError } from "@/lib/api/errors";
 import type { ExternalIdentity } from "./providers";
 import { findAvailableUsername, findUserByEmail } from "./users";
 import { termsAcceptanceValues } from "@/lib/terms";
+import { isUniqueViolation } from "@/db/errors";
 
-function isUniqueViolation(error: unknown): error is { code: "23505" } {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 export async function findIdentityByProvider(
   provider: string,

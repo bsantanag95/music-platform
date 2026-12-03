@@ -85,6 +85,9 @@ de cuál de las filas con el mismo título haya en la BD.
 - Tablas en singular y `snake_case`; PK siempre `UUID` (ADR 0003); `mbid` de
   MusicBrainz como columna única para upsert idempotente; `updated_at` lo
   mantiene un trigger — nunca actualizarlo a mano desde la app.
+- Los códigos de error de Postgres se leen con `pgErrorCode` / `isUniqueViolation` (`src/db/errors.ts`): drizzle
+  envuelve el error y el `code` queda en `cause` (ESLint lo exige). No loguear `error.message` de una consulta en la base: usar
+  `safeErrorMessage` (el de drizzle trae los parámetros).
 - `src/db/query-counter.ts` cuenta las consultas por petición: en `next dev` avisa en consola (`[db] … posible N+1`) cuando
   una misma sentencia se repite; un aviso nuevo tras un cambio se corrige (consulta por lote), no se ignora.
   `countQueries(fn)` mide un flujo desde un script. Detalle en `docs/06-operations/verification.md`.
