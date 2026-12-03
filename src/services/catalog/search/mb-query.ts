@@ -176,8 +176,26 @@ export function withRecordingFilters(query: string, filters: RecordingQueryFilte
   return joinQuery(query, clauses);
 }
 
+// Desempate por difusión (openspec: rank-canonical-song-version). Un título popular sin artista
+// ("blinding lights") coincide exactamente con cientos de grabaciones que MusicBrainz puntúa
+// igual (100) y ordena de forma arbitraria: la primera página eran solo covers digitales y la
+// original de The Weeknd (115 ediciones) no estaba en ella (medido contra la API real,
+// 2026-12-02). Una cláusula OPCIONAL suma puntaje a las grabaciones con ediciones físicas o en
+// mercados grandes, típicas de la versión canónica y raras en un cover autopublicado:
+// `(T) OR ((T) AND B)` coincide con exactamente lo mismo que `T` (el `count` no cambia, ni la
+// paginación) y solo reordena los empates. `(T) AND B` filtraría las canciones solo digitales,
+// y `*:*` no es un "todo" en la búsqueda de MusicBrainz.
+const WIDE_RELEASE_CLAUSE = "(format:(CD OR vinyl OR cassette) OR country:(US OR GB OR JP OR DE OR FR OR XE))";
+
+/** Consulta de grabaciones por título, con el desempate por difusión: mismas coincidencias, otro orden. */
+export function withWideReleaseBoost(query: string): string {
+  if (!query.trim()) return query;
+  return `(${query}) OR ((${query}) AND ${WIDE_RELEASE_CLAUSE})`;
+}
+
+/** Título sin artista: texto libre con el desempate por difusión. */
 export function recordingFreeQuery(query: string): string {
-  return escapeLucene(query.trim());
+  return withWideReleaseBoost(escapeLucene(query.trim()));
 }
 
 export function recordingFieldQuery(artist: string, title: string): string {
