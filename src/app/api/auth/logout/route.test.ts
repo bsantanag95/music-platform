@@ -8,6 +8,7 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("@/services/auth/sessions", () => ({
+  SESSION_COOKIE: "__Host-music_session",
   clearSessionCookie: vi.fn(),
   deleteSessionByToken: vi.fn().mockResolvedValue(undefined),
 }));
@@ -22,5 +23,6 @@ describe("/api/auth/logout", () => {
     const response = await handler();
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
+    expect(getCookie).toHaveBeenCalledWith("__Host-music_session");
   });
 });

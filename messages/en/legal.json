@@ -346,7 +346,7 @@
           "caption": "Application cookies, what they are for, how long they last and what type they are",
           "headers": ["Name", "What it is for", "Duration", "Type"],
           "rows": [
-            ["music_session", "Keeps you signed in; it is only created when you sign in. It cannot be read from JavaScript and only travels over secure connections.", "With “Keep me signed in”: the session lasts up to 30 days from your last activity (the cookie may remain in the browser for up to 400 days, but stops being valid when the session expires). Without it: the session expires after 24 hours.", "Strictly necessary."],
+            ["__Host-music_session", "Keeps you signed in; it is only created when you sign in. It cannot be read from JavaScript and only travels over secure connections.", "With “Keep me signed in”: the session lasts up to 30 days from your last activity (the cookie may remain in the browser for up to 400 days, but stops being valid when the session expires). Without it: the session expires after 24 hours.", "Strictly necessary."],
             ["oauth_state", "Protects the Google sign-in against forgery and remembers which page to return to. It is deleted when the flow ends.", "10 minutes at most.", "Strictly necessary."],
             ["tz", "Stores your time zone to show dates and group your diary according to your time. It is created when you visit the site.", "1 year.", "Preference."],
             ["year_invite_dismissed", "Remembers that you dismissed the invitation to build your “year in records”, so it is not shown again.", "1 year.", "Preference."],

@@ -47,8 +47,10 @@ validarse el impacto antes de cambiar el mecanismo.
 Al loguearse, el servidor genera un token aleatorio, lo hashea, y guarda el hash en una tabla
 `session` nueva (conceptualmente: `id`, `user_id` → `app_user.id`, `token_hash`, `created_at`,
 `expires_at`). El token **en texto plano** se envía al cliente exclusivamente vía cookie
-`httpOnly`, `secure`, `sameSite=lax` — nunca en el body de una respuesta JSON, nunca accesible
-desde JavaScript del cliente.
+`__Host-music_session`, `httpOnly`, `secure`, `sameSite=lax`, `path=/` y sin `domain` — nunca en el body de una respuesta JSON, nunca accesible
+desde JavaScript del cliente. El prefijo `__Host-` (desde 2026-12-03; antes `music_session`) obliga al navegador a
+rechazarla si no es `Secure`, con `Path=/` y sin `Domain`: ni un subdominio ni una respuesta HTTP pueden plantar una
+sesión. Cerrar sesión borra también la cookie con el nombre anterior.
 
 En cada request que necesite sesión, el servidor recibe el token de la cookie, lo hashea, y
 busca ese hash en `session`. Si no hay fila o `expires_at` ya pasó, no hay sesión válida.

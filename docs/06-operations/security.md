@@ -90,8 +90,16 @@ sin secretos en el repositorio; `sharp` con `limitInputPixels`; rate limiting de
   (`db:maintenance`) y borrado con la cuenta. La eliminación de cuenta no se registra: borra los eventos con ella. Las
   acciones con privilegios siguen en sus tablas `*_action`.
 
-**Pendiente (prioridad baja):** contraseña sin longitud máxima (Argon2 sobre una entrada enorme gasta CPU) ni chequeo de
-contraseñas filtradas; cookie de sesión sin prefijo `__Host-`.
+**Prioridad baja (`fix/security-low-priority`):**
+
+- Longitud máxima de la contraseña: la auditoría se equivocó, todos los schemas de la API ya la limitaban a 128
+  (`PASSWORD_MAX`). Se agregó el mismo tope en `hashPassword`/`verifyPassword` por si un llamador nuevo se salta la
+  validación.
+- Cookie de sesión con prefijo `__Host-` (`__Host-music_session`). El cambio de nombre cerró una vez todas las sesiones
+  abiertas; la cookie anterior no autentica y cerrar sesión la borra.
+- **Pendiente:** chequeo de contraseñas filtradas (Have I Been Pwned por k-anonimato: sería un proveedor externo nuevo, a
+  declarar en la política de privacidad) y una CSP con nonce para quitar `'unsafe-inline'` de `script-src` (obliga a
+  renderizar todas las páginas por petición: pierde el HTML estático y el ISR).
 
 **No cubierto:** la autorización se revisó en 8 de las 45 rutas que mutan un recurso por id; no se auditó el flujo OAuth más
 allá de sus cookies.

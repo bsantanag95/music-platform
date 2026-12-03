@@ -673,7 +673,7 @@ Una cookie ausente, inválida o expirada se trata de forma indistinguible y devu
 en operaciones protegidas; no se revela si la sesión existió. Logout solo revoca la sesión actual.
 `revoke-all` revoca todas las sesiones del usuario; no existe listado de dispositivos.
 
-La cookie opaca `music_session` es `httpOnly`, `secure`, `sameSite=lax`. Una sesión **mantenida**
+La cookie opaca `__Host-music_session` es `httpOnly`, `secure`, `sameSite=lax`, con `path=/` y sin `domain` (el prefijo `__Host-` lo exige; antes se llamaba `music_session`). Una sesión **mantenida**
 (`remember` verdadero, también la del registro) dura 30 días desde su última actividad y se renueva
 con el uso; su cookie lleva `maxAge` de 400 días y la validez la decide el servidor. Una sesión no
 mantenida usa una cookie de sesión (sin `maxAge`) y caduca a las 24 horas de iniciada, sin
@@ -745,7 +745,7 @@ Resuelve la identidad por `(provider='google', provider_account_id=sub)`:
   por carrera.
 
 En cualquier resultado exitoso (identidad existente o alta nueva), rota o crea la sesión
-(`rotateCurrentSession`/`createSession`), setea la cookie `music_session` con los mismos
+(`rotateCurrentSession`/`createSession`), setea la cookie `__Host-music_session` con los mismos
 atributos que el login local, y redirige (307) a `/<locale>/search` de forma fija, usando el
 `locale` persistido en las cookies del flujo — no existe un parámetro `returnTo` ni ninguna URL de
 retorno controlada por el cliente.

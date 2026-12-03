@@ -322,10 +322,10 @@ async function main() {
     // --- 5) Mantener la sesión (change add-keep-signed-in) -------------------------
     // La cookie de sesión sale en el Set-Cookie de la respuesta (no pasa por el jar).
     const sessionCookie = (response: Response): { token: string; maxAge: string | null } => {
-      const header = response.headers.getSetCookie().find((cookie) => cookie.startsWith("music_session="));
-      if (!header) throw new Error("La respuesta no estableció la cookie music_session");
+      const header = response.headers.getSetCookie().find((cookie) => cookie.startsWith("__Host-music_session="));
+      if (!header) throw new Error("La respuesta no estableció la cookie de sesión");
       return {
-        token: header.split(";")[0]!.slice("music_session=".length),
+        token: header.split(";")[0]!.slice("__Host-music_session=".length),
         maxAge: header.match(/max-age=(\d+)/i)?.[1] ?? null,
       };
     };
@@ -333,7 +333,7 @@ async function main() {
     const rowFor = async (token: string) =>
       (await db.select().from(session).where(eq(session.tokenHash, hashOf(token))))[0];
     const loginWith = async (ip: string, extraQuery: string) => {
-      cookieJar.delete("music_session");
+      cookieJar.delete("__Host-music_session");
       await startGet(makeStartRequest(NextRequest, ip, "es", extraQuery));
       const flow = readFlowState() as ReturnType<typeof readFlowState> & { remember?: boolean };
       currentIdToken = await signIdToken(privateKey, {
@@ -371,7 +371,7 @@ async function main() {
 
     // --- 6) Confirmar la identidad (reauth) conserva la elección -------------------
     const ipG = `10.10.${runId.slice(0, 2)}.7`;
-    cookieJar.set("music_session", ephemeralCookie.token);
+    cookieJar.set("__Host-music_session", ephemeralCookie.token);
     await startGet(makeStartRequest(NextRequest, ipG, "es", "&intent=reauth"));
     const reauthFlow = readFlowState();
     currentIdToken = await signIdToken(privateKey, {
@@ -391,7 +391,7 @@ async function main() {
       throw new Error("reauth: la sesión rotada debía seguir siendo no mantenida (cookie de sesión)");
     }
     if (await rowFor(ephemeralCookie.token)) throw new Error("reauth: la sesión reemplazada sigue existiendo");
-    cookieJar.delete("music_session");
+    cookieJar.delete("__Host-music_session");
     console.log("OK 6/6 reauth desde una sesión no mantenida -> rotada, sigue sin mantenerse");
 
     // --- 7) Intención de Lámina ("Arma la tuya", ADR 0052) -------------------------
