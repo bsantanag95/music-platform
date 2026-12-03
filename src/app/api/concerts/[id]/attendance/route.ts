@@ -4,7 +4,7 @@ import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
 import { requireUser } from "@/services/auth/authorization";
 import { attendConcert, unattendConcert } from "@/services/concerts/shared";
-import { readBodyText } from "@/lib/http/request-body";
+import { assertJsonContentType, readBodyText } from "@/lib/http/request-body";
 
 // "Estuve ahí" en un concierto compartido (openspec: add-shared-concerts-phase1). `POST` enlaza (o crea) el registro
 // personal; `DELETE` lo desenlaza y lo borra solo si lo creó la acción y nunca se editó. Un id mal formado responde
@@ -22,6 +22,7 @@ export const POST = withErrorHandling(async (request: NextRequest, context: { pa
   const text = await readBodyText(request);
   let body: unknown = undefined;
   if (text) {
+    assertJsonContentType(request);
     try {
       body = JSON.parse(text);
     } catch {

@@ -6,6 +6,7 @@ import { requireRecentAuth } from "./recent-auth";
 import type { ResolvedSession } from "./sessions";
 import { imageService } from "@/services/storage";
 import { pgErrorCode } from "@/db/errors";
+import { recordSecurityEvent } from "./security-events";
 
 // Ciclo de vida de la cuenta (spec account-lifecycle): desactivar y reactivar
 // (oculta a la persona pero conserva su actividad) y eliminar (borra todo lo que
@@ -34,6 +35,7 @@ export async function deactivateAccount(current: ResolvedSession, password?: str
     await tx.update(appUser).set({ deactivatedAt: new Date() }).where(eq(appUser.id, userId));
     await tx.delete(session).where(eq(session.userId, userId));
   });
+  await recordSecurityEvent(userId, "account_deactivated");
 }
 
 /**

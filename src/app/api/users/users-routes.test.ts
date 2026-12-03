@@ -146,14 +146,14 @@ describe("perfil propio", () => {
   it("actualiza la visibilidad propia", async () => {
     mocks.updateProfileVisibility.mockResolvedValue(undefined);
     mocks.getOwnProfile.mockResolvedValue({ id: "u1", username: "ana", displayName: null, email: "ana@example.com", profileVisibility: "private" });
-    const response = await ownPatch(new NextRequest("http://localhost/api/me/profile", { method: "PATCH", body: JSON.stringify({ profileVisibility: "private" }) }));
+    const response = await ownPatch(new NextRequest("http://localhost/api/me/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ profileVisibility: "private" }) }));
     expect(response.status).toBe(200);
     expect(mocks.updateProfileVisibility).toHaveBeenCalledWith("u1", "private");
     expect((await response.json()).user.profileVisibility).toBe("private");
   });
 
   it("rechaza una visibilidad inválida", async () => {
-    const response = await ownPatch(new NextRequest("http://localhost/api/me/profile", { method: "PATCH", body: JSON.stringify({ profileVisibility: "secret" }) }));
+    const response = await ownPatch(new NextRequest("http://localhost/api/me/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ profileVisibility: "secret" }) }));
     expect(response.status).toBe(400);
     expect((await response.json()).code).toBe("VALIDATION_ERROR");
   });

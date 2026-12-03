@@ -3,7 +3,12 @@ import { ApiError } from "@/lib/api/errors";
 import { JSON_BODY_MAX_BYTES, readBodyBytes, readJsonBody } from "./request-body";
 
 function post(body: BodyInit | null, headers: Record<string, string> = {}) {
-  return new Request("http://localhost/api/x", { method: "POST", body, headers, duplex: "half" } as RequestInit);
+  return new Request("http://localhost/api/x", {
+    method: "POST",
+    body,
+    headers: { "content-type": "application/json", ...headers },
+    duplex: "half",
+  } as RequestInit);
 }
 
 /** Cuerpo en streaming sin `Content-Length`, como una subida chunked. */
@@ -57,6 +62,26 @@ describe("readJsonBody", () => {
     const body = JSON.stringify({ text: "x".repeat(JSON_BODY_MAX_BYTES - 20) });
     expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(JSON_BODY_MAX_BYTES);
     await expect(readJsonBody(post(body))).resolves.toMatchObject({ text: expect.any(String) });
+  });
+});
+
+describe("readJsonBody exige JSON", () => {
+  it("rechaza con 415 un cuerpo text/plain, el que puede mandar un formulario de otro sitio (CSRF de login)", async () => {
+    const forged = new Request("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: '{"identifier":"atacante","password":"x","pad":"="}',
+    });
+    await expect(readJsonBody(forged)).rejects.toMatchObject({ code: "UNSUPPORTED_MEDIA_TYPE", status: 415 });
+  });
+
+  it("acepta application/json con charset y los tipos +json", async () => {
+    await expect(readJsonBody(post("{}", { "content-type": "application/json; charset=utf-8" }))).resolves.toEqual({});
+    await expect(readJsonBody(post("{}", { "content-type": "application/merge-patch+json" }))).resolves.toEqual({});
+  });
+
+  it("un cuerpo vacío no necesita tipo", async () => {
+    await expect(readJsonBody(new Request("http://localhost/api/x", { method: "POST" }))).resolves.toBeNull();
   });
 });
 

@@ -20,7 +20,7 @@ describe("PATCH estado de reportes", () => {
     mocks.requirePermission.mockRejectedValue(new ApiError("ROLE_REQUIRED", 403, "Sin permiso"));
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ status: "resolved" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "resolved" }) }),
       { params: Promise.resolve({ reportId: REPORT_ID }) },
     );
 
@@ -31,7 +31,7 @@ describe("PATCH estado de reportes", () => {
     mocks.requirePermission.mockResolvedValue({ id: "moderator" });
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ status: "open" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "open" }) }),
       { params: Promise.resolve({ reportId: REPORT_ID }) },
     );
 
@@ -43,7 +43,7 @@ describe("PATCH estado de reportes", () => {
     mocks.requirePermission.mockResolvedValue({ id: "moderator" });
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ status: "resolved" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "resolved" }) }),
       { params: Promise.resolve({ reportId: "no-es-uuid" }) },
     );
 
@@ -56,7 +56,7 @@ describe("PATCH estado de reportes", () => {
     mocks.updateReportStatus.mockResolvedValue({ id: REPORT_ID, status: "resolved" });
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ status: "resolved" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "resolved" }) }),
       { params: Promise.resolve({ reportId: REPORT_ID }) },
     );
 
@@ -70,7 +70,7 @@ describe("PATCH estado de reportes", () => {
     mocks.updateReportStatus.mockRejectedValue(new ApiError("MODERATION_REPORT_NOT_FOUND", 404, "El reporte no existe"));
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ status: "dismissed" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "dismissed" }) }),
       { params: Promise.resolve({ reportId: REPORT_ID }) },
     );
 

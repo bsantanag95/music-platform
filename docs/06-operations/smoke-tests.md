@@ -86,6 +86,10 @@ mira `performance.now()`/`hrtime`):
   `DELETE FROM app_user WHERE username LIKE 'smoke-reset-%';`. Mockea el
   transporte de email capturando el token del adaptador `console`; no envía
   correo real.
+- `smoke-test-security-events.ts` crea un usuario `smoke_secev_*` y lo borra al terminar (el `ON DELETE CASCADE`
+  borra sus eventos). Si se interrumpió, limpiar con `DELETE FROM app_user WHERE username LIKE 'smoke_secev_%';`.
+  Cubre el login fallido registrado (y no contra una cuenta inexistente), el `CHECK` de tipos, la retención de 90 días y
+  el borrado con la cuenta. Está en el CI.
 - `smoke-test-keep-signed-in.ts` crea un usuario `smoke_keep_*` y lo borra al terminar (el `ON DELETE
   CASCADE` limpia sus sesiones). Si se interrumpió, limpiar con
   `DELETE FROM app_user WHERE username LIKE 'smoke_keep_%';`. Necesita la migración `0058` aplicada.

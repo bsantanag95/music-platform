@@ -51,7 +51,7 @@ describe("POST /api/me/caminos", () => {
   beforeEach(() => vi.clearAllMocks());
 
   function req(body: unknown) {
-    return new NextRequest("http://localhost/x", { method: "POST", body: JSON.stringify(body) });
+    return new NextRequest("http://localhost/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   }
 
   it("crea el Camino y responde 201", async () => {

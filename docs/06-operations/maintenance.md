@@ -14,10 +14,12 @@ nada más.
 | Alias de nombre de usuario | `expires_at` pasado | Se borran también al volver a renombrarse |
 | Notificaciones | Leídas de más de 90 días; cualquiera de más de 180 | Al abrir la propia bandeja (`pruneNotifications`) |
 | Medición de compartir (`share_event`) | Más de 12 meses | Tras cada registro nuevo (`pruneShareEvents` con `after()`) |
+| Eventos de seguridad (`security_event`) | Más de 90 días | — (`pruneSecurityEvents`; también se borran con la cuenta) |
 
 Imprime cuántas filas borró de cada tipo. Respeta los límites por sentencia de `docs/06-operations/slow-queries.md`.
 
-Las promesas de la política de privacidad (notificaciones y medición de compartir) se cumplen ya en código; el job las
+Las promesas de la política de privacidad (notificaciones y medición de compartir) se cumplen ya en código; la de los
+90 días del registro de seguridad depende de este job (sin él, los eventos se acumulan hasta que se borra la cuenta); el job las
 extiende a las bandejas que nadie abre y a los periodos sin actividad. `pnpm run db:cleanup-sessions` sigue existiendo y
 cubre solo sesiones y tokens de contraseña y verificación.
 

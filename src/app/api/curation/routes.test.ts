@@ -22,10 +22,11 @@ vi.mock("@/services/catalog-reports/curation", () => ({
 const ID = "00000000-0000-4000-8000-000000000001";
 
 const patch = (body: unknown, reportId = ID) =>
-  PATCH(new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify(body) }), {
+  PATCH(new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), {
     params: Promise.resolve({ reportId }),
   });
-const refresh = (body: unknown) => POST(new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(body) }));
+const refresh = (body: unknown) =>
+  POST(new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));
 
 beforeEach(() => {
   vi.clearAllMocks();

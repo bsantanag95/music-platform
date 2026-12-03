@@ -179,7 +179,7 @@ describe("diario API (GET/POST)", () => {
     const response = await POST(
       new NextRequest("http://localhost/api/me/diary", {
         method: "POST",
-        body: JSON.stringify({ target: { type: "artist", id: targetId } }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ target: { type: "artist", id: targetId } }),
       }),
     );
     expect(response.status).toBe(201);
@@ -194,7 +194,7 @@ describe("diario API (GET/POST)", () => {
     const response = await POST(
       new NextRequest("http://localhost/api/me/diary", {
         method: "POST",
-        body: JSON.stringify({ target: { type: "album", id: targetId } }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ target: { type: "album", id: targetId } }),
       }),
     );
     expect(response.status).toBe(400);
@@ -210,7 +210,7 @@ describe("diario API (GET/POST)", () => {
     const response = await POST(
       new NextRequest("http://localhost/api/me/diary", {
         method: "POST",
-        body: JSON.stringify({ target: { type: "artist", id: targetId } }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ target: { type: "artist", id: targetId } }),
       }),
     );
     expect(response.status).toBe(404);

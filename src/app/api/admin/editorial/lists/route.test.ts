@@ -24,7 +24,7 @@ describe("POST borradores editoriales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ entityType: "release-group", title: "Clásicos" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ entityType: "release-group", title: "Clásicos" }),
       }),
     );
 
@@ -38,7 +38,7 @@ describe("POST borradores editoriales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ entityType: "release-group", title: "Clásicos" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ entityType: "release-group", title: "Clásicos" }),
       }),
     );
 
@@ -56,7 +56,7 @@ describe("POST borradores editoriales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ entityType: "invalido", title: "" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ entityType: "invalido", title: "" }),
       }),
     );
 

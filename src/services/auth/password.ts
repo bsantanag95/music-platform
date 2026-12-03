@@ -23,3 +23,21 @@ export async function verifyPassword(
     return false;
   }
 }
+
+// Hash de una contraseña al azar que nadie conoce, para gastar el mismo tiempo cuando no hay hash que verificar.
+let dummyHash: Promise<string> | null = null;
+function getDummyHash(): Promise<string> {
+  dummyHash ??= hashPassword(`no-existe-${crypto.randomUUID()}`);
+  return dummyHash;
+}
+
+/**
+ * Como `verifyPassword`, pero tarda lo mismo exista o no el hash (docs/06-operations/security.md). En el login, una cuenta
+ * inexistente o sin contraseña (solo Google) respondía sin correr Argon2, unas decenas de milisegundos antes: medir el
+ * tiempo de respuesta decía qué emails tienen cuenta. Sin hash corre Argon2 contra un hash ficticio y devuelve `false`.
+ */
+export async function verifyPasswordUniformly(passwordHash: string | null, password: string): Promise<boolean> {
+  if (passwordHash) return verifyPassword(passwordHash, password);
+  await verifyPassword(await getDummyHash(), password);
+  return false;
+}

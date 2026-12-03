@@ -63,7 +63,7 @@ describe("POST reseña", () => {
     mocks.createOrReplaceReview.mockResolvedValue(review);
 
     const response = await POST(
-      new NextRequest("http://localhost/x", { method: "POST", body: JSON.stringify({ body: "Texto", stars: 4 }) }),
+      new NextRequest("http://localhost/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Texto", stars: 4 }) }),
       params(),
     );
 
@@ -80,7 +80,7 @@ describe("POST reseña", () => {
     mocks.createOrReplaceReview.mockResolvedValue({ id: "r1", title: null, body: "x", rating: null });
 
     const response = await POST(
-      new NextRequest("http://localhost/x", { method: "POST", body: JSON.stringify(payload) }),
+      new NextRequest("http://localhost/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }),
       params(),
     );
 
@@ -95,7 +95,7 @@ describe("POST reseña", () => {
   it("rechaza un body vacío con VALIDATION_ERROR antes de tocar el servicio", async () => {
     mocks.requireUser.mockResolvedValue({ id: "user-1" });
     const response = await POST(
-      new NextRequest("http://localhost/x", { method: "POST", body: JSON.stringify({ body: "  " }) }),
+      new NextRequest("http://localhost/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "  " }) }),
       params(),
     );
     expect(response.status).toBe(400);
@@ -109,7 +109,7 @@ describe("POST reseña", () => {
       new ApiError("REVIEW_TARGET_NOT_SUPPORTED", 400, "no"),
     );
     const response = await POST(
-      new NextRequest("http://localhost/x", { method: "POST", body: JSON.stringify({ body: "Texto" }) }),
+      new NextRequest("http://localhost/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Texto" }) }),
       params("artist"),
     );
     expect(response.status).toBe(400);

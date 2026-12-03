@@ -6,6 +6,7 @@ import type { ExternalIdentity } from "./providers";
 import { findAvailableUsername, findUserByEmail } from "./users";
 import { termsAcceptanceValues } from "@/lib/terms";
 import { isUniqueViolation } from "@/db/errors";
+import { recordSecurityEvent } from "./security-events";
 
 
 export async function findIdentityByProvider(
@@ -130,6 +131,7 @@ export async function linkIdentityToUser(userId: string, identity: ExternalIdent
     if (isUniqueViolation(error)) throw new Error("OAUTH_IDENTITY_TAKEN");
     throw error;
   }
+  await recordSecurityEvent(userId, "identity_linked");
 }
 
 /** Quita las identidades de un proveedor de la cuenta (desvincular). Devuelve cuántas borró. */
@@ -156,6 +158,6 @@ export async function unlinkGoogle(userId: string): Promise<void> {
   if (user.passwordHash === null) {
     throw new ApiError("LAST_ACCESS_METHOD", 409, "Google es tu único método de acceso");
   }
-  await unlinkProvider(userId, "google");
+  if ((await unlinkProvider(userId, "google")) > 0) await recordSecurityEvent(userId, "identity_unlinked");
 }
 

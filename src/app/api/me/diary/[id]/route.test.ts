@@ -31,7 +31,7 @@ const entry = {
 function patchRequest(body: unknown) {
   return new NextRequest(`http://localhost/api/me/diary/${entryId}`, {
     method: "PATCH",
-    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body),
   });
 }
 

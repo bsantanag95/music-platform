@@ -155,7 +155,8 @@
             ["What you create", "When you log it: ratings, reviews, comments, listens and diary notes, favorites, lists, collection, concerts, follows, blocks and reports.", "Giving you the library and the community.", "Depending on the audience of each item (see “Who sees your data”). Diary notes are private."],
             ["Catalog data reports", "When you use “Report a data issue”, “A release is missing” or “Can't find an artist?”.", "Reviewing what you point out and telling you the outcome: what you reported, the details and the link you write.", "You, in your data download, and whoever curates the catalog, along with your username."],
             ["Session data", "When you sign in.", "Keeping you signed in and showing you your active sessions: a token of which we only store the hash, dates, last activity and a device label.", "You, in Settings, and those who operate the service."],
-            ["IP address", "On every request.", "Limiting sign-in and sign-up attempts to protect accounts. It is used in memory and is not stored in our database.", "Nobody, except infrastructure technical logs (see “To be defined”)."],
+            ["IP address", "On every request.", "Limiting sign-in and sign-up attempts to protect accounts. For that it is used in memory and not stored; it is only stored in the account security log (next row).", "Nobody, except those who operate the service and infrastructure technical logs (see “To be defined”)."],
+            ["Account security log", "When something sensitive happens in your account: a sign-in (including a failed one with your username), a password change or reset, an email change, closing sessions, linking or unlinking Google and deactivating the account.", "Detecting and investigating unauthorized access: what happened, when, from which IP address and with which device (the browser user agent).", "Those who operate the service."],
             ["Notifications and preferences", "When something concerning you happens and when you choose your settings.", "Showing you your notification inbox and, if you turned it on, sending you the weekly digest.", "Only you."],
             ["Sharing measurement", "When you use the Share button.", "Knowing what content is shared and through which channel. It does not store who shared it or their IP.", "Only those who operate the service, and without personal data."]
           ]
@@ -220,6 +221,7 @@
           "Notifications: when you open your inbox, read ones older than 90 days and any older than 180 days are deleted.",
           "Sharing measurement: kept for 12 months and then deleted; it never stores personal data.",
           "Catalog data reports: kept, also once closed, until you delete your account.",
+          "Account security log: each event is deleted after 90 days, and all of them when you delete the account.",
           "Backups and technical logs: the period is not yet defined (see “To be defined”)."
         ]
       },
@@ -227,7 +229,7 @@
         "id": "security",
         "title": "Security",
         "paragraphs": [
-          "What we apply today: passwords are stored with an Argon2id hash and never in plain text; the session uses a protected cookie (httpOnly, secure and SameSite) with a token of which we only store the hash; sessions can be closed one by one or all at once; we limit sign-in and sign-up attempts; and we ask you to confirm your identity for sensitive actions, such as deactivating or deleting the account.",
+          "What we apply today: passwords are stored with an Argon2id hash and never in plain text; the session uses a protected cookie (httpOnly, secure and SameSite) with a token of which we only store the hash; sessions can be closed one by one or all at once; we limit sign-in and sign-up attempts; we log sensitive account events to detect unauthorized access; and we ask you to confirm your identity for sensitive actions, such as deactivating or deleting the account.",
           "No measure is infallible: we cannot guarantee absolute security. Use a unique password, keep your device protected and tell us if you see anything odd. The procedure for notifying a security breach is not yet defined (see “To be defined”)."
         ]
       },
@@ -285,7 +287,7 @@
         "id": "delete",
         "title": "Deleting your account",
         "paragraphs": [
-          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, lists, favorites, diary, collection, follows, blocks, reports you made (about content and about catalog data) and sessions. What was updated in the catalog from the source is kept. Other people's data is not affected.",
+          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, lists, favorites, diary, collection, follows, blocks, reports you made (about content and about catalog data), sessions and the account security log. What was updated in the catalog from the source is kept. Other people's data is not affected.",
           "Deleting is immediate and irreversible: today there is no grace period. To confirm it we ask you to type your username and confirm your identity. If you only want a break, deactivate the account."
         ]
       },

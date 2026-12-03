@@ -16,12 +16,23 @@ export { ApiError } from "./errors";
  * error tiene esa forma (ej. el servidor cayó antes de responder JSON),
  * cae a INTERNAL_ERROR en vez de propagar un error sin tipar.
  */
+/**
+ * Un cuerpo de texto sin `Content-Type` sale como `text/plain`, que la API rechaza (`readJsonBody` exige JSON contra el
+ * CSRF). Todo cuerpo de texto que manda `apiFetch` es JSON, así que lo declara si el llamador no lo hizo.
+ */
+function withJsonContentType(init: RequestInit | undefined): RequestInit | undefined {
+  if (typeof init?.body !== "string") return init;
+  const headers = new Headers(init.headers);
+  if (!headers.has("content-type")) headers.set("Content-Type", "application/json");
+  return { ...init, headers };
+}
+
 export async function apiFetch<T>(
   path: string,
   schema: z.ZodType<T>,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(path, init);
+  const res = await fetch(path, withJsonContentType(init));
   const json: unknown = await res.json().catch(() => null);
 
   if (!res.ok) {

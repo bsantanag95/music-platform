@@ -7,6 +7,7 @@ import { buildPasswordChangedEmail } from "@/services/email/templates/password-c
 import { hashPassword, verifyPassword } from "./password";
 import { requireRecentAuth } from "./recent-auth";
 import { deleteOtherSessions, type ResolvedSession } from "./sessions";
+import { recordSecurityEvent } from "./security-events";
 
 // Cambiar y crear la contraseña desde Ajustes (spec account-credentials). El
 // hash nunca sale de acá: los llamadores solo saben si hay contraseña o no.
@@ -53,6 +54,7 @@ export async function changePassword(current: ResolvedSession, input: ChangePass
     await tx.delete(passwordResetToken).where(eq(passwordResetToken.userId, user.id));
   });
 
+  await recordSecurityEvent(user.id, "password_changed");
   if (input.revokeOtherSessions) await deleteOtherSessions(user.id, current.sessionId);
   await sendPasswordChangedNotice(user.email, input.locale);
 }
@@ -83,5 +85,6 @@ export async function createPassword(
     throw new ApiError("VALIDATION_ERROR", 400, "Tu cuenta ya tiene contraseña: cambiala");
   }
 
+  await recordSecurityEvent(user.id, "password_changed");
   await sendPasswordChangedNotice(user.email, input.locale);
 }

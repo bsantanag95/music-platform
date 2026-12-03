@@ -2772,6 +2772,49 @@ export const shareEvent = pgTable(
 
 export type ShareEventRow = typeof shareEvent.$inferSelect;
 
+// Eventos de seguridad de la cuenta (migración 0103, docs/06-operations/security.md). IP y dispositivo son datos
+// personales: 90 días de retención y se borran con la cuenta.
+export const SECURITY_EVENT_KINDS = [
+  "login_succeeded",
+  "login_failed",
+  "login_google",
+  "password_changed",
+  "password_reset",
+  "email_changed",
+  "session_revoked",
+  "sessions_revoked_all",
+  "identity_linked",
+  "identity_unlinked",
+  "account_deactivated",
+] as const;
+export type SecurityEventKind = (typeof SECURITY_EVENT_KINDS)[number];
+
+export const securityEvent = pgTable(
+  "security_event",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<SecurityEventKind>().notNull(),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_security_event_user_created").on(t.userId, t.createdAt.desc()),
+    index("idx_security_event_created").on(t.createdAt),
+    check(
+      "chk_security_event_kind",
+      sql`${t.kind} IN ('login_succeeded', 'login_failed', 'login_google', 'password_changed', 'password_reset', 'email_changed', 'session_revoked', 'sessions_revoked_all', 'identity_linked', 'identity_unlinked', 'account_deactivated')`,
+    ),
+    check("chk_security_event_ip", sql`${t.ip} IS NULL OR char_length(${t.ip}) BETWEEN 2 AND 45`),
+    check("chk_security_event_user_agent", sql`${t.userAgent} IS NULL OR char_length(${t.userAgent}) BETWEEN 1 AND 512`),
+  ],
+);
+
+export type SecurityEventRow = typeof securityEvent.$inferSelect;
+
 // Reportes de datos del catálogo (migración 0101, openspec: add-catalog-data-reports, ADR 0064). Las listas viven en
 // src/lib/catalog-reports.ts y coinciden con los CHECK de la migración.
 export const catalogReport = pgTable(

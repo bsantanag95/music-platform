@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock("@/services/auth/security-events", () => ({ recordSecurityEvent: vi.fn() }));
 vi.mock("@/services/auth/providers", () => ({
   getGoogleOAuthConfig: mocks.getGoogleOAuthConfig,
   GoogleOAuthAdapter: mocks.MockGoogleOAuthAdapter,

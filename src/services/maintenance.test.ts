@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   deletes: [] as string[],
   pruneAllNotifications: vi.fn(async () => 4),
   pruneShareEvents: vi.fn(async () => 5),
+  pruneSecurityEvents: vi.fn(async () => 6),
 }));
 
 vi.mock("@/db", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/db", () => ({
 }));
 vi.mock("@/services/notifications/read", () => ({ pruneAllNotifications: mocks.pruneAllNotifications }));
 vi.mock("@/services/share/events", () => ({ pruneShareEvents: mocks.pruneShareEvents }));
+vi.mock("@/services/auth/security-events", () => ({ pruneSecurityEvents: mocks.pruneSecurityEvents }));
 
 const { runMaintenance } = await import("./maintenance");
 
@@ -33,6 +35,7 @@ describe("runMaintenance (fix-db-medium-priority)", () => {
       usernameAliases: 0,
       notifications: 4,
       shareEvents: 5,
+      securityEvents: 6,
     });
     expect(mocks.deletes).toEqual([
       "session",
@@ -43,5 +46,6 @@ describe("runMaintenance (fix-db-medium-priority)", () => {
     ]);
     expect(mocks.pruneAllNotifications).toHaveBeenCalledWith(now);
     expect(mocks.pruneShareEvents).toHaveBeenCalledWith(now);
+    expect(mocks.pruneSecurityEvents).toHaveBeenCalledWith(now);
   });
 });

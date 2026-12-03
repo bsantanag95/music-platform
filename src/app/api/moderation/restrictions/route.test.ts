@@ -62,7 +62,7 @@ describe("POST restricciones sociales", () => {
     mocks.requirePermission.mockRejectedValue(new ApiError("ROLE_REQUIRED", 403, "Sin permiso"));
 
     const response = await POST(
-      new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(validBody) }),
+      new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(validBody) }),
     );
 
     expect(response.status).toBe(403);
@@ -74,7 +74,7 @@ describe("POST restricciones sociales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ ...validBody, expiresAt: "2000-01-01T00:00:00.000Z" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ ...validBody, expiresAt: "2000-01-01T00:00:00.000Z" }),
       }),
     );
 
@@ -87,7 +87,7 @@ describe("POST restricciones sociales", () => {
     mocks.suspendSocialActivity.mockResolvedValue({ id: "restriction-1", userId: USER_ID });
 
     const response = await POST(
-      new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(validBody) }),
+      new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(validBody) }),
     );
 
     expect(response.status).toBe(201);
@@ -99,7 +99,7 @@ describe("POST restricciones sociales", () => {
     mocks.suspendSocialActivity.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "El usuario no existe"));
 
     const response = await POST(
-      new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(validBody) }),
+      new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(validBody) }),
     );
 
     expect(response.status).toBe(404);
@@ -113,7 +113,7 @@ describe("POST restricciones sociales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({
+        headers: { "content-type": "application/json" }, body: JSON.stringify({
           identifier: "ana",
           reason: "Spam",
           expiresAt: "2030-01-01T00:00:00.000Z",
@@ -132,7 +132,7 @@ describe("POST restricciones sociales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ reason: "Spam", expiresAt: "2030-01-01T00:00:00.000Z" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ reason: "Spam", expiresAt: "2030-01-01T00:00:00.000Z" }),
       }),
     );
 

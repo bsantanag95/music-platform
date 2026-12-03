@@ -1432,6 +1432,24 @@ Sirve solo para medir qué se comparte y por dónde.
 - Filas inmutables: sin `updated_at`. Índices por `created_at` y por `(target_kind, target_ref)`.
 - No entra en la exportación de datos personales (no contiene datos de quien comparte).
 
+## `security_event` (migración `0103`, auditoría de seguridad 2026-12-03)
+
+Registro de eventos sensibles de una cuenta, para detectar e investigar un acceso indebido
+(`src/services/auth/security-events.ts`, `docs/06-operations/security.md`).
+
+- Columnas: `id`, `user_id` (FK a `app_user`, `ON DELETE CASCADE`), `kind`, `ip`, `user_agent`, `created_at`. Sin
+  `updated_at`: filas inmutables.
+- `kind` con `CHECK` (`chk_security_event_kind`), espejo de `SECURITY_EVENT_KINDS` en `schema.ts`: `login_succeeded`,
+  `login_failed`, `login_google`, `password_changed`, `password_reset`, `email_changed`, `session_revoked`,
+  `sessions_revoked_all`, `identity_linked`, `identity_unlinked`, `account_deactivated`. Sumar uno es una migración nueva.
+- `ip` (2 a 45 caracteres) sale de `getAuthClientIp`, la misma regla de proxies de confianza que el limitador;
+  `user_agent` se recorta a 512. Ambos son nulos fuera de una petición (scripts).
+- Un intento fallido solo se registra si la cuenta existe: nunca se guarda un identificador que no es de nadie.
+- **Retención de 90 días** (`pruneSecurityEvents` en `pnpm run db:maintenance`) y borrado con la cuenta. Índices
+  `(user_id, created_at DESC)` y `(created_at)`.
+- Registro *best-effort*: un fallo al insertar se loguea y no bloquea la acción. No entra en la exportación de datos
+  personales y no se muestra al usuario (posible mejora: «Actividad reciente» en Ajustes).
+
 ## Reportes de datos del catálogo (migración `0101`, openspec `add-catalog-data-reports`, ADR 0064)
 
 - `catalog_report`: quién (`reporter_id`, `CASCADE`), tipo (`kind`), a lo sumo una ficha (`artist_id`, `release_group_id` o

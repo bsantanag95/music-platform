@@ -30,7 +30,7 @@ describe("rutas sociales de ratings", () => {
     vi.mocked(auth.requireUser).mockResolvedValue({ id, username: "ana", email: "ana@example.com", displayName: null, passwordHash: null, profileVisibility: "public", bio: null, pronouns: null, pronounSet: null, country: null, location: null, timezone: null, avatarImageId: null, onboardedAt: new Date(), emailVerifiedAt: null, defaultAudience: null, usernameChangedAt: null, locale: null, selfRoles: [], genres: [], listeningFormats: [], showLocalTime: false, deactivatedAt: null, notificationsSeenAt: null, notificationsReleasesSeenAt: null, notificationDigestEnabled: false, notificationDigestSentAt: null, feedSeenAt: null, termsAcceptedAt: null, termsVersion: null, termsAcceptedVia: null, createdAt: new Date() });
     vi.mocked(social.resolveSocialTarget).mockResolvedValue(target);
     vi.mocked(social.upsertRating).mockResolvedValue({ id, userId: id, artistId: id, releaseGroupId: null, recordingId: null, stars: 4, detailedScore: 80, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    const response = await PUT(new NextRequest("http://localhost", { method: "PUT", body: JSON.stringify({ stars: 4, detailedScore: 80, user_id: "attacker" }) }), { params: Promise.resolve({ target: "artist", id }) });
+    const response = await PUT(new NextRequest("http://localhost", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ stars: 4, detailedScore: 80, user_id: "attacker" }) }), { params: Promise.resolve({ target: "artist", id }) });
     expect(response.status).toBe(200);
     expect(social.upsertRating).toHaveBeenCalledWith(target, id, 4, 80);
     expect(await response.json()).toEqual({ rating: expect.objectContaining({ stars: 4, detailedScore: 80 }) });
@@ -40,7 +40,7 @@ describe("rutas sociales de ratings", () => {
     vi.mocked(auth.requireUser).mockResolvedValue({ id } as never);
     vi.mocked(social.resolveSocialTarget).mockResolvedValue(target);
     vi.mocked(social.upsertRating).mockResolvedValue({ id, userId: id, artistId: id, releaseGroupId: null, recordingId: null, stars: 4.5, detailedScore: 86, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    const response = await PUT(new NextRequest("http://localhost", { method: "PUT", body: JSON.stringify({ detailedScore: 86 }) }), { params: Promise.resolve({ target: "artist", id }) });
+    const response = await PUT(new NextRequest("http://localhost", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ detailedScore: 86 }) }), { params: Promise.resolve({ target: "artist", id }) });
     expect(response.status).toBe(200);
     expect(social.upsertRating).toHaveBeenCalledWith(target, id, undefined, 86);
   });
@@ -49,7 +49,7 @@ describe("rutas sociales de ratings", () => {
     vi.mocked(auth.requireUser).mockResolvedValue({ id } as never);
     vi.mocked(social.resolveSocialTarget).mockResolvedValue(target);
     vi.mocked(social.upsertRating).mockClear();
-    const response = await PUT(new NextRequest("http://localhost", { method: "PUT", body: JSON.stringify({}) }), { params: Promise.resolve({ target: "artist", id }) });
+    const response = await PUT(new NextRequest("http://localhost", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({}) }), { params: Promise.resolve({ target: "artist", id }) });
     expect(response.status).toBe(400);
     expect((await response.json()).code).toBe("VALIDATION_ERROR");
     expect(social.upsertRating).not.toHaveBeenCalled();

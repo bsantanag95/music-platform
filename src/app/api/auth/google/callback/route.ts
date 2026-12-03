@@ -12,6 +12,7 @@ import type { ExternalIdentity } from "@/services/auth/providers";
 import { createSession, resolveSession, rotateCurrentSession, setSessionCookie } from "@/services/auth/sessions";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { reactivateAccount } from "@/services/auth/account-lifecycle";
+import { recordSecurityEvent } from "@/services/auth/security-events";
 
 function errorRedirect(locale: string, code: string): NextResponse {
   return NextResponse.redirect(new URL(`/${locale}/auth/error?code=${code}`, process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"));
@@ -148,6 +149,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const session = existing
     ? await rotateCurrentSession(user.id, { remember })
     : await createSession(user.id, { remember });
+  await recordSecurityEvent(user.id, "login_google");
 
   // Solo el alta entra por /welcome (add-two-door-onboarding); un login posterior con la
   // bienvenida pendiente va al destino habitual e Inicio ofrece retomarla
