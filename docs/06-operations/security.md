@@ -17,6 +17,15 @@ quedó pendiente de la auditoría de 2026-12-03.
 Estado al 2026-12-03 tras la actualización: `pnpm audit --prod` sin avisos (antes 21, 4 críticos: RCE en el optimizador de
 imágenes de Next 15.5.22 con AVIF y SVG).
 
+**Errores de la base tras drizzle-orm 0.44.** Un fallo de consulta llega envuelto en `DrizzleQueryError`: el código SQLSTATE
+(`23505`, `23514`…) queda en `cause` y el mensaje trae la consulta **con sus parámetros**. Por eso (`src/db/errors.ts`):
+
+- Los códigos se leen con `pgErrorCode` / `isUniqueViolation`. Una regla de ESLint rechaza comparar `.code` con un SQLSTATE
+  fuera de ese archivo. Antes del arreglo (main 7b662005), un email o usuario repetido respondía 500 en vez de 409.
+- `src/db/index.ts` instala un `util.inspect.custom` en `DrizzleQueryError`: cualquier `console.error` muestra la consulta y
+  el error de Postgres, nunca los parámetros (emails, hashes, tokens).
+- Lo que se guarda en la base (estado de un job) usa `safeErrorMessage`, que da el mensaje de Postgres.
+
 ## Headers de seguridad
 
 `src/lib/http/security-headers.mjs`, aplicado a todas las rutas desde `headers()` de `next.config.mjs`:

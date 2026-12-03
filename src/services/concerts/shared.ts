@@ -18,6 +18,7 @@ import { isBlockedBetween, relationsFor } from "@/services/social/relations";
 import { audiencesForProfile } from "@/services/social/visibility";
 import type { Audience, FollowRelation, ProfileVisibility } from "@/services/social/types";
 import type { ConcertKind, PerformerRole } from "@/services/musicbrainz/event-mappers";
+import { isUniqueViolation as isPgUniqueViolation } from "@/db/errors";
 
 /** Conciertos pasados por página en la pestaña del artista. */
 export const ARTIST_CONCERTS_PAGE_SIZE = 50;
@@ -474,8 +475,7 @@ export async function mergedConcertTarget(concertId: string): Promise<{ id: stri
 
 /** Error de unicidad de Postgres (dos pedidos simultáneos de "Estuve ahí"). */
 export function isUniqueViolation(error: unknown): boolean {
-  const code = (error as { code?: string; cause?: { code?: string } }).code ?? (error as { cause?: { code?: string } }).cause?.code;
-  return code === "23505";
+  return isPgUniqueViolation(error);
 }
 
 async function linkedEntryId(executor: Executor, userId: string, concertId: string): Promise<string | null> {

@@ -45,6 +45,7 @@ import {
   relatedArtistMbidsOfAnyUser,
   singleWantedArtistMbids,
 } from "./release-calendar-relations";
+import { safeErrorMessage } from "@/db/errors";
 
 /** Vigencia de una sincronización exitosa. */
 export const CALENDAR_TTL_MS = 24 * 60 * 60 * 1000;
@@ -216,7 +217,7 @@ export async function syncReleaseCalendar(options: { today?: string } = {}): Pro
       .where(eq(releaseCalendarSync.id, syncId));
     return { status: "succeeded", ...result };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = safeErrorMessage(error);
     console.error("[release-calendar] la sincronización falló", error);
     await db
       .update(releaseCalendarSync)

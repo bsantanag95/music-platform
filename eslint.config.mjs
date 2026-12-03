@@ -4,6 +4,11 @@ const compat = new FlatCompat({
   baseDirectory: import.meta.dirname,
 });
 
+const PG_CODE_SELECTOR = {
+  selector: "BinaryExpression[operator=/^[!=]==?$/][right.type='Literal'][right.value=/^[0-9]{2}[0-9A-Z]{3}$/][left.property.name='code']",
+  message: "Leé el código de Postgres con pgErrorCode / isUniqueViolation de src/db/errors.ts: drizzle lo envuelve en `cause`.",
+};
+
 const eslintConfig = [
   ...compat.config({
     extends: ["next/core-web-vitals", "next/typescript"],
@@ -65,8 +70,16 @@ const eslintConfig = [
     },
   },
   {
+    // Los códigos de Postgres se leen con `pgErrorCode` (`src/db/errors.ts`): desde drizzle-orm 0.44 el error llega
+    // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
+    files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
+    ignores: ["src/db/errors.ts", "src/app/**/route.ts"],
+    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR] },
+  },
+  {
     // Los route handlers leen el cuerpo con tope (`@/lib/http/request-body`, docs/06-operations/security.md):
-    // `request.json()` y compañía cargan en memoria lo que llegue, sin límite.
+    // `request.json()` y compañía cargan en memoria lo que llegue, sin límite. Repite la regla de los códigos de
+    // Postgres porque `no-restricted-syntax` de este bloque reemplaza la del anterior.
     files: ["src/app/**/route.ts"],
     rules: {
       "no-restricted-syntax": [
@@ -77,6 +90,7 @@ const eslintConfig = [
           message:
             "Leé el cuerpo con readJsonBody / readBodyText / readBodyBytes de @/lib/http/request-body: aplican un tope de tamaño.",
         },
+        PG_CODE_SELECTOR,
       ],
     },
   },

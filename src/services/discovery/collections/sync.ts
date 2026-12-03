@@ -11,6 +11,7 @@ import { COLLECTION_REFRESH_DAYS, COLLECTION_RUNNING_STALE_MS } from "../constan
 import { generateCollection } from "./generate";
 import { pausedTemplateKeys } from "./state";
 import { COLLECTION_TEMPLATES, findTemplate, type CollectionTemplate } from "./templates";
+import { safeErrorMessage } from "@/db/errors";
 
 const REFRESH_MS = COLLECTION_REFRESH_DAYS * 24 * 60 * 60 * 1000;
 
@@ -73,7 +74,7 @@ export async function syncTemplate(template: CollectionTemplate, now = new Date(
   try {
     runId = await claimRun(template.key);
   } catch (error) {
-    return { key: template.key, status: "failed", error: error instanceof Error ? error.message : String(error) };
+    return { key: template.key, status: "failed", error: safeErrorMessage(error) };
   }
   if (!runId) return { key: template.key, status: "skipped" };
 
@@ -85,7 +86,7 @@ export async function syncTemplate(template: CollectionTemplate, now = new Date(
       .where(eq(exploreCollectionSync.id, runId));
     return { key: template.key, status: "succeeded", items: result.items, generated: result.status === "generated" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = safeErrorMessage(error);
     await db
       .update(exploreCollectionSync)
       .set({ status: "failed", finishedAt: new Date(), error: message.slice(0, 1000) })

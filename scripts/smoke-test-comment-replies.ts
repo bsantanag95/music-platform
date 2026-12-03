@@ -24,6 +24,7 @@ import { eq, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { db } from "../src/db";
 import { appUser, artist, comment, commentLike, releaseGroup, userBlock, userFollow } from "../src/db/schema";
+import { pgErrorCode } from "../src/db/errors";
 
 assertSmokeAllowed();
 
@@ -41,7 +42,7 @@ async function codeOf(fn: () => Promise<unknown>): Promise<string | null> {
     await fn();
     return null;
   } catch (error) {
-    return (error as { code?: string }).code ?? "SIN_CODIGO";
+    return pgErrorCode(error) ?? (error as { code?: string }).code ?? "SIN_CODIGO";
   }
 }
 

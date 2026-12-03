@@ -10,6 +10,7 @@ import {
 import { generateVerificationToken, hashVerificationToken } from "./email-verification";
 import { requireRecentAuth } from "./recent-auth";
 import type { ResolvedSession } from "./sessions";
+import { isUniqueViolation } from "@/db/errors";
 
 // Cambio de email con confirmación por correo (spec account-credentials). El
 // email actual NO cambia hasta que la persona confirma el correo nuevo; un
@@ -19,9 +20,6 @@ import type { ResolvedSession } from "./sessions";
 /** El enlace de confirmación vence a las 24 horas. */
 export const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
 
-function isUniqueViolation(error: unknown): error is { code: "23505" } {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 export interface RequestEmailChangeInput {
   newEmail: string;

@@ -19,6 +19,7 @@ import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { db } from "../src/db";
 import { appUser, artist, comment, credit, favorite, listenEntry, release, releaseGroup, review, shareEvent, userBlock, userList } from "../src/db/schema";
 import type { ShareTargetKind } from "../src/lib/share/kinds";
+import { pgErrorCode } from "../src/db/errors";
 
 assertSmokeAllowed();
 
@@ -37,7 +38,7 @@ async function codeOf(fn: () => Promise<unknown>): Promise<string | null> {
     await fn();
     return null;
   } catch (error) {
-    return (error as { code?: string }).code ?? "SIN_CODIGO";
+    return pgErrorCode(error) ?? (error as { code?: string }).code ?? "SIN_CODIGO";
   }
 }
 

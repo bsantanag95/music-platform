@@ -6,6 +6,7 @@ import { artist, recording, releaseGroup, userPinnedItem, userShowcase } from "@
 import { ApiError } from "@/lib/api/errors";
 import { PRIMARY_ARTIST_SQL } from "@/services/feed/feed";
 import { PROFILE_IDENTITY_LIMITS, PROFILE_MAX_PINNED } from "@/services/social/types";
+import { pgErrorCode } from "@/db/errors";
 
 export type ShowcaseEntityType = "artist" | "release-group" | "recording";
 
@@ -47,9 +48,7 @@ export interface PinnedInput {
 }
 
 function isForeignKeyViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && "code" in error && error.code === "23503"
-  );
+  return pgErrorCode(error) === "23503";
 }
 
 // Fila cruda de user_pinned_item con las entidades resueltas por LEFT JOIN.

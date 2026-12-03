@@ -37,6 +37,7 @@ import {
   emailChangeToken,
 } from "../src/db/schema";
 import { clearAuthAttempts } from "../src/services/auth/rate-limit";
+import { pgErrorCode } from "../src/db/errors";
 
 assertSmokeAllowed();
 
@@ -75,7 +76,8 @@ async function codeOf(action: () => Promise<unknown>): Promise<string | null> {
     await action();
     return null;
   } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error) return String((error as { code: unknown }).code);
+    const code = pgErrorCode(error) ?? (typeof error === "object" && error !== null && "code" in error ? String((error as { code: unknown }).code) : undefined);
+    if (code !== undefined) return code;
     return error instanceof Error ? error.message : String(error);
   }
 }
