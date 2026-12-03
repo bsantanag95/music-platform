@@ -118,6 +118,11 @@ export interface SongAlbum {
   coverResolved: boolean;
 }
 
+export interface SongReleaseContext {
+  title: string;
+  year: number | null;
+}
+
 /** Una canción (título, artista) con los álbumes que la contienen. */
 export interface SongGroupResult {
   kind: "song";
@@ -129,6 +134,11 @@ export interface SongGroupResult {
   mbid: string | null;
   /** Álbumes que la contienen; vacío en los grupos no expandidos. */
   albums: SongAlbum[];
+  /**
+   * Solo en `purpose=pick`, sin `albums`: álbum de la grabación tomado de la búsqueda de MusicBrainz que aún no está en
+   * el catálogo — solo texto, sin enlace ni carátula (openspec: add-pick-song-release-context).
+   */
+  releaseContext?: SongReleaseContext | null;
   /** Consulta que resuelve este grupo en primer lugar ("artista - título"). */
   query: string;
   /** Duración en segundos de la grabación principal del grupo, si se conoce (openspec: refine-advanced-search-phase3). */

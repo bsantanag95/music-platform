@@ -418,6 +418,123 @@ describe("searchSongs en modo de elección (openspec: speed-up-quick-actions-sea
     expect(ingestRecording.findOrIngestRecording).not.toHaveBeenCalled();
   });
 
+  describe("contexto de las canciones solo remotas (openspec: add-pick-song-release-context)", () => {
+    function released(
+      item: MBRecordingSearchItem,
+      releases: { rg: string; title: string; type: string; secondary?: string[]; date?: string }[],
+    ): MBRecordingSearchItem {
+      return {
+        ...item,
+        releases: releases.map((release, index) => ({
+          id: `${release.rg}-${index}`,
+          title: release.title,
+          date: release.date,
+          "release-group": {
+            id: release.rg,
+            title: release.title,
+            "primary-type": release.type,
+            "secondary-types": release.secondary,
+          },
+        })),
+      };
+    }
+
+    /** `release_group` ya en el catálogo (la consulta en lote por mbid); el resto de consultas, vacías. */
+    async function withCatalogReleaseGroups(rows: { id: string; mbid: string; title: string; category: string; year: number | null }[]) {
+      const { releaseGroup } = await import("@/db/schema");
+      const lookups: unknown[] = [];
+      vi.mocked(db.select).mockImplementation(
+        () =>
+          ({
+            from: vi.fn((table: unknown) => ({
+              innerJoin: vi.fn(() => ({ where: vi.fn(async () => []) })),
+              where: vi.fn((condition: unknown) => {
+                if (table === releaseGroup) {
+                  lookups.push(condition);
+                  return Promise.resolve(rows);
+                }
+                return { limit: vi.fn(async () => []) };
+              }),
+            })),
+          }) as never,
+      );
+      return lookups;
+    }
+
+    it("toma el álbum de estudio más antiguo de las ediciones, como texto si no está en el catálogo", async () => {
+      const lookups = await withCatalogReleaseGroups([]);
+      vi.mocked(musicbrainz.searchArtist).mockResolvedValue({ artists: [] });
+      vi.mocked(musicbrainz.searchRecording).mockResolvedValue({
+        count: 1,
+        recordings: [
+          released(rec("lights", "Blinding Lights", "The Weeknd"), [
+            { rg: "rg-single", title: "Blinding Lights", type: "Single", date: "2019-11-29" },
+            { rg: "rg-hits", title: "The Highlights", type: "Album", secondary: ["Compilation"], date: "2021-02-05" },
+            { rg: "rg-after", title: "After Hours", type: "Album", date: "2020-03-20" },
+            { rg: "rg-after", title: "After Hours", type: "Album", date: "2020-03-27" },
+          ]),
+        ],
+      });
+
+      const response = await searchSongs("blinding lights", { purpose: "pick" });
+
+      expect(response.results[0]).toMatchObject({
+        recordingId: "local-lights",
+        albums: [],
+        releaseContext: { title: "After Hours", year: 2020 },
+      });
+      // Una sola consulta local para todos los grupos; ninguna apariencia (ni stubs) ni otra solicitud a MusicBrainz.
+      expect(lookups).toHaveLength(1);
+      expect(ingestRecording.albumsFromMbReleaseLists).not.toHaveBeenCalled();
+      expect(musicbrainz.searchRecording).toHaveBeenCalledTimes(1);
+    });
+
+    it("si el álbum ya está en el catálogo, va en albums con su id local", async () => {
+      await withCatalogReleaseGroups([
+        { id: "local-after", mbid: "rg-after", title: "After Hours", category: "studio", year: 2020 },
+      ]);
+      vi.mocked(musicbrainz.searchArtist).mockResolvedValue({ artists: [] });
+      vi.mocked(musicbrainz.searchRecording).mockResolvedValue({
+        count: 1,
+        recordings: [
+          released(rec("lights", "Blinding Lights", "The Weeknd"), [
+            { rg: "rg-after", title: "After Hours", type: "Album", date: "2020-03-20" },
+          ]),
+        ],
+      });
+
+      const response = await searchSongs("blinding lights", { purpose: "pick" });
+
+      expect(response.results[0]!.releaseContext).toBeUndefined();
+      expect(response.results[0]!.albums).toEqual([
+        expect.objectContaining({ id: "local-after", title: "After Hours", category: "studio", year: 2020 }),
+      ]);
+    });
+
+    it("sin ediciones de estudio usa la siguiente categoría; sin ediciones, sin contexto ni consulta", async () => {
+      const lookups = await withCatalogReleaseGroups([]);
+      vi.mocked(musicbrainz.searchArtist).mockResolvedValue({ artists: [] });
+      vi.mocked(musicbrainz.searchRecording).mockResolvedValue({
+        count: 2,
+        recordings: [
+          released(rec("solo", "Espresso", "Sabrina Carpenter"), [
+            { rg: "rg-live", title: "Live", type: "Album", secondary: ["Live"], date: "2024" },
+            { rg: "rg-single", title: "Espresso", type: "Single", date: "2024-04-11" },
+          ]),
+          rec("bare", "Espresso", "Otra"),
+        ],
+      });
+
+      const response = await searchSongs("espresso", { purpose: "pick" });
+
+      expect(response.results.map((group) => group.releaseContext ?? null)).toEqual([
+        { title: "Espresso", year: 2024 },
+        null,
+      ]);
+      expect(lookups).toHaveLength(1);
+    });
+  });
+
   it("devuelve como mucho 10 grupos", async () => {
     vi.mocked(musicbrainz.searchArtist).mockResolvedValue({ artists: [] });
     vi.mocked(musicbrainz.searchRecording).mockResolvedValue({
