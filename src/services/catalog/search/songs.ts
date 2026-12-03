@@ -19,13 +19,17 @@
 // recordings. Las apariciones salen de las ediciones que trae esa búsqueda:
 // ningún browse de apariciones (openspec: speed-up-search).
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { credit, recording, releaseGroup } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { musicbrainz } from "../../musicbrainz/client";
-import { mapReleaseGroupCategory } from "../../musicbrainz/mappers";
-import type { MBArtistSearchItem, MBRecordingSearchItem } from "../../musicbrainz/types";
+import { mapReleaseGroupCategory, yearFromMbDate } from "../../musicbrainz/mappers";
+import type {
+  MBArtistSearchItem,
+  MBRecordingSearchItem,
+  MBReleaseWithReleaseGroup,
+} from "../../musicbrainz/types";
 import type { ReleaseGroupCategoryValue } from "../ingest-release-group";
 import {
   albumsFromMbReleaseLists,
@@ -530,10 +534,10 @@ function collapsedResult(group: Group): SongGroupResult {
  * apariciones; si no hay, la primera remota sin `disambiguation` (las tomas en vivo y los remixes
  * casi siempre la tienen) y, si todas la tienen, la primera.
  */
-async function pickedResult(group: Group, signal?: AbortSignal): Promise<SongGroupResult> {
+async function pickedResult(group: Group, signal?: AbortSignal): Promise<PickedGroup> {
   const best = bestLocal(group);
   if (best) {
-    return {
+    const result: SongGroupResult = {
       ...collapsedResult(group),
       artistName: best.artistName ?? group.artistName,
       recordingId: best.row.id,
@@ -542,12 +546,98 @@ async function pickedResult(group: Group, signal?: AbortSignal): Promise<SongGro
       // distinguir versiones, p. ej. «de A Night at the Opera · 1975» en la bienvenida (redesign-welcome-phase3).
       albums: toSongAlbums(mergeAppearances(group.local.map((contribution) => contribution.appearances))),
     };
+    const remote = group.remote.find((item) => item.id === best.row.mbid);
+    return { result, context: result.albums.length === 0 ? releaseContextCandidate(remote?.releases) : null };
   }
   const item = group.remote.find((candidate) => !candidate.disambiguation) ?? group.remote[0];
-  if (!item) return collapsedResult(group);
+  if (!item) return { result: collapsedResult(group), context: null };
   signal?.throwIfAborted();
   const row = await findOrIngestRecording(recordingSeed(item));
-  return { ...collapsedResult(group), recordingId: row.id, mbid: row.mbid };
+  return {
+    result: { ...collapsedResult(group), recordingId: row.id, mbid: row.mbid },
+    context: releaseContextCandidate(item.releases),
+  };
+}
+
+/** Álbum de contexto de un grupo del modo de elección, tomado de las ediciones que ya trajo la búsqueda. */
+interface ReleaseContextCandidate {
+  mbid: string;
+  title: string;
+  category: ReleaseGroupCategoryValue;
+  year: number | null;
+}
+
+interface PickedGroup {
+  result: SongGroupResult;
+  context: ReleaseContextCandidate | null;
+}
+
+/**
+ * El release-group que mejor sitúa la grabación (openspec: add-pick-song-release-context): el mismo orden que las
+ * apariciones (estudio primero, luego el año más antiguo), sobre las ediciones de la respuesta de la búsqueda de
+ * recordings. Ni solicitudes ni escrituras.
+ */
+export function releaseContextCandidate(
+  releases: MBReleaseWithReleaseGroup[] | undefined,
+): ReleaseContextCandidate | null {
+  const byMbid = new Map<string, SongContextAlbum>();
+  for (const release of releases ?? []) {
+    const rg = release["release-group"];
+    if (!rg?.id) continue;
+    const year = yearFromMbDate(release.date);
+    const known = byMbid.get(rg.id);
+    if (!known) {
+      byMbid.set(rg.id, {
+        releaseGroupId: rg.id,
+        mbid: rg.id,
+        title: rg.title,
+        category: mapReleaseGroupCategory(rg["primary-type"], rg["secondary-types"]),
+        year,
+      });
+    } else if (year !== null && (known.year === null || year < known.year)) {
+      known.year = year;
+    }
+  }
+  const [first] = sortSongContextAlbums([...byMbid.values()]);
+  return first ? { mbid: first.releaseGroupId, title: first.title, category: first.category, year: first.year } : null;
+}
+
+/**
+ * Completa el contexto de los grupos sin apariciones conocidas: si el release-group candidato ya está en el catálogo
+ * va en `albums` (la carátula la pone `withAlbumCovers`); si no, solo texto en `releaseContext`. Una consulta local
+ * por `mbid` para todos los grupos.
+ */
+async function withReleaseContext(picked: PickedGroup[]): Promise<SongGroupResult[]> {
+  const mbids = [...new Set(picked.flatMap(({ context }) => (context ? [context.mbid] : [])))];
+  const rows =
+    mbids.length === 0
+      ? []
+      : await db
+          .select({
+            id: releaseGroup.id,
+            mbid: releaseGroup.mbid,
+            title: releaseGroup.title,
+            category: releaseGroup.category,
+            year: releaseGroup.firstReleaseYear,
+          })
+          .from(releaseGroup)
+          .where(inArray(releaseGroup.mbid, mbids));
+  const known = new Map(rows.map((row) => [row.mbid, row]));
+  return picked.map(({ result, context }) => {
+    if (!context) return result;
+    const row = known.get(context.mbid);
+    if (!row) return { ...result, releaseContext: { title: context.title, year: context.year } };
+    const album: SongAlbum = {
+      id: row.id,
+      mbid: row.mbid,
+      title: row.title,
+      category: row.category as ReleaseGroupCategoryValue,
+      year: row.year ?? context.year,
+      coverThumbUrl: null,
+      coverResolved: false,
+    };
+    return { ...result, albums: [album] };
+  });
 }
 
 export interface SongSearchOptions {
@@ -768,10 +858,12 @@ export async function searchSongs(
 
   const results: SongGroupResult[] = [];
   if (pick) {
+    const picked: PickedGroup[] = [];
     for (const group of ranked.slice(0, PICK_GROUP_LIMIT)) {
-      const result = await pickedResult(group, signal);
-      if (result.recordingId) results.push(result);
+      const item = await pickedResult(group, signal);
+      if (item.result.recordingId) picked.push(item);
     }
+    results.push(...(await withReleaseContext(picked)));
   }
   for (const [index, group] of (pick ? [] : ranked).entries()) {
     if (index === 0 && offset === 0 && localOnly) {

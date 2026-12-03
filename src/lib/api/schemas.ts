@@ -186,6 +186,10 @@ export const SongAlbumSchema = z.object({
 });
 export type SongAlbum = z.infer<typeof SongAlbumSchema>;
 
+/** Álbum de solo texto de una canción del modo de elección (openspec: add-pick-song-release-context). */
+export const SongReleaseContextSchema = z.object({ title: z.string(), year: z.number().int().nullable() });
+export type SongReleaseContext = z.infer<typeof SongReleaseContextSchema>;
+
 export const SongGroupResultSchema = z.object({
   kind: z.literal("song"),
   key: z.string(),
@@ -194,6 +198,7 @@ export const SongGroupResultSchema = z.object({
   recordingId: z.uuid().nullable(),
   mbid: z.uuid().nullable(),
   albums: z.array(SongAlbumSchema),
+  releaseContext: SongReleaseContextSchema.nullable().optional(),
   query: z.string(),
   durationSec: z.number().int().nullable().optional(),
 });

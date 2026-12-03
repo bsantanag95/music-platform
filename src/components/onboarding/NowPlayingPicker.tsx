@@ -222,7 +222,7 @@ export function NowPlayingPicker({ audience, onCountChange, storageKey, shelf = 
                 const cover =
                   candidate.type === "release-group"
                     ? { releaseGroupId: candidate.id, coverThumbUrl: candidate.coverThumbUrl, coverResolved: candidate.coverResolved }
-                    : song
+                    : song?.albumId
                       ? { releaseGroupId: song.albumId, coverThumbUrl: song.coverThumbUrl, coverResolved: song.coverResolved }
                       : undefined;
                 return (
