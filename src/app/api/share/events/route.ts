@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { recordShareEvent, shareEventInputSchema } from "@/services/share/events";
+import { readJsonBody } from "@/lib/http/request-body";
 
 const EVENTS_PER_WINDOW = 30;
 const EVENTS_WINDOW_MS = 60_000;
@@ -15,7 +16,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados eventos de compartir. Probá en un minuto");
   }
 
-  const body = shareEventInputSchema.safeParse(await request.json().catch(() => null));
+  const body = shareEventInputSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "Evento de compartir inválido");
   }

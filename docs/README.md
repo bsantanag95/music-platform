@@ -32,6 +32,7 @@ Este directorio es la fuente de verdad técnica y de producto del proyecto. Se p
 | `06-operations/verification.md` | Verificación de cambios: skill `verify`, `pnpm run verify`, hook `Stop`, `REVIEW.md`, sello y gate de commit (ADR 0062) | ✅ Implementado (verify, hook, REVIEW.md, sello, E2E, smoke tests en CI, tests de propiedades); pendiente: reparar o podar 4 smoke tests y pasar el gate a `enforce` |
 | `06-operations/maintenance.md` | Job de mantenimiento (`pnpm run db:maintenance`): sesiones, tokens y alias vencidos, retención de notificaciones en todas las bandejas y de la medición de compartir | ✅ Implementado; falta programarlo en un servidor |
 | `06-operations/slow-queries.md` | Límites de tiempo por conexión (`statement_timeout`, `lock_timeout`) y cómo encontrar las consultas lentas (`log_min_duration_statement`, `pg_stat_statements`, `pnpm run db:slow-queries`) | ✅ Límites y script implementados; registro y extensión pendientes de activar en un servidor |
+| `06-operations/security.md` | Seguridad de la aplicación: dependencias (`pnpm audit` en CI, Dependabot, overrides), headers de seguridad, tope de tamaño de los cuerpos, y la auditoría de 2026-12-03 con lo pendiente | ✅ Prioridades crítica y alta implementadas; media y baja pendientes |
 | `06-operations/backup-restore.md` | Operación de backup y restore de la base de datos local, con prueba real de restauración (item A.7 del checklist de infraestructura) | ✅ Backup nocturno + prueba de restore real (2026-08-31); PITR diferido |
 
 ## Regla de mantenimiento

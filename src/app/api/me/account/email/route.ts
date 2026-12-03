@@ -7,6 +7,7 @@ import { getPendingEmailChange, requestEmailChange } from "@/services/auth/email
 import { resolveLocale } from "@/services/auth/oauth-flow";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { EmailConfigError } from "@/services/email";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // Cambio de email pendiente de confirmar de la persona (Ajustes lo avisa).
 export const GET = withErrorHandling(async () => {
@@ -22,7 +23,7 @@ export const GET = withErrorHandling(async () => {
 // cambia hasta confirmar.
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const current = await requireSession();
-  const parsed = RequestEmailChangeRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = RequestEmailChangeRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El email no es válido");
   }

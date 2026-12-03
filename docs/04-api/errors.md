@@ -113,6 +113,7 @@ además del `error` legible:
 | `WANTED_ENTRY_NOT_FOUND` | 404 | Wishlist de colección: la entrada de deseo no existe o no pertenece al usuario autenticado (se responde 404 para no revelar existencia de entradas ajenas). |
 | `IMAGE_UNSUPPORTED_FORMAT` | 400 | `PUT /api/me/profile/avatar`: el formato de la imagen subida no es admitido (solo JPEG, PNG, WebP, GIF). |
 | `IMAGE_TOO_LARGE` | 413 | `PUT /api/me/profile/avatar`: el archivo excede el máximo de 10 MB. |
+| `PAYLOAD_TOO_LARGE` | 413 | Cualquier route handler con cuerpo JSON: el cuerpo supera 128 KB (`readJsonBody`, `docs/06-operations/security.md`). Se corta al llegar al tope, también sin `Content-Length`. |
 | `IMAGE_DIMENSIONS_EXCEEDED` | 400 | `PUT /api/me/profile/avatar`: las dimensiones de la imagen superan 8192×8192. |
 | `IMAGE_DIMENSIONS_INSUFFICIENT` | 400 | `PUT /api/me/profile/avatar`: las dimensiones de la imagen son menores a 128×128. |
 

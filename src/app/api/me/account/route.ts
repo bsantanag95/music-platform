@@ -5,6 +5,7 @@ import { DeleteAccountRequestSchema } from "@/lib/api/schemas";
 import { requireSession } from "@/services/auth/authorization";
 import { deleteAccount } from "@/services/auth/account-lifecycle";
 import { clearSessionCookie } from "@/services/auth/sessions";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // Elimina la cuenta de forma definitiva (spec account-lifecycle): borra todo lo que
 // la persona creó y limpia la cookie. Exige el usuario como confirmación y el factor
@@ -12,7 +13,7 @@ import { clearSessionCookie } from "@/services/auth/sessions";
 // editorial (no cambia nada: se ofrece desactivar).
 export const DELETE = withErrorHandling(async (request: NextRequest) => {
   const current = await requireSession();
-  const parsed = DeleteAccountRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = DeleteAccountRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "Faltan los datos de confirmación");
   }

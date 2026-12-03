@@ -4,11 +4,12 @@ import { ApiError } from "@/lib/api/errors";
 import { SetAnthemRequestSchema } from "@/lib/api/schemas";
 import { requireUser } from "@/services/auth/authorization";
 import { clearAnthem, getShowcase, setAnthem } from "@/services/profiles/showcase";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // PUT fija el himno del perfil (una canción elegida manualmente).
 export const PUT = withErrorHandling(async (request: NextRequest) => {
   const user = await requireUser();
-  const parsed = SetAnthemRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = SetAnthemRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El himno del perfil no es válido");
   }

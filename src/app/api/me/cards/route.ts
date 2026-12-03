@@ -5,6 +5,7 @@ import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createLamina, listMyLaminas } from "@/services/laminas/laminas";
 import { createTierList } from "@/services/laminas/tiers";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async () => {
   const user = await requireUser();
@@ -12,7 +13,7 @@ export const GET = withErrorHandling(async () => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   if (body && typeof body === "object" && "kind" in body && body.kind === "tier") {
     const tier = CreateTierListRequestSchema.safeParse(body);
     if (!tier.success) throw new ApiError("VALIDATION_ERROR", 400, "La tier list no es válida");

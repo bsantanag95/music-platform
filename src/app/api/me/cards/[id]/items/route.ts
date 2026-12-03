@@ -7,13 +7,14 @@ import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";
 import { addLaminaItem, addLaminaItems, ownedLaminaKind, reorderLamina } from "@/services/laminas/laminas";
 import { addTierListItem } from "@/services/laminas/tiers";
+import { readJsonBody } from "@/lib/http/request-body";
 
 type Params = { params: Promise<{ id: string }> };
 
 async function parse<T>(request: NextRequest, context: Params, schema: z.ZodType<T>): Promise<{ id: string; body: T }> {
   const { id } = await context.params;
   if (!isValidUuid(id)) throw new ApiError("LAMINA_NOT_FOUND", 404, "La Lámina no existe");
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const parsed = schema.safeParse(await readJsonBody(request));
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "El pedido no es válido");
   return { id, body: parsed.data };
 }

@@ -6,9 +6,10 @@ import { resolveLocale } from "@/services/auth/oauth-flow";
 import { requestPasswordReset } from "@/services/auth/password-reset";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { EmailConfigError, getEmailTransport } from "@/services/email";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = ForgotPasswordRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = ForgotPasswordRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "El email no es válido", code: "VALIDATION_ERROR" },

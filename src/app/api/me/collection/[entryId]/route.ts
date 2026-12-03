@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { UpdateCollectionEntryRequestSchema } from "@/lib/api/schemas";
 import { requireUser } from "@/services/auth/authorization";
 import { removeEntry, updateEntry } from "@/services/collection/collection";
+import { readJsonBody } from "@/lib/http/request-body";
 
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) {
@@ -16,7 +17,7 @@ export const PATCH = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ entryId: string }> }) => {
     const { entryId } = await context.params;
     validId(entryId);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = UpdateCollectionEntryRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "La modificación de la entrada no es válida");

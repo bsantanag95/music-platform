@@ -3,9 +3,10 @@ import { VerifyEmailRequestSchema } from "@/lib/api/schemas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { verifyEmail } from "@/services/auth/email-verification";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = VerifyEmailRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = VerifyEmailRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "El token no es válido", code: "VALIDATION_ERROR" },

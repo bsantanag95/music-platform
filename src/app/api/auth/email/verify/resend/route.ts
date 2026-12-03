@@ -7,6 +7,7 @@ import { resolveLocale } from "@/services/auth/oauth-flow";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { resolveSession } from "@/services/auth/sessions";
 import { EmailConfigError } from "@/services/email";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const session = await resolveSession();
@@ -14,7 +15,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     throw new ApiError("AUTH_REQUIRED", 401, "Se requiere sesión para reenviar la verificación");
   }
 
-  const body = ResendEmailRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = ResendEmailRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "Los datos no son válidos", code: "VALIDATION_ERROR" },

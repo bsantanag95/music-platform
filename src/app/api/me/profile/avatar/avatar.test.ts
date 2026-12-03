@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StorageErrorCode } from "@/services/storage";
 
@@ -79,11 +80,33 @@ function createMockRequest(file: File | null, headers: Record<string, string> = 
   const formData = new FormData();
   if (file) formData.append("file", file);
 
-  return {
+  // Request real: la ruta lee el cuerpo como stream con tope antes de parsear el multipart.
+  const request = new Request("http://localhost/api/me/profile/avatar", { method: "PUT", body: formData });
+  if (Object.keys(headers).length === 0) return request;
+  const merged = new Headers(request.headers);
+  for (const [key, value] of Object.entries(headers)) merged.set(key, value);
+  Object.defineProperty(request, "headers", { value: merged });
+  return request;
+}
+
+/** Subida chunked: cuerpo en streaming sin `Content-Length`, que es lo que antes esquivaba el tope. */
+function createChunkedRequest(totalBytes: number) {
+  const chunkBytes = 1024 * 1024;
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent >= totalBytes) return controller.close();
+      sent += chunkBytes;
+      controller.enqueue(new Uint8Array(chunkBytes));
+    },
+  });
+  const request = new Request("http://localhost/api/me/profile/avatar", {
     method: "PUT",
-    headers: new Headers(headers),
-    formData: () => Promise.resolve(formData),
-  } as unknown as Request;
+    body,
+    headers: { "content-type": "multipart/form-data; boundary=x" },
+    duplex: "half",
+  } as RequestInit);
+  return { request, sentBytes: () => sent };
 }
 
 beforeEach(() => {
@@ -183,6 +206,17 @@ describe("rechazos antes de bufferar el archivo", () => {
     expect(res.status).toBe(413);
     const body = await res.json();
     expect(body.code).toBe("IMAGE_TOO_LARGE");
+    expect(mocks.imageService.upload).not.toHaveBeenCalled();
+  });
+
+  it("corta una subida chunked sin Content-Length en cuanto supera el máximo", async () => {
+    const { request, sentBytes } = createChunkedRequest(100 * 1024 * 1024);
+    const res = await PUT(request);
+
+    expect(res.status).toBe(413);
+    expect((await res.json()).code).toBe("IMAGE_TOO_LARGE");
+    // Se corta tras ~10 MB (más lo que el stream adelanta), lejos de los 100 MB enviables.
+    expect(sentBytes()).toBeLessThan(16 * 1024 * 1024);
     expect(mocks.imageService.upload).not.toHaveBeenCalled();
   });
 

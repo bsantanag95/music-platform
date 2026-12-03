@@ -122,6 +122,9 @@ de cuál de las filas con el mismo título haya en la BD.
 - Todo route handler se envuelve con `src/lib/with-error-handling.ts` →
   respuesta uniforme `{ error, code }` ante excepciones no controladas
   (`docs/04-api/errors.md`).
+- Los route handlers leen el cuerpo con `readJsonBody` / `readBodyText` / `readBodyBytes`
+  (`src/lib/http/request-body.ts`, tope de tamaño; ESLint prohíbe `request.json()`). Headers de seguridad,
+  auditoría de dependencias y pendientes de seguridad: `docs/06-operations/security.md`.
 - En Next 15, `params` de rutas dinámicas es `Promise<{ id: string }>` —
   `await params` obligatorio. Ningún smoke test detecta esto si mockea el
   input a mano; solo `tsc --noEmit`/`next build` lo atrapan (ver

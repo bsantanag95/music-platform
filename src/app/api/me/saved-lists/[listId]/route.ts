@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { SetListTrackingRequestSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { setListTracking, unsaveList } from "@/services/lists/saved-lists";
+import { readJsonBody } from "@/lib/http/request-body";
 
 function validId(listId: string) {
   if (!z.uuid().safeParse(listId).success) {
@@ -28,7 +29,7 @@ export const PATCH = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ listId: string }> }) => {
     const { listId } = await context.params;
     validId(listId);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = SetListTrackingRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "El tracking no es válido");

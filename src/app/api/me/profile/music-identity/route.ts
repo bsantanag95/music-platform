@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { UpdateMusicIdentityRequestSchema } from "@/lib/api/schemas";
 import { requireUser } from "@/services/auth/authorization";
 import { updateMusicIdentity } from "@/services/profiles/music-identity";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // PUT reemplaza "Me defino como", géneros y/o formatos de escucha (spec
 // profile-music-identity). Cada campo enviado sustituye al anterior (`[]` lo
@@ -11,7 +12,7 @@ import { updateMusicIdentity } from "@/services/profiles/music-identity";
 // repetidos.
 export const PUT = withErrorHandling(async (request: NextRequest) => {
   const user = await requireUser();
-  const parsed = UpdateMusicIdentityRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = UpdateMusicIdentityRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "Los datos de identidad musical no son válidos");
   }

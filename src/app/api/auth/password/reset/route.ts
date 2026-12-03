@@ -3,9 +3,10 @@ import { ResetPasswordRequestSchema } from "@/lib/api/schemas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { resetPassword } from "@/services/auth/password-reset";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = ResetPasswordRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = ResetPasswordRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "Los datos no son válidos", code: "VALIDATION_ERROR" },

@@ -64,6 +64,22 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // Los route handlers leen el cuerpo con tope (`@/lib/http/request-body`, docs/06-operations/security.md):
+    // `request.json()` y compañía cargan en memoria lo que llegue, sin límite.
+    files: ["src/app/**/route.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.object.name=/^(request|req)$/][callee.property.name=/^(json|text|formData|arrayBuffer|blob)$/]",
+          message:
+            "Leé el cuerpo con readJsonBody / readBodyText / readBodyBytes de @/lib/http/request-body: aplican un tope de tamaño.",
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

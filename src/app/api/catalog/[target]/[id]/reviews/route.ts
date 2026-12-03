@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/errors";
 import { ReviewRequestSchema, ReviewSortSchema, SocialTargetTypeSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createOrReplaceReview, listReviews, resolveSocialTarget } from "@/services/reviews";
+import { readJsonBody } from "@/lib/http/request-body";
 
 const ReviewsPaginationSchema = z.object({
   page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
@@ -45,7 +46,7 @@ export const POST = withErrorHandling(
     const resolved = await target(context.params);
     const user = await requireUser();
     await requireSocialActivityAllowed(user.id);
-    const parsed = ReviewRequestSchema.safeParse(await request.json().catch(() => null));
+    const parsed = ReviewRequestSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "La reseña no es válida");
     }
