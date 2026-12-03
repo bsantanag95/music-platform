@@ -31,6 +31,24 @@ jobs:
           # CI does not run database integration tests yet.
           DATABASE_URL: postgres://user:password@localhost:5432/music_platform
 
+  # Dependencias de producción con vulnerabilidades conocidas (docs/06-operations/security.md). Job aparte: un aviso nuevo
+  # aparece sin que cambie el código, así que no debe frenar el build, pero el CI queda en rojo hasta actualizar.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - run: pnpm audit --prod --audit-level=high
+
   # Smoke tests contra un Postgres efímero (change strengthen-verification-loop, fase 3). Job aparte del de `build` para no
   # alargar el camino crítico ni mezclar fallos. La BD es el servicio de este job: se crea vacía, se migra y se descarta.
   # Los smoke tests usan `fetch` mockeado (ninguno consulta MusicBrainz ni otro servicio real); `scripts/smoke-lib/ci.ts` pone
