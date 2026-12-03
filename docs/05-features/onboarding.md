@@ -63,8 +63,9 @@ la derecha; por debajo de `lg`, el panel va primero. El contenedor de `/welcome`
 - **Canciones con contexto:** cada canción muestra «de <álbum> · <año>» y la carátula de ese álbum (el primero de
   estudio del grupo, o el primero), tomado de `albums` de la búsqueda completa; las sugerencias locales lo reciben
   cuando llega esa búsqueda. La bienvenida busca en modo de elección (`purpose=pick`), que solo trae las apariciones
-  que el catálogo ya conoce (sin solicitudes ni escrituras): una canción que solo llega de MusicBrainz sigue **sin
-  contexto**. Darle uno exigiría crear stubs de release-group con las ediciones de cada búsqueda; queda como mejora aparte.
+  que el catálogo ya conoce (sin solicitudes ni escrituras). Una canción que solo llega de MusicBrainz toma el álbum
+  de las ediciones que ya trae la búsqueda (`add-pick-song-release-context`): con carátula si ese álbum ya está en el
+  catálogo y, si no, **solo texto** (`releaseContext`), sin crear stubs.
 
 ## Puerta 1 — los álbumes elegidos se guardan como favoritos
 

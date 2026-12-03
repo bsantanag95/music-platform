@@ -131,6 +131,24 @@ describe("NowPlayingPicker", () => {
     expect(await screen.findByText("de Short n' Sweet · 2024")).toBeInTheDocument();
   });
 
+  it("una canción que solo llega de MusicBrainz muestra su álbum como texto, sin carátula", async () => {
+    mocks.searchSongs.mockResolvedValue({
+      ...songResponse,
+      results: [
+        { ...songGroup(espressoSabrinaId, "Espresso", "Sabrina Carpenter"), releaseContext: { title: "Short n' Sweet", year: 2024 } },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithIntl(<NowPlayingPicker audience="private" />);
+
+    await user.click(screen.getByRole("radio", { name: "Canción" }));
+    await user.type(screen.getByRole("combobox"), "espresso");
+
+    expect(await screen.findByText("de Short n' Sweet · 2024")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Registrar Espresso · Sabrina Carpenter · de Short n' Sweet · 2024" })).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("muestra año y tipo en cada resultado de álbum", async () => {
     mocks.searchAlbums.mockResolvedValue(albumResponse);
     const user = userEvent.setup();

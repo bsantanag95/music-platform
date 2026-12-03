@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { getSearchSuggestions, searchAlbums, searchArtists, searchSongs } from "@/lib/api/catalog";
-import type { CatalogSearchResponse, ReleaseGroupCategory, SearchSuggestion, SongAlbum } from "@/lib/api/schemas";
+import type {
+  CatalogSearchResponse,
+  ReleaseGroupCategory,
+  SearchSuggestion,
+  SongAlbum,
+  SongReleaseContext,
+} from "@/lib/api/schemas";
 import type { PickerType, PickTarget } from "./types";
 
 /** Coincidencias locales: responden en ~0,1 s y nunca salen a MusicBrainz. */
@@ -34,7 +40,8 @@ export interface TargetCandidate extends PickTarget {
 }
 
 export interface SongContext {
-  albumId: string;
+  /** `null` si el álbum aún no está en el catálogo: solo texto, sin carátula (add-pick-song-release-context). */
+  albumId: string | null;
   albumTitle: string;
   year: number | null;
   coverThumbUrl: string | null;
@@ -43,10 +50,13 @@ export interface SongContext {
 
 const NO_COVER = { coverThumbUrl: null, coverResolved: false } as const;
 
-/** El álbum que da contexto a una canción: el primero de estudio y, si no hay, el primero. */
-function songContext(albums: SongAlbum[]): SongContext | undefined {
+/**
+ * El álbum que da contexto a una canción: el primero de estudio y, si no hay, el primero; sin álbumes del catálogo, el
+ * contexto de solo texto que el modo de elección toma de MusicBrainz.
+ */
+function songContext(albums: SongAlbum[], release?: SongReleaseContext | null): SongContext | undefined {
   const album = albums.find((candidate) => candidate.category === "studio") ?? albums[0];
-  if (!album) return undefined;
+  if (!album) return release ? { albumId: null, albumTitle: release.title, year: release.year, ...NO_COVER } : undefined;
   return {
     albumId: album.id,
     albumTitle: album.title,
@@ -181,7 +191,7 @@ function fromSearch(response: CatalogSearchResponse): TargetCandidate[] {
             year: null,
             category: null,
             ...NO_COVER,
-            context: songContext(group.albums),
+            context: songContext(group.albums, group.releaseContext),
           },
         ]
       : [],

@@ -227,7 +227,11 @@ el primer orden vacío).
   grupo sin `disambiguation` (la primera si todas la tienen), registrada con sus créditos a partir de
   la propia búsqueda de recordings. `nextOffset: null`. `albums`: en un grupo con grabación local, las apariciones que el
   catálogo ya conoce (ya cargadas: sin solicitudes ni escrituras; dan el «de <álbum> · <año>» de la bienvenida, cambio
-  `redesign-welcome-phase3`); en uno resuelto desde MusicBrainz, `[]`.
+  `redesign-welcome-phase3`). Un grupo sin apariciones conocidas toma el contexto de las ediciones que ya trae la
+  búsqueda de recordings (cambio `add-pick-song-release-context`): el release-group en el orden de las apariciones
+  (estudio primero, luego el año más antiguo); si ya está en el catálogo va en `albums` (con carátula), y si no el grupo
+  trae `releaseContext: { title, year }` (solo texto, sin enlace) con `albums: []`. Una sola consulta local por `mbid`
+  para todos los grupos; ni solicitudes a MusicBrainz ni escrituras. `releaseContext` solo existe en este modo.
   Presupuesto: ≤4 solicitudes (artistas, ≤1 browse de discografía, ≤2 búsquedas de recordings).
 
 **Cancelación** (openspec `speed-up-quick-actions-search`): si quien pidió la búsqueda la abandona
