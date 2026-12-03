@@ -50,6 +50,7 @@ import {
   recordingFieldQuery,
   recordingFreeQuery,
   withRecordingFilters,
+  withWideReleaseBoost,
   type RecordingQueryFilters,
 } from "./mb-query";
 import {
@@ -480,6 +481,19 @@ function groupDuration(group: Group): number | null {
   return group.local.find((contribution) => typeof contribution.row.durationSec === "number")?.row.durationSec ?? null;
 }
 
+/**
+ * Notoriedad del grupo (openspec: rank-canonical-song-version): las ediciones de su grabación más
+ * editada en la página de MusicBrainz, o las apariciones de la local más presente si son más. Entre
+ * grupos del mismo nivel, sin actividad ni artista explorado que los distinga, la versión canónica
+ * (115 ediciones de "Blinding Lights" de The Weeknd) va antes que los covers de una sola edición:
+ * el orden de MusicBrainz entre empates a 100 es arbitrario.
+ */
+export function groupPopularity(group: Pick<Group, "remote" | "local">): number {
+  const remote = group.remote.reduce((max, item) => Math.max(max, item.releases?.length ?? 0), 0);
+  const local = group.local.reduce((max, contribution) => Math.max(max, contribution.appearances.length), 0);
+  return Math.max(remote, local);
+}
+
 /** La contribución local con más apariciones (la grabación canónica conocida). */
 function bestLocal(group: Group): LocalContribution | null {
   return group.local.reduce<LocalContribution | null>(
@@ -740,7 +754,9 @@ export async function searchSongs(
   for (const attempt of localOnly ? [] : attempts) {
     try {
       const base =
-        songFilters.exact && !attempt.artistName ? phraseClause("recording", text) : await recordingQueryFor(attempt, text, signal);
+        songFilters.exact && !attempt.artistName
+          ? withWideReleaseBoost(phraseClause("recording", text))
+          : await recordingQueryFor(attempt, text, signal);
       const response = await musicbrainz.searchRecording(withRecordingFilters(base, songFilters), { offset, signal });
       // Con artista, un título igual a la consulta COMPLETA no confirma la
       // lectura "canción X de artista Y": la persona escribió un título
@@ -836,6 +852,7 @@ export async function searchSongs(
         return mbid !== undefined && exploredRemote.has(mbid);
       });
     group.rank.known = known ? 1 : 0;
+    group.rank.popularity = groupPopularity(group);
   }
   const ranked = sortByRank(allGroups);
 

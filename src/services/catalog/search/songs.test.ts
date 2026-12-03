@@ -47,7 +47,10 @@ vi.mock("./activity", () => ({
 const { db } = await import("@/db");
 const { musicbrainz } = await import("@/services/musicbrainz/client");
 const ingestRecording = await import("../ingest-recording");
-const { searchSongs, rankInterpretations, isRelevantRecordingTitle, baseSongTitle } = await import("./songs");
+const { searchSongs, rankInterpretations, isRelevantRecordingTitle, baseSongTitle, groupPopularity } = await import(
+  "./songs"
+);
+const { recordingFreeQuery, withWideReleaseBoost } = await import("./mb-query");
 
 function rec(id: string, title: string, artist: string | null): MBRecordingSearchItem {
   return {
@@ -206,7 +209,7 @@ describe("searchSongs", () => {
     const response = await searchSongs("kiss of death");
 
     expect(musicbrainz.searchRecording).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(musicbrainz.searchRecording).mock.calls[1]![0]).toBe("kiss of death");
+    expect(vi.mocked(musicbrainz.searchRecording).mock.calls[1]![0]).toBe(recordingFreeQuery("kiss of death"));
     expect(response.interpretation).toBeNull();
     // Grupos por artista, sin mezclar apariciones.
     expect(response.results.map((group) => [group.artistName, group.albums.length])).toEqual([
@@ -230,7 +233,7 @@ describe("searchSongs", () => {
     const response = await searchSongs("stairway de prueba");
 
     expect(musicbrainz.searchRecording).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(musicbrainz.searchRecording).mock.calls[1]![0]).toBe("stairway de prueba");
+    expect(vi.mocked(musicbrainz.searchRecording).mock.calls[1]![0]).toBe(recordingFreeQuery("stairway de prueba"));
     expect(response.interpretation).toBeNull();
     expect(response.results[0]).toMatchObject({ title: "Stairway de Prueba", artistName: "Artista de Prueba" });
   });
@@ -325,6 +328,94 @@ describe("searchSongs", () => {
     expect(response.results).toHaveLength(1);
     expect(response.results[0]).toMatchObject({ title: "Stairway to Heaven", artistName: "Led Zeppelin" });
     expect(vi.mocked(ingestRecording.albumsFromMbReleaseLists).mock.calls[0]![0]).toHaveLength(2);
+  });
+
+  it("título popular sin artista: la versión más editada va primero, sin requests extra (rank-canonical-song-version)", async () => {
+    // "Lights" ocupa el final de "blinding lights": la primera lectura no tiene la canción y la segunda es el título.
+    vi.mocked(musicbrainz.searchArtist).mockResolvedValue({
+      artists: [
+        { id: "bl", name: "Blinding Lights", score: 100 },
+        { id: "lights", name: "Lights", score: 46 },
+      ],
+    });
+    const editions = (prefix: string, count: number) =>
+      Array.from({ length: count }, (_, index) => edition(`${prefix}-${index}`, `rg-${prefix}`));
+    vi.mocked(musicbrainz.searchRecording)
+      .mockResolvedValueOnce({ count: 0, recordings: [] })
+      .mockResolvedValueOnce({
+        count: 76773,
+        recordings: [
+          // MusicBrainz puntúa todos a 100: los covers de una edición pueden venir antes.
+          { ...rec("cover-1", "Blinding Lights", "Kurt Hugo Schneider"), releases: editions("khs", 1) },
+          { ...rec("cover-2", "Blinding Lights", "Halocene"), releases: editions("halo", 1) },
+          { ...rec("weeknd-live", "Blinding Lights", "The Weeknd"), disambiguation: "live", releases: editions("live", 4) },
+          { ...rec("weeknd", "Blinding Lights", "The Weeknd"), releases: editions("ah", 115) },
+          { ...rec("cover-3", "Blinding Lights", "Makeshift Prodigy"), releases: editions("mp", 2) },
+        ],
+      });
+    vi.mocked(ingestRecording.albumsFromMbReleases).mockResolvedValue([album("rg-ah", "After Hours", 2020)]);
+
+    const response = await searchSongs("blinding lights");
+
+    // Dos búsquedas de recordings como antes; la del título lleva el desempate por difusión.
+    expect(musicbrainz.searchRecording).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(musicbrainz.searchRecording).mock.calls[1]![0]).toBe(recordingFreeQuery("blinding lights"));
+    expect(response.results.map((group) => group.artistName)).toEqual([
+      "The Weeknd",
+      "Makeshift Prodigy",
+      "Kurt Hugo Schneider",
+      "Halocene",
+    ]);
+    // Los covers empatados entre sí conservan el orden de MusicBrainz.
+    expect(response.total).toBe(76773);
+  });
+
+  it("modo de elección: mismo orden por difusión, y el título exacto también lleva el desempate", async () => {
+    vi.mocked(musicbrainz.searchRecording).mockResolvedValue({
+      count: 3,
+      recordings: [
+        { ...rec("cover", "Blinding Lights", "Halocene"), releases: [edition("h", "rg-h")] },
+        {
+          ...rec("weeknd", "Blinding Lights", "The Weeknd"),
+          releases: [edition("a", "rg-a"), edition("b", "rg-b"), edition("c", "rg-c")],
+        },
+      ],
+    });
+
+    const response = await searchSongs("blinding lights", { purpose: "pick", filters: { exact: true } });
+
+    expect(musicbrainz.searchRecording).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(musicbrainz.searchRecording).mock.calls[0]![0]).toBe(
+      withWideReleaseBoost('recording:"blinding lights"'),
+    );
+    expect(response.results.map((group) => group.artistName)).toEqual(["The Weeknd", "Halocene"]);
+  });
+
+  it("la actividad y el nivel de coincidencia pesan antes que la difusión", async () => {
+    vi.mocked(musicbrainz.searchArtist).mockResolvedValue({ artists: [] });
+    vi.mocked(musicbrainz.searchRecording).mockResolvedValue({
+      count: 2,
+      recordings: [
+        // Coincidencia parcial muy editada frente a título exacto de una edición.
+        { ...rec("partial", "Blinding Lights Forever", "Popular Band"), releases: [edition("p1", "rg-p"), edition("p2", "rg-p")] },
+        { ...rec("exact", "Blinding Lights", "Indie Band"), releases: [edition("e1", "rg-e")] },
+      ],
+    });
+
+    const response = await searchSongs("blinding lights");
+
+    expect(response.results.map((group) => group.artistName)).toEqual(["Indie Band", "Popular Band"]);
+  });
+
+  it("groupPopularity: la grabación más editada del grupo, o las apariciones locales si son más", () => {
+    const remote = [
+      { ...rec("a", "X", "A"), releases: [edition("1", "rg"), edition("2", "rg")] },
+      rec("b", "X", "A"),
+    ];
+    expect(groupPopularity({ remote, local: [] })).toBe(2);
+    const appearances = [album("r1", "Uno", 1990), album("r2", "Dos", 1991), album("r3", "Tres", 1992)];
+    expect(groupPopularity({ remote, local: [{ row: { id: "l", mbid: null, title: "X" }, artistName: "A", appearances }] })).toBe(3);
+    expect(groupPopularity({ remote: [], local: [] })).toBe(0);
   });
 
   it("consulta que no es una canción: lista vacía", async () => {
