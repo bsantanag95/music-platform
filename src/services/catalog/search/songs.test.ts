@@ -70,13 +70,14 @@ function album(id: string, title: string, year: number) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Sin créditos locales ni grabación local previa.
+  // Sin créditos locales ni grabación local previa; `where` sin `limit` (los release-groups del modo de elección, en
+  // lote) tampoco encuentra nada.
   vi.mocked(db.select).mockImplementation(
     () =>
       ({
         from: vi.fn(() => ({
           innerJoin: vi.fn(() => ({ where: vi.fn(async () => []) })),
-          where: vi.fn(() => ({ limit: vi.fn(async () => []) })),
+          where: vi.fn(() => Object.assign(Promise.resolve([]), { limit: vi.fn(async () => []) })),
         })),
       }) as never,
   );
