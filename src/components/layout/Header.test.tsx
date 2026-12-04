@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
-import { screen, fireEvent, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { act, screen, fireEvent, within } from "@testing-library/react";
 import { Header } from "./Header";
+import { USER_MENU_CLOSE_DELAY_MS, USER_MENU_OPEN_DELAY_MS } from "./UserMenu";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 
 const mocks = vi.hoisted(() => ({
@@ -97,6 +98,8 @@ vi.mock("next-intl", async () => {
         blocks: "Cuentas bloqueadas",
         settings: "Ajustes",
         userMenu: "Menú de usuario",
+        viewProfile: "Ver perfil",
+        ratings: "Valoraciones",
         generalNav: "Navegación general",
         moderation: "Moderación",
         administration: "Administración",
@@ -443,41 +446,159 @@ describe("Header", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("despliega el menú de usuario al posar el cursor, sin clic", () => {
-    renderWithIntl(
-      <Header user={{ id: "u1", username: "ana", displayName: "Ana" }} />,
-    );
+  describe("menú de usuario: cursor (redesign-user-menu, D5)", () => {
+    const renderMenu = (pathname = "/album/rg-1") => {
+      mocks.pathname = pathname;
+      renderWithIntl(<Header user={{ id: "u1", username: "ana", displayName: "Ana" }} />);
+      const trigger = screen.getByRole("button", { name: "Ana" });
+      return { trigger, container: trigger.parentElement as HTMLElement };
+    };
+    const hoverOpen = (container: HTMLElement) => {
+      fireEvent.mouseEnter(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_OPEN_DELAY_MS));
+    };
 
-    const trigger = screen.getByRole("button", { name: "Ana" });
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("link", { name: "Diario" })).not.toBeInTheDocument();
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => {
+      vi.useRealTimers();
+      mocks.pathname = "/album/rg-1";
+    });
 
-    fireEvent.mouseEnter(trigger.parentElement as HTMLElement);
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Diario" })).toBeInTheDocument();
+    it("despliega el menú al posar el cursor, sin clic, y lo repliega tras el margen", () => {
+      const { trigger, container } = renderMenu();
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      expect(trigger).not.toHaveAttribute("aria-haspopup");
 
-    fireEvent.mouseLeave(trigger.parentElement as HTMLElement);
-    expect(screen.queryByRole("link", { name: "Diario" })).not.toBeInTheDocument();
+      hoverOpen(container);
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("link", { name: "Diario" })).toBeInTheDocument();
+
+      fireEvent.mouseLeave(container);
+      // Margen de gracia: un desvío corto del cursor no lo cierra al instante.
+      expect(screen.getByRole("link", { name: "Diario" })).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(USER_MENU_CLOSE_DELAY_MS));
+      expect(screen.queryByRole("link", { name: "Diario" })).not.toBeInTheDocument();
+    });
+
+    it("pasar de largo sobre el control no abre el menú", () => {
+      const { trigger, container } = renderMenu();
+      fireEvent.mouseEnter(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_OPEN_DELAY_MS - 60));
+      fireEvent.mouseLeave(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_OPEN_DELAY_MS * 3));
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("si el cursor vuelve al menú dentro del margen, el menú sigue abierto", () => {
+      const { container } = renderMenu();
+      hoverOpen(container);
+      fireEvent.mouseLeave(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_CLOSE_DELAY_MS - 100));
+      fireEvent.mouseEnter(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_CLOSE_DELAY_MS * 2));
+      expect(screen.getByRole("link", { name: "Diario" })).toBeInTheDocument();
+    });
+
+    it("tras desplazar el menú con la rueda, salir con el cursor no lo cierra", () => {
+      const { trigger, container } = renderMenu();
+      hoverOpen(container);
+      fireEvent.wheel(screen.getByRole("link", { name: "Diario" }), { deltaY: 120 });
+      fireEvent.mouseLeave(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_CLOSE_DELAY_MS * 3));
+      expect(screen.getByRole("link", { name: "Diario" })).toBeInTheDocument();
+
+      // Fijado, se cierra con un clic fuera.
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole("link", { name: "Diario" })).not.toBeInTheDocument();
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("abierto con clic, no se cierra al salir el cursor; un segundo clic lo cierra", () => {
+      const { trigger, container } = renderMenu();
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      fireEvent.mouseLeave(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_CLOSE_DELAY_MS * 3));
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("un clic sobre el menú ya desplegado por el cursor lo fija en vez de cerrarlo", () => {
+      const { trigger, container } = renderMenu();
+      hoverOpen(container);
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      fireEvent.mouseLeave(container);
+      act(() => vi.advanceTimersByTime(USER_MENU_CLOSE_DELAY_MS * 3));
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+    });
   });
 
-  it("el menú de usuario agrupa las superficies personales con rótulos de grupo", () => {
-    renderWithIntl(
-      <Header user={{ id: "u1", username: "ana", displayName: "Ana" }} />,
-    );
+  describe("menú de usuario: panel de dos columnas (redesign-user-menu)", () => {
+    afterEach(() => {
+      mocks.pathname = "/album/rg-1";
+    });
 
-    fireEvent.click(screen.getByRole("button", { name: "Ana" }));
+    const openMenu = (permissions?: string[]) => {
+      renderWithIntl(
+        <Header
+          user={{ id: "u1", username: "ana", displayName: "Ana" }}
+          {...(permissions ? { platformPermissions: permissions as never } : {})}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Ana" }));
+      return document.getElementById(
+        screen.getByRole("button", { name: "Ana" }).getAttribute("aria-controls")!,
+      )!;
+    };
 
-    expect(screen.getByRole("link", { name: "Perfil" })).toHaveAttribute(
-      "href",
-      "/users/ana",
-    );
-    expect(screen.getByRole("link", { name: "Actividad" })).toHaveAttribute("href", "/me/feed");
-    expect(screen.getByRole("link", { name: "Diario" })).toHaveAttribute("href", "/me/diary");
-    expect(screen.getByRole("link", { name: "Progreso" })).toHaveAttribute("href", "/me/progress");
-    // Los rótulos de grupo son texto, no enlaces.
-    expect(screen.getByText("Tu música")).toBeInTheDocument();
-    expect(screen.getByText("Social")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Tu música" })).not.toBeInTheDocument();
+    it("cabecera con «Ver perfil» y sin ítem suelto «Perfil»", () => {
+      openMenu();
+      expect(screen.getByRole("link", { name: /Ver perfil/ })).toHaveAttribute("href", "/users/ana");
+      expect(screen.queryByRole("link", { name: "Perfil" })).not.toBeInTheDocument();
+    });
+
+    it("Tu música a la izquierda; Social, Ajustes y Cerrar sesión a la derecha, en orden de lectura", () => {
+      const nav = openMenu();
+      const [left, right] = [...nav.children] as HTMLElement[];
+      expect(within(left!).getByText("Tu música")).toBeInTheDocument();
+      expect(within(left!).getByRole("link", { name: "Diario" })).toHaveAttribute("href", "/me/diary");
+      expect(within(left!).getByRole("link", { name: "Progreso" })).toHaveAttribute("href", "/me/progress");
+      expect(within(right!).getByText("Social")).toBeInTheDocument();
+      expect(within(right!).getByRole("link", { name: "Actividad" })).toHaveAttribute("href", "/me/feed");
+      expect(within(right!).getByRole("link", { name: "Ajustes" })).toBeInTheDocument();
+      expect(within(right!).getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
+      // Los rótulos de grupo son texto, no enlaces.
+      expect(screen.queryByRole("link", { name: "Tu música" })).not.toBeInTheDocument();
+
+      const names = within(nav).getAllByRole("link").map((link) => link.textContent);
+      expect(names.indexOf("Progreso")).toBeLessThan(names.indexOf("Actividad"));
+      expect(names.at(-1)).toBe("Ajustes");
+    });
+
+    it("las herramientas de rol van en la columna derecha, antes de Ajustes", () => {
+      const nav = openMenu(["moderation.review_content", "editorial.author"]);
+      const right = nav.children[1] as HTMLElement;
+      const names = within(right).getAllByRole("link").map((link) => link.textContent);
+      expect(names.slice(-3)).toEqual(["Moderación", "Administración", "Ajustes"]);
+    });
+
+    it("marca la página actual con aria-current", () => {
+      mocks.pathname = "/me/ratings";
+      openMenu();
+      expect(screen.getByRole("link", { name: "Valoraciones" })).toHaveAttribute("aria-current", "page");
+      const current = document.querySelectorAll('[aria-current="page"]');
+      expect([...current].map((el) => el.textContent)).toEqual(["Valoraciones"]);
+    });
+
+    it("los íconos son decorativos", () => {
+      const nav = openMenu();
+      const icons = nav.querySelectorAll("svg");
+      expect(icons.length).toBeGreaterThan(0);
+      for (const svg of icons) expect(svg).toHaveAttribute("aria-hidden", "true");
+    });
   });
 
   it("cierra el menú de usuario con Escape y devuelve el foco al disparador", () => {

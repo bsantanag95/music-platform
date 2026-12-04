@@ -5,6 +5,7 @@ import {
   USER_MENU_GROUP_LABELS,
   USER_MENU_ITEMS,
   buildUserMenuItems,
+  isCurrentMenuHref,
 } from "./user-menu-items";
 
 describe("user-menu-items", () => {
@@ -57,10 +58,35 @@ describe("user-menu-items", () => {
     expect(commonEn).toHaveProperty("pendingFollowRequests");
   });
 
-  it("la superficie header incluye el perfil propio y el feed", () => {
+  it("la superficie header incluye el feed y no un ítem de perfil (lo enlaza la cabecera)", () => {
     const ids = buildUserMenuItems({ username: "ana", surface: "header" }).map((i) => i.id);
-    expect(ids).toContain("profile");
+    expect(ids).not.toContain("profile");
     expect(ids).toContain("feed");
+  });
+
+  it("todos los ítems llevan ícono y lo conservan al resolverse", () => {
+    for (const item of USER_MENU_ITEMS) expect(item.icon, item.id).toBeTruthy();
+    const resolved = buildUserMenuItems({ username: "ana", surface: "header" });
+    expect(resolved.find((i) => i.id === "ratings")?.icon).toBe("ratings");
+  });
+
+  describe("isCurrentMenuHref", () => {
+    it("igualdad exacta y barra final", () => {
+      expect(isCurrentMenuHref("/me/ratings", "/me/ratings")).toBe(true);
+      expect(isCurrentMenuHref("/me/ratings", "/me/ratings/")).toBe(true);
+      expect(isCurrentMenuHref("/me/ratings", "/me/rating")).toBe(false);
+    });
+
+    it("prefijo de segmento, no de texto", () => {
+      expect(isCurrentMenuHref("/me/progress", "/me/progress/caminos")).toBe(true);
+      expect(isCurrentMenuHref("/me/lists", "/me/lists-archive")).toBe(false);
+      expect(isCurrentMenuHref("/users/ana/connections/followers", "/users/ana/connections/following")).toBe(false);
+    });
+
+    it("cualquier pantalla de ajustes cuenta como Ajustes", () => {
+      expect(isCurrentMenuHref("/me/settings/profile", "/me/settings/account")).toBe(true);
+      expect(isCurrentMenuHref("/me/settings/profile", "/me/settings")).toBe(false);
+    });
   });
 
   it("la superficie panel excluye el perfil propio y el feed, e incluye bloqueos", () => {
@@ -70,9 +96,8 @@ describe("user-menu-items", () => {
     expect(ids).toContain("blocks");
   });
 
-  it("sustituye :username en perfil, seguidos y seguidores; el resto no lo necesita", () => {
+  it("sustituye :username en seguidos y seguidores; el resto no lo necesita", () => {
     const items = buildUserMenuItems({ username: "an a", surface: "header" });
-    expect(items.find((i) => i.id === "profile")?.href).toBe("/users/an%20a");
     expect(items.find((i) => i.id === "followers")?.href).toBe("/users/an%20a/connections/followers");
     expect(items.find((i) => i.id === "following")?.href).toBe("/users/an%20a/connections/following");
     expect(items.find((i) => i.id === "diary")?.href).toBe("/me/diary");

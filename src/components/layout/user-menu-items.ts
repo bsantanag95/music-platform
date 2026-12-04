@@ -18,7 +18,32 @@ import { SETTINGS_DEFAULT_HREF } from "@/components/settings/settings-screens";
 export type UserMenuSurface = "header" | "panel" | "settings";
 
 /** Bloque visual dentro del menú / panel; separa grupos con un divisor. */
-export type UserMenuGroup = "identity" | "music" | "social" | "tools" | "account";
+export type UserMenuGroup = "music" | "social" | "tools" | "account";
+
+/**
+ * Ícono decorativo de cada acceso (`UserMenuIcons.tsx`). Es dato del ítem para que el menú y el panel
+ * móvil no puedan divergir; la pantalla Red lo ignora (openspec: redesign-user-menu, D2).
+ */
+export type UserMenuIconName =
+  | "diary"
+  | "ratings"
+  | "favorites"
+  | "wantToListen"
+  | "collection"
+  | "concerts"
+  | "lists"
+  | "laminas"
+  | "progress"
+  | "feed"
+  | "artists"
+  | "followers"
+  | "following"
+  | "followRequests"
+  | "moderation"
+  | "administration"
+  | "blocks"
+  | "settings"
+  | "logout";
 
 /**
  * Título (clave del namespace `common`) de los grupos que lo llevan. Hace de posesivo para todo
@@ -48,7 +73,6 @@ export type UserMenuLabelKey =
   | "laminas"
   | "lists"
   | "moderation"
-  | "profile"
   | "progress"
   | "ratings"
   | "settings"
@@ -59,13 +83,14 @@ export interface UserMenuItemDef {
   id: string;
   /**
    * Ruta destino. `:username` se sustituye por el username del usuario en
-   * `buildUserMenuItems` — lo necesitan "profile", "followers" y "following",
+   * `buildUserMenuItems` — lo necesitan "followers" y "following",
    * en ambas superficies (la del panel debe pasar `username` explícitamente).
    */
   href: string;
   /** Clave del namespace `common` de i18n con la etiqueta corta del ítem. */
   labelKey: UserMenuLabelKey;
   group: UserMenuGroup;
+  icon: UserMenuIconName;
   /** Superficies donde se muestra. */
   surfaces: readonly UserMenuSurface[];
   /** Si está presente, el ítem recibe un contador (bandeja de entrada). */
@@ -79,27 +104,28 @@ const NETWORK: readonly UserMenuSurface[] = ["header", "panel", "settings"];
 
 // El orden del array es el orden de presentación.
 export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
-  { id: "profile", href: "/users/:username", labelKey: "profile", group: "identity", surfaces: ["header"] },
-
-  { id: "diary", href: "/me/diary", labelKey: "diary", group: "music", surfaces: BOTH },
-  { id: "ratings", href: "/me/ratings", labelKey: "ratings", group: "music", surfaces: BOTH },
-  { id: "favorites", href: "/me/favorites", labelKey: "favorites", group: "music", surfaces: BOTH },
-  { id: "wantToListen", href: "/me/want-to-listen", labelKey: "wantToListen", group: "music", surfaces: BOTH },
-  { id: "collection", href: "/me/collection", labelKey: "collection", group: "music", surfaces: BOTH },
+  // El perfil propio no es un ítem: lo enlaza la cabecera de identidad del menú y del panel móvil
+  // (openspec: redesign-user-menu, D3).
+  { id: "diary", href: "/me/diary", labelKey: "diary", group: "music", icon: "diary", surfaces: BOTH },
+  { id: "ratings", href: "/me/ratings", labelKey: "ratings", group: "music", icon: "ratings", surfaces: BOTH },
+  { id: "favorites", href: "/me/favorites", labelKey: "favorites", group: "music", icon: "favorites", surfaces: BOTH },
+  { id: "wantToListen", href: "/me/want-to-listen", labelKey: "wantToListen", group: "music", icon: "wantToListen", surfaces: BOTH },
+  { id: "collection", href: "/me/collection", labelKey: "collection", group: "music", icon: "collection", surfaces: BOTH },
   // Conciertos a los que fue (openspec: add-my-concerts).
-  { id: "concerts", href: "/me/concerts", labelKey: "concerts", group: "music", surfaces: BOTH },
-  { id: "lists", href: "/me/lists", labelKey: "lists", group: "music", surfaces: BOTH },
-  { id: "laminas", href: "/me/cards", labelKey: "laminas", group: "music", surfaces: BOTH },
+  { id: "concerts", href: "/me/concerts", labelKey: "concerts", group: "music", icon: "concerts", surfaces: BOTH },
+  { id: "lists", href: "/me/lists", labelKey: "lists", group: "music", icon: "lists", surfaces: BOTH },
+  { id: "laminas", href: "/me/cards", labelKey: "laminas", group: "music", icon: "laminas", surfaces: BOTH },
   // Un solo acceso para recorridos de artista, Caminos y listas seguidas (panel con pestañas).
-  { id: "progress", href: "/me/progress", labelKey: "progress", group: "music", surfaces: BOTH },
+  { id: "progress", href: "/me/progress", labelKey: "progress", group: "music", icon: "progress", surfaces: BOTH },
 
-  { id: "feed", href: "/me/feed", labelKey: "feed", group: "social", surfaces: ["header"] },
-  { id: "artists", href: "/me/artists", labelKey: "artists", group: "social", surfaces: BOTH },
+  { id: "feed", href: "/me/feed", labelKey: "feed", group: "social", icon: "feed", surfaces: ["header"] },
+  { id: "artists", href: "/me/artists", labelKey: "artists", group: "social", icon: "artists", surfaces: BOTH },
   {
     id: "followers",
     href: "/users/:username/connections/followers",
     labelKey: "followers",
     group: "social",
+    icon: "followers",
     surfaces: NETWORK,
   },
   {
@@ -107,6 +133,7 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
     href: "/users/:username/connections/following",
     labelKey: "following",
     group: "social",
+    icon: "following",
     surfaces: NETWORK,
   },
   {
@@ -114,6 +141,7 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
     href: "/me/follow-requests",
     labelKey: "followRequests",
     group: "social",
+    icon: "followRequests",
     surfaces: NETWORK,
     badge: "pendingFollowRequests",
   },
@@ -125,6 +153,7 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
     href: "/moderation",
     labelKey: "moderation",
     group: "tools",
+    icon: "moderation",
     surfaces: BOTH,
     requires: ["moderation.review_content", "moderation.suspend_social"],
   },
@@ -133,6 +162,7 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
     href: "/admin",
     labelKey: "administration",
     group: "tools",
+    icon: "administration",
     surfaces: BOTH,
     requires: ["editorial.author"],
   },
@@ -142,10 +172,11 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
     href: "/me/blocks",
     labelKey: "blocks",
     group: "account",
+    icon: "blocks",
     surfaces: ["panel", "settings"],
   },
   // Directo a la primera pantalla: `/me/settings` solo redirige (openspec: refine-settings-phase1, D2).
-  { id: "settings", href: SETTINGS_DEFAULT_HREF, labelKey: "settings", group: "account", surfaces: BOTH },
+  { id: "settings", href: SETTINGS_DEFAULT_HREF, labelKey: "settings", group: "account", icon: "settings", surfaces: BOTH },
 ] as const;
 
 /** Un destino ya resuelto para una superficie concreta. */
@@ -154,6 +185,7 @@ export interface ResolvedUserMenuItem {
   href: string;
   labelKey: UserMenuLabelKey;
   group: UserMenuGroup;
+  icon: UserMenuIconName;
   /** Número de pendientes cuando el ítem tiene badge y el conteo es > 0. */
   badgeCount?: number;
 }
@@ -161,7 +193,7 @@ export interface ResolvedUserMenuItem {
 interface BuildUserMenuItemsOptions {
   /**
    * Username del usuario, para resolver los destinos con `:username`
-   * ("profile", "followers", "following"). Ambas superficies lo necesitan.
+   * ("followers", "following"). Ambas superficies lo necesitan.
    */
   username?: string;
   /** Solicitudes de seguimiento pendientes recibidas. */
@@ -192,6 +224,7 @@ export function buildUserMenuItems({
     href: item.href.replace(":username", encodeURIComponent(username)),
     labelKey: item.labelKey,
     group: item.group,
+    icon: item.icon,
     // El contador de solicitudes solo se pinta en Red (openspec:
     // add-notifications-core, tarea 5.4): en el Header esa información ya la
     // lleva la campana y en el panel móvil el acceso a la bandeja.
@@ -206,9 +239,21 @@ export function buildUserMenuItems({
 
 /** Grupos en orden de presentación, para insertar divisores entre bloques. */
 export const USER_MENU_GROUP_ORDER: readonly UserMenuGroup[] = [
-  "identity",
   "music",
   "social",
   "tools",
   "account",
 ];
+
+/**
+ * Si `href` es la página en la que está el usuario: igualdad exacta o prefijo de segmento
+ * (`/me/progress/...`, `/me/settings/...`). `pathname` llega sin locale (`usePathname` de
+ * next-intl). Ver openspec redesign-user-menu, D4.
+ */
+export function isCurrentMenuHref(href: string, pathname: string): boolean {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (path === href) return true;
+  // Ajustes enlaza a su primera pantalla; cualquier pantalla de ajustes cuenta como actual.
+  const base = href.startsWith("/me/settings/") ? "/me/settings" : href;
+  return path.startsWith(`${base}/`);
+}
