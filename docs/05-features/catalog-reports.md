@@ -38,13 +38,26 @@ título, tipo, año o día, fuente y la lista, que se puede pegar una canción p
 el equipo y enlaza la fuente; quien cura tiene «Editar o vincular» (`/curation/releases/{id}`): editar, ocultar o borrar, y
 vincular con MusicBrainz viendo antes qué canciones se emparejan. `/curation` muestra las posibles coincidencias.
 
+## Sugerencias de foto de artista (Fase 3a, `add-artist-photo-suggestions`, ADR 0069)
+
+| Dónde | Acción |
+|---|---|
+| Cabecera de un artista sin foto (con sesión) | «Sugerir una foto» |
+| Artista con foto, «Reportar un dato», campo «Foto» | «Sugerir otra foto» |
+| `/curation` | La propuesta junto a la foto actual; «Publicar foto», o cerrar rechazando con nota |
+| Cabecera de un artista con foto elegida (quien cura) | «Volver a la foto automática» |
+
+Quien sugiere pega el enlace del archivo, ve miniatura, autoría y licencia, confirma que muestra al artista y envía. Al
+publicar, quien sugirió recibe un aviso que enlaza al artista. Para rechazar una foto de otra persona o un homónimo,
+mirar la página del archivo en Commons (enlace en la tarjeta).
+
 ## Pendiente
 
 | Fase | Qué |
 |---|---|
-| 3 | Sugerencia de fotos de artista (archivo de Commons o foto propia con licencia) |
+| 3b | Subir una foto propia (exige licencia en los Términos con revisión legal, almacenamiento y moderación) |
 | 4 | Correcciones locales que las sincronizaciones respeten |
 | Sin fecha | Artistas que no están en MusicBrainz |
 
-Los textos de las fotos y datos aportados necesitarán una cláusula de licencia propia en los Términos (revisión legal) a
-partir de la fase 3 (en los discos manuales escribe el operador).
+Las fotos subidas por las personas (fase 3b) necesitarán una cláusula de licencia propia en los Términos (revisión legal);
+en la 3a solo se pega un enlace a Commons y en los discos manuales escribe el operador.

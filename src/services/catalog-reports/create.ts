@@ -1,16 +1,20 @@
 import { and, count, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { withEntityLock } from "@/db/entity-sync";
+import { consumeRateLimitKey } from "@/db/shared-limits";
 import { appUser, artist, catalogReport, recording, releaseGroup } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import type { CreateCatalogReportInput } from "@/lib/api/schemas";
-import { CATALOG_REPORT_LIMIT_PER_DAY, type CatalogReportTargetType } from "@/lib/catalog-reports";
+import type { CommonsPhoto, CreateCatalogReportInput, PhotoPreviewRequest } from "@/lib/api/schemas";
+import { CATALOG_REPORT_LIMIT_PER_DAY, PHOTO_PREVIEW_LIMIT_PER_HOUR, type CatalogReportTargetType } from "@/lib/catalog-reports";
 import { requireSocialActivityAllowed } from "@/services/auth/authorization";
+import { checkPhotoSuggestion } from "./photo-source";
 
 // Alta de un reporte de datos del catálogo (openspec: add-catalog-data-reports, capability `catalog-data-reports`).
-// El enlace de fuente se guarda y NUNCA se visita desde el servidor.
+// El enlace de fuente se guarda y NUNCA se visita desde el servidor. De una sugerencia de foto (add-artist-photo-suggestions)
+// se lee solo el nombre del archivo y se consulta a Commons por él.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 
 type TargetColumns = { artistId: string | null; releaseGroupId: string | null; recordingId: string | null };
 
@@ -66,6 +70,17 @@ async function reportValues(input: CreateCatalogReportInput) {
         details: input.details ?? null,
         sourceUrl: input.sourceUrl,
       };
+    case "photo_suggestion": {
+      // La vista previa no se da por buena: se vuelve a verificar al enviar.
+      const photo = await checkPhotoSuggestion(input.artistId, input.fileUrl);
+      return {
+        ...NO_TARGET,
+        artistId: input.artistId,
+        proposedPhotoFile: photo.file,
+        proposedPhoto: photo,
+        details: input.details ?? null,
+      };
+    }
   }
 }
 
@@ -82,6 +97,19 @@ async function assertCanReport(userId: string): Promise<void> {
   await requireSocialActivityAllowed(userId);
 }
 
+/** Cada consulta a Commons que pide una persona gasta un turno: la vista previa y el envío tienen cada uno su tope. */
+async function assertCommonsLookupAllowed(userId: string, action: "preview" | "submit"): Promise<void> {
+  const admitted = await consumeRateLimitKey(`photo-${action}:${userId}`, PHOTO_PREVIEW_LIMIT_PER_HOUR, HOUR_MS);
+  if (!admitted) throw new ApiError("PHOTO_PREVIEW_LIMIT", 429, "Revisaste demasiadas fotos; prueba más tarde");
+}
+
+/** Lo que Commons dice del archivo, antes de enviar la sugerencia. No escribe nada. */
+export async function previewPhotoSuggestion(userId: string, input: PhotoPreviewRequest): Promise<CommonsPhoto> {
+  await assertCanReport(userId);
+  await assertCommonsLookupAllowed(userId, "preview");
+  return checkPhotoSuggestion(input.artistId, input.fileUrl);
+}
+
 /**
  * Crea el reporte. Si la persona ya tiene uno abierto igual (único parcial `uq_catalog_report_open`), no crea nada y
  * devuelve `created: false`, también con envíos simultáneos. El tope diario se cuenta bajo un candado por persona y un
@@ -93,6 +121,7 @@ export async function createCatalogReport(
   now: Date = new Date(),
 ): Promise<{ created: boolean }> {
   await assertCanReport(userId);
+  if (input.kind === "photo_suggestion") await assertCommonsLookupAllowed(userId, "submit");
   const values = await reportValues(input);
 
   return withEntityLock(`catalog-report:${userId}`, async (tx) => {

@@ -12,6 +12,7 @@ import {
   track,
 } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { CommonsPhotoSchema } from "@/lib/api/schemas";
 import type {
   CurationReport,
   CurationReportsResponse,
@@ -42,7 +43,34 @@ type Row = typeof catalogReport.$inferSelect & {
   artistName: string | null;
   releaseGroupTitle: string | null;
   recordingTitle: string | null;
+  artistPhoto: ArtistPhotoColumns | null;
 };
+
+type ArtistPhotoColumns = Pick<
+  typeof artist.$inferSelect,
+  "photoUrl" | "photoAuthor" | "photoLicense" | "photoLicenseUrl" | "photoSourceUrl" | "photoBlockedAt"
+>;
+
+const CurrentPhotoSchema = CommonsPhotoSchema.omit({ file: true });
+
+/** La foto que el artista muestra hoy, con la misma condición que la ficha: con crédito y sin retiro. */
+function currentPhotoOf(columns: ArtistPhotoColumns | null): CurationReport["currentPhoto"] {
+  if (!columns || columns.photoBlockedAt) return null;
+  const parsed = CurrentPhotoSchema.safeParse({
+    url: columns.photoUrl,
+    author: columns.photoAuthor,
+    license: columns.photoLicense,
+    licenseUrl: columns.photoLicenseUrl,
+    sourceUrl: columns.photoSourceUrl,
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+/** La copia guardada con la sugerencia; `null` si no tiene la forma esperada. */
+function proposedPhotoOf(value: unknown): CurationReport["proposedPhoto"] {
+  const parsed = CommonsPhotoSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 /** Discos donde aparece cada canción reportada, en una sola consulta. */
 async function releaseGroupsOfRecordings(recordingIds: string[]) {
@@ -128,6 +156,14 @@ export async function listCatalogReports(
         artistName: artist.name,
         releaseGroupTitle: releaseGroup.title,
         recordingTitle: recording.title,
+        artistPhoto: {
+          photoUrl: artist.photoUrl,
+          photoAuthor: artist.photoAuthor,
+          photoLicense: artist.photoLicense,
+          photoLicenseUrl: artist.photoLicenseUrl,
+          photoSourceUrl: artist.photoSourceUrl,
+          photoBlockedAt: artist.photoBlockedAt,
+        },
       })
       .from(catalogReport)
       .innerJoin(appUser, eq(appUser.id, catalogReport.reporterId))
@@ -190,6 +226,8 @@ export async function listCatalogReports(
       releaseGroups: row.recordingId ? (appearances.get(row.recordingId) ?? []) : [],
       manualReleases: row.kind === "missing_release" && row.artistId ? (manualByArtist.get(row.artistId) ?? []) : [],
       otherOpen: Math.max(0, others),
+      proposedPhoto: row.kind === "photo_suggestion" ? proposedPhotoOf(row.proposedPhoto) : null,
+      currentPhoto: row.kind === "photo_suggestion" ? currentPhotoOf(row.artistPhoto) : null,
     };
   });
 
@@ -219,6 +257,10 @@ export async function updateCatalogReport(
     const [report] = await tx.select().from(catalogReport).where(eq(catalogReport.id, reportId)).for("update");
     if (!report) throw new ApiError("CATALOG_REPORT_NOT_FOUND", 404, "El reporte no existe");
     if (!isOpen(report.status)) throw new ApiError("CATALOG_REPORT_CLOSED", 409, "El reporte ya está cerrado");
+    // Una sugerencia de foto no se "corrige desde la fuente": se publica (`photo-curation.ts`) o se descarta.
+    if (report.kind === "photo_suggestion" && input.status === "resolved" && input.code === "corrected") {
+      throw new ApiError("VALIDATION_ERROR", 400, "Una sugerencia de foto no se cierra como corregida");
+    }
 
     if (input.status === "duplicate") {
       if (input.duplicateOfId === reportId) {

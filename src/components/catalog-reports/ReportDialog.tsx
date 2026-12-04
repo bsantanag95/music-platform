@@ -31,7 +31,8 @@ export function ReportDialog({
   intro?: ReactNode;
   /** El pedido con lo escrito en el formulario. */
   request: (data: FormData) => CreateCatalogReportRequest;
-  children: ReactNode;
+  /** Los campos; como función recibe `close`, para un acceso que lleva a otro diálogo. */
+  children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const t = useTranslations("catalog.report");
   const tErrors = useTranslations("errors");
@@ -84,7 +85,7 @@ export function ReportDialog({
               {intro}
               <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
                 <fieldset disabled={sending} className="flex flex-col gap-4">
-                  {children}
+                  {typeof children === "function" ? children(close) : children}
                 </fieldset>
                 {state.status === "error" && (
                   <p role="alert" className="font-data text-xs text-danger">

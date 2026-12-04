@@ -11,6 +11,7 @@ import {
   composePlaceLabel,
   countryIdOf,
   decidePhoto,
+  decideSuggestedPhoto,
   genreIdsOf,
   isAllowedLicense,
   photoFileOf,
@@ -187,5 +188,54 @@ describe("foto de Commons", () => {
   it("plainText decodifica entidades y recorta", () => {
     expect(plainText('<a href="#">Juan &amp; Ana</a>')).toBe("Juan & Ana");
     expect(plainText("")).toBeNull();
+  });
+});
+
+describe("foto sugerida por una persona", () => {
+  const file = (info: Record<string, unknown>, license = "CC BY-SA 4.0"): CommonsImageInfoResponse => ({
+    query: {
+      pages: [
+        {
+          title: "File:Banda en vivo.jpg",
+          imageinfo: [
+            {
+              thumburl: "https://upload.wikimedia.org/x.jpg",
+              descriptionurl: "https://commons.wikimedia.org/wiki/File:Banda_en_vivo.jpg",
+              extmetadata: { LicenseShortName: { value: license } },
+              mime: "image/jpeg",
+              width: 1200,
+              height: 800,
+              ...info,
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  it("acepta una foto libre y usa el nombre que devuelve Commons", () => {
+    expect(decideSuggestedPhoto("banda en vivo.jpg", file({}))).toMatchObject({
+      status: "accepted",
+      photo: { file: "Banda en vivo.jpg", license: "CC BY-SA 4.0" },
+    });
+  });
+
+  it.each(["image/png", "image/webp"])("acepta %s", (mime) => {
+    expect(decideSuggestedPhoto("x.jpg", file({ mime })).status).toBe("accepted");
+  });
+
+  it.each(["application/pdf", "audio/ogg", "image/svg+xml", "image/tiff", undefined])("rechaza el formato %s", (mime) => {
+    expect(decideSuggestedPhoto("x.jpg", file({ mime })).status).toBe("unsupported_format");
+  });
+
+  it("exige 250 px por lado en el original", () => {
+    expect(decideSuggestedPhoto("x.jpg", file({ width: 250, height: 250 })).status).toBe("accepted");
+    expect(decideSuggestedPhoto("x.jpg", file({ width: 2000, height: 249 })).status).toBe("too_small");
+    expect(decideSuggestedPhoto("x.jpg", file({ width: undefined })).status).toBe("too_small");
+  });
+
+  it("mantiene la regla de licencia y el archivo inexistente", () => {
+    expect(decideSuggestedPhoto("x.jpg", file({}, "CC BY-NC 2.0"))).toEqual({ status: "rejected", license: "CC BY-NC 2.0" });
+    expect(decideSuggestedPhoto("x.jpg", { query: { pages: [{ title: "File:x.jpg", missing: true }] } })).toEqual({ status: "missing" });
   });
 });

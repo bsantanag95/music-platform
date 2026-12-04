@@ -275,7 +275,8 @@
       "missing_info": "Missing data",
       "missing_release": "Missing release",
       "missing_artist": "Missing artist",
-      "duplicate_or_misattributed": "Duplicate or misattributed"
+      "duplicate_or_misattributed": "Duplicate or misattributed",
+      "photo_suggestion": "Photo suggestion"
     },
     "field": "Field",
     "proposed": "Proposed",
@@ -308,7 +309,8 @@
       "on_hold": "Put on hold",
       "pending": "Back to pending",
       "duplicate": "Duplicate of another report",
-      "resolved:added_manually": "Resolved: added by hand"
+      "resolved:added_manually": "Resolved: added by hand",
+      "resolved:photo_applied": "Resolved: photo published"
     },
     "duplicateOf": "Original report id",
     "noteRequired": "Note to the reporter (required)",
@@ -385,6 +387,16 @@
       "other": "Matches",
       "review": "Review",
       "dismiss": "Not the same"
+    },
+    "photo": {
+      "proposed": "Proposed photo",
+      "current": "Current photo",
+      "none": "The artist has no photo.",
+      "proposedAlt": "Proposed photo of {name}",
+      "currentAlt": "Current photo of {name}",
+      "publish": "Publish photo",
+      "publishing": "Checking on Commons…",
+      "unreadable": "The proposed photo's details couldn't be read."
     }
   }
 }

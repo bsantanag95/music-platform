@@ -1836,6 +1836,28 @@
       "guideLink": "Agregar el artista en MusicBrainz",
       "fallback": "Si no puedes agregarlo allí, avísanos con este formulario.",
       "name": "Nombre del artista"
+    },
+    "photo": {
+      "open": "Sugerir una foto",
+      "openAnother": "Sugerir otra foto",
+      "title": "Foto de {name}",
+      "intro": "Pega el enlace de un archivo de Wikimedia Commons. La licencia tiene que ser libre: dominio público, CC0, CC BY o CC BY-SA. Si la foto es tuya, puedes subirla a Commons y pegar aquí su enlace. Una persona la revisa antes de publicarla.",
+      "search": "Buscar en Wikimedia Commons",
+      "upload": "Subir una foto propia a Commons",
+      "link": "Enlace del archivo en Wikimedia Commons",
+      "preview": "Ver la foto",
+      "previewing": "Consultando Wikimedia Commons…",
+      "previewAlt": "Foto propuesta de {name}",
+      "author": "Autoría: {author}",
+      "noAuthor": "Autoría no indicada",
+      "filePage": "Ver el archivo en Commons",
+      "confirm": "Confirmo que esta foto muestra a {name}",
+      "submit": "Enviar sugerencia",
+      "sent": "Gracias. Revisaremos la foto antes de publicarla.",
+      "alreadyOpen": "Ya tienes esa foto en revisión.",
+      "revert": "Volver a la foto automática",
+      "reverting": "Volviendo a la foto automática…",
+      "revertMessage": "Se quitará la foto elegida y {name} volverá a mostrar la imagen de Wikidata, si tiene una libre."
     }
   }
 }

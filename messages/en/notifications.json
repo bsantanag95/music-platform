@@ -159,7 +159,8 @@
       "no_evidence": "We found no source to back it up.",
       "not_an_error": "According to the source, the data is correct.",
       "not_supported": "We can't correct it yet.",
-      "added_manually": "We added it to the catalog."
+      "added_manually": "We added it to the catalog.",
+      "photo_applied": "We published the photo you suggested."
     },
     "note": "Note: {note}"
   }

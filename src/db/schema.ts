@@ -32,6 +32,7 @@ import {
 import type { ShareChannel, ShareFormat, ShareTargetKind } from "../lib/share/kinds";
 import type {
   CatalogReportField,
+  ArtistPhotoOrigin,
   CatalogReportKind,
   CatalogReportReleaseType,
   CatalogReportResolutionCode,
@@ -642,6 +643,8 @@ export const artist = pgTable(
     photoLicenseUrl: text("photo_license_url"),
     photoSourceUrl: text("photo_source_url"),
     photoBlockedAt: timestamp("photo_blocked_at", { withTimezone: true }),
+    // `curated`: la foto la eligió quien cura a partir de una sugerencia (0106, ADR 0069).
+    photoOrigin: text("photo_origin").$type<ArtistPhotoOrigin>().notNull().default("wikidata"),
   },
   (t) => [
     index("idx_artist_name").on(t.name),
@@ -660,6 +663,8 @@ export const artist = pgTable(
       "chk_artist_photo_credit",
       sql`${t.photoFile} IS NULL OR (${t.photoUrl} IS NOT NULL AND ${t.photoLicense} IS NOT NULL AND ${t.photoSourceUrl} IS NOT NULL)`,
     ),
+    check("chk_artist_photo_origin", sql`${t.photoOrigin} IN ('wikidata','curated')`),
+    check("chk_artist_photo_curated", sql`${t.photoOrigin} <> 'curated' OR ${t.photoFile} IS NOT NULL`),
   ],
 );
 
@@ -2850,6 +2855,9 @@ export const catalogReport = pgTable(
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     // El disco agregado a mano con el que se resolvió un "Falta un disco" (0104).
     resultReleaseGroupId: uuid("result_release_group_id").references(() => releaseGroup.id, { onDelete: "set null" }),
+    // Sugerencia de foto (0106): el archivo de Commons y la copia de lo leído al enviarla (se valida con Zod al leer).
+    proposedPhotoFile: text("proposed_photo_file"),
+    proposedPhoto: jsonb("proposed_photo"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2873,7 +2881,9 @@ export type CatalogCurationActionKind =
   | "show_manual_release"
   | "delete_manual_release"
   | "link_manual_release"
-  | "dismiss_link_candidate";
+  | "dismiss_link_candidate"
+  | "apply_artist_photo"
+  | "revert_artist_photo";
 
 export const catalogCurationAction = pgTable(
   "catalog_curation_action",

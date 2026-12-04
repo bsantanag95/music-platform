@@ -112,7 +112,8 @@
         "items": [
           "Buscar: usa el buscador de la cabecera para artistas, álbumes y canciones. La búsqueda avanzada permite afinar con filtros.",
           "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, normalmente tampoco estará aquí; a veces el equipo del catálogo agrega un disco a mano, y la ficha lo indica. Con tu sesión puedes avisarnos: «Falta un disco» en la discografía del artista, o «¿No encuentras un artista?» al buscar artistas.",
-          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita a mano (salvo los discos que el equipo agregó porque no estaban allí). Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente."
+          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita a mano (salvo los discos que el equipo agregó porque no estaban allí). Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente.",
+          "La foto de un artista: viene de Wikidata. Si falta o hay una mejor, con tu sesión y el email confirmado puedes usar «Sugerir una foto» (si ya hay una, desde «Reportar un dato», en el campo «Foto») pegando el enlace de un archivo de Wikimedia Commons con licencia libre; el equipo del catálogo la revisa antes de publicarla. Aquí no se suben archivos."
         ]
       },
       {
@@ -205,7 +206,7 @@
             ["Cover Art Archive", "Carátulas de los discos, en baja resolución.", "Propiedad de sus titulares; se muestran para identificar el disco."],
             ["Wikidata", "Descripción corta y lugar del artista, géneros de artistas y discos, nombres de los géneros.", "CC0."],
             ["Wikipedia", "Resumen del artista y texto introductorio de cada género.", "CC BY-SA 4.0, con atribución junto al texto."],
-            ["Wikimedia Commons", "Foto del artista.", "Licencia libre de cada archivo; autor y licencia bajo la foto."],
+            ["Wikimedia Commons", "Foto del artista, también la que sugiere la comunidad y publica el equipo.", "Licencia libre de cada archivo; autor y licencia bajo la foto."],
             ["ListenBrainz", "Calendario de lanzamientos de Inicio y popularidad de artistas.", "CC0."],
             ["setlist.fm", "Solo enlaces a los conciertos de un artista.", "No usamos sus datos ni su API."],
             ["Premios y salones de la fama", "Nominados, ganadores e incorporaciones, cargados a mano.", "Información pública de cada organización, recopilada por el equipo."],
@@ -243,7 +244,7 @@
         "items": [
           "Wikidata (CC0): descripción corta, lugar de nacimiento o formación, géneros de artistas y discos, y nombres de los géneros en español.",
           "Wikipedia (CC BY-SA 4.0): el resumen de un artista y el texto «Sobre el género». Se muestran sin modificar ni traducir, con «Fuente: Wikipedia» y enlaces al artículo y a la licencia.",
-          "Wikimedia Commons: la foto del artista, solo si su archivo tiene una licencia libre verificada (dominio público, CC0, CC BY o CC BY-SA). Bajo la foto se indican su autor y su licencia. Nunca usamos la miniatura de un resumen de Wikipedia, que podría ser una imagen de uso no libre."
+          "Wikimedia Commons: la foto del artista, solo si su archivo tiene una licencia libre verificada (dominio público, CC0, CC BY o CC BY-SA). Bajo la foto se indican su autor y su licencia. Nunca usamos la miniatura de un resumen de Wikipedia, que podría ser una imagen de uso no libre. La foto es la que indica Wikidata o, si el equipo publicó una sugerencia de la comunidad, otro archivo de Commons con las mismas condiciones; volvemos a comprobarlo periódicamente y lo quitamos si deja de existir o de ser libre."
         ]
       },
       {

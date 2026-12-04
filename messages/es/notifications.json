@@ -159,7 +159,8 @@
       "no_evidence": "No encontramos una fuente que lo respalde.",
       "not_an_error": "Según la fuente, el dato es correcto.",
       "not_supported": "Todavía no podemos corregirlo.",
-      "added_manually": "Lo agregamos al catálogo."
+      "added_manually": "Lo agregamos al catálogo.",
+      "photo_applied": "Publicamos la foto que sugeriste."
     },
     "note": "Nota: {note}"
   }

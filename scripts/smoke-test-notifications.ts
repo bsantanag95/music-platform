@@ -1076,9 +1076,13 @@ async function main() {
 
     // Todas las personas con contenido sin leer, también las que no deberían
     // recibirlo: así el filtro es de elegibilidad y no de bandeja vacía.
+    // Fechadas con el reloj de la app, el mismo de `digestNow`: con el `now()` de Postgres, una base adelantada unos
+    // milisegundos las dejaba después del fin de la ventana y el resumen las perdía de forma intermitente.
+    const digestInsertedAt = new Date();
     await db.insert(notification).values(
       digestUsers.map((user) => ({
         recipientId: user.id,
+        createdAt: digestInsertedAt,
         kind: "comment_reply" as const,
         actorId: ana.id,
         commentId: digestCommentA.id,
@@ -1105,12 +1109,14 @@ async function main() {
         actorId: ana.id,
         commentId: digestCommentB.id,
         groupKey: `thread:${digestCommentB.id}`,
+        createdAt: digestInsertedAt,
       },
       {
         recipientId: digestA.id,
         kind: "artist_release" as const,
         releaseGroupId: single.id,
         groupKey: `release:${single.id}`,
+        createdAt: digestInsertedAt,
       },
     ]);
 

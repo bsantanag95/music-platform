@@ -112,7 +112,8 @@
         "items": [
           "Search: use the search box in the header for artists, albums and songs. Advanced search lets you narrow things down with filters.",
           "“I cannot find a record or an artist”: the catalog fills in as it is used. If it exists in MusicBrainz, it appears when you search for it by name. If it does not exist there, it usually will not be here either; sometimes the catalog team adds a release by hand, and its page says so. When signed in you can tell us: “A release is missing” in the artist's discography, or “Can't find an artist?” when searching artists.",
-          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve, and it is not edited by hand here (except for releases the team added because they were not there). If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again."
+          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve, and it is not edited by hand here (except for releases the team added because they were not there). If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again.",
+          "An artist photo: it comes from Wikidata. If it is missing or there is a better one, when signed in with a confirmed email you can use “Suggest a photo” (if there is already one, through “Report a data issue”, in the “Photo” field) by pasting the link to a freely licensed Wikimedia Commons file; the catalog team reviews it before publishing it. No files are uploaded here."
         ]
       },
       {
@@ -205,7 +206,7 @@
             ["Cover Art Archive", "Record cover art, at low resolution.", "Owned by their rights holders; shown to identify the record."],
             ["Wikidata", "Short description and place of the artist, genres of artists and records, genre names.", "CC0."],
             ["Wikipedia", "Artist summary and introductory text for each genre.", "CC BY-SA 4.0, with attribution next to the text."],
-            ["Wikimedia Commons", "Artist photo.", "Free license of each file; author and license shown under the photo."],
+            ["Wikimedia Commons", "Artist photo, including one suggested by the community and published by the team.", "Free license of each file; author and license shown under the photo."],
             ["ListenBrainz", "Release calendar on Home and artist popularity.", "CC0."],
             ["setlist.fm", "Only links to an artist's concerts.", "We do not use its data or its API."],
             ["Awards and halls of fame", "Nominees, winners and inductions, loaded by hand.", "Public information from each organization, compiled by the team."],
@@ -243,7 +244,7 @@
         "items": [
           "Wikidata (CC0): short description, place of birth or formation, genres of artists and records, and genre names in Spanish.",
           "Wikipedia (CC BY-SA 4.0): an artist's summary and the “About the genre” text. They are shown unmodified and untranslated, with “Source: Wikipedia” and links to the article and the license.",
-          "Wikimedia Commons: the artist photo, only if its file has a verified free license (public domain, CC0, CC BY or CC BY-SA). The author and license are shown under the photo. We never use the thumbnail from a Wikipedia summary, which could be a non-free image."
+          "Wikimedia Commons: the artist photo, only if its file has a verified free license (public domain, CC0, CC BY or CC BY-SA). The author and license are shown under the photo. We never use the thumbnail from a Wikipedia summary, which could be a non-free image. The photo is the one Wikidata points to or, if the team published a community suggestion, another Commons file under the same conditions; we check it again from time to time and remove it if it stops existing or being free."
         ]
       },
       {

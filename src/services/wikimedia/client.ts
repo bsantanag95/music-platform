@@ -161,12 +161,12 @@ export const wikimedia = {
     });
   },
 
-  /** Miniatura y metadatos de licencia de un archivo de Commons. */
+  /** Miniatura, metadatos de licencia, tipo y dimensiones de un archivo de Commons. */
   getImageInfo(fileName: string) {
     return wikiFetch<CommonsImageInfoResponse>(COMMONS_API, {
       action: "query",
       prop: "imageinfo",
-      iiprop: "url|extmetadata",
+      iiprop: "url|extmetadata|mime|size",
       iiurlwidth: String(COMMONS_THUMB_WIDTH),
       iiextmetadatafilter: "LicenseShortName|LicenseUrl|Artist|NonFree|AttributionRequired",
       titles: `File:${fileName}`,

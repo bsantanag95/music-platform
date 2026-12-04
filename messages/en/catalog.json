@@ -1836,6 +1836,28 @@
       "guideLink": "Add the artist on MusicBrainz",
       "fallback": "If you can't add it there, tell us with this form.",
       "name": "Artist name"
+    },
+    "photo": {
+      "open": "Suggest a photo",
+      "openAnother": "Suggest another photo",
+      "title": "Photo of {name}",
+      "intro": "Paste the link to a Wikimedia Commons file. The license must be free: public domain, CC0, CC BY or CC BY-SA. If the photo is yours, you can upload it to Commons and paste its link here. A person reviews it before it's published.",
+      "search": "Search Wikimedia Commons",
+      "upload": "Upload your own photo to Commons",
+      "link": "Link to the Wikimedia Commons file",
+      "preview": "Show the photo",
+      "previewing": "Checking Wikimedia Commons…",
+      "previewAlt": "Proposed photo of {name}",
+      "author": "Author: {author}",
+      "noAuthor": "Author not stated",
+      "filePage": "See the file on Commons",
+      "confirm": "I confirm this photo shows {name}",
+      "submit": "Send suggestion",
+      "sent": "Thank you. We'll review the photo before publishing it.",
+      "alreadyOpen": "You already have that photo under review.",
+      "revert": "Go back to the automatic photo",
+      "reverting": "Going back to the automatic photo…",
+      "revertMessage": "The chosen photo will be removed and {name} will show the Wikidata image again, if it has a free one."
     }
   }
 }

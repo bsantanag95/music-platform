@@ -3,6 +3,9 @@ import {
   CreateCatalogReportResponseSchema,
   CurationOkResponseSchema,
   CurationReportsResponseSchema,
+  PhotoPreviewResponseSchema,
+  type PhotoPreviewRequest,
+  type PhotoPreviewResponse,
   RefreshCatalogResponseSchema,
   type CreateCatalogReportRequest,
   type CreateCatalogReportResponse,
@@ -41,4 +44,16 @@ export function updateCurationReport(id: string, input: UpdateCurationReportRequ
 
 export function refreshCatalog(input: RefreshCatalogRequest): Promise<RefreshCatalogResponse> {
   return apiFetch("/api/curation/refresh", RefreshCatalogResponseSchema, json("POST", input));
+}
+
+export function previewPhoto(input: PhotoPreviewRequest): Promise<PhotoPreviewResponse> {
+  return apiFetch("/api/catalog-reports/photo-preview", PhotoPreviewResponseSchema, json("POST", input));
+}
+
+export function publishPhotoSuggestion(reportId: string): Promise<unknown> {
+  return apiFetch(`/api/curation/reports/${encodeURIComponent(reportId)}/photo`, CurationOkResponseSchema, { method: "POST" });
+}
+
+export function revertArtistPhoto(artistId: string): Promise<unknown> {
+  return apiFetch(`/api/curation/artists/${encodeURIComponent(artistId)}/photo`, CurationOkResponseSchema, { method: "DELETE" });
 }

@@ -59,6 +59,7 @@ describe("GET /api/catalog/artist/[id]", () => {
       photoLicenseUrl: null,
       photoSourceUrl: null,
       photoBlockedAt: null,
+      photoOrigin: "wikidata" as const,
     };
     const memberships = [{
       artistId: "22222222-2222-4222-8222-222222222222",

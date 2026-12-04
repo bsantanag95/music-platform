@@ -11,10 +11,14 @@ El sistema SHALL aceptar estos tipos de reporte, cada uno con los datos que exig
   ficha y un detalle de hasta 1000 caracteres;
 - `missing_release`: un artista, el título del disco, su tipo, un enlace de fuente y, opcionalmente, año y detalle;
 - `missing_artist`: sin ficha, el nombre, un enlace de fuente y, opcionalmente, un detalle;
-- `duplicate_or_misattributed`: una ficha y un detalle; el enlace de fuente es opcional.
+- `duplicate_or_misattributed`: una ficha y un detalle; el enlace de fuente es opcional;
+- `photo_suggestion`: un artista, el enlace de un archivo de Wikimedia Commons, la confirmación de que lo muestra y,
+  opcionalmente, un detalle.
 
 En `wrong_data` y `missing_info` el enlace de fuente SHALL ser opcional. Las listas de campos SHALL NOT incluir géneros.
-Un enlace de fuente SHALL ser `http` o `https`; el servidor SHALL guardarlo sin visitarlo.
+Un enlace de fuente SHALL ser `http` o `https`; el servidor SHALL guardarlo sin visitarlo. Una sugerencia de foto SHALL
+cumplir las reglas de `artist-photo-suggestions`, contar para el tope diario y no repetirse abierta para el mismo
+artista y archivo.
 
 #### Scenario: Dato equivocado en un álbum
 
@@ -40,6 +44,11 @@ Un enlace de fuente SHALL ser `http` o `https`; el servidor SHALL guardarlo sin 
 
 - **WHEN** una petición reporta un álbum que no existe
 - **THEN** la API responde `404` y no crea el reporte
+
+#### Scenario: La misma foto dos veces
+
+- **WHEN** Ana vuelve a sugerir para el mismo artista un archivo que ya tiene en revisión
+- **THEN** no se crea otro reporte y ve que ya está en revisión
 
 ### Requirement: Quién puede reportar
 

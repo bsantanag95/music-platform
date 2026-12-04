@@ -556,7 +556,8 @@ suma la ficha de MusicBrainz: `country` (ISO de 2 letras), `beginAreaName`, `end
 `lifeEnded`, `wikidataId` y `profileSyncedAt`; y la foto de Wikimedia Commons: `photoUrl`
 (miniatura ≤500 px), `photoFile`, `photoAuthor`, `photoLicense`, `photoLicenseUrl`,
 `photoSourceUrl` (crédito obligatorio: quien muestre `photoUrl` debe mostrar autor y licencia),
-`photoBlockedAt` y `wikimediaSyncedAt`. Todos pueden ser `null`. La primera lectura de un artista
+`photoBlockedAt` y `wikimediaSyncedAt`. Todos pueden ser `null`. Desde `add-artist-photo-suggestions`
+suma `photoOrigin` (`wikidata` | `curated`). La primera lectura de un artista
 responde sin esperar a Wikimedia: la ficha y Wikimedia se actualizan en segundo plano cuando están
 pendientes o tienen más de 30 días. Los enlaces curados, la descripción y el resumen por idioma no
 viajan en esta respuesta (los lee la página de artista).
@@ -2632,6 +2633,26 @@ abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL
 
 La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
 preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.
+
+### Sugerencias de foto de artista (`add-artist-photo-suggestions`, ADR 0069)
+
+- `POST /api/catalog-reports/photo-preview` (con sesión; exige lo mismo que reportar): `{ artistId, fileUrl }` →
+  `{ photo: { file, url, author, license, licenseUrl, sourceUrl } }`. No escribe. `fileUrl` es la página de un archivo de
+  Commons o el archivo en `upload.wikimedia.org` o `thumb.wikimedia.org` bajo `/wikipedia/commons/`; el servidor no la
+  visita.
+- `POST /api/catalog-reports` admite `{ "kind": "photo_suggestion", "artistId", "fileUrl", "confirmed": true, "details"? }`.
+  Vuelve a verificar el archivo. Sin `confirmed: true`, `VALIDATION_ERROR`.
+- Errores de ambas: `PHOTO_LINK_INVALID`, `PHOTO_FILE_NOT_FOUND`, `PHOTO_LICENSE_NOT_FREE`, `PHOTO_FORMAT_UNSUPPORTED`,
+  `PHOTO_TOO_SMALL` (400), `ARTIST_PHOTO_UNSUPPORTED`, `ARTIST_PHOTO_BLOCKED`, `PHOTO_ALREADY_SET`, `EMAIL_NOT_VERIFIED`
+  (409), `PHOTO_PREVIEW_LIMIT` (429; 30 por persona y hora en cada una), `PHOTO_SOURCE_UNAVAILABLE` (503).
+- `GET /api/curation/reports` suma por reporte `proposedPhoto` (la forma de `photo`, o `null`) y `currentPhoto` (sin
+  `file`, o `null`).
+- `POST /api/curation/reports/{id}/photo` (`catalog.curate`, sin cuerpo): verifica, publica y cierra como
+  `photo_applied`. `{ ok: true }`. `409 PHOTO_NO_LONGER_VALID`, `ARTIST_PHOTO_BLOCKED` o `CATALOG_REPORT_CLOSED`;
+  `503 PHOTO_SOURCE_UNAVAILABLE`.
+- `DELETE /api/curation/artists/{artistId}/photo` (`catalog.curate`): quita la foto elegida y actualiza desde Wikimedia.
+  `{ ok: true }`. `409 PHOTO_NOT_CURATED`.
+- `PATCH /api/curation/reports/{id}` no acepta `photo_applied`, ni `corrected` en una sugerencia (`400`).
 
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 

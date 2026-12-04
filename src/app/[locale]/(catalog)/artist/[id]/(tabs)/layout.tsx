@@ -17,7 +17,9 @@ import { ArtistTabs } from "@/components/artist/ArtistTabs";
 import { ARTIST_TABS_ANCHOR, lineupFact, lineupTabOf } from "@/components/artist/lineup-fact";
 import { itemListsHref } from "@/components/lists/lists-shared";
 import { Comments } from "@/components/social/Comments";
+import { SuggestPhotoButton } from "@/components/catalog-reports/PhotoSuggestion";
 import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
+import { RevertPhotoButton } from "@/components/catalog-reports/RevertPhotoButton";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
 import { DISCOGRAPHY_MIN_DISCS } from "@/lib/laminas/discography";
@@ -28,6 +30,7 @@ import type { ProfileLocale } from "@/services/catalog/artist-profile-read";
 import { listComments, resolveSocialTarget } from "@/services/social";
 import {
   loadArtist,
+  loadCanCurate,
   loadCanModerate,
   loadCommunityStats,
   loadDiscography,
@@ -96,6 +99,17 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
   ]);
   if (!profile) notFound();
 
+  // Sugerencias de foto (openspec: add-artist-photo-suggestions): solo artistas de MusicBrainz sin retiro a pedido. La
+  // API vuelve a comprobarlo todo.
+  const acceptsPhoto = Boolean(userId && artist.mbid && type !== "various" && !artist.photoBlockedAt);
+  const canRevertPhoto = userId && artist.photoOrigin === "curated" ? await loadCanCurate(userId) : false;
+  const photoActions =
+    acceptsPhoto && !profile.photo ? (
+      <SuggestPhotoButton artistId={artist.id} artistName={artist.name} />
+    ) : canRevertPhoto ? (
+      <RevertPhotoButton artistId={artist.id} artistName={artist.name} />
+    ) : null;
+
   const fact = lineupFact(lineup, artist.id, artist.name);
   const awardsFact =
     awards.ceremonies.length > 0
@@ -148,6 +162,7 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
                     hasCommunity(stats) ? <ArtistCommunity stats={stats} listsHref={itemListsHref({ type: "artist", id: artist.id })} /> : null
                   }
                 />
+                {photoActions ? <div>{photoActions}</div> : null}
               </div>
             </div>
             {userId ? null : <ArtistFollowInvite name={artist.name} />}
@@ -187,7 +202,7 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
 
         {userId ? (
           <div>
-            <ReportDataButton type="artist" id={artist.id} name={artist.name} />
+            <ReportDataButton type="artist" id={artist.id} name={artist.name} suggestAnotherPhoto={acceptsPhoto && profile.photo !== null} />
           </div>
         ) : null}
 

@@ -172,6 +172,14 @@ artista que no está, o un duplicado o una atribución errónea. Pertenece a qui
 tiene un estado (pendiente, en espera, resuelto, rechazado, duplicado) y una respuesta. No es contenido público ni social, y
 es distinto del reporte de moderación. Lo atiende quien cura el catálogo, y cada acción suya queda registrada.
 
+Una **sugerencia de foto** es un Reporte de datos sobre un Artista que propone un archivo de Wikimedia Commons.
+
+## Foto de artista
+
+Un Artista tiene a lo sumo una foto, siempre un archivo de Wikimedia Commons con licencia libre y crédito. Su origen es
+**automático** (la imagen de su entidad de Wikidata) o **elegido** (la publicada por quien cura desde una sugerencia),
+que tiene prioridad. Puede retirarse a pedido, y entonces no admite ninguna.
+
 ## Disco cargado a mano
 
 Un Álbum puede tener origen **MusicBrainz** o **manual**. El manual lo agrega quien cura cuando la fuente no lo tiene: lleva

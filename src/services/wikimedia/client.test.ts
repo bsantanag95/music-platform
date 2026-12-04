@@ -78,7 +78,7 @@ describe("cliente de Wikimedia", () => {
     const url = lastUrl();
     expect(url.hostname).toBe("commons.wikimedia.org");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
-      iiprop: "url|extmetadata",
+      iiprop: "url|extmetadata|mime|size",
       iiurlwidth: String(COMMONS_THUMB_WIDTH),
       titles: "File:Kuervos del Sur.jpg",
     });

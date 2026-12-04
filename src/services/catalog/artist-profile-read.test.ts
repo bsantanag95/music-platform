@@ -37,6 +37,7 @@ function row(overrides: Partial<ArtistRow> = {}): ArtistRow {
     photoLicenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
     photoSourceUrl: "https://commons.wikimedia.org/wiki/File:Kuervos_del_Sur.jpg",
     photoBlockedAt: null,
+    photoOrigin: "wikidata",
     ...overrides,
   };
 }
