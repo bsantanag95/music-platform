@@ -9,6 +9,7 @@ import {
   ACCEPTED_INPUT_FORMATS,
   type ImageKind,
 } from "@/lib/config/storage";
+import { USER_UPLOAD_CACHE_CONTROL } from "@/lib/http/cache-control";
 import { getStorageProvider, type StorageProvider } from "./index";
 
 /**
@@ -210,7 +211,7 @@ export function createImageService(provider?: StorageProvider): ImageService {
       const storageKey = generateStorageKey(kind);
       const p = getProvider();
 
-      await p.put(storageKey, processed.buffer, "image/webp");
+      await p.put(storageKey, processed.buffer, "image/webp", { cacheControl: USER_UPLOAD_CACHE_CONTROL });
 
       try {
         const [row] = await db

@@ -249,7 +249,7 @@ beforeEach(() => {
 
 async function renderLayout(children: React.ReactNode = <p>contenido de la pestaña</p>) {
   const { default: ArtistLayout } = await import("./layout");
-  renderWithIntl(await ArtistLayout({ children, params: Promise.resolve({ id: VALID_UUID }) }));
+  renderWithIntl(await ArtistLayout({ children, params: Promise.resolve({ id: SEGMENT }) }));
 }
 
 function isBefore(a: HTMLElement, b: HTMLElement) {
@@ -353,7 +353,16 @@ describe("layout de la página de artista", () => {
 
   it("el título de la página es el nombre del artista", async () => {
     const { generateMetadata } = await import("./layout");
-    expect(await generateMetadata({ children: null, params: Promise.resolve({ id: VALID_UUID }) })).toEqual({ title: "Pink Floyd" });
+    expect(await generateMetadata({ children: null, params: Promise.resolve({ id: SEGMENT }) })).toEqual({ title: "Pink Floyd" });
+  });
+
+  it("con una dirección no canónica deja solo la pestaña (que responde el 308) sin cargar la portada", async () => {
+    const { default: ArtistLayout, generateMetadata } = await import("./layout");
+    const children = <p>pestaña</p>;
+    expect(await ArtistLayout({ children, params: Promise.resolve({ id: VALID_UUID }) })).toBe(children);
+    expect(mocks.loadDiscography).not.toHaveBeenCalled();
+    expect(mocks.loadProfile).not.toHaveBeenCalled();
+    expect(await generateMetadata({ children: null, params: Promise.resolve({ id: VALID_UUID }) })).toEqual({});
   });
 });
 

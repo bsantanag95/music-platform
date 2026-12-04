@@ -17,6 +17,7 @@ import { ShareAction } from "@/components/share/ShareAction";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { artistHref } from "@/lib/catalog-links";
 import { parseCatalogSegment } from "@/lib/slug";
+import { isCanonicalSegment } from "@/lib/catalog-route";
 import { itemListsHref } from "@/components/lists/lists-shared";
 import { getRatings, listComments, resolveSocialTarget } from "@/services/social";
 import {
@@ -24,6 +25,7 @@ import {
   loadAlbumEditions,
   loadAlbumPersonnel,
   loadAlbumHref,
+  loadAlbumSegment,
   loadCanCurate,
   loadCanModerate,
   loadCommunityStats,
@@ -54,6 +56,8 @@ export async function generateMetadata({ params }: AlbumLayoutProps): Promise<Me
   if (!parsed) return {};
   const result = await loadAlbumDetail(parsed.id);
   if (result.kind !== "ok") return {};
+  // La respuesta será un 308: sin metadatos para compartir que nadie va a leer.
+  if (!isCanonicalSegment(id, await loadAlbumSegment(result.detail.releaseGroup.id, result.detail.releaseGroup.title))) return {};
   return { title: result.detail.releaseGroup.title, ...(await buildShareMetadata("album", parsed.id, await getLocale())) };
 }
 
@@ -91,6 +95,9 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
 
   const { detail } = result;
   const releaseGroupId = detail.releaseGroup.id;
+  // Dirección no canónica (id pelado, slug viejo): la pestaña responde el 308 conservando subruta y query, así que la
+  // portada no se carga para tirarla.
+  if (!isCanonicalSegment(id, await loadAlbumSegment(releaseGroupId, detail.releaseGroup.title))) return children;
   const session = await loadSession();
   const userId = session?.user.id ?? null;
   const socialTarget = await resolveSocialTarget("release-group", releaseGroupId);

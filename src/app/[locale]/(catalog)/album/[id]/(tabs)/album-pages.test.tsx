@@ -233,7 +233,7 @@ beforeEach(() => {
 async function renderLayout(children: React.ReactNode = <p>contenido</p>) {
   const { default: AlbumLayout } = await import("./layout");
   renderWithIntl(
-    await AlbumLayout({ children, modal: null, params: Promise.resolve({ id: VALID_UUID }) }),
+    await AlbumLayout({ children, modal: null, params: Promise.resolve({ id: SEGMENT }) }),
   );
 }
 
@@ -293,6 +293,14 @@ describe("layout de la página de álbum", () => {
     await expect(
       AlbumLayout({ children: null, modal: null, params: Promise.resolve({ id: VALID_UUID }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("con una dirección no canónica deja solo la pestaña (que responde el 308) sin cargar la portada", async () => {
+    const { default: AlbumLayout } = await import("./layout");
+    const children = <p>pestaña</p>;
+    expect(await AlbumLayout({ children, modal: null, params: Promise.resolve({ id: VALID_UUID }) })).toBe(children);
+    expect(mocks.loadCommunityStats).not.toHaveBeenCalled();
+    expect(mocks.loadAlbumEditions).not.toHaveBeenCalled();
   });
 
   it("muestra el estado vacío cuando el álbum no tiene ediciones", async () => {
