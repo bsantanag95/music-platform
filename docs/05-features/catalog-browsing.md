@@ -40,8 +40,12 @@ score, coincidencia exacta al tope de su grupo). El campo del Header siempre nav
   las demás canciones con ese título abren su propia búsqueda.
 - **Sin coincidencias** — lista vacía (`200`, no error): estado vacío propio, que ofrece el
   mismo texto en los otros tipos.
-- **Carga** — mientras la página resuelve el `q` de la URL, `loading.tsx` muestra el
-  skeleton de la lista y el formulario queda deshabilitado.
+- **Carga** — mientras la página resuelve el `q` de la URL, un `<Suspense>` dentro de la
+  página muestra el skeleton de la lista (`SearchResultsSkeleton`) y el formulario queda
+  deshabilitado. Al refinar una búsqueda ya resuelta, los resultados anteriores siguen
+  visibles hasta que llegan los nuevos. `/search` y `/search/advanced` no llevan
+  `loading.tsx`: con uno, la navegación a la misma ruta con otro query podía quedar colgada
+  (ADR 0068).
 - **Error** — solo si MusicBrainz falla y no hay ninguna coincidencia local
   (`INTERNAL_ERROR`): recuperable, con reintento. Distinto de "sin coincidencias".
 
