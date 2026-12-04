@@ -490,7 +490,7 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 
 ## Reportes de datos del catálogo
 
-- El catálogo no se edita a mano: un reporte se resuelve corrigiendo en la fuente y volviendo a leerla (ADR 0064).
+- Un reporte se resuelve primero en la fuente (ADR 0064). La única edición a mano son los discos de la sección siguiente.
 - Reportan personas con sesión, email confirmado y sin suspensión social, hasta **10 en 24 horas**. No hay dos reportes
   abiertos iguales (persona, tipo, ficha, campo y nombre propuesto normalizado).
 - Los **géneros no se reportan**: se corrigen con sus votos.
@@ -501,3 +501,15 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   listas y comentarios se conservan aunque una canción salga de un disco. Una entidad fusionada en la fuente no se toca.
 - Quien reportó recibe un aviso al cerrarse (no al quedar en espera ni si lo cerró ella misma), sin nombrar a quien lo
   cerró. Los reportes salen en la descarga de datos y se borran al eliminar la cuenta.
+
+## Discos cargados a mano
+
+- Solo `catalog.curate` agrega discos que no están en MusicBrainz (ADR 0066), a artistas del catálogo que vienen de allí.
+- Exigen fuente (un enlace que la ficha muestra) y al menos una canción. Sin carátula, sin créditos de personal y sin
+  ediciones adicionales. Del enlace solo se copian hechos (título, fecha, canciones), nunca imágenes.
+- Las sincronizaciones no los modifican, ocultan ni borran, y la aplicación no consulta la fuente por ellos.
+- Editar conserva las canciones que mantienen su título. Borrar solo es posible sin contenido de personas (ni en el
+  disco ni en sus canciones); si lo hay, se ocultan.
+- Vincular con MusicBrainz lo confirma siempre quien cura, exige que sea del mismo artista y conserva la ficha manual y lo
+  de las personas. Otra ficha del mismo disco desaparece solo si no tiene contenido; si lo tiene, no se unen.
+- Un "Falta un disco" puede cerrarse como agregado a mano; el aviso lleva al disco.

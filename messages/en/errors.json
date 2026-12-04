@@ -358,5 +358,21 @@
   "CATALOG_REFRESH_UNAVAILABLE": {
     "title": "Can't refresh",
     "description": "This page has no MusicBrainz source, no longer exists there, or was merged into another."
+  },
+  "MANUAL_RELEASE_NOT_MANUAL": {
+    "title": "Not a manual release",
+    "description": "This release comes from MusicBrainz and isn't edited by hand."
+  },
+  "MANUAL_RELEASE_HAS_CONTENT": {
+    "title": "It has content",
+    "description": "Someone already did something with this release or its tracks. You can hide it."
+  },
+  "MANUAL_LINK_ARTIST_MISMATCH": {
+    "title": "Different artist",
+    "description": "That MusicBrainz release belongs to another artist."
+  },
+  "MANUAL_LINK_HAS_CONTENT": {
+    "title": "Can't merge",
+    "description": "The other page of this release already has people's content."
   }
 }

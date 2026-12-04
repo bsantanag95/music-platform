@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ArtistDiscography } from "@/components/artist/ArtistDiscography";
 import { MissingReleaseButton } from "@/components/catalog-reports/MissingReleaseButton";
+import { Link } from "@/i18n/navigation";
 import { SearchOriginNotice } from "@/components/catalog/search-results/SearchOriginNotice";
 import { artistSegment } from "@/lib/catalog-links";
 import { resolveCatalogRoute } from "@/lib/catalog-route";
 import { parseCatalogSegment } from "@/lib/slug";
 import { DISCOGRAPHY_SECTIONS, type DiscographySection } from "@/services/catalog/discography-sections";
-import { loadArtist, loadDiscography, loadDiscographyMarks, loadSession } from "../artist-data";
+import { loadArtist, loadCanCurate, loadDiscography, loadDiscographyMarks, loadSession } from "../artist-data";
 import { withClientMessages } from "@/i18n/client-messages";
 
 // Pestaña Discografía, la activa por defecto (openspec: redesign-artist-page, capability
@@ -47,6 +48,9 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
     loadDiscography(artist.id),
     session ? loadDiscographyMarks(session.user.id, artist.id) : Promise.resolve(null),
   ]);
+  // "Agregar disco a mano" solo para quien cura y en un artista que viene de MusicBrainz (add-manual-releases).
+  const canCurate = session && artist.mbid ? await loadCanCurate(session.user.id) : false;
+  const tManual = canCurate ? await getTranslations("common.curationConsole") : null;
   const sections = view?.sections ?? [];
   const requested = isSection(query.section) ? query.section : null;
   const activeSection =
@@ -66,7 +70,16 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
         marks={marks}
         discographyComplete={artist.discographyCompleteAt !== null}
       />
-      {session ? <MissingReleaseButton artistId={artist.id} artistName={artist.name} /> : null}
+      {session ? (
+        <div className="flex flex-wrap items-center gap-x-4">
+          <MissingReleaseButton artistId={artist.id} artistName={artist.name} />
+          {tManual ? (
+            <Link href={`/curation/releases/new?artist=${artist.id}`} className="inline-flex min-h-10 items-center font-data text-xs text-amber underline underline-offset-4">
+              {tManual("addManually")}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

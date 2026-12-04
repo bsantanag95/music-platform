@@ -158,7 +158,8 @@
       "already_available": "It was already available.",
       "no_evidence": "We found no source to back it up.",
       "not_an_error": "According to the source, the data is correct.",
-      "not_supported": "We can't correct it yet."
+      "not_supported": "We can't correct it yet.",
+      "added_manually": "We added it to the catalog."
     },
     "note": "Note: {note}"
   }

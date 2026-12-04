@@ -2633,6 +2633,24 @@ abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL
 La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
 preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.
 
+## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
+
+- `POST /api/curation/releases`: `{ artistId, title, releaseType, date?, sourceUrl, tracks: [{ title, durationSec | null }], reportId?, confirmDuplicate? }`.
+  `201 { created: true, id }`, o `200 { created: false, duplicate: { id, title } }` si el artista ya tiene uno del mismo tipo y
+  título y no se confirmó. `date` es `YYYY` o `YYYY-MM-DD`; de 1 a 100 canciones.
+- `PUT /api/curation/releases/{id}` (mismo cuerpo sin `artistId`) y `DELETE`: `{ ok: true }`. `409 MANUAL_RELEASE_NOT_MANUAL`,
+  `409 MANUAL_RELEASE_HAS_CONTENT`.
+- `PUT /api/curation/releases/{id}/visibility`: `{ hidden }`.
+- `POST /api/curation/releases/{id}/link/preview`: `{ source }` (enlace o id de un release-group). Responde qué disco es, sus
+  canciones, la pareja de cada canción manual, la ficha duplicada y `blocked`. No escribe.
+- `POST /api/curation/releases/{id}/link`: `{ mbid }` → `{ ok: true, refreshed }`. `409 MANUAL_LINK_ARTIST_MISMATCH`,
+  `409 MANUAL_LINK_HAS_CONTENT`, `409 CATALOG_REFRESH_UNAVAILABLE`.
+- `POST /api/curation/releases/{id}/dismiss`: `{ candidateId }`.
+- `PATCH /api/curation/reports/{id}` admite `{ "status": "resolved", "code": "added_manually", "resultReleaseGroupId" }`;
+  la cola suma `manualReleases` por reporte.
+
+Los objetos `releaseGroup` del catálogo suman `origin` y `sourceUrl`.
+
 ## Salud de la instancia (ADR 0067)
 
 Para balanceadores y orquestadores. Sin sesión, sin caché (`Cache-Control: no-store`), solo `GET`.

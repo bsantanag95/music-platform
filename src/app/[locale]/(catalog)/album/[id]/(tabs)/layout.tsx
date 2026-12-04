@@ -26,6 +26,7 @@ import {
   loadAlbumPersonnel,
   loadAlbumHref,
   loadAlbumSegment,
+  loadCanCurate,
   loadCanModerate,
   loadCommunityStats,
   loadDiscographyStrip,
@@ -35,6 +36,7 @@ import {
 import { withClientMessages } from "@/i18n/client-messages";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
+import { ManualReleaseNotice } from "@/components/album/ManualReleaseNotice";
 
 // Layout común de la página de álbum (openspec: redesign-album-page, D2 y D15): la portada
 // (openspec: modernize-album-page-phase1: carátula en su funda, identidad, ficha, comunidad y la acción principal, el panel
@@ -179,6 +181,13 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
                     ) : null
                   }
                 />
+                {detail.releaseGroup.origin === "manual" && detail.releaseGroup.sourceUrl ? (
+                  <ManualReleaseNotice
+                    releaseGroupId={releaseGroupId}
+                    sourceUrl={detail.releaseGroup.sourceUrl}
+                    canCurate={userId ? await loadCanCurate(userId) : false}
+                  />
+                ) : null}
                 <CommunityStats stats={stats} listsHref={itemListsHref({ type: "release-group", id: releaseGroupId })} />
               </div>
             </div>
