@@ -101,5 +101,18 @@ sin secretos en el repositorio; `sharp` con `limitInputPixels`; rate limiting de
   declarar en la política de privacidad) y una CSP con nonce para quitar `'unsafe-inline'` de `script-src` (obliga a
   renderizar todas las páginas por petición: pierde el HTML estático y el ISR).
 
-**No cubierto:** la autorización se revisó en 8 de las 45 rutas que mutan un recurso por id; no se auditó el flujo OAuth más
-allá de sus cookies.
+**Autorización por recurso (revisión completa, 2026-12-03):** las 61 rutas que mutan un recurso por id, siguiendo cada
+llamada hasta el servicio. Sin hallazgos:
+
+- Objetos con dueño (comentarios, reseñas, Caminos, Láminas y tier lists, colección, deseados, conciertos, diario, listas y
+  sus ítems, fijar, sesiones, valoraciones destacadas, recorridos, año, Compartir): la consulta filtra `id` y dueño de la
+  sesión, o el servicio carga la fila y compara el dueño antes de escribir; si no es suyo, 404 o 403.
+- Seguimiento: aprobar, rechazar y quitar seguidores exigen que la relación apunte a quien llama; seguir una lista ajena
+  respeta su audiencia.
+- Admin, moderación y curaduría (15 rutas): `requirePermission` en la ruta y de nuevo en el servicio.
+- El resto (valorar, comentar, seguir, bloquear, votar géneros, asistir) escribe solo filas de la propia sesión.
+- Por diseño (ADR 0013): con `editorial.author` cualquier autor edita o borra un borrador editorial ajeno; las listas son de
+  `@exploracion` y `editorial_action` audita cada acción.
+
+**No cubierto:** el flujo OAuth con Google no se auditó más allá de sus cookies (el smoke test cubre alta, identidad
+existente, email colisionado, email sin verificar y reautenticación).
