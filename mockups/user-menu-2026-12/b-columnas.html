@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menú de usuario · B · Dos columnas</title><link rel="stylesheet" href="base.css">
+<style>
+  /* B — Panel ancho en dos columnas: «Tu música» a la izquierda, «Social» y la cuenta a la derecha.
+     La altura baja a ~400 px: no hay desplazamiento en ninguna pantalla de escritorio. */
+  .b { width: 520px; overflow: hidden; }
+  .b .top { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .b .top b { display: block; font-weight: 600; font-size: 15px; line-height: 1.2; }
+  .b .top small { font: 12px var(--data); color: var(--muted); }
+  .b .top .pf { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12.5px; }
+  .b .top .pf:hover { border-color: var(--muted); }
+  .b .cols { display: grid; grid-template-columns: 1fr 1fr; }
+  .b .col { padding: 8px; } .b .col + .col { border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+  .b .lbl { padding: 6px 10px 4px; font: 10.5px var(--data); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .b .it { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 6px; font-size: 14px; color: #d9d2c5; position: relative; }
+  .b .it svg { color: var(--muted); }
+  .b .it:hover { background: var(--ink); color: var(--paper); } .b .it:hover svg { color: var(--amber); }
+  .b .it[aria-current] { background: rgba(232,184,75,.1); color: var(--paper); }
+  .b .it[aria-current]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--amber); }
+  .b .it[aria-current] svg { color: var(--amber); }
+  .b .acct { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; }
+  .b .acct button.it:hover { color: var(--danger); } .b .acct button.it:hover svg { color: var(--danger); }
+  .b button.it { width: 100%; text-align: left; }
+</style></head><body>
+<script src="menu.js"></script>
+<script>
+  const it = ([k, l]) => `<a class="it" href="#"${k === CURRENT ? ' aria-current="page"' : ""}>${icon(k)}${l}</a>`;
+  document.write(siteHeader(`<div class="card b">
+    <div class="top"><span class="av l">${USER.initial}</span><span><b>${USER.name}</b><small>@${USER.username}</small></span>
+      <a class="pf" href="#">Ver perfil ${icon("arrow")}</a></div>
+    <div class="cols">
+      <nav class="col" aria-label="Tu música"><p class="lbl">Tu música</p>${MUSIC.map(it).join("")}</nav>
+      <div class="col">
+        <nav aria-label="Social"><p class="lbl">Social</p>${SOCIAL.map(it).join("")}</nav>
+        <div class="acct">${it(["settings", "Ajustes"])}<button class="it">${icon("logout")}Cerrar sesión</button></div>
+      </div>
+    </div>
+  </div>`));
+  document.write(mockBar("b-columnas.html"));
+  document.write(`<div class="mock-note"><b>B · Dos columnas</b> — ~400 px de alto: todo a la vista sin desplazar. Con herramientas de rol se añaden bajo Social. Estado: <span id="state">cerrado</span></div>`);
+  wireMenu({ openDelay: 120 });
+</script>
+</body></html>

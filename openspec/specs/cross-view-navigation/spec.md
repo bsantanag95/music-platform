@@ -115,13 +115,29 @@ Con sesión, la zona de usuario SHALL incluir también el control de **notificac
 debajo del punto de corte `lg`, el control de notificaciones SHALL quedar en la fila superior,
 junto al botón del panel colapsado, y no dentro del panel.
 
-En escritorio el menú de usuario SHALL desplegarse al posar el cursor sobre el control y
-SHALL replegarse cuando el cursor abandona el conjunto de control y menú. El menú SHALL
-agrupar, en este orden, los accesos a: el perfil propio (`/users/{username}`, "Perfil");
-un grupo titulado **"Tu música"** con Diario, Valoraciones, Favoritos, Pendientes,
-Colección física, Listas y Progreso (`/me/progress`); un grupo titulado **"Social"** con
-Actividad (el feed de seguidos, `/me/feed`), Artistas seguidos, Seguidores, Seguidos y
-Solicitudes; las herramientas de rol; los ajustes y el cierre de sesión. Los títulos de
+En escritorio el menú de usuario SHALL desplegarse al posar el cursor sobre el control, tras
+una breve intención de apertura (del orden de 120 ms) para que pasar de largo hacia la campana
+no lo abra, y SHALL replegarse cuando el cursor abandona el conjunto de control y menú, tras
+un margen breve (del orden de 400 ms) que se cancela si el cursor vuelve. El menú SHALL quedar
+**fijado** —y entonces SHALL NOT replegarse por la salida del cursor, solo con clic fuera,
+`Escape`, el control o al navegar— cuando se abrió con un clic o cuando el usuario lo desplazó
+o pulsó dentro de él; un clic sobre el control con el menú ya desplegado por el cursor SHALL
+fijarlo en vez de cerrarlo.
+
+En escritorio el menú SHALL presentarse como un **panel de dos columnas** (dirección «B · Dos
+columnas», mockups en `mockups/user-menu-2026-12/`) de una altura que no requiera
+desplazamiento en una pantalla de 768 px de alto: una **cabecera de identidad** con avatar,
+nombre visible y `@usuario`, y un acceso "Ver perfil" a `/users/{username}` (que sustituye al
+ítem suelto "Perfil"); a la izquierda el grupo titulado **"Tu música"** con Diario,
+Valoraciones, Favoritos, Pendientes, Colección física, Conciertos, Listas, Láminas y Progreso
+(`/me/progress`); a la derecha el grupo titulado **"Social"** con Actividad (el feed de
+seguidos, `/me/feed`), Artistas seguidos, Seguidores, Seguidos y Solicitudes, seguido de las
+herramientas de rol y, al pie de esa columna, Ajustes y el cierre de sesión. Cada acceso SHALL
+llevar un ícono decorativo (oculto a lectores de pantalla) junto a su etiqueta, y el acceso a
+la página en la que está el usuario SHALL marcarse con `aria-current="page"` y un estado
+visual distinto. El control SHALL seguir el patrón de **revelación** (`aria-expanded` y
+`aria-controls`, sin `aria-haspopup`), porque lo que despliega es navegación y no un menú de
+comandos. Los títulos de
 grupo SHALL mostrarse como rótulos no interactivos y SHALL NOT ser enlaces. Ninguna
 etiqueta de acceso del menú SHALL llevar posesivo ("Mi", "Mis"): la pertenencia la dan los
 títulos de grupo. El menú SHALL NOT mostrar un indicador numérico junto al acceso a solicitudes: las
@@ -144,7 +160,8 @@ general.
 En viewports por debajo del punto de corte `lg`, el Header SHALL colapsar en un panel único
 que conserve la misma división: un bloque de barra general (Explorar, Listas y Comunidad; la
 búsqueda se abre desde su propio control en la barra, ver `header-search`) y un bloque de usuario que empieza por el control "Añadir" y sigue con los mismos
-accesos y títulos de grupo del menú, el selector de locale y el cierre de sesión.
+accesos, íconos, marca de página actual y títulos de grupo del menú, en una sola columna, el
+selector de locale y el cierre de sesión.
 
 #### Scenario: Barra general sin superficies personales
 
@@ -189,10 +206,30 @@ accesos y títulos de grupo del menú, el selector de locale y el cierre de sesi
 
 #### Scenario: El menú de usuario agrupa las superficies personales
 
-- **WHEN** el usuario abre el menú anclado a su nombre visible
-- **THEN** ve "Perfil"; el rótulo "Tu música" seguido de Diario, Valoraciones, Favoritos,
-  Pendientes, Colección física, Listas y Progreso; el rótulo "Social" seguido de Actividad,
-  Artistas seguidos, Seguidores, Seguidos y Solicitudes; y luego Ajustes y Cerrar sesión
+- **WHEN** el usuario abre en escritorio el menú anclado a su nombre visible
+- **THEN** ve una cabecera con su avatar, nombre, `@usuario` y el acceso "Ver perfil" a
+  `/users/{username}`, sin un ítem suelto "Perfil"
+- **AND** en la columna izquierda, el rótulo "Tu música" seguido de Diario, Valoraciones,
+  Favoritos, Pendientes, Colección física, Conciertos, Listas, Láminas y Progreso
+- **AND** en la columna derecha, el rótulo "Social" seguido de Actividad, Artistas seguidos,
+  Seguidores, Seguidos y Solicitudes, y al pie Ajustes y Cerrar sesión
+
+#### Scenario: El menú cabe sin desplazarse
+
+- **WHEN** un usuario con sesión y todos los permisos de rol abre el menú en una pantalla de
+  1366 × 768 px
+- **THEN** todos los accesos, Ajustes y Cerrar sesión se ven sin desplazar el menú
+
+#### Scenario: Página actual marcada en el menú
+
+- **WHEN** el usuario está en `/me/ratings` y abre el menú de usuario o el panel móvil
+- **THEN** el acceso "Valoraciones" lleva `aria-current="page"` y se distingue visualmente
+- **AND** ningún otro acceso lleva `aria-current`
+
+#### Scenario: Íconos decorativos
+
+- **WHEN** un lector de pantalla recorre los accesos del menú
+- **THEN** anuncia solo la etiqueta de cada acceso, sin el ícono
 
 #### Scenario: Menú de usuario incluye los recorridos de artista
 
@@ -214,8 +251,23 @@ accesos y títulos de grupo del menú, el selector de locale y el cierre de sesi
 
 - **WHEN** en escritorio el usuario posa el cursor sobre el control del menú, que muestra un
   cheurón hacia abajo junto a su nombre
-- **THEN** el menú se despliega sin necesidad de hacer clic
-- **AND** se repliega cuando el cursor abandona el control y el menú
+- **THEN** el menú se despliega sin necesidad de hacer clic, tras una breve intención de
+  apertura
+- **AND** se repliega cuando el cursor abandona el control y el menú, tras un margen breve
+- **AND** si el cursor vuelve dentro de ese margen, el menú sigue abierto
+
+#### Scenario: Pasar de largo no abre el menú
+
+- **WHEN** el cursor cruza el control del menú camino de otro elemento sin detenerse
+- **THEN** el menú no se despliega
+
+#### Scenario: Salirse al desplazar el menú no lo cierra
+
+- **WHEN** el usuario despliega el menú con el cursor, lo desplaza con la rueda o el trackpad
+  y el cursor sale del menú
+- **THEN** el menú sigue abierto
+- **AND** se cierra con un clic fuera, con `Escape`, con el control o al navegar
+- **AND** si se abrió con un clic, la salida del cursor tampoco lo cierra
 
 #### Scenario: Solicitudes pendientes sin indicador en el menú
 
@@ -250,8 +302,8 @@ accesos y títulos de grupo del menú, el selector de locale y el cierre de sesi
 - **WHEN** un usuario con sesión abre el panel del Header en un viewport por debajo de `lg`
 - **THEN** ve un bloque de barra general con Explorar, el enlace a `/lists` y el enlace
   "Comunidad" a `/activity`, sin campo de búsqueda, y un bloque de usuario que empieza por el control
-  "Añadir" y sigue con los mismos accesos y rótulos de grupo del menú más el selector de
-  locale y el cierre de sesión
+  "Añadir" y sigue con los mismos accesos, íconos y rótulos de grupo del menú, en una sola
+  columna, más el selector de locale y el cierre de sesión
 
 #### Scenario: Herramientas de rol en el menú de usuario
 

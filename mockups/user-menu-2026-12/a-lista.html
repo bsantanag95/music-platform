@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menú de usuario · A · Lista afinada</title><link rel="stylesheet" href="base.css">
+<style>
+  /* A — Misma lista de una columna, pero con cabecera y pie fijos: lo que se desplaza es solo el
+     cuerpo, así «Cerrar sesión» y el perfil quedan siempre a la vista. */
+  .a { width: 272px; max-height: calc(100vh - 5rem); display: flex; flex-direction: column; overflow: hidden; }
+  .a .who { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .a .who:hover { background: var(--s2); }
+  .a .who b { display: block; font-weight: 600; font-size: 15px; line-height: 1.2; }
+  .a .who small { font: 12px var(--data); color: var(--muted); }
+  .a .who .go { margin-left: auto; color: var(--muted); }
+  .a .body { overflow-y: auto; overscroll-behavior: contain; padding: 6px; position: relative;
+    mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
+  .a .lbl { padding: 10px 10px 4px; font: 10.5px var(--data); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .a .lbl:first-child { padding-top: 4px; }
+  .a .it { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 6px; font-size: 14px; color: #d9d2c5; position: relative; }
+  .a .it svg { color: var(--muted); }
+  .a .it:hover { background: var(--ink); color: var(--paper); } .a .it:hover svg { color: var(--amber); }
+  .a .it[aria-current] { background: rgba(232,184,75,.1); color: var(--paper); }
+  .a .it[aria-current]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--amber); }
+  .a .it[aria-current] svg { color: var(--amber); }
+  .a .foot { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px; border-top: 1px solid var(--line); }
+  .a .foot a, .a .foot button { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 6px; font-size: 13px; color: var(--muted); }
+  .a .foot a:hover { background: var(--ink); color: var(--paper); } .a .foot button:hover { background: var(--ink); color: var(--danger); }
+  body.short .a { max-height: 520px; }
+</style></head><body>
+<script src="menu.js"></script>
+<script>
+  const it = ([k, l]) => `<a class="it" href="#"${k === CURRENT ? ' aria-current="page"' : ""}>${icon(k)}${l}</a>`;
+  document.write(siteHeader(`<div class="card a">
+    <a class="who" href="#"><span class="av m">${USER.initial}</span><span><b>${USER.name}</b><small>@${USER.username} · ver perfil</small></span>${icon("arrow", "i go")}</a>
+    <div class="body thin">
+      <p class="lbl">Tu música</p>${MUSIC.map(it).join("")}
+      <p class="lbl">Social</p>${SOCIAL.map(it).join("")}
+      <p class="lbl">Herramientas</p>${TOOLS.map(it).join("")}
+    </div>
+    <div class="foot"><a href="#">${icon("settings")}Ajustes</a><button>${icon("logout")}Salir</button></div>
+  </div>`));
+  document.write(mockBar("a-lista.html").replace("</div>", `<span class="sep"></span><button id="short" aria-pressed="false">Pantalla baja (768 px)</button></div>`));
+  document.write(`<div class="mock-note"><b>A · Lista afinada</b> — íconos, estado activo, perfil en la cabecera, pie fijo. Pasa el cursor, desplaza con la rueda y sal: queda fijado. Estado: <span id="state">cerrado</span></div>`);
+  wireMenu({ openDelay: 120 });
+  document.getElementById("short").onclick = (e) => { const on = document.body.classList.toggle("short"); e.currentTarget.setAttribute("aria-pressed", on); };
+</script>
+</body></html>
