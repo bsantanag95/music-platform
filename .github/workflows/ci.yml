@@ -30,6 +30,9 @@ jobs:
           # Next build imports DB modules, requiring DATABASE_URL.
           # CI does not run database integration tests yet.
           DATABASE_URL: postgres://user:password@localhost:5432/music_platform
+      # Drenaje ante SIGTERM contra el servidor de producción real (ADR 0069): falla si Next cambia el orden de su
+      # manejador de la señal. No necesita base: el readiness en drenaje no la consulta.
+      - run: pnpm run check:shutdown
 
   # Dependencias de producción con vulnerabilidades conocidas (docs/06-operations/security.md). Job aparte: un aviso nuevo
   # aparece sin que cambie el código, así que no debe frenar el build, pero el CI queda en rojo hasta actualizar.

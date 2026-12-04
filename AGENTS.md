@@ -11,6 +11,8 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
   archivo tocado: valida contra `.next/types/` y es lo único que detecta firmas
   viejas de rutas dinámicas de Next 15.
 - `pnpm run lint`, `pnpm run build`.
+- `pnpm run check:shutdown` — tras `build`: arranca el servidor de producción, le manda `SIGTERM` y comprueba el drenaje
+  (readiness 503, aviso previo, salida antes del plazo; ADR 0069). Lo corre el job `build` del CI.
 - `pnpm run verify` — verificación local de un cambio: aplica `REVIEW.md` al diff y corre `typecheck`, `lint` y los tests relacionados con el diff
   (`-- --full` suma `build`; `-- --smoke a,b` suma smoke tests, solo contra una BD de scratch). Deja constancia en `.verify/`
   para sellar el commit. El skill `verify` (`.claude/skills/verify/`) lo amplía con smoke tests y recorrido en el navegador.

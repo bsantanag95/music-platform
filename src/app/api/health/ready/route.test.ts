@@ -4,6 +4,7 @@ const execute = vi.hoisted(() => vi.fn());
 vi.mock("@/db", () => ({ db: { execute } }));
 
 import { GET } from "./route";
+import { beginShutdown, resetShutdownForTests } from "@/lib/shutdown";
 
 const READY_TIMEOUT_MS = 2000; // el tope de la ruta
 
@@ -14,6 +15,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  resetShutdownForTests();
   vi.restoreAllMocks();
 });
 
@@ -41,5 +43,13 @@ describe("GET /api/health/ready", () => {
     const pending = GET();
     await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + 1);
     expect((await pending).status).toBe(503);
+  });
+
+  it("durante el apagado responde 503 sin consultar la base", async () => {
+    beginShutdown("SIGTERM");
+    const res = await GET();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ status: "shutting_down" });
+    expect(execute).not.toHaveBeenCalled();
   });
 });
