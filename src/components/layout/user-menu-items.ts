@@ -41,6 +41,7 @@ export type UserMenuIconName =
   | "followRequests"
   | "moderation"
   | "administration"
+  | "curation"
   | "blocks"
   | "settings"
   | "logout";
@@ -164,6 +165,7 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
     href: "/curation",
     labelKey: "curation",
     group: "tools",
+    icon: "curation",
     surfaces: BOTH,
     requires: ["catalog.curate"],
   },

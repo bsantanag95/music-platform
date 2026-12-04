@@ -66,6 +66,14 @@ const PATHS: Record<UserMenuIconName, ReactNode> = {
   ),
   moderation: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
   administration: <path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z" />,
+  // Lupa sobre un documento: revisar reportes de datos del catálogo.
+  curation: (
+    <>
+      <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M14 3l5 5v2M14 3v5h5" />
+      <circle cx="16.5" cy="16.5" r="3" />
+      <path d="M18.7 18.7 21 21" />
+    </>
+  ),
   blocks: (
     <>
       <circle cx="12" cy="12" r="9" />
