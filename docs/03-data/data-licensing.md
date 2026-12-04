@@ -190,7 +190,7 @@ La atribución de Wikipedia y de las fotos de Commons (D) no va en el footer: es
 se muestra junto al resumen y bajo la foto, en la página del artista, y junto al texto «Sobre el género» en la
 página de género.
 
-## G) Discos cargados a mano (ADR 0065)
+## G) Discos cargados a mano (ADR 0066)
 
 Quien cura el catálogo puede agregar un disco que no está en MusicBrainz a partir de un enlace (por ejemplo Discogs, el
 sello o la página del artista). Se copian **solo hechos** (título, tipo, fecha, canciones y duraciones); **nunca imágenes**

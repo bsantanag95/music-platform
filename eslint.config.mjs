@@ -70,6 +70,46 @@ const eslintConfig = [
     },
   },
   {
+    // Backpressure (ADR 0065): el trabajo en segundo plano de los servicios que hablan con APIs externas se programa
+    // con `scheduleBackground` (`@/lib/background`), que lo pone en el carril que cede el turno y se descarta bajo
+    // carga, y acota cuántas tareas corren a la vez. Un `after()` directo se saltaría ambas cosas. Repite las
+    // restricciones del bloque general porque `no-restricted-imports` de este bloque las reemplaza.
+    files: [
+      "src/services/catalog/**/*.ts",
+      "src/services/concerts/**/*.ts",
+      "src/services/discovery/**/*.ts",
+      "src/services/genres/**/*.ts",
+      "src/services/home/**/*.ts",
+    ],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react",
+              importNames: ["FormEvent", "FormEventHandler"],
+              message:
+                "FormEvent y FormEventHandler están deprecated en @types/react. Usar SubmitEventHandler, ChangeEventHandler, InputEventHandler o SyntheticEvent según el tipo de evento.",
+            },
+            {
+              name: "next/image",
+              message:
+                "Importá AppImage desde @/components/ui/AppImage: es el único punto que envuelve next/image y decide cuándo saltear el optimizador (openspec: mirror-cover-art).",
+            },
+            {
+              name: "next/server",
+              importNames: ["after"],
+              message:
+                "Programá el trabajo en segundo plano con scheduleBackground de @/lib/background (ADR 0065): carril de segundo plano y tope de concurrencia.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Los códigos de Postgres se leen con `pgErrorCode` (`src/db/errors.ts`): desde drizzle-orm 0.44 el error llega
     // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],

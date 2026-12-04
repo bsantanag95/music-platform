@@ -59,6 +59,6 @@ después con MusicBrainz sin perder lo que las personas hicieron sobre él.
   `refresh-from-source.ts` y una guarda en `album-detail.ts`.
 - **API:** rutas nuevas bajo `/api/curation/releases`.
 - **UI:** formulario y vista previa bajo `/curation`, acción en la página de artista, línea de procedencia en la de álbum.
-- **Documentación:** ADR 0065, `business-rules.md`, `domain-model.md`, `sql-model.md`, `data-licensing.md`,
+- **Documentación:** ADR 0066, `business-rules.md`, `domain-model.md`, `sql-model.md`, `data-licensing.md`,
   `contracts.md`, `errors.md`, `05-features/catalog-reports.md`, `info.json` y `src/lib/info-pages.ts`.
 - **Dependencias:** ninguna nueva.

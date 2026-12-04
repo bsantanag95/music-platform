@@ -504,7 +504,7 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 
 ## Discos cargados a mano
 
-- Solo `catalog.curate` agrega discos que no están en MusicBrainz (ADR 0065), a artistas del catálogo que vienen de allí.
+- Solo `catalog.curate` agrega discos que no están en MusicBrainz (ADR 0066), a artistas del catálogo que vienen de allí.
 - Exigen fuente (un enlace que la ficha muestra) y al menos una canción. Sin carátula, sin créditos de personal y sin
   ediciones adicionales. Del enlace solo se copian hechos (título, fecha, canciones), nunca imágenes.
 - Las sincronizaciones no los modifican, ocultan ni borran, y la aplicación no consulta la fuente por ellos.

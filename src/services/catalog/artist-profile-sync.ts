@@ -1,4 +1,4 @@
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import type { ArtistRow } from "@/db/schema";
 import { needsProfileRefresh, syncArtistProfileFacts } from "./artist-profile";
 import { enrichArtistFromWikimedia } from "./artist-wikimedia";
@@ -46,7 +46,7 @@ export function scheduleArtistProfileRefresh(
 ): void {
   if (!needsProfileRefresh(target)) return;
   try {
-    after(() => refreshArtistProfile(target.id).then(() => undefined));
+    scheduleBackground("artist-profile", () => refreshArtistProfile(target.id));
   } catch {
     console.warn(`[artist-profile] actualización de ${target.id} omitida: fuera de una request`);
   }

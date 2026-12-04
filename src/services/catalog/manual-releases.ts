@@ -13,7 +13,7 @@ import { VARIOUS_ARTISTS_MBID } from "./artist-upsert";
 import { normalizeSearchText } from "./search/normalize";
 
 // Discos cargados a mano por quien cura el catálogo (openspec: add-manual-releases, capability `manual-releases`,
-// ADR 0065). Un disco manual no tiene MBID: siempre nace con su edición representativa y sus canciones, así las páginas,
+// ADR 0066). Un disco manual no tiene MBID: siempre nace con su edición representativa y sus canciones, así las páginas,
 // la valoración y el diario no necesitan casos especiales y nunca se consulta la fuente por él. Las claves foráneas
 // `RESTRICT` de la base deciden qué tiene contenido de las personas.
 

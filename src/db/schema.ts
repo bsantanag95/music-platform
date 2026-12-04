@@ -835,7 +835,7 @@ export const releaseGroup = pgTable(
     // y vigencia de sus géneros semilla (NULL = nunca sincronizados; 30 días).
     wikidataId: text("wikidata_id"),
     genresSyncedAt: timestamp("genres_synced_at", { withTimezone: true }),
-    // Disco cargado a mano (migración 0104, openspec: add-manual-releases, ADR 0065): sin MBID y con su fuente, que
+    // Disco cargado a mano (migración 0104, openspec: add-manual-releases, ADR 0066): sin MBID y con su fuente, que
     // la página muestra. Al vincularlo pasa a `musicbrainz`. Quién lo cargó queda en `catalog_curation_action`.
     origin: text("origin").$type<ReleaseGroupOrigin>().notNull().default("musicbrainz"),
     sourceUrl: text("source_url"),

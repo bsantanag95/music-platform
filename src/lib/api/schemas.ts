@@ -3846,7 +3846,7 @@ export const RefreshCatalogResponseSchema = z.discriminatedUnion("target", [
 ]);
 export type RefreshCatalogResponse = z.infer<typeof RefreshCatalogResponseSchema>;
 
-// ----- Discos cargados a mano (openspec: add-manual-releases, ADR 0065) -----
+// ----- Discos cargados a mano (openspec: add-manual-releases, ADR 0066) -----
 
 const manualTrack = z.object({
   title: requiredText(MANUAL_TRACK_TITLE_MAX),

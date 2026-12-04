@@ -41,7 +41,7 @@
 
 ## 6. Documentación y textos públicos
 
-- [x] 6.1 ADR 0065 (el catálogo admite discos cargados a mano) y su entrada en `docs/README.md`
+- [x] 6.1 ADR 0066 (el catálogo admite discos cargados a mano) y su entrada en `docs/README.md`
 - [x] 6.2 `business-rules.md`, `domain-model.md`, `sql-model.md`, `contracts.md`, `errors.md` y
       `05-features/catalog-reports.md`
 - [x] 6.3 `data-licensing.md`: datos cargados a mano desde fuentes externas (solo hechos, nunca imágenes)

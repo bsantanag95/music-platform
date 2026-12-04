@@ -1,4 +1,4 @@
-// Discos cargados a mano (openspec: add-manual-releases, ADR 0065). Módulo puro: lo usan el formulario, la validación de
+// Discos cargados a mano (openspec: add-manual-releases, ADR 0066). Módulo puro: lo usan el formulario, la validación de
 // la API y el servicio.
 import { normalizeSearchText } from "@/services/catalog/search/normalize";
 

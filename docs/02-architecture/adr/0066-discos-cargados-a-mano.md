@@ -1,4 +1,4 @@
-# ADR 0065: El catálogo admite discos cargados a mano
+# ADR 0066: El catálogo admite discos cargados a mano
 
 **Estado:** Aceptada (2026-12-03, `add-manual-releases`). Amplía los ADR 0064 y 0012 sin reescribirlos.
 

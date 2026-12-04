@@ -14,7 +14,7 @@ import { fetchReleaseEditions } from "./release-editions";
 import { pickRepresentativeRelease } from "./representative-release";
 
 // Vinculación de un disco manual con MusicBrainz (openspec: add-manual-releases, capability `manual-release-linking`,
-// ADR 0065). La ficha manual es la que acumuló valoraciones y enlaces: recibe el identificador de la fuente y la otra
+// ADR 0066). La ficha manual es la que acumuló valoraciones y enlaces: recibe el identificador de la fuente y la otra
 // ficha, si existe y está vacía, desaparece. Siempre lo confirma quien cura.
 
 export interface LinkCandidate {

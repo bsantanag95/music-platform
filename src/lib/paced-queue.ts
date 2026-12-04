@@ -1,0 +1,226 @@
+import { currentLane, type WorkLane } from "./work-lane";
+
+// Cola serial con ritmo para una API externa con límite de peticiones (MusicBrainz, Wikimedia, ListenBrainz), con
+// backpressure (ADR 0065). La capacidad la fija el servicio externo, no el servidor: MusicBrainz admite ~1 petición por
+// segundo y ningún escalado la sube. Cuando llega más trabajo del que cabe, la cola decide qué se hace y qué no:
+//
+// - Dos carriles (`@/lib/work-lane`): lo que una persona espera pasa siempre antes que el trabajo en segundo plano.
+// - El primer plano falla rápido: si la espera estimada supera `foregroundMaxWaitMs`, se rechaza al momento y la
+//   página se comporta como con la API caída, en vez de quedarse colgada detrás de minutos de cola.
+// - El segundo plano está acotado (`backgroundMaxQueued`) y caduca (`backgroundMaxWaitMs`): lo descartado lo vuelve a
+//   programar la próxima visita (la ingesta es idempotente, ADR 0011), así que descartar es seguro y barato.
+// - Una tarea cuya `signal` se aborta sale de la cola sin gastar turno.
+// - Cada tarea es UN intento: los reintentos esperan fuera de la cola y vuelven a pedir turno, para no bloquearla.
+//
+// Mismo supuesto de proceso único que antes: el ritmo es por proceso (scalability-infrastructure.md).
+
+export type QueueRejection = "foreground_wait" | "background_full" | "background_expired";
+
+/** La cola no aceptó (o descartó) la tarea por saturación. Para quien llama equivale a la API no disponible. */
+export class QueueBusyError extends Error {
+  readonly reason: QueueRejection;
+
+  constructor(queue: string, reason: QueueRejection) {
+    super(`${queue}: cola saturada (${reason})`);
+    this.name = "QueueBusyError";
+    this.reason = reason;
+  }
+}
+
+export interface PacedQueueOptions {
+  /** Nombre en los avisos y errores. */
+  name: string;
+  /** Intervalo mínimo entre el inicio de dos tareas. */
+  intervalMs: number;
+  /** Espera máxima estimada que acepta una tarea de primer plano antes de rechazarse. */
+  foregroundMaxWaitMs: number;
+  /** Tareas de segundo plano en cola como máximo; las que llegan con la cola llena se rechazan. */
+  backgroundMaxQueued: number;
+  /** Una tarea de segundo plano que lleva más que esto en cola se descarta sin ejecutarse. */
+  backgroundMaxWaitMs: number;
+  /** Como mucho un aviso de saturación por ventana. Por defecto, un minuto. */
+  reportEveryMs?: number;
+  now?: () => number;
+  warn?: (message: string) => void;
+}
+
+export interface PacedQueueStats {
+  foreground: number;
+  background: number;
+  running: boolean;
+}
+
+export interface PacedQueue {
+  run<T>(task: () => Promise<T>, options?: { signal?: AbortSignal }): Promise<T>;
+  stats(): PacedQueueStats;
+}
+
+interface Item {
+  lane: WorkLane;
+  enqueuedAt: number;
+  start: () => Promise<void>;
+  reject: (reason: unknown) => void;
+}
+
+export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
+  const now = options.now ?? (() => Date.now());
+  const warn = options.warn ?? ((message: string) => console.warn(message));
+  const reportEveryMs = options.reportEveryMs ?? 60_000;
+  const items: Item[] = [];
+  let pumping = false;
+  let running = false;
+  let lastStartedAt = Number.NEGATIVE_INFINITY;
+  let rejectedSinceReport = 0;
+  let lastReportAt = Number.NEGATIVE_INFINITY;
+
+  const count = (priority: WorkLane["priority"]) => items.filter((item) => item.lane.priority === priority).length;
+
+  function stats(): PacedQueueStats {
+    return { foreground: count("foreground"), background: count("background"), running };
+  }
+
+  /** Cuenta un rechazo y, si toca, deja una línea en el registro con el estado de la cola. */
+  function noteRejection() {
+    rejectedSinceReport += 1;
+    const at = now();
+    if (at - lastReportAt < reportEveryMs) return;
+    const { foreground, background } = stats();
+    warn(
+      `[${options.name}] cola saturada: ${rejectedSinceReport} tareas rechazadas o descartadas; ` +
+        `en cola ${foreground} en primer plano y ${background} en segundo plano`,
+    );
+    rejectedSinceReport = 0;
+    lastReportAt = at;
+  }
+
+  function remove(item: Item) {
+    const index = items.indexOf(item);
+    if (index >= 0) items.splice(index, 1);
+  }
+
+  /** Descarta el segundo plano caducado. Una tarea que subió a primer plano ya no caduca. */
+  function sweep() {
+    const at = now();
+    for (const item of [...items]) {
+      if (item.lane.priority === "background" && at - item.enqueuedAt > options.backgroundMaxWaitMs) {
+        remove(item);
+        item.reject(new QueueBusyError(options.name, "background_expired"));
+        noteRejection();
+      }
+    }
+  }
+
+  /** La primera de primer plano y, si no hay, la más antigua. */
+  function takeNext(): Item | undefined {
+    const index = items.findIndex((item) => item.lane.priority === "foreground");
+    return items.splice(index >= 0 ? index : 0, 1)[0];
+  }
+
+  async function pump() {
+    if (pumping) return;
+    pumping = true;
+    try {
+      for (;;) {
+        // Sin nada en cola, la bomba se apaga: la próxima tarea la vuelve a encender sin esperar de más.
+        sweep();
+        if (items.length === 0) break;
+        // Una sola espera por tarea, como mucho el resto del intervalo; lo que llegue mientras tanto se ordena al despertar.
+        const wait = lastStartedAt + options.intervalMs - now();
+        if (wait > 0) {
+          await new Promise((resolve) => setTimeout(resolve, wait));
+          sweep();
+        }
+        const item = takeNext();
+        if (!item) break;
+        lastStartedAt = now();
+        running = true;
+        await item.start();
+        running = false;
+      }
+    } finally {
+      pumping = false;
+      running = false;
+    }
+  }
+
+  /** Espera estimada de una tarea de primer plano nueva: las de primer plano que tiene delante, a un turno cada una. */
+  function estimatedForegroundWait(): number {
+    const ahead = count("foreground") + (running ? 1 : 0);
+    const untilNextSlot = Math.max(0, lastStartedAt + options.intervalMs - now());
+    return untilNextSlot + ahead * options.intervalMs;
+  }
+
+  function run<T>(task: () => Promise<T>, { signal }: { signal?: AbortSignal } = {}): Promise<T> {
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    const lane = currentLane();
+    sweep();
+    if (lane.priority === "background" && count("background") >= options.backgroundMaxQueued) {
+      noteRejection();
+      return Promise.reject(new QueueBusyError(options.name, "background_full"));
+    }
+    if (lane.priority === "foreground" && estimatedForegroundWait() > options.foregroundMaxWaitMs) {
+      noteRejection();
+      return Promise.reject(new QueueBusyError(options.name, "foreground_wait"));
+    }
+
+    return new Promise<T>((resolve, reject) => {
+      let settled = false;
+      const settle = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener("abort", onAbort);
+        fn();
+      };
+      // Abortada en cola: sale sin gastar turno. Abortada ya en curso: quien llama deja de esperar, pero la petición
+      // emitida termina igual (cortarla no devuelve el turno ya pagado).
+      const onAbort = () => {
+        remove(item);
+        settle(() => reject(signal?.reason));
+      };
+      const item: Item = {
+        lane,
+        enqueuedAt: now(),
+        start: async () => {
+          try {
+            const value = await task();
+            settle(() => resolve(value));
+          } catch (error) {
+            settle(() => reject(error));
+          }
+        },
+        reject: (reason) => settle(() => reject(reason)),
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      items.push(item);
+      // La bomba arranca en la siguiente microtarea, nunca en la misma pila: quien encola todavía puede abortar
+      // (p. ej. una búsqueda cuyo único interesado ya se fue) antes de que se emita la petición.
+      queueMicrotask(() => void pump());
+    });
+  }
+
+  return { run, stats };
+}
+
+/** Espera `ms` fuera de la cola; corta antes si `signal` se aborta. */
+export function sleepUnlessAborted(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/** `Retry-After` en segundos (la forma que usan estas APIs), acotado; `null` si falta o no es un número. */
+export function retryAfterMs(header: string | null, maxMs: number): number | null {
+  if (header === null) return null;
+  const seconds = Number(header.trim());
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  return Math.min(seconds * 1000, maxMs);
+}

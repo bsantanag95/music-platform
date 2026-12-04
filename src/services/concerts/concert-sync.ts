@@ -8,7 +8,7 @@
 // enlaza su gira y, si es un día o un escenario, su festival, que se guarda sin cartel si no existía.
 
 import { jitteredTtl } from "@/lib/ttl-jitter";
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, concert, concertPerformer, concertSeries, type ArtistRow } from "@/db/schema";
@@ -174,7 +174,7 @@ export async function syncArtistConcerts(target: SyncTarget, fromOffset = 0): Pr
 
 function schedule(task: () => Promise<unknown>, label: string): void {
   try {
-    after(() => task().then(() => undefined, (error) => console.error(`[concerts] ${label}`, error)));
+    scheduleBackground("concerts", () => task().then(() => undefined, (error) => console.error(`[concerts] ${label}`, error)));
   } catch {
     console.warn(`[concerts] ${label} omitida: fuera de una request`);
   }

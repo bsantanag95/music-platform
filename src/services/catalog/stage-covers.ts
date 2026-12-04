@@ -1,4 +1,5 @@
 import { inArray } from "drizzle-orm";
+// eslint-disable-next-line no-restricted-imports -- `after()` aquí no lanza trabajo: solo deja terminar resoluciones de carátulas ya en curso (Cover Art Archive, sin cola), y ocupar un turno de segundo plano para esperarlas no acota nada (ADR 0065).
 import { after } from "next/server";
 import { db } from "@/db";
 import { releaseGroup } from "@/db/schema";

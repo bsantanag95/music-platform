@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull, like } from "drizzle-orm";
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import sharp from "sharp";
 import { db } from "@/db";
 import { releaseGroup, type ReleaseGroupRow } from "@/db/schema";
@@ -121,7 +121,7 @@ type CoverMirrorFilter = ReturnType<typeof inArray>;
 function scheduleMirror(selector: CoverMirrorFilter): void {
   if (!isCoverMirrorEnabled()) return;
   try {
-    after(async () => {
+    scheduleBackground("cover-mirror", async () => {
       const rows = await db
         .select()
         .from(releaseGroup)

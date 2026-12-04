@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
-// Procedencia de un disco cargado a mano (openspec: add-manual-releases, ADR 0065): se dice que lo agregó el equipo y de
+// Procedencia de un disco cargado a mano (openspec: add-manual-releases, ADR 0066): se dice que lo agregó el equipo y de
 // dónde salen sus datos, sin nombrar a la persona. Quien cura tiene además el enlace para editarlo o vincularlo.
 
 function hostOf(url: string): string {

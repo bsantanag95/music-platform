@@ -104,7 +104,9 @@ de cuál de las filas con el mismo título haya en la BD.
 - `src/services/musicbrainz/client.ts` es el **único** punto de salida a
   MusicBrainz: cola de rate limit (≥1.1s entre requests) y exige
   `MUSICBRAINZ_USER_AGENT` o lanza error. No construir URLs de MusicBrainz en
-  otro lugar.
+  otro lugar. La cola tiene backpressure (ADR 0065): el trabajo en segundo plano de los servicios
+  del catálogo se programa con `scheduleBackground` (`@/lib/background`), no con `after()` directo
+  (ESLint lo exige), y se descarta bajo carga; lo que una persona espera pasa primero y falla rápido.
 - `src/services/wikimedia/client.ts` es el **único** punto de salida a Wikidata,
   Wikipedia y Commons (perfil de artista, ADR 0021): exige `WIKIMEDIA_USER_AGENT` o
   lanza error, y serializa las requests. Solo se llega a Wikidata desde la relación

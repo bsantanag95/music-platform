@@ -31,7 +31,7 @@ nuevo. En cada reporte:
 2. Si no está y hay fuente fiable, agregarlo en MusicBrainz y luego actualizar al artista.
 3. Si no se puede, «Agregar disco a mano» y cerrar el reporte como agregado a mano.
 
-## Discos cargados a mano (Fase 2, `add-manual-releases`, ADR 0065)
+## Discos cargados a mano (Fase 2, `add-manual-releases`, ADR 0066)
 
 Desde un reporte «Falta un disco» o desde la discografía del artista, quien cura abre el formulario (`/curation/releases/new`):
 título, tipo, año o día, fuente y la lista, que se puede pegar una canción por línea. La ficha del disco dice que lo agregó

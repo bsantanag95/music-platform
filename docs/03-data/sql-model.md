@@ -1462,7 +1462,7 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
   resumen en `jsonb`.
 - `notification`: columna `catalog_report_id` (`CASCADE`) y tipo `catalog_report`, sin actor y sin preferencia.
 
-## Discos cargados a mano (migración `0104`, openspec `add-manual-releases`, ADR 0065)
+## Discos cargados a mano (migración `0104`, openspec `add-manual-releases`, ADR 0066)
 
 - `release_group.origin` (`musicbrainz` por defecto, o `manual`) y `source_url`. `CHECK`: un manual no tiene `mbid` y sí
   fuente. Su edición representativa (`release` sin `mbid`), pistas y grabaciones se crean con él. Quién lo cargó queda en

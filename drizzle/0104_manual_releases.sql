@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 0104_manual_releases.sql
 -- Discos cargados a mano por quien cura el catálogo y su vinculación con
--- MusicBrainz (openspec: add-manual-releases, ADR 0065).
+-- MusicBrainz (openspec: add-manual-releases, ADR 0066).
 --
 -- Aditiva salvo dos CHECK que se rehacen (mismo nombre, regla más amplia): ninguna
 -- fila existente los viola. Sin backfill: lo existente queda como `musicbrainz`.
