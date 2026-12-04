@@ -2681,3 +2681,5 @@ Para balanceadores y orquestadores. Sin sesión, sin caché (`Cache-Control: no-
 - `GET /api/health/ready` — **readiness**: `200 { "status": "ok", "checks": { "database": "ok" } }` si un `SELECT 1` a la
   base contesta en menos de 2 s; si no, `503 { "status": "unavailable", "checks": { "database": "error" } }` (con el pool
   agotado también cuenta como no lista). Nunca devuelve el detalle del error: queda en el log del servidor.
+  Durante el apagado (`SIGTERM`, ADR 0069) responde `503 { "status": "shutting_down" }` sin consultar la base; la liveness
+  sigue en 200 hasta que el proceso sale.
