@@ -57,7 +57,7 @@ solo sitio. Cada una aplica estas estrategias:
 | Búsquedas de MusicBrainz | `cachedSearch` (`musicbrainz/client.ts`) | TTL de 10 min; request coalescing con cancelación. |
 | Carátulas bajo demanda | `findOrResolveCover` | Request coalescing por álbum; negativos recordados 7 días. |
 | Dentro de una petición | `cache()` de React | Deduplicación por render. |
-| HTTP | `@/lib/http/cache-control` | Las páginas salen `private, no-store` (dependen de la sesión). Caché solo en APIs: carátulas `public` con `stale-while-revalidate`, búsqueda y sugerencias `private` cortas, estáticos de Next `immutable`; el espejo de carátulas en storage, `immutable`. |
+| HTTP | `@/lib/http/cache-control` | Las páginas salen `private, no-store` (dependen de la sesión). Caché solo en APIs: carátulas `public` con `stale-while-revalidate`, búsqueda y sugerencias `private` cortas, estáticos de Next `immutable`; el espejo de carátulas en storage, `immutable`; las imágenes subidas por usuarios, `public, max-age=86400` (clave única por subida, pero un borrado o una moderación deben dejar de verse); `public/hero/`, un día con `stale-while-revalidate` (`next.config.mjs`). |
 
 Un TTL fijo hace que lo que se cargó junto venza junto (todas las cachés de memoria nacen al arrancar; una importación
 trae muchos artistas a la vez): por eso los TTL llevan jitter. Y un vencimiento no debe hacer esperar a nadie: se sirve el

@@ -271,7 +271,10 @@ texto decorativo derivado del nombre. La API (`/api/**`) sigue con el UUID.
   `/{locale}/{tipo}/{canónico}{subruta}?{query}`. Cada página lo llama con su subruta (un layout
   no puede, porque no conoce la pestaña ni el query); los layouts y el modal interceptado solo
   `parseCatalogSegment`. `src/lib/catalog-route-pages.test.ts` recorre las páginas y falla si
-  alguna se olvida.
+  alguna se olvida. Los layouts con portada (álbum y artista) sí comparan con `isCanonicalSegment`:
+  ante una dirección no canónica devuelven solo `children` sin cargar la portada, y la pestaña
+  responde el 308. Antes la portada se renderizaba entera para tirarla (álbum: 43 → 14 consultas
+  en el 308; artista: 23 → 2); el mismo test exige la comprobación en esos layouts.
 
 > **Sin `loading.tsx` en las páginas que canonicalizan (artista, álbum y canción).** Un
 > `loading.tsx` abre una frontera de Suspense y la respuesta empieza a streamearse como `200`

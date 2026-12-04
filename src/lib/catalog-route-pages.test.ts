@@ -86,6 +86,15 @@ describe("canonicalización en las páginas del catálogo", () => {
     },
   );
 
+  // Los layouts con portada (álbum, artista) no la cargan si la dirección no es la canónica: la pestaña va a responder un
+  // 308 y el layout se renderizaría entero (40-odd consultas) solo para tirarlo.
+  it.each(files.filter((file) => file.relative.endsWith(path.join("(tabs)", "layout.tsx"))).map((file) => [file.relative, file] as const))(
+    "%s no carga la portada en una dirección no canónica",
+    (_relative, file) => {
+      expect(file.content).toContain("isCanonicalSegment(");
+    },
+  );
+
   // Un `loading.tsx` abre una frontera de Suspense por encima de la página: el
   // redirect/404 se entregaría en el stream (HTTP 200) en vez de un 308/404
   // real. Un test lo impide porque ninguna otra prueba detecta la regresión.
