@@ -38,6 +38,15 @@ function buildQuery(searchParams?: Record<string, string | string[] | undefined>
   return query ? `?${query}` : "";
 }
 
+/**
+ * ¿El segmento recibido ya es el canónico? Lo usan los layouts compartidos, que no conocen la subruta ni el query y por eso
+ * no redirigen: si no lo es, no cargan nada y dejan que la página hija responda el 308. Sin esto, una dirección vieja o
+ * sin slug renderizaba la portada entera (40-odd consultas) solo para tirarla con la redirección.
+ */
+export function isCanonicalSegment(segment: string, canonical: string): boolean {
+  return decodeSegment(segment) === canonical.normalize("NFC");
+}
+
 interface ResolveCatalogRouteOptions {
   locale: string;
   kind: CatalogRouteKind;
@@ -61,7 +70,7 @@ export function resolveCatalogRoute({
   searchParams,
   owner,
 }: ResolveCatalogRouteOptions): void {
-  if (decodeSegment(segment) === canonical.normalize("NFC")) return;
+  if (isCanonicalSegment(segment, canonical)) return;
   const base = kind === "list" ? `users/${encodeURIComponent(owner ?? "")}/lists` : BASE_PATH[kind];
   const target = `/${locale}/${base}/${encodeURIComponent(canonical)}${subpath}${buildQuery(searchParams)}`;
   // El `Location` debe ser ASCII: un slug Unicode sin percent-encoding hace fallar la respuesta (500).

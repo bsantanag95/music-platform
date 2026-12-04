@@ -48,17 +48,17 @@ import {
  */
 
 function createMockProvider(): StorageProvider & {
-  putCalls: Array<{ key: string; body: Buffer; contentType: string }>;
+  putCalls: Array<{ key: string; body: Buffer; contentType: string; cacheControl?: string }>;
   deleteCalls: string[];
 } {
-  const putCalls: Array<{ key: string; body: Buffer; contentType: string }> = [];
+  const putCalls: Array<{ key: string; body: Buffer; contentType: string; cacheControl?: string }> = [];
   const deleteCalls: string[] = [];
 
   return {
     putCalls,
     deleteCalls,
-    async put(key: string, body: Buffer, contentType: string) {
-      putCalls.push({ key, body, contentType });
+    async put(key: string, body: Buffer, contentType: string, options?: { cacheControl?: string }) {
+      putCalls.push({ key, body, contentType, cacheControl: options?.cacheControl });
     },
     async delete(key: string) {
       deleteCalls.push(key);
@@ -183,6 +183,8 @@ describe("imageService - upload", () => {
     expect(provider.putCalls).toHaveLength(1);
     expect(provider.putCalls[0]?.contentType).toBe("image/webp");
     expect(provider.putCalls[0]?.key).toMatch(/^avatar\//);
+    // La clave es única por subida: el objeto admite caché pública, acotada a un día por si se borra o modera.
+    expect(provider.putCalls[0]?.cacheControl).toBe("public, max-age=86400");
     expect(provider.putCalls[0]?.key).toMatch(/\.webp$/);
     expect(result).toBeDefined();
     expect(result.id).toBe("test-id");

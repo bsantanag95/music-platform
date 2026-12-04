@@ -28,3 +28,11 @@ export function coverCacheControl(cover: string | null, blocked: boolean): strin
   if (blocked) return COVER_BLOCKED_CACHE_CONTROL;
   return NO_STORE;
 }
+
+/**
+ * Imagen subida por un usuario (avatar, portada de lista…) en el storage. La clave es un UUID nuevo por subida, así que el
+ * contenido de una URL nunca cambia; aun así no es `immutable` de un año como el espejo de carátulas: un borrado o una
+ * moderación quita el objeto, y un día acota cuánto puede seguir mostrándolo una caché del navegador o del CDN.
+ */
+export const USER_UPLOAD_CACHE_CONTROL = "public, max-age=86400";
+

@@ -5,7 +5,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { GenreChips } from "@/components/genres/GenreChips";
 import { getArtistGenres } from "@/services/genres/display";
 import { getArtistAwards } from "@/services/awards/artist-awards";
-import { artistHref } from "@/lib/catalog-links";
+import { artistHref, artistSegment } from "@/lib/catalog-links";
+import { isCanonicalSegment } from "@/lib/catalog-route";
 import { ArtistCommunity, hasCommunity } from "@/components/artist/ArtistCommunity";
 import { ArtistFacts, ArtistFollowInvite, ArtistIdentity, ArtistPhotoCredit, ArtistPortrait } from "@/components/artist/ArtistHeader";
 import { ArtistStage } from "@/components/artist/ArtistStage";
@@ -56,6 +57,8 @@ export async function generateMetadata({ params }: ArtistLayoutProps): Promise<M
   const parsed = parseCatalogSegment(id);
   if (!parsed) return {};
   const artist = await loadArtist(parsed.id);
+  // La respuesta será un 308: sin metadatos para compartir que nadie va a leer.
+  if (artist && !isCanonicalSegment(id, artistSegment(artist.name, artist.id))) return {};
   return artist ? { title: artist.name, ...(await buildShareMetadata("artist", parsed.id, await getLocale())) } : {};
 }
 
@@ -65,6 +68,9 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
   if (!parsed) notFound();
   const artist = await loadArtist(parsed.id);
   if (!artist) notFound();
+  // Dirección no canónica (id pelado, slug viejo): la pestaña responde el 308 conservando subruta y query, así que la
+  // portada no se carga (ni se programa el refresco del perfil) para tirarla.
+  if (!isCanonicalSegment(id, artistSegment(artist.name, artist.id))) return children;
 
   const t = await getTranslations("catalog.artist");
   const tCommon = await getTranslations("common");
