@@ -1462,7 +1462,7 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
   resumen en `jsonb`.
 - `notification`: columna `catalog_report_id` (`CASCADE`) y tipo `catalog_report`, sin actor y sin preferencia.
 
-## Límites compartidos entre instancias (migración `0105`, ADR 0066)
+## Límites compartidos entre instancias (migración `0105`, ADR 0067)
 
 Dos tablas `UNLOGGED` de estado efímero (Clase D en `data-classification.md`): sin WAL, y un corte de Postgres las vacía —lo
 mismo que pasaba con los contadores en memoria al reiniciar el proceso—. La app no las consulta directo: llama a dos funciones

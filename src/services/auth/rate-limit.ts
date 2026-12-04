@@ -1,6 +1,6 @@
 // Rate limiting de entrada (docs/02-architecture/auth.md sección 4). Las claves son por usuario, por identificador y por
 // IP; la IP sale de `getAuthClientIp` y solo existe detrás de un proxy de confianza configurado. Los contadores viven en
-// Postgres (`@/db/shared-limits`, ADR 0066) para que todas las instancias cuenten juntas: en memoria, con N instancias,
+// Postgres (`@/db/shared-limits`, ADR 0067) para que todas las instancias cuenten juntas: en memoria, con N instancias,
 // cada clave admitía N veces el límite.
 
 import { clearAllRateLimits, consumeRateLimitKey, deleteRateLimitKeys, pruneExpiredRateLimits } from "@/db/shared-limits";

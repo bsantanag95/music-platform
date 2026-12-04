@@ -9,11 +9,11 @@ const PG_CODE_SELECTOR = {
   message: "Leé el código de Postgres con pgErrorCode / isUniqueViolation de src/db/errors.ts: drizzle lo envuelve en `cause`.",
 };
 
-// El rate limiting es asíncrono (contadores en Postgres, ADR 0066): una llamada sin `await` devuelve una promesa, que
+// El rate limiting es asíncrono (contadores en Postgres, ADR 0067): una llamada sin `await` devuelve una promesa, que
 // siempre es verdadera, y el límite dejaría de aplicarse sin que nada falle. `tsc` no lo detecta.
 const RATE_LIMIT_AWAIT_SELECTOR = {
   selector: "CallExpression[callee.name=/^(consumeAuthAttempt|clearAuthAttempts)$/]:not(AwaitExpression > CallExpression)",
-  message: "consumeAuthAttempt y clearAuthAttempts son asíncronas: van con await (ADR 0066).",
+  message: "consumeAuthAttempt y clearAuthAttempts son asíncronas: van con await (ADR 0067).",
 };
 
 const eslintConfig = [

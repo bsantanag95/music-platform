@@ -125,7 +125,7 @@ contra un hash ficticio cuando no hay usuario o no tiene contraseña, para no re
 registrados. Cada intento fallido contra una cuenta que existe queda en `security_event` (`login_failed`).
 
 Un limitador por IP y/o por identificador de usuario, con ventana deslizante, **compartido entre instancias en
-Postgres** (ADR 0066, migración `0105`): la tabla `UNLOGGED` `auth_rate_limit` y la función atómica
+Postgres** (ADR 0067, migración `0105`): la tabla `UNLOGGED` `auth_rate_limit` y la función atómica
 `consume_rate_limit`, que admite el intento si en la ventana hubo menos del máximo y solo entonces lo anota. La clave
 (`login:ip:…`, `login:identifier:…`, `register:email:…`) se guarda como SHA-256 —retención mínima, no anonimización: una
 IPv4 se recupera probando— y solo mientras dura su ventana: `expires_at` marca el final y la app borra las vencidas

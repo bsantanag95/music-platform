@@ -2872,7 +2872,7 @@ export const catalogCurationAction = pgTable(
 export type CatalogCurationActionRow = typeof catalogCurationAction.$inferSelect;
 
 // ---------------------------------------------------------------------------
-// Límites compartidos entre instancias (0105, ADR 0066). Tablas UNLOGGED de estado efímero: la app las usa solo a través
+// Límites compartidos entre instancias (0105, ADR 0067). Tablas UNLOGGED de estado efímero: la app las usa solo a través
 // de las funciones SQL `reserve_rate_slot` y `consume_rate_limit` (`src/db/shared-limits.ts`).
 // ---------------------------------------------------------------------------
 

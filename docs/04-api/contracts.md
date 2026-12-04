@@ -2633,7 +2633,7 @@ abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL
 La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
 preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.
 
-## Salud de la instancia (ADR 0066)
+## Salud de la instancia (ADR 0067)
 
 Para balanceadores y orquestadores. Sin sesión, sin caché (`Cache-Control: no-store`), solo `GET`.
 

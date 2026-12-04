@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { safeErrorMessage } from "@/db/errors";
 import { withErrorHandling } from "@/lib/with-error-handling";
 
-// Readiness (análisis de escalabilidad, ADR 0066): la instancia puede atender peticiones, es decir, llega a la base.
+// Readiness (análisis de escalabilidad, ADR 0067): la instancia puede atender peticiones, es decir, llega a la base.
 // Un balanceador saca de rotación la instancia que responde 503 y la vuelve a meter cuando responde 200. El tope de
 // tiempo es corto a propósito: con el pool agotado, la consulta espera conexión y la instancia también está "no lista".
 export const dynamic = "force-dynamic";

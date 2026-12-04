@@ -46,7 +46,7 @@ Capa de datos descartable de corta vida, sin garantías de persistencia:
   uno nuevo. No se respalda.
 - `email_verification_token` — tokens de verificación de email, de un solo uso y con TTL de 24 horas
   (ADR 0015). Se pierden sin consecuencia: el usuario reenvía el correo. No se respalda.
-- `external_rate_slot` y `auth_rate_limit` (migración `0105`, ADR 0066) — el próximo turno de cada API externa y
+- `external_rate_slot` y `auth_rate_limit` (migración `0105`, ADR 0067) — el próximo turno de cada API externa y
   los intentos recientes del rate limiting de entrada, compartidos entre instancias. Son `UNLOGGED`: un corte de
   Postgres las vacía, igual que antes un reinicio vaciaba los contadores en memoria. No se respaldan.
 - El proyecto no tiene caché de datos propia: **Redis está diferido** (C.3 del checklist de

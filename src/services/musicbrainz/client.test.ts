@@ -253,7 +253,7 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
         }),
     );
     fetchMock.mockResolvedValue(jsonResponse(body));
-    // La cola reserva su turno compartido (ADR 0066) antes de emitir: se espera a que la request esté en vuelo.
+    // La cola reserva su turno compartido (ADR 0067) antes de emitir: se espera a que la request esté en vuelo.
     return async () => {
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
       tickPastQueue();

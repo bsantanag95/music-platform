@@ -1,6 +1,6 @@
 import { safeErrorMessage } from "@/db/errors";
 
-// Turno compartido entre instancias para una API externa (ADR 0066): antes de cada petición, la cola con ritmo
+// Turno compartido entre instancias para una API externa (ADR 0067): antes de cada petición, la cola con ritmo
 // (`@/lib/paced-queue`) reserva su turno en Postgres (`reserve_rate_slot`), así que todas las instancias juntas respetan
 // el límite del servicio y no cada una por su cuenta. Si la base falla, se sigue con el ritmo local del proceso —correcto
 // con una sola instancia— y se avisa: una API externa no deja de funcionar porque falte el turno compartido.

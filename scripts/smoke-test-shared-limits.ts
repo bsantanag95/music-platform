@@ -4,7 +4,7 @@ import { runSmoke, type SmokeContext } from "./smoke-lib/run";
 
 assertSmokeAllowed();
 
-// Smoke test de los límites compartidos entre instancias (migración 0105, ADR 0066) contra Postgres REAL: la ventana
+// Smoke test de los límites compartidos entre instancias (migración 0105, ADR 0067) contra Postgres REAL: la ventana
 // deslizante de `consume_rate_limit` (admite hasta el máximo, rechaza sin anotar, vuelve a admitir al pasar la ventana),
 // que la clave se guarda como SHA-256 y nunca en claro, la limpieza de vencidos y el borrado por clave; y que
 // `reserve_rate_slot` reparte turnos espaciados entre reservas simultáneas, como harían varias instancias.

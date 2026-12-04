@@ -12,7 +12,7 @@ import { currentLane, type WorkLane } from "./work-lane";
 // - Una tarea cuya `signal` se aborta sale de la cola sin gastar turno.
 // - Cada tarea es UN intento: los reintentos esperan fuera de la cola y vuelven a pedir turno, para no bloquearla.
 //
-// Con `reserveSlot`, además, cada turno se reserva en un reloj compartido por todas las instancias (ADR 0066): el ritmo
+// Con `reserveSlot`, además, cada turno se reserva en un reloj compartido por todas las instancias (ADR 0067): el ritmo
 // local sigue ordenando los carriles del proceso y el compartido acota la suma.
 
 export type QueueRejection = "foreground_wait" | "background_full" | "background_expired";

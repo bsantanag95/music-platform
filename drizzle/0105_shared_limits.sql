@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 0105_shared_limits.sql
--- Límites compartidos entre instancias (análisis de escalabilidad, 2026-12-04; ADR 0066).
+-- Límites compartidos entre instancias (análisis de escalabilidad, 2026-12-04; ADR 0067).
 -- Hasta ahora el ritmo hacia las APIs externas y el rate limiting de entrada vivían en la
 -- memoria de cada proceso: con dos instancias, MusicBrainz recibiría el doble de su límite y
 -- cada intento de login se contaría por separado. Postgres ya es el estado compartido; estas

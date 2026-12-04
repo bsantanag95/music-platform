@@ -9,7 +9,7 @@
 // caducar el trabajo en segundo plano y rechaza al momento una petición de primer plano que esperaría demasiado
 // (`QueueBusyError`, para quien llama igual que MusicBrainz caído). Cada intento pide su propio turno.
 //
-// Varias instancias: cada turno se reserva también en Postgres (`@/lib/shared-pacing`, ADR 0066), así que la suma de
+// Varias instancias: cada turno se reserva también en Postgres (`@/lib/shared-pacing`, ADR 0067), así que la suma de
 // todas respeta 1 req/seg. Si la base no responde, cada proceso sigue con su ritmo local.
 
 import { assertNoOpenTransaction } from "@/db/transaction-guard";
@@ -52,7 +52,7 @@ const MAX_RETRY_AFTER_MS = 10_000;
 const queue = createPacedQueue({
   name: "musicbrainz",
   intervalMs: MIN_INTERVAL_MS,
-  // Turno compartido entre instancias (ADR 0066).
+  // Turno compartido entre instancias (ADR 0067).
   reserveSlot: sharedSlotReserver("musicbrainz", MIN_INTERVAL_MS),
   foregroundMaxWaitMs: FOREGROUND_MAX_WAIT_MS,
   backgroundMaxQueued: BACKGROUND_MAX_QUEUED,

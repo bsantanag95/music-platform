@@ -1,4 +1,4 @@
-# ADR 0066 — Límites compartidos entre instancias en Postgres y health checks
+# ADR 0067 — Límites compartidos entre instancias en Postgres y health checks
 
 ## Estado
 

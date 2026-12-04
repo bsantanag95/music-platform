@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
-// Límites compartidos entre instancias, en Postgres (migración 0105, ADR 0066): el turno de cada API externa y los
+// Límites compartidos entre instancias, en Postgres (migración 0105, ADR 0067): el turno de cada API externa y los
 // contadores del rate limiting de entrada. La lógica atómica vive en las funciones SQL `reserve_rate_slot` y
 // `consume_rate_limit`; aquí solo se llaman.
 
