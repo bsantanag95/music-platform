@@ -24,7 +24,6 @@ assertSmokeAllowed();
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 delete process.env.EMAIL_TRANSPORT;
 
-clearAuthAttempts();
 
 const suffix = randomUUID().slice(0, 8);
 const localUser = {
@@ -97,6 +96,7 @@ async function captureResetToken(action: () => Promise<void>): Promise<string> {
 }
 
 async function main() {
+  await clearAuthAttempts();
   try {
     const passwordHash = await hashPassword("old-password-123");
     await db.insert(appUser).values([{ ...localUser, passwordHash }, googleUser]);

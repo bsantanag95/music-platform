@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// El turno compartido se reserva en Postgres; aquí, sin base, siempre libre.
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { COMMONS_THUMB_WIDTH, WikimediaConfigError, wikimedia } from "./client";
 
 // Cliente real contra un fetch mockeado: nunca sale a internet. El reloj se adelanta con

@@ -28,7 +28,6 @@ process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 // Para variar la IP por x-forwarded-for y no chocar el rate limit en memoria.
 process.env.AUTH_TRUSTED_PROXY = "1";
 
-clearAuthAttempts();
 
 // --- Cookie jar en memoria para next/headers.cookies() -----------------------
 //
@@ -198,6 +197,7 @@ async function countIdentity(provider: string, providerAccountId: string): Promi
 }
 
 async function main() {
+  await clearAuthAttempts();
   const privateKey = await setupKeyMaterial();
   const { NextRequest, startGet, callbackGet } = await loadOAuthRoutes();
   installFetchMock();

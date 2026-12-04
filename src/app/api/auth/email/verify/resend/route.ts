@@ -27,7 +27,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // No se limpian los contadores al enviar: el reenvío es la acción que se
   // quiere acotar, así que cada envío cuenta dentro de la ventana.
   const keys = [`email-resend:user:${session.user.id}`, ...ipAttemptKeys("email-resend", ip)];
-  if (!consumeAuthAttempt(keys)) {
+  if (!(await consumeAuthAttempt(keys))) {
     return NextResponse.json(
       { error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" },
       { status: 429 },

@@ -17,7 +17,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt(ipAttemptKeys("email-change-confirm", ip))) {
+  if (!(await consumeAuthAttempt(ipAttemptKeys("email-change-confirm", ip)))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados intentos. Probá más tarde");
   }
 

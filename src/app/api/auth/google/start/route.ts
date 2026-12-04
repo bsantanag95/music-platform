@@ -22,7 +22,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const locale = resolveLocale(url.searchParams.get("locale"));
 
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt(ipAttemptKeys("oauth:start", ip))) {
+  if (!(await consumeAuthAttempt(ipAttemptKeys("oauth:start", ip)))) {
     return errorRedirect(locale, "RATE_LIMITED");
   }
 

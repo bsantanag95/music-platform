@@ -31,6 +31,7 @@ export const CI_SMOKES: readonly string[] = [
   "keep-signed-in",
   "password-reset",
   "security-events",
+  "shared-limits",
   // Social
   "social",
   "comment-likes",

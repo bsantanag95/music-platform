@@ -20,7 +20,6 @@ assertSmokeAllowed();
 
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 delete process.env.EMAIL_TRANSPORT;
-clearAuthAttempts();
 
 const suffix = randomUUID().slice(0, 8);
 const cookieJar = new Map<string, string>();
@@ -106,6 +105,7 @@ async function captureVerificationToken(action: () => Promise<void>): Promise<st
 }
 
 async function main() {
+  await clearAuthAttempts();
   const { NextRequest, registerPost, verifyPost, resendPost, createSession } = await loadRoutes();
   const base = "http://localhost:3000";
   const registerUrl = `${base}/api/auth/register`;

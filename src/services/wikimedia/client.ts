@@ -7,10 +7,11 @@
 //   - Requests en serie, con un intervalo mínimo entre ellas.
 //   - `maxlag` en la API de Wikidata: si los servidores están atrasados responde un error
 //     `maxlag` y se reintenta más tarde.
-// Misma cola con backpressure y mismo supuesto de proceso único que MusicBrainz (ADR 0065).
+// Misma cola con backpressure (ADR 0065) y turno compartido entre instancias (ADR 0067) que MusicBrainz.
 
 import { assertNoOpenTransaction } from "@/db/transaction-guard";
 import { createPacedQueue, retryAfterMs, sleepUnlessAborted } from "@/lib/paced-queue";
+import { sharedSlotReserver } from "@/lib/shared-pacing";
 import type { CommonsImageInfoResponse, WDEntitiesResponse, WDSparqlResponse, WPExtractResponse } from "./types";
 
 const MIN_INTERVAL_MS = 250;
@@ -26,6 +27,8 @@ export type WikiLanguage = "es" | "en";
 const queue = createPacedQueue({
   name: "wikimedia",
   intervalMs: MIN_INTERVAL_MS,
+  // Turno compartido entre instancias (ADR 0067).
+  reserveSlot: sharedSlotReserver("wikimedia", MIN_INTERVAL_MS),
   foregroundMaxWaitMs: 15_000,
   backgroundMaxQueued: 200,
   backgroundMaxWaitMs: 5 * 60_000,

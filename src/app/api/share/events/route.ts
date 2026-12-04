@@ -12,7 +12,7 @@ const EVENTS_WINDOW_MS = 60_000;
 // limitador en memoria y no se guarda.
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt(ipAttemptKeys("share-event", ip), Date.now(), { max: EVENTS_PER_WINDOW, windowMs: EVENTS_WINDOW_MS })) {
+  if (!(await consumeAuthAttempt(ipAttemptKeys("share-event", ip), { max: EVENTS_PER_WINDOW, windowMs: EVENTS_WINDOW_MS }))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados eventos de compartir. Probá en un minuto");
   }
 

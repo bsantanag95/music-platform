@@ -6,10 +6,11 @@
 //   - Requests en serie, con un intervalo mínimo entre ellas, y reintento ante 429/503.
 // Se usan dos endpoints públicos (sin token): el feed "Fresh Releases" y la popularidad de
 // artistas. Los datos son CC0 y provienen de MusicBrainz (mismos MBID).
-// Mismo supuesto de proceso único que la cola de MusicBrainz.
+// Misma cola que MusicBrainz: backpressure (ADR 0065) y turno compartido entre instancias (ADR 0067).
 
 import { assertNoOpenTransaction } from "@/db/transaction-guard";
 import { createPacedQueue, retryAfterMs, sleepUnlessAborted } from "@/lib/paced-queue";
+import { sharedSlotReserver } from "@/lib/shared-pacing";
 
 const LB_BASE_URL = "https://api.listenbrainz.org/1";
 const MIN_INTERVAL_MS = 500;
@@ -53,6 +54,8 @@ export class ListenBrainzConfigError extends Error {}
 const queue = createPacedQueue({
   name: "listenbrainz",
   intervalMs: MIN_INTERVAL_MS,
+  // Turno compartido entre instancias (ADR 0067).
+  reserveSlot: sharedSlotReserver("listenbrainz", MIN_INTERVAL_MS),
   foregroundMaxWaitMs: 15_000,
   backgroundMaxQueued: 200,
   backgroundMaxWaitMs: 5 * 60_000,

@@ -138,6 +138,33 @@ describe("createPacedQueue", () => {
     await expect(next).resolves.toBe("sigue");
   });
 
+  it("con turno compartido espera además lo que pide la reserva, una por tarea", async () => {
+    const reserveSlot = vi.fn().mockResolvedValueOnce(0).mockResolvedValueOnce(3000);
+    const queue = createPacedQueue({ ...BASE, reserveSlot });
+    const { started, task } = recorder();
+    void queue.run(task("a"));
+    void queue.run(task("b"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toEqual(["a"]);
+    // El intervalo local (1 s) ya pasó, pero otra instancia tiene los próximos 3 s.
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(started).toEqual(["a"]);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(started).toEqual(["a", "b"]);
+    expect(reserveSlot).toHaveBeenCalledTimes(2);
+  });
+
+  it("sin tareas en cola no reserva turno", async () => {
+    const reserveSlot = vi.fn().mockResolvedValue(0);
+    const queue = createPacedQueue({ ...BASE, reserveSlot });
+    const controller = new AbortController();
+    const aborted = queue.run(() => Promise.resolve("x"), { signal: controller.signal });
+    controller.abort(new Error("se fue"));
+    await expect(aborted).rejects.toThrow("se fue");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(reserveSlot).not.toHaveBeenCalled();
+  });
+
   it("avisa como mucho una vez por ventana", async () => {
     const warn = vi.fn();
     const queue = createPacedQueue({ ...BASE, backgroundMaxQueued: 0, warn });

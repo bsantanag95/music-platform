@@ -15,7 +15,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt([...ipAttemptKeys("register", ip), `register:email:${body.data.email}`])) {
+  if (!(await consumeAuthAttempt([...ipAttemptKeys("register", ip), `register:email:${body.data.email}`]))) {
     return NextResponse.json({ error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" }, { status: 429 });
   }
 

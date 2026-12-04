@@ -34,11 +34,11 @@ export async function requireRecentAuth(current: ResolvedSession, password?: str
   }
 
   const attemptKey = `sensitive:user:${user.id}`;
-  if (!consumeAuthAttempt([attemptKey])) {
+  if (!(await consumeAuthAttempt([attemptKey]))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados intentos. Probá más tarde");
   }
   if (!password || !(await verifyPassword(user.passwordHash, password))) {
     throw new ApiError("INVALID_CREDENTIALS", 403, "La contraseña no es correcta");
   }
-  clearAuthAttempts([attemptKey]);
+  await clearAuthAttempts([attemptKey]);
 }

@@ -9,6 +9,13 @@ const PG_CODE_SELECTOR = {
   message: "Leé el código de Postgres con pgErrorCode / isUniqueViolation de src/db/errors.ts: drizzle lo envuelve en `cause`.",
 };
 
+// El rate limiting es asíncrono (contadores en Postgres, ADR 0067): una llamada sin `await` devuelve una promesa, que
+// siempre es verdadera, y el límite dejaría de aplicarse sin que nada falle. `tsc` no lo detecta.
+const RATE_LIMIT_AWAIT_SELECTOR = {
+  selector: "CallExpression[callee.name=/^(consumeAuthAttempt|clearAuthAttempts)$/]:not(AwaitExpression > CallExpression)",
+  message: "consumeAuthAttempt y clearAuthAttempts son asíncronas: van con await (ADR 0067).",
+};
+
 const eslintConfig = [
   ...compat.config({
     extends: ["next/core-web-vitals", "next/typescript"],
@@ -114,7 +121,7 @@ const eslintConfig = [
     // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
     ignores: ["src/db/errors.ts", "src/app/**/route.ts"],
-    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR] },
+    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR] },
   },
   {
     // Los route handlers leen el cuerpo con tope (`@/lib/http/request-body`, docs/06-operations/security.md):
@@ -131,6 +138,7 @@ const eslintConfig = [
             "Leé el cuerpo con readJsonBody / readBodyText / readBodyBytes de @/lib/http/request-body: aplican un tope de tamaño.",
         },
         PG_CODE_SELECTOR,
+        RATE_LIMIT_AWAIT_SELECTOR,
       ],
     },
   },

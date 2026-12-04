@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { ApiError } from "@/lib/api/errors";
 import { clearAuthAttempts } from "./rate-limit";
 import { hashPassword } from "./password";
@@ -31,7 +32,9 @@ async function code(promise: Promise<unknown>): Promise<string | null> {
   }
 }
 
-beforeEach(() => clearAuthAttempts());
+beforeEach(async () => {
+  await clearAuthAttempts();
+});
 
 describe("requireRecentAuth", () => {
   it("acepta la contraseña correcta de una cuenta con contraseña", async () => {

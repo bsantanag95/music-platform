@@ -22,7 +22,7 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Pa
   }
 
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt(ipAttemptKeys("share-payload", ip), Date.now(), { max: REQUESTS_PER_WINDOW, windowMs: WINDOW_MS })) {
+  if (!(await consumeAuthAttempt(ipAttemptKeys("share-payload", ip), { max: REQUESTS_PER_WINDOW, windowMs: WINDOW_MS }))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados pedidos. Probá en un minuto");
   }
 

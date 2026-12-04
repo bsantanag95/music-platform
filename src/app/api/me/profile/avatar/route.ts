@@ -47,11 +47,9 @@ export const PUT = withErrorHandling(async (request: Request) => {
   const user = await requireUser();
 
   if (
-    !consumeAuthAttempt(
-      [`avatar:user:${user.id}`],
-      Date.now(),
-      { max: AVATAR_RATE_LIMIT_MAX, windowMs: AVATAR_RATE_LIMIT_WINDOW_MS },
-    )
+    !(await consumeAuthAttempt(
+      [`avatar:user:${user.id}`], { max: AVATAR_RATE_LIMIT_MAX, windowMs: AVATAR_RATE_LIMIT_WINDOW_MS },
+    ))
   ) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados intentos de subida. Esperá unos minutos");
   }

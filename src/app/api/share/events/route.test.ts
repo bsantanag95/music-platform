@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { NextRequest } from "next/server";
 import { clearAuthAttempts } from "@/services/auth/rate-limit";
 
@@ -21,11 +22,11 @@ function request(body: unknown, ip = "203.0.113.7"): NextRequest {
 
 const valid = { kind: "album", ref: "0b6c4a9e-1d8a-4e0f-9c1e-2b3f4a5d6e7f", channel: "x", format: "link" };
 
-beforeEach(() => {
+beforeEach(async () => {
   // La IP llega como en producción: por X-Forwarded-For detrás de un proxy de confianza (Next 15 no tiene `request.ip`).
   vi.stubEnv("AUTH_TRUSTED_PROXY", "1");
   vi.clearAllMocks();
-  clearAuthAttempts();
+  await clearAuthAttempts();
   mocks.values.mockResolvedValue(undefined);
 });
 

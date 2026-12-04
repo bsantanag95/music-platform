@@ -12,7 +12,8 @@ import { currentLane, type WorkLane } from "./work-lane";
 // - Una tarea cuya `signal` se aborta sale de la cola sin gastar turno.
 // - Cada tarea es UN intento: los reintentos esperan fuera de la cola y vuelven a pedir turno, para no bloquearla.
 //
-// Mismo supuesto de proceso único que antes: el ritmo es por proceso (scalability-infrastructure.md).
+// Con `reserveSlot`, además, cada turno se reserva en un reloj compartido por todas las instancias (ADR 0067): el ritmo
+// local sigue ordenando los carriles del proceso y el compartido acota la suma.
 
 export type QueueRejection = "foreground_wait" | "background_full" | "background_expired";
 
@@ -38,6 +39,11 @@ export interface PacedQueueOptions {
   backgroundMaxQueued: number;
   /** Una tarea de segundo plano que lleva más que esto en cola se descarta sin ejecutarse. */
   backgroundMaxWaitMs: number;
+  /**
+   * Turno compartido entre instancias (`@/lib/shared-pacing`): devuelve cuántos ms esperar antes de emitir. Se pide justo
+   * antes de cada tarea, después del ritmo local. No debe lanzar.
+   */
+  reserveSlot?: () => Promise<number>;
   /** Como mucho un aviso de saturación por ventana. Por defecto, un minuto. */
   reportEveryMs?: number;
   now?: () => number;
@@ -129,6 +135,13 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
         if (wait > 0) {
           await new Promise((resolve) => setTimeout(resolve, wait));
           sweep();
+        }
+        if (options.reserveSlot && items.length > 0) {
+          const shared = await options.reserveSlot();
+          if (shared > 0) {
+            await new Promise((resolve) => setTimeout(resolve, shared));
+            sweep();
+          }
         }
         const item = takeNext();
         if (!item) break;
