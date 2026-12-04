@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -13,6 +14,7 @@ import { SearchLanding } from "@/components/catalog/SearchLanding";
 import { listTrySuggestions } from "@/services/catalog/search/try-suggestions";
 import { parseSearchType } from "@/components/catalog/search-types";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { SearchResultsSkeleton } from "@/components/catalog/search-results/SearchResultsSkeleton";
 import { AlbumSection, ArtistSection, SongSection, UserSection } from "./sections";
 import { withClientMessages } from "@/i18n/client-messages";
 import { MissingArtistButton } from "@/components/catalog-reports/MissingArtistButton";
@@ -91,15 +93,18 @@ async function SearchPage({ searchParams }: SearchPageProps) {
       {!query ? <SearchLanding suggestions={suggestions} /> : null}
       {query ? (
         <section className="w-full">
-          {type === "artist" ? (
-            <ArtistSection query={query} all={all} criteria={criteria} />
-          ) : type === "album" ? (
-            <AlbumSection query={query} decade={decade} criteria={criteria} />
-          ) : type === "song" ? (
-            <SongSection query={query} criteria={criteria} />
-          ) : (
-            <UserSection query={query} all={all} />
-          )}
+          {/* Esqueleto de resultados dentro de la página y no en un `loading.tsx` de la ruta (ADR 0068). */}
+          <Suspense fallback={<SearchResultsSkeleton variant="quick" />}>
+            {type === "artist" ? (
+              <ArtistSection query={query} all={all} criteria={criteria} />
+            ) : type === "album" ? (
+              <AlbumSection query={query} decade={decade} criteria={criteria} />
+            ) : type === "song" ? (
+              <SongSection query={query} criteria={criteria} />
+            ) : (
+              <UserSection query={query} all={all} />
+            )}
+          </Suspense>
           {canReportArtist ? (
             <div className="mt-4">
               <MissingArtistButton key={query} initialName={query} />

@@ -417,7 +417,7 @@ persona combina su discografía propia con la de sus grupos. Ver
 
 `src/app/[locale]/error.tsx` (nuevo), `src/app/[locale]/not-found.tsx` (nuevo),
 `src/app/[locale]/[...unknown]/page.tsx` (nuevo — catch-all para rutas desconocidas),
-`src/app/[locale]/(catalog)/search/loading.tsx` (nuevo),
+`src/app/[locale]/(catalog)/search/loading.tsx` (nuevo; luego eliminado, ADR 0068),
 `src/app/[locale]/(catalog)/artist/[id]/loading.tsx` (nuevo),
 `src/app/[locale]/(catalog)/album/[id]/loading.tsx` (nuevo),
 `src/lib/validation.ts` (nuevo — helper `isValidUuid`),

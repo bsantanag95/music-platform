@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { listAwardOptions } from "@/services/catalog/search/catalog-fields";
@@ -33,6 +34,7 @@ import {
 import { parseSearchType } from "@/components/catalog/search-types";
 import { SearchTypeIcon } from "@/components/catalog/SearchTypeIcon";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { SearchResultsSkeleton } from "@/components/catalog/search-results/SearchResultsSkeleton";
 import { withClientMessages } from "@/i18n/client-messages";
 import { AlbumSection, ArtistSection, SongSection } from "../sections";
 
@@ -170,13 +172,16 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
               {searching ? (
                 <PendingResults label={t("advanced.resultsTitle")}>
                   <ResultsViewProvider>
-                    {type === "artist" ? (
-                      <ArtistSection query={query} criteria={criteria} advanced />
-                    ) : type === "album" ? (
-                      <AlbumSection query={query} criteria={criteria} advanced />
-                    ) : (
-                      <SongSection query={query} criteria={criteria} advanced />
-                    )}
+                    {/* Esqueleto dentro de la página y no en un `loading.tsx` de la ruta (ADR 0068). */}
+                    <Suspense fallback={<SearchResultsSkeleton variant="advanced" />}>
+                      {type === "artist" ? (
+                        <ArtistSection query={query} criteria={criteria} advanced />
+                      ) : type === "album" ? (
+                        <AlbumSection query={query} criteria={criteria} advanced />
+                      ) : (
+                        <SongSection query={query} criteria={criteria} advanced />
+                      )}
+                    </Suspense>
                   </ResultsViewProvider>
                 </PendingResults>
               ) : null}
