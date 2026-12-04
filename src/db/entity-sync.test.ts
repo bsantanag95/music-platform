@@ -30,6 +30,27 @@ describe("singleFlight", () => {
     expect(seen).toBeUndefined();
   });
 
+  it("hereda el carril de quien la lanza y sube a primer plano si alguien empieza a esperarla (ADR 0065)", async () => {
+    const { currentLane, runInBackground } = await import("@/lib/work-lane");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const seen: string[] = [];
+    const task = async () => {
+      seen.push(currentLane().priority);
+      await gate;
+      seen.push(currentLane().priority);
+    };
+
+    const background = runInBackground(() => singleFlight("lane", task));
+    await Promise.resolve();
+    await Promise.resolve();
+    const foreground = singleFlight("lane", task);
+    release();
+    await Promise.all([background, foreground]);
+
+    expect(seen).toEqual(["background", "foreground"]);
+  });
+
   it("lanzar una sincronización con una transacción abierta es una violación", async () => {
     const { runInTransactionScope } = await import("./transaction-guard");
     await runInTransactionScope(async () => {

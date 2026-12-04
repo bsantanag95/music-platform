@@ -9,7 +9,7 @@ import {
   type ReleaseGroupRow,
   type ReleaseRow,
 } from "@/db/schema";
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { NEGATIVE_RETRY_MS } from "@/lib/config/cover-mirror";
 import { findOrIngestTracklist } from "./ingest-release";
 import { fetchCoverThumb, resolveCoverThumbUrl } from "../cover-art";
@@ -237,7 +237,7 @@ function scheduleCoverMirror(rg: ReleaseGroupRow): void {
   if (!isCoverMirrorEnabled()) return;
 
   const mbid = rg.mbid;
-  after(async () => {
+  scheduleBackground("cover-mirror", async () => {
     const fetched = await fetchCoverThumb(mbid);
     if (fetched.status === "found") {
       await mirrorCover(rg, fetched.bytes);
@@ -253,7 +253,7 @@ function scheduleCoverMirror(rg: ReleaseGroupRow): void {
  */
 function scheduleEditionsSync(rg: ReleaseGroupRow): void {
   if (!rg.mbid || rg.editionsSyncedAt) return;
-  after(async () => {
+  scheduleBackground("album-editions", async () => {
     try {
       await syncReleaseEditions(rg.id);
     } catch (error) {
@@ -269,7 +269,7 @@ function scheduleEditionsSync(rg: ReleaseGroupRow): void {
  */
 export function schedulePersonnelSync(releaseRow: ReleaseRow): void {
   if (!releaseRow.mbid || (releaseRow.personnelSyncedAt && releaseRow.worksSyncedAt)) return;
-  after(async () => {
+  scheduleBackground("album-personnel", async () => {
     try {
       await syncPersonnelCredits(releaseRow.releaseGroupId);
     } catch (error) {

@@ -7,9 +7,10 @@
 //   - Requests en serie, con un intervalo mínimo entre ellas.
 //   - `maxlag` en la API de Wikidata: si los servidores están atrasados responde un error
 //     `maxlag` y se reintenta más tarde.
-// Mismo supuesto de proceso único que la cola de MusicBrainz.
+// Misma cola con backpressure y mismo supuesto de proceso único que MusicBrainz (ADR 0065).
 
 import { assertNoOpenTransaction } from "@/db/transaction-guard";
+import { createPacedQueue, retryAfterMs, sleepUnlessAborted } from "@/lib/paced-queue";
 import type { CommonsImageInfoResponse, WDEntitiesResponse, WDSparqlResponse, WPExtractResponse } from "./types";
 
 const MIN_INTERVAL_MS = 250;
@@ -21,21 +22,16 @@ export const COMMONS_THUMB_WIDTH = 500;
 
 export type WikiLanguage = "es" | "en";
 
-let queueTail: Promise<unknown> = Promise.resolve();
-let lastRequestAt = 0;
-
-function schedule<T>(task: () => Promise<T>): Promise<T> {
-  const result = queueTail.then(async () => {
-    const elapsed = Date.now() - lastRequestAt;
-    if (elapsed < MIN_INTERVAL_MS) await sleep(MIN_INTERVAL_MS - elapsed);
-    lastRequestAt = Date.now();
-    return task();
-  });
-  queueTail = result.catch(() => undefined);
-  return result;
-}
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Mismos topes que la cola de MusicBrainz (ADR 0065): primer plano que falla rápido, segundo plano acotado y con caducidad. */
+const queue = createPacedQueue({
+  name: "wikimedia",
+  intervalMs: MIN_INTERVAL_MS,
+  foregroundMaxWaitMs: 15_000,
+  backgroundMaxQueued: 200,
+  backgroundMaxWaitMs: 5 * 60_000,
+});
+/** Tope de la espera que pide `Retry-After`. */
+const MAX_RETRY_AFTER_MS = 10_000;
 
 export class WikimediaConfigError extends Error {}
 
@@ -56,42 +52,76 @@ async function wikiFetch<T extends { error?: { code: string; info?: string } }>(
   // Nunca con una transacción abierta (ADR 0063): la espera retendría una conexión del pool.
   assertNoOpenTransaction("Wikimedia");
   const userAgent = requiredUserAgent();
-  return schedule(async () => {
-    const url = new URL(base);
-    url.searchParams.set("format", "json");
-    url.searchParams.set("formatversion", "2");
-    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  const url = new URL(base);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("formatversion", "2");
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
 
-    let lastError: unknown;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      try {
-        const res = await fetch(url, {
-          headers: { "User-Agent": userAgent, "Api-User-Agent": userAgent },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-        if ((res.status === 429 || res.status === 503) && attempt < MAX_ATTEMPTS) {
-          lastError = new Error(`Wikimedia respondió ${res.status} para ${url.hostname}`);
-          await sleep(attempt * 1000);
-          continue;
-        }
-        if (!res.ok) throw new Error(`Wikimedia respondió ${res.status} para ${url.hostname}${url.pathname}`);
-        const body = (await res.json()) as T;
-        if (body.error?.code === "maxlag" && attempt < MAX_ATTEMPTS) {
-          lastError = new Error("Wikidata con maxlag");
-          await sleep(Number(res.headers.get("retry-after") ?? "5") * 1000);
-          continue;
-        }
-        if (body.error) throw new Error(`Wikimedia devolvió ${body.error.code}: ${body.error.info ?? ""}`);
-        return body;
-      } catch (err) {
-        const retryable = err instanceof TypeError || (err instanceof DOMException && err.name === "TimeoutError");
-        if (!retryable || attempt >= MAX_ATTEMPTS) throw err;
-        lastError = err;
-        await sleep(attempt * 1000);
-      }
+  // Cada intento pide su propio turno; la espera entre intentos corre fuera de la cola.
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const outcome = await queue.run(() => attemptWiki<T>(url, userAgent));
+    if (outcome.ok) return outcome.value;
+    lastError = outcome.error;
+    if (!outcome.retryable || attempt >= MAX_ATTEMPTS) break;
+    await sleepUnlessAborted(outcome.retryAfterMs ?? attempt * 1000);
+  }
+  throw lastError instanceof Error ? lastError : new Error(`Wikimedia no respondió tras ${MAX_ATTEMPTS} intentos`);
+}
+
+type WikiOutcome<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: unknown; retryable: boolean; retryAfterMs: number | null };
+
+/** Un intento contra Wikimedia. No lanza: devuelve si el fallo admite reintento. */
+async function attemptWiki<T extends { error?: { code: string; info?: string } }>(
+  url: URL,
+  userAgent: string,
+): Promise<WikiOutcome<T>> {
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": userAgent, "Api-User-Agent": userAgent },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (res.status === 429 || res.status === 503) {
+      return {
+        ok: false,
+        error: new Error(`Wikimedia respondió ${res.status} para ${url.hostname}`),
+        retryable: true,
+        retryAfterMs: retryAfterMs(res.headers.get("retry-after"), MAX_RETRY_AFTER_MS),
+      };
     }
-    throw lastError instanceof Error ? lastError : new Error(`Wikimedia no respondió tras ${MAX_ATTEMPTS} intentos`);
-  });
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: new Error(`Wikimedia respondió ${res.status} para ${url.hostname}${url.pathname}`),
+        retryable: false,
+        retryAfterMs: null,
+      };
+    }
+    const body = (await res.json()) as T;
+    // `maxlag`: los servidores de Wikidata van atrasados; se reintenta tras lo que pidan (5 s si no dicen).
+    if (body.error?.code === "maxlag") {
+      return {
+        ok: false,
+        error: new Error("Wikidata con maxlag"),
+        retryable: true,
+        retryAfterMs: retryAfterMs(res.headers.get("retry-after") ?? "5", MAX_RETRY_AFTER_MS),
+      };
+    }
+    if (body.error) {
+      return {
+        ok: false,
+        error: new Error(`Wikimedia devolvió ${body.error.code}: ${body.error.info ?? ""}`),
+        retryable: false,
+        retryAfterMs: null,
+      };
+    }
+    return { ok: true, value: body };
+  } catch (err) {
+    const retryable = err instanceof TypeError || (err instanceof DOMException && err.name === "TimeoutError");
+    return { ok: false, error: err, retryable, retryAfterMs: null };
+  }
 }
 
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php";

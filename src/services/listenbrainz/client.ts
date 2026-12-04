@@ -9,6 +9,7 @@
 // Mismo supuesto de proceso único que la cola de MusicBrainz.
 
 import { assertNoOpenTransaction } from "@/db/transaction-guard";
+import { createPacedQueue, retryAfterMs, sleepUnlessAborted } from "@/lib/paced-queue";
 
 const LB_BASE_URL = "https://api.listenbrainz.org/1";
 const MIN_INTERVAL_MS = 500;
@@ -48,21 +49,16 @@ export interface LBArtistPopularity {
 
 export class ListenBrainzConfigError extends Error {}
 
-let queueTail: Promise<unknown> = Promise.resolve();
-let lastRequestAt = 0;
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function schedule<T>(task: () => Promise<T>): Promise<T> {
-  const result = queueTail.then(async () => {
-    const elapsed = Date.now() - lastRequestAt;
-    if (elapsed < MIN_INTERVAL_MS) await sleep(MIN_INTERVAL_MS - elapsed);
-    lastRequestAt = Date.now();
-    return task();
-  });
-  queueTail = result.catch(() => undefined);
-  return result;
-}
+/** Mismos topes que la cola de MusicBrainz (ADR 0065): primer plano que falla rápido, segundo plano acotado y con caducidad. */
+const queue = createPacedQueue({
+  name: "listenbrainz",
+  intervalMs: MIN_INTERVAL_MS,
+  foregroundMaxWaitMs: 15_000,
+  backgroundMaxQueued: 200,
+  backgroundMaxWaitMs: 5 * 60_000,
+});
+/** Tope de la espera que pide `Retry-After`. */
+const MAX_RETRY_AFTER_MS = 10_000;
 
 function requiredUserAgent(): string {
   const ua = process.env.LISTENBRAINZ_USER_AGENT;
@@ -78,38 +74,53 @@ async function lbFetch<T>(path: string, init: { params?: Record<string, string>;
   // Nunca con una transacción abierta (ADR 0063): la espera retendría una conexión del pool.
   assertNoOpenTransaction("ListenBrainz");
   const userAgent = requiredUserAgent();
-  return schedule(async () => {
-    const url = new URL(`${LB_BASE_URL}${path}`);
-    for (const [key, value] of Object.entries(init.params ?? {})) url.searchParams.set(key, value);
+  const url = new URL(`${LB_BASE_URL}${path}`);
+  for (const [key, value] of Object.entries(init.params ?? {})) url.searchParams.set(key, value);
 
-    let lastError: unknown;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      try {
-        const res = await fetch(url, {
-          method: init.body === undefined ? "GET" : "POST",
-          headers: {
-            "User-Agent": userAgent,
-            ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
-          },
-          body: init.body === undefined ? undefined : JSON.stringify(init.body),
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-        if ((res.status === 429 || res.status === 503) && attempt < MAX_ATTEMPTS) {
-          lastError = new Error(`ListenBrainz respondió ${res.status} para ${url.pathname}`);
-          await sleep(Number(res.headers.get("retry-after") ?? attempt) * 1000);
-          continue;
-        }
-        if (!res.ok) throw new Error(`ListenBrainz respondió ${res.status} para ${url.pathname}`);
-        return (await res.json()) as T;
-      } catch (err) {
-        const retryable = err instanceof TypeError || (err instanceof DOMException && err.name === "TimeoutError");
-        if (!retryable || attempt >= MAX_ATTEMPTS) throw err;
-        lastError = err;
-        await sleep(attempt * 1000);
-      }
+  // Cada intento pide su propio turno (ADR 0065); la espera entre intentos corre fuera de la cola.
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const outcome = await queue.run(() => attemptLb<T>(url, userAgent, init.body));
+    if (outcome.ok) return outcome.value;
+    lastError = outcome.error;
+    if (!outcome.retryable || attempt >= MAX_ATTEMPTS) break;
+    await sleepUnlessAborted(outcome.retryAfterMs ?? attempt * 1000);
+  }
+  throw lastError instanceof Error ? lastError : new Error(`ListenBrainz no respondió tras ${MAX_ATTEMPTS} intentos`);
+}
+
+type LbOutcome<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: unknown; retryable: boolean; retryAfterMs: number | null };
+
+/** Un intento contra ListenBrainz. No lanza: devuelve si el fallo admite reintento. */
+async function attemptLb<T>(url: URL, userAgent: string, body: unknown): Promise<LbOutcome<T>> {
+  try {
+    const res = await fetch(url, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        "User-Agent": userAgent,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (res.status === 429 || res.status === 503) {
+      return {
+        ok: false,
+        error: new Error(`ListenBrainz respondió ${res.status} para ${url.pathname}`),
+        retryable: true,
+        retryAfterMs: retryAfterMs(res.headers.get("retry-after"), MAX_RETRY_AFTER_MS),
+      };
     }
-    throw lastError instanceof Error ? lastError : new Error(`ListenBrainz no respondió tras ${MAX_ATTEMPTS} intentos`);
-  });
+    if (!res.ok) {
+      return { ok: false, error: new Error(`ListenBrainz respondió ${res.status} para ${url.pathname}`), retryable: false, retryAfterMs: null };
+    }
+    return { ok: true, value: (await res.json()) as T };
+  } catch (err) {
+    const retryable = err instanceof TypeError || (err instanceof DOMException && err.name === "TimeoutError");
+    return { ok: false, error: err, retryable, retryAfterMs: null };
+  }
 }
 
 export const listenbrainz = {

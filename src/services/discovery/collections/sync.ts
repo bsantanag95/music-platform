@@ -3,7 +3,7 @@
 // sin cron; una corrida a la vez por plantilla (fila `running` bajo advisory lock); un fallo
 // conserva lo anterior y no detiene a las demás plantillas.
 
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { exploreCollectionSync } from "@/db/schema";
@@ -136,7 +136,7 @@ export async function ensureCollectionsFresh(): Promise<void> {
     return;
   }
   try {
-    after(() => syncCollections().then(() => undefined));
+    scheduleBackground("collections", () => syncCollections());
   } catch {
     console.warn("[explore-collections] generación omitida: fuera de una request");
   }

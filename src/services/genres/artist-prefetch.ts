@@ -1,4 +1,4 @@
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { runDiscographySync } from "@/services/catalog/ingest-discography";
 import { GENRE_DISCOGRAPHY_PREFETCH } from "./constants";
 
@@ -29,7 +29,7 @@ export function scheduleGenreArtistsDiscographySync(artists: readonly PrefetchCa
   const ids = discographyPrefetchCandidates(artists);
   if (ids.length === 0) return;
   try {
-    after(async () => {
+    scheduleBackground("genre-artists-discography", async () => {
       for (const id of ids) await runDiscographySync(id);
     });
   } catch {
