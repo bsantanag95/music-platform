@@ -2634,7 +2634,7 @@ abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL
 La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
 preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.
 
-### Sugerencias de foto de artista (`add-artist-photo-suggestions`, ADR 0069)
+### Sugerencias de foto de artista (`add-artist-photo-suggestions`, ADR 0070)
 
 - `POST /api/catalog-reports/photo-preview` (con sesión; exige lo mismo que reportar): `{ artistId, fileUrl }` →
   `{ photo: { file, url, author, license, licenseUrl, sourceUrl } }`. No escribe. `fileUrl` es la página de un archivo de

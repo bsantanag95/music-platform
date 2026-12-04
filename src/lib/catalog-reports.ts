@@ -48,7 +48,7 @@ export const CATALOG_REPORT_YEAR_MAX = 2100;
 /** Reportes que una persona puede crear en 24 horas. */
 export const CATALOG_REPORT_LIMIT_PER_DAY = 10;
 
-/** De dónde sale la foto de un artista: la imagen de Wikidata o la elegida por quien cura (0106, ADR 0069). */
+/** De dónde sale la foto de un artista: la imagen de Wikidata o la elegida por quien cura (0106, ADR 0070). */
 export const ARTIST_PHOTO_ORIGINS = ["wikidata", "curated"] as const;
 export type ArtistPhotoOrigin = (typeof ARTIST_PHOTO_ORIGINS)[number];
 

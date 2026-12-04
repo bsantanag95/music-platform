@@ -9,7 +9,7 @@ import { wikimedia, WikimediaConfigError } from "@/services/wikimedia/client";
 import { decideSuggestedPhoto, type AcceptedPhoto } from "@/services/wikimedia/mappers";
 
 // De dónde puede salir una foto sugerida (openspec: add-artist-photo-suggestions, capability `artist-photo-suggestions`,
-// ADR 0069): qué artista la admite y qué archivo de Commons sirve. Lo usan la vista previa, el envío y la publicación.
+// ADR 0070): qué artista la admite y qué archivo de Commons sirve. Lo usan la vista previa, el envío y la publicación.
 // Las consultas son de primer plano (una persona espera): si Commons no responde, `503` sin escribir nada (ADR 0065).
 
 export type PhotoTarget = Pick<typeof artist.$inferSelect, "id" | "mbid" | "photoFile" | "photoBlockedAt">;

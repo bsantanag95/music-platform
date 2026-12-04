@@ -1,5 +1,5 @@
 // De un enlace pegado por una persona al nombre de un archivo de Wikimedia Commons (openspec: add-artist-photo-suggestions,
-// capability `artist-photo-suggestions`, ADR 0069). Función pura: el servidor NUNCA visita la dirección; con el nombre
+// capability `artist-photo-suggestions`, ADR 0070). Función pura: el servidor NUNCA visita la dirección; con el nombre
 // consulta la API de Commons por el cliente único (`wikimedia.getImageInfo`), así no hay superficie de SSRF.
 //
 // Se aceptan solo:

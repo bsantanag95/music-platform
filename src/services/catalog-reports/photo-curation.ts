@@ -10,7 +10,7 @@ import { emitNotifications } from "@/services/notifications/emit";
 import { assertAcceptsPhoto, loadPhotoTarget, verifyCommonsPhoto } from "./photo-source";
 
 // La foto elegida de un artista (openspec: add-artist-photo-suggestions, capability `artist-photo-suggestions`,
-// ADR 0069): publicar una sugerencia y volver a la foto automática. Todo exige `catalog.curate`, comprobado aquí además
+// ADR 0070): publicar una sugerencia y volver a la foto automática. Todo exige `catalog.curate`, comprobado aquí además
 // de en la ruta, y queda en `catalog_curation_action`.
 
 const isOpen = (status: string) => (CATALOG_REPORT_OPEN_STATUSES as readonly string[]).includes(status);

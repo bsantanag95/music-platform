@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 0106_artist_photo_suggestions.sql
 -- Sugerencias de foto de artista por enlace a Wikimedia Commons y foto elegida por
--- quien cura (openspec: add-artist-photo-suggestions, ADR 0069).
+-- quien cura (openspec: add-artist-photo-suggestions, ADR 0070).
 --
 -- Aditiva salvo tres CHECK y el único de reportes abiertos, que se rehacen (mismo
 -- nombre, regla más amplia): ninguna fila existente los viola. Sin backfill: la foto

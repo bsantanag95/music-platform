@@ -111,7 +111,7 @@ Cada una tiene su licencia:
   licencia. El texto no se modifica ni se traduce; la cabecera muestra un fragmento que enlaza al
   texto completo.
 - **Wikimedia Commons** (foto del artista): **licencia por archivo**. La foto es la de la propiedad de
-  imagen de Wikidata o, si quien cura publicó una sugerencia, el archivo elegido (ADR 0069). En los dos
+  imagen de Wikidata o, si quien cura publicó una sugerencia, el archivo elegido (ADR 0070). En los dos
   casos solo se acepta con una licencia libre verificada en sus metadatos (dominio público, CC0, CC BY o
   CC BY-SA en cualquier versión); se rechaza lo marcado como no libre o sin licencia. Quien sugiere solo
   pega un enlace: no sube contenido ni concede derechos (lectura propia, sin revisión legal). Se guardan autor, licencia y enlaces al archivo y a la licencia, y la página del

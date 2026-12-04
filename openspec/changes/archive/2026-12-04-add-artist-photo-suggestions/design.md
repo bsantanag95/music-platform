@@ -94,7 +94,7 @@ resolución rehechos (con `IS NOT NULL` explícito en columnas nulables) y el í
 
 ### Documentación
 
-ADR nuevo (se prevé 0069) que amplía la decisión 3 del ADR 0021; confirmar el número y el de la migración antes de
+ADR nuevo (se prevé 0070) que amplía la decisión 3 del ADR 0021; confirmar el número y el de la migración antes de
 unir, porque hay otras sesiones trabajando en paralelo.
 
 ## Risks / Trade-offs

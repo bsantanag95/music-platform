@@ -1472,7 +1472,7 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
 - `catalog_report.result_release_group_id` (`SET NULL`) y el código `added_manually`, solo en `missing_release`.
 - `catalog_curation_action`: acciones nuevas de alta, edición, ocultar, mostrar, borrar, vincular y descartar.
 
-## Sugerencias de foto de artista (migración `0106`, openspec `add-artist-photo-suggestions`, ADR 0069)
+## Sugerencias de foto de artista (migración `0106`, openspec `add-artist-photo-suggestions`, ADR 0070)
 
 - `artist.photo_origin` (`wikidata` | `curated`). Las filas existentes quedan en `wikidata`.
 - `catalog_report`: tipo `photo_suggestion` (siempre sobre un artista, sin campo, nombre ni `source_url`) con

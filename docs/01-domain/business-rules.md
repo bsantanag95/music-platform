@@ -517,7 +517,7 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 ## Sugerencias de foto de artista
 
 - Quien puede reportar datos puede sugerir la foto de un artista de MusicBrainz (no "Various Artists" ni uno con la
-  foto retirada a pedido) pegando el enlace de un archivo de Wikimedia Commons y confirmando que lo muestra (ADR 0069).
+  foto retirada a pedido) pegando el enlace de un archivo de Wikimedia Commons y confirmando que lo muestra (ADR 0070).
   El servidor no visita el enlace.
 - Solo se acepta un archivo con licencia libre de la lista permitida, JPEG, PNG o WebP y de al menos 250 px por lado. Se
   verifica al ver la vista previa, al enviar y al publicar. 30 vistas previas y 30 envíos por persona y hora; las

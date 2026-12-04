@@ -1,4 +1,4 @@
-# ADR 0069: La foto de un artista puede elegirse a partir de una sugerencia, desde Commons
+# ADR 0070: La foto de un artista puede elegirse a partir de una sugerencia, desde Commons
 
 **Estado:** Aceptada (2026-12-04, `add-artist-photo-suggestions`). Amplía la decisión 3 del ADR 0021 y el ADR 0064 sin
 reescribirlos.

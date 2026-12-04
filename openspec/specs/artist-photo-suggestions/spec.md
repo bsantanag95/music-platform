@@ -2,7 +2,7 @@
 
 ## Purpose
 Quien conoce a un artista puede proponer su foto pegando el enlace de un archivo libre de Wikimedia Commons, sin subir
-nada. Quien cura el catálogo la revisa y la publica, y puede volver a la foto automática de Wikidata (ADR 0069).
+nada. Quien cura el catálogo la revisa y la publica, y puede volver a la foto automática de Wikidata (ADR 0070).
 ## Requirements
 ### Requirement: Sugerir una foto con un enlace de Commons
 

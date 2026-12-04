@@ -643,7 +643,7 @@ export const artist = pgTable(
     photoLicenseUrl: text("photo_license_url"),
     photoSourceUrl: text("photo_source_url"),
     photoBlockedAt: timestamp("photo_blocked_at", { withTimezone: true }),
-    // `curated`: la foto la eligió quien cura a partir de una sugerencia (0106, ADR 0069).
+    // `curated`: la foto la eligió quien cura a partir de una sugerencia (0106, ADR 0070).
     photoOrigin: text("photo_origin").$type<ArtistPhotoOrigin>().notNull().default("wikidata"),
   },
   (t) => [

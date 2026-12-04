@@ -26,7 +26,7 @@ import { singleFlight, withEntityLock } from "@/db/entity-sync";
 // conserva lo guardado antes para ese dato y no descarta los demás. Los géneros (P136) son las
 // semillas del artista (openspec: add-genre-taxonomy, ADR 0023) y salen de la misma entidad.
 //
-// Una foto elegida por quien cura (`photo_origin = 'curated'`, openspec: add-artist-photo-suggestions, ADR 0069) manda
+// Una foto elegida por quien cura (`photo_origin = 'curated'`, openspec: add-artist-photo-suggestions, ADR 0070) manda
 // sobre la imagen de Wikidata: la actualización solo reverifica su archivo, también sin entidad de Wikidata, y si deja
 // de ser libre o de existir la quita y el artista vuelve a regirse por la imagen de Wikidata.
 

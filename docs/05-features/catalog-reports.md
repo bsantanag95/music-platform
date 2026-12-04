@@ -38,7 +38,7 @@ título, tipo, año o día, fuente y la lista, que se puede pegar una canción p
 el equipo y enlaza la fuente; quien cura tiene «Editar o vincular» (`/curation/releases/{id}`): editar, ocultar o borrar, y
 vincular con MusicBrainz viendo antes qué canciones se emparejan. `/curation` muestra las posibles coincidencias.
 
-## Sugerencias de foto de artista (Fase 3a, `add-artist-photo-suggestions`, ADR 0069)
+## Sugerencias de foto de artista (Fase 3a, `add-artist-photo-suggestions`, ADR 0070)
 
 | Dónde | Acción |
 |---|---|
