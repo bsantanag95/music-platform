@@ -70,8 +70,10 @@ que deben estar en el diff; `@A` = archivo nuevo), **Resultado**, **Check** y **
   la página sin hidratar (en una corrida el formulario de login se envió como GET nativo, con la contraseña en la URL).
 - **Navegador:** `E2E_CHANNEL=msedge` (o `chrome`) usa el instalado; sin él, el Chromium de Playwright (`pnpm exec playwright install chromium`).
 - **Sin reintentos** (`retries: 0`) y **un solo worker** (los flujos comparten usuario y BD). Antes de interactuar con un control de cliente, el test espera
-  su hidratación (`e2e/lib/hydration.ts`), no un `sleep`.
-- **Evidencia:** un fallo deja traza y captura en `e2e/.results/` (con su `error-context.md`) y un informe HTML en `e2e/.report/`.
+  su hidratación (`e2e/lib/hydration.ts`), no un `sleep`. Para escribir en un campo usa `fillWhenHydrated`: las props de React aparecen antes de
+  que la hidratación termine, así que además comprueba que React recibió el texto (si no, el formulario se envía vacío).
+- **Evidencia:** un fallo deja traza y captura en `e2e/.results/` (con su `error-context.md`) y un informe HTML en `e2e/.report/`. En el CI se suben
+  como artefacto `e2e-evidencia` durante 7 días.
 - **Estabilidad:** 5 corridas seguidas con 9 de 9 tests en verde (2026-11-18, ~50 s cada una con el build ya hecho). Un test que falle de forma intermitente
   se arregla en su causa o se elimina con su motivo.
 

@@ -140,4 +140,6 @@ jobs:
           path: |
             e2e/.report
             e2e/.results
+          # Las dos carpetas empiezan con punto: sin esto la acción las descarta y no sube nada.
+          include-hidden-files: true
           retention-days: 7

@@ -20,7 +20,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - Sesión: los flujos F3 a F5 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
 - Sin reintentos automáticos: un test inestable se arregla en su causa o se elimina con su motivo.
 - Hidratación: antes de interactuar con un control de cliente, el test espera a que React lo haya hidratado
-  (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo.
+  (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo. Al escribir en un campo, además comprueba que
+  React recibió el texto (`fillWhenHydrated`).
 
 ## Flujos
 
