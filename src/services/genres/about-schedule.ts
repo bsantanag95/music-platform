@@ -1,4 +1,4 @@
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import type { GenreRow } from "@/db/schema";
 import { enrichGenreFromWikimedia, isAboutStale } from "./about-sync";
 
@@ -9,7 +9,7 @@ import { enrichGenreFromWikimedia, isAboutStale } from "./about-sync";
 
 export function scheduleGenreAboutSync(genre: Pick<GenreRow, "id" | "slug" | "kind" | "wikimediaSyncedAt">): void {
   if (genre.kind !== "style" || !isAboutStale(genre.wikimediaSyncedAt, Date.now(), genre.id)) return;
-  after(async () => {
+  scheduleBackground("genre-about", async () => {
     try {
       await enrichGenreFromWikimedia(genre.id);
     } catch (error) {

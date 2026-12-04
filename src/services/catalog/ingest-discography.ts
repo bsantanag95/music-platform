@@ -1,6 +1,6 @@
 import { jitteredTtl } from "@/lib/ttl-jitter";
 import { and, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { db } from "@/db";
 import {
   artist,
@@ -155,7 +155,7 @@ export function needsFullWalk(target: DiscographyFreshness, now = Date.now()): b
  */
 function scheduleDiscographySync(artistId: string): void {
   try {
-    after(() => runDiscographySync(artistId));
+    scheduleBackground("discography", () => runDiscographySync(artistId));
   } catch {
     console.warn(`[discography] sincronización de ${artistId} omitida: fuera de una request`);
   }
@@ -179,7 +179,7 @@ export async function runDiscographySync(artistId: string): Promise<void> {
 /** Géneros semilla de los álbumes vencidos del artista, en segundo plano (Wikidata P136). */
 function scheduleAlbumGenreSync(artistId: string): void {
   try {
-    after(() => runAlbumGenreSync(artistId));
+    scheduleBackground("album-genres", () => runAlbumGenreSync(artistId));
   } catch {
     // Fuera de una request (scripts): el backfill de semillas cubre ese caso.
   }

@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { isTransactionOpen, reportTransactionViolation } from "./transaction-guard";
+import { currentLane, promote, runInLane, type WorkLane } from "@/lib/work-lane";
 
 // Sincronizaciones con candado corto (openspec: fix-cold-ingest-pool-exhaustion, ADR 0063). Cada sincronización del
 // catálogo lee su estado sin transacción, pide a la API externa FUERA de toda transacción y escribe en una
@@ -12,7 +13,7 @@ import { isTransactionOpen, reportTransactionViolation } from "./transaction-gua
 /** Ejecutor de una transacción de Drizzle sobre el cliente global. */
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-const inFlight = new Map<string, Promise<unknown>>();
+const inFlight = new Map<string, { promise: Promise<unknown>; lane: WorkLane }>();
 
 /**
  * Contexto asíncrono de la carga del módulo: el de ninguna request. La ejecución compartida corre ahí porque no le
@@ -31,12 +32,21 @@ export function singleFlight<T>(key: string, task: () => Promise<T>): Promise<T>
   // Una sincronización va a la red: nunca con una transacción abierta (ADR 0063). Se comprueba aquí, en el
   // contexto de quien llama, porque `task` corre desligada y la guardia de los clientes ya no la vería.
   if (isTransactionOpen()) reportTransactionViolation(`Sincronización ${key}`);
+  const caller = currentLane();
   const running = inFlight.get(key);
-  if (running) return running as Promise<T>;
-  const promise: Promise<T> = runDetached(() => Promise.resolve().then(task)).finally(() => {
-    if (inFlight.get(key) === promise) inFlight.delete(key);
+  if (running) {
+    // Carril (ADR 0065): una sincronización que nació en segundo plano sube a primer plano si alguien empieza a
+    // esperarla; sus peticiones ya encoladas adelantan sin moverse de sitio.
+    if (caller.priority === "foreground") promote(running.lane);
+    return running.promise as Promise<T>;
+  }
+  // Carril propio de la ejecución compartida, con la prioridad de quien la lanza: corre desligada de su contexto, así
+  // que lo hereda explícitamente, y es un objeto aparte para poder subirlo sin tocar el de quien llamó.
+  const lane: WorkLane = { priority: caller.priority };
+  const promise: Promise<T> = runDetached(() => runInLane(lane, () => Promise.resolve().then(task))).finally(() => {
+    if (inFlight.get(key)?.promise === promise) inFlight.delete(key);
   });
-  inFlight.set(key, promise);
+  inFlight.set(key, { promise, lane });
   return promise;
 }
 

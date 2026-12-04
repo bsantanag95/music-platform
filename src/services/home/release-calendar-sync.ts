@@ -6,7 +6,7 @@
 // Las requests externas ocurren fuera de toda transacción: si alguna falla, el calendario
 // anterior queda intacto y la sincronización se registra como `failed`.
 
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -515,7 +515,7 @@ export async function ensureReleaseCalendarFresh(): Promise<void> {
     return;
   }
   try {
-    after(() => syncReleaseCalendar().then(() => undefined));
+    scheduleBackground("release-calendar", () => syncReleaseCalendar());
   } catch {
     console.warn("[release-calendar] sincronización omitida: fuera de una request");
   }
