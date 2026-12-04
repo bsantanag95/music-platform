@@ -63,6 +63,8 @@ function rgRow(overrides: Partial<ReleaseGroupRow>): ReleaseGroupRow {
     secondaryTypes: null,
     wikidataId: null,
     genresSyncedAt: null,
+    origin: "musicbrainz" as const,
+    sourceUrl: null,
     createdAt: new Date("2026-01-01"),
     ...overrides,
   };

@@ -111,8 +111,8 @@
         "title": "Searching and finding music",
         "items": [
           "Search: use the search box in the header for artists, albums and songs. Advanced search lets you narrow things down with filters.",
-          "“I cannot find a record or an artist”: the catalog fills in as it is used. If it exists in MusicBrainz, it appears when you search for it by name. If it does not exist there, it will not be here either. When signed in you can tell us: “A release is missing” in the artist's discography, or “Can't find an artist?” when searching artists.",
-          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve, and it is not edited by hand here. If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again."
+          "“I cannot find a record or an artist”: the catalog fills in as it is used. If it exists in MusicBrainz, it appears when you search for it by name. If it does not exist there, it usually will not be here either; sometimes the catalog team adds a release by hand, and its page says so. When signed in you can tell us: “A release is missing” in the artist's discography, or “Can't find an artist?” when searching artists.",
+          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve, and it is not edited by hand here (except for releases the team added because they were not there). If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again."
         ]
       },
       {
@@ -219,7 +219,8 @@
         "paragraphs": [
           "The catalog of artists, albums, editions, songs and credits comes from [MusicBrainz](https://musicbrainz.org), an open music database maintained by its community and operated by the [MetaBrainz Foundation](https://metabrainz.org). {appName} is not affiliated with or endorsed by it.",
           "Most of its data is in the public domain (CC0). A smaller part (MusicBrainz annotations, tags and ratings) has a non-commercial license (CC BY-NC-SA 3.0) and we do not incorporate it today.",
-          "How it is obtained: the catalog is not loaded in full. When someone searches for or opens something that was not there, the server looks it up in MusicBrainz, respecting its limit of one request per second, and saves the result. That is why the catalog grows with use, and what nobody has visited yet may be missing or incomplete. Descriptive data is updated from the source; it is not edited here.",
+          "How it is obtained: the catalog is not loaded in full. When someone searches for or opens something that was not there, the server looks it up in MusicBrainz, respecting its limit of one request per second, and saves the result. That is why the catalog grows with use, and what nobody has visited yet may be missing or incomplete. Descriptive data is updated from the source; it is not edited here, except for releases added by hand.",
+          "Some releases that are not in MusicBrainz are added by hand by the catalog team, from a source the page links to. They are shown without cover art and, once they appear in MusicBrainz, they are linked and start updating from there.",
           "To search, the text you type may be sent to MusicBrainz from our server. We do not send them your identity or your account data."
         ]
       },

@@ -15,7 +15,8 @@ export type CatalogReportStatus = (typeof CATALOG_REPORT_STATUSES)[number];
 /** Estados abiertos: aún se pueden cambiar y cuentan para los repetidos. */
 export const CATALOG_REPORT_OPEN_STATUSES = ["pending", "on_hold"] as const;
 
-export const CATALOG_REPORT_RESOLVED_CODES = ["corrected", "already_available"] as const;
+/** `added_manually` solo vale en un "Falta un disco" y lleva el disco creado (add-manual-releases). */
+export const CATALOG_REPORT_RESOLVED_CODES = ["corrected", "already_available", "added_manually"] as const;
 export const CATALOG_REPORT_REJECTED_CODES = ["no_evidence", "not_an_error", "not_supported"] as const;
 export type CatalogReportResolutionCode =
   | (typeof CATALOG_REPORT_RESOLVED_CODES)[number]

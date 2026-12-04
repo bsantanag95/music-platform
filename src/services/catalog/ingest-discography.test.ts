@@ -175,6 +175,8 @@ function makeReleaseGroup(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGrou
     secondaryTypes: [],
     wikidataId: null,
     genresSyncedAt: null,
+    origin: "musicbrainz" as const,
+    sourceUrl: null,
     firstReleaseDate: null,
     firstReleaseYear: 2001,
     createdAt: new Date("2026-01-01T00:00:00Z"),

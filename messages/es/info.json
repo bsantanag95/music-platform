@@ -111,8 +111,8 @@
         "title": "Buscar y encontrar música",
         "items": [
           "Buscar: usa el buscador de la cabecera para artistas, álbumes y canciones. La búsqueda avanzada permite afinar con filtros.",
-          "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, tampoco estará aquí. Con tu sesión puedes avisarnos: «Falta un disco» en la discografía del artista, o «¿No encuentras un artista?» al buscar artistas.",
-          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita a mano. Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente."
+          "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, normalmente tampoco estará aquí; a veces el equipo del catálogo agrega un disco a mano, y la ficha lo indica. Con tu sesión puedes avisarnos: «Falta un disco» en la discografía del artista, o «¿No encuentras un artista?» al buscar artistas.",
+          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita a mano (salvo los discos que el equipo agregó porque no estaban allí). Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente."
         ]
       },
       {
@@ -219,7 +219,8 @@
         "paragraphs": [
           "El catálogo de artistas, álbumes, ediciones, canciones y créditos viene de [MusicBrainz](https://musicbrainz.org), una base de datos musical abierta que mantiene su comunidad y opera la [MetaBrainz Foundation](https://metabrainz.org). {appName} no está afiliada ni respaldada por ella.",
           "La mayor parte de sus datos es de dominio público (CC0). Una parte menor (anotaciones, etiquetas y valoraciones de MusicBrainz) tiene una licencia no comercial (CC BY-NC-SA 3.0) y hoy no la incorporamos.",
-          "Cómo se obtiene: el catálogo no se carga completo. Cuando alguien busca o abre algo que no estaba, el servidor lo consulta a MusicBrainz, respetando su límite de una consulta por segundo, y guarda el resultado. Por eso el catálogo crece con el uso, y lo que nadie ha visitado todavía puede no estar o estar incompleto. Los datos descriptivos se actualizan desde la fuente; no se editan aquí.",
+          "Cómo se obtiene: el catálogo no se carga completo. Cuando alguien busca o abre algo que no estaba, el servidor lo consulta a MusicBrainz, respetando su límite de una consulta por segundo, y guarda el resultado. Por eso el catálogo crece con el uso, y lo que nadie ha visitado todavía puede no estar o estar incompleto. Los datos descriptivos se actualizan desde la fuente; no se editan aquí, salvo los de los discos agregados a mano.",
+          "Algunos discos que no están en MusicBrainz los agrega a mano el equipo del catálogo, a partir de una fuente que la ficha enlaza. Se muestran sin carátula y, cuando aparecen en MusicBrainz, se vinculan y pasan a actualizarse desde allí.",
           "Para buscar, el texto que escribes puede enviarse a MusicBrainz desde nuestro servidor. No les enviamos tu identidad ni los datos de tu cuenta."
         ]
       },

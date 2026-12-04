@@ -53,6 +53,13 @@ mira `performance.now()`/`hrtime`):
 
 ## Fixtures por script
 
+- `smoke-test-manual-releases.ts` (migración 0104, `add-manual-releases`) crea artistas sintéticos (MBID
+  `5e0ce000-0000-4000-8000-00000da7a0*`), discos acreditados a ellos y usuarios `smoke_mr_*`, y los borra al terminar, también si
+  falla. Verifica los `CHECK`, el alta sin salir a la fuente, la edición, borrar y ocultar, el cierre de un «Falta un disco»,
+  que la sincronización no toque el disco, las coincidencias y la vinculación con MusicBrainz simulado. Si se interrumpió, volver
+  a correrlo (limpia antes de empezar) o limpiar con
+  `DELETE FROM app_user WHERE username LIKE 'smoke_mr_%';` y después, para los artistas con ese prefijo, sus `release_group`
+  (por `credit`), sus `recording` y el `artist`. En el CI.
 - `smoke-test-catalog-reports.ts` (migración 0101, `add-catalog-data-reports`) crea artistas, álbumes y grabaciones sintéticos
   (MBID `5e0ce000-0000-4000-8000-00000ca7a0*`) y usuarios `smoke_cr_*`, y los borra al terminar, también si falla. Verifica los
   `CHECK` y el único parcial de abiertos, el tope diario, el doble cierre, el aviso, la exportación y la actualización forzada de un

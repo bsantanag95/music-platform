@@ -55,7 +55,7 @@ async function creditedReleaseGroups(artistId: string): Promise<number> {
 }
 
 /** La entidad guardada ya no existe en la fuente (borrada o identificador erróneo): no es un fallo pasajero. */
-async function existing<T>(lookup: Promise<T>): Promise<T> {
+export async function existingInSource<T>(lookup: Promise<T>): Promise<T> {
   try {
     return await lookup;
   } catch (error) {
@@ -88,7 +88,7 @@ async function runArtistRefresh(artistId: string): Promise<ArtistRefreshResult> 
   if (!mbid || mbid === VARIOUS_ARTISTS_MBID) throw unavailable("Este artista no se puede actualizar desde la fuente");
 
   // Una fusión en MusicBrainz se detecta antes de escribir nada.
-  const detail = await existing(musicbrainz.getArtistWithRelations(mbid));
+  const detail = await existingInSource(musicbrainz.getArtistWithRelations(mbid));
   if (detail.id !== mbid) throw unavailable("MusicBrainz fusionó este artista en otro");
 
   const profile = await step("ficha", artistId, async () => {
@@ -136,7 +136,7 @@ async function runAlbumRefresh(releaseGroupId: string): Promise<AlbumRefreshResu
   if (!mbid) throw unavailable("Este álbum no se puede actualizar desde la fuente");
 
   // 1. Todo lo que hace falta de la fuente, antes de escribir: si algo falla, no se toca nada.
-  const group = await existing(musicbrainz.getReleaseGroup(mbid));
+  const group = await existingInSource(musicbrainz.getReleaseGroup(mbid));
   if (group.id !== mbid) throw unavailable("MusicBrainz fusionó este álbum en otro");
   const fetched = await fetchReleaseEditions(mbid);
   const chosen = pickRepresentativeRelease(fetched.editions);
@@ -152,10 +152,13 @@ async function runAlbumRefresh(releaseGroupId: string): Promise<AlbumRefreshResu
   for (const editionMbid of wanted) full.set(editionMbid, await musicbrainz.getRelease(editionMbid));
 
   // Ediciones guardadas que la fuente ya no tiene en este álbum. Con el browse truncado o vacío no se sabe.
-  const gone =
+  const missing =
     fetched.truncated || fetched.editions.length === 0
       ? []
-      : local.filter((row) => row.mbid && !editionByMbid.has(row.mbid)).map((row) => row.id);
+      : local.filter((row) => row.mbid && !editionByMbid.has(row.mbid));
+  // La edición cargada a mano de un disco ya vinculado se reemplaza por la de la fuente (add-manual-releases).
+  const manualLeftovers = chosen ? local.filter((row) => !row.mbid) : [];
+  const gone = [...missing, ...manualLeftovers].map((row) => row.id);
 
   // 2. Escritura atómica.
   const written = await withEntityLock(`catalog-refresh:${releaseGroupId}`, async (tx) => {

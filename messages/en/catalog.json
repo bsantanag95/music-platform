@@ -1318,6 +1318,11 @@
       "editions": "Editions",
       "allCredits": "All credits",
       "allEditions": "{count, plural, one {See the edition} other {See all # editions}}"
+    },
+    "manual": {
+      "addedByTeam": "Added by the catalog team",
+      "source": "Source:",
+      "edit": "Edit or link"
     }
   },
   "song": {

@@ -252,6 +252,8 @@ function visibleNotifications(recipientId: string, tab: NotificationTab) {
   const reportArtist = alias(artist, "notification_report_artist");
   const reportAlbum = alias(releaseGroup, "notification_report_album");
   const reportSong = alias(recording, "notification_report_song");
+  // El disco agregado a mano con el que se resolvió un "Falta un disco": el aviso lleva a él.
+  const reportResult = alias(releaseGroup, "notification_report_result");
 
   // La notificación apunta a la respuesta; la raíz del hilo es su `parent_id`.
   // En un comentario raíz no hay `parent_id`: el propio comentario es el hilo.
@@ -364,14 +366,15 @@ function visibleNotifications(recipientId: string, tab: NotificationTab) {
       reportKind: sql<string | null>`${catalogReport.kind}`.as("report_kind"),
       reportProposedName: sql<string | null>`${catalogReport.proposedName}`.as("report_proposed_name"),
       reportTargetType: sql<string | null>`case
+        when ${reportResult.id} is not null then 'release_group'
         when ${catalogReport.artistId} is not null then 'artist'
         when ${catalogReport.releaseGroupId} is not null then 'release_group'
         when ${catalogReport.recordingId} is not null then 'recording'
         else null end`.as("report_target_type"),
-      reportTargetId: sql<string | null>`coalesce(${catalogReport.artistId}, ${catalogReport.releaseGroupId}, ${catalogReport.recordingId})`.as(
+      reportTargetId: sql<string | null>`coalesce(${reportResult.id}, ${catalogReport.artistId}, ${catalogReport.releaseGroupId}, ${catalogReport.recordingId})`.as(
         "report_target_id",
       ),
-      reportTargetName: sql<string | null>`coalesce(${reportArtist.name}, ${reportAlbum.title}, ${reportSong.title})`.as(
+      reportTargetName: sql<string | null>`coalesce(${reportResult.title}, ${reportArtist.name}, ${reportAlbum.title}, ${reportSong.title})`.as(
         "report_target_name",
       ),
       reportTargetArtistName: sql<string | null>`(
@@ -379,7 +382,8 @@ function visibleNotifications(recipientId: string, tab: NotificationTab) {
         from credit c4
         join artist a4 on a4.id = c4.artist_id
         where c4.role = 'primary'
-          and (c4.release_group_id = ${catalogReport.releaseGroupId} or c4.recording_id = ${catalogReport.recordingId})
+          and (c4.release_group_id = coalesce(${catalogReport.resultReleaseGroupId}, ${catalogReport.releaseGroupId})
+            or c4.recording_id = ${catalogReport.recordingId})
         order by c4.position
         limit 1
       )`.as("report_target_artist_name"),
@@ -389,6 +393,7 @@ function visibleNotifications(recipientId: string, tab: NotificationTab) {
     .leftJoin(reportArtist, eq(reportArtist.id, catalogReport.artistId))
     .leftJoin(reportAlbum, eq(reportAlbum.id, catalogReport.releaseGroupId))
     .leftJoin(reportSong, eq(reportSong.id, catalogReport.recordingId))
+    .leftJoin(reportResult, eq(reportResult.id, catalogReport.resultReleaseGroupId))
     .leftJoin(actor, eq(actor.id, notification.actorId))
     .leftJoin(reply, eq(reply.id, notification.commentId))
     .leftJoin(root, eq(root.id, reply.parentId))

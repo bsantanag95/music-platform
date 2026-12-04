@@ -1461,3 +1461,12 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
 - `catalog_curation_action`: registro de curación (`refresh_artist`, `refresh_release_group`, `status_change`) con un
   resumen en `jsonb`.
 - `notification`: columna `catalog_report_id` (`CASCADE`) y tipo `catalog_report`, sin actor y sin preferencia.
+
+## Discos cargados a mano (migración `0104`, openspec `add-manual-releases`, ADR 0065)
+
+- `release_group.origin` (`musicbrainz` por defecto, o `manual`) y `source_url`. `CHECK`: un manual no tiene `mbid` y sí
+  fuente. Su edición representativa (`release` sin `mbid`), pistas y grabaciones se crean con él. Quién lo cargó queda en
+  `catalog_curation_action`.
+- `catalog_link_dismissal`: parejas (disco manual, otra ficha) que quien cura descartó como coincidencia.
+- `catalog_report.result_release_group_id` (`SET NULL`) y el código `added_manually`, solo en `missing_release`.
+- `catalog_curation_action`: acciones nuevas de alta, edición, ocultar, mostrar, borrar, vincular y descartar.

@@ -172,6 +172,12 @@ artista que no está, o un duplicado o una atribución errónea. Pertenece a qui
 tiene un estado (pendiente, en espera, resuelto, rechazado, duplicado) y una respuesta. No es contenido público ni social, y
 es distinto del reporte de moderación. Lo atiende quien cura el catálogo, y cada acción suya queda registrada.
 
+## Disco cargado a mano
+
+Un Álbum puede tener origen **MusicBrainz** o **manual**. El manual lo agrega quien cura cuando la fuente no lo tiene: lleva
+un enlace de procedencia, una lista de canciones propia y ningún identificador externo. Puede vincularse más tarde con la
+fuente, conservando su identidad y todo lo que las personas hicieron sobre él.
+
 ## Entidades sociales (a definir en detalle en `05-features/`, cuando se llegue a su entrega)
 
 - **Diario de escucha**: registro histórico de escuchas sobre Artista, Álbum o Canción.

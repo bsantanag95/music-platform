@@ -107,6 +107,10 @@ además del `error` legible:
 | `CATALOG_REPORT_NOT_FOUND` | 404 | Curación: el reporte (o el original de un duplicado) no existe. |
 | `CATALOG_REPORT_CLOSED` | 409 | Curación: el reporte ya está cerrado. |
 | `CATALOG_REFRESH_UNAVAILABLE` | 409 | Curación: la ficha no tiene identificador de MusicBrainz, es «Various Artists», o la fuente ya no la tiene o la fusionó en otra. No se escribe nada. |
+| `MANUAL_RELEASE_NOT_MANUAL` | 409 | Curación: la operación solo vale en un disco cargado a mano. |
+| `MANUAL_RELEASE_HAS_CONTENT` | 409 | Borrar un disco manual: él o sus canciones tienen contenido de personas. |
+| `MANUAL_LINK_ARTIST_MISMATCH` | 409 | Vincular: ningún artista acreditado en MusicBrainz es el del disco. |
+| `MANUAL_LINK_HAS_CONTENT` | 409 | Vincular: la otra ficha con ese identificador tiene contenido de personas. |
 | `CONCERT_MERGE_INVALID` | 400 | Moderación de conciertos: fusión consigo mismo, destino oculto, origen ya fusionado, o restaurar uno fusionado. |
 | `CONCERT_NOT_FOUND` | 404 | Mis conciertos: el registro no existe, el id no es un UUID o pertenece a otra persona (404 para no revelar registros ajenos). |
 | `COLLECTION_ENTRY_NOT_FOUND` | 404 | Colección física: la entrada no existe o no pertenece al usuario autenticado (se responde 404 para no revelar existencia de entradas ajenas). |
