@@ -29,16 +29,22 @@ nuevo. En cada reporte:
 
 1. Comprobar si ya está en MusicBrainz. Si está, «Actualizar a {artista}» y cerrar como corregido.
 2. Si no está y hay fuente fiable, agregarlo en MusicBrainz y luego actualizar al artista.
-3. Si no se puede, dejarlo «en espera»: la carga manual es la fase siguiente.
+3. Si no se puede, «Agregar disco a mano» y cerrar el reporte como agregado a mano.
+
+## Discos cargados a mano (Fase 2, `add-manual-releases`, ADR 0066)
+
+Desde un reporte «Falta un disco» o desde la discografía del artista, quien cura abre el formulario (`/curation/releases/new`):
+título, tipo, año o día, fuente y la lista, que se puede pegar una canción por línea. La ficha del disco dice que lo agregó
+el equipo y enlaza la fuente; quien cura tiene «Editar o vincular» (`/curation/releases/{id}`): editar, ocultar o borrar, y
+vincular con MusicBrainz viendo antes qué canciones se emparejan. `/curation` muestra las posibles coincidencias.
 
 ## Pendiente
 
 | Fase | Qué |
 |---|---|
-| 2 | Carga manual de discos y vínculo posterior con su identificador de MusicBrainz |
 | 3 | Sugerencia de fotos de artista (archivo de Commons o foto propia con licencia) |
 | 4 | Correcciones locales que las sincronizaciones respeten |
 | Sin fecha | Artistas que no están en MusicBrainz |
 
 Los textos de las fotos y datos aportados necesitarán una cláusula de licencia propia en los Términos (revisión legal) a
-partir de las fases 2 y 3.
+partir de la fase 3 (en los discos manuales escribe el operador).

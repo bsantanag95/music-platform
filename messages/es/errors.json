@@ -358,5 +358,21 @@
   "CATALOG_REFRESH_UNAVAILABLE": {
     "title": "No se puede actualizar",
     "description": "Esta ficha no tiene origen en MusicBrainz, ya no existe allí o la fusionaron con otra."
+  },
+  "MANUAL_RELEASE_NOT_MANUAL": {
+    "title": "No es un disco manual",
+    "description": "Este disco viene de MusicBrainz y no se edita a mano."
+  },
+  "MANUAL_RELEASE_HAS_CONTENT": {
+    "title": "Tiene contenido",
+    "description": "Alguien ya hizo algo con este disco o sus canciones. Puedes ocultarlo."
+  },
+  "MANUAL_LINK_ARTIST_MISMATCH": {
+    "title": "Otro artista",
+    "description": "Ese disco de MusicBrainz es de otro artista."
+  },
+  "MANUAL_LINK_HAS_CONTENT": {
+    "title": "No se pueden unir",
+    "description": "La otra ficha de este disco ya tiene contenido de personas."
   }
 }

@@ -36,6 +36,7 @@ import type {
   CatalogReportResolutionCode,
   CatalogReportStatus,
 } from "../lib/catalog-reports";
+import type { ReleaseGroupOrigin } from "../lib/manual-releases";
 
 /**
  * Temas de los comentarios de artista (add-artist-comment-topics). Catálogo cerrado: el
@@ -834,8 +835,14 @@ export const releaseGroup = pgTable(
     // y vigencia de sus géneros semilla (NULL = nunca sincronizados; 30 días).
     wikidataId: text("wikidata_id"),
     genresSyncedAt: timestamp("genres_synced_at", { withTimezone: true }),
+    // Disco cargado a mano (migración 0104, openspec: add-manual-releases, ADR 0066): sin MBID y con su fuente, que
+    // la página muestra. Al vincularlo pasa a `musicbrainz`. Quién lo cargó queda en `catalog_curation_action`.
+    origin: text("origin").$type<ReleaseGroupOrigin>().notNull().default("musicbrainz"),
+    sourceUrl: text("source_url"),
   },
   (t) => [
+    check("chk_release_group_origin", sql`${t.origin} IN ('musicbrainz', 'manual')`),
+    check("chk_release_group_manual", sql`${t.origin} <> 'manual' OR (${t.mbid} IS NULL AND ${t.sourceUrl} IS NOT NULL)`),
     index("idx_release_group_first_year").on(t.firstReleaseYear),
     check("chk_release_group_wikidata_id", sql`${t.wikidataId} IS NULL OR ${t.wikidataId} ~ '^Q[0-9]+$'`),
     // Búsqueda local tolerante (migración 0050, openspec redesign-scoped-search).
@@ -2840,6 +2847,8 @@ export const catalogReport = pgTable(
     duplicateOfId: uuid("duplicate_of_id").references((): AnyPgColumn => catalogReport.id, { onDelete: "set null" }),
     resolvedBy: uuid("resolved_by").references(() => appUser.id, { onDelete: "set null" }),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    // El disco agregado a mano con el que se resolvió un "Falta un disco" (0104).
+    resultReleaseGroupId: uuid("result_release_group_id").references(() => releaseGroup.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2853,12 +2862,24 @@ export const catalogReport = pgTable(
 
 export type CatalogReportRow = typeof catalogReport.$inferSelect;
 
+export type CatalogCurationActionKind =
+  | "refresh_artist"
+  | "refresh_release_group"
+  | "status_change"
+  | "create_manual_release"
+  | "edit_manual_release"
+  | "hide_manual_release"
+  | "show_manual_release"
+  | "delete_manual_release"
+  | "link_manual_release"
+  | "dismiss_link_candidate";
+
 export const catalogCurationAction = pgTable(
   "catalog_curation_action",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     actorId: uuid("actor_id").references(() => appUser.id, { onDelete: "set null" }),
-    action: text("action").$type<"refresh_artist" | "refresh_release_group" | "status_change">().notNull(),
+    action: text("action").$type<CatalogCurationActionKind>().notNull(),
     reportId: uuid("report_id").references(() => catalogReport.id, { onDelete: "set null" }),
     artistId: uuid("artist_id").references(() => artist.id, { onDelete: "set null" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "set null" }),
@@ -2869,3 +2890,20 @@ export const catalogCurationAction = pgTable(
 );
 
 export type CatalogCurationActionRow = typeof catalogCurationAction.$inferSelect;
+
+/** Coincidencias descartadas entre un disco manual y otra ficha (migración 0104): no vuelven a mostrarse. */
+export const catalogLinkDismissal = pgTable(
+  "catalog_link_dismissal",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    manualReleaseGroupId: uuid("manual_release_group_id")
+      .notNull()
+      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+    candidateReleaseGroupId: uuid("candidate_release_group_id")
+      .notNull()
+      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+    dismissedBy: uuid("dismissed_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("uq_catalog_link_dismissal").on(t.manualReleaseGroupId, t.candidateReleaseGroupId)],
+);

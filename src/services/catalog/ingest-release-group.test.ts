@@ -28,6 +28,8 @@ function makeRow(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGroupRow {
     secondaryTypes: null,
     wikidataId: null,
     genresSyncedAt: null,
+    origin: "musicbrainz" as const,
+    sourceUrl: null,
     firstReleaseDate: null,
     firstReleaseYear: null,
     createdAt: new Date("2026-01-01"),

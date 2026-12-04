@@ -5,6 +5,7 @@ import {
   artist,
   catalogCurationAction,
   catalogReport,
+  credit,
   recording,
   release,
   releaseGroup,
@@ -58,6 +59,20 @@ async function releaseGroupsOfRecordings(recordingIds: string[]) {
     byRecording.set(recordingId, [...(byRecording.get(recordingId) ?? []), { id, name }]);
   }
   return byRecording;
+}
+
+/** Discos cargados a mano de cada artista de un "Falta un disco", en una sola consulta. */
+async function manualReleasesOfArtists(artistIds: string[]) {
+  const byArtist = new Map<string, { id: string; name: string }[]>();
+  if (artistIds.length === 0) return byArtist;
+  const rows = await db
+    .selectDistinct({ artistId: credit.artistId, id: releaseGroup.id, name: releaseGroup.title })
+    .from(releaseGroup)
+    .innerJoin(credit, eq(credit.releaseGroupId, releaseGroup.id))
+    .where(and(eq(releaseGroup.origin, "manual"), inArray(credit.artistId, artistIds)))
+    .orderBy(asc(releaseGroup.title));
+  for (const { artistId, id, name } of rows) byArtist.set(artistId, [...(byArtist.get(artistId) ?? []), { id, name }]);
+  return byArtist;
 }
 
 const targetIdOf = (row: { artistId: string | null; releaseGroupId: string | null; recordingId: string | null }) =>
@@ -129,13 +144,14 @@ export async function listCatalogReports(
   const rows: Row[] = found.map(({ report, ...rest }) => ({ ...report, ...rest }));
 
   const recordingIds = rows.flatMap((row) => row.recordingId ?? []);
-  const [primary, appearances, openCounts] = await Promise.all([
+  const [primary, appearances, openCounts, manualByArtist] = await Promise.all([
     resolvePrimaryArtists({
       releaseGroupIds: rows.flatMap((row) => row.releaseGroupId ?? []),
       recordingIds,
     }),
     releaseGroupsOfRecordings(recordingIds),
     openCountsByTarget(rows),
+    manualReleasesOfArtists([...new Set(rows.flatMap((row) => (row.kind === "missing_release" ? (row.artistId ?? []) : [])))]),
   ]);
 
   const reports: CurationReport[] = rows.map((row) => {
@@ -172,6 +188,7 @@ export async function listCatalogReports(
       target,
       targetArtist: main ? { id: main.id, name: main.name } : null,
       releaseGroups: row.recordingId ? (appearances.get(row.recordingId) ?? []) : [],
+      manualReleases: row.kind === "missing_release" && row.artistId ? (manualByArtist.get(row.artistId) ?? []) : [],
       otherOpen: Math.max(0, others),
     };
   });
@@ -214,6 +231,28 @@ export async function updateCatalogReport(
       if (!original) throw new ApiError("CATALOG_REPORT_NOT_FOUND", 404, "El reporte original no existe");
     }
 
+    // "Agregado a mano" solo cierra un "Falta un disco" y con un disco manual de ese artista (add-manual-releases).
+    let resultReleaseGroupId: string | null = null;
+    if (input.status === "resolved" && input.code === "added_manually") {
+      const [added] =
+        report.kind === "missing_release" && report.artistId && input.resultReleaseGroupId
+          ? await tx
+              .select({ id: releaseGroup.id })
+              .from(releaseGroup)
+              .innerJoin(credit, eq(credit.releaseGroupId, releaseGroup.id))
+              .where(
+                and(
+                  eq(releaseGroup.id, input.resultReleaseGroupId),
+                  eq(releaseGroup.origin, "manual"),
+                  eq(credit.artistId, report.artistId),
+                ),
+              )
+              .limit(1)
+          : [];
+      if (!added) throw new ApiError("VALIDATION_ERROR", 400, "Elige el disco que cargaste a mano para ese artista");
+      resultReleaseGroupId = added.id;
+    }
+
     const closed = !isOpen(input.status);
     const code = input.status === "resolved" || input.status === "rejected" ? input.code : null;
     await tx
@@ -221,6 +260,7 @@ export async function updateCatalogReport(
       .set({
         status: input.status,
         resolutionCode: code,
+        resultReleaseGroupId,
         // Sin nota en el pedido, se conserva la que hubiera.
         ...(input.note === undefined ? {} : { curatorNote: input.note }),
         duplicateOfId: input.status === "duplicate" ? input.duplicateOfId : null,

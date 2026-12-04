@@ -1,22 +1,29 @@
 import { getTranslations } from "next-intl/server";
 import { CurationConsole } from "@/components/catalog-reports/CurationConsole";
+import { LinkCandidates } from "@/components/catalog-reports/LinkCandidates";
 import { withClientMessages } from "@/i18n/client-messages";
 import { CurationReportsResponseSchema } from "@/lib/api/schemas";
 import { requirePagePermission } from "@/services/auth/page-auth";
 import { listCatalogReports } from "@/services/catalog-reports/curation";
+import { listLinkCandidates } from "@/services/catalog/manual-release-linking";
 
 // Curación de los reportes de datos (openspec: add-catalog-data-reports). Solo `catalog.curate`: quien no lo tiene
 // vuelve al inicio.
 async function CurationPage() {
   const t = await getTranslations("common.curationConsole");
   const user = await requirePagePermission("catalog.curate");
-  const initial = CurationReportsResponseSchema.parse(await listCatalogReports(user.id, { status: "pending", page: 1 }));
+  const [reports, candidates] = await Promise.all([
+    listCatalogReports(user.id, { status: "pending", page: 1 }),
+    listLinkCandidates(user.id),
+  ]);
+  const initial = CurationReportsResponseSchema.parse(reports);
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 px-4 py-12">
       <header className="w-full max-w-4xl">
         <h1 className="font-display text-3xl text-paper">{t("title")}</h1>
         <p className="mt-2 font-body text-paper-muted">{t("description")}</p>
       </header>
+      <LinkCandidates initial={candidates} />
       <CurationConsole initial={initial} />
     </main>
   );

@@ -44,9 +44,11 @@ El texto libre SHALL mostrarse como texto plano y los enlaces externos con `rel=
 ### Requirement: Estados y cierre de un reporte
 
 Un reporte SHALL nacer `pending` y SHALL poder pasar a `on_hold` y volver. SHALL cerrarse como `resolved` (código
-`corrected` o `already_available`), `rejected` (código `no_evidence`, `not_an_error` o `not_supported`, con nota
-obligatoria) o `duplicate` (con el reporte original). La nota SHALL tener hasta 500 caracteres y la verá quien reportó.
-Un reporte cerrado SHALL NOT cambiar de estado (`409 CATALOG_REPORT_CLOSED`), tampoco con dos cierres simultáneos.
+`corrected`, `already_available` o, en un disco que faltaba, `added_manually` con el disco creado), `rejected` (código
+`no_evidence`, `not_an_error` o `not_supported`, con nota obligatoria) o `duplicate` (con el reporte original). La nota
+SHALL tener hasta 500 caracteres y la verá quien reportó. Un reporte cerrado SHALL NOT cambiar de estado
+(`409 CATALOG_REPORT_CLOSED`), tampoco con dos cierres simultáneos. Cuando un reporte resuelto tiene disco resultante,
+el aviso a quien reportó SHALL enlazar a ese disco.
 
 #### Scenario: Resolver
 
@@ -72,6 +74,16 @@ Un reporte cerrado SHALL NOT cambiar de estado (`409 CATALOG_REPORT_CLOSED`), ta
 
 - **WHEN** dos personas con permiso cierran el mismo reporte a la vez
 - **THEN** solo una lo cierra, la otra recibe `409` y se emite un solo aviso
+
+#### Scenario: Resuelto agregando el disco
+
+- **WHEN** quien cura crea el disco desde un reporte "Falta un disco" y lo cierra como agregado a mano
+- **THEN** quien reportó recibe un aviso que enlaza al disco nuevo
+
+#### Scenario: Agregado a mano sin disco
+
+- **WHEN** se intenta cerrar como `added_manually` sin un disco manual del artista del reporte
+- **THEN** la API responde `400` con `VALIDATION_ERROR` y el reporte no cambia
 
 ### Requirement: Registro de las acciones de curación
 

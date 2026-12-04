@@ -30,6 +30,7 @@ import { fieldClass, labelClass } from "./ReportDialog";
 const DECISIONS = [
   "resolved:corrected",
   "resolved:already_available",
+  "resolved:added_manually",
   "rejected:no_evidence",
   "rejected:not_an_error",
   "rejected:not_supported",
@@ -226,6 +227,22 @@ function ReportCard({ report, onChanged }: { report: CurationReport; onChanged: 
 
       {report.otherOpen > 0 && <p className="font-data text-xs text-paper-muted">{t("otherOpen", { count: report.otherOpen })}</p>}
 
+      {isOpen(report.status) && report.kind === "missing_release" && report.target ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={`/curation/releases/new?artist=${report.target.id}&report=${report.id}`}
+            className="inline-flex min-h-10 items-center rounded border border-ink-border px-3 font-display text-sm text-paper hover:border-amber"
+          >
+            {t("addManually")}
+          </Link>
+          {report.manualReleases.map((item) => (
+            <Link key={item.id} href={`/curation/releases/${item.id}`} className="font-data text-xs text-paper-muted underline underline-offset-4 hover:text-amber">
+              {t("editManual", { title: item.name })}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
       {isOpen(report.status) ? (
         <>
           <RefreshActions report={report} />
@@ -340,7 +357,8 @@ function RefreshSummary({ result }: { result: RefreshCatalogResponse }) {
   );
 }
 
-function requestOf(decision: Decision, note: string, duplicateOfId: string): UpdateCurationReportRequest {
+function requestOf(decision: Decision, note: string, duplicateOfId: string, resultId: string): UpdateCurationReportRequest {
+  if (decision === "resolved:added_manually") return { status: "resolved", code: "added_manually", note, resultReleaseGroupId: resultId };
   if (decision === "pending" || decision === "on_hold") return { status: decision, note };
   if (decision === "duplicate") return { status: "duplicate", duplicateOfId, note };
   const [status, code] = decision.split(":") as ["resolved" | "rejected", string];
@@ -353,6 +371,7 @@ function CloseForm({ report, onChanged }: { report: CurationReport; onChanged: (
   const [decision, setDecision] = useState<Decision>("resolved:corrected");
   const [note, setNote] = useState(report.curatorNote ?? "");
   const [duplicateOfId, setDuplicateOfId] = useState("");
+  const [resultId, setResultId] = useState(report.manualReleases[0]?.id ?? "");
   const [saving, setSaving] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const noteRequired = decision.startsWith("rejected");
@@ -362,7 +381,7 @@ function CloseForm({ report, onChanged }: { report: CurationReport; onChanged: (
     setSaving(true);
     setErrorCode(null);
     try {
-      await updateCurationReport(report.id, requestOf(decision, note.trim(), duplicateOfId.trim()));
+      await updateCurationReport(report.id, requestOf(decision, note.trim(), duplicateOfId.trim(), resultId));
       await onChanged();
     } catch (error) {
       setErrorCode(codeOf(error));
@@ -376,13 +395,25 @@ function CloseForm({ report, onChanged }: { report: CurationReport; onChanged: (
       <label className={labelClass}>
         {t("decision")}
         <select className={fieldClass} value={decision} onChange={(e) => setDecision(e.target.value as Decision)} disabled={saving}>
-          {DECISIONS.filter((value) => value !== report.status).map((value) => (
+          {DECISIONS.filter((value) => value !== report.status && (value !== "resolved:added_manually" || report.manualReleases.length > 0)).map((value) => (
             <option key={value} value={value}>
               {t(`decisions.${value}`)}
             </option>
           ))}
         </select>
       </label>
+      {decision === "resolved:added_manually" && (
+        <label className={labelClass}>
+          {t("addedRelease")}
+          <select className={fieldClass} value={resultId} onChange={(e) => setResultId(e.target.value)} disabled={saving}>
+            {report.manualReleases.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {decision === "duplicate" && (
         <label className={labelClass}>
           {t("duplicateOf")}

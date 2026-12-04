@@ -62,6 +62,8 @@ export async function findOrIngestTracklist(
     .limit(1);
 
   if (existing) return existing;
+  // Sin identificador no hay nada que pedir a la fuente (un disco manual siempre trae su edición, ADR 0066).
+  if (!releaseGroupMbid) return null;
 
   const { editions, firstReleaseDate } = await fetchReleaseEditions(releaseGroupMbid);
   await persistCanonicalReleaseDate(releaseGroupId, firstReleaseDate);

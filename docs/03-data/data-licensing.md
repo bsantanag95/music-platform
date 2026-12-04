@@ -190,6 +190,14 @@ La atribución de Wikipedia y de las fotos de Commons (D) no va en el footer: es
 se muestra junto al resumen y bajo la foto, en la página del artista, y junto al texto «Sobre el género» en la
 página de género.
 
+## G) Discos cargados a mano (ADR 0066)
+
+Quien cura el catálogo puede agregar un disco que no está en MusicBrainz a partir de un enlace (por ejemplo Discogs, el
+sello o la página del artista). Se copian **solo hechos** (título, tipo, fecha, canciones y duraciones); **nunca imágenes**
+ni textos descriptivos. El servidor guarda el enlace y no lo visita. La ficha enlaza la fuente. De Discogs, sus volcados
+mensuales son CC0, pero sus imágenes y otros datos restringidos no: no se copian. Al vincular el disco con MusicBrainz,
+sus datos pasan a ser los de la fuente.
+
 ## Gates a revisar antes de monetizar
 
 1. ¿El proyecto necesita plan comercial de API de MusicBrainz, o conviene auto-hospedar el espejo de datos?
