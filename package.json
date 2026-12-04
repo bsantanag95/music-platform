@@ -13,6 +13,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "check:shutdown": "tsx scripts/check-graceful-shutdown.ts",
     "i18n:client-messages": "tsx scripts/generate-client-messages.ts",
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
     "test": "vitest run",

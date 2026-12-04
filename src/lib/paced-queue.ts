@@ -1,4 +1,5 @@
 import { currentLane, type WorkLane } from "./work-lane";
+import { isShuttingDown, onShutdown } from "./shutdown";
 
 // Cola serial con ritmo para una API externa con límite de peticiones (MusicBrainz, Wikimedia, ListenBrainz), con
 // backpressure (ADR 0065). La capacidad la fija el servicio externo, no el servidor: MusicBrainz admite ~1 petición por
@@ -14,8 +15,11 @@ import { currentLane, type WorkLane } from "./work-lane";
 //
 // Con `reserveSlot`, además, cada turno se reserva en un reloj compartido por todas las instancias (ADR 0067): el ritmo
 // local sigue ordenando los carriles del proceso y el compartido acota la suma.
+//
+// Al apagarse la instancia (ADR 0069), el segundo plano en cola se descarta y no se acepta más: un refresco que nadie
+// espera no retiene el apagado esperando turnos de una API externa. El primer plano sigue: alguien espera esa respuesta.
 
-export type QueueRejection = "foreground_wait" | "background_full" | "background_expired";
+export type QueueRejection = "foreground_wait" | "background_full" | "background_expired" | "shutting_down";
 
 /** La cola no aceptó (o descartó) la tarea por saturación. Para quien llama equivale a la API no disponible. */
 export class QueueBusyError extends Error {
@@ -78,6 +82,13 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
   let lastStartedAt = Number.NEGATIVE_INFINITY;
   let rejectedSinceReport = 0;
   let lastReportAt = Number.NEGATIVE_INFINITY;
+
+  onShutdown(() => {
+    for (const item of items.filter((queued) => queued.lane.priority === "background")) {
+      remove(item);
+      item.reject(new QueueBusyError(options.name, "shutting_down"));
+    }
+  });
 
   const count = (priority: WorkLane["priority"]) => items.filter((item) => item.lane.priority === priority).length;
 
@@ -167,6 +178,9 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const lane = currentLane();
     sweep();
+    if (lane.priority === "background" && isShuttingDown()) {
+      return Promise.reject(new QueueBusyError(options.name, "shutting_down"));
+    }
     if (lane.priority === "background" && count("background") >= options.backgroundMaxQueued) {
       noteRejection();
       return Promise.reject(new QueueBusyError(options.name, "background_full"));

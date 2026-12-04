@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPacedQueue, QueueBusyError, retryAfterMs, type PacedQueueOptions } from "./paced-queue";
 import { promote, runInBackground, runInLane, type WorkLane } from "./work-lane";
+import { beginShutdown, resetShutdownForTests } from "./shutdown";
 
 const BASE: PacedQueueOptions = {
   name: "prueba",
@@ -17,6 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  resetShutdownForTests();
 });
 
 /** Tarea que registra su orden de inicio. */
@@ -183,5 +185,25 @@ describe("retryAfterMs", () => {
     expect(retryAfterMs("120", 10_000)).toBe(10_000);
     expect(retryAfterMs(null, 10_000)).toBeNull();
     expect(retryAfterMs("Wed, 21 Oct 2015 07:28:00 GMT", 10_000)).toBeNull();
+  });
+});
+
+describe("apagado (ADR 0069)", () => {
+  it("descarta el segundo plano en cola, rechaza el nuevo y deja seguir el primer plano", async () => {
+    const queue = createPacedQueue(BASE);
+    const { started, task } = recorder();
+    void queue.run(task("primero"));
+    const queuedBackground = runInBackground(() => queue.run(task("refresco")));
+    const foreground = queue.run(task("persona"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toEqual(["primero"]);
+
+    beginShutdown("SIGTERM");
+    await expect(queuedBackground).rejects.toMatchObject({ name: "QueueBusyError", reason: "shutting_down" });
+    await expect(runInBackground(() => queue.run(task("tarde")))).rejects.toMatchObject({ reason: "shutting_down" });
+
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(foreground).resolves.toBe("persona");
+    expect(started).toEqual(["primero", "persona"]);
   });
 });

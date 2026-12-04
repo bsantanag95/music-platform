@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { onShutdown, isShuttingDown } from "./shutdown";
 import { runInBackground } from "./work-lane";
 
 // Trabajo en segundo plano del catálogo (ADR 0065): refrescos y sincronizaciones que se programan al responder y que
@@ -11,6 +12,8 @@ import { runInBackground } from "./work-lane";
 //   una ráfaga de visitas lanzaba un refresco por entidad y todos competían por el pool de Postgres (5 conexiones) y
 //   por la CPU (`sharp`) con las peticiones. Lo que no cabe se descarta: la próxima visita lo vuelve a programar (la
 //   ingesta es idempotente, ADR 0011).
+// - Apagado: al drenar (ADR 0069) se descarta lo que espera turno y no se acepta trabajo nuevo; lo que ya corre termina.
+//   Next espera todo el trabajo de `after()` antes de salir: sin esto, 500 tareas en espera retendrían el apagado minutos.
 
 /** Tareas de segundo plano a la vez: deja conexiones del pool libres para las peticiones. */
 export const BACKGROUND_CONCURRENCY = 3;
@@ -19,7 +22,8 @@ export const BACKGROUND_MAX_WAITING = 500;
 const REPORT_EVERY_MS = 60_000;
 
 let active = 0;
-const waiting: (() => void)[] = [];
+/** Cada espera recibe `true` (le tocó turno) o `false` (descartada por el apagado). */
+const waiting: ((granted: boolean) => void)[] = [];
 let droppedSinceReport = 0;
 let lastReportAt = Number.NEGATIVE_INFINITY;
 
@@ -37,20 +41,26 @@ function noteDropped(label: string) {
 
 /** Toma un turno; `false` si la espera está llena. Un turno liberado pasa directo a la siguiente en espera. */
 async function acquire(): Promise<boolean> {
+  if (isShuttingDown()) return false;
   if (active < BACKGROUND_CONCURRENCY) {
     active += 1;
     return true;
   }
   if (waiting.length >= BACKGROUND_MAX_WAITING) return false;
-  await new Promise<void>((resolve) => waiting.push(resolve));
-  return true;
+  return new Promise<boolean>((resolve) => waiting.push(resolve));
 }
 
 function release() {
   const next = waiting.shift();
-  if (next) next();
+  if (next) next(true);
   else active -= 1;
 }
+
+onShutdown(() => {
+  const dropped = waiting.splice(0);
+  for (const resolve of dropped) resolve(false);
+  console.warn(`[background] drenando: ${dropped.length} tareas en espera descartadas, ${active} en curso terminan`);
+});
 
 /**
  * Corre `task` en el carril de segundo plano y con el tope de concurrencia. Si no hay sitio, la descarta. Un error se
@@ -58,7 +68,7 @@ function release() {
  */
 export async function runBackground(label: string, task: () => Promise<unknown>): Promise<void> {
   if (!(await acquire())) {
-    noteDropped(label);
+    if (!isShuttingDown()) noteDropped(label);
     return;
   }
   try {
