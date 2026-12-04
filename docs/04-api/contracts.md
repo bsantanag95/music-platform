@@ -2632,3 +2632,13 @@ abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL
 
 La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
 preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.
+
+## Salud de la instancia (ADR 0066)
+
+Para balanceadores y orquestadores. Sin sesión, sin caché (`Cache-Control: no-store`), solo `GET`.
+
+- `GET /api/health` — **liveness**: `200 { "status": "ok" }` mientras el proceso responde. No toca la base ni servicios
+  externos (si la base cae, reiniciar la instancia no lo arregla).
+- `GET /api/health/ready` — **readiness**: `200 { "status": "ok", "checks": { "database": "ok" } }` si un `SELECT 1` a la
+  base contesta en menos de 2 s; si no, `503 { "status": "unavailable", "checks": { "database": "error" } }` (con el pool
+  agotado también cuenta como no lista). Nunca devuelve el detalle del error: queda en el log del servidor.

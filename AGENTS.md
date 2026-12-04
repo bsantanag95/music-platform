@@ -107,6 +107,8 @@ de cuál de las filas con el mismo título haya en la BD.
   otro lugar. La cola tiene backpressure (ADR 0065): el trabajo en segundo plano de los servicios
   del catálogo se programa con `scheduleBackground` (`@/lib/background`), no con `after()` directo
   (ESLint lo exige), y se descarta bajo carga; lo que una persona espera pasa primero y falla rápido.
+  El turno de las tres APIs externas y el rate limiting de entrada se comparten entre instancias en
+  Postgres (ADR 0066, `src/db/shared-limits.ts`); `consumeAuthAttempt` es asíncrona y ESLint exige el `await`.
 - `src/services/wikimedia/client.ts` es el **único** punto de salida a Wikidata,
   Wikipedia y Commons (perfil de artista, ADR 0021): exige `WIKIMEDIA_USER_AGENT` o
   lanza error, y serializa las requests. Solo se llega a Wikidata desde la relación

@@ -1,5 +1,25 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import {
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Los contadores viven en Postgres (`@/db/shared-limits`, migración 0105); su ventana deslizante la prueban contra la base
+// `scripts/smoke-test-shared-limits.ts`. Aquí, un doble en memoria con la misma regla, para probar lo que decide este
+// módulo: qué clave manda, cuándo se anota y cuándo se olvida.
+const store = vi.hoisted(() => ({ attempts: new Map<string, number>(), calls: [] as string[] }));
+vi.mock("@/db/shared-limits", () => ({
+  consumeRateLimitKey: vi.fn(async (key: string, max: number) => {
+    store.calls.push(key);
+    const used = store.attempts.get(key) ?? 0;
+    if (used >= max) return false;
+    store.attempts.set(key, used + 1);
+    return true;
+  }),
+  deleteRateLimitKeys: vi.fn(async (keys: string[]) => {
+    for (const key of keys) store.attempts.delete(key);
+  }),
+  clearAllRateLimits: vi.fn(async () => store.attempts.clear()),
+  pruneExpiredRateLimits: vi.fn(async () => {}),
+}));
+
+const {
   AuthProxyConfigError,
   consumeAuthAttempt,
   clearAuthAttempts,
@@ -7,15 +27,54 @@ import {
   ipAttemptKeys,
   isIpAddress,
   trustedProxyHops,
-} from "./rate-limit";
+} = await import("./rate-limit");
+const sharedLimits = await import("@/db/shared-limits");
+
+beforeEach(() => {
+  store.attempts.clear();
+  store.calls.length = 0;
+});
 
 describe("rate limit de autenticación", () => {
-  it("limita por ventana y permite nuevos intentos después de ella", () => {
-    const key = `test-${Date.now()}`;
-    for (let i = 0; i < 10; i++) expect(consumeAuthAttempt([key], 1_000 + i)).toBe(true);
-    expect(consumeAuthAttempt([key], 2_000)).toBe(false);
-    expect(consumeAuthAttempt([key], 901_001)).toBe(true);
-    clearAuthAttempts([key]);
+  it("admite hasta el máximo por clave y rechaza el siguiente", async () => {
+    for (let i = 0; i < 10; i++) expect(await consumeAuthAttempt(["login:identifier:ana"])).toBe(true);
+    expect(await consumeAuthAttempt(["login:identifier:ana"])).toBe(false);
+  });
+
+  it("pasa el máximo y la ventana de cada llamada", async () => {
+    await consumeAuthAttempt(["export:user:1"], { max: 1, windowMs: 60_000 });
+    expect(sharedLimits.consumeRateLimitKey).toHaveBeenLastCalledWith("export:user:1", 1, 60_000);
+    await consumeAuthAttempt(["login:ip:1"]);
+    expect(sharedLimits.consumeRateLimitKey).toHaveBeenLastCalledWith("login:ip:1", 10, 15 * 60 * 1000);
+  });
+
+  it("no consume claves secundarias si la clave primaria ya está bloqueada", async () => {
+    for (let i = 0; i < 10; i++) await consumeAuthAttempt(["primaria"]);
+    store.calls.length = 0;
+    expect(await consumeAuthAttempt(["primaria", "secundaria"])).toBe(false);
+    expect(store.calls).toEqual(["primaria"]);
+    for (let i = 0; i < 10; i++) expect(await consumeAuthAttempt(["secundaria"])).toBe(true);
+  });
+
+  it("con la primaria libre anota en todas y rechaza si alguna secundaria está agotada", async () => {
+    for (let i = 0; i < 10; i++) await consumeAuthAttempt(["agotada"]);
+    expect(await consumeAuthAttempt(["libre", "agotada"])).toBe(false);
+    expect(store.attempts.get("libre")).toBe(1);
+  });
+
+  it("olvidar una clave reinicia su cuenta; sin claves vacía todo (solo smoke tests)", async () => {
+    for (let i = 0; i < 10; i++) await consumeAuthAttempt(["a"]);
+    await clearAuthAttempts(["a"]);
+    expect(await consumeAuthAttempt(["a"])).toBe(true);
+    await consumeAuthAttempt(["b"]);
+    await clearAuthAttempts();
+    expect(store.attempts.size).toBe(0);
+  });
+
+  it("borra las claves vencidas cada 100 intentos", async () => {
+    vi.mocked(sharedLimits.pruneExpiredRateLimits).mockClear();
+    for (let i = 0; i < 100; i++) await consumeAuthAttempt([`prune-${i}`]);
+    expect(sharedLimits.pruneExpiredRateLimits).toHaveBeenCalled();
   });
 
   describe("IP del cliente", () => {
@@ -69,51 +128,13 @@ describe("rate limit de autenticación", () => {
       }
     });
 
-    it("una IP desconocida no es una clave: no hay un contador compartido entre todos los clientes", () => {
+    it("una IP desconocida no es una clave: no hay un contador compartido entre todos los clientes", async () => {
       expect(ipAttemptKeys("login", null)).toEqual([]);
       expect(ipAttemptKeys("login", "198.51.100.10")).toEqual(["login:ip:198.51.100.10"]);
       // Once personas distintas sin IP conocida, un intento cada una: nadie bloquea a nadie.
-      const now = Date.now();
       for (let i = 0; i < 11; i++) {
-        expect(consumeAuthAttempt([...ipAttemptKeys("login", null), `login:identifier:unknown-ip-${i}-${now}`], now + i)).toBe(true);
+        expect(await consumeAuthAttempt([...ipAttemptKeys("login", null), `login:identifier:unknown-ip-${i}`])).toBe(true);
       }
     });
-  });
-
-  it("limita la cardinalidad del mapa", () => {
-    for (let i = 0; i < 10_001; i++) consumeAuthAttempt([`cardinality-${i}`], 10_000);
-    expect(consumeAuthAttempt(["cardinality-0"], 10_000)).toBe(true);
-  });
-
-  it("no expulsa una clave activa cuando se alcanza la cardinalidad máxima", () => {
-    const victim = `active-${Date.now()}`;
-    const now = Date.now();
-    consumeAuthAttempt([victim], now);
-    for (let i = 0; i < 10_000; i++) consumeAuthAttempt([`active-churn-${i}`], now);
-
-    expect(consumeAuthAttempt([victim], now + 1)).toBe(true);
-    expect(consumeAuthAttempt([victim], now + 2)).toBe(true);
-    clearAuthAttempts([victim]);
-  });
-
-  it("no almacena más de MAX_ATTEMPTS intentos por clave", () => {
-    const key = `bounded-${Date.now()}`;
-    const now = Date.now();
-    for (let i = 0; i < 100; i++) expect(consumeAuthAttempt([key], now + i)).toBe(i < 10);
-    expect(consumeAuthAttempt([key], now + 101)).toBe(false);
-    clearAuthAttempts([key]);
-  });
-
-  it("no consume claves secundarias si la clave primaria ya está bloqueada", () => {
-    clearAuthAttempts();
-    const primary = `primary-blocked-${Date.now()}`;
-    const secondary = `secondary-untouched-${Date.now()}`;
-    const now = Date.now();
-
-    for (let i = 0; i < 10; i++) consumeAuthAttempt([primary], now + i);
-    expect(consumeAuthAttempt([primary, secondary], now + 10)).toBe(false);
-
-    for (let i = 0; i < 10; i++) expect(consumeAuthAttempt([secondary], now + 11 + i)).toBe(true);
-    clearAuthAttempts([primary, secondary]);
   });
 });

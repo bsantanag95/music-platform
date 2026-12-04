@@ -12,7 +12,7 @@ const EXPORT_WINDOW_MS = 60_000;
 // de contraseña, tokens, sesiones ni datos privados de otras personas.
 export const GET = withErrorHandling(async () => {
   const user = await requireUser();
-  if (!consumeAuthAttempt([`export:user:${user.id}`], Date.now(), { max: 1, windowMs: EXPORT_WINDOW_MS })) {
+  if (!(await consumeAuthAttempt([`export:user:${user.id}`], { max: 1, windowMs: EXPORT_WINDOW_MS }))) {
     throw new ApiError("RATE_LIMITED", 429, "Ya pediste una exportación hace poco. Probá en un minuto");
   }
 

@@ -43,7 +43,6 @@ assertSmokeAllowed();
 
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 delete process.env.EMAIL_TRANSPORT;
-clearAuthAttempts();
 
 const suffix = randomUUID().slice(0, 8);
 const cookieJar = new Map<string, string>();
@@ -146,6 +145,7 @@ async function loadServices() {
 }
 
 async function main() {
+  await clearAuthAttempts();
   const s = await loadServices();
   const password = "smoke-password-123";
 
@@ -240,7 +240,7 @@ async function main() {
     const targetEmail = `smoke-acct-${suffix}-new@example.test`;
     check((await codeOf(() => s.emailChange.requestEmailChange(current, { newEmail: b.email, password, locale: "es" }))) === "EMAIL_TAKEN", "un email de otra cuenta se rechaza");
     check((await codeOf(() => s.emailChange.requestEmailChange(current, { newEmail: targetEmail, password: "mala", locale: "es" }))) === "INVALID_CREDENTIALS", "una contraseña incorrecta se rechaza");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     const token = await captureChangeToken(() => s.emailChange.requestEmailChange(current, { newEmail: targetEmail, password, locale: "es" }));
     const [stillOld] = await db.select({ email: appUser.email }).from(appUser).where(eq(appUser.id, a.id));
     check(stillOld?.email === a.email, "el email NO cambia al pedirlo");
@@ -259,7 +259,7 @@ async function main() {
     const spare = await sessionOf(a.id);
     check((await s.sessionList.listMySessions(a.id, fresh.resolved.sessionId)).length >= 2, "hay varias sesiones antes de cambiar la contraseña");
     check((await codeOf(() => s.passwordChange.changePassword(fresh.resolved, { currentPassword: "mala", newPassword: "nueva-clave-456", revokeOtherSessions: false, locale: "es" }))) === "INVALID_CREDENTIALS", "una contraseña actual incorrecta se rechaza");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     check((await codeOf(() => s.passwordChange.changePassword(fresh.resolved, { currentPassword: password, newPassword: password, revokeOtherSessions: false, locale: "es" }))) === "PASSWORD_REUSED", "no se acepta la misma contraseña");
     await s.passwordChange.changePassword(fresh.resolved, { currentPassword: password, newPassword: "nueva-clave-456", revokeOtherSessions: true, locale: "es" });
     const remaining = await db.select().from(session).where(eq(session.userId, a.id));
@@ -415,7 +415,7 @@ async function main() {
     console.log("  · desactivar");
     const tSession = (await sessionOf(t.id)).resolved;
     check((await codeOf(() => s.lifecycle.deactivateAccount(tSession, "mala"))) === "INVALID_CREDENTIALS", "desactivar exige la contraseña");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     await s.lifecycle.deactivateAccount(tSession, password);
     const [deact] = await db.select({ at: appUser.deactivatedAt }).from(appUser).where(eq(appUser.id, t.id));
     check(deact?.at !== null, "queda registrada la fecha de desactivación");
@@ -495,7 +495,7 @@ async function main() {
 
     check((await codeOf(() => s.lifecycle.deleteAccount(dSession, { username: "otro", password }))) === "VALIDATION_ERROR", "eliminar exige el usuario de confirmación exacto");
     check((await codeOf(() => s.lifecycle.deleteAccount(dSession, { username: d.username, password: "mala" }))) === "INVALID_CREDENTIALS", "eliminar exige la contraseña");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     check((await db.select().from(appUser).where(eq(appUser.id, d.id))).length === 1, "los rechazos no borran nada");
 
     await s.lifecycle.deleteAccount(dSession, { username: d.username, password });

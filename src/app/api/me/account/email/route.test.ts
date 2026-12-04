@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { clearAuthAttempts } from "@/services/auth/rate-limit";
@@ -40,9 +41,9 @@ function confirm(body: unknown) {
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
-  clearAuthAttempts();
+  await clearAuthAttempts();
   mocks.requireSession.mockResolvedValue(current);
   mocks.requestEmailChange.mockResolvedValue(undefined);
 });

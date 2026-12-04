@@ -8,7 +8,7 @@ import { currentLane, promote, runInLane, type WorkLane } from "@/lib/work-lane"
 // catálogo lee su estado sin transacción, pide a la API externa FUERA de toda transacción y escribe en una
 // transacción corta que toma el candado de la entidad, relee y escribe solo si sigue pendiente. El single-flight
 // cubre lo que antes cubría el candado alrededor de la red: dos visitas simultáneas en el mismo proceso hacen una
-// sola request. Mismo supuesto de proceso único que la cola de MusicBrainz.
+// sola request; entre instancias, el candado por entidad evita escrituras duplicadas (solo se repetiría la request).
 
 /** Ejecutor de una transacción de Drizzle sobre el cliente global. */
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

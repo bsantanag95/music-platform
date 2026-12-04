@@ -58,7 +58,7 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Pa
   }
 
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt(ipAttemptKeys("share-image", ip), Date.now(), { max: IMAGES_PER_WINDOW, windowMs: IMAGES_WINDOW_MS })) {
+  if (!(await consumeAuthAttempt(ipAttemptKeys("share-image", ip), { max: IMAGES_PER_WINDOW, windowMs: IMAGES_WINDOW_MS }))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiadas imágenes pedidas. Probá en un minuto");
   }
 

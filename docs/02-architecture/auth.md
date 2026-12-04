@@ -124,14 +124,14 @@ El login tarda lo mismo exista o no la cuenta: `verifyPasswordUniformly` (`src/s
 contra un hash ficticio cuando no hay usuario o no tiene contraseña, para no revelar por tiempo qué emails están
 registrados. Cada intento fallido contra una cuenta que existe queda en `security_event` (`login_failed`).
 
-Un limitador en memoria, por IP y/o por identificador de usuario, con ventana deslizante —
-mismo patrón que ya usa `musicbrainz/client.ts` para las llamadas salientes, aplicado ahora a
-llamadas **entrantes**. Comparte la misma limitación documentada ahí: en un deploy con más de
-una instancia sirviendo tráfico, dos instancias distintas podrían sumar más intentos que el
-límite nominal entre ambas. Para ese escenario hace falta un limitador distribuido (token
-bucket en Redis, mismo camino ya previsto en `architecture.md` para el rate limit de
-MusicBrainz). El mapa tiene limpieza de entradas expiradas y un máximo de cardinalidad. Fuera de
-alcance mientras el proyecto siga siendo de una sola instancia.
+Un limitador por IP y/o por identificador de usuario, con ventana deslizante, **compartido entre instancias en
+Postgres** (ADR 0066, migración `0105`): la tabla `UNLOGGED` `auth_rate_limit` y la función atómica
+`consume_rate_limit`, que admite el intento si en la ventana hubo menos del máximo y solo entonces lo anota. La clave
+(`login:ip:…`, `login:identifier:…`, `register:email:…`) se guarda como SHA-256 —retención mínima, no anonimización: una
+IPv4 se recupera probando— y solo mientras dura su ventana: `expires_at` marca el final y la app borra las vencidas
+cada 100 consultas. `consumeAuthAttempt` (`src/services/auth/rate-limit.ts`) mira primero la clave principal (la IP)
+y, si la admite, anota todas; es asíncrona y ESLint exige el `await` (una promesa sin esperar es siempre verdadera).
+Con varias instancias, los intentos se suman en la base y el límite nominal es el real.
 
 **IP del cliente.** Next 15 no expone la IP en los route handlers (`request.ip` ya no existe), así que
 la única fuente es `X-Forwarded-For` y solo detrás de proxies de confianza. `AUTH_TRUSTED_PROXY` es el
@@ -255,7 +255,7 @@ y no queda un usuario huérfano. Ante una violación de unicidad por carrera (do
 con el mismo username derivado), el flujo reintenta la derivación con el siguiente sufijo numérico
 dentro de la misma operación; si la colisión es de email, responde `EMAIL_TAKEN_BY_LOCAL`.
 
-**Rate limiting del flujo OAuth.** El flujo aplica el mismo limitador en memoria que login/registro
+**Rate limiting del flujo OAuth.** El flujo aplica el mismo limitador compartido que login/registro
 (`src/services/auth/rate-limit.ts`): `GET /api/auth/google/start` limita por IP
 (`oauth:start:ip:...`) y `GET /api/auth/google/callback` limita el intercambio por IP
 (`oauth:callback:ip:...`), limpiando el contador al completar el flujo con éxito. Al superar el

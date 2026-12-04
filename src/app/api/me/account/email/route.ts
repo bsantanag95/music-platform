@@ -30,7 +30,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   // Cada pedido manda un correo: cuenta dentro de la ventana, por usuario y por IP.
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt([`email-change:user:${current.user.id}`, ...ipAttemptKeys("email-change", ip)])) {
+  if (!(await consumeAuthAttempt([`email-change:user:${current.user.id}`, ...ipAttemptKeys("email-change", ip)]))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiados intentos. Probá más tarde");
   }
 

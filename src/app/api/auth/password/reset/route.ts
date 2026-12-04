@@ -15,7 +15,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   const ip = getAuthClientIp(request.headers);
-  if (!consumeAuthAttempt(ipAttemptKeys("password-reset", ip))) {
+  if (!(await consumeAuthAttempt(ipAttemptKeys("password-reset", ip)))) {
     return NextResponse.json(
       { error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" },
       { status: 429 },

@@ -5,6 +5,6 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   // Rate limiting por IP (docs/02-architecture/auth.md sección 4): en producción hay que decidir cuántos proxies de
   // confianza hay delante (AUTH_TRUSTED_PROXY, 0 si ninguno). Sin esa decisión lanza y el servidor no arranca.
-  const { trustedProxyHops } = await import("@/services/auth/rate-limit");
+  const { trustedProxyHops } = await import("@/services/auth/client-ip");
   trustedProxyHops();
 }

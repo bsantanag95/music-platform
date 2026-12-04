@@ -26,6 +26,7 @@ import {
   uniqueIndex,
   index,
   pgView,
+  customType,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { ShareChannel, ShareFormat, ShareTargetKind } from "../lib/share/kinds";
@@ -2869,3 +2870,37 @@ export const catalogCurationAction = pgTable(
 );
 
 export type CatalogCurationActionRow = typeof catalogCurationAction.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Límites compartidos entre instancias (0105, ADR 0066). Tablas UNLOGGED de estado efímero: la app las usa solo a través
+// de las funciones SQL `reserve_rate_slot` y `consume_rate_limit` (`src/db/shared-limits.ts`).
+// ---------------------------------------------------------------------------
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+export const externalRateSlot = pgTable(
+  "external_rate_slot",
+  {
+    service: text("service").primaryKey(),
+    nextSlotAt: timestamp("next_slot_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [check("chk_external_rate_slot_service", sql`char_length(${t.service}) BETWEEN 1 AND 64`)],
+);
+
+export type ExternalRateSlotRow = typeof externalRateSlot.$inferSelect;
+
+export const authRateLimit = pgTable(
+  "auth_rate_limit",
+  {
+    // SHA-256 de la clave (puede llevar una IP o un email): nunca la clave en claro.
+    keyHash: bytea("key_hash").primaryKey(),
+    attempts: timestamp("attempts", { withTimezone: true }).array().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    check("chk_auth_rate_limit_key_hash", sql`octet_length(${t.keyHash}) = 32`),
+    index("idx_auth_rate_limit_expires").on(t.expiresAt),
+  ],
+);
+
+export type AuthRateLimitRow = typeof authRateLimit.$inferSelect;

@@ -90,6 +90,11 @@ mira `performance.now()`/`hrtime`):
   borra sus eventos). Si se interrumpió, limpiar con `DELETE FROM app_user WHERE username LIKE 'smoke_secev_%';`.
   Cubre el login fallido registrado (y no contra una cuenta inexistente), el `CHECK` de tipos, la retención de 90 días y
   el borrado con la cuenta. Está en el CI.
+- `smoke-test-shared-limits.ts` (migración `0105`, ADR 0066) crea claves de rate limiting `smoke_shared:*` (guardadas por
+  hash) y servicios `smoke_shared_*` en `external_rate_slot`, y los borra al terminar. Si se interrumpió, limpiar con
+  `DELETE FROM external_rate_slot WHERE service LIKE 'smoke_shared_%';` (sus claves de `auth_rate_limit` vencen en segundos y
+  las borra la limpieza de vencidos). Cubre la ventana deslizante de `consume_rate_limit`, que la clave se guarda como SHA-256,
+  la limpieza y el borrado por clave, y que reservas simultáneas de `reserve_rate_slot` salen espaciadas. Está en el CI.
 - `smoke-test-keep-signed-in.ts` crea un usuario `smoke_keep_*` y lo borra al terminar (el `ON DELETE
   CASCADE` limpia sus sesiones). Si se interrumpió, limpiar con
   `DELETE FROM app_user WHERE username LIKE 'smoke_keep_%';`. Necesita la migración `0058` aplicada.

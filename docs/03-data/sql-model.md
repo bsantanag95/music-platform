@@ -1461,3 +1461,20 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
 - `catalog_curation_action`: registro de curación (`refresh_artist`, `refresh_release_group`, `status_change`) con un
   resumen en `jsonb`.
 - `notification`: columna `catalog_report_id` (`CASCADE`) y tipo `catalog_report`, sin actor y sin preferencia.
+
+## Límites compartidos entre instancias (migración `0105`, ADR 0066)
+
+Dos tablas `UNLOGGED` de estado efímero (Clase D en `data-classification.md`): sin WAL, y un corte de Postgres las vacía —lo
+mismo que pasaba con los contadores en memoria al reiniciar el proceso—. La app no las consulta directo: llama a dos funciones
+atómicas desde `src/db/shared-limits.ts`.
+
+- **`external_rate_slot`** (`service TEXT PK` de 1 a 64 caracteres, `next_slot_at TIMESTAMPTZ`): próximo turno libre por API
+  externa (`musicbrainz`, `wikimedia`, `listenbrainz`). `reserve_rate_slot(service, interval_ms) → INTEGER` reserva el
+  turno (`next_slot_at = greatest(next_slot_at, ahora) + intervalo`, upsert que serializa a quienes reservan a la vez) y
+  devuelve cuántos ms faltan para él, con el reloj de la base. Lo llama la cola de cada cliente antes de emitir; si falla, la
+  cola sigue con su ritmo local (`src/lib/shared-pacing.ts`).
+- **`auth_rate_limit`** (`key_hash BYTEA PK` de 32 bytes, `attempts TIMESTAMPTZ[]`, `expires_at TIMESTAMPTZ`, índice
+  `idx_auth_rate_limit_expires`): intentos recientes por clave del rate limiting de entrada (`auth.md` §4). La clave puede
+  llevar una IP o un email: se guarda su SHA-256, nunca en claro. `consume_rate_limit(key_hash, max, window_ms) → BOOLEAN`
+  descarta los intentos fuera de la ventana y anota el actual solo si hay lugar; `expires_at` es el final de la ventana del
+  último intento y la app borra las filas vencidas cada 100 consultas.

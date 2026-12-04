@@ -100,7 +100,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 
   const ip = getAuthClientIp(request.headers);
   // El contador por IP no se borra al completar el flujo: un éxito propio no reinicia los intentos fallidos.
-  if (!consumeAuthAttempt(ipAttemptKeys("oauth:callback", ip))) {
+  if (!(await consumeAuthAttempt(ipAttemptKeys("oauth:callback", ip)))) {
     return errorRedirect(locale, "RATE_LIMITED");
   }
 

@@ -17,7 +17,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const ip = getAuthClientIp(request.headers);
   const identifier = body.data.identifier.toLowerCase();
   const identifierKey = `login:identifier:${identifier}`;
-  if (!consumeAuthAttempt([...ipAttemptKeys("login", ip), identifierKey])) {
+  if (!(await consumeAuthAttempt([...ipAttemptKeys("login", ip), identifierKey]))) {
     return NextResponse.json({ error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" }, { status: 429 });
   }
 
@@ -28,7 +28,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   // Solo el contador del identificador: el de la IP no se borra con un éxito, o quien prueba contraseñas contra otras
   // cuentas lo reiniciaría iniciando sesión en la suya entre intento e intento.
-  clearAuthAttempts([identifierKey]);
+  await clearAuthAttempts([identifierKey]);
   // Iniciar sesión en una cuenta desactivada la reactiva (spec account-lifecycle).
   if (user.deactivatedAt) await reactivateAccount(user.id);
   const session = await rotateCurrentSession(user.id, { remember: body.data.remember ?? true });
