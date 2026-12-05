@@ -18,7 +18,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/catalog/CoverThumb", () => ({ CoverThumb: () => <span data-testid="cover" /> }));
 vi.mock("@/lib/api/ratings", () => ({ getMyRatings: vi.fn() }));
 vi.mock("./use-rating-view-mode", () => ({
-  useRatingViewMode: () => ["graphic", vi.fn(), false] as const,
+  useRatingViewMode: () => ["wall", vi.fn(), false] as const,
 }));
 
 const entry: MyRatingEntry = {
@@ -66,7 +66,7 @@ describe("MyRatingsList · marcador del listado", () => {
     );
     expect(screen.getByTestId("ratings-list-placeholder")).toBeInTheDocument();
     expect(screen.queryAllByTestId("rating-caption")).toHaveLength(0);
-    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(screen.queryAllByTestId("rating-list-row")).toHaveLength(0);
     expect(screen.getByText("1 valoración")).toBeInTheDocument();
     expect(screen.getByLabelText("Buscar en tus valoraciones")).toBeInTheDocument();
   });
