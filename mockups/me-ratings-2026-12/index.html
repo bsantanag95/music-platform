@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valoraciones (/me/ratings): auditoría y propuestas (2026-12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  main.wrap { padding-top: 48px; padding-bottom: 40px; max-width: 1180px; }
+  h1 { font-size: clamp(30px, 4vw, 46px); letter-spacing: -.02em; line-height: 1.05; }
+  .lead { margin-top: 12px; font-family: var(--body); font-size: 18px; color: var(--muted); max-width: 72ch; }
+  h2 { margin-top: 52px; font-size: 24px; }
+  h3 { font-size: 17px; margin-bottom: 6px; }
+  p, li { font-family: var(--body); font-size: 16px; color: #d6cfc3; }
+  .grid3 { margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .grid2 { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  ol.find { margin-top: 14px; display: grid; gap: 10px; counter-reset: f; }
+  ol.find li { position: relative; padding-left: 34px; }
+  ol.find li::before { counter-increment: f; content: counter(f); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); font-family: var(--data); font-size: 11px; color: var(--muted); display: grid; place-items: center; }
+  ul.dots { margin-top: 10px; display: grid; gap: 8px; }
+  ul.dots li { padding-left: 16px; position: relative; }
+  ul.dots li::before { content: ""; position: absolute; left: 0; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: var(--s1); display: flex; flex-direction: column; gap: 10px; }
+  .card img { width: 100%; height: 260px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 6px; }
+  .card a.open { margin-top: auto; }
+  .tag { align-self: flex-start; font-family: var(--data); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); }
+  .rec { border-color: var(--amber); }
+  .rec .tag { border-color: var(--amber); color: var(--amber); }
+  .pc { font-size: 14px; }
+  .pc b { font-family: var(--display); font-size: 13px; color: var(--paper); }
+  table { margin-top: 16px; width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: var(--data); font-size: 12px; color: var(--muted); font-weight: 500; }
+  td { font-family: var(--body); color: #d6cfc3; }
+  td:first-child { font-family: var(--display); color: var(--paper); white-space: nowrap; }
+  .callout { margin-top: 18px; border-left: 3px solid var(--amber); padding: 6px 0 6px 16px; }
+  .stat { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 18px; }
+  .stat div { font-family: var(--data); font-size: 11px; color: var(--muted); }
+  .stat b { display: block; font: 600 34px/1 var(--display); color: var(--paper); letter-spacing: -.03em; margin-bottom: 4px; }
+  code { font-family: var(--data); font-size: 13px; color: var(--paper); }
+  @media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="brand" href="#"><i>♪</i>music-platform</a>
+  <span class="mono" style="margin-left:auto">Mockups · Valoraciones (/me/ratings) · 2026-12</span>
+</div></header>
+
+<main class="wrap">
+  <h1>Tus valoraciones, con un puntaje que se note</h1>
+  <p class="lead">Auditoría de <code>/me/ratings</code> en la versión actual de <code>main</code> (después de sus tres fases de rediseño de octubre), a 1280 y 390 px, y tres propuestas construidas con tus 35 valoraciones reales de la BD de pruebas. Se usan los colores y las tipografías actuales.</p>
+
+  <div class="stat">
+    <div><b>35</b>valoraciones (21 álbumes, 14 canciones)</div>
+    <div><b>14</b>con puntaje 1–100 (40 %)</div>
+    <div><b>12</b>con 5★, empatadas sin puntaje</div>
+    <div><b>12 px</b>tamaño del puntaje hoy, menor que el título</div>
+  </div>
+
+  <section style="margin-top:44px;border:1px solid var(--amber);border-radius:12px;padding:22px 24px;background:var(--s1)">
+    <span class="tag" style="border-color:var(--amber);color:var(--amber)">Segunda vuelta · elegida: Ficha + paleta contraste (2026-12-04)</span>
+    <h2 style="margin-top:10px">D · A + piezas de B, con escala de color</h2>
+    <p style="margin-top:10px">Tomé el muro de A, la mini regla y la bandeja «Por afinar» de B, y sumé una escala de color con siete niveles. La etiqueta inclinada se reemplazó por tres diseños de insignia y hay dos paletas, intercambiables desde la barra inferior del mockup.</p>
+    <table>
+      <thead><tr><th>Nivel</th><th>Puntaje</th><th>Estrellas</th><th>Paleta contraste</th><th>Paleta casa</th></tr></thead>
+      <tbody>
+        <tr><td>Muy alto</td><td>91–100</td><td>5★</td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#f2c14e"></span></td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#e8b84b"></span></td></tr>
+        <tr><td>Alto</td><td>81–90</td><td>4,5★</td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#a9c46c"></span></td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#b8955a"></span></td></tr>
+        <tr><td>Medio alto</td><td>71–80</td><td>4★</td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#5fae8a"></span></td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#8a7f6c"></span></td></tr>
+        <tr><td>Medio</td><td>61–70</td><td>3,5★</td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#5b8fb0"></span></td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#3f6d6d"></span></td></tr>
+        <tr><td>Medio bajo</td><td>41–60</td><td>2,5–3★</td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#8f7bb3"></span></td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#2f4f51"></span></td></tr>
+        <tr><td>Bajo</td><td>21–40</td><td>1,5–2★</td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#e0884a"></span></td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#8f4a42"></span></td></tr>
+        <tr><td>Muy bajo</td><td>1–20</td><td>½–1★</td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#d4574f"></span></td><td><span style="display:inline-block;width:46px;height:14px;border-radius:3px;background:#5e2f2b"></span></td></tr>
+      </tbody>
+    </table>
+    <ul class="dots" style="margin-top:16px">
+      <li><b>Los niveles siguen las bandas de estrellas.</b> Una valoración solo con estrellas cae en el nivel de su banda sin inventar un número, así que lo no afinado también lleva color: un borde punteado del color de su nivel con «afinar · 91–100».</li>
+      <li><b>Es la «escala de la casa» que ya usan las láminas</b> (<code>src/lib/share/score-scale.ts</code>), con el tramo 1–40 partido en Bajo y Muy bajo. Así la app y las imágenes compartidas no tienen dos escalas distintas.</li>
+      <li><b>El número siempre va escrito.</b> El color refuerza, no reemplaza: el contraste número/fondo es de al menos 4,5:1 en los 14 colores (medido), y el nivel va en texto en la leyenda, en la lista y en la franja.</li>
+      <li><b>Paleta contraste:</b> siete tonos con matiz distinto, fáciles de separar de un vistazo. <b>Paleta casa:</b> los tonos actuales de las láminas, más sobrios, con el dorado reservado a 91–100; los niveles medios se distinguen menos y los dos más bajos casi no se ven sobre el fondo oscuro.</li>
+    </ul>
+    <div class="grid3" style="margin-top:20px">
+      <figure><a href="d-color.html?d=ficha"><img src="shots/d-ficha-1440.webp" alt="Insignia Ficha" style="width:100%;height:240px;object-fit:cover;object-position:0 38%;border:1px solid var(--line);border-radius:6px"></a><figcaption class="mono" style="margin-top:6px"><b style="color:var(--paper)">Ficha</b> · cuadro plano de 52 px en la esquina de la carátula, como una nota impresa. La más clara y la que menos tapa.</figcaption></figure>
+      <figure><a href="d-color.html?d=galleta"><img src="shots/d-galleta-1440.webp" alt="Insignia Galleta" style="width:100%;height:240px;object-fit:cover;object-position:0 38%;border:1px solid var(--line);border-radius:6px"></a><figcaption class="mono" style="margin-top:6px"><b style="color:var(--paper)">Galleta</b> · la etiqueta central de un vinilo, con su agujero, que sobresale de la carátula y gira al pasar el ratón. La de más personalidad.</figcaption></figure>
+      <figure><a href="d-color.html?d=franja"><img src="shots/d-franja-1440.webp" alt="Insignia Franja" style="width:100%;height:240px;object-fit:cover;object-position:0 38%;border:1px solid var(--line);border-radius:6px"></a><figcaption class="mono" style="margin-top:6px"><b style="color:var(--paper)">Franja</b> · banda a lo ancho del pie de la carátula, con el número y el nombre del nivel. La que más color pone en el muro.</figcaption></figure>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <figure><a href="d-color.html?v=lista&t=1"><img src="shots/d-lista-1440.webp" alt="Vista Lista con bandeja abierta" style="width:100%;height:300px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:6px"></a><figcaption class="mono" style="margin-top:6px">Lista: número en su color, nivel y la mini regla de B pintada del color del nivel. Bandeja «Por afinar» abierta.</figcaption></figure>
+      <figure><a href="phone.html?p=d-color.html&s=0,1300,2600"><img src="shots/d-ficha-390.webp" alt="D a 390 px" style="width:100%;height:300px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:6px"></a><figcaption class="mono" style="margin-top:6px">Teléfono (390 px) con la Ficha y la paleta contraste.</figcaption></figure>
+    </div>
+    <div class="callout" style="margin-top:20px">
+      <h3>Qué cambia en las reglas</h3>
+      <p>Hoy <code>rating-display</code> prohíbe colorear la nota según su valor en cualquier superficie («La nota no se codifica con color»), y <code>sharing.md</code> §5.3 pide leyendas con rangos, no con adjetivos. Para implementar D hay que: (1) modificar esa regla para permitir la escala de la casa en «Mis valoraciones» (o en más superficies, si lo decides); (2) pasar la escala de seis a siete tramos, lo que también afecta a las láminas y a las tier lists (hoy S–E: seis niveles fijos); (3) aceptar nombres de nivel referidos a tu propio puntaje («Muy alto»…), que no califican la obra; (4) la excepción ya anotada: aquí el puntaje es lo principal y las estrellas lo acompañan.</p>
+    </div>
+  </section>
+
+  <h2>Para qué sirve esta página</h2>
+  <p style="margin-top:12px">No es un inventario para filtrar: es el registro de <i>tu criterio</i>. Quien la abre quiere, en este orden:</p>
+  <ol class="find">
+    <li><b>Ver su gusto de un vistazo.</b> Qué es lo mejor que escuchó, qué tan exigente es y dónde se concentran sus notas.</li>
+    <li><b>Ordenar lo que las estrellas empatan.</b> Con 12 valoraciones de 5★, las estrellas no dicen cuál es la mejor. Para eso existe el 1–100: es lo que convierte un montón en un ranking.</li>
+    <li><b>Mantener sus notas.</b> Afinar lo que tiene solo estrellas (21 de 35) y corregir notas viejas, sin abrir cada ficha.</li>
+    <li><b>Encontrar una nota concreta.</b> «¿Qué le puse a Ratt?». La búsqueda basta; los filtros finos son secundarios.</li>
+    <li><b>Compartirlo.</b> Las láminas «Top N» ya existen, pero esta página no las ofrece.</li>
+  </ol>
+
+  <h2>Hallazgos</h2>
+  <ol class="find">
+    <li><b>El puntaje es el dato más chico de la página.</b> En Detallada e Índice es <code>85/100</code> en mono de 12 px con <code>/100</code> atenuado, al borde derecho; en Gráfico es <code>85</code> suelto bajo las estrellas. El título (12,8 px) y la fila de estrellas pesan más. Es el dato más personal y el único que esta página muestra de forma nativa, y se lee como un metadato.</li>
+    <li><b>Sin puntaje solo hay un guion.</b> El 60 % de tus entradas muestra «—», con «Sin afinar» como texto de ayuda al pasar el ratón. Nada invita a afinar ni dice entre qué valores (tus estrellas ya fijan una banda de 10).</li>
+    <li><b>24 controles antes de la primera valoración.</b> Histograma (10 botones), búsqueda, 3 segmentos, 4 selectores (Año, Década, Ordenar, Agrupar) y 3 modos. La primera entrada empieza a 463 px en escritorio y a 688 px en teléfono, casi una pantalla entera.</li>
+    <li><b>El resumen habla solo en estrellas.</b> «Promedio 3,5★» y un histograma de medias estrellas. Tu escala 1–100 (media 79,6, rango 53–96) no aparece en ninguna parte, aunque el spec solo prohíbe los promedios <i>de la comunidad</i>.</li>
+    <li><b>Ordenar no se ve.</b> «Mejor nota» ordena, pero las entradas no llevan posición, así que no se lee como un ranking.</li>
+    <li><b>Los filtros pesan lo mismo que lo importante.</b> Año y Década son selectores fijos al mismo nivel que Ordenar y Agrupar; en teléfono ocupan dos filas.</li>
+    <li><b>Nada para compartir.</b> Las láminas de Top N y de valoración existen (<code>sharing.md</code>), pero esta página no las enlaza.</li>
+  </ol>
+
+  <div class="callout">
+    <h3>Lo que choca con los specs actuales</h3>
+    <p>Pedir protagonismo para el 1–100 contradice dos reglas vigentes: <code>detailed-score</code> («las estrellas SHALL seguir siendo la nota protagonista en todas las superficies») y <code>rating-display</code> («el puntaje SHALL ser secundario a las estrellas»). Las tres propuestas necesitan una excepción acotada: <b>en tu biblioteca propia, cuando existe, el puntaje es lo principal y las estrellas lo acompañan.</b> Lo demás se mantiene: nunca se muestran juntos el <code>4,5</code> y el <code>86</code>, el puntaje no cambia de color según su valor y el ámbar sigue siendo solo de las estrellas. B y A agregan una regla visual del puntaje (no de las estrellas), así que también hay que precisar la prohibición de «medidores».</p>
+  </div>
+
+  <h2>Criterios para dar personalidad al 1–100</h2>
+  <ul class="dots">
+    <li><b>Tipografía antes que color.</b> Cifras de display (Space Grotesk 600–700, tabulares, interletrado cerrado) de 30 a 128 px según la superficie. Mismo tono para un 53 que para un 96, como exige el spec.</li>
+    <li><b>Un objeto propio.</b> El número se convierte en algo reconocible: una etiqueta de precio de disquería (A), la aguja de un afinador (B) o un marcador de podio (C), siempre con el vocabulario «afinar» que la app ya usa.</li>
+    <li><b>Explicar la relación con las estrellas.</b> Las estrellas fijan una banda de 10 puntos (4,5★ = 81–90) y el puntaje dice dónde cae dentro de ella. Mostrarlo enseña la escala sin texto.</li>
+    <li><b>Que lo pendiente invite a afinar.</b> En vez de un guion, una acción con su banda («afinar · 91–100») que se resuelve en el lugar con 10 botones.</li>
+    <li><b>Tu escala, no la de la comunidad.</b> Media, mediana y rango de tus propios puntajes, permitidos por <code>detailed-score</code>.</li>
+  </ul>
+
+  <h2>Tres propuestas</h2>
+  <div class="grid3">
+    <div class="card rec">
+      <span class="tag">Recomendada como base</span>
+      <h3>A · Etiqueta</h3>
+      <img src="shots/a-etiqueta-1440.webp" alt="Propuesta A a 1440 px">
+      <p>Gráfico sigue siendo el modo por defecto. Cada carátula lleva el puntaje en una etiqueta de precio de disquería, de color papel, con cifras de 30 px y una leve inclinación. Lo no afinado lleva una etiqueta punteada «afinar · 91–100» que abre las 10 cifras de su banda. Arriba, «Tu escala»: tu media en grande, una regla 1–100 con una marca por puntaje y el contador de lo pendiente. Barra única: búsqueda, tipo, orden y «Filtros».</p>
+      <p class="pc"><b>A favor:</b> es lo que más personalidad da, conserva la vista Gráfico por defecto y continúa el lenguaje «Disquería» del Inicio. Afinar se hace sobre la carátula. <b>En contra:</b> la etiqueta tapa una esquina de la carátula; en Lista el objeto pierde fuerza (allí conviene la regla de B).</p>
+      <a class="open btn btn-amber" href="a-etiqueta.html">Abrir A</a>
+    </div>
+    <div class="card">
+      <span class="tag">Mantenimiento</span>
+      <h3>B · Afinador</h3>
+      <img src="shots/b-afinador-1440.webp" alt="Propuesta B a 1440 px">
+      <p>Lista numerada con el puntaje en cifras de 38 px y, debajo, una mini regla de 10 marcas que muestra dónde cae dentro de la banda de sus estrellas (86 → 6.ª marca de 81–90). Arriba, un afinador con las diez bandas rotuladas en estrellas y una aguja por puntaje, tu centro, tu rango y una frase sobre tu forma de puntuar. Debajo, la bandeja «Por afinar»: lo más alto sin puntaje, con sus 10 cifras a un clic.</p>
+      <p class="pc"><b>A favor:</b> explica mejor que nada la relación estrellas↔puntaje y es la más útil para afinar en serie. <b>En contra:</b> es la más densa e instrumental. La bandeja empuja la lista hacia abajo y renuncia al muro de carátulas como vista principal.</p>
+      <a class="open btn btn-line" href="b-afinador.html">Abrir B</a>
+    </div>
+    <div class="card">
+      <span class="tag">Editorial</span>
+      <h3>C · Podio</h3>
+      <img src="shots/c-podio-1440.webp" alt="Propuesta C a 1440 px">
+      <p>La página se convierte en tu canon. Arriba, un podio con tus tres puntajes más altos en cifras de 92 a 128 px. Debajo, el canon por bandas (5★ · 91–100, 4,5★ · 81–90…): en cada banda, lo afinado numerado del 1 en adelante y lo no afinado plegado en una línea con «Afinar 91–100». A la izquierda, un índice de bandas que reemplaza al histograma (claro: afinadas; oscuro: solo estrellas). «Compartir top 10» lleva a la lámina.</p>
+      <p class="pc"><b>A favor:</b> es la que mejor responde a «ver tu gusto» y a compartir, y el podio es lo más llamativo. <b>En contra:</b> el podio cambia poco de una visita a otra, y lo no afinado queda escondido. Con pocos puntajes (2 o 3) el podio se ve pobre.</p>
+      <a class="open btn btn-line" href="c-podio.html">Abrir C</a>
+    </div>
+  </div>
+
+  <h2>Comparación</h2>
+  <table>
+    <thead><tr><th></th><th>A · Etiqueta</th><th>B · Afinador</th><th>C · Podio</th></tr></thead>
+    <tbody>
+      <tr><td>Personalidad del 1–100</td><td>Alta: un objeto físico en cada carátula</td><td>Media-alta: cifra grande y aguja</td><td>Muy alta arriba; media en la tabla</td></tr>
+      <tr><td>Ver tu gusto</td><td>Bien (muro + escala)</td><td>Bien (afinador)</td><td>Muy bien (podio + bandas)</td></tr>
+      <tr><td>Desempatar las 5★</td><td>Etiquetas visibles</td><td>Posición + cifra</td><td>Ranking explícito por banda</td></tr>
+      <tr><td>Afinar lo pendiente</td><td>En el lugar (etiqueta punteada)</td><td>Muy bien (bandeja + filas)</td><td>Por banda, plegado</td></tr>
+      <tr><td>Controles antes del contenido</td><td>≈10 (escala + una barra)</td><td>Escala + bandeja + barra</td><td>Podio + barra</td></tr>
+      <tr><td>Cambio respecto de hoy</td><td>Medio: conserva Gráfico por defecto</td><td>Medio: la lista pasa al frente</td><td>Alto: nueva estructura por bandas</td></tr>
+      <tr><td>Cambios de spec</td><td>Excepción de protagonismo + regla de tu escala</td><td>Lo mismo + mini regla por fila</td><td>Excepción de protagonismo + orden por bandas</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Recomendación</h2>
+  <p style="margin-top:12px"><b>A · Etiqueta como base</b>, con dos piezas de B: la <b>mini regla de banda</b> en la vista Lista (donde la etiqueta no funciona) y la <b>bandeja «Por afinar»</b> plegada detrás del contador de «Tu escala». A da al 1–100 una identidad que se reconoce en cualquier carátula, mantiene la vista Gráfico por defecto (decisión de octubre) y continúa el lenguaje de disquería del Inicio. Del podio de C se puede tomar más adelante «Compartir top 10» como acción de la cabecera.</p>
+  <p style="margin-top:10px">Decisiones pendientes antes de planificar:</p>
+  <ul class="dots">
+    <li>Aprobar la excepción del spec: en «Mis valoraciones», el puntaje como dato principal.</li>
+    <li>Modos: pasar de tres (Gráfico, Detallada, Índice) a dos (Muro y Lista, con Índice fusionado en Lista) o conservar los tres.</li>
+    <li>¿Año, Década, Estrellas y Agrupar pasan todos a «Filtros»? El histograma de estrellas lo reemplaza «Tu escala».</li>
+    <li>Etiqueta inclinada (más personalidad) o recta (más sobria).</li>
+  </ul>
+
+  <h2>En teléfono (390 px)</h2>
+  <div class="grid3">
+    <figure><img src="shots/a-etiqueta-390.webp" alt="A a 390 px" style="width:100%;border:1px solid var(--line);border-radius:8px"><figcaption class="mono" style="margin-top:6px">A · Etiqueta</figcaption></figure>
+    <figure><img src="shots/b-afinador-390.webp" alt="B a 390 px" style="width:100%;border:1px solid var(--line);border-radius:8px"><figcaption class="mono" style="margin-top:6px">B · Afinador</figcaption></figure>
+    <figure><img src="shots/c-podio-390.webp" alt="C a 390 px" style="width:100%;border:1px solid var(--line);border-radius:8px"><figcaption class="mono" style="margin-top:6px">C · Podio</figcaption></figure>
+  </div>
+</main>
+
+<div class="mock-bar"><a href="index.html" aria-current="page">Auditoría</a><span class="sep"></span><a href="a-etiqueta.html">A · Etiqueta</a><a href="b-afinador.html">B · Afinador</a><a href="c-podio.html">C · Podio</a><span class="sep"></span><a href="d-color.html">D · Elegida + color</a></div>
+</body>
+</html>

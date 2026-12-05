@@ -1,0 +1,49 @@
+/* Piezas comunes de los mockups de /me/ratings (2026-12): estrellas, barra, segmentos, escala. */
+.stars { display: inline-flex; gap: 1px; vertical-align: middle; }
+.stars svg { width: var(--sz); height: var(--sz); }
+.stars .o { fill: none; stroke: #5a5247; stroke-width: 1.6; }
+.stars .f { fill: var(--amber); stroke: var(--amber); stroke-width: 1.6; }
+
+.cv-empty { display: grid; place-items: center; color: #5a5247; font-size: 22px; border: 1px solid var(--line); }
+
+.page { max-width: 1200px; margin: 0 auto; padding: 40px var(--pad) 40px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.page-head h1 { font-size: 36px; letter-spacing: -.02em; line-height: 1; font-weight: 600; }
+.page-head .sub { margin-top: 8px; font-family: var(--data); font-size: 12px; color: var(--muted); }
+
+/* Barra única: búsqueda, segmentos, orden y "Filtros" */
+.toolbar { margin-top: 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toolbar.sticky { position: sticky; top: 60px; z-index: 20; background: rgba(20,18,15,.92); backdrop-filter: blur(12px); padding: 10px 0; margin-left: 0; border-bottom: 1px solid var(--line); }
+.search { flex: 1 1 260px; height: 40px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--s1); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); font-family: var(--data); font-size: 13px; white-space: nowrap; overflow: hidden; }
+.search svg { width: 16px; height: 16px; flex: none; }
+.seg { display: inline-flex; padding: 3px; border: 1px solid var(--line-2); border-radius: 9px; gap: 2px; }
+.seg button { height: 32px; padding: 0 12px; border-radius: 6px; font-family: var(--data); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.seg button b { font-weight: 500; color: #6d655a; margin-left: 4px; }
+.seg button[aria-pressed="true"] { background: var(--s2); color: var(--paper); }
+.seg button[aria-pressed="true"] b { color: var(--amber); }
+.select { height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 8px; font-family: var(--data); font-size: 12px; color: var(--paper); white-space: nowrap; }
+.select small { color: var(--muted); font-size: 11px; }
+.select svg { width: 14px; height: 14px; color: var(--muted); }
+
+.sec-h { display: flex; align-items: baseline; gap: 10px; margin: 36px 0 16px; }
+.sec-h h2 { font-size: 20px; font-weight: 600; }
+.sec-h .n { font-family: var(--data); font-size: 12px; color: var(--muted); }
+.sec-h .more { margin-left: auto; }
+
+/* Números del puntaje: tipografía de display, cifras tabulares, tono neutro (sin color por valor). */
+.num { font-family: var(--display); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: .9; color: var(--paper); }
+.of { font-family: var(--data); font-size: 11px; color: var(--muted); letter-spacing: 0; font-weight: 400; }
+
+.annot { position: relative; margin-top: 14px; font-family: var(--data); font-size: 11px; color: #c7a24a; border: 1px dashed #6b5524; border-radius: 8px; padding: 8px 10px; background: rgba(232,184,75,.04); }
+.annot b { color: var(--amber); font-weight: 500; }
+
+@media (max-width: 700px) {
+  .page { padding-top: 24px; }
+  .page-head h1 { font-size: 28px; }
+  .toolbar .seg { order: 3; width: 100%; overflow-x: auto; }
+  .toolbar .seg button { flex: 1; }
+  .toolbar .search { flex: 1 1 0; min-width: 0; }
+  .toolbar .select.sort { display: none; }
+  .hide-sm { display: none !important; }
+}
+@media (min-width: 701px) { .show-sm { display: none !important; } }

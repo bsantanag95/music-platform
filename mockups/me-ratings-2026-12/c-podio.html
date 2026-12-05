@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · Podio — Valoraciones (mockup 2026-12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ratings.css">
+<style>
+  /* Podio: los tres puntajes más altos como portada de la página */
+  .podium { margin-top: 28px; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 20px; align-items: end; }
+  .pod { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pod .art { position: relative; }
+  .pod .cv { border-radius: 8px; border: 1px solid var(--line); }
+  .pod .pos { position: absolute; top: 10px; left: 10px; font: 500 11px var(--data); color: var(--paper); background: rgba(20,18,15,.8); border-radius: 4px; padding: 3px 7px; }
+  .pod .sc { display: flex; align-items: flex-end; gap: 12px; }
+  .pod .sc .num { font-size: 92px; letter-spacing: -.06em; }
+  .pod:first-child .sc .num { font-size: 128px; }
+  .pod .sc .of { margin-bottom: 10px; }
+  .pod .who { min-width: 0; margin-bottom: 8px; }
+  .pod .t { font-size: 17px; font-weight: 600; line-height: 1.2; }
+  .pod .m { margin-top: 3px; font-family: var(--data); font-size: 11px; color: var(--muted); }
+  .pod .art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(transparent, rgba(20,18,15,.0)); }
+  .podium-foot { margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-family: var(--data); font-size: 11px; color: var(--muted); }
+
+  /* Cuerpo: índice de bandas a la izquierda, canon por bandas a la derecha */
+  .body { margin-top: 8px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .rail { position: sticky; top: 140px; display: flex; flex-direction: column; gap: 2px; }
+  .rail h3 { font: 500 11px var(--data); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .rail a { display: grid; grid-template-columns: 44px minmax(0, 1fr) 22px; gap: 8px; align-items: center; height: 30px; padding: 0 8px; border-radius: 6px; font: 12px var(--data); color: var(--muted); }
+  .rail a:hover { background: var(--s1); color: var(--paper); }
+  .rail a[aria-current] { background: var(--s2); color: var(--paper); }
+  .rail .bar { height: 6px; border-radius: 3px; background: #3b362f; position: relative; overflow: hidden; }
+  .rail .bar i { position: absolute; inset: 0 auto 0 0; background: var(--paper); opacity: .75; }
+  .rail .bar b { position: absolute; inset: 0 auto 0 0; background: #6d655a; }
+  .rail small { margin-top: 10px; font: 10px/1.5 var(--data); color: #6d655a; }
+
+  .band { scroll-margin-top: 140px; margin-top: 30px; }
+  .band-h { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line-2); }
+  .band-h h2 { font-size: 22px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .band-h .rng { font: 500 12px var(--data); color: var(--paper); border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 9px; }
+  .band-h .n { font: 11px var(--data); color: var(--muted); }
+  table.canon { width: 100%; border-collapse: collapse; }
+  table.canon td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.canon .rk { width: 40px; font: 500 12px var(--data); color: #6d655a; font-variant-numeric: tabular-nums; }
+  table.canon .c { width: 56px; }
+  table.canon .c .cv { width: 44px; border-radius: 4px; }
+  table.canon .t { font-size: 15px; font-weight: 500; }
+  table.canon .m { font-family: var(--data); font-size: 11px; color: var(--muted); }
+  table.canon .ty { width: 90px; font: 11px var(--data); color: var(--muted); }
+  table.canon .sc { width: 110px; text-align: right; }
+  table.canon .sc .num { font-size: 34px; }
+  .untuned { margin-top: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 10px; }
+  .untuned .covers { display: flex; }
+  .untuned .covers .cv { width: 34px; border-radius: 4px; border: 2px solid var(--ink); margin-left: -8px; }
+  .untuned .covers .cv:first-child { margin-left: 0; }
+  .untuned p { font: 11px var(--data); color: var(--muted); }
+  .untuned p b { color: var(--paper); font-weight: 500; }
+  .untuned a { margin-left: auto; }
+  .lone { padding: 9px 0; font: 11px var(--data); color: var(--muted); }
+
+  @media (max-width: 960px) {
+    .body { grid-template-columns: 1fr; }
+    .rail { position: static; flex-direction: row; overflow-x: auto; gap: 6px; }
+    .rail h3, .rail small, .rail .bar { display: none; }
+    .rail a { grid-template-columns: auto auto; border: 1px solid var(--line-2); white-space: nowrap; }
+  }
+  @media (max-width: 700px) {
+    .podium { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .pod:first-child { grid-column: 1 / -1; grid-template-columns: 140px minmax(0, 1fr); align-items: end; }
+    .pod .sc { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .pod:first-child .sc { flex-direction: row; align-items: flex-end; }
+    .pod .t { font-size: 15px; }
+    .pod .sc .num { font-size: 56px; }
+    .pod:first-child .sc .num { font-size: 84px; }
+    table.canon .ty, table.canon .rk { display: none; }
+    table.canon .sc .num { font-size: 28px; }
+    table.canon .sc { width: 74px; }
+  }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html"><i>♪</i>music-platform</a>
+  <nav><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Comunidad</a></nav>
+  <div class="hsearch">Buscar artistas</div>
+  <div class="hauth"><span class="lang mono">ES · EN</span><a class="btn btn-line" href="#" style="height:34px;color:var(--amber)">+ Añadir</a><img class="avatar" src="assets/avatar.webp" alt="" style="width:30px;height:30px;border-width:0"></div>
+</div></header>
+
+<main class="page">
+  <div class="page-head">
+    <div><h1>Valoraciones</h1><p class="sub" id="sub"></p></div>
+    <div style="display:flex;gap:10px"><a class="btn btn-line" href="#">Compartir top 10</a></div>
+  </div>
+
+  <section class="podium" id="podium" aria-label="Tus tres puntajes más altos"></section>
+  <p class="podium-foot"><span>Tu podio sale del puntaje: con 12 valoraciones de 5★, las estrellas solas no lo deciden.</span></p>
+
+  <div class="toolbar sticky">
+    <div class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Buscar en tus valoraciones</div>
+    <div class="seg" role="group" aria-label="Tipo"><button aria-pressed="true">Todo<b id="cAll"></b></button><button>Álbumes<b id="cA"></b></button><button>Canciones<b id="cS"></b></button></div>
+    <span class="select sort"><small>Vista</small>Por bandas<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg></span>
+    <span class="select"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>Filtros</span>
+  </div>
+
+  <div class="body">
+    <nav class="rail" id="rail" aria-label="Bandas"></nav>
+    <div id="canon"></div>
+  </div>
+</main>
+
+<div class="mock-bar"><a href="index.html">← Auditoría</a><span class="sep"></span><a href="a-etiqueta.html">A · Etiqueta</a><a href="b-afinador.html">B · Afinador</a><a href="c-podio.html" aria-current="page">C · Podio</a><span class="sep"></span><a href="d-color.html">D · Elegida + color</a></div>
+
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+  const { stats, albums, songs, scored, best, starsRow, cover, fmt, fmtStars, band, typeLabel } = MR;
+  const $ = (id) => document.getElementById(id);
+  $("sub").textContent = `${stats.n} valoraciones · ${scored.length} con puntaje · media ${fmt(stats.mean)}/100`;
+  $("cAll").textContent = stats.n; $("cA").textContent = albums.length; $("cS").textContent = songs.length;
+
+  const podium = [...scored].sort((a, b) => b.d - a.d || b.at.localeCompare(a.at)).slice(0, 3);
+  $("podium").innerHTML = podium.map((e, i) => `<article class="pod">
+      <div class="art">${cover(e)}<span class="pos">${i + 1}.º · ${typeLabel(e)}</span></div>
+      <div class="sc"><span class="num">${e.d}</span><div class="who"><div class="t">${e.t}</div><div class="m">${e.a} · ${e.y ?? ""}</div><div style="margin-top:6px">${starsRow(e.s, 13)}</div></div></div>
+    </article>`).join("");
+
+  // Bandas de 5★ a ½★: los afinados en tabla y numerados; los no afinados, en una línea plegada.
+  const bands = [];
+  for (let s = 5; s >= 0.5; s -= 0.5) {
+    const all = best.filter((e) => e.s === s);
+    if (all.length) bands.push({ s, all, tuned: all.filter((e) => e.d !== null), rest: all.filter((e) => e.d === null) });
+  }
+  const maxN = Math.max(...bands.map((b) => b.all.length));
+  $("rail").innerHTML = "<h3>Bandas</h3>" + bands.map((b, i) => `<a href="#b${i}" ${i === 0 ? 'aria-current="true"' : ""}>
+      <span>${fmtStars(b.s)}★</span><span class="bar"><b style="width:${(b.all.length / maxN) * 100}%"></b><i style="width:${(b.tuned.length / maxN) * 100}%"></i></span><span>${b.all.length}</span></a>`).join("") +
+    "<small>Claro: afinadas.<br>Oscuro: solo estrellas.</small>";
+
+  let rank = 0;
+  $("canon").innerHTML = bands.map((b, i) => {
+    const [lo, hi] = band(b.s);
+    const rows = b.tuned.map((e) => `<tr><td class="rk">${++rank}</td><td class="c">${cover(e)}</td>
+      <td><div class="t">${e.t}</div><div class="m">${e.a}${e.y ? " · " + e.y : ""}</div></td>
+      <td class="ty">${typeLabel(e)}</td><td class="sc"><span class="num">${e.d}</span></td></tr>`).join("");
+    const rest = b.rest.length ? `<div class="untuned"><span class="covers">${b.rest.slice(0, 6).map((e) => cover(e)).join("")}</span>
+      <p><b>${b.rest.length} sin afinar</b> en esta banda · ${b.rest.slice(0, 2).map((e) => e.t).join(", ")}${b.rest.length > 2 ? "…" : ""}</p>
+      <a class="btn btn-line" href="#" style="height:32px">Afinar ${lo}–${hi}</a></div>` : "";
+    return `<section class="band" id="b${i}">
+      <div class="band-h"><h2>${starsRow(b.s, 16)}</h2><span class="rng">${lo}–${hi}</span><span class="n">${b.all.length} · ${b.tuned.length} afinadas</span></div>
+      ${rows ? `<table class="canon"><tbody>${rows}</tbody></table>` : `<p class="lone">Nada afinado todavía en esta banda.</p>`}${rest}</section>`;
+  }).join("");
+</script>
+</body>
+</html>

@@ -99,8 +99,13 @@ numéricos) para ese dato.
   y, sin mostrarse, como desempate del orden "Tú" de la discografía.
 - **Dónde no.** Las reseñas del perfil, la tracklist, las carátulas de la discografía y las
   demás filas compactas (`★ 4,5`).
-- **Sin color.** La nota no se codifica por color (ni semáforo ni gradiente): el número usa
-  un tono neutro con peso tipográfico. El ámbar queda reservado al relleno de las estrellas.
+- **Sin color, salvo en «Mis valoraciones».** En el resto de la plataforma la nota no se codifica
+  por color (ni semáforo ni gradiente): el número usa un tono neutro con peso tipográfico y el ámbar
+  queda reservado al relleno de las estrellas. La única excepción es la biblioteca propia
+  (`/me/ratings`, cambio `redesign-ratings-score-phase1`), donde la Ficha del puntaje toma el color
+  de uno de siete niveles (Muy alto 91–100, Alto 81–90, Medio alto 71–80, Medio 61–70, Medio bajo
+  41–60, Bajo 21–40, Muy bajo 1–20; `src/lib/ratings/score-levels.ts`). El color refuerza: el
+  número y el nombre del nivel llevan el dato, también para lectores de pantalla.
 
 ## Reseñas en la página de álbum
 
@@ -172,12 +177,20 @@ Solo el dueño ve su biblioteca; no existe ruta pública equivalente.
   es un marcador neutro (no se pinta el modo por defecto para saltar después al guardado) y los tres
   modos comparten el mismo ancho de contenedor (`max-w-4xl`, definido en la página), con el título
   alineado al contenido (cambio `refine-ratings-page-phase1`).
-- **Pared con la nota visible** (cambio `redesign-ratings-views`). En el modo Gráfico cada carátula
-  lleva debajo su leyenda siempre visible: título, línea de detalle (artista, tipo y año según la
-  agrupación), estrellas y puntaje (`86`, o un guion `—`). No hay overlay: la carátula solo enlaza a
-  la ficha y el puntaje es un botón que abre el diálogo de puntaje, así ratón, teclado y táctil usan lo
-  mismo (con puntero grueso mide 44 px de alto). La etiqueta accesible del enlace de la carátula lleva
-  título, artista, tipo, estrellas y puntaje. Las seis primeras carátulas se cargan con prioridad.
+- **Muro con la Ficha del puntaje** (cambios `redesign-ratings-views` y
+  `redesign-ratings-score-phase1`). En el modo Gráfico cada carátula lleva en la esquina inferior
+  izquierda la **Ficha**: un cuadro de 52 px (44 px bajo `sm`) con el número grande y `/100`, con el
+  fondo de su nivel y el número en tinta (contraste ≥ 4,5:1). Sin puntaje, la Ficha es una marca
+  punteada del color del nivel de sus estrellas con «afinar» y la banda que permiten (`71–80`); nunca
+  un número derivado. La Ficha es un botón hermano del enlace de la carátula, así que cada entrada
+  tiene dos paradas de teclado: con puntaje abre el diálogo de puntaje; sin puntaje abre **en el
+  lugar** un selector no modal con las diez cifras de la banda (Escape o un clic fuera lo cierran y el
+  foco vuelve a la Ficha; «Más opciones» abre el diálogo completo). Elegir guarda estrellas y puntaje
+  y actualiza la entrada sin reordenar; si falla, avisa con `role="alert"` y no cambia nada. Debajo,
+  la leyenda: título, detalle (artista, tipo y año según la agrupación), estrellas y el nombre del
+  nivel cuando hay puntaje. La etiqueta accesible del enlace lleva título, artista, tipo, estrellas,
+  puntaje y nivel. La grilla tiene hasta cinco columnas (2 → 3 → 4 → 5) y las seis primeras carátulas
+  se cargan con prioridad.
 - **Agrupación.** El selector "Agrupar" ofrece "Por tipo" (default; secciones Álbumes → Canciones
   con contador, tomado de `counts`), "Por artista" y "Sin agrupar" (lista única). "Por artista"
   hace una sección por artista principal acreditado (encabezado enlazado a su página; con contador

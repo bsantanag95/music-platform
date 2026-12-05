@@ -60,5 +60,20 @@
   "editRating": "Edit rating",
   "editRatingFor": "Edit the rating of {title}",
   "groupArtist": "By artist",
-  "sectionNoArtist": "No artist"
+  "sectionNoArtist": "No artist",
+  "levels": {
+    "veryHigh": "Very high",
+    "high": "High",
+    "upperMid": "Upper-mid",
+    "mid": "Mid",
+    "lowerMid": "Lower-mid",
+    "low": "Low",
+    "veryLow": "Very low"
+  },
+  "badgeEdit": "Edit the rating of {title}: {score}, {level}",
+  "badgeTune": "Tune {title} between {min} and {max}",
+  "badgeTuneWord": "tune",
+  "tuneTitle": "Your stars put the score between {min} and {max}. How much exactly?",
+  "tuneMore": "More options",
+  "tuneSaveError": "We couldn’t save the score. Try again."
 }

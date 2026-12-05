@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D · A + B con escala de color — Valoraciones (mockup 2026-12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ratings.css">
+<style>
+  .page { max-width: 1200px; }
+  .switch { display: inline-flex; border: 1px solid var(--line-2); border-radius: 9px; padding: 3px; }
+  .switch button { height: 32px; padding: 0 12px; border-radius: 6px; font-family: var(--data); font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .switch button[aria-pressed="true"] { background: var(--s2); color: var(--paper); }
+  .switch svg { width: 14px; height: 14px; }
+
+  /* ---------- Tu escala: media, regla coloreada por niveles, leyenda y lo pendiente ---------- */
+  .scale { margin-top: 26px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, var(--s1), rgba(31,27,23,.4)); padding: 22px 24px; }
+  .scale-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 36px; align-items: end; }
+  .mean { display: flex; align-items: flex-end; gap: 12px; }
+  .mean .mchip { display: inline-flex; align-items: baseline; gap: 2px; padding: 8px 12px 6px; border-radius: 10px; }
+  .mean .mchip .num { font-size: 56px; color: inherit; }
+  .mean p { font-family: var(--data); font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .mean p b { color: var(--paper); font-weight: 500; }
+  .ruler { position: relative; height: 96px; }
+  .ruler .seg { position: absolute; bottom: 24px; height: 6px; border-radius: 1px; }
+  .ruler .lab { position: absolute; bottom: 4px; transform: translateX(-50%); font-family: var(--data); font-size: 10px; color: #6d655a; }
+  .ruler .pin { position: absolute; width: 24px; height: 15px; transform: translateX(-50%); border-radius: 3px; font: 700 9.5px/15px var(--display); text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  .ruler .meanline { position: absolute; bottom: 24px; top: 0; border-left: 1px dashed var(--muted); }
+  .pending { text-align: right; }
+  .pending .num { font-size: 36px; color: var(--muted); }
+  .pending p { font-family: var(--data); font-size: 11px; color: var(--muted); margin: 4px 0 8px; }
+  .legend { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .legend li { display: flex; flex-direction: column; gap: 3px; }
+  .legend .sw { height: 8px; border-radius: 2px; }
+  .legend b { font: 500 12px var(--display); color: var(--paper); }
+  .legend span { font: 10px var(--data); color: var(--muted); }
+  .legend li.none b, .legend li.none span { opacity: .45; }
+
+  /* ---------- Bandeja «Por afinar» (de B), plegable ---------- */
+  .tray { margin-top: 16px; border: 1px dashed var(--line-2); border-radius: 12px; }
+  .tray summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 16px; font: 500 14px var(--display); }
+  .tray summary::-webkit-details-marker { display: none; }
+  .tray summary small { font: 11px var(--data); color: var(--muted); }
+  @media (max-width: 700px) { .tray summary small { display: none; } }
+  .tray summary i { margin-left: auto; font-style: normal; font: 11px var(--data); color: var(--muted); }
+  .tray[open] summary i::after { content: "Cerrar"; } .tray:not([open]) summary i::after { content: "Afinar ahora"; }
+  .tray ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 16px 16px; }
+  .tcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 10px; background: var(--s1); }
+  .tcard .cv { grid-row: span 2; border-radius: 4px; }
+  .tcard .t { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard .m { font: 11px var(--data); color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .steps { grid-column: 1 / -1; margin-top: 8px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .steps button { height: 28px; border-radius: 5px; border: 1px solid var(--line); font: 600 12px var(--display); font-variant-numeric: tabular-nums; color: var(--muted); background: var(--ink); }
+  .steps button:hover { border-color: var(--tc); color: var(--paper); }
+  .steps button.on { background: var(--tc); color: var(--tf); border-color: var(--tc); }
+
+  /* ---------- Muro (A) ---------- */
+  .wall { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 20px; }
+  .tile { min-width: 0; }
+  .art { position: relative; }
+  .art .cv { border-radius: 6px; border: 1px solid var(--line); }
+  .typ { position: absolute; right: 6px; top: 6px; background: rgba(20,18,15,.8); border-radius: 4px; padding: 2px 5px; font-size: 10px; color: var(--paper); }
+  .cap { margin-top: 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .cap .t { font-size: 14px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cap .m { font-family: var(--data); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cap .lv { font: 10px var(--data); letter-spacing: .06em; text-transform: uppercase; }
+
+  .badge { position: absolute; cursor: pointer; display: flex; font-variant-numeric: tabular-nums; transition: transform .2s; }
+  .badge .num { color: inherit; }
+  .badge.blank { background: rgba(20,18,15,.85) !important; color: var(--paper) !important; border: 1.5px dashed var(--tc); backdrop-filter: blur(4px); }
+  .badge.blank b { font: 500 11px/1.1 var(--data); }
+  .badge.blank small { font: 10px/1.1 var(--data); color: var(--muted); }
+
+  /* Ficha: cuadro plano en la esquina, como una nota impresa */
+  [data-d="ficha"] .badge { left: 8px; bottom: 8px; min-width: 52px; height: 52px; border-radius: 8px; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 14px -6px rgba(0,0,0,.8); }
+  [data-d="ficha"] .badge .num { font-size: 28px; font-weight: 700; }
+  [data-d="ficha"] .badge .of { font-size: 8px; color: inherit; opacity: .7; margin-top: 1px; }
+  [data-d="ficha"] .badge.blank { padding: 0 6px; }
+
+  /* Galleta: la etiqueta central de un vinilo, con su agujero */
+  [data-d="galleta"] .badge { right: -8px; bottom: -8px; width: 62px; height: 62px; border-radius: 50%; align-items: center; justify-content: center; flex-direction: column;
+    box-shadow: 0 0 0 3px var(--ink), 0 8px 18px -6px rgba(0,0,0,.9); background-image: radial-gradient(circle, var(--ink) 0 2.5px, transparent 3px), repeating-radial-gradient(circle, rgba(0,0,0,.0) 0 7px, rgba(0,0,0,.08) 7px 8px); }
+  [data-d="galleta"] .badge .num { font-size: 21px; font-weight: 700; line-height: 1; transform: translateY(-11px); }
+  [data-d="galleta"] .badge .of { display: none; }
+  [data-d="galleta"] .badge.blank { background-image: none; }
+  [data-d="galleta"] .badge.blank span { transform: translateY(-2px); }
+  [data-d="galleta"] .art:hover .badge { transform: rotate(-20deg); }
+
+  /* Franja: banda a lo ancho del pie de la carátula, con el nombre del nivel */
+  [data-d="franja"] .art .cv { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  [data-d="franja"] .badge { position: relative; left: 0; right: 0; height: 34px; padding: 0 10px; border-radius: 0 0 6px 6px; align-items: center; gap: 8px; }
+  [data-d="franja"] .badge .num { font-size: 22px; font-weight: 700; }
+  [data-d="franja"] .badge .of { display: none; }
+  [data-d="franja"] .badge .lvl { margin-left: auto; font: 500 9.5px var(--data); letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+  [data-d="franja"] .badge.blank { border-top: 0; justify-content: space-between; }
+  [data-d="franja"] .cap .lv { display: none; }
+
+  /* ---------- Lista (A) con la mini regla de B ---------- */
+  .list { border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 30px 48px minmax(0, 1fr) 90px 140px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .row .rk { font: 500 12px var(--data); color: #6d655a; text-align: right; }
+  .row .cv { border-radius: 5px; }
+  .row .t { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .m { font-family: var(--data); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rscore { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; cursor: pointer; }
+  .rscore .pill { grid-row: span 2; min-width: 48px; height: 44px; border-radius: 8px; display: grid; place-items: center; }
+  .rscore .pill .num { font-size: 24px; font-weight: 700; color: inherit; }
+  .rscore .lvl { font: 10px var(--data); letter-spacing: .06em; text-transform: uppercase; }
+  .mini { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; height: 10px; align-items: end; }
+  .mini i { height: 4px; background: var(--line-2); border-radius: 1px; }
+  .mini i.past { background: color-mix(in srgb, var(--tc) 45%, transparent); }
+  .mini i.at { height: 10px; background: var(--tc); }
+  .rscore.blank .pill { border: 1.5px dashed var(--tc); }
+  .rscore.blank .pill b { font: 500 11px var(--data); color: var(--paper); }
+
+  @media (max-width: 1100px) { .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } .legend { grid-template-columns: repeat(4, minmax(0, 1fr)); } .scale-top { grid-template-columns: auto minmax(0, 1fr); } .pending { grid-column: 1 / -1; text-align: left; display: flex; gap: 12px; align-items: center; } .pending p { margin: 0; } .tray ul { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 700px) {
+    .scale { padding: 16px; }
+    .scale-top { grid-template-columns: 1fr; gap: 12px; }
+    .mean .mchip .num { font-size: 42px; }
+    .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+    .tray ul { grid-template-columns: 1fr; }
+    .tray li:nth-child(n+3) { display: none; }
+    .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+    [data-d="galleta"] .badge { width: 54px; height: 54px; right: -4px; bottom: -4px; }
+    .row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; }
+    .row .rk, .row .st { display: none; }
+    .rscore { grid-template-columns: auto; }
+    .rscore .lvl, .rscore .mini { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html"><i>♪</i>music-platform</a>
+  <nav><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Comunidad</a></nav>
+  <div class="hsearch">Buscar artistas</div>
+  <div class="hauth"><span class="lang mono">ES · EN</span><a class="btn btn-line" href="#" style="height:34px;color:var(--amber)">+ Añadir</a><img class="avatar" src="assets/avatar.webp" alt="" style="width:30px;height:30px;border-width:0"></div>
+</div></header>
+
+<main class="page" id="page">
+  <div class="page-head">
+    <div><h1>Valoraciones</h1><p class="sub" id="sub"></p></div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="switch" role="group" aria-label="Vista">
+        <button data-v="muro"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Muro</button>
+        <button data-v="lista"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4h12M2 8h12M2 12h12"/></svg>Lista</button>
+      </div>
+      <a class="btn btn-line hide-sm" href="#">Compartir</a>
+    </div>
+  </div>
+
+  <section class="scale" aria-label="Tu escala">
+    <div class="scale-top">
+      <div class="mean">
+        <span class="mchip" id="meanChip"><span class="num" id="mean"></span><span class="of" style="color:inherit;opacity:.7">/100</span></span>
+        <p>Tu puntaje medio<br>mediana <b id="median"></b> · rango <b id="range"></b></p>
+      </div>
+      <div class="ruler" id="ruler" aria-label="Tus puntajes de 1 a 100, coloreados por nivel"></div>
+      <div class="pending"><span class="num" id="pend"></span><p>sin afinar</p></div>
+    </div>
+    <ol class="legend" id="legend" aria-label="Niveles"></ol>
+  </section>
+
+  <details class="tray" id="tray">
+    <summary>Por afinar <small id="trayn"></small><i></i></summary>
+    <ul id="trayList"></ul>
+  </details>
+
+  <div class="toolbar sticky">
+    <div class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Buscar en tus valoraciones</div>
+    <div class="seg" role="group" aria-label="Tipo"><button aria-pressed="true">Todo<b id="cAll"></b></button><button>Álbumes<b id="cA"></b></button><button>Canciones<b id="cS"></b></button></div>
+    <span class="select sort"><small>Orden</small>Mejor nota<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg></span>
+    <span class="select"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>Filtros</span>
+  </div>
+
+  <div class="sec-h"><h2>Álbumes</h2><span class="n" id="nA"></span></div>
+  <div id="boxA"></div>
+  <div class="sec-h"><h2>Canciones</h2><span class="n" id="nS"></span></div>
+  <div id="boxS"></div>
+</main>
+
+<div class="mock-bar" id="bar">
+  <a href="index.html">← Auditoría</a><span class="sep"></span>
+  <button data-set="d=ficha">Ficha</button><button data-set="d=galleta">Galleta</button><button data-set="d=franja">Franja</button><span class="sep"></span>
+  <button data-set="p=casa">Paleta casa</button><button data-set="p=contraste">Paleta contraste</button>
+</div>
+
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+  const { stats, albums, songs, unscored, scored, best, starsRow, cover, fmt, band } = MR;
+  const $ = (id) => document.getElementById(id);
+
+  // Siete niveles alineados con las bandas de estrellas (la escala de la casa de las láminas, con el
+  // tramo 1–40 partido en dos). Una valoración solo con estrellas cae en el nivel de su banda.
+  const LEVELS = [
+    { name: "Muy alto", min: 91, max: 100, stars: "5★" },
+    { name: "Alto", min: 81, max: 90, stars: "4,5★" },
+    { name: "Medio alto", min: 71, max: 80, stars: "4★" },
+    { name: "Medio", min: 61, max: 70, stars: "3,5★" },
+    { name: "Medio bajo", min: 41, max: 60, stars: "2,5–3★" },
+    { name: "Bajo", min: 21, max: 40, stars: "1,5–2★" },
+    { name: "Muy bajo", min: 1, max: 20, stars: "½–1★" },
+  ];
+  // Paletas: color de fondo y tono del número con contraste ≥ 4,5:1 (medido).
+  const PALETTES = {
+    casa: [["#e8b84b", "#14120f"], ["#b8955a", "#14120f"], ["#8a7f6c", "#14120f"], ["#3f6d6d", "#f2ede4"], ["#2f4f51", "#f2ede4"], ["#8f4a42", "#f2ede4"], ["#5e2f2b", "#f2ede4"]],
+    contraste: [["#f2c14e", "#14120f"], ["#a9c46c", "#14120f"], ["#5fae8a", "#14120f"], ["#5b8fb0", "#14120f"], ["#8f7bb3", "#14120f"], ["#e0884a", "#14120f"], ["#d4574f", "#14120f"]],
+  };
+
+  const q = new URLSearchParams(location.search);
+  const state = { d: q.get("d") || "ficha", p: q.get("p") || "contraste", v: q.get("v") || "muro" };
+
+  const levelOf = (score) => LEVELS.findIndex((l) => score >= l.min && score <= l.max);
+  const levelOfEntry = (e) => levelOf(e.d ?? Math.round(e.s * 20));
+  const col = (i) => PALETTES[state.p][i];
+  const vars = (i) => `--tc:${col(i)[0]};--tf:${col(i)[1]}`;
+
+  function badge(e) {
+    const i = levelOfEntry(e); const [bg, fg] = col(i); const lv = LEVELS[i];
+    if (e.d === null) {
+      const [lo, hi] = band(e.s);
+      return `<button class="badge blank" style="${vars(i)}" aria-label="Sin afinar. Nivel ${lv.name} por sus estrellas. Afinar entre ${lo} y ${hi}">
+        <span style="display:flex;flex-direction:column;align-items:center"><b>afinar</b><small>${lo}–${hi}</small></span>${state.d === "franja" ? `<span class="lvl" style="color:var(--tc)">${lv.name}</span>` : ""}</button>`;
+    }
+    return `<button class="badge" style="background-color:${bg};color:${fg}" aria-label="${e.d} de 100, nivel ${lv.name}. Editar"><span class="num">${e.d}</span><span class="of">/100</span><span class="lvl" ${state.d === "franja" ? "" : "hidden"}>${lv.name}</span></button>`;
+  }
+  function tile(e) {
+    const i = levelOfEntry(e);
+    return `<li class="tile"><div class="art">${cover(e)}<span class="typ">${e.k === "A" ? "◎" : "♪"}</span>${state.d === "franja" ? "" : badge(e)}</div>${state.d === "franja" ? badge(e) : ""}
+      <div class="cap"><span class="t" title="${e.t}">${e.t}</span><span class="m">${e.a}${e.y ? " · " + e.y : ""}</span>
+      <span style="display:flex;justify-content:space-between;align-items:center">${starsRow(e.s, 12)}${e.d !== null ? `<span class="lv" style="color:${col(i)[0]}">${LEVELS[i].name}</span>` : ""}</span></div></li>`;
+  }
+  function row(e, n) {
+    const i = levelOfEntry(e); const [bg, fg] = col(i); const [lo, hi] = band(e.s);
+    const pos = e.d === null ? -1 : e.d - lo;
+    const mini = Array.from({ length: 10 }, (_, k) => `<i class="${k === pos ? "at" : k < pos ? "past" : ""}"></i>`).join("");
+    const score = e.d === null
+      ? `<div class="rscore blank" style="${vars(i)}" role="button" tabindex="0"><span class="pill"><b>afinar</b></span><span class="lvl" style="color:var(--muted)">${lo}–${hi}</span><span class="mini">${mini}</span></div>`
+      : `<div class="rscore" style="${vars(i)}" role="button" tabindex="0"><span class="pill" style="background:${bg};color:${fg}"><span class="num">${e.d}</span></span><span class="lvl" style="color:${bg}">${LEVELS[i].name}</span><span class="mini" aria-hidden="true">${mini}</span></div>`;
+    return `<div class="row"><span class="rk">${n + 1}</span>${cover(e)}<div style="min-width:0"><div class="t">${e.t}</div><div class="m">${e.a}${e.y ? " · " + e.y : ""}</div></div>
+      <span class="st">${starsRow(e.s, 13)}</span>${score}</div>`;
+  }
+
+  function render() {
+    document.body.dataset.d = state.d;
+    document.querySelectorAll("#bar [data-set]").forEach((b) => { const [k, v] = b.dataset.set.split("="); b.setAttribute("aria-pressed", String(state[k] === v)); });
+    document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === state.v)));
+
+    const mi = levelOf(Math.round(stats.mean));
+    $("meanChip").style.cssText = `background:${col(mi)[0]};color:${col(mi)[1]}`;
+    let r = "";
+    LEVELS.forEach((l, i) => { r += `<span class="seg" style="left:${l.min - 1}%;width:calc(${l.max - l.min + 1}% - 2px);background:${col(i)[0]}"></span>`; });
+    [0, 20, 40, 60, 80, 100].forEach((v) => { r += `<span class="lab" style="left:${v}%">${v}</span>`; });
+    const levels = [];
+    [...scored].sort((a, b) => a.d - b.d).forEach((e) => {
+      let lv = 0; while (levels[lv] !== undefined && e.d - levels[lv] < 7) lv++; levels[lv] = e.d;
+      const [bg, fg] = col(levelOf(e.d));
+      r += `<span class="pin" title="${e.t} · ${e.d}" style="left:${e.d}%;bottom:${36 + lv * 18}px;background:${bg};color:${fg}">${e.d}</span>`;
+    });
+    r += `<span class="meanline" style="left:${stats.mean}%"></span>`;
+    $("ruler").innerHTML = r;
+    // La leyenda va de bajo a alto, como la regla de arriba, para que cada color quede bajo su tramo.
+    $("legend").innerHTML = LEVELS.map((l, i) => [l, i]).reverse().map(([l, i]) => {
+      const n = MR.all.filter((e) => levelOfEntry(e) === i).length;
+      return `<li class="${n ? "" : "none"}"><span class="sw" style="background:${col(i)[0]}"></span><b>${l.name}</b><span>${l.min}–${l.max} · ${l.stars} · ${n}</span></li>`;
+    }).join("");
+
+    $("trayList").innerHTML = best.filter((e) => e.d === null).slice(0, 6).map((e) => {
+      const [lo] = band(e.s); const i = levelOfEntry(e);
+      return `<li class="tcard" style="${vars(i)}">${cover(e)}<span class="t">${e.t}</span><span class="m">${starsRow(e.s, 11)}<span>${e.a}</span></span>
+        <div class="steps">${Array.from({ length: 10 }, (_, k) => `<button>${lo + k}</button>`).join("")}</div></li>`;
+    }).join("");
+
+    const box = (list) => state.v === "muro" ? `<ul class="wall">${list.map(tile).join("")}</ul>` : `<div class="list">${list.map(row).join("")}</div>`;
+    $("boxA").innerHTML = box(albums);
+    $("boxS").innerHTML = box(songs);
+  }
+
+  $("sub").textContent = `${stats.n} valoraciones · ${albums.length} álbumes · ${songs.length} canciones`;
+  $("mean").textContent = fmt(stats.mean);
+  $("median").textContent = fmt(stats.median);
+  $("range").textContent = `${stats.min}–${stats.max}`;
+  $("pend").textContent = unscored.length;
+  $("trayn").textContent = `${unscored.length} con estrellas y sin puntaje · lo más alto primero`;
+  $("cAll").textContent = stats.n; $("cA").textContent = albums.length; $("cS").textContent = songs.length;
+  $("nA").textContent = albums.length; $("nS").textContent = songs.length;
+  if (q.get("t") === "1") $("tray").open = true;
+
+  document.addEventListener("click", (ev) => {
+    const set = ev.target.closest("[data-set]");
+    if (set) { const [k, v] = set.dataset.set.split("="); state[k] = v; render(); }
+    const sw = ev.target.closest(".switch button");
+    if (sw) { state.v = sw.dataset.v; render(); }
+    const st = ev.target.closest(".steps button");
+    if (st) st.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === st));
+  });
+  render();
+</script>
+</body>
+</html>

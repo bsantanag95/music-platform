@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vista de teléfono (390 px)</title>
+<style>
+  body { margin: 0; background: #0d0c0a; display: flex; gap: 24px; padding: 24px; }
+  figure { margin: 0; }
+  iframe { width: 390px; height: 1600px; border: 1px solid #2e2a24; border-radius: 12px; background: #14120f; }
+  figcaption { font: 12px "IBM Plex Mono", monospace; color: #a89e8e; margin-top: 8px; }
+</style>
+</head>
+<body>
+<script>
+  // ?p=a-etiqueta.html&s=0,900 — la misma página en varios desplazamientos.
+  const q = new URLSearchParams(location.search);
+  const page = q.get("p") || "a-etiqueta.html";
+  (q.get("s") || "0").split(",").forEach((y) => {
+    const fig = document.createElement("figure");
+    const f = document.createElement("iframe");
+    f.src = page;
+    f.onload = () => f.contentWindow.scrollTo(0, Number(y));
+    fig.appendChild(f);
+    document.body.appendChild(fig);
+  });
+</script>
+</body>
+</html>
