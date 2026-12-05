@@ -3,6 +3,7 @@ import {
   EMPTY_MUSIC_IDENTITY,
   formatLocalTime,
   GENRES,
+  getTimezones,
   hasMusicIdentity,
   isSingleLine,
   isValidTimezone,
@@ -10,7 +11,6 @@ import {
   MUSIC_IDENTITY_LIMITS,
   PROMPT_KEYS,
   SELF_ROLES,
-  TIMEZONES,
 } from "./music-identity";
 
 describe("listas cerradas", () => {
@@ -81,10 +81,11 @@ describe("zonas horarias", () => {
   });
 
   it("la lista está ordenada, sin repetidos y es la que ofrece el selector", () => {
-    expect(TIMEZONES.length).toBeGreaterThan(30);
-    expect([...TIMEZONES]).toEqual([...TIMEZONES].sort());
-    expect(new Set(TIMEZONES).size).toBe(TIMEZONES.length);
-    expect(TIMEZONES).toContain("America/Santiago");
+    const timezones = getTimezones();
+    expect(timezones.length).toBeGreaterThan(30);
+    expect([...timezones]).toEqual([...timezones].sort());
+    expect(new Set(timezones).size).toBe(timezones.length);
+    expect(timezones).toContain("America/Santiago");
   });
 });
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { CreateEditorialDraftRequestSchema } from "@/lib/api/schemas";
+import { CreateEditorialDraftRequestSchema } from "@/lib/api/schemas/lists";
 import { requirePermission } from "@/services/auth/authorization";
 import { createEditorialDraft, listEditorialLists, type EditorialStatusFilter } from "@/services/lists/editorial";
 import { readJsonBody } from "@/lib/http/request-body";

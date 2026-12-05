@@ -22,7 +22,7 @@ import { GenreStatsLine } from "@/components/genres/page/GenreStatsLine";
 import { GenreTabs } from "@/components/genres/page/GenreTabs";
 import { GenreTree } from "@/components/genres/page/GenreTree";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { localeHref } from "@/lib/catalog-links";
 import { getCurrentUser } from "@/services/auth/authorization";
 import { getGenreAbout } from "@/services/genres/about";

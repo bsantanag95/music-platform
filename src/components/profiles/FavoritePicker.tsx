@@ -6,7 +6,8 @@ import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { ArtistPlate } from "@/components/favorites/ArtistPlate";
 import { ApiError } from "@/lib/api/client";
 import { getMyFavorites } from "@/lib/api/favorites";
-import type { Favorite, SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 
 // Cuántos favoritos se traen por consulta: los primeros de la lista; el resto se
 // alcanza con el buscador (que filtra en el servidor sobre el conjunto completo).

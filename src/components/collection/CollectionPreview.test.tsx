@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import type { CollectionEntry } from "@/lib/api/schemas";
+import type { CollectionEntry } from "@/lib/api/schemas/collection";
 import type { CollectionPreviewArtist } from "@/services/collection/types";
 import { CollectionPreview, COLLECTION_PROFILE_PREVIEW } from "./CollectionPreview";
 

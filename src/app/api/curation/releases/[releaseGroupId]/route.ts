@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateManualReleaseRequestSchema } from "@/lib/api/schemas";
+import { UpdateManualReleaseRequestSchema } from "@/lib/api/schemas/manual-releases";
 import { readJsonBody } from "@/lib/http/request-body";
 import { isValidUuid } from "@/lib/validation";
 import { withErrorHandling } from "@/lib/with-error-handling";

@@ -1,4 +1,4 @@
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 
 // Secciones de la discografía de un artista (openspec: fix-artist-discography-ingestion,
 // capability `artist-discography`). Se derivan en código de los tipos crudos de

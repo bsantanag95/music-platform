@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, screen, fireEvent, within } from "@testing-library/react";
 import { Header } from "./Header";
+// El diálogo "+ Añadir" se carga al abrirlo. Importarlo aquí deja su módulo ya transformado: si no, la prueba que lo abre
+// pagaba esa transformación en frío dentro de su plazo y se pasaba cuando la suite completa carga la máquina.
+import "@/components/quick-actions/QuickActionsDialog";
 import { USER_MENU_CLOSE_DELAY_MS, USER_MENU_OPEN_DELAY_MS } from "./UserMenu";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { setWelcomeClosed } from "@/lib/welcome-exit";
@@ -118,7 +121,7 @@ vi.mock("next-intl", async () => {
   };
 });
 
-vi.mock("@/lib/api/schemas", () => ({ LogoutResponseSchema: {} }));
+vi.mock("@/lib/api/schemas/auth", () => ({ LogoutResponseSchema: {} }));
 
 vi.mock("@/i18n/routing", () => ({
   routing: { locales: ["es", "en"], defaultLocale: "es" },

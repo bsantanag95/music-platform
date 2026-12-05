@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import { ReviewIndex } from "./ReviewIndex";
-import type { Review, ReviewsResponse } from "@/lib/api/schemas";
+import type { Review, ReviewsResponse } from "@/lib/api/schemas/social";
 
 const mocks = vi.hoisted(() => ({ getReviews: vi.fn() }));
 

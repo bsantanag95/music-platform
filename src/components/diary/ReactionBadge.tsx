@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { REACTION_ICONS } from "./ReactionIcons";
-import type { ListenReaction } from "@/lib/api/schemas";
+import type { ListenReaction } from "@/lib/api/schemas/diary";
 
 // Etiqueta de reacción para listados: texto localizado + icono de refuerzo.
 // `null` (ausencia de dato) no renderiza nada — distinto de `neutral`.

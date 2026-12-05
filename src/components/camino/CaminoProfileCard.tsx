@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { ListCard } from "@/components/lists/ListCard";
 import { TrackListButton } from "./TrackListButton";
-import type { CaminoProfileSummary } from "@/lib/api/schemas";
+import type { CaminoProfileSummary } from "@/lib/api/schemas/camino";
 import { AudienceMark } from "@/components/profiles/AudienceMark";
 
 // Tarjeta de un Camino en el perfil de OTRA persona (riel del Nivel 2 y

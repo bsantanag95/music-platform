@@ -7,13 +7,8 @@ import { ReactionPicker } from "./ReactionPicker";
 import { updateListenEntry } from "@/lib/api/diary";
 import { ApiError } from "@/lib/api/client";
 import { DIARY_BODY_MAX } from "@/services/diary/types";
-import type {
-  DiaryAudience,
-  ListenContext,
-  ListenEntry,
-  ListenReaction,
-  SocialTargetType,
-} from "@/lib/api/schemas";
+import type { DiaryAudience, SocialTargetType } from "@/lib/api/schemas/common";
+import type { ListenContext, ListenEntry, ListenReaction } from "@/lib/api/schemas/diary";
 
 interface ListenEntryFormTarget {
   type: SocialTargetType;

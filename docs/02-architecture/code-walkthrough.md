@@ -95,7 +95,7 @@ a endpoints REST (ver `conventions.md`).
 
 ## `src/lib/api/` y `src/lib/query/` — fundaciones del frontend (Etapa 3.0)
 
-- **`schemas.ts`** — espejo en zod de `docs/04-api/contracts.md` y `04-api/errors.md`. Todo dato que cruza la red se valida en runtime contra estos schemas, nunca contra los tipos de compilación de Drizzle (`ArtistRow`, etc.) — ver `03-best-practices.md`.
+- **`schemas/`** — espejo en zod de `docs/04-api/contracts.md` y `04-api/errors.md`, un módulo por dominio (`catalog`, `search`, `lists`, `profiles`, `notifications`…; sin barril, cada importador pide el suyo para que cada página cargue solo sus esquemas). `error-codes.ts` tiene el catálogo de códigos sin zod, del que sale `ErrorCodeSchema`. Todo dato que cruza la red se valida en runtime contra estos schemas, nunca contra los tipos de compilación de Drizzle (`ArtistRow`, etc.) — ver `03-best-practices.md`.
 - **`client.ts`** — `apiFetch(path, schema)`: hace el `fetch`, parsea la respuesta contra el schema, y lanza `ApiError` (con `.code` tipado) tanto si el servidor devuelve un error con el shape `{ error, code }` como si devuelve cualquier otra cosa inesperada (fallback a `INTERNAL_ERROR`). Tiene test real en `client.test.ts` (4 casos, mockeando `fetch`).
 - **`catalog.ts`** — `searchArtists` / `searchAlbums` / `searchSongs` (un tipo por solicitud), `getSearchSuggestions`, `getArtistById`, `getReleaseGroupDetail`, `getReleaseGroupCover` (cover-only): funciones de alto nivel sobre `client.ts`, lo único que los componentes deberían importar para hablar con la API.
 - **`query/keys.ts`** — query keys centralizadas de TanStack Query, para no repetir arrays de strings mágicos en cada componente.
@@ -110,7 +110,10 @@ a endpoints REST (ver `conventions.md`).
 - **`client-messages.tsx`** / **`client-messages.json`** — `ClientMessages` y `withClientMessages`:
   qué textos recibe el cliente en cada ruta. El JSON lo genera `scripts/generate-client-messages.ts`
   con el análisis de `client-messages-analysis.ts`; `NestedMessages.tsx` fusiona los de una página
-  sobre los del layout raíz (ADR 0048).
+  sobre los del layout raíz (ADR 0048). El proveedor del layout raíz vive aparte, en
+  `layout-client-messages.tsx` (con su módulo cliente `LayoutMessagesProvider.tsx`), porque
+  `client-messages.tsx` lo importan las páginas y el layout no debe compartir referencias de
+  cliente con Inicio (`docs/06-operations/frontend-performance.md`).
 - **`navigation.ts`** — reexporta `Link`, `useRouter`, `redirect` de forma locale-aware. Todo
   componente que navega programáticamente importa desde acá, nunca de `next/navigation` directo
   — de lo contrario la navegación pierde el prefijo de locale (bug real detectado durante el
@@ -127,7 +130,7 @@ redirige al segmento `[locale]` correspondiente. No aplica a rutas de API.
 `messages/{es,en}/{common,catalog,errors}.json`. `common.json` es identidad de la app y acciones
 genéricas; `catalog.json` se organiza por sub-namespace de flujo (`search` es el primero,
 extraído directamente de los strings que existían hardcodeados en `SearchForm.tsx` tras la
-Etapa 3.1); `errors.json` espeja 1:1 el enum `ErrorCode` de `schemas.ts`, reemplazando el
+Etapa 3.1); `errors.json` espeja 1:1 el enum `ErrorCode` de `error-codes.ts`, reemplazando el
 objeto `ERROR_MESSAGES` que antes vivía local dentro de `SearchForm.tsx`. Detalle completo en
 `docs/02-architecture/i18n.md`.
 

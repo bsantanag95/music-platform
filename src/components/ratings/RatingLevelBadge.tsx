@@ -4,7 +4,7 @@ import { forwardRef } from "react";
 import { useTranslations } from "next-intl";
 import { scoreRange } from "@/lib/rating-range";
 import { levelForRating } from "@/lib/ratings/score-levels";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 interface RatingLevelBadgeProps {
   entry: MyRatingEntry;

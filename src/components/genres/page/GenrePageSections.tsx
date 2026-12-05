@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
 import { Link } from "@/i18n/navigation";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { resolvePrimaryArtists } from "@/services/catalog/primary-artists";
 import { listAlbumsFiltered } from "@/services/discovery/discovery";
 import { getGenreDiscoverArtists, getGenreDiscoverCompletionCandidates } from "@/services/genres/artist-discovery";

@@ -6,7 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/errors";
 import { castGenreVote, getAlbumGenreVotes, removeGenreVote, searchGenres } from "@/lib/api/genres";
-import type { AlbumGenreVotesResponse } from "@/lib/api/schemas";
+import type { AlbumGenreVotesResponse } from "@/lib/api/schemas/genres";
 import { queryKeys } from "@/lib/query/keys";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 

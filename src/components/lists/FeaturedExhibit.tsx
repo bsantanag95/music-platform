@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
-import type { DiscoverListSummary, UserListItem } from "@/lib/api/schemas";
+import type { DiscoverListSummary, UserListItem } from "@/lib/api/schemas/lists";
 import { presentList } from "@/lib/list-presentation";
 import { SaveListButton } from "./SaveListButton";
 import { entityTypeKey } from "./lists-shared";

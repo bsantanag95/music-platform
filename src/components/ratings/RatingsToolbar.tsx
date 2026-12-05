@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { formatStars } from "@/components/album/album-format";
-import type { MyRatingGroup, MyRatingSort, MyRatingsCounts, MyRatingsStarsBucket } from "@/lib/api/schemas";
+import type { MyRatingGroup, MyRatingSort, MyRatingsCounts, MyRatingsStarsBucket } from "@/lib/api/schemas/my-ratings";
 import { RatingsTypeSegments } from "./RatingsTypeSegments";
 
 export interface RatingsFiltersState {

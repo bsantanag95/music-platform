@@ -6,6 +6,9 @@ vi.mock("next-intl/server", () => ({
     common: { login: "Entrar", appName: "App" },
     users: { title: "Usuarios", avatar: { helpText: "Ayuda" } },
   }),
+  getLocale: vi.fn().mockResolvedValue("es"),
+  getTimeZone: vi.fn().mockResolvedValue("America/Santiago"),
+  getNow: vi.fn().mockResolvedValue(new Date("2026-12-05T12:00:00Z")),
 }));
 vi.mock("./client-messages.json", () => ({
   default: { layout: ["common.login"], "me/settings/(screens)/profile/page": ["users.avatar"] },
@@ -14,15 +17,21 @@ vi.mock("./client-messages.json", () => ({
 // `src/test/setup.ts` deja `withClientMessages` sin efecto para el resto de las pruebas.
 const { ClientMessages, withClientMessages } =
   await vi.importActual<typeof import("./client-messages")>("./client-messages");
+const { ClientMessages: LayoutClientMessages } =
+  await vi.importActual<typeof import("./layout-client-messages")>("./layout-client-messages");
 const { NestedMessages } = await import("./NestedMessages");
+const { LayoutMessagesProvider } = await import("./LayoutMessagesProvider");
 
-type ProviderProps = { messages: unknown; children: unknown };
+type ProviderProps = { messages: unknown; children: unknown; locale?: string; timeZone?: string; now?: Date };
 
 describe("ClientMessages", () => {
-  it("el layout raíz entrega solo sus rutas con el proveedor de next-intl", async () => {
-    const element = (await ClientMessages({ scope: "layout" as never, children: "x" })) as ReactElement<ProviderProps>;
-    expect(element.type).not.toBe(NestedMessages);
+  it("el layout raíz entrega solo sus rutas, con locale, zona y now de la petición", async () => {
+    const element = (await LayoutClientMessages({ scope: "layout", children: "x" })) as ReactElement<ProviderProps>;
+    expect(element.type).toBe(LayoutMessagesProvider);
     expect(element.props.messages).toEqual({ common: { login: "Entrar" } });
+    expect(element.props.locale).toBe("es");
+    expect(element.props.timeZone).toBe("America/Santiago");
+    expect(element.props.now).toEqual(new Date("2026-12-05T12:00:00Z"));
   });
 
   it("una página suma solo lo suyo con NestedMessages", async () => {

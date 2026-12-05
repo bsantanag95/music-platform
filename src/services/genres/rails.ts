@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { ReleaseGroup } from "@/lib/api/schemas";
+import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 import { listRecentByYear, listTopRated } from "@/services/discovery/discovery";
 import { GENRE_RAIL_SIZE } from "./constants";
 import { albumInGenreTree } from "./read";

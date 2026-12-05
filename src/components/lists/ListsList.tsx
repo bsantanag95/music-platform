@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { getUserLists } from "@/lib/api/lists";
-import type { UserListsResponse } from "@/lib/api/schemas";
+import type { UserListsResponse } from "@/lib/api/schemas/lists";
 import { ProfileListCard } from "./ProfileListCard";
 import { ListsGrid } from "./lists-shared";
 import { ListsToolbar } from "./ListsToolbar";

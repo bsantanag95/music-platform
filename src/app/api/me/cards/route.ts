@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { CreateLaminaRequestSchema, CreateTierListRequestSchema } from "@/lib/api/schemas";
+import { CreateLaminaRequestSchema, CreateTierListRequestSchema } from "@/lib/api/schemas/laminas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createLamina, listMyLaminas } from "@/services/laminas/laminas";

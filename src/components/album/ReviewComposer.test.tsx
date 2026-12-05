@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithIntl, withIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import { ReviewComposer, revealReviewComposer } from "./ReviewComposer";
-import type { Review } from "@/lib/api/schemas";
+import type { Review } from "@/lib/api/schemas/social";
 
 const mocks = vi.hoisted(() => ({
   saveReview: vi.fn(),

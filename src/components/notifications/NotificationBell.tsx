@@ -4,8 +4,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTimeZone, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
-import { fetchNotificationCount, markNotificationsSeen } from "./api";
-import { NotificationPanel } from "./NotificationPanel";
+import dynamic from "next/dynamic";
+
+// La campana vive en el Header de todas las páginas: las llamadas (y con ellas zod y los esquemas de la bandeja) y el
+// panel se piden al usarlos, no en el JavaScript inicial (docs/06-operations/frontend-performance.md). El contador
+// arranca con el dato que manda el servidor, así que la primera llamada llega con el refresco o al abrir la campana.
+const loadApi = () => import("./api");
+const NotificationPanel = dynamic(() => import("./NotificationPanel").then((module) => module.NotificationPanel), {
+  ssr: false,
+});
 import { NOTIFICATIONS_COUNT_KEY } from "./query-keys";
 
 interface NotificationBellProps {
@@ -30,7 +37,7 @@ function useNotificationCount(initialCount: number, initialNewReleases: boolean)
   const timeZone = useTimeZone();
   return useQuery({
     queryKey: NOTIFICATIONS_COUNT_KEY,
-    queryFn: () => fetchNotificationCount(timeZone),
+    queryFn: async () => (await loadApi()).fetchNotificationCount(timeZone),
     initialData: { count: initialCount, newReleases: initialNewReleases },
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
@@ -97,9 +104,11 @@ export function NotificationBell({
       NOTIFICATIONS_COUNT_KEY,
       (current) => (current ? { ...current, count: 0 } : { count: 0, newReleases }),
     );
-    void markNotificationsSeen("for_you").catch(() => {
-      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_COUNT_KEY });
-    });
+    void loadApi()
+      .then((api) => api.markNotificationsSeen("for_you"))
+      .catch(() => {
+        void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_COUNT_KEY });
+      });
   };
 
   if (variant === "mobile") {

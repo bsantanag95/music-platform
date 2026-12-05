@@ -179,7 +179,8 @@
         "id": "report",
         "title": "Reportar contenido y problemas",
         "paragraphs": [
-          "Si ves un comentario, una reseña, un perfil o un concierto que incumple las [Directrices de la comunidad](/guidelines), usa «Reportar». El equipo de moderación lo revisa y puede ocultar el contenido o suspender la actividad social de una cuenta. Si lo que encuentras es un dato equivocado o que falta en el catálogo, usa «Reportar un dato» (hay un límite diario); cuando lo revisemos te avisamos en la campana, sin un plazo comprometido. Si es un error técnico, escríbenos."
+          "Si ves un comentario, una reseña, un perfil o un concierto que incumple las [Directrices de la comunidad](/guidelines), usa «Reportar». El equipo de moderación lo revisa y puede ocultar el contenido o suspender la actividad social de una cuenta. Si lo que encuentras es un dato equivocado o que falta en el catálogo, usa «Reportar un dato» (hay un límite diario); cuando lo revisemos te avisamos en la campana, sin un plazo comprometido. Si es un error técnico, escríbenos.",
+          "Cuando una página falla, la pantalla de error te deja ver y copiar los datos del fallo: un código de referencia (cuando lo hay), la página sin lo que va después de «?», la fecha y la hora, y tu navegador. Si el sitio tiene un correo de soporte, también puedes abrir desde tu propio correo un mensaje ya escrito con esos datos. Nada se envía solo."
         ]
       },
       {

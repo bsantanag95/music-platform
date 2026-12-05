@@ -14,7 +14,7 @@ import { DEFAULT_OWN_FILTERS, OWN_SORTS, type OwnFilters } from "@/components/pr
 import { useProgressFilters } from "@/components/progress/use-progress-filters";
 import { ApiError } from "@/lib/api/client";
 import { archiveArtistJourney, deleteArtistJourney, unarchiveArtistJourney } from "@/lib/api/artist-journeys";
-import type { ArtistJourneySummary } from "@/lib/api/schemas";
+import type { ArtistJourneySummary } from "@/lib/api/schemas/journeys";
 import { ArtistJourneyDeleteDialog } from "./ArtistJourneyDeleteDialog";
 import { ArtistJourneyModeSwitcher } from "./ArtistJourneyModeSwitcher";
 import { ArtistJourneysDetailed } from "./ArtistJourneysDetailed";

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
 import { createComment, deleteComment, getComments, getRootComment, updateComment } from "@/lib/api/social";
-import type { CommentTopic, CommentsResponse } from "@/lib/api/schemas";
+import type { CommentTopic, CommentsResponse } from "@/lib/api/schemas/social";
 import { ContentActions } from "./ContentActions";
 import { ShareCommentButton } from "@/components/share/ShareCommentButton";
 import { CommentLikeButton } from "./CommentLikeButton";

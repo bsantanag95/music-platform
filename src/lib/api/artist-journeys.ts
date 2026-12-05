@@ -5,7 +5,7 @@ import {
   ArtistJourneyDetailSchema,
   ArtistJourneyStatusResponseSchema,
   type ArtistJourneyDetail,
-} from "./schemas";
+} from "./schemas/journeys";
 
 export function getArtistJourney(artistId: string): Promise<ArtistJourneyDetail | null> {
   return apiFetch(

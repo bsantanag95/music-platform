@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CommunityActivitySection, activityQueryOptions, type ActivityEmpty } from "./CommunityActivitySection";
 import { TAB_PARAM, tabFromParam, type ActivitySource } from "./activity-tab-param";
-import type { FeedKind, FeedResponse } from "@/lib/api/schemas";
+import type { FeedKind, FeedResponse } from "@/lib/api/schemas/feed";
 import type { FeedInterlude } from "@/components/feed/FeedActivityList";
 import { OVERFLOW_FADE_CLASS, useOverflowFade } from "@/components/ui/use-overflow-fade";
 

@@ -1,4 +1,4 @@
-import type { ErrorCode } from "./schemas";
+import type { ErrorCode } from "./error-codes";
 
 export class ApiError extends Error {
   constructor(

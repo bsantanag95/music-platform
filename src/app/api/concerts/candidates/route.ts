@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { artist } from "@/db/schema";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { ConcertCandidatesQuerySchema } from "@/lib/api/schemas";
+import { ConcertCandidatesQuerySchema } from "@/lib/api/schemas/concerts";
 import { requireUser } from "@/services/auth/authorization";
 import { listConcertCandidates } from "@/services/concerts/community";
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import type { CollectionEntry } from "@/lib/api/schemas";
+import type { CollectionEntry } from "@/lib/api/schemas/collection";
 import { CollectionEntryForm, type CollectionEntryFormValue } from "./CollectionEntryForm";
 import { albumByline, entryToFormValue } from "./collection-shared";
 

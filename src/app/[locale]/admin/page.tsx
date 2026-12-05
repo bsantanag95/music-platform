@@ -8,7 +8,7 @@ import {
   EditorialListsResponseSchema,
   FeaturedAdminResponseSchema,
   TemplatesAdminResponseSchema,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/editorial";
 import { withClientMessages } from "@/i18n/client-messages";
 
 async function AdminPage() {

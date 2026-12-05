@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import { PhotoPreviewResponseSchema } from "@/lib/api/schemas";
+import { PhotoPreviewResponseSchema } from "@/lib/api/schemas/catalog-reports";
 import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), previewPhotoSuggestion: vi.fn() }));

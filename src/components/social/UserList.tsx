@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { BlockedResponseSchema, type UserSummary } from "@/lib/api/schemas";
+import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
+import { type UserSummary } from "@/lib/api/schemas/profiles";
 import { Button } from "@/components/ui/Button";
 
 type ListVariant = "blocks";

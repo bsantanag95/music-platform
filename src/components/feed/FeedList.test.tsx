@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FeedList } from "./FeedList";
-import type { AuthorSummary, FeedEntry, FeedResponse } from "@/lib/api/schemas";
+import type { AuthorSummary } from "@/lib/api/schemas/diary";
+import type { FeedEntry, FeedResponse } from "@/lib/api/schemas/feed";
 
 const mocks = vi.hoisted(() => ({ getFeed: vi.fn(), markFeedSeen: vi.fn() }));
 

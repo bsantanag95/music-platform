@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
 import { ApiError } from "@/lib/api/client";
 import { deleteRating, getRatings, highlightRating, saveRating, unhighlightRating } from "@/lib/api/social";
-import type { RatingsResponse } from "@/lib/api/schemas";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { scoreRange, starsFromScore } from "@/lib/rating-range";
 import { formatStars } from "./album-format";
 

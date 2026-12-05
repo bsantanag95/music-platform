@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { searchAlbums, searchArtists, searchSongs, type CatalogSearchFilters } from "@/lib/api/catalog";
-import type { AlbumSearchResult, ArtistSearchResult, SongGroupResult } from "@/lib/api/schemas";
+import type { AlbumSearchResult, ArtistSearchResult, SongGroupResult } from "@/lib/api/schemas/search";
 import { AlbumList } from "./AlbumResults";
 import { AlbumGrid } from "./AlbumGrid";
 import { ArtistList } from "./ArtistResults";

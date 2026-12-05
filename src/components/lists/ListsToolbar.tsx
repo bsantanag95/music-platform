@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { FilterSelect } from "@/components/ui/FilterSelect";
-import type { ListEntityType, ListSort, ListTypeCounts } from "@/lib/api/schemas";
+import type { ListEntityType, ListSort, ListTypeCounts } from "@/lib/api/schemas/lists";
 import { entityTypeKey } from "./lists-shared";
 import { ListSortSelect } from "./ListSortSelect";
 import { ListTypeSegments } from "./ListTypeSegments";

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { getMyLists, addItemToList } from "@/lib/api/lists";
 import { getMyCaminos, addAlbumToCamino } from "@/lib/api/camino";
 import { ApiError } from "@/lib/api/client";
-import type { CaminoDetail, CaminoSummary, ListTarget, UserListDetail, UserListSummary } from "@/lib/api/schemas";
+import type { CaminoDetail, CaminoSummary } from "@/lib/api/schemas/camino";
+import type { ListTarget, UserListDetail, UserListSummary } from "@/lib/api/schemas/lists";
 import { ListForm } from "./ListForm";
 import { CaminoForm } from "@/components/camino/CaminoForm";
 

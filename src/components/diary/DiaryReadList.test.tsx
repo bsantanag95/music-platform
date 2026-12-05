@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas";
+import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas/diary";
 import { DiaryReadList } from "./DiaryReadList";
 
 const mocks = vi.hoisted(() => ({ getUserDiary: vi.fn() }));

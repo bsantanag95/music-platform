@@ -8,7 +8,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import { artistHref } from "@/lib/catalog-links";
 import { DiaryActivityList } from "./DiaryActivityList";
 import { EMPTY_DIARY_FILTERS } from "./diary-filters";
-import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas";
+import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas/diary";
 
 const mocks = vi.hoisted(() => {
   class ApiError extends Error {

@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { UserHoverCard } from "@/components/profiles/UserHoverCard";
-import type { DiscoverListSummary } from "@/lib/api/schemas";
+import type { DiscoverListSummary } from "@/lib/api/schemas/lists";
 import { presentList } from "@/lib/list-presentation";
 import { PLATFORM_OWNER_NAME, titleLocaleOf } from "@/services/discovery/collections/titles";
 import { ListCard } from "./ListCard";

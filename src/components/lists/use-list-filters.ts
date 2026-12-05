@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ListFiltersParams } from "@/lib/api/lists";
-import type { ListEntityType, ListSort } from "@/lib/api/schemas";
+import type { ListEntityType, ListSort } from "@/lib/api/schemas/lists";
 
 export interface ListFiltersState {
   q: string;

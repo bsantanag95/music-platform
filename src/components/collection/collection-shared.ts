@@ -1,4 +1,5 @@
-import type { CollectionEntry, DiaryAudience } from "@/lib/api/schemas";
+import type { CollectionEntry } from "@/lib/api/schemas/collection";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 import type { CollectionEntryFormValue } from "./CollectionEntryForm";
 import type { CollectionGrouping } from "@/services/collection/types";
 import { albumHref, artistHref } from "@/lib/catalog-links";

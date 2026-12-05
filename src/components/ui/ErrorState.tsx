@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "./Button";
 
 interface ErrorStateProps {
@@ -5,6 +6,8 @@ interface ErrorStateProps {
   description: string;
   onRetry?: () => void;
   retryLabel?: string;
+  /** Contenido bajo la acción de reintento (la pantalla de error de ruta añade ahí el aviso del fallo). */
+  children?: ReactNode;
 }
 
 export function ErrorState({
@@ -12,6 +15,7 @@ export function ErrorState({
   description,
   onRetry,
   retryLabel,
+  children,
 }: ErrorStateProps) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-danger/40 bg-ink-surface px-6 py-12 text-center">
@@ -22,6 +26,7 @@ export function ErrorState({
           {retryLabel}
         </Button>
       )}
+      {children}
     </div>
   );
 }

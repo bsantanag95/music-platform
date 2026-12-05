@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type { ListSubject, ListTheme } from "@/lib/api/schemas";
+import type { ListSubject, ListTheme } from "@/lib/api/schemas/lists";
 import { artistHref, genreHref } from "@/lib/catalog-links";
 import { LIST_THEME_TONES, useListSubjectName } from "./list-theme-tones";
 

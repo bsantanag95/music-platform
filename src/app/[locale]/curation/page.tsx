@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { CurationConsole } from "@/components/catalog-reports/CurationConsole";
 import { LinkCandidates } from "@/components/catalog-reports/LinkCandidates";
 import { withClientMessages } from "@/i18n/client-messages";
-import { CurationReportsResponseSchema } from "@/lib/api/schemas";
+import { CurationReportsResponseSchema } from "@/lib/api/schemas/catalog-reports";
 import { requirePagePermission } from "@/services/auth/page-auth";
 import { listCatalogReports } from "@/services/catalog-reports/curation";
 import { listLinkCandidates } from "@/services/catalog/manual-release-linking";

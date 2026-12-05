@@ -7,7 +7,7 @@ import { formatStars } from "@/components/album/album-format";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
 import { StarRatingInput } from "@/components/social/StarRatingInput";
 import { levelForRating } from "@/lib/ratings/score-levels";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 import { RatingLevelBadge } from "./RatingLevelBadge";
 import { ScoreBandRuler } from "./ScoreBandRuler";
 import { TuneScorePopover } from "./TuneScorePopover";

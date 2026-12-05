@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ListEntityType, ListTypeCounts } from "@/lib/api/schemas";
+import type { ListEntityType, ListTypeCounts } from "@/lib/api/schemas/lists";
 import { entityTypeKey } from "./lists-shared";
 
 const TYPES: ListEntityType[] = ["release-group", "artist", "recording"];

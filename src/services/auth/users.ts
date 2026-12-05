@@ -2,7 +2,7 @@ import { eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser } from "@/db/schema";
 import { hashPassword, verifyPasswordUniformly } from "./password";
-import type { RegisterRequest } from "@/lib/api/schemas";
+import type { RegisterRequest } from "@/lib/api/schemas/auth";
 import { USERNAME_MAX, USERNAME_MIN, USERNAME_REGEX } from "./account-rules";
 import { termsAcceptanceValues, type TermsAcceptanceMethod } from "@/lib/terms";
 import { isUsernameReserved } from "./username";

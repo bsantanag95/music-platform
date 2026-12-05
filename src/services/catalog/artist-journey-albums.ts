@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { artist } from "@/db/schema";
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
 import { readArtistDiscography } from "@/services/catalog/ingest-discography";
-import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 
 /**
  * Discos con crédito principal del artista en el formato del modal de inicio del recorrido

@@ -37,7 +37,7 @@ import {
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas";
+import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas/diary";
 
 const PAGE_SIZE = 20;
 

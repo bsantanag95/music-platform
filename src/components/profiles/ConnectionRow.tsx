@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type { FollowRelation, UserSummary } from "@/lib/api/schemas";
+import type { FollowRelation, UserSummary } from "@/lib/api/schemas/profiles";
 import { FollowButton } from "@/components/social/FollowButton";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { Button } from "@/components/ui/Button";

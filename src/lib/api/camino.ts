@@ -4,13 +4,12 @@ import {
   CaminoDetailResponseSchema,
   CaminoDiscoveryResponseSchema,
   MyCaminosResponseSchema,
-  SavedListMutationResponseSchema,
   type CaminoDetail,
   type CaminoDiscoveryResponse,
-  type DiaryAudience,
   type MyCaminosResponse,
-  type SavedListSummary,
-} from "./schemas";
+} from "./schemas/camino";
+import { type DiaryAudience } from "./schemas/common";
+import { SavedListMutationResponseSchema, type SavedListSummary } from "./schemas/lists";
 
 export function getMyCaminos(): Promise<MyCaminosResponse> {
   return apiFetch("/api/me/caminos", MyCaminosResponseSchema);

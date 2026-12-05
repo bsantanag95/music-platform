@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { OwnerLinksEditor } from "./OwnerLinksEditor";
-import type { ProfileLink } from "@/lib/api/schemas";
+import type { ProfileLink } from "@/lib/api/schemas/profiles";
 
 const mocks = vi.hoisted(() => {
   class ApiError extends Error {

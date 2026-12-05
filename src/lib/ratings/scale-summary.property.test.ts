@@ -3,7 +3,7 @@
 
 import { describe, it } from "vitest";
 import { assertProperty, fc } from "@/test/property";
-import { MY_RATING_STAR_VALUES, type MyRatingsScaleFacet } from "@/lib/api/schemas";
+import { MY_RATING_STAR_VALUES, type MyRatingsScaleFacet } from "@/lib/api/schemas/my-ratings";
 import { adjustScale, summarizeScale } from "./scale-summary";
 import { bandScores } from "./score-levels";
 

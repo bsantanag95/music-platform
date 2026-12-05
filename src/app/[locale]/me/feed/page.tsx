@@ -14,7 +14,7 @@ import { NetworkConvergence } from "@/components/feed/NetworkConvergence";
 import { FeedContextRail } from "@/components/feed/FeedContextRail";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
-import { FEED_KINDS, type FeedKind } from "@/lib/api/schemas";
+import { FEED_KINDS, type FeedKind } from "@/lib/api/schemas/feed";
 import { withClientMessages } from "@/i18n/client-messages";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

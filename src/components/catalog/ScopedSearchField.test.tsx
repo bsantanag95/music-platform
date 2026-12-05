@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { configure, getConfig, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ScopedSearchField } from "./ScopedSearchField";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { artistHref } from "@/lib/catalog-links";
@@ -43,6 +43,16 @@ function submit() {
 }
 
 describe("ScopedSearchField", () => {
+  // Las sugerencias llegan tras un `import()` (docs/06-operations/frontend-performance.md).
+  // Con la máquina ocupada (suite completa en paralelo) eso pasa del segundo por defecto de `waitFor`/`findBy`: se espera
+  // hasta 5 s, como el diálogo diferido en Header.test.tsx.
+  let asyncUtilTimeout = 1000;
+  beforeAll(() => {
+    asyncUtilTimeout = getConfig().asyncUtilTimeout;
+    configure({ asyncUtilTimeout: 5000 });
+  });
+  afterAll(() => configure({ asyncUtilTimeout }));
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getSearchSuggestions).mockResolvedValue({ suggestions: [] });

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api/client";
-import { UserSearchResponseSchema, type UserSearchResult } from "@/lib/api/schemas";
+import { UserSearchResponseSchema, type UserSearchResult } from "@/lib/api/schemas/profiles";
 import { Link } from "@/i18n/navigation";
 import { UserCard } from "@/components/social/UserCard";
 

@@ -13,7 +13,7 @@ import {
   type RefreshCatalogRequest,
   type RefreshCatalogResponse,
   type UpdateCurationReportRequest,
-} from "./schemas";
+} from "./schemas/catalog-reports";
 import type { CatalogReportKind, CatalogReportStatus } from "@/lib/catalog-reports";
 
 // Cliente de los reportes de datos y su curación (openspec: add-catalog-data-reports).

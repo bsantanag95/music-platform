@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countBySegment, inSegment, sortByLatestRelease } from "./followed-artist-filters";
-import type { FollowedArtistDto } from "@/lib/api/schemas";
+import type { FollowedArtistDto } from "@/lib/api/schemas/profiles";
 
 const release = (date: string | null, year: number | null) => ({ title: "Disco", date, year, releaseGroupId: null });
 const artist = (id: string, type: string, extra: Partial<FollowedArtistDto> = {}): FollowedArtistDto => ({

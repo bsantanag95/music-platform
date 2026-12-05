@@ -3,7 +3,7 @@ import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
 import { parseListFilters } from "@/lib/api/list-filters";
-import { SaveListRequestSchema } from "@/lib/api/schemas";
+import { SaveListRequestSchema } from "@/lib/api/schemas/lists";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { listSavedLists, saveList } from "@/services/lists/saved-lists";
 import { readJsonBody } from "@/lib/http/request-body";

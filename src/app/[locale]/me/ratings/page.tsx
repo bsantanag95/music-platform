@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyRatings } from "@/services/ratings/my-ratings";
-import { MyRatingsFiltersSchema, type MyRatingsFilters } from "@/lib/api/schemas";
+import { MyRatingsFiltersSchema, type MyRatingsFilters } from "@/lib/api/schemas/my-ratings";
 import { MyRatingsList } from "@/components/ratings/MyRatingsList";
 import { RATINGS_PAGE_SIZE } from "@/components/ratings/ratings-shared";
 import { withClientMessages } from "@/i18n/client-messages";

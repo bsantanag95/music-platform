@@ -11,7 +11,7 @@ import {
   UpdateProfileIdentityRequestSchema,
   type ProfileLinkInput,
   type UpdateProfileIdentityRequest,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/profiles";
 import type { ProfileLinkKind, ProfileVisibility } from "@/services/social/types";
 import { PROFILE_MAX_LINKS } from "@/services/social/types";
 import { activeUserCondition } from "@/services/auth/account-status";

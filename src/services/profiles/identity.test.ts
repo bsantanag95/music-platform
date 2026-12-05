@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { replaceLinks, updateIdentity } from "./identity";
-import type { ProfileLinkInput } from "@/lib/api/schemas";
+import type { ProfileLinkInput } from "@/lib/api/schemas/profiles";
 
 const mocks = vi.hoisted(() => ({
   db: { update: vi.fn(), transaction: vi.fn(), insert: vi.fn(), delete: vi.fn(), select: vi.fn() },

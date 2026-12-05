@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateEditorialDraftRequestSchema } from "@/lib/api/schemas";
+import { UpdateEditorialDraftRequestSchema } from "@/lib/api/schemas/lists";
 import { isValidUuid } from "@/lib/validation";
 import { requirePermission } from "@/services/auth/authorization";
 import { deleteEditorialDraft, updateEditorialDraft } from "@/services/lists/editorial";

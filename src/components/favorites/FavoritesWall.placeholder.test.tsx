@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FavoritesWall } from "./FavoritesWall";
-import type { Favorite, FavoritesListResponse } from "@/lib/api/schemas";
+import type { Favorite, FavoritesListResponse } from "@/lib/api/schemas/favorites";
 
 // openspec: refine-favorites-page-phase1. Mientras no se conoce el modo guardado el listado es un marcador
 // neutro: nunca se pinta el modo por defecto para saltar después al guardado.

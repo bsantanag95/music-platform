@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import ratingsEs from "../../../messages/es/ratings.json";
 import { albumHref, artistHref } from "@/lib/catalog-links";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 import { RatingsList } from "./RatingsList";
 import type { RatingsDisplay } from "./ratings-view";
 

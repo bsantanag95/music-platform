@@ -13,7 +13,7 @@ import {
   type ConcertEntryDto,
   type CreateConcertRequest,
   type UpdateConcertRequest,
-} from "./schemas";
+} from "./schemas/concerts";
 
 // Cliente de Mis conciertos (openspec: add-my-concerts). Las respuestas se validan con Zod en `apiFetch`.
 

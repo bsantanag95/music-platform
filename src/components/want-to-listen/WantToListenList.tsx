@@ -15,7 +15,7 @@ import {
   type WantToListenFilters,
   type WantToListenListResponse,
   type WantToListenTargetType,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/want-to-listen";
 import { useJourneyStatuses } from "./use-journey-statuses";
 import { PendingUndoToast } from "./PendingUndoToast";
 import { WantToListenModeSwitcher } from "./WantToListenModeSwitcher";

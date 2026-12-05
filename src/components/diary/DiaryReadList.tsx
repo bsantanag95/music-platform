@@ -7,7 +7,7 @@ import { targetHref } from "@/components/feed/feed-target";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { getUserDiary } from "@/lib/api/diary";
-import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas";
+import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas/diary";
 import { DiaryCover } from "./diary-row-parts";
 import { ReactionGlyph } from "./ReactionBadge";
 

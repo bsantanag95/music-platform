@@ -21,8 +21,8 @@ import type {
   MyRatingSort,
   MyRatingTargetType,
   MyRatingsListResponse,
-  RatingsResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/my-ratings";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 import {
   EMPTY_RATING_FILTERS,
   RatingsToolbar,

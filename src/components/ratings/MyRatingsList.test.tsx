@@ -12,7 +12,7 @@ import {
   type MyRatingsFacets,
   type MyRatingsListResponse,
   type MyRatingsScaleFacet,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/my-ratings";
 import { adjustScale } from "@/lib/ratings/scale-summary";
 
 // openspec: add-my-ratings-library (design D4–D7) y redesign-ratings-score-phase3 (modos Muro y Lista).

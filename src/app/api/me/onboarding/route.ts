@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { OnboardingRequestSchema } from "@/lib/api/schemas";
+import { OnboardingRequestSchema } from "@/lib/api/schemas/profiles";
 import { requireUser } from "@/services/auth/authorization";
 import { completeOnboarding } from "@/services/onboarding/onboarding";
 import { readJsonBody } from "@/lib/http/request-body";

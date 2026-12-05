@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { NotificationGroupValue, NotificationsResponse } from "@/lib/api/schemas";
+import type { NotificationGroupValue, NotificationsResponse } from "@/lib/api/schemas/notifications";
 import { NotificationsView } from "./NotificationsView";
 import { NOTIFICATIONS_COUNT_KEY } from "./query-keys";
 

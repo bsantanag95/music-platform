@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateNotificationPreferencesRequestSchema } from "@/lib/api/schemas";
+import { UpdateNotificationPreferencesRequestSchema } from "@/lib/api/schemas/notifications";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";
 import {

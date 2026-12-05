@@ -1,5 +1,4 @@
 import type { ComponentType, ReactNode } from "react";
-import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import manifest from "./client-messages.json";
 import { NestedMessages } from "./NestedMessages";
@@ -11,14 +10,22 @@ import { pickMessages, type Messages } from "./pick-messages";
 // con `withClientMessages`, que añade únicamente lo que le falta. Qué rutas de
 // mensajes van en cada uno lo calcula `scripts/generate-client-messages.ts` sobre
 // el código y lo guarda en `client-messages.json`; una prueba falla si quedó viejo.
+// El del layout raíz está en `layout-client-messages.tsx`: este módulo lo importan
+// las páginas, y el layout no debe compartir referencias de cliente con Inicio
+// (docs/06-operations/frontend-performance.md).
 
 /** Archivo de ruta (relativo a `src/app/[locale]/`, sin extensión) que declara un proveedor. */
 export type ClientMessagesScope = keyof typeof manifest;
 
-export async function ClientMessages({ scope, children }: { scope: ClientMessagesScope; children: ReactNode }) {
+/** Proveedor de una página o layout anidado: suma sus textos a los del raíz (locale, zona y `now` también salen de él). */
+export async function ClientMessages({
+  scope,
+  children,
+}: {
+  scope: Exclude<ClientMessagesScope, "layout">;
+  children: ReactNode;
+}) {
   const messages = pickMessages((await getMessages()) as Messages, manifest[scope]);
-  // El raíz hereda locale, zona y `now` de `src/i18n/request.ts`; los anidados, del raíz.
-  if (scope === "layout") return <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>;
   return <NestedMessages messages={messages}>{children}</NestedMessages>;
 }
 

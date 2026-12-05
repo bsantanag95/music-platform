@@ -4,7 +4,7 @@ import {
   SETLISTFM_SETLIST_URL_PATTERN,
   UpdateConcertRequestSchema,
   isValidConcertDate,
-} from "./schemas";
+} from "./schemas/concerts";
 
 // Esquemas de Mis conciertos (openspec: add-my-concerts). Las reglas de formato y largo se repiten como CHECK en
 // `concert_entry` (0091); "no futura" vive solo acá y en el servicio.

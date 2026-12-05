@@ -6,7 +6,7 @@ import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { formatStars } from "@/components/album/album-format";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
 import { levelForRating } from "@/lib/ratings/score-levels";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 import { RatingLevelBadge } from "./RatingLevelBadge";
 import { TuneScorePopover } from "./TuneScorePopover";
 import { ratingHref, typeLabelKey } from "./ratings-shared";

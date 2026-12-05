@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { albumHref } from "@/lib/catalog-links";
 import { countryName } from "@/components/artist/artist-format";
-import type { FollowedArtistDto, FollowedArtistRelease } from "@/lib/api/schemas";
+import type { FollowedArtistDto, FollowedArtistRelease } from "@/lib/api/schemas/profiles";
 
 // Tipos que la línea de detalle nombra (redesign-artists-rows, D1); el resto no se nombra.
 const NAMED_TYPES = new Set(["person", "group", "orchestra", "choir"]);

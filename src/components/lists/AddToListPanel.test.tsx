@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { AddToListPanel } from "./AddToListPanel";
-import type { ListTarget, UserListSummary } from "@/lib/api/schemas";
+import type { ListTarget, UserListSummary } from "@/lib/api/schemas/lists";
 
 const mocks = vi.hoisted(() => {
   class ApiError extends Error {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { UserListSummary } from "@/lib/api/schemas";
+import type { UserListSummary } from "@/lib/api/schemas/lists";
 import { listHref } from "@/lib/catalog-links";
 import { ListCard } from "./ListCard";
 import { SaveListButton } from "./SaveListButton";

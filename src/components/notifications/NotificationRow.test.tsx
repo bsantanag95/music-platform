@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
-import type { NotificationGroupValue } from "@/lib/api/schemas";
+import type { NotificationGroupValue } from "@/lib/api/schemas/notifications";
 import { NotificationRow } from "./NotificationRow";
 
 const mocks = vi.hoisted(() => ({

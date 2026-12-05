@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { CurationReportQuerySchema } from "@/lib/api/schemas";
+import { CurationReportQuerySchema } from "@/lib/api/schemas/catalog-reports";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requirePermission } from "@/services/auth/authorization";
 import { listCatalogReports } from "@/services/catalog-reports/curation";

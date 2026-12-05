@@ -5,7 +5,11 @@ import { useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { reportSharedConcert } from "@/lib/api/concerts";
-import { CONCERT_REPORT_DETAILS_MAX, CONCERT_REPORT_REASONS, type ConcertReportReason } from "@/lib/api/schemas";
+import {
+  CONCERT_REPORT_DETAILS_MAX,
+  CONCERT_REPORT_REASONS,
+  type ConcertReportReason,
+} from "@/lib/api/schemas/concerts";
 
 // "Reportar" en la página de un concierto (openspec: add-shared-concerts-phase2, capability `content-moderation`): motivo
 // cerrado (no ocurrió, duplicado, datos erróneos) y un texto opcional. Solo con sesión (lo decide quien lo usa).

@@ -1,6 +1,6 @@
 // Tipos de favoritos (Fase 5, cambio add-favorites-and-lists).
 // Fuente única de valores posibles de tipo de objetivo.
-// El contrato API (src/lib/api/schemas.ts) los refleja con Zod.
+// El contrato API (src/lib/api/schemas/) los refleja con Zod.
 
 export { type Audience } from "@/services/social/types";
 

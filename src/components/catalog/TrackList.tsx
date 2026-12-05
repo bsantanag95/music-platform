@@ -15,7 +15,7 @@ import { createListenEntry, updateListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
 import { deleteRating, saveRating } from "@/lib/api/social";
 import { isScoreCoherent } from "@/lib/rating-range";
-import { ListenReactionSchema, type ListenEntry, type ListenReaction } from "@/lib/api/schemas";
+import { ListenReactionSchema, type ListenEntry, type ListenReaction } from "@/lib/api/schemas/diary";
 import { formatDuration, formatStars, summarizeDurations } from "@/components/album/album-format";
 import type { AlbumTrack, AlbumCredit } from "@/services/catalog/album-detail";
 import { VersionAttributeTags } from "@/components/catalog/VersionAttributeTags";

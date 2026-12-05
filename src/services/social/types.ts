@@ -1,6 +1,6 @@
 // Tipos compartidos del dominio social (Fase 5). Son la fuente única de
 // valores posibles para visibilidad de perfil y relaciones de seguimiento.
-// El contrato API (src/lib/api/schemas.ts) los refleja con Zod; los servicios
+// El contrato API (src/lib/api/schemas/) los refleja con Zod; los servicios
 // los consumen directo sin duplicar strings mágicos.
 
 export const PROFILE_VISIBILITIES = ["public", "private"] as const;

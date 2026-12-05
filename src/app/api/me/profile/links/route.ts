@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { ReplaceProfileLinksRequestSchema } from "@/lib/api/schemas";
+import { ReplaceProfileLinksRequestSchema } from "@/lib/api/schemas/profiles";
 import { requireUser } from "@/services/auth/authorization";
 import { replaceLinks } from "@/services/profiles/identity";
 import { readJsonBody } from "@/lib/http/request-body";

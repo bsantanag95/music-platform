@@ -3,7 +3,7 @@ import { withErrorHandling } from "@/lib/with-error-handling";
 import { parseCursorPagination } from "@/lib/api/pagination";
 import { getCurrentUser } from "@/services/auth/authorization";
 import { ApiError } from "@/lib/api/errors";
-import { COMMUNITY_ACTIVITY_KINDS, type CommunityActivityKind } from "@/lib/api/schemas";
+import { COMMUNITY_ACTIVITY_KINDS, type CommunityActivityKind } from "@/lib/api/schemas/feed";
 import { listCommunityActivity } from "@/services/activity/community-activity";
 
 // Mismo criterio que `parseKind` de `/api/me/feed`: 400 en vez de dejar pasar un valor que silenciosamente no

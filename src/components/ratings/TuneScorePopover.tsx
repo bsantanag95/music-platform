@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { saveRating } from "@/lib/api/social";
 import { scoreRange } from "@/lib/rating-range";
 import { bandScores, levelForRating } from "@/lib/ratings/score-levels";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 interface TuneScorePopoverProps {
   id: string;

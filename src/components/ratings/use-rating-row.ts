@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { isScoreCoherent } from "@/lib/rating-range";
 import { saveRating } from "@/lib/api/social";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // Lógica de las entradas de «Mis valoraciones» compartida por el Muro (`RatingTile`) y la Lista (`RatingsList`)
 // (openspec: redesign-ratings-score-phase3, D2).

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { addCollectionEntry, removeCollectionEntry } from "@/lib/api/collection";
 import { addWantedEntries, removeWantedEntry } from "@/lib/api/wanted";
 import { ApiError } from "@/lib/api/client";
-import { type CollectionEntry, type WantedEntry } from "@/lib/api/schemas";
+import { type CollectionEntry, type WantedEntry } from "@/lib/api/schemas/collection";
 import {
   CollectionEntryForm,
   EMPTY_ENTRY_FORM,

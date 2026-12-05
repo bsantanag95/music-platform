@@ -1,11 +1,11 @@
 import { apiFetch } from "@/lib/api/client";
+import { OkResponseSchema } from "@/lib/api/schemas/common";
 import {
   NotificationCountResponseSchema,
   NotificationsResponseSchema,
-  OkResponseSchema,
   type NotificationTabValue,
   type NotificationsResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/notifications";
 
 // Llamadas de la bandeja desde el cliente. El `tz` viaja en el listado, el
 // contador y el "marcar leídas" porque la clave de un grupo de seguidores

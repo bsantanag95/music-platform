@@ -4,12 +4,11 @@ import { useTranslations, useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Link, usePathname, useSearchParams, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import type { AuthUser } from "@/lib/api/schemas";
+import type { AuthUser } from "@/lib/api/schemas/auth";
 import type { Permission } from "@/services/auth/authorization";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { isFocusRoute } from "@/lib/focus-routes";
 import { useWelcomeClosed } from "@/lib/welcome-exit";
-import { LogoutResponseSchema } from "@/lib/api/schemas";
 import { HeaderSearch } from "./HeaderSearch";
 import { Logo } from "./Logo";
 import { UserMenu, UserMenuList } from "./UserMenu";
@@ -154,6 +153,9 @@ export function Header({
     setLogoutError(null);
     setLogoutPending(true);
     try {
+      // El esquema (y zod) se pide al cerrar sesión: el Header está en todas las páginas
+      // (docs/06-operations/frontend-performance.md).
+      const { LogoutResponseSchema } = await import("@/lib/api/schemas/auth");
       await apiFetch("/api/auth/logout", LogoutResponseSchema, { method: "DELETE" });
       setCurrentUser(null);
       router.refresh();

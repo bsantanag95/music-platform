@@ -17,7 +17,8 @@ import { createListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
 import { getRatings, saveRating } from "@/lib/api/social";
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
-import type { ListenEntry, RatingsResponse } from "@/lib/api/schemas";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { isScoreCoherent } from "@/lib/rating-range";
 
 // Menú "…" de acciones de un disco (openspec: add-discography-quick-actions y

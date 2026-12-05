@@ -11,7 +11,7 @@ import { db } from "@/db";
 import { appUser, concert, concertEntry, concertPerformer, concertSeries } from "@/db/schema";
 import { countingAttendees, countingAttendeesByConcert, evaluateConfirmation, missingConfirmations, type Executor } from "./confirmation";
 import { ApiError } from "@/lib/api/errors";
-import { isValidConcertDate } from "@/lib/api/schemas";
+import { isValidConcertDate } from "@/lib/api/schemas/concerts";
 import { COMMUNITY_MIN_COUNT, type ThresholdedCount } from "@/services/catalog/album-community-shared";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
 import { isBlockedBetween, relationsFor } from "@/services/social/relations";

@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import ratingsEs from "../../../messages/es/ratings.json";
 import { TuneScorePopover } from "./TuneScorePopover";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // openspec: redesign-ratings-score-phase1 (my-ratings-library, «Afinar el puntaje en el lugar»).
 

@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { AlbumPage } from "@/services/discovery/discovery";
 import { exploreListFiltered, exploreListHref, type ExploreListParams } from "@/services/discovery/explore-params";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { CoverMosaic } from "./CoverMosaic";
 import { AppImage } from "@/components/ui/AppImage";
 import { SleeveStack } from "./CollectionSleeves";

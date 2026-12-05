@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
-import { MyRatingsFiltersSchema } from "@/lib/api/schemas";
+import { MyRatingsFiltersSchema } from "@/lib/api/schemas/my-ratings";
 import { requireUser } from "@/services/auth/authorization";
 import { listMyRatings } from "@/services/ratings/my-ratings";
 

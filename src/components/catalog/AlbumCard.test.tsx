@@ -7,7 +7,7 @@ import catalogEs from "../../../messages/es/catalog.json";
 import collectionEs from "../../../messages/es/collection.json";
 import listsEs from "../../../messages/es/lists.json";
 import { AlbumCard } from "./AlbumCard";
-import type { ReleaseGroup } from "@/lib/api/schemas";
+import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),

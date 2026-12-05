@@ -1,22 +1,18 @@
 import { apiFetch } from "./client";
+import { type DiaryAudience, type SocialTargetType } from "./schemas/common";
 import {
   DiaryListResponseSchema,
   DiaryMonthsResponseSchema,
-  FeedResponseSchema,
   ListenEntryResponseSchema,
-  type CommunityActivityKind,
-  type DiaryAudience,
   type DiaryListResponse,
   type DiaryMonthsResponse,
-  type FeedEntry,
-  type FeedResponse,
   type ListenContext,
   type ListenEntry,
   type ListenReaction,
   type ListenTarget,
-  type SocialTargetType,
   type UpdateListenEntryRequest,
-} from "./schemas";
+} from "./schemas/diary";
+import { FeedResponseSchema, type CommunityActivityKind, type FeedEntry, type FeedResponse } from "./schemas/feed";
 import { z } from "zod";
 
 // Filtros combinables de `getMyDiary` — reflejan `DiaryFilters` del servicio

@@ -5,7 +5,7 @@ import { describe, it, vi } from "vitest";
 import { assertProperty, fc } from "@/test/property";
 import { scoreRange } from "@/lib/rating-range";
 import { levelForScore } from "@/lib/ratings/score-levels";
-import { MY_RATING_STAR_VALUES } from "@/lib/api/schemas";
+import { MY_RATING_STAR_VALUES } from "@/lib/api/schemas/my-ratings";
 import { deriveScaleFacet, type RatingDistributionRow } from "./my-ratings";
 
 vi.mock("@/db", () => ({ db: {} }));

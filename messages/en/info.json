@@ -179,7 +179,8 @@
         "id": "report",
         "title": "Reporting content and problems",
         "paragraphs": [
-          "If you see a comment, a review, a profile or a concert that breaks the [Community guidelines](/guidelines), use “Report”. The moderation team reviews it and can hide the content or suspend an account's social activity. If what you found is a wrong or missing detail in the catalog, use “Report a data issue” (there is a daily limit); once we review it we tell you in the bell, with no committed timeframe. If it is a technical error, write to us."
+          "If you see a comment, a review, a profile or a concert that breaks the [Community guidelines](/guidelines), use “Report”. The moderation team reviews it and can hide the content or suspend an account's social activity. If what you found is a wrong or missing detail in the catalog, use “Report a data issue” (there is a daily limit); once we review it we tell you in the bell, with no committed timeframe. If it is a technical error, write to us.",
+          "When a page fails, the error screen lets you see and copy the details of the problem: a reference code (when there is one), the page without anything after “?”, the date and time, and your browser. If the site has a support email, you can also open, from your own email, a message already filled in with those details. Nothing is sent on its own."
         ]
       },
       {

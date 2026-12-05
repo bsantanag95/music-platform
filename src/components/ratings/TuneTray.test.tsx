@@ -4,7 +4,7 @@ import { useState } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import ratingsEs from "../../../messages/es/ratings.json";
-import type { MyRatingEntry, MyRatingsListResponse } from "@/lib/api/schemas";
+import type { MyRatingEntry, MyRatingsListResponse } from "@/lib/api/schemas/my-ratings";
 import { TuneTray } from "./TuneTray";
 
 // openspec: redesign-ratings-score-phase2 (bandeja «Por afinar»).

@@ -6,7 +6,7 @@ import { LazyShareSheet } from "@/components/share/LazyShareSheet";
 import { useRouter } from "@/i18n/navigation";
 import { RowMenu, RowMenuItem, RowMenuSeparator } from "@/components/ui/RowMenu";
 import { listHref } from "@/lib/catalog-links";
-import type { UserListSummary } from "@/lib/api/schemas";
+import type { UserListSummary } from "@/lib/api/schemas/lists";
 
 // Menú ⋯ de una lista propia en la estantería de Mis listas (openspec: redesign-me-lists-views, D3): fijar o desfijar,
 // editar los datos en un diálogo, ver la página pública (si no es privada) y eliminar con confirmación. Reemplaza los

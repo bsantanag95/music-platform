@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RowMenu, RowMenuItem, RowMenuSeparator } from "@/components/ui/RowMenu";
 import { Link, useRouter } from "@/i18n/navigation";
 import { addLaminaItem, addLaminaItems, deleteLamina, removeLaminaItem, reorderLamina, updateLamina } from "@/lib/api/laminas";
-import type { LaminaDetail, UpdateLaminaRequest } from "@/lib/api/schemas";
+import type { LaminaDetail, UpdateLaminaRequest } from "@/lib/api/schemas/laminas";
 import { LaminaSourcePanel, LaminaSourceTabs } from "./LaminaSourcePanel";
 import { SEGMENT_ROW, segmentOption } from "./form-parts";
 import { ScoreBadge } from "./ScoreBadge";

@@ -1,4 +1,5 @@
-import type { ListEntityType, SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
+import type { ListEntityType } from "@/lib/api/schemas/lists";
 
 // Tipos compartidos del diálogo de acciones rápidas del Header (openspec: add-header-quick-actions).
 
