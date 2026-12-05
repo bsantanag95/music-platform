@@ -49,3 +49,9 @@ export function levelForScore(score: number): ScoreLevel {
 export function levelForRating(rating: { stars: number; detailedScore: number | null }): ScoreLevel {
   return levelForScore(rating.detailedScore ?? scoreRange(rating.stars).max);
 }
+
+/** Las diez cifras que permiten unas estrellas (`91…100` para 5★): las que ofrecen el selector y la bandeja. */
+export function bandScores(stars: number): number[] {
+  const { min, max } = scoreRange(stars);
+  return Array.from({ length: max - min + 1 }, (_, index) => min + index);
+}
