@@ -1,6 +1,5 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
@@ -11,6 +10,7 @@ import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 import { RatingLevelBadge } from "./RatingLevelBadge";
 import { TuneScorePopover } from "./TuneScorePopover";
 import { ratingHref, typeLabelKey } from "./ratings-shared";
+import { useInPlaceTuning } from "./use-rating-row";
 
 // Marca fija de tipo (siempre visible): disco para álbum, nota musical para canción.
 function TypeIcon({ type }: { type: MyRatingEntry["targetType"] }) {
@@ -61,9 +61,7 @@ export function RatingTile({
 }: RatingTileProps) {
   const t = useTranslations("ratings");
   const locale = useLocale();
-  const popoverId = useId();
-  const badgeRef = useRef<HTMLButtonElement>(null);
-  const [tuning, setTuning] = useState(false);
+  const { badgeProps, popoverProps } = useInPlaceTuning(entry, onUpdate, onEdit);
   const { target } = entry;
   const starsLabel = t("starValue", { value: formatStars(entry.stars, locale) });
   const hasScore = entry.detailedScore !== null;
@@ -87,11 +85,6 @@ export function RatingTile({
   const artist = showArtist ? target.artistName : null;
   const rest = [showType ? typeLabel : null, target.year].filter(Boolean).join(" · ");
 
-  function closeTuning() {
-    setTuning(false);
-    badgeRef.current?.focus();
-  }
-
   return (
     <li className="flex min-w-0 flex-col gap-2">
       <div className="relative">
@@ -109,29 +102,8 @@ export function RatingTile({
         >
           <TypeIcon type={entry.targetType} />
         </span>
-        <RatingLevelBadge
-          ref={badgeRef}
-          entry={entry}
-          onActivate={() => (hasScore ? onEdit(entry) : setTuning((open) => !open))}
-          expanded={hasScore ? undefined : tuning}
-          controls={hasScore ? undefined : popoverId}
-          className="absolute bottom-2 left-2"
-        />
-        {tuning && !hasScore ? (
-          <TuneScorePopover
-            id={popoverId}
-            entry={entry}
-            onClose={closeTuning}
-            onSaved={(next) => {
-              onUpdate(entry.id, next);
-              closeTuning();
-            }}
-            onMore={() => {
-              setTuning(false);
-              onEdit(entry);
-            }}
-          />
-        ) : null}
+        <RatingLevelBadge {...badgeProps} entry={entry} className="absolute bottom-2 left-2" />
+        {popoverProps ? <TuneScorePopover {...popoverProps} /> : null}
       </div>
 
       <div data-testid="rating-caption" className="flex min-w-0 flex-col gap-0.5">

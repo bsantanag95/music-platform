@@ -27,13 +27,7 @@
   "totalLabel": "{count, plural, =0 {Sin valoraciones} one {# valoración} other {# valoraciones}}",
   "resultsLabel": "{count, plural, =0 {Ningún resultado} one {# resultado} other {# resultados}}",
   "artistOrderNote": "Artistas de la A a la Z. El orden elegido rige dentro de cada uno.",
-  "colTitle": "Título",
-  "colType": "Tipo",
-  "colYear": "Año",
-  "colStars": "Estrellas",
-  "colScore": "Nota",
   "untuned": "Sin afinar",
-  "untunedAction": "Afinar puntaje",
   "scoreRemoved": "Se quitó el puntaje {score} porque no es coherente con las nuevas estrellas.",
   "deletedAnnouncement": "Valoración borrada",
   "deleteError": "No pudimos borrar la valoración. Intenta de nuevo.",
@@ -43,9 +37,8 @@
   "searchPlaceholder": "Buscar en tus valoraciones",
   "viewModeLabel": "Modo de visualización",
   "viewMode": {
-    "detailed": "Detallada",
-    "index": "Índice",
-    "graphic": "Gráfico"
+    "wall": "Muro",
+    "list": "Lista"
   },
   "groupLabel": "Agrupar",
   "groupType": "Por tipo",
@@ -54,8 +47,6 @@
   "sectionSongs": "Canciones",
   "countAlbums": "{count, plural, =0 {sin álbumes} one {# álbum} other {# álbumes}}",
   "countSongs": "{count, plural, =0 {sin canciones} one {# canción} other {# canciones}}",
-  "editRating": "Editar nota",
-  "editRatingFor": "Editar la nota de {title}",
   "groupArtist": "Por artista",
   "sectionNoArtist": "Sin artista",
   "levels": {

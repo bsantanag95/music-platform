@@ -106,8 +106,8 @@ formato antiguo `4,5 · 87` NO SHALL usarse en ninguna superficie.
 - **THEN** la entrada muestra la fila de estrellas y el puntaje 86, sin `4,5`
 
 #### Scenario: El puntaje es lo principal en Mis valoraciones
-- **WHEN** esa misma entrada se ve en el modo Gráfico de "Mis valoraciones"
-- **THEN** el puntaje 86 es la cifra más grande de la entrada y la fila de estrellas va en la leyenda, más pequeña
+- **WHEN** esa misma entrada se ve en el modo Muro o en el modo Lista de "Mis valoraciones"
+- **THEN** el puntaje 86 es la cifra más grande de la entrada y la fila de estrellas la acompaña, más pequeña
 
 #### Scenario: Puntaje solo en el tooltip de la discografía
 - **WHEN** una persona valoró un disco con 4,5 estrellas y puntaje 86 y mira la columna "Tú"
