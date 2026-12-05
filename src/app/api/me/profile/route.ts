@@ -6,6 +6,7 @@ import { requireUser } from "@/services/auth/authorization";
 import { getOwnProfile, updateProfileVisibility } from "@/services/social/profiles";
 import { updateIdentity } from "@/services/profiles/identity";
 import { updateAccountPreferences } from "@/services/profiles/account-settings";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async () => {
   const user = await requireUser();
@@ -22,7 +23,7 @@ export const GET = withErrorHandling(async () => {
 export const PATCH = withErrorHandling(async (request: NextRequest) => {
   const user = await requireUser();
   const parsed = UpdateOwnProfileRequestSchema.safeParse(
-    await request.json().catch(() => null),
+    await readJsonBody(request),
   );
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "Los datos del perfil no son válidos");

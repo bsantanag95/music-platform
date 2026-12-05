@@ -22,6 +22,7 @@ import {
   type Cover,
   type ExtraTracksResponse,
   type ReleaseWithTracks,
+  type ReleaseGroupCategory,
   type SearchSuggestionsResponse,
   type SongSearchResponse,
 } from "./schemas";
@@ -76,8 +77,11 @@ export function getSearchSuggestions(
   type: "artist" | "album" | "song" | "user",
   query: string,
   signal?: AbortSignal,
+  /** Solo con Álbumes: limita las sugerencias a una categoría. */
+  category?: ReleaseGroupCategory,
 ): Promise<SearchSuggestionsResponse> {
   const params = new URLSearchParams({ type, q: query });
+  if (category) params.set("category", category);
   return apiFetch(`/api/search/suggest?${params}`, SearchSuggestionsResponseSchema, { signal });
 }
 

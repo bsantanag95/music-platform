@@ -153,8 +153,10 @@
             ["Optional profile data", "If you add them: bio, country, city, pronouns, time zone, links and photo.", "Showing them on your profile (see “Optional personal profile data”).", "Depending on your profile privacy."],
             ["Acceptance of the Terms", "When you create the account.", "Knowing which version of the Terms you accepted and how: with the sign-up checkbox or with the Google notice.", "You, in your data download, and those who operate the service."],
             ["What you create", "When you log it: ratings, reviews, comments, listens and diary notes, favorites, lists, collection, concerts, follows, blocks and reports.", "Giving you the library and the community.", "Depending on the audience of each item (see “Who sees your data”). Diary notes are private."],
+            ["Catalog data reports", "When you use “Report a data issue”, “A release is missing”, “Can't find an artist?” or “Suggest a photo”.", "Reviewing what you point out and telling you the outcome: what you reported, the details and the link you write; in a photo suggestion, the Wikimedia Commons file you propose.", "You, in your data download, and whoever curates the catalog, along with your username."],
             ["Session data", "When you sign in.", "Keeping you signed in and showing you your active sessions: a token of which we only store the hash, dates, last activity and a device label.", "You, in Settings, and those who operate the service."],
-            ["IP address", "On every request.", "Limiting sign-in and sign-up attempts to protect accounts. It is used in memory and is not stored in our database.", "Nobody, except infrastructure technical logs (see “To be defined”)."],
+            ["IP address", "On every request.", "Limiting sign-in and sign-up attempts to protect accounts. For that we store a hash of the IP (and, when signing in, of the username or email being tried) with the time of each attempt, only while the limit lasts —minutes— and then delete it. Separately, it is stored in the account security log (next row).", "Nobody, except those who operate the service and infrastructure technical logs (see “To be defined”)."],
+            ["Account security log", "When something sensitive happens in your account: a sign-in (including a failed one with your username), a password change or reset, an email change, closing sessions, linking or unlinking Google and deactivating the account.", "Detecting and investigating unauthorized access: what happened, when, from which IP address and with which device (the browser user agent).", "Those who operate the service."],
             ["Notifications and preferences", "When something concerning you happens and when you choose your settings.", "Showing you your notification inbox and, if you turned it on, sending you the weekly digest.", "Only you."],
             ["Sharing measurement", "When you use the Share button.", "Knowing what content is shared and through which channel. It does not store who shared it or their IP.", "Only those who operate the service, and without personal data."]
           ]
@@ -180,7 +182,7 @@
         "paragraphs": [
           "You control the audience. Your profile is public or private and, in addition, your listens, favorites, lists, collection and concerts each have their own audience (private, followers only, or public), which you can change later. With a private profile only you and the people who follow you with an approved request see what is not public. Diary notes are private.",
           "Comments are public. Ratings are visible to you and the people who follow you, except those you feature, those you share and those that accompany a review. Your public activity may appear in community activity; averages and rankings are calculated from the activity of many people and do not show who contributed each piece of data.",
-          "The moderation team can see reported content and the data needed to resolve a report. Those who operate the service can technically access the database, including private data; we only do so to maintain the service, resolve incidents and moderate."
+          "The moderation team can see reported content and the data needed to resolve a report. Those who operate the service can technically access the database, including private data; we only do so to maintain the service, resolve incidents and moderate. Your catalog data reports are not public: whoever curates the catalog sees them, with your username, and the reply you receive does not say who reviewed it."
         ]
       },
       {
@@ -217,7 +219,9 @@
           "Sessions: a remembered session expires after 30 days without activity; one that is not remembered, after 24 hours. Signing out removes it immediately.",
           "Email confirmation and password reset links: they last 24 hours and 30 minutes respectively, and can be used only once.",
           "Notifications: when you open your inbox, read ones older than 90 days and any older than 180 days are deleted.",
-          "Sharing measurement: kept without personal data.",
+          "Sharing measurement: kept for 12 months and then deleted; it never stores personal data.",
+          "Catalog data reports: kept, also once closed, until you delete your account.",
+          "Account security log: each event is deleted after 90 days, and all of them when you delete the account.",
           "Backups and technical logs: the period is not yet defined (see “To be defined”)."
         ]
       },
@@ -225,7 +229,7 @@
         "id": "security",
         "title": "Security",
         "paragraphs": [
-          "What we apply today: passwords are stored with an Argon2id hash and never in plain text; the session uses a protected cookie (httpOnly, secure and SameSite) with a token of which we only store the hash; sessions can be closed one by one or all at once; we limit sign-in and sign-up attempts; and we ask you to confirm your identity for sensitive actions, such as deactivating or deleting the account.",
+          "What we apply today: passwords are stored with an Argon2id hash and never in plain text; the session uses a protected cookie (httpOnly, secure and SameSite) with a token of which we only store the hash; sessions can be closed one by one or all at once; we limit sign-in and sign-up attempts; we log sensitive account events to detect unauthorized access; and we ask you to confirm your identity for sensitive actions, such as deactivating or deleting the account.",
           "No measure is infallible: we cannot guarantee absolute security. Use a unique password, keep your device protected and tell us if you see anything odd. The procedure for notifying a security breach is not yet defined (see “To be defined”)."
         ]
       },
@@ -283,7 +287,7 @@
         "id": "delete",
         "title": "Deleting your account",
         "paragraphs": [
-          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, lists, favorites, diary, collection, follows, blocks, reports you made and sessions. Other people's data is not affected.",
+          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, lists, favorites, diary, collection, follows, blocks, reports you made (about content and about catalog data), sessions and the account security log. What was updated in the catalog from the source is kept. Other people's data is not affected.",
           "Deleting is immediate and irreversible: today there is no grace period. To confirm it we ask you to type your username and confirm your identity. If you only want a break, deactivate the account."
         ]
       },
@@ -291,7 +295,7 @@
         "id": "export",
         "title": "Downloading your data",
         "paragraphs": [
-          "In the same place you can download a JSON file with your data: account, profile, library (including private diary notes), activity, lists and network. Of the people who follow you or you follow, only the public username appears. The file never includes your password, tokens or sessions. One download per minute is allowed."
+          "In the same place you can download a JSON file with your data: account, profile, library (including private diary notes), activity, lists, network and your catalog data reports with the reply you got. Of the people who follow you or you follow, only the public username appears. The file never includes your password, tokens or sessions. One download per minute is allowed."
         ]
       },
       {
@@ -342,7 +346,7 @@
           "caption": "Application cookies, what they are for, how long they last and what type they are",
           "headers": ["Name", "What it is for", "Duration", "Type"],
           "rows": [
-            ["music_session", "Keeps you signed in; it is only created when you sign in. It cannot be read from JavaScript and only travels over secure connections.", "With “Keep me signed in”: the session lasts up to 30 days from your last activity (the cookie may remain in the browser for up to 400 days, but stops being valid when the session expires). Without it: the session expires after 24 hours.", "Strictly necessary."],
+            ["__Host-music_session", "Keeps you signed in; it is only created when you sign in. It cannot be read from JavaScript and only travels over secure connections.", "With “Keep me signed in”: the session lasts up to 30 days from your last activity (the cookie may remain in the browser for up to 400 days, but stops being valid when the session expires). Without it: the session expires after 24 hours.", "Strictly necessary."],
             ["oauth_state", "Protects the Google sign-in against forgery and remembers which page to return to. It is deleted when the flow ends.", "10 minutes at most.", "Strictly necessary."],
             ["tz", "Stores your time zone to show dates and group your diary according to your time. It is created when you visit the site.", "1 year.", "Preference."],
             ["year_invite_dismissed", "Remembers that you dismissed the invitation to build your “year in records”, so it is not shown again.", "1 year.", "Preference."],
@@ -354,7 +358,8 @@
         "id": "storage",
         "title": "Browser local storage",
         "paragraphs": [
-          "We store some view preferences on your device (for example, list or grid, how a discography is grouped or the view mode of the lists to complete) and your recent searches. They stay on your device, are never sent to the server and you can delete them from your browser settings."
+          "We store some view preferences on your device (for example, list or grid, how a discography is grouped or the view mode of the lists to complete, or whether you hid the \"Your profile\" strip on your own profile) and your recent searches. They stay on your device, are never sent to the server and you can delete them from your browser settings.",
+          "While you go through the welcome of a new account, we keep in that tab's storage (sessionStorage) which step you're on and what you picked in each one, so reloading the page doesn't lose it. It's cleared when you finish the welcome or close the tab, and that copy is never sent to the server."
         ]
       },
       {

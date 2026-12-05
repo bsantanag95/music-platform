@@ -20,7 +20,6 @@ assertSmokeAllowed();
 
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 delete process.env.EMAIL_TRANSPORT;
-clearAuthAttempts();
 
 const suffix = randomUUID().slice(0, 8);
 const cookieJar = new Map<string, string>();
@@ -106,6 +105,7 @@ async function captureVerificationToken(action: () => Promise<void>): Promise<st
 }
 
 async function main() {
+  await clearAuthAttempts();
   const { NextRequest, registerPost, verifyPost, resendPost, createSession } = await loadRoutes();
   const base = "http://localhost:3000";
   const registerUrl = `${base}/api/auth/register`;
@@ -180,7 +180,7 @@ async function main() {
 
     // 5) Reenvío de una cuenta ya verificada → 409.
     const sessionA = await createSession(userA.id);
-    cookieJar.set("music_session", sessionA.token);
+    cookieJar.set("__Host-music_session", sessionA.token);
     const resendVerified = await resendPost(
       jsonRequest(NextRequest, resendUrl, { locale: "es" }),
     );
@@ -211,7 +211,7 @@ async function main() {
     createdUserIds.push(userB.id);
 
     const sessionB = await createSession(userB.id);
-    cookieJar.set("music_session", sessionB.token);
+    cookieJar.set("__Host-music_session", sessionB.token);
     const tokenBResent = await captureVerificationToken(async () => {
       const response = await resendPost(jsonRequest(NextRequest, resendUrl, { locale: "en" }));
       if (response.status !== 200) {

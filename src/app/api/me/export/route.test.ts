@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { ApiError } from "@/lib/api/errors";
 import { clearAuthAttempts } from "@/services/auth/rate-limit";
 
@@ -11,9 +12,9 @@ import { GET } from "./route";
 
 const payload = { version: 1, exportedAt: "2026-09-21T15:00:00.000Z", account: { username: "ana" } };
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
-  clearAuthAttempts();
+  await clearAuthAttempts();
   mocks.requireUser.mockResolvedValue({ id: "u1", username: "ana" });
   mocks.buildDataExport.mockResolvedValue(payload);
 });

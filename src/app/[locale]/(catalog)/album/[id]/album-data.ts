@@ -92,3 +92,6 @@ export const loadPersonalState = cache(async (userId: string, releaseGroupId: st
 });
 
 export type AlbumPersonalState = Awaited<ReturnType<typeof loadPersonalState>>;
+
+/** ¿Cura el catálogo? Para las acciones de discos cargados a mano (openspec: add-manual-releases). */
+export const loadCanCurate = cache(async (userId: string) => (await getUserPermissions(userId)).includes("catalog.curate"));

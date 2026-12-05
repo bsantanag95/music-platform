@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { ApplyAudienceRequestSchema } from "@/lib/api/schemas";
 import { requireUser } from "@/services/auth/authorization";
 import { applyAudienceToExisting, previewApplyAudience } from "@/services/social/apply-audience";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // Vista previa (solo lectura) de "Aplicar a lo existente": cuántos elementos de
 // cada tipo cambiarían y cuántos están fijados o destacados (spec
@@ -23,7 +24,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 // (spec default-audience, "Aplicar la audiencia a todo lo existente").
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const user = await requireUser();
-  const parsed = ApplyAudienceRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = ApplyAudienceRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "La audiencia no es válida");
   }

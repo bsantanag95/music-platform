@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -10,7 +11,7 @@ import { getCommunityActivity, getFeed } from "@/lib/api/diary";
 import { getRecentActivity } from "@/lib/api/home";
 import { queryKeys } from "@/lib/query/keys";
 import type { CommunityActivityKind, FeedKind, FeedResponse } from "@/lib/api/schemas";
-import { FeedActivityList } from "@/components/feed/FeedActivityList";
+import { FeedActivityList, type FeedInterlude } from "@/components/feed/FeedActivityList";
 import { FeedKindChips } from "@/components/feed/FeedKindChips";
 import { ACTIVITY_FILTER_KINDS, kindFromParam, type ActivitySource } from "./activity-tab-param";
 
@@ -27,14 +28,14 @@ function sourceQuery(source: ActivitySource, kind: FeedKind | undefined) {
       const filters = kind ? { kind: kind as CommunityActivityKind } : {};
       return {
         queryKey: queryKeys.activityRecent(filters),
-        fetch: (page: number, pageSize: number) => getCommunityActivity(page, pageSize, filters),
+        fetch: (cursor: string | null, pageSize: number) => getCommunityActivity(cursor, pageSize, filters),
       };
     }
     case "from-following": {
       const filters = kind ? { kind } : {};
       return {
         queryKey: queryKeys.myFeed(filters),
-        fetch: (page: number, pageSize: number) => getFeed(page, pageSize, filters),
+        fetch: (cursor: string | null, pageSize: number) => getFeed(cursor, pageSize, filters),
       };
     }
     case "own":
@@ -49,9 +50,9 @@ export function activityQueryOptions(source: ActivitySource, kind?: FeedKind) {
   const { fetch, queryKey } = sourceQuery(source, kind);
   return {
     queryKey: queryKey as readonly unknown[],
-    queryFn: ({ pageParam }: { pageParam: number }) => fetch(pageParam, ACTIVITY_PAGE_SIZE),
-    initialPageParam: 1,
-    getNextPageParam: (last: FeedResponse) => (last.hasNext ? last.page + 1 : undefined),
+    queryFn: ({ pageParam }: { pageParam: string | null }) => fetch(pageParam, ACTIVITY_PAGE_SIZE),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last: FeedResponse) => last.nextCursor ?? undefined,
     staleTime: 30_000,
   };
 }
@@ -73,17 +74,21 @@ interface CommunityActivitySectionProps {
   initialKind?: FeedKind;
   // Encabezado propio: solo lo usa el caso sin sesión (una sola sección,
   // "Recientes", sin pestañas — ver page.tsx). Dentro de ActivityTabs el botón
-  // de la pestaña ya cumple ese rol y se omite.
+  // de la pestaña ya cumple ese rol y se omite. Es solo para tecnologías de
+  // asistencia: a la vista repetía el título de la página (redesign-activity-phase1).
   headingKey?: "community.recentHeading";
   // Estado vacío del panel. Solo lo pasa ActivityTabs: con pestañas, un panel vacío sin nada sería confuso al lado de
   // las otras dos con contenido; sin pestañas (headingKey) nunca hace falta porque page.tsx ya omite la sección entera
   // si "Recientes" viene vacío.
   empty?: ActivityEmpty;
+  // Bloques intercalados en la lista por debajo de `lg` (redesign-activity-phase3): tira de conversación e invitación sin
+  // sesión. Con el panel vacío van debajo del estado vacío, para que el contexto no desaparezca en el teléfono.
+  interludes?: FeedInterlude[];
 }
 
 // Una sección de `/activity` (Recientes, Siguiendo, Tú). La primera página llega renderizada del servidor cuando es
 // la pestaña de la URL; el resto se pide por `useInfiniteQuery` contra el endpoint de la fuente — mismo patrón que
-// `CommunityListSection` en `/lists`. El filtro de tipo vive en `?kind=` y, como la pestaña, se deriva de
+// el lector de `/lists` (`ListsReader`). El filtro de tipo vive en `?kind=` y, como la pestaña, se deriva de
 // `useSearchParams` y se escribe con `history.replaceState`.
 export function CommunityActivitySection({
   source,
@@ -91,8 +96,10 @@ export function CommunityActivitySection({
   initialKind,
   headingKey,
   empty,
+  interludes = [],
 }: CommunityActivitySectionProps) {
   const t = useTranslations("feed");
+  const headingId = useId();
   const searchParams = useSearchParams();
   const kind = kindFromParam(source, searchParams.get("kind"));
   const kinds: readonly FeedKind[] = ACTIVITY_FILTER_KINDS[source];
@@ -107,16 +114,27 @@ export function CommunityActivitySection({
 
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } = useInfiniteQuery({
     ...activityQueryOptions(source, kind),
-    ...(initial && kind === initialKind ? { initialData: { pages: [initial], pageParams: [1] } } : {}),
+    ...(initial && kind === initialKind ? { initialData: { pages: [initial], pageParams: [null] } } : {}),
   });
 
   const entries = data?.pages.flatMap((page) => page.entries) ?? [];
   if (!isPending && entries.length === 0 && !empty && !kind && !isError) return null;
 
   return (
-    <section className="flex w-full flex-col gap-3">
-      {headingKey ? <h2 className="font-display text-xl text-paper">{t(headingKey)}</h2> : null}
-      {kinds.length > 0 ? <FeedKindChips kinds={kinds} active={kind} onChange={setKind} /> : null}
+    <section aria-labelledby={headingKey ? headingId : undefined} className="flex w-full flex-col gap-3">
+      {headingKey ? (
+        <h2 id={headingId} className="sr-only">
+          {t(headingKey)}
+        </h2>
+      ) : null}
+      {kinds.length > 0 ? (
+        // Por debajo de `lg` los chips quedan fijos bajo la cabecera global (69 px) mientras se recorre la lista del panel,
+        // de borde a borde; desde `lg` vuelven a su lugar, porque la fila entra completa y el riel ya es fijo
+        // (redesign-activity-phase1). Al vivir dentro de la sección, dejan de estar fijos cuando la lista termina.
+        <div className="sticky top-[4.3125rem] z-10 -mx-4 border-b border-ink-border bg-ink/90 px-4 py-2.5 backdrop-blur-md supports-[backdrop-filter]:bg-ink/75 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
+          <FeedKindChips kinds={kinds} active={kind} onChange={setKind} fadeOverflow />
+        </div>
+      ) : null}
 
       {isPending ? (
         <ActivitySkeleton label={t("loadingMore")} />
@@ -159,7 +177,16 @@ export function CommunityActivitySection({
           clamp
           dateSections
           reviewCard
+          weighted
+          interludes={interludes}
         />
+      ) : null}
+      {!isPending && entries.length === 0 && interludes.length > 0 ? (
+        <div className="mt-4 flex flex-col gap-6 lg:hidden">
+          {interludes.map((interlude) => (
+            <div key={interlude.key}>{interlude.node}</div>
+          ))}
+        </div>
       ) : null}
 
       {isError ? (

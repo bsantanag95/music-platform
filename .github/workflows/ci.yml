@@ -30,6 +30,28 @@ jobs:
           # Next build imports DB modules, requiring DATABASE_URL.
           # CI does not run database integration tests yet.
           DATABASE_URL: postgres://user:password@localhost:5432/music_platform
+      # Drenaje ante SIGTERM contra el servidor de producción real (ADR 0069): falla si Next cambia el orden de su
+      # manejador de la señal. No necesita base: el readiness en drenaje no la consulta.
+      - run: pnpm run check:shutdown
+
+  # Dependencias de producción con vulnerabilidades conocidas (docs/06-operations/security.md). Job aparte: un aviso nuevo
+  # aparece sin que cambie el código, así que no debe frenar el build, pero el CI queda en rojo hasta actualizar.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Sin caché de pnpm: el job no instala nada (audit lee el lockfile) y el paso posterior de setup-node falla
+      # si la carpeta de la caché no existe.
+      - run: pnpm audit --prod --audit-level=high
 
   # Smoke tests contra un Postgres efímero (change strengthen-verification-loop, fase 3). Job aparte del de `build` para no
   # alargar el camino crítico ni mezclar fallos. La BD es el servicio de este job: se crea vacía, se migra y se descarta.
@@ -121,4 +143,6 @@ jobs:
           path: |
             e2e/.report
             e2e/.results
+          # Las dos carpetas empiezan con punto: sin esto la acción las descarta y no sube nada.
+          include-hidden-files: true
           retention-days: 7

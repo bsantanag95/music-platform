@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/db", () => ({ db: mocks.db }));
 vi.mock("./username", () => ({ isUsernameReserved: mocks.isUsernameReserved }));
-vi.mock("./password", () => ({ hashPassword: mocks.hashPassword, verifyPassword: vi.fn() }));
+vi.mock("./password", () => ({ hashPassword: mocks.hashPassword, verifyPassword: vi.fn(), verifyPasswordUniformly: vi.fn() }));
 
 describe("usuarios", () => {
   beforeEach(() => mocks.isUsernameReserved.mockResolvedValue(false));

@@ -12,7 +12,7 @@ import { db } from "@/db";
 import { releaseGroup, userList, userListItem } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
-import { enrichLists, normalizeDescription, normalizeTitle, resolveListTarget } from "@/services/lists/lists";
+import { enrichLists, lockList, normalizeDescription, normalizeTitle, resolveListTarget, touchList } from "@/services/lists/lists";
 import {
   countsByListId,
   deriveJourneyState,
@@ -173,6 +173,8 @@ export async function createCamino(
       description: normalizeDescription(params.description ?? null),
       audience: await resolveNewContentAudience(ownerId, "list", params.audience),
       kind: "custom_journey",
+      // Un Camino es una guía de entrada (openspec: add-list-themes-phase1); el dueño puede cambiarlo.
+      theme: "start_here",
     })
     .returning();
   if (!created) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear el Camino");
@@ -222,30 +224,31 @@ export async function addAlbumToCamino(
   ownerId: string,
   releaseGroupId: string,
 ): Promise<CaminoDetail> {
-  const row = await requireOwnedCamino(caminoId, ownerId);
+  await requireOwnedCamino(caminoId, ownerId);
   await resolveListTarget("release-group", releaseGroupId);
 
-  const [maxPos] = await db
-    .select({ max: max(userListItem.position) })
-    .from(userListItem)
-    .where(eq(userListItem.listId, caminoId));
+  // Con la fila del Camino bloqueada mientras se calcula la posición (openspec: fix-db-medium-priority, D3).
+  await db.transaction(async (tx) => {
+    await lockList(tx, caminoId);
+    const [maxPos] = await tx
+      .select({ max: max(userListItem.position) })
+      .from(userListItem)
+      .where(eq(userListItem.listId, caminoId));
+    const inserted = await tx
+      .insert(userListItem)
+      .values({
+        listId: caminoId,
+        releaseGroupId,
+        position: (maxPos?.max ?? 0) + 1,
+      })
+      .onConflictDoNothing({ target: [userListItem.listId, userListItem.releaseGroupId] })
+      .returning({ id: userListItem.id });
 
-  const inserted = await db
-    .insert(userListItem)
-    .values({
-      listId: caminoId,
-      releaseGroupId,
-      position: (maxPos?.max ?? 0) + 1,
-    })
-    .onConflictDoNothing({ target: [userListItem.listId, userListItem.releaseGroupId] })
-    .returning();
-
-  // Igual que en Listas: solo un alta real cuenta como "actualizar" el
-  // Camino, para que el widget de recencia lo refleje sin inflar
-  // updated_at en reintentos idempotentes.
-  if (inserted.length > 0) {
-    await db.update(userList).set({ title: row.title }).where(eq(userList.id, caminoId));
-  }
+    // Igual que en Listas: solo un alta real cuenta como "actualizar" el
+    // Camino, para que el widget de recencia lo refleje sin inflar
+    // updated_at en reintentos idempotentes.
+    if (inserted.length > 0) await touchList(tx, caminoId);
+  });
 
   return getOwnedCamino(caminoId, ownerId);
 }

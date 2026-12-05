@@ -342,5 +342,85 @@
   "CONCERT_LINK_CONFLICT": {
     "title": "Ya tienes ese concierto",
     "description": "Otro de tus recuerdos ya está enlazado a ese concierto."
+  },
+  "CATALOG_REPORT_LIMIT": {
+    "title": "Límite diario",
+    "description": "Llegaste al límite de reportes por hoy. Vuelve mañana."
+  },
+  "CATALOG_REPORT_NOT_FOUND": {
+    "title": "Reporte no encontrado",
+    "description": "Ese reporte no existe."
+  },
+  "CATALOG_REPORT_CLOSED": {
+    "title": "Reporte cerrado",
+    "description": "Ese reporte ya está cerrado."
+  },
+  "PHOTO_LINK_INVALID": {
+    "title": "Enlace no válido",
+    "description": "Pega el enlace de un archivo de Wikimedia Commons: su página (commons.wikimedia.org/wiki/File:…) o la imagen misma."
+  },
+  "PHOTO_FILE_NOT_FOUND": {
+    "title": "Archivo no encontrado",
+    "description": "Ese archivo no existe en Wikimedia Commons."
+  },
+  "PHOTO_LICENSE_NOT_FREE": {
+    "title": "Licencia no admitida",
+    "description": "La licencia de ese archivo no es libre o no está declarada. Solo aceptamos dominio público, CC0, CC BY y CC BY-SA."
+  },
+  "PHOTO_FORMAT_UNSUPPORTED": {
+    "title": "Formato no admitido",
+    "description": "Ese archivo no es una foto JPEG, PNG o WebP."
+  },
+  "PHOTO_TOO_SMALL": {
+    "title": "Imagen muy pequeña",
+    "description": "La imagen debe medir al menos 250 píxeles por lado."
+  },
+  "PHOTO_SOURCE_UNAVAILABLE": {
+    "title": "Wikimedia Commons no responde",
+    "description": "No pudimos comprobar el archivo en Wikimedia Commons. Inténtalo de nuevo en un momento."
+  },
+  "PHOTO_PREVIEW_LIMIT": {
+    "title": "Demasiadas consultas",
+    "description": "Revisaste muchas fotos en poco tiempo. Vuelve a intentarlo más tarde."
+  },
+  "PHOTO_NO_LONGER_VALID": {
+    "title": "La foto ya no se puede publicar",
+    "description": "El archivo ya no existe en Wikimedia Commons o dejó de cumplir las condiciones. La sugerencia sigue abierta."
+  },
+  "PHOTO_ALREADY_SET": {
+    "title": "Esa foto ya está puesta",
+    "description": "El artista ya muestra esa foto."
+  },
+  "PHOTO_NOT_CURATED": {
+    "title": "No hay foto elegida",
+    "description": "Este artista ya usa la foto automática."
+  },
+  "ARTIST_PHOTO_BLOCKED": {
+    "title": "Foto retirada",
+    "description": "La foto de este artista se retiró a pedido: no admite otra."
+  },
+  "ARTIST_PHOTO_UNSUPPORTED": {
+    "title": "Sin sugerencias de foto",
+    "description": "Este artista no admite fotos sugeridas."
+  },
+  "CATALOG_REFRESH_UNAVAILABLE": {
+    "title": "No se puede actualizar",
+    "description": "Esta ficha no tiene origen en MusicBrainz, ya no existe allí o la fusionaron con otra."
+  },
+  "MANUAL_RELEASE_NOT_MANUAL": {
+    "title": "No es un disco manual",
+    "description": "Este disco viene de MusicBrainz y no se edita a mano."
+  },
+  "MANUAL_RELEASE_HAS_CONTENT": {
+    "title": "Tiene contenido",
+    "description": "Alguien ya hizo algo con este disco o sus canciones. Puedes ocultarlo."
+  },
+  "MANUAL_LINK_ARTIST_MISMATCH": {
+    "title": "Otro artista",
+    "description": "Ese disco de MusicBrainz es de otro artista."
+  },
+  "MANUAL_LINK_HAS_CONTENT": {
+    "title": "No se pueden unir",
+    "description": "La otra ficha de este disco ya tiene contenido de personas."
   }
 }

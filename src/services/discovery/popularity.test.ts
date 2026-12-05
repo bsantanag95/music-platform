@@ -1,6 +1,8 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+// La vigencia lleva jitter: lo garantizado fresco es TTL × (1 − jitter) (src/lib/ttl-cache.ts).
+import { DEFAULT_TTL_JITTER } from "@/lib/ttl-cache";
 
 const mocks = vi.hoisted(() => ({ execute: vi.fn() }));
 vi.mock("@/db", () => ({ db: { execute: mocks.execute } }));
@@ -156,7 +158,7 @@ describe("listPopularNow", () => {
     mocks.execute.mockResolvedValue(rows(12));
 
     const first = await listPopularNow(0);
-    await listPopularNow(POPULAR_NOW_TTL_MS - 1);
+    await listPopularNow(POPULAR_NOW_TTL_MS * (1 - DEFAULT_TTL_JITTER) - 1);
 
     expect(first.albums?.items.length).toBeGreaterThan(0);
     expect(first.artists).not.toBeNull();

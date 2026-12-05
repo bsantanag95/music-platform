@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import CommunityActivityPage from "./page";
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn().mockResolvedValue((key: string) => key),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children }: { children: unknown }) => children,
+  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.resolveSession }));
 vi.mock("@/services/activity/community-activity", () => ({
@@ -26,20 +27,30 @@ vi.mock("@/services/home/home", () => ({ listMyRecentActivity: mocks.listMyRecen
 vi.mock("@/services/activity/trending-conversations", () => ({
   listTrendingConversations: mocks.listTrendingConversations,
 }));
+vi.mock("@/components/activity/ConversationStrip", () => ({ ConversationStrip: () => <div>strip</div> }));
+vi.mock("@/components/activity/JoinInvite", () => ({ JoinInvite: () => <div>join</div> }));
 vi.mock("@/components/activity/ActivityContextRail", () => ({
+  FOLLOW_MORE_THRESHOLD: 3,
   ActivityContextRail: ({ followingCount }: { followingCount: number | null }) => (
     <div data-testid="rail">{String(followingCount)}</div>
   ),
 }));
+type InterludeProp = { key: string; after: number };
+const interludeText = (interludes?: InterludeProp[]) =>
+  (interludes ?? []).map((interlude) => `${interlude.key}@${interlude.after}`).join(",");
 vi.mock("@/components/activity/CommunityActivitySection", () => ({
-  CommunityActivitySection: ({ headingKey }: { headingKey: string }) => (
-    <div data-testid="section">{headingKey}</div>
+  CommunityActivitySection: ({ headingKey, interludes }: { headingKey: string; interludes?: InterludeProp[] }) => (
+    <div data-testid="section">
+      {headingKey}
+      <span data-testid="interludes">{interludeText(interludes)}</span>
+    </div>
   ),
 }));
 type TabProp = { key: string; label: string; initial?: unknown; empty: { title: string; action?: { href: string } } };
 vi.mock("@/components/activity/ActivityTabs", () => ({
-  ActivityTabs: ({ tabs }: { tabs: TabProp[] }) => (
+  ActivityTabs: ({ tabs, interludes }: { tabs: TabProp[]; interludes?: InterludeProp[] }) => (
     <div data-testid="tabs">
+      <span data-testid="interludes">{interludeText(interludes)}</span>
       <span data-testid="labels">{tabs.map((tab) => `${tab.key}:${tab.label}`).join(",")}</span>
       <span data-testid="initial">{tabs.filter((tab) => tab.initial).map((tab) => tab.key).join(",")}</span>
       <span data-testid="empties">
@@ -50,7 +61,7 @@ vi.mock("@/components/activity/ActivityTabs", () => ({
 }));
 
 const entry = { kind: "rating", id: "e1" };
-const page = (entries: unknown[]) => ({ entries, page: 1, pageSize: 10, hasNext: false });
+const page = (entries: unknown[]) => ({ entries, nextCursor: null, pageSize: 10, hasNext: false });
 
 async function renderPage(search: Record<string, string> = {}) {
   render(await CommunityActivityPage({ searchParams: Promise.resolve(search) }));
@@ -78,9 +89,9 @@ describe("/activity", () => {
     expect(screen.queryByTestId("section")).not.toBeInTheDocument();
     // Sin ?tab= solo Recientes trae su página completa; de las otras basta una entrada para saber si tienen algo.
     expect(screen.getByTestId("initial").textContent).toBe("recent");
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", 1, 10, { kind: undefined });
-    expect(mocks.listFeed).toHaveBeenCalledWith("u1", 1, 1, { kind: undefined });
-    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", 1, 1);
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", null, 10, { kind: undefined });
+    expect(mocks.listFeed).toHaveBeenCalledWith("u1", null, 1, { kind: undefined });
+    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", null, 1);
   });
 
   it("?tab=you renderiza en el servidor la página completa de 'Tú'", async () => {
@@ -90,8 +101,8 @@ describe("/activity", () => {
     await renderPage({ tab: "you" });
 
     expect(screen.getByTestId("initial").textContent).toBe("own");
-    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", 1, 10);
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", 1, 1, { kind: undefined });
+    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith("u1", null, 10);
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", null, 1, { kind: undefined });
   });
 
   it("?kind= filtra solo la página completa de la pestaña activa", async () => {
@@ -99,9 +110,9 @@ describe("/activity", () => {
 
     await renderPage({ tab: "following", kind: "listen" });
 
-    expect(mocks.listFeed).toHaveBeenCalledWith("u1", 1, 10, { kind: "listen" });
+    expect(mocks.listFeed).toHaveBeenCalledWith("u1", null, 10, { kind: "listen" });
     // Las otras fuentes se piden sin filtro (solo para saber si tienen algo).
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", 1, 1, { kind: undefined });
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith("u1", null, 1, { kind: undefined });
     // Con un filtro activo no cae al estado vacío global aunque la página filtrada venga vacía.
     expect(screen.getByTestId("tabs")).toBeInTheDocument();
   });
@@ -112,7 +123,7 @@ describe("/activity", () => {
 
     await renderPage({ kind: "listen" });
 
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, 1, 10, { kind: undefined });
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, null, 10, { kind: undefined });
   });
 
   it("un ?tab= desconocido cae a Recientes", async () => {
@@ -153,7 +164,7 @@ describe("/activity", () => {
 
     expect(mocks.listFeed).not.toHaveBeenCalled();
     expect(mocks.listFeedAuthors).not.toHaveBeenCalled();
-    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, 1, 10, { kind: undefined });
+    expect(mocks.listCommunityActivity).toHaveBeenCalledWith(null, null, 10, { kind: undefined });
     expect(mocks.listMyRecentActivity).not.toHaveBeenCalled();
     expect(screen.queryByTestId("tabs")).not.toBeInTheDocument();
     expect(screen.getByTestId("section")).toHaveTextContent("community.recentHeading");
@@ -196,5 +207,81 @@ describe("/activity", () => {
     await renderPage();
 
     expect(screen.getByTestId("rail")).toHaveTextContent("null");
+  });
+
+  describe("cabecera de página (redesign-activity-phase1)", () => {
+    it("sin sesión invita a crear cuenta e iniciar sesión", async () => {
+      mocks.resolveSession.mockResolvedValue(null);
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+
+      await renderPage();
+
+      expect(screen.getByRole("heading", { level: 1, name: "community.heading" })).toBeInTheDocument();
+      expect(screen.getByText("community.subtitle")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "createAccount" })).toHaveAttribute("href", "/auth/register");
+      expect(screen.getByRole("link", { name: "login" })).toHaveAttribute("href", "/auth/login");
+    });
+
+    it("con sesión no muestra la invitación", async () => {
+      mocks.resolveSession.mockResolvedValue({ user: { id: "u1" } });
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+
+      await renderPage();
+
+      expect(screen.queryByRole("link", { name: "createAccount" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "login" })).not.toBeInTheDocument();
+    });
+
+    it("usa el marco de 88rem de Inicio y Explorar", async () => {
+      mocks.resolveSession.mockResolvedValue(null);
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+
+      await renderPage();
+
+      expect(screen.getByRole("main")).toHaveClass("max-w-[88rem]");
+    });
+  });
+
+  describe("contexto dentro del feed por debajo de lg (redesign-activity-phase3)", () => {
+    const conversation = {
+      releaseGroupId: "rg1",
+      title: "In Rainbows",
+      coverThumbUrl: null,
+      artistName: "Radiohead",
+      artistId: "art1",
+      people: 2,
+    };
+
+    it("sin sesión, intercala la conversación tras 4 filas y la invitación tras 8", async () => {
+      mocks.resolveSession.mockResolvedValue(null);
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+      mocks.listTrendingConversations.mockResolvedValue([conversation]);
+
+      await renderPage();
+
+      expect(screen.getByTestId("interludes")).toHaveTextContent("conversation@4,join@8");
+      // Sin sesión al riel no le queda nada para el teléfono: se oculta hasta lg.
+      expect(screen.getByTestId("rail").parentElement).toHaveClass("hidden", "lg:block");
+    });
+
+    it("sin conversaciones, solo la invitación", async () => {
+      mocks.resolveSession.mockResolvedValue(null);
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+
+      await renderPage();
+
+      expect(screen.getByTestId("interludes")).toHaveTextContent(/^join@8$/);
+    });
+
+    it("con sesión no hay invitación, y el riel queda en el teléfono si sigue a menos de 3", async () => {
+      mocks.resolveSession.mockResolvedValue({ user: { id: "u1" } });
+      mocks.listCommunityActivity.mockResolvedValue(page([entry]));
+      mocks.listTrendingConversations.mockResolvedValue([conversation]);
+
+      await renderPage();
+
+      expect(screen.getByTestId("interludes")).toHaveTextContent(/^conversation@4$/);
+      expect(screen.getByTestId("rail").parentElement).not.toHaveClass("hidden");
+    });
   });
 });

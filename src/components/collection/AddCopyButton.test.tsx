@@ -5,7 +5,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import { AddCopyButton } from "./AddCopyButton";
 
 const dialog = vi.hoisted(() => ({ props: vi.fn() }));
-vi.mock("@/components/quick-actions/QuickActionsDialog", () => ({
+vi.mock("@/components/quick-actions/LazyQuickActionsDialog", () => ({
   QuickActionsDialog: (props: { initialAction?: string }) => {
     dialog.props(props);
     return <div role="dialog" aria-label="Acciones rápidas" />;

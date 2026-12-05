@@ -44,7 +44,7 @@ async function FeedPage({ searchParams }: { searchParams: SearchParams }) {
 
   // Sin visita anterior no hay novedades que marcar (redesign-feed-people, D3).
   const [initial, convergence, authorsWithNews, mostActive] = await Promise.all([
-    listFeed(user.id, 1, 20, { kind, authorId: author?.id, q: q || undefined }),
+    listFeed(user.id, null, 20, { kind, authorId: author?.id, q: q || undefined }),
     getNetworkConvergenceWithFallback(user.id),
     lastVisitAt ? listAuthorsWithNewActivity(user.id, lastVisitAt) : Promise.resolve([]),
     listMostActiveAuthors(user.id),

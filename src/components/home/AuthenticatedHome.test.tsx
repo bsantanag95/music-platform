@@ -9,7 +9,7 @@ import { AuthenticatedHome } from "./AuthenticatedHome";
 import { FeedPreview } from "./FeedPreview";
 import { RecentListensShelf } from "./RecentListensShelf";
 import { CommunityActivity } from "./CommunityActivity";
-import { CollectionMosaic } from "./CollectionMosaic";
+import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
 import * as discovery from "@/services/discovery/discovery";
 import * as config from "@/lib/config/discovery";
@@ -31,12 +31,12 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("@/services/social/following", () => ({ listFollowing: vi.fn() }));
 vi.mock("@/services/feed/feed", () => ({
-  listFeed: vi.fn().mockResolvedValue({ entries: [], page: 1, pageSize: 10, hasNext: false }),
+  listFeed: vi.fn().mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false }),
 }));
 vi.mock("@/services/home/home", () => ({
   listMyRecentActivity: vi
     .fn()
-    .mockResolvedValue({ entries: [], page: 1, pageSize: 10, hasNext: false }),
+    .mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false }),
   listMyRecentListens: vi.fn().mockResolvedValue([]),
   listMyBackdropAlbums: vi.fn().mockResolvedValue([]),
   getMostRecentEditedList: vi.fn().mockResolvedValue(null),
@@ -59,7 +59,7 @@ vi.mock("@/services/discovery/discovery", () => ({
 }));
 vi.mock("@/lib/config/discovery", () => ({ isExploreEnabled: vi.fn(() => true) }));
 vi.mock("@/services/activity/community-activity", () => ({
-  listCommunityActivity: vi.fn().mockResolvedValue({ entries: [], page: 1, pageSize: 6, hasNext: false }),
+  listCommunityActivity: vi.fn().mockResolvedValue({ entries: [], nextCursor: null, pageSize: 6, hasNext: false }),
 }));
 
 const user = { id: "u1", username: "yo", displayName: null };
@@ -122,7 +122,7 @@ describe("AuthenticatedHome", () => {
     } as never);
     const element = await AuthenticatedHome({ user });
 
-    expect(feed.listFeed).toHaveBeenCalledWith("u1", 1, 30);
+    expect(feed.listFeed).toHaveBeenCalledWith("u1", null, 30);
     expect(findElement(element, FeedPreview)?.props?.selection).toEqual({ cards: [], summary: [] });
     // La comunidad va más abajo, en tarjetas junto a los paneles (redesign-signed-in-home-phase3).
     const communities = findAll(element, CommunityActivity);
@@ -194,7 +194,7 @@ describe("AuthenticatedHome", () => {
     };
     vi.mocked(home.listMyRecentActivity).mockResolvedValue({
       entries: activity,
-      page: 1,
+      nextCursor: null,
       pageSize: 10,
       hasNext: false,
     } as Awaited<ReturnType<typeof home.listMyRecentActivity>>);
@@ -232,7 +232,7 @@ describe("AuthenticatedHome", () => {
     vi.mocked(following.listFollowing).mockResolvedValue({ users: [], page: 1, pageSize: 1, hasNext: false });
     const rating = { kind: "rating", id: "r1", stars: "4.0", detailedScore: 77, target: { type: "release-group", id: "a1", title: "Álbum" } };
     vi.mocked(home.listMyRecentActivity).mockResolvedValue({
-      entries: [rating], page: 1, pageSize: 10, hasNext: false,
+      entries: [rating], nextCursor: null, pageSize: 10, hasNext: false,
     } as unknown as Awaited<ReturnType<typeof home.listMyRecentActivity>>);
 
     const element = await AuthenticatedHome({ user });
@@ -245,7 +245,7 @@ describe("AuthenticatedHome", () => {
     vi.mocked(following.listFollowing).mockResolvedValue({ users: [], page: 1, pageSize: 1, hasNext: false });
     const listen = { kind: "listen", id: "l1", target: { type: "release-group", id: "a1", title: "Álbum" } };
     vi.mocked(home.listMyRecentActivity).mockResolvedValue({
-      entries: [listen], page: 1, pageSize: 10, hasNext: false,
+      entries: [listen], nextCursor: null, pageSize: 10, hasNext: false,
     } as unknown as Awaited<ReturnType<typeof home.listMyRecentActivity>>);
     vi.mocked(social.getOwnRatingRow).mockResolvedValueOnce({ stars: "4.5", detailedScore: null } as never);
 
@@ -270,15 +270,15 @@ describe("AuthenticatedHome — parte baja", () => {
   const listen = { kind: "listen", id: "l1", target: { type: "release-group", id: "a1", title: "Álbum" } };
   const withActivity = () =>
     vi.mocked(home.listMyRecentActivity).mockResolvedValue({
-      entries: [listen], page: 1, pageSize: 10, hasNext: false,
+      entries: [listen], nextCursor: null, pageSize: 10, hasNext: false,
     } as unknown as Awaited<ReturnType<typeof home.listMyRecentActivity>>);
   const withoutActivity = () =>
-    vi.mocked(home.listMyRecentActivity).mockResolvedValue({ entries: [], page: 1, pageSize: 10, hasNext: false });
+    vi.mocked(home.listMyRecentActivity).mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false });
 
   it("pide la comunidad sin la actividad propia", async () => {
     withFollows();
     await AuthenticatedHome({ user });
-    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith("u1", 1, 7, { excludeViewer: true });
+    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith("u1", null, 7, { excludeViewer: true });
   });
 
   it("«Mejor valorados» solo para una cuenta sin actividad", async () => {

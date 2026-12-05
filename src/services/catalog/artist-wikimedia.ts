@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, artistGenreSeed, artistLocalizedText, type ArtistLocalizedTextRow, type ArtistRow } from "@/db/schema";
 import { replaceArtistGenreSeeds } from "../genres/seeds";
@@ -17,6 +17,7 @@ import {
 } from "../wikimedia/mappers";
 import type { WDEntity } from "../wikimedia/types";
 import { isStale } from "./artist-profile";
+import { singleFlight, withEntityLock } from "@/db/entity-sync";
 
 // Enriquecimiento del perfil de artista desde Wikidata, Wikipedia y Commons (openspec:
 // enrich-artist-profile, capability `artist-wikimedia-enrichment`, ADR 0021). Se llega a
@@ -24,6 +25,10 @@ import { isStale } from "./artist-profile";
 // MusicBrainz. Cada paso (textos, lugar, foto, géneros) decide por separado: un fallo en uno
 // conserva lo guardado antes para ese dato y no descarta los demás. Los géneros (P136) son las
 // semillas del artista (openspec: add-genre-taxonomy, ADR 0023) y salen de la misma entidad.
+//
+// Una foto elegida por quien cura (`photo_origin = 'curated'`, openspec: add-artist-photo-suggestions, ADR 0070) manda
+// sobre la imagen de Wikidata: la actualización solo reverifica su archivo, también sin entidad de Wikidata, y si deja
+// de ser libre o de existir la quita y el artista vuelve a regirse por la imagen de Wikidata.
 
 const LANGUAGES: WikiLanguage[] = ["es", "en"];
 
@@ -35,6 +40,8 @@ type PhotoChange = AcceptedPhoto | null | undefined;
 export interface WikimediaEnrichment {
   texts: Record<WikiLanguage, TextPatch>;
   photo: PhotoChange;
+  /** La foto elegida dejó de servir: el origen vuelve a `wikidata`. */
+  dropsCurated: boolean;
   /**
    * QIDs de los géneros (P136) de la entidad, en su orden (openspec: add-genre-taxonomy);
    * `undefined` = conservar las semillas guardadas (la entidad no se pudo leer).
@@ -85,33 +92,57 @@ async function fetchPlaceLabels(entity: WDEntity, artistType: string, failures: 
   });
 }
 
-async function fetchPhoto(entity: WDEntity, blocked: boolean, failures: string[]): Promise<PhotoChange> {
-  // Retiro a pedido: mientras esté marcado, no se asigna ninguna foto.
-  if (blocked) return null;
-  const file = photoFileOf(entity);
-  if (!file) return null;
-  return tryStep("foto", failures, async () => {
+/** El archivo de Commons como foto: `undefined` si Commons no respondió; `null` si no existe o no es libre. */
+function checkFile(step: string, file: string, failures: string[]): Promise<PhotoChange> {
+  return tryStep(step, failures, async () => {
     const decision = decidePhoto(file, await wikimedia.getImageInfo(file));
     return decision.status === "accepted" ? decision.photo : null;
   });
 }
 
+type CurrentPhoto = Pick<ArtistRow, "photoBlockedAt" | "photoOrigin" | "photoFile">;
+type PhotoResult = Pick<WikimediaEnrichment, "photo" | "dropsCurated">;
+
+/** `automaticFile`: la imagen de Wikidata; `null` si no hay y `undefined` si no se pudo leer la entidad. */
+async function fetchPhoto(automaticFile: string | null | undefined, current: CurrentPhoto, failures: string[]): Promise<PhotoResult> {
+  // Retiro a pedido: mientras esté marcado, no se asigna ninguna foto.
+  if (current.photoBlockedAt !== null) return { photo: null, dropsCurated: false };
+  // Sin la entidad no se sabe cuál es la imagen: se conserva lo guardado.
+  const automatic = async (): Promise<PhotoChange> =>
+    typeof automaticFile === "string" ? checkFile("foto", automaticFile, failures) : automaticFile;
+  if (current.photoOrigin !== "curated" || !current.photoFile) return { photo: await automatic(), dropsCurated: false };
+
+  const chosen = await checkFile("foto elegida", current.photoFile, failures);
+  if (chosen !== null) return { photo: chosen, dropsCurated: false };
+  // La elegida ya no sirve: se quita aunque no se pueda leer la automática.
+  return { photo: (await automatic()) ?? null, dropsCurated: true };
+}
+
 /** Reúne lo que Wikimedia tiene para el artista, sin escribir. */
 export async function fetchWikimediaEnrichment(
-  current: Pick<ArtistRow, "wikidataId" | "type" | "photoBlockedAt">,
+  current: Pick<ArtistRow, "wikidataId" | "type"> & CurrentPhoto,
 ): Promise<WikimediaEnrichment | null> {
-  if (!current.wikidataId) return null;
+  const noTexts = { es: {}, en: {} };
+  if (!current.wikidataId) {
+    if (current.photoOrigin !== "curated") return null;
+    // Sin entidad de Wikidata no hay textos ni semillas, pero la foto elegida se reverifica igual.
+    const failures: string[] = [];
+    const photo = await fetchPhoto(null, current, failures);
+    return { texts: noTexts, ...photo, genres: [], failures };
+  }
   const qid = current.wikidataId;
   // Sin la entidad no hay nada que decidir: el error se propaga y se conserva todo.
   const entity = (await wikimedia.getEntities([qid], ["claims", "descriptions", "sitelinks"])).entities?.[qid];
   if (!entity || entity.missing !== undefined) {
-    return { texts: { es: {}, en: {} }, photo: undefined, genres: undefined, failures: ["entidad"] };
+    const failures = ["entidad"];
+    const photo = current.photoOrigin === "curated" ? await fetchPhoto(undefined, current, failures) : { photo: undefined, dropsCurated: false };
+    return { texts: noTexts, ...photo, genres: undefined, failures };
   }
 
   const failures: string[] = [];
   const summaries = await fetchSummaries(entity, failures);
   const places = await fetchPlaceLabels(entity, current.type, failures);
-  const photo = await fetchPhoto(entity, current.photoBlockedAt !== null, failures);
+  const photo = await fetchPhoto(photoFileOf(entity), current, failures);
 
   const texts = {} as Record<WikiLanguage, TextPatch>;
   for (const lang of LANGUAGES) {
@@ -126,27 +157,36 @@ export async function fetchWikimediaEnrichment(
     texts[lang] = patch;
   }
   // Los géneros salen de la misma entidad: ninguna request extra.
-  return { texts, photo, genres: genreIdsOf(entity), failures };
+  return { texts, ...photo, genres: genreIdsOf(entity), failures };
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/** Columnas de la foto y su crédito; `null` las vacía. */
+export function photoColumns(photo: AcceptedPhoto | null) {
+  return {
+    photoUrl: photo?.url ?? null,
+    photoFile: photo?.file ?? null,
+    photoAuthor: photo?.author ?? null,
+    photoLicense: photo?.license ?? null,
+    photoLicenseUrl: photo?.licenseUrl ?? null,
+    photoSourceUrl: photo?.sourceUrl ?? null,
+  };
+}
+
+/** Candado de escritura del perfil de un artista: lo comparten la actualización y la curación de su foto. */
+export const artistPhotoLockKey = (artistId: string) => `artist-wikimedia:${artistId}`;
+
 async function saveEnrichment(tx: Tx, artistId: string, enrichment: WikimediaEnrichment, now: Date) {
-  const { photo } = enrichment;
-  const photoColumns =
-    photo === undefined
-      ? {}
-      : photo === null
-        ? { photoUrl: null, photoFile: null, photoAuthor: null, photoLicense: null, photoLicenseUrl: null, photoSourceUrl: null }
-        : {
-            photoUrl: photo.url,
-            photoFile: photo.file,
-            photoAuthor: photo.author,
-            photoLicense: photo.license,
-            photoLicenseUrl: photo.licenseUrl,
-            photoSourceUrl: photo.sourceUrl,
-          };
-  await tx.update(artist).set({ ...photoColumns, wikimediaSyncedAt: now }).where(eq(artist.id, artistId));
+  const { photo, dropsCurated } = enrichment;
+  await tx
+    .update(artist)
+    .set({
+      ...(photo === undefined ? {} : photoColumns(photo)),
+      ...(dropsCurated ? { photoOrigin: "wikidata" as const } : {}),
+      wikimediaSyncedAt: now,
+    })
+    .where(eq(artist.id, artistId));
 
   for (const lang of LANGUAGES) {
     const patch = enrichment.texts[lang];
@@ -186,43 +226,57 @@ export async function enrichArtistFromWikimedia(
     wikidataId?: string | null;
   } = {},
 ): Promise<WikimediaSyncResult> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`artist-wikimedia:${artistId}`}, 0))`);
+  const key = `artist-wikimedia:${artistId}:${dryRun}:${force}:${wikidataId === undefined ? "-" : String(wikidataId)}`;
+  return singleFlight(key, () => runWikimediaEnrichment(artistId, dryRun, force, wikidataId));
+}
+
+/**
+ * Las requests a Wikimedia salen fuera de toda transacción y la escritura va en una transacción corta con el
+ * candado por artista (ADR 0063). Bajo el candado se relee el artista: si otro proceso lo enriqueció, si cambió su
+ * entidad de Wikidata, si se bloqueó o desbloqueó su foto o si quien cura eligió otra (o volvió a la automática)
+ * mientras tanto, lo pedido ya no vale y no se escribe.
+ */
+async function runWikimediaEnrichment(
+  artistId: string,
+  dryRun: boolean,
+  force: boolean,
+  wikidataId: string | null | undefined,
+): Promise<WikimediaSyncResult> {
+  const [before] = await db.select().from(artist).where(eq(artist.id, artistId)).limit(1);
+  if (!before?.mbid) return { status: "skipped" };
+  if (!force && !isStale(before.wikimediaSyncedAt, Date.now(), before.id)) return { status: "skipped" };
+
+  const source = dryRun && wikidataId !== undefined ? { ...before, wikidataId } : before;
+  const enrichment = await fetchWikimediaEnrichment(source);
+  if (dryRun) return enrichment ? { status: "enriched", ...enrichment } : { status: "no-wikidata" };
+
+  return withEntityLock(artistPhotoLockKey(artistId), async (tx): Promise<WikimediaSyncResult> => {
     const [current] = await tx.select().from(artist).where(eq(artist.id, artistId)).limit(1);
-    if (!current?.mbid) return { status: "skipped" };
-    if (!force && !isStale(current.wikimediaSyncedAt)) return { status: "skipped" };
+    if (!current?.mbid || current.wikidataId !== before.wikidataId) return { status: "skipped" };
+    if ((current.photoBlockedAt === null) !== (before.photoBlockedAt === null)) return { status: "skipped" };
+    if (current.photoOrigin !== before.photoOrigin) return { status: "skipped" };
+    if (current.photoOrigin === "curated" && current.photoFile !== before.photoFile) return { status: "skipped" };
+    if (!force && !isStale(current.wikimediaSyncedAt, Date.now(), current.id)) return { status: "skipped" };
 
     const now = new Date();
-    const source = dryRun && wikidataId !== undefined ? { ...current, wikidataId } : current;
-    const enrichment = await fetchWikimediaEnrichment(source);
     if (!enrichment) {
-      if (!dryRun) {
-        await tx.update(artist).set({ wikimediaSyncedAt: now }).where(eq(artist.id, artistId));
-        // Sin entidad de Wikidata (p. ej. MusicBrainz quitó la relación) no hay semillas.
-        await tx.delete(artistGenreSeed).where(eq(artistGenreSeed.artistId, artistId));
-      }
+      await tx.update(artist).set({ wikimediaSyncedAt: now }).where(eq(artist.id, artistId));
+      // Sin entidad de Wikidata (p. ej. MusicBrainz quitó la relación) no hay semillas.
+      await tx.delete(artistGenreSeed).where(eq(artistGenreSeed.artistId, artistId));
       return { status: "no-wikidata" };
     }
-    if (!dryRun) await saveEnrichment(tx, artistId, enrichment, now);
+    await saveEnrichment(tx, artistId, enrichment, now);
     return { status: "enriched", ...enrichment };
   });
 }
 
-/** Quita la foto de un artista y la bloquea (retiro a pedido), o quita el bloqueo. */
+/** Quita la foto de un artista, también una elegida, y la bloquea (retiro a pedido); o quita el bloqueo. */
 export async function setArtistPhotoBlocked(artistId: string, blocked: boolean): Promise<ArtistRow | null> {
   const rows = await db
     .update(artist)
     .set(
       blocked
-        ? {
-            photoBlockedAt: new Date(),
-            photoUrl: null,
-            photoFile: null,
-            photoAuthor: null,
-            photoLicense: null,
-            photoLicenseUrl: null,
-            photoSourceUrl: null,
-          }
+        ? { photoBlockedAt: new Date(), photoOrigin: "wikidata", ...photoColumns(null) }
         : // Al desbloquear se fuerza un nuevo enriquecimiento en la próxima visita.
           { photoBlockedAt: null, wikimediaSyncedAt: null },
     )

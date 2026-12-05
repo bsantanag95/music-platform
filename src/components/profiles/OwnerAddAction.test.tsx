@@ -7,7 +7,7 @@ const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/quick-actions/QuickActionsDialog", () => ({
+vi.mock("@/components/quick-actions/LazyQuickActionsDialog", () => ({
   QuickActionsDialog: ({ onClose, initialAction }: { onClose: () => void; initialAction: string }) => (
     <div role="dialog" data-action={initialAction}>
       <button type="button" onClick={onClose}>

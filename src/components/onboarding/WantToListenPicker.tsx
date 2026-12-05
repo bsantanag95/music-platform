@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { LazyCoverImage } from "@/components/catalog/LazyCoverImage";
 import { SearchTypeToggle } from "@/components/catalog/SearchTypeToggle";
 import { useTargetSearch, type TargetCandidate } from "@/components/quick-actions/use-target-search";
 import { removeFromWantToListen, toggleWantToListen } from "@/lib/api/want-to-listen";
 import { isArrayOf, isRecord, useSessionState } from "@/lib/session-state";
 import { categoryKey } from "./ResultCategory";
 import { SearchStatus } from "./SearchStatus";
+import type { WelcomeStarterAlbum } from "@/services/onboarding/starters";
+import { useResultsCombobox } from "./use-results-combobox";
+import { BuiltList, joinDetail, OffersHeading, PanelHeading, ResultList, ResultRow, WelcomeStepLayout } from "./WelcomeStepLayout";
 
 // Paso 4 del onboarding: guardar discos y artistas para escuchar después
 // (Want to Listen, «Pendientes»; openspec: extend-welcome-steps). Una lista
@@ -51,9 +53,13 @@ interface WantToListenPickerProps {
   onCountChange?: (count: number) => void;
   /** Clave de `sessionStorage` para conservar lo guardado al recargar; sin ella solo vive en memoria. */
   storageKey?: string;
+  /** Álbumes elegidos en el paso 1: ya son favoritos y no se ofrecen para escuchar después. */
+  favoriteIds?: readonly string[];
+  /** «Para empezar» (paso 1): con el campo vacío se ofrecen los que no están en la estantería (redesign-welcome-phase3). */
+  starters?: WelcomeStarterAlbum[];
 }
 
-export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPickerProps) {
+export function WantToListenPicker({ onCountChange, storageKey, favoriteIds = [], starters = [] }: WantToListenPickerProps) {
   const t = useTranslations("onboarding");
   const [type, setType] = useState<(typeof WANTED_TYPES)[number]>("album");
   const [query, setQuery] = useState("");
@@ -74,6 +80,39 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
     (c) => (c.type === "release-group" || c.type === "artist") && !savedKeys.has(itemKey(c.type, c.id)),
   );
 
+  const isFavorite = (candidate: TargetCandidate) =>
+    candidate.type === "release-group" && favoriteIds.includes(candidate.id);
+
+  // «Populares que aún no elegiste» (redesign-welcome-phase3): con el campo vacío y Álbum.
+  const popularOffers: TargetCandidate[] =
+    type === "album"
+      ? starters
+          .filter((album) => !favoriteIds.includes(album.id) && !savedKeys.has(itemKey("release-group", album.id)))
+          .map(
+            (album): TargetCandidate => ({
+              type: "release-group",
+              id: album.id,
+              title: album.title,
+              subtitle: album.artistName,
+              year: album.year,
+              category: null,
+              coverThumbUrl: album.coverThumbUrl,
+              coverResolved: album.coverResolved,
+            }),
+          )
+      : [];
+  const offers = search.searchable ? results : popularOffers;
+  const combobox = useResultsCombobox({
+    count: offers.length,
+    resetKey: `${type}|${query}`,
+    onSelect: (index) => {
+      const candidate = offers[index];
+      if (candidate && !isFavorite(candidate)) void save(candidate);
+    },
+    onClear: () => setQuery(""),
+    hasText: query.length > 0,
+  });
+
   function setBusy(key: string, busy: boolean) {
     if (busy) inFlight.current.add(key);
     else inFlight.current.delete(key);
@@ -83,7 +122,8 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
   async function save(candidate: TargetCandidate) {
     if (candidate.type !== "release-group" && candidate.type !== "artist") return;
     const key = itemKey(candidate.type, candidate.id);
-    if (inFlight.current.has(key) || savedKeys.has(key)) return;
+    if (inFlight.current.has(key) || savedKeys.has(key) || isFavorite(candidate)) return;
+    const queryAtClick = query;
     setBusy(key, true);
     setErrored(false);
     try {
@@ -96,7 +136,8 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
         ...prev,
       ]);
       setAnnouncement(t("wanted.saved", { title: candidate.title }));
-      setQuery("");
+      // Salvo que ya se haya escrito otra búsqueda mientras se guardaba (redesign-welcome-phase1).
+      setQuery((current) => (current === queryAtClick ? "" : current));
       inputRef.current?.focus();
     } catch {
       setErrored(true);
@@ -121,114 +162,95 @@ export function WantToListenPicker({ onCountChange, storageKey }: WantToListenPi
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-ink-border bg-ink-surface p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-display text-xl text-paper">{t("wanted.heading")}</h2>
-        <p className="font-body text-sm text-paper-muted">{t("wanted.intro")}</p>
-      </div>
-
-      {saved.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {saved.map((item) => (
-            <li
-              key={item.key}
-              className="flex items-center gap-3 rounded border border-ink-border bg-ink p-2 pl-3"
-            >
-              <span aria-hidden="true" className="font-data text-sm text-petrol-hover">
-                ✓
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-sm text-paper">{item.title}</span>
-                {item.subtitle && (
-                  <span className="block truncate font-data text-xs text-paper-muted">{item.subtitle}</span>
-                )}
-              </span>
-              <button
-                type="button"
-                disabled={busyKeys.includes(item.key)}
-                aria-label={t("wanted.removeLabel", { title: item.title })}
-                onClick={() => void remove(item)}
-                className="min-h-11 rounded px-2 font-data text-xs text-paper-muted underline hover:text-paper disabled:opacity-50"
-              >
-                {t("wanted.remove")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <p className="font-data text-xs text-paper-muted">{t("wanted.count", { count: saved.length })}</p>
-
-      <SearchTypeToggle
-        types={WANTED_TYPES}
-        value={type}
-        onChange={setType}
-        label={t("wanted.typeLabel")}
-        size="touch"
-      />
-
-      <div className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 font-data text-xs text-paper">
-          {t("wanted.searchLabel")}
-          <input
-            ref={inputRef}
-            type="search"
-            autoComplete="off"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={type === "artist" ? t("wanted.searchPlaceholderArtist") : t("wanted.searchPlaceholderAlbum")}
-            className="rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
+    <WelcomeStepLayout
+      heading={t("wanted.heading")}
+      intro={t("wanted.intro")}
+      panel={
+        <>
+          <PanelHeading title={t("wanted.panelHeading")} count={t("wanted.panelCount", { count: saved.length })} />
+          <BuiltList
+            empty={t("wanted.panelEmpty")}
+            items={saved.map((item) => ({
+              key: item.key,
+              title: item.title,
+              subtitle: item.subtitle,
+              cover: item.type === "release-group" ? { releaseGroupId: item.id } : undefined,
+              actionText: t("wanted.remove"),
+              actionLabel: t("wanted.removeLabel", { title: item.title }),
+              busy: busyKeys.includes(item.key),
+              onAction: () => void remove(item),
+            }))}
           />
-        </label>
-        <SearchStatus
-          searchable={search.searchable}
-          pending={search.pending}
-          failed={search.failed}
-          resultCount={results.length}
-          labels={{ searching: t("wanted.searching"), noResults: t("wanted.noResults"), error: t("searchError") }}
-        />
-        {errored && (
-          <p role="alert" className="font-data text-xs text-danger">
-            {t("error")}
-          </p>
-        )}
-        <p role="status" aria-live="polite" className="sr-only">
-          {announcement}
-        </p>
-        {results.length > 0 && (
-          <ul className="themed-scrollbar flex max-h-72 flex-col gap-1 overflow-y-auto">
-            {results.map((candidate) => {
-              const key = itemKey(candidate.type, candidate.id);
-              const category = categoryKey(candidate.category);
-              const detail = [candidate.subtitle, candidate.year, category && t(`categories.${category}`)]
-                .filter(Boolean)
-                .join(" · ");
-              return (
-                <li key={key}>
-                  <button
-                    type="button"
-                    disabled={busyKeys.includes(key)}
-                    onClick={() => void save(candidate)}
-                    className="flex min-h-11 w-full items-center gap-2 rounded border border-ink-border bg-ink px-2 py-1.5 text-left transition-colors hover:border-amber disabled:opacity-50"
-                  >
-                    {candidate.type === "release-group" && (
-                      <span aria-hidden="true" className="contents">
-                        <LazyCoverImage releaseGroupId={candidate.id} coverLabel="" className="size-8 shrink-0" />
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="block truncate font-body text-sm text-paper">{candidate.title}</span>
-                      {detail && <span className="block truncate font-data text-xs text-paper-muted">{detail}</span>}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+          <p className="font-data text-xs text-paper-muted">{t("wanted.note")}</p>
+        </>
+      }
+      task={
+        <>
+          <SearchTypeToggle types={WANTED_TYPES} value={type} onChange={setType} label={t("wanted.typeLabel")} size="touch" />
 
-      <p className="font-data text-xs text-paper-muted">{t("wanted.note")}</p>
-    </section>
+          <div className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1 font-data text-xs text-paper">
+              {t("wanted.searchLabel")}
+              <input
+                ref={inputRef}
+                type="search"
+                autoComplete="off"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                {...combobox.inputProps}
+                placeholder={type === "artist" ? t("wanted.searchPlaceholderArtist") : t("wanted.searchPlaceholderAlbum")}
+                className="min-h-11 rounded border border-ink-border bg-ink px-3 py-2 font-body text-base text-paper placeholder:text-paper-muted sm:text-sm"
+              />
+            </label>
+            <SearchStatus
+              searchable={search.searchable}
+              pending={search.pending}
+              failed={search.failed}
+              resultCount={results.length}
+              labels={{ searching: t("wanted.searching"), noResults: t("wanted.noResults"), error: t("searchError") }}
+            />
+            {errored && (
+              <p role="alert" className="font-data text-xs text-danger">
+                {t("error")}
+              </p>
+            )}
+            <p role="status" aria-live="polite" className="sr-only">
+              {announcement}
+            </p>
+            {!search.searchable && offers.length > 0 && <OffersHeading>{t("wanted.popular")}</OffersHeading>}
+            {offers.length > 0 && (
+              <ResultList id={combobox.listId} label={search.searchable ? t("wanted.searchLabel") : t("wanted.popular")}>
+                {offers.map((candidate, index) => {
+                  const key = itemKey(candidate.type, candidate.id);
+                  const category = categoryKey(candidate.category);
+                  const detail = joinDetail([candidate.subtitle, candidate.year, category && t(`categories.${category}`)]);
+                  return (
+                    <ResultRow
+                      key={key}
+                      optionId={combobox.optionId(index)}
+                      active={combobox.active === index}
+                      cover={
+                        candidate.type === "release-group"
+                          ? { releaseGroupId: candidate.id, coverThumbUrl: candidate.coverThumbUrl, coverResolved: candidate.coverResolved }
+                          : undefined
+                      }
+                      title={candidate.title}
+                      detail={detail}
+                      action={t("actions.save")}
+                      actionLabel={t("actions.saveLabel", { item: joinDetail([candidate.title, detail]) })}
+                      busy={busyKeys.includes(key)}
+                      busyText={t("actions.saving")}
+                      onAction={() => void save(candidate)}
+                      // Elegido en el paso 1: ya es favorito, no tiene sentido guardarlo para escuchar después.
+                      note={isFavorite(candidate) ? t("wanted.alreadyFavorite") : undefined}
+                    />
+                  );
+                })}
+              </ResultList>
+            )}
+          </div>
+        </>
+      }
+    />
   );
 }

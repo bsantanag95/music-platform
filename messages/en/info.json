@@ -102,7 +102,7 @@
         ],
         "items": [
           "Creating an account: with your email, a username and a password, or with your Google account. When you sign up you accept the [Terms of Service](/terms): with email, by ticking a box; with Google, by continuing (there is a notice next to the button). We do not ask for anything else.",
-          "Confirming your email: we send you a link. Confirming it lets you recover the account if you forget your password, and some features, such as creating a concert in the shared catalog, require it.",
+          "Confirming your email: we send you a link. Confirming it lets you recover the account if you forget your password, and some features, such as creating a concert in the shared catalog or reporting a catalog detail, require it.",
           "The welcome guide: the first time, we suggest marking favorite albums and choosing artists to follow. It is optional and you can skip it."
         ]
       },
@@ -111,8 +111,9 @@
         "title": "Searching and finding music",
         "items": [
           "Search: use the search box in the header for artists, albums and songs. Advanced search lets you narrow things down with filters.",
-          "“I cannot find a record or an artist”: the catalog fills in as it is used. If it exists in MusicBrainz, it appears when you search for it by name. If it does not exist there, it will not be here either.",
-          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve, and it is not edited here. If you fix it there, it will be reflected when {appName} queries it again, which can take a while."
+          "“I cannot find a record or an artist”: the catalog fills in as it is used. If it exists in MusicBrainz, it appears when you search for it by name. If it does not exist there, it usually will not be here either; sometimes the catalog team adds a release by hand, and its page says so. When signed in you can tell us: “A release is missing” in the artist's discography, or “Can't find an artist?” when searching artists.",
+          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve, and it is not edited by hand here (except for releases the team added because they were not there). If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again.",
+          "An artist photo: it comes from Wikidata. If it is missing or there is a better one, when signed in with a confirmed email you can use “Suggest a photo” (if there is already one, through “Report a data issue”, in the “Photo” field) by pasting the link to a freely licensed Wikimedia Commons file; the catalog team reviews it before publishing it. No files are uploaded here."
         ]
       },
       {
@@ -132,7 +133,7 @@
           "Diary: log when you listened to something, with an optional private note.",
           "Favorites: what matters most to you, by type (artists, albums, songs).",
           "Listen Later: what you would like to listen to, with no pressure or deadlines.",
-          "Lists: group artists, albums or songs; each list is of a single type. Lists to complete are selections of albums you go through at your own pace.",
+          "Lists: group artists, albums or songs; each list is of a single type and picks a theme (for example, Recommendations or Where to start) that helps others find it in Lists. You can also say which artist or genre it is about. Lists to complete are selections of albums you go through at your own pace.",
           "Physical collection: the records you own or want, with their format and edition.",
           "Concerts: the concerts you attended. Those in an artist's shared catalog can be confirmed by several people.",
           "Cards: images of your taste (a Top list, an artist's discography, a tier list, your year in records) to share."
@@ -162,7 +163,7 @@
         "id": "notifications",
         "title": "Notifications and email",
         "paragraphs": [
-          "Notifications (replies, followers, releases and awards of artists you follow, milestones of your content) arrive in the bell in the header and are configured in Settings → Notifications. By email you only receive the messages the account needs (confirming your email, changing it, resetting your password) and, only if you turn it on, a weekly digest."
+          "Notifications (replies, followers, releases and awards of artists you follow, milestones of your content, the outcome of your data reports) arrive in the bell in the header and are configured in Settings → Notifications. By email you only receive the messages the account needs (confirming your email, changing it, resetting your password) and, only if you turn it on, a weekly digest."
         ]
       },
       {
@@ -178,7 +179,7 @@
         "id": "report",
         "title": "Reporting content and problems",
         "paragraphs": [
-          "If you see a comment, a review, a profile or a concert that breaks the [Community guidelines](/guidelines), use “Report”. The moderation team reviews it and can hide the content or suspend an account's social activity. If what you found is a technical error or a wrong detail, write to us."
+          "If you see a comment, a review, a profile or a concert that breaks the [Community guidelines](/guidelines), use “Report”. The moderation team reviews it and can hide the content or suspend an account's social activity. If what you found is a wrong or missing detail in the catalog, use “Report a data issue” (there is a daily limit); once we review it we tell you in the bell, with no committed timeframe. If it is a technical error, write to us."
         ]
       },
       {
@@ -205,7 +206,7 @@
             ["Cover Art Archive", "Record cover art, at low resolution.", "Owned by their rights holders; shown to identify the record."],
             ["Wikidata", "Short description and place of the artist, genres of artists and records, genre names.", "CC0."],
             ["Wikipedia", "Artist summary and introductory text for each genre.", "CC BY-SA 4.0, with attribution next to the text."],
-            ["Wikimedia Commons", "Artist photo.", "Free license of each file; author and license shown under the photo."],
+            ["Wikimedia Commons", "Artist photo, including one suggested by the community and published by the team.", "Free license of each file; author and license shown under the photo."],
             ["ListenBrainz", "Release calendar on Home and artist popularity.", "CC0."],
             ["setlist.fm", "Only links to an artist's concerts.", "We do not use its data or its API."],
             ["Awards and halls of fame", "Nominees, winners and inductions, loaded by hand.", "Public information from each organization, compiled by the team."],
@@ -219,7 +220,8 @@
         "paragraphs": [
           "The catalog of artists, albums, editions, songs and credits comes from [MusicBrainz](https://musicbrainz.org), an open music database maintained by its community and operated by the [MetaBrainz Foundation](https://metabrainz.org). {appName} is not affiliated with or endorsed by it.",
           "Most of its data is in the public domain (CC0). A smaller part (MusicBrainz annotations, tags and ratings) has a non-commercial license (CC BY-NC-SA 3.0) and we do not incorporate it today.",
-          "How it is obtained: the catalog is not loaded in full. When someone searches for or opens something that was not there, the server looks it up in MusicBrainz, respecting its limit of one request per second, and saves the result. That is why the catalog grows with use, and what nobody has visited yet may be missing or incomplete. Descriptive data is updated from the source; it is not edited here.",
+          "How it is obtained: the catalog is not loaded in full. When someone searches for or opens something that was not there, the server looks it up in MusicBrainz, respecting its limit of one request per second, and saves the result. That is why the catalog grows with use, and what nobody has visited yet may be missing or incomplete. Descriptive data is updated from the source; it is not edited here, except for releases added by hand.",
+          "Some releases that are not in MusicBrainz are added by hand by the catalog team, from a source the page links to. They are shown without cover art and, once they appear in MusicBrainz, they are linked and start updating from there.",
           "To search, the text you type may be sent to MusicBrainz from our server. We do not send them your identity or your account data."
         ]
       },
@@ -242,7 +244,7 @@
         "items": [
           "Wikidata (CC0): short description, place of birth or formation, genres of artists and records, and genre names in Spanish.",
           "Wikipedia (CC BY-SA 4.0): an artist's summary and the “About the genre” text. They are shown unmodified and untranslated, with “Source: Wikipedia” and links to the article and the license.",
-          "Wikimedia Commons: the artist photo, only if its file has a verified free license (public domain, CC0, CC BY or CC BY-SA). The author and license are shown under the photo. We never use the thumbnail from a Wikipedia summary, which could be a non-free image."
+          "Wikimedia Commons: the artist photo, only if its file has a verified free license (public domain, CC0, CC BY or CC BY-SA). The author and license are shown under the photo. We never use the thumbnail from a Wikipedia summary, which could be a non-free image. The photo is the one Wikidata points to or, if the team published a community suggestion, another Commons file under the same conditions; we check it again from time to time and remove it if it stops existing or being free."
         ]
       },
       {
@@ -292,7 +294,7 @@
         "id": "corrections",
         "title": "Correcting data or requesting a removal",
         "items": [
-          "A catalog detail (name, date, credits, editions): fix it in [MusicBrainz](https://musicbrainz.org). It will be updated here when the source is queried again.",
+          "A catalog detail (name, date, credits, editions): fix it in [MusicBrainz](https://musicbrainz.org). It will be updated here when the source is queried again. When signed in you can also tell us with “Report a data issue” on the page, and whoever curates the catalog can query the source again.",
           "A cover: write to [{takedownContact}](mailto:{takedownContact}).",
           "An artist photo or a Wikipedia text: fix the file or the article in Wikimedia, or write to [{contactEmail}](mailto:{contactEmail}) to have it removed from here.",
           "A person's review, comment or list: use “Report” and see the [Community guidelines](/guidelines).",

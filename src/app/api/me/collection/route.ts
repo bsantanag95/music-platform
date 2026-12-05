@@ -13,6 +13,7 @@ import {
   listOwnCollection,
   updateEntriesAudienceBulk,
 } from "@/services/collection/collection";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
@@ -23,7 +24,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CreateCollectionEntryRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "La entrada de colección no es válida");
@@ -42,7 +43,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 // Cambio de audiencia en lote de entradas propias (1..50 ids). El PATCH por
 // entrada individual sigue en /api/me/collection/{entryId}.
 export const PATCH = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CollectionBulkAudienceRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "La selección de entradas no es válida");

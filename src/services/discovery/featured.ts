@@ -3,6 +3,7 @@
 // `editorial.author`; todas las escrituras exigen `editorial.publish` y las reglas de elegibilidad
 // viven aquí, no en la UI.
 
+// eslint-disable-next-line no-restricted-imports -- `runTemplateNow` es una regeneración que un admin pidió a mano: no se descarta bajo carga como un refresco automático (ADR 0065).
 import { after } from "next/server";
 import { and, asc, desc, eq, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";

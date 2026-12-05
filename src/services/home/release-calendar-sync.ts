@@ -6,7 +6,7 @@
 // Las requests externas ocurren fuera de toda transacción: si alguna falla, el calendario
 // anterior queda intacto y la sincronización se registra como `failed`.
 
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -45,6 +45,7 @@ import {
   relatedArtistMbidsOfAnyUser,
   singleWantedArtistMbids,
 } from "./release-calendar-relations";
+import { safeErrorMessage } from "@/db/errors";
 
 /** Vigencia de una sincronización exitosa. */
 export const CALENDAR_TTL_MS = 24 * 60 * 60 * 1000;
@@ -216,7 +217,7 @@ export async function syncReleaseCalendar(options: { today?: string } = {}): Pro
       .where(eq(releaseCalendarSync.id, syncId));
     return { status: "succeeded", ...result };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = safeErrorMessage(error);
     console.error("[release-calendar] la sincronización falló", error);
     await db
       .update(releaseCalendarSync)
@@ -514,7 +515,7 @@ export async function ensureReleaseCalendarFresh(): Promise<void> {
     return;
   }
   try {
-    after(() => syncReleaseCalendar().then(() => undefined));
+    scheduleBackground("release-calendar", () => syncReleaseCalendar());
   } catch {
     console.warn("[release-calendar] sincronización omitida: fuera de una request");
   }

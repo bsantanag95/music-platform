@@ -9,7 +9,7 @@
 import { and, asc, count, countDistinct, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, concert, concertEntry, concertPerformer, concertSeries } from "@/db/schema";
-import { countingAttendees, evaluateConfirmation, missingConfirmations, type Executor } from "./confirmation";
+import { countingAttendees, countingAttendeesByConcert, evaluateConfirmation, missingConfirmations, type Executor } from "./confirmation";
 import { ApiError } from "@/lib/api/errors";
 import { isValidConcertDate } from "@/lib/api/schemas";
 import { COMMUNITY_MIN_COUNT, type ThresholdedCount } from "@/services/catalog/album-community-shared";
@@ -18,6 +18,7 @@ import { isBlockedBetween, relationsFor } from "@/services/social/relations";
 import { audiencesForProfile } from "@/services/social/visibility";
 import type { Audience, FollowRelation, ProfileVisibility } from "@/services/social/types";
 import type { ConcertKind, PerformerRole } from "@/services/musicbrainz/event-mappers";
+import { isUniqueViolation as isPgUniqueViolation } from "@/db/errors";
 
 /** Conciertos pasados por página en la pestaña del artista. */
 export const ARTIST_CONCERTS_PAGE_SIZE = 50;
@@ -293,13 +294,17 @@ async function listPendingConcerts(
   if (rows.length === 0) return [];
   const [summaries, counting] = await Promise.all([
     summarize(rows, viewerId, now),
-    Promise.all(rows.map((row) => countingAttendees(db, row.id, now))),
+    countingAttendeesByConcert(
+      db,
+      rows.map((row) => row.id),
+      now,
+    ),
   ]);
   return summaries.map((summary, index) => ({
     ...summary,
     attendees: null,
     attending: summary.attending ?? false,
-    missing: missingConfirmations(counting[index] ?? 0),
+    missing: missingConfirmations(counting.get(rows[index]!.id) ?? 0),
   }));
 }
 
@@ -470,8 +475,7 @@ export async function mergedConcertTarget(concertId: string): Promise<{ id: stri
 
 /** Error de unicidad de Postgres (dos pedidos simultáneos de "Estuve ahí"). */
 export function isUniqueViolation(error: unknown): boolean {
-  const code = (error as { code?: string; cause?: { code?: string } }).code ?? (error as { cause?: { code?: string } }).cause?.code;
-  return code === "23505";
+  return isPgUniqueViolation(error);
 }
 
 async function linkedEntryId(executor: Executor, userId: string, concertId: string): Promise<string | null> {
@@ -559,7 +563,7 @@ export async function linkOrCreateEntry(
       city: target.city ? target.city.slice(0, 100) : null,
       country: target.country,
       tour: await tourNameFor(executor, target.seriesId),
-      audience: await resolveNewContentAudience(userId, "concert"),
+      audience: await resolveNewContentAudience(userId, "concert", null, executor),
       concertId: target.id,
       fromConcert: true,
     })

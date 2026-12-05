@@ -50,6 +50,38 @@ async function readLocalUpload(src: string): Promise<Buffer | null> {
   }
 }
 
+// CAA redirige dos veces (coverartarchive.org → archive.org → ia*.us.archive.org).
+const MAX_REDIRECTS = 4;
+
+/**
+ * Lee el cuerpo cortando en cuanto pasa `MAX_SOURCE_BYTES`, sin fiarse de `Content-Length`: una fuente que manda más no
+ * llega a cargarse entera en memoria.
+ */
+async function readCapped(response: Response): Promise<Buffer | null> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_SOURCE_BYTES) return null;
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_SOURCE_BYTES) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return total > 0 ? Buffer.concat(chunks) : null;
+}
+
+/**
+ * Pide la imagen siguiendo las redirecciones a mano: cada salto vuelve a pasar por `isAllowedRemote`. Con
+ * `redirect: "follow"` bastaba una redirección en un host permitido para que el servidor pidiera cualquier URL (SSRF;
+ * docs/06-operations/security.md).
+ */
 async function fetchRemote(src: string): Promise<Buffer | null> {
   let url: URL;
   try {
@@ -57,15 +89,24 @@ async function fetchRemote(src: string): Promise<Buffer | null> {
   } catch {
     return null;
   }
-  if (!isAllowedRemote(url)) return null;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch(url, { redirect: "follow", signal: controller.signal });
-    if (!response.ok) return null;
-    const bytes = Buffer.from(await response.arrayBuffer());
-    return bytes.length > 0 && bytes.length <= MAX_SOURCE_BYTES ? bytes : null;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (!isAllowedRemote(url)) return null;
+      const response = await fetch(url, { redirect: "manual", signal: controller.signal });
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get("location");
+        await response.body?.cancel().catch(() => {});
+        if (!location) return null;
+        url = new URL(location, url);
+        continue;
+      }
+      if (!response.ok) return null;
+      return await readCapped(response);
+    }
+    return null;
   } catch {
     return null;
   } finally {

@@ -45,7 +45,7 @@ describe("GET comentarios", () => {
     mocks.createComment.mockResolvedValue(created);
 
     const response = await POST(
-      new NextRequest("http://localhost", { method: "POST", body: JSON.stringify({ body: "Texto" }) }),
+      new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Texto" }) }),
       { params: Promise.resolve({ target: "artist", id: "00000000-0000-4000-8000-000000000001" }) },
     );
 
@@ -68,7 +68,7 @@ describe("temas de los comentarios de artista", () => {
     mocks.resolveSocialTarget.mockResolvedValue({ type: "artist", id: "id", column: "artistId" });
     mocks.requireUser.mockResolvedValue({ id: "user-id" });
     mocks.createComment.mockResolvedValue({ id: "comment-id" });
-    await POST(new NextRequest("http://localhost", { method: "POST", body: JSON.stringify({ body: "Texto", topic: "albums" }) }), params);
+    await POST(new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Texto", topic: "albums" }) }), params);
     expect(mocks.createComment).toHaveBeenLastCalledWith(expect.anything(), "user-id", "Texto", "albums");
   });
 
@@ -76,7 +76,7 @@ describe("temas de los comentarios de artista", () => {
     mocks.resolveSocialTarget.mockResolvedValue({ type: "artist", id: "id", column: "artistId" });
     mocks.requireUser.mockResolvedValue({ id: "user-id" });
     mocks.createComment.mockClear();
-    const response = await POST(new NextRequest("http://localhost", { method: "POST", body: JSON.stringify({ body: "Texto", topic: 3 }) }), params);
+    const response = await POST(new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Texto", topic: 3 }) }), params);
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "INVALID_TOPIC" });
     expect(mocks.createComment).not.toHaveBeenCalled();

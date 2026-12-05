@@ -1,9 +1,16 @@
-type Attempt = { at: number };
+// Rate limiting de entrada (docs/02-architecture/auth.md sección 4). Las claves son por usuario, por identificador y por
+// IP; la IP sale de `getAuthClientIp` y solo existe detrás de un proxy de confianza configurado. Los contadores viven en
+// Postgres (`@/db/shared-limits`, ADR 0067) para que todas las instancias cuenten juntas: en memoria, con N instancias,
+// cada clave admitía N veces el límite.
+
+import { clearAllRateLimits, consumeRateLimitKey, deleteRateLimitKeys, pruneExpiredRateLimits } from "@/db/shared-limits";
+
+export { AuthProxyConfigError, getAuthClientIp, ipAttemptKeys, isIpAddress, trustedProxyHops } from "./client-ip";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 10;
-const MAX_KEYS = 10_000;
-const attempts = new Map<string, Attempt[]>();
+/** Cada cuántos intentos se borran las claves vencidas. */
+const PRUNE_EVERY = 100;
 let operationsSincePrune = 0;
 
 export interface AttemptLimitOptions {
@@ -13,77 +20,34 @@ export interface AttemptLimitOptions {
   windowMs?: number;
 }
 
-export function consumeAuthAttempt(keys: string[], now = Date.now(), options: AttemptLimitOptions = {}): boolean {
+/**
+ * Anota un intento en cada clave y devuelve si se admite. La primera clave manda: si ya agotó su límite, el intento se
+ * rechaza sin tocar las demás. Si no, se anota en todas y se admite solo si ninguna lo rechazó.
+ */
+export async function consumeAuthAttempt(keys: string[], options: AttemptLimitOptions = {}): Promise<boolean> {
   const max = options.max ?? MAX_ATTEMPTS;
   const windowMs = options.windowMs ?? WINDOW_MS;
   operationsSincePrune++;
-  if (operationsSincePrune >= 100) {
+  if (operationsSincePrune >= PRUNE_EVERY) {
     operationsSincePrune = 0;
-    pruneAttempts(now);
+    await pruneExpiredRateLimits();
   }
 
-  const primaryKey = keys[0];
-  if (primaryKey && !consumeKey(primaryKey, now, max, windowMs)) return false;
+  const [primaryKey, ...rest] = keys;
+  if (primaryKey && !(await consumeRateLimitKey(primaryKey, max, windowMs))) return false;
 
   let allowed = true;
-  for (const key of keys.slice(1)) {
-    if (!consumeKey(key, now, max, windowMs)) allowed = false;
+  for (const key of rest) {
+    if (!(await consumeRateLimitKey(key, max, windowMs))) allowed = false;
   }
   return allowed;
 }
 
-export function clearAuthAttempts(keys?: string[]): void {
-  if (!keys) {
-    attempts.clear();
-    return;
-  }
-  for (const key of keys) attempts.delete(key);
-}
-
-export function getAuthClientIp(headers: Headers, directIp?: string): string {
-  if (isUsableIp(directIp)) return directIp;
-  if (process.env.AUTH_TRUSTED_PROXY === "1") {
-    const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (isUsableIp(forwarded)) return forwarded;
-  }
-  return "unknown";
-}
-
-function isUsableIp(value: string | undefined): value is string {
-  return Boolean(value && value.length <= 128 && !/[\r\n]/.test(value));
-}
-
-function pruneAttempts(now: number): void {
-  for (const [key, items] of attempts) {
-    const recent = items.filter((item) => now - item.at < WINDOW_MS);
-    if (recent.length) attempts.set(key, recent);
-    else attempts.delete(key);
-  }
-}
-
-function consumeKey(key: string, now: number, max: number, windowMs: number): boolean {
-  const recent = (attempts.get(key) ?? []).filter((item) => now - item.at < windowMs);
-  if (recent.length >= max) {
-    attempts.set(key, recent);
-    return false;
-  }
-
-  recent.push({ at: now });
-  if (attempts.has(key) || attempts.size < MAX_KEYS || admitKey(now)) {
-    attempts.set(key, recent);
-    return true;
-  }
-
-  // No expulsamos claves activas: una clave nueva no puede desplazar el estado existente.
-  return false;
-}
-
-function admitKey(now: number): boolean {
-  for (const [key, items] of attempts) {
-    if (!items.some((item) => now - item.at < WINDOW_MS)) {
-      attempts.delete(key);
-      return true;
-    }
-  }
-  return false;
+/**
+ * Olvida los intentos de `keys`: tras un acierto, la cuenta vuelve a empezar. Sin `keys` vacía todos los contadores:
+ * solo para los smoke tests, que corren contra una BD de scratch (`assertSmokeAllowed`).
+ */
+export async function clearAuthAttempts(keys?: string[]): Promise<void> {
+  if (keys) await deleteRateLimitKeys(keys);
+  else await clearAllRateLimits();
 }

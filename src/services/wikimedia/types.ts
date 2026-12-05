@@ -48,6 +48,10 @@ export interface CommonsImageInfo {
   thumburl?: string;
   url?: string;
   descriptionurl?: string;
+  /** Tipo y dimensiones del archivo original (`iiprop=mime|size`). */
+  mime?: string;
+  width?: number;
+  height?: number;
   extmetadata?: Partial<Record<"LicenseShortName" | "LicenseUrl" | "Artist" | "NonFree" | "AttributionRequired", CommonsExtMetadataValue>>;
 }
 

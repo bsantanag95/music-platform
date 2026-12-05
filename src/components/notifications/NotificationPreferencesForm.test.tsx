@@ -24,6 +24,7 @@ const ALL_ON = {
   thread_reply: true,
   new_follower: true,
   follow_request: true,
+  catalog_report: true,
   follow_accepted: true,
   moderation: true,
   comment_like_milestone: true,
@@ -99,7 +100,9 @@ describe("NotificationPreferencesForm", () => {
     expect(screen.queryByRole("switch", { name: "Avisos de moderación" })).not.toBeInTheDocument();
     expect(screen.getByText("Solicitudes de seguimiento")).toBeInTheDocument();
     expect(screen.getByText("Avisos de moderación")).toBeInTheDocument();
-    expect(screen.getAllByText("Siempre activas")).toHaveLength(2);
+    expect(screen.queryByRole("switch", { name: "Respuestas a tus reportes de datos" })).not.toBeInTheDocument();
+    expect(screen.getByText("Respuestas a tus reportes de datos")).toBeInTheDocument();
+    expect(screen.getAllByText("Siempre activas")).toHaveLength(3);
   });
 
   it("guarda el cambio y adopta las preferencias que devuelve el servidor", async () => {

@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (33)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4` |
+| **En el CI (38)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4` |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -53,6 +53,24 @@ mira `performance.now()`/`hrtime`):
 
 ## Fixtures por script
 
+- `smoke-test-manual-releases.ts` (migración 0104, `add-manual-releases`) crea artistas sintéticos (MBID
+  `5e0ce000-0000-4000-8000-00000da7a0*`), discos acreditados a ellos y usuarios `smoke_mr_*`, y los borra al terminar, también si
+  falla. Verifica los `CHECK`, el alta sin salir a la fuente, la edición, borrar y ocultar, el cierre de un «Falta un disco»,
+  que la sincronización no toque el disco, las coincidencias y la vinculación con MusicBrainz simulado. Si se interrumpió, volver
+  a correrlo (limpia antes de empezar) o limpiar con
+  `DELETE FROM app_user WHERE username LIKE 'smoke_mr_%';` y después, para los artistas con ese prefijo, sus `release_group`
+  (por `credit`), sus `recording` y el `artist`. En el CI.
+- `smoke-test-artist-photo-suggestions.ts` (migración `0106`, `add-artist-photo-suggestions`) crea artistas sintéticos (MBID
+  `5e0ce000-0000-4000-8000-fa…`), cuentas `smoke_photo_*` y sus reportes; Commons y Wikidata van mockeados. Al terminar, o
+  a mano: borrar las `app_user` `smoke_photo_%` (quita sus reportes), las filas de `catalog_curation_action` cuyo
+  `target_id` sea uno de esos artistas, y después los `artist` con `mbid LIKE '5e0ce000-0000-4000-8000-fa%'`. En el CI.
+- `smoke-test-catalog-reports.ts` (migración 0101, `add-catalog-data-reports`) crea artistas, álbumes y grabaciones sintéticos
+  (MBID `5e0ce000-0000-4000-8000-00000ca7a0*`) y usuarios `smoke_cr_*`, y los borra al terminar, también si falla. Verifica los
+  `CHECK` y el único parcial de abiertos, el tope diario, el doble cierre, el aviso, la exportación y la actualización forzada de un
+  álbum y de un artista con MusicBrainz simulado. Si se interrumpió, volver a correrlo (limpia antes de empezar) o limpiar con
+  `DELETE FROM app_user WHERE username LIKE 'smoke_cr_%'; DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000ca7a0%';
+  DELETE FROM recording WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000ca7a0%'; DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000ca7a0%';`
+  (en ese orden: borrar las cuentas quita sus reportes, que referencian el catálogo con `RESTRICT`). En el CI.
 - `smoke-test-recording-search.ts` crea un artista, dos grabaciones y dos álbumes sintéticos (MBID `aaaaaaaa-0000-4000-8000-9100000000*`,
   `bbbbbbbb-…`, `cccccccc-…` y `dddddddd-…`) y los borra al terminar con una limpieza por MBID, también si falla. Si se interrumpió, volver a correrlo
   (limpia antes de empezar).
@@ -79,6 +97,15 @@ mira `performance.now()`/`hrtime`):
   `DELETE FROM app_user WHERE username LIKE 'smoke-reset-%';`. Mockea el
   transporte de email capturando el token del adaptador `console`; no envía
   correo real.
+- `smoke-test-security-events.ts` crea un usuario `smoke_secev_*` y lo borra al terminar (el `ON DELETE CASCADE`
+  borra sus eventos). Si se interrumpió, limpiar con `DELETE FROM app_user WHERE username LIKE 'smoke_secev_%';`.
+  Cubre el login fallido registrado (y no contra una cuenta inexistente), el `CHECK` de tipos, la retención de 90 días y
+  el borrado con la cuenta. Está en el CI.
+- `smoke-test-shared-limits.ts` (migración `0105`, ADR 0067) crea claves de rate limiting `smoke_shared:*` (guardadas por
+  hash) y servicios `smoke_shared_*` en `external_rate_slot`, y los borra al terminar. Si se interrumpió, limpiar con
+  `DELETE FROM external_rate_slot WHERE service LIKE 'smoke_shared_%';` (sus claves de `auth_rate_limit` vencen en segundos y
+  las borra la limpieza de vencidos). Cubre la ventana deslizante de `consume_rate_limit`, que la clave se guarda como SHA-256,
+  la limpieza y el borrado por clave, y que reservas simultáneas de `reserve_rate_slot` salen espaciadas. Está en el CI.
 - `smoke-test-keep-signed-in.ts` crea un usuario `smoke_keep_*` y lo borra al terminar (el `ON DELETE
   CASCADE` limpia sus sesiones). Si se interrumpió, limpiar con
   `DELETE FROM app_user WHERE username LIKE 'smoke_keep_%';`. Necesita la migración `0058` aplicada.

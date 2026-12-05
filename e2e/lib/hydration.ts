@@ -1,6 +1,8 @@
 // Espera a que React haya hidratado un elemento antes de interactuar con él. Sin esto, en `next dev` (que compila
 // cada ruta al primer acceso) un clic llega antes que los handlers y el formulario se envía como un GET nativo.
 // Es una espera por condición (no un `sleep`): los elementos hidratados llevan las props de React en sus claves.
+// Esas claves aparecen mientras React aún renderiza, antes de confirmar el árbol: para escribir texto no basta
+// (`fillWhenHydrated`).
 
 import { expect, type Locator } from "@playwright/test";
 
@@ -11,4 +13,19 @@ export async function waitForHydration(target: Locator): Promise<void> {
       timeout: 30_000,
     })
     .toBe(true);
+}
+
+/**
+ * Escribe en un campo de cliente y comprueba que React recibió el texto: lo escrito antes de que la hidratación
+ * termine se pierde y el formulario se envía vacío. `expectReceived` debe afirmar algo que solo pueda salir del
+ * estado de React; mientras no se cumpla, se vuelve a escribir.
+ */
+export async function fillWhenHydrated(target: Locator, value: string, expectReceived: () => Promise<void>): Promise<void> {
+  await waitForHydration(target);
+  await expect(async () => {
+    // Vaciar primero: si el campo ya muestra el texto, volver a escribirlo no dispara `onChange`.
+    await target.fill("");
+    await target.fill(value);
+    await expectReceived();
+  }).toPass({ timeout: 30_000 });
 }

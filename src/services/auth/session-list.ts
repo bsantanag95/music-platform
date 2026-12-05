@@ -2,6 +2,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { session } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { recordSecurityEvent } from "./security-events";
 
 export interface SessionSummary {
   id: string;
@@ -58,4 +59,5 @@ export async function revokeSession(userId: string, sessionId: string, currentSe
   if (deleted.length === 0) {
     throw new ApiError("SESSION_NOT_FOUND", 404, "La sesión no existe");
   }
+  await recordSecurityEvent(userId, "session_revoked");
 }

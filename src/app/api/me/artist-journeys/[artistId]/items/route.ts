@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { SetArtistJourneySelectionRequestSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { setJourneySelection } from "@/services/artist-journeys/artist-journeys";
+import { readJsonBody } from "@/lib/http/request-body";
 
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) {
@@ -19,7 +20,7 @@ export const PUT = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ artistId: string }> }) => {
     const { artistId } = await context.params;
     validId(artistId);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = SetArtistJourneySelectionRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "La selección no es válida");

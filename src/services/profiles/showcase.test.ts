@@ -91,7 +91,10 @@ describe("replacePinned", () => {
 
   it("borra y vuelve a insertar en el orden dado, sin ningún marcador 'me define' (vive en user_showcase, no acá)", async () => {
     const insertValues = vi.fn().mockResolvedValue(undefined);
+    const lock = vi.fn();
     const tx = {
+      // Bloqueo de la fila de la persona antes del reemplazo (fix-db-medium-priority, D3).
+      select: () => ({ from: () => ({ where: () => ({ for: (mode: string) => (lock(mode), Promise.resolve([{ id: "u1" }])) }) }) }),
       delete: () => ({ where: () => Promise.resolve(undefined) }),
       insert: () => ({ values: insertValues }),
     };
@@ -108,6 +111,7 @@ describe("replacePinned", () => {
       { userId: "u1", artistId: "a1", releaseGroupId: null, recordingId: null, note: null, position: 0 },
       { userId: "u1", artistId: null, releaseGroupId: "rg1", recordingId: null, note: "great", position: 1 },
     ]);
+    expect(lock).toHaveBeenCalledWith("no key update");
   });
 });
 

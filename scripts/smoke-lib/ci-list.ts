@@ -22,12 +22,17 @@ export const CI_SMOKES: readonly string[] = [
   "artist-lineup",
   "artist-discography",
   "membership-sync",
+  "catalog-reports",
+  "manual-releases",
+  "artist-photo-suggestions",
   // Cuentas y sesión
   "account-settings",
   "email-verification",
   "google-oauth",
   "keep-signed-in",
   "password-reset",
+  "security-events",
+  "shared-limits",
   // Social
   "social",
   "comment-likes",

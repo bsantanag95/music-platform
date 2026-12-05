@@ -82,7 +82,7 @@ sesión ni usuario.
 ### Requirement: Resolución de identidad externa existente
 Cuando una identidad con `(provider='google', provider_account_id=sub)` ya existe, el flujo
 SHALL iniciar sesión con el `app_user` asociado, sin crear un usuario duplicado, y SHALL
-desembocar en la sesión server-side común estableciendo la cookie `music_session`.
+desembocar en la sesión server-side común estableciendo la cookie `__Host-music_session`.
 
 #### Scenario: Usuario de Google que vuelve
 - **WHEN** el callback valida una identidad de Google que ya está vinculada a un `app_user`
@@ -135,7 +135,7 @@ merge o auto-link.
 - **THEN** no se crea usuario ni identidad y la persona ve el estado localizado de "ya existe, iniciá sesión con contraseña"
 
 ### Requirement: Sesión común y retorno fijo
-El flujo SHALL finalizar siempre en la sesión server-side común (cookie `music_session`
+El flujo SHALL finalizar siempre en la sesión server-side común (cookie `__Host-music_session`
 `httpOnly`, `secure`, `sameSite=lax`). SHALL NOT aceptar un parámetro `returnTo` ni ninguna
 URL de retorno controlada por el cliente. La redirección post-autenticación SHALL usar el
 locale validado y persistido en el estado del flujo (salvo que la cuenta tenga un idioma preferido

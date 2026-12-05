@@ -5,6 +5,8 @@ import { ApiError } from "@/lib/api/errors";
 import { requireRecentAuth } from "./recent-auth";
 import type { ResolvedSession } from "./sessions";
 import { imageService } from "@/services/storage";
+import { pgErrorCode } from "@/db/errors";
+import { recordSecurityEvent } from "./security-events";
 
 // Ciclo de vida de la cuenta (spec account-lifecycle): desactivar y reactivar
 // (oculta a la persona pero conserva su actividad) y eliminar (borra todo lo que
@@ -16,9 +18,8 @@ import { imageService } from "@/services/storage";
 const FK_BLOCK_CODES = new Set(["23001", "23503"]);
 
 function isForeignKeyViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && "code" in error && FK_BLOCK_CODES.has(String(error.code))
-  );
+  const code = pgErrorCode(error);
+  return code !== undefined && FK_BLOCK_CODES.has(code);
 }
 
 /**
@@ -34,6 +35,7 @@ export async function deactivateAccount(current: ResolvedSession, password?: str
     await tx.update(appUser).set({ deactivatedAt: new Date() }).where(eq(appUser.id, userId));
     await tx.delete(session).where(eq(session.userId, userId));
   });
+  await recordSecurityEvent(userId, "account_deactivated");
 }
 
 /**

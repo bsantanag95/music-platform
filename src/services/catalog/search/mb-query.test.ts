@@ -7,6 +7,7 @@ import {
   releaseGroupFieldQuery,
   releaseGroupQuery,
   withRecordingFilters,
+  withWideReleaseBoost,
 } from "./mb-query";
 
 describe("escapeLucene", () => {
@@ -100,9 +101,25 @@ describe("releaseGroupQuery", () => {
 
 describe("recording queries", () => {
   it("texto libre y campos explícitos", () => {
-    expect(recordingFreeQuery("kiss of death")).toBe("kiss of death");
+    expect(recordingFreeQuery("kiss of death")).toBe(
+      "(kiss of death) OR ((kiss of death) AND (format:(CD OR vinyl OR cassette) OR country:(US OR GB OR JP OR DE OR FR OR XE)))",
+    );
     expect(recordingFieldQuery("Dokken", "Kiss of Death")).toBe(
       'recording:"Kiss of Death" AND artist:"Dokken"',
+    );
+  });
+
+  it("desempate por difusión: cláusula opcional que no cambia las coincidencias", () => {
+    // `(T) OR ((T) AND B)`: el segundo término es un subconjunto del primero, así que solo suma puntaje.
+    expect(withWideReleaseBoost('recording:"blinding lights"')).toBe(
+      '(recording:"blinding lights") OR ((recording:"blinding lights") AND (format:(CD OR vinyl OR cassette) OR country:(US OR GB OR JP OR DE OR FR OR XE)))',
+    );
+    expect(withWideReleaseBoost("")).toBe("");
+    // Escapa antes de envolver: "AC/DC" no rompe la sintaxis.
+    expect(recordingFreeQuery(" AC/DC ")).toBe("(AC\\/DC) OR ((AC\\/DC) AND (format:(CD OR vinyl OR cassette) OR country:(US OR GB OR JP OR DE OR FR OR XE)))");
+    // Los filtros se aplican sobre la consulta entera, no solo sobre una rama del OR.
+    expect(withRecordingFilters(recordingFreeQuery("hallelujah"), { durMax: 420 })).toBe(
+      "((hallelujah) OR ((hallelujah) AND (format:(CD OR vinyl OR cassette) OR country:(US OR GB OR JP OR DE OR FR OR XE)))) AND dur:[* TO 420999]",
     );
   });
 

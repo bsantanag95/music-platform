@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { VerifyEmailRequestSchema } from "@/lib/api/schemas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { verifyEmail } from "@/services/auth/email-verification";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = VerifyEmailRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = VerifyEmailRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "El token no es válido", code: "VALIDATION_ERROR" },
@@ -13,8 +14,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`email-verify:ip:${ip}`])) {
+  const ip = getAuthClientIp(request.headers);
+  if (!(await consumeAuthAttempt(ipAttemptKeys("email-verify", ip)))) {
     return NextResponse.json(
       { error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" },
       { status: 429 },

@@ -6,17 +6,18 @@ import { parseListFilters } from "@/lib/api/list-filters";
 import { CreateListRequestSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createList, listMyLists } from "@/services/lists/lists";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const { page, pageSize } = parsePagination(searchParams);
-  const filters = parseListFilters(searchParams);
+  const filters = parseListFilters(searchParams, { allowNoTheme: true });
   const user = await requireUser();
   return NextResponse.json(await listMyLists(user.id, page, pageSize, filters));
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CreateListRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "La lista no es válida");
@@ -29,6 +30,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     title: parsed.data.title,
     description: parsed.data.description ?? null,
     audience: parsed.data.audience,
+    theme: parsed.data.theme,
+    subjectArtistId: parsed.data.subjectArtistId ?? null,
+    subjectGenreId: parsed.data.subjectGenreId ?? null,
   });
   return NextResponse.json({ list }, { status: 201 });
 });

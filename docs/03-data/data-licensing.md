@@ -33,6 +33,13 @@ La metadata de qué imágenes existen es abierta, pero **las imágenes en sí so
 
 **Decisión de producto adoptada:** tratarlas como Wikipedia trata las portadas de álbum — uso de baja resolución, con fines de identificación/catalogación del contenido, no como elemento decorativo a resolución completa. Es la práctica estándar de la industria (Discogs, RateYourMusic, Last.fm operan así) y la ruta más defendible sin pagar licencia por portada.
 
+**Carátulas como fondo de la portada del artista** (cambio `modernize-artist-page-phase1`): la portada de la página de artista
+usa de fondo las carátulas de la discografía principal de ese mismo artista, siempre las miniaturas de 250 px (espejo o CAA) que la
+discografía ya muestra: en un muro atenuado con celdas de menos de 250 px, o la del último trabajo ampliada pero desenfocada (solo color) junto
+a fundas de como mucho 280 px. Identifican la obra del artista de la página, como el muro de la portada de Inicio; nunca se usa otra
+resolución ni carátulas de otros artistas. La portada de la página de álbum (cambio `modernize-album-page-phase1`) usa de fondo la
+miniatura de ese mismo disco, ampliada pero desenfocada (solo color), y la muestra legible en su funda a lo sumo a 250 px.
+
 **Política vigente — espejo propio de baja resolución (ADR 0018):** la app mantiene un espejo
 de la miniatura `front-250` en Object Storage (R2 detrás del CDN de Cloudflare) bajo condiciones
 verificables que hacen defendible alojar copias:
@@ -103,10 +110,11 @@ Cada una tiene su licencia:
   resumen incluye la atribución visible "Fuente: Wikipedia" con enlace al artículo y a la
   licencia. El texto no se modifica ni se traduce; la cabecera muestra un fragmento que enlaza al
   texto completo.
-- **Wikimedia Commons** (foto del artista): **licencia por archivo**. Solo se acepta una foto de
-  la propiedad de imagen de Wikidata con una licencia libre verificada en sus metadatos (dominio
-  público, CC0, CC BY o CC BY-SA en cualquier versión); se rechaza lo marcado como no libre o sin
-  licencia. Se guardan autor, licencia y enlaces al archivo y a la licencia, y la página del
+- **Wikimedia Commons** (foto del artista): **licencia por archivo**. La foto es la de la propiedad de
+  imagen de Wikidata o, si quien cura publicó una sugerencia, el archivo elegido (ADR 0070). En los dos
+  casos solo se acepta con una licencia libre verificada en sus metadatos (dominio público, CC0, CC BY o
+  CC BY-SA en cualquier versión); se rechaza lo marcado como no libre o sin licencia. Quien sugiere solo
+  pega un enlace: no sube contenido ni concede derechos (lectura propia, sin revisión legal). Se guardan autor, licencia y enlaces al archivo y a la licencia, y la página del
   artista muestra el crédito bajo la foto. Nunca se usa la miniatura del resumen de Wikipedia, que
   puede ser una imagen de uso justo. Se sirve una miniatura de a lo sumo 500 px.
 
@@ -116,8 +124,8 @@ modificar ni traducir, y toda página que lo muestra incluye junto al texto «Fu
 (con su título, que puede diferir del nombre mostrado) y a la licencia. No hay retiro a pedido: un texto equivocado se
 corrige en la siguiente sincronización (30 días) o con `scripts/backfill-genre-about.ts --force --slug`.
 
-**Retiro a pedido:** `scripts/takedown-artist-photo.ts` quita la foto de un artista y lo marca
-para que el enriquecimiento no se la vuelva a asignar.
+**Retiro a pedido:** `scripts/takedown-artist-photo.ts` quita la foto de un artista (también una
+elegida) y lo marca para que ni el enriquecimiento ni una sugerencia le vuelvan a asignar una.
 
 **Reglas técnicas:** User-Agent con contacto (`WIKIMEDIA_USER_AGENT`), requests serializadas y
 `maxlag` en la API de Wikidata, según la política de uso de las APIs de Wikimedia.
@@ -182,6 +190,14 @@ de una pantalla nunca debe quitar la atribución de las fuentes cuyos datos o ca
 La atribución de Wikipedia y de las fotos de Commons (D) no va en el footer: es por contenido y
 se muestra junto al resumen y bajo la foto, en la página del artista, y junto al texto «Sobre el género» en la
 página de género.
+
+## G) Discos cargados a mano (ADR 0066)
+
+Quien cura el catálogo puede agregar un disco que no está en MusicBrainz a partir de un enlace (por ejemplo Discogs, el
+sello o la página del artista). Se copian **solo hechos** (título, tipo, fecha, canciones y duraciones); **nunca imágenes**
+ni textos descriptivos. El servidor guarda el enlace y no lo visita. La ficha enlaza la fuente. De Discogs, sus volcados
+mensuales son CC0, pero sus imágenes y otros datos restringidos no: no se copian. Al vincular el disco con MusicBrainz,
+sus datos pasan a ser los de la fuente.
 
 ## Gates a revisar antes de monetizar
 

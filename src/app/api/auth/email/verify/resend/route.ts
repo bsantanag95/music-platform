@@ -4,9 +4,10 @@ import { ResendEmailRequestSchema } from "@/lib/api/schemas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { resendEmailVerification } from "@/services/auth/email-verification";
 import { resolveLocale } from "@/services/auth/oauth-flow";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { resolveSession } from "@/services/auth/sessions";
 import { EmailConfigError } from "@/services/email";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const session = await resolveSession();
@@ -14,7 +15,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     throw new ApiError("AUTH_REQUIRED", 401, "Se requiere sesión para reenviar la verificación");
   }
 
-  const body = ResendEmailRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = ResendEmailRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "Los datos no son válidos", code: "VALIDATION_ERROR" },
@@ -22,11 +23,11 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
+  const ip = getAuthClientIp(request.headers);
   // No se limpian los contadores al enviar: el reenvío es la acción que se
   // quiere acotar, así que cada envío cuenta dentro de la ventana.
-  const keys = [`email-resend:user:${session.user.id}`, `email-resend:ip:${ip}`];
-  if (!consumeAuthAttempt(keys)) {
+  const keys = [`email-resend:user:${session.user.id}`, ...ipAttemptKeys("email-resend", ip)];
+  if (!(await consumeAuthAttempt(keys))) {
     return NextResponse.json(
       { error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" },
       { status: 429 },

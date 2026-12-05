@@ -26,6 +26,15 @@ import type { Audience } from "@/services/social/types";
 import type { CollectionFormat } from "@/services/collection/vocabulary";
 import { activeUserCondition } from "@/services/auth/account-status";
 import { resolveImageUrls } from "@/services/storage/avatar-urls";
+import {
+  assertPageSize,
+  beforeCursor,
+  decodeFeedCursor,
+  pageByCursor,
+  sortKeySql,
+  withKeys,
+  type FeedCursor,
+} from "./cursor";
 
 export type FeedAuthor = { id: string; username: string; displayName: string | null; avatarUrl?: string | null };
 
@@ -425,10 +434,11 @@ async function attachAuthorAvatars(entries: { author: FeedAuthor }[]): Promise<v
 // ---------------------------------------------------------------------------
 
 /** Altas en la colección física, más recientes primero. */
-export function collectionFeedQuery(where: SQL | undefined, limit: number) {
+export function collectionFeedQuery(where: SQL | undefined, limit: number, cursor: FeedCursor | null = null) {
   return db
     .select({
       id: collectionEntry.id,
+      sortAt: sortKeySql(collectionEntry.createdAt),
       format: collectionEntry.format,
       audience: collectionEntry.audience,
       createdAt: collectionEntry.createdAt,
@@ -444,16 +454,17 @@ export function collectionFeedQuery(where: SQL | undefined, limit: number) {
     .from(collectionEntry)
     .leftJoin(releaseGroup, eq(collectionEntry.releaseGroupId, releaseGroup.id))
     .leftJoin(appUser, eq(collectionEntry.userId, appUser.id))
-    .where(where)
+    .where(and(where, beforeCursor(collectionEntry.createdAt, collectionEntry.id, cursor)))
     .orderBy(desc(collectionEntry.createdAt), desc(collectionEntry.id))
     .limit(limit);
 }
 
 /** Altas en la wishlist ("En tu búsqueda"), más recientes primero. */
-export function wantedFeedQuery(where: SQL | undefined, limit: number) {
+export function wantedFeedQuery(where: SQL | undefined, limit: number, cursor: FeedCursor | null = null) {
   return db
     .select({
       id: wantedEntry.id,
+      sortAt: sortKeySql(wantedEntry.createdAt),
       format: wantedEntry.format,
       audience: wantedEntry.audience,
       createdAt: wantedEntry.createdAt,
@@ -469,7 +480,7 @@ export function wantedFeedQuery(where: SQL | undefined, limit: number) {
     .from(wantedEntry)
     .leftJoin(releaseGroup, eq(wantedEntry.releaseGroupId, releaseGroup.id))
     .leftJoin(appUser, eq(wantedEntry.userId, appUser.id))
-    .where(where)
+    .where(and(where, beforeCursor(wantedEntry.createdAt, wantedEntry.id, cursor)))
     .orderBy(desc(wantedEntry.createdAt), desc(wantedEntry.id))
     .limit(limit);
 }
@@ -495,13 +506,14 @@ export function caminoBaseConditions(ownerIds: string[]): SQL[] {
  * archivar no genera evento. Los Caminos siguen excluidos de los eventos de
  * lista; acá tienen su propio `kind`.
  */
-export function caminoCreatedFeedQuery(where: SQL | undefined, limit: number) {
+export function caminoCreatedFeedQuery(where: SQL | undefined, limit: number, cursor: FeedCursor | null = null) {
   return db
     .select({
       id: userList.id,
       title: userList.title,
       audience: userList.audience,
       at: userList.createdAt,
+      sortAt: sortKeySql(userList.createdAt),
       albumCount: CAMINO_ALBUM_COUNT_SQL,
       authorId: userList.ownerId,
       authorUsername: appUser.username,
@@ -509,7 +521,7 @@ export function caminoCreatedFeedQuery(where: SQL | undefined, limit: number) {
     })
     .from(userList)
     .leftJoin(appUser, eq(userList.ownerId, appUser.id))
-    .where(where)
+    .where(and(where, beforeCursor(userList.createdAt, userList.id, cursor)))
     .orderBy(desc(userList.createdAt), desc(userList.id))
     .limit(limit);
 }
@@ -519,13 +531,14 @@ export function caminoCreatedFeedQuery(where: SQL | undefined, limit: number) {
  * sin tabla de eventos; la subconsulta solo se evalúa sobre los Caminos que ya
  * pasaron el resto de las condiciones.
  */
-export function caminoCompletedFeedQuery(where: SQL | undefined, limit: number) {
+export function caminoCompletedFeedQuery(where: SQL | undefined, limit: number, cursor: FeedCursor | null = null) {
   return db
     .select({
       id: userList.id,
       title: userList.title,
       audience: userList.audience,
       at: CAMINO_COMPLETED_AT_SQL,
+      sortAt: sortKeySql(CAMINO_COMPLETED_AT_SQL),
       albumCount: CAMINO_ALBUM_COUNT_SQL,
       authorId: userList.ownerId,
       authorUsername: appUser.username,
@@ -533,7 +546,7 @@ export function caminoCompletedFeedQuery(where: SQL | undefined, limit: number) 
     })
     .from(userList)
     .leftJoin(appUser, eq(userList.ownerId, appUser.id))
-    .where(and(where, sql`${CAMINO_COMPLETED_AT_SQL} IS NOT NULL`))
+    .where(and(where, sql`${CAMINO_COMPLETED_AT_SQL} IS NOT NULL`, beforeCursor(CAMINO_COMPLETED_AT_SQL, userList.id, cursor)))
     .orderBy(desc(CAMINO_COMPLETED_AT_SQL), desc(userList.id))
     .limit(limit);
 }
@@ -605,7 +618,7 @@ interface CaminoSourceRow {
   authorDisplayName: string | null;
 }
 
-function caminoFeedEntry(row: CaminoSourceRow, event: FeedCamino["event"], at: Date | string): FeedCamino {
+export function caminoFeedEntry(row: CaminoSourceRow, event: FeedCamino["event"], at: Date | string): FeedCamino {
   return {
     kind: "camino",
     id: row.id,
@@ -618,13 +631,6 @@ function caminoFeedEntry(row: CaminoSourceRow, event: FeedCamino["event"], at: D
 }
 
 /** Une las dos fuentes de Camino (creado y completado) en entradas de feed. */
-export function caminoFeedEntries(created: CaminoSourceRow[], completed: CaminoSourceRow[]): FeedCamino[] {
-  return [
-    ...created.flatMap((row) => (row.at ? [caminoFeedEntry(row, "created", row.at)] : [])),
-    ...completed.flatMap((row) => (row.at ? [caminoFeedEntry(row, "completed", row.at)] : [])),
-  ];
-}
-
 /**
  * Personas seguidas (relación aceptada) para la franja de personas del feed: sin paginar (a diferencia de
  * `listFollowing`, que topea en 50 — la franja muestra a todos), orden alfabético por username y con la foto de perfil
@@ -673,7 +679,7 @@ const NEW_ACTIVITY_WINDOW = 50;
  */
 export async function listAuthorsWithNewActivity(viewerId: string, since: string): Promise<string[]> {
   const sinceMs = new Date(since).getTime();
-  const { entries } = await listFeed(viewerId, 1, NEW_ACTIVITY_WINDOW);
+  const { entries } = await listFeed(viewerId, null, NEW_ACTIVITY_WINDOW);
   const ids = new Set<string>();
   for (const entry of entries) {
     if (new Date(entry.createdAt).getTime() > sinceMs) ids.add(entry.author.id);
@@ -691,7 +697,7 @@ const MOST_ACTIVE_MAX = 5;
  */
 export async function listMostActiveAuthors(viewerId: string, now: Date = new Date()): Promise<FeedAuthor[]> {
   const cutoff = now.getTime() - MOST_ACTIVE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-  const { entries } = await listFeed(viewerId, 1, NEW_ACTIVITY_WINDOW);
+  const { entries } = await listFeed(viewerId, null, NEW_ACTIVITY_WINDOW);
   const byAuthor = new Map<string, { author: FeedAuthor; count: number; order: number }>();
   entries.forEach((entry, index) => {
     if (new Date(entry.createdAt).getTime() < cutoff) return;
@@ -717,13 +723,12 @@ export async function listMostActiveAuthors(viewerId: string, now: Date = new Da
  */
 export async function listFeed(
   viewerId: string,
-  page = 1,
+  cursorParam: string | null = null,
   pageSize = 20,
   filters: FeedFilters = {},
-) {
-  if (page < 1 || pageSize < 1 || pageSize > 50) {
-    throw new ApiError("VALIDATION_ERROR", 400, "La paginación no es válida");
-  }
+): Promise<{ entries: FeedEntry[]; pageSize: number; nextCursor: string | null; hasNext: boolean }> {
+  assertPageSize(pageSize);
+  const cursor = decodeFeedCursor(cursorParam);
 
   // Solo las cuentas ACTIVAS: los eventos de una cuenta desactivada desaparecen del
   // feed (spec account-lifecycle). Como todas las fuentes se acotan por `authorIds`,
@@ -735,7 +740,7 @@ export async function listFeed(
     .where(and(eq(userFollow.followerId, viewerId), eq(userFollow.status, "accepted"), activeUserCondition()));
 
   if (followed.length === 0) {
-    return { entries: [], page, pageSize, hasNext: false };
+    return { entries: [], pageSize, nextCursor: null, hasNext: false };
   }
 
   const followedIds = followed.map((r) => r.followedId);
@@ -763,11 +768,11 @@ export async function listFeed(
   const includeFollowArtist = !filters.kind && !searchPattern;
   const followedUser = alias(appUser, "followed_user");
 
-  // Se consulta una página ampliada por fuente y se fusiona en memoria: la
-  // composición heterogénea no permite paginación SQL única sin una tabla de
-  // eventos (se evalúa con volumen real, ver phase-5-design.md §9).
-  const extra = 1;
-  const perSource = pageSize + extra;
+  // Cada fuente lee `pageSize + 1` filas anteriores al cursor y se fusionan en
+  // memoria con la misma clave `(fecha, id)` (openspec: fix-db-high-priority,
+  // D1): la composición heterogénea no permite una única consulta SQL sin una
+  // tabla de eventos, pero el cursor hace que ninguna página pierda filas.
+  const perSource = pageSize + 1;
 
   const [
     listens,
@@ -787,6 +792,7 @@ export async function listFeed(
       ? db
           .select({
             id: listenEntry.id,
+            sortAt: sortKeySql(listenEntry.createdAt),
             listenContext: listenEntry.listenContext,
             body: listenEntry.body,
             reaction: listenEntry.reaction,
@@ -814,6 +820,7 @@ export async function listFeed(
           .leftJoin(appUser, eq(listenEntry.userId, appUser.id))
           .where(
             and(
+              beforeCursor(listenEntry.createdAt, listenEntry.id, cursor),
               inArray(listenEntry.userId, authorIds),
               inArray(listenEntry.audience, ["followers", "public"]),
               BLOCKED_SQL(viewerId, listenEntry.userId),
@@ -828,6 +835,7 @@ export async function listFeed(
       ? db
           .select({
             id: favorite.id,
+            sortAt: sortKeySql(favorite.createdAt),
             audience: favorite.audience,
             createdAt: favorite.createdAt,
             artistId: favorite.artistId,
@@ -852,6 +860,7 @@ export async function listFeed(
           .leftJoin(appUser, eq(favorite.userId, appUser.id))
           .where(
             and(
+              beforeCursor(favorite.createdAt, favorite.id, cursor),
               inArray(favorite.userId, authorIds),
               inArray(favorite.audience, ["followers", "public"]),
               BLOCKED_SQL(viewerId, favorite.userId),
@@ -866,6 +875,7 @@ export async function listFeed(
       ? db
           .select({
             id: userList.id,
+            sortAt: sortKeySql(userList.updatedAt),
             entityType: userList.entityType,
             title: userList.title,
             kind: userList.kind,
@@ -880,6 +890,7 @@ export async function listFeed(
           .leftJoin(appUser, eq(userList.ownerId, appUser.id))
           .where(
             and(
+              beforeCursor(userList.updatedAt, userList.id, cursor),
               inArray(userList.ownerId, authorIds),
               inArray(userList.audience, ["followers", "public"]),
               // Una Lámina se anuncia como una lista nueva, con al menos un ítem (add-top-n-lamina-phase1).
@@ -900,7 +911,7 @@ export async function listFeed(
               ...(searchPattern ? [ilike(userList.title, searchPattern)] : []),
             ),
           )
-          .orderBy(desc(userList.createdAt), desc(userList.id))
+          .orderBy(desc(userList.updatedAt), desc(userList.id))
           .limit(perSource)
       : Promise.resolve([]),
 
@@ -911,6 +922,7 @@ export async function listFeed(
       ? db
           .select({
             id: rating.id,
+            sortAt: sortKeySql(rating.updatedAt),
             stars: rating.stars,
             detailedScore: rating.detailedScore,
             updatedAt: rating.updatedAt,
@@ -936,6 +948,7 @@ export async function listFeed(
           .leftJoin(appUser, eq(rating.userId, appUser.id))
           .where(
             and(
+              beforeCursor(rating.updatedAt, rating.id, cursor),
               inArray(rating.userId, authorIds),
               BLOCKED_SQL(viewerId, rating.userId),
               ...titleSearchCondition(searchPattern, rating.releaseGroupId, rating.recordingId),
@@ -949,6 +962,7 @@ export async function listFeed(
       ? db
           .select({
             id: comment.id,
+            sortAt: sortKeySql(comment.createdAt),
             body: comment.body,
             topic: comment.topic,
             createdAt: comment.createdAt,
@@ -972,6 +986,7 @@ export async function listFeed(
           .leftJoin(appUser, eq(comment.userId, appUser.id))
           .where(
             and(
+              beforeCursor(comment.createdAt, comment.id, cursor),
               rootCommentsOnly(),
               // Un comentario oculto por moderación deja de aparecer en listados públicos (content-moderation).
               eq(comment.moderationStatus, "visible"),
@@ -988,6 +1003,7 @@ export async function listFeed(
       ? db
           .select({
             id: review.id,
+            sortAt: sortKeySql(review.updatedAt),
             title: review.title,
             body: review.body,
             updatedAt: review.updatedAt,
@@ -1011,6 +1027,7 @@ export async function listFeed(
           .leftJoin(appUser, eq(review.userId, appUser.id))
           .where(
             and(
+              beforeCursor(review.updatedAt, review.id, cursor),
               // Igual que los comentarios: una reseña oculta por moderación no se muestra en el feed.
               eq(review.moderationStatus, "visible"),
               inArray(review.userId, authorIds),
@@ -1032,6 +1049,7 @@ export async function listFeed(
       ? db
           .select({
             id: userFollow.id,
+            sortAt: sortKeySql(userFollow.updatedAt),
             createdAt: userFollow.updatedAt,
             authorId: userFollow.followerId,
             authorUsername: appUser.username,
@@ -1045,6 +1063,7 @@ export async function listFeed(
           .leftJoin(followedUser, eq(followedUser.id, userFollow.followedId))
           .where(
             and(
+              beforeCursor(userFollow.updatedAt, userFollow.id, cursor),
               inArray(userFollow.followerId, authorIds),
               eq(userFollow.status, "accepted"),
               activeUserCondition(followedUser),
@@ -1065,6 +1084,7 @@ export async function listFeed(
       ? db
           .select({
             id: artistFollow.id,
+            sortAt: sortKeySql(artistFollow.createdAt),
             createdAt: artistFollow.createdAt,
             authorId: artistFollow.userId,
             authorUsername: appUser.username,
@@ -1075,7 +1095,13 @@ export async function listFeed(
           .from(artistFollow)
           .leftJoin(appUser, eq(appUser.id, artistFollow.userId))
           .leftJoin(artist, eq(artist.id, artistFollow.artistId))
-          .where(and(inArray(artistFollow.userId, authorIds), BLOCKED_SQL(viewerId, artistFollow.userId)))
+          .where(
+            and(
+              beforeCursor(artistFollow.createdAt, artistFollow.id, cursor),
+              inArray(artistFollow.userId, authorIds),
+              BLOCKED_SQL(viewerId, artistFollow.userId),
+            ),
+          )
           .orderBy(desc(artistFollow.createdAt), desc(artistFollow.id))
           .limit(perSource)
       : Promise.resolve([]),
@@ -1092,6 +1118,7 @@ export async function listFeed(
             ...albumSearchCondition(searchPattern, collectionEntry.releaseGroupId),
           ),
           perSource,
+          cursor,
         )
       : Promise.resolve([]),
 
@@ -1104,6 +1131,7 @@ export async function listFeed(
             ...albumSearchCondition(searchPattern, wantedEntry.releaseGroupId),
           ),
           perSource,
+          cursor,
         )
       : Promise.resolve([]),
 
@@ -1116,6 +1144,7 @@ export async function listFeed(
             ...(searchPattern ? [ilike(userList.title, searchPattern)] : []),
           ),
           perSource,
+          cursor,
         )
       : Promise.resolve([]),
 
@@ -1128,6 +1157,7 @@ export async function listFeed(
             ...(searchPattern ? [ilike(userList.title, searchPattern)] : []),
           ),
           perSource,
+          cursor,
         )
       : Promise.resolve([]),
   ]);
@@ -1138,7 +1168,7 @@ export async function listFeed(
     displayName,
   });
 
-  const listenEntries: FeedEntry[] = listens.map((row) => {
+  const listenEntries = withKeys(listens, (row): FeedEntry => {
     const type: "artist" | "release-group" | "recording" = row.artistId
       ? "artist"
       : row.releaseGroupId
@@ -1167,7 +1197,7 @@ export async function listFeed(
     };
   });
 
-  const favoriteEntries: FeedEntry[] = favorites.map((row) => {
+  const favoriteEntries = withKeys(favorites, (row): FeedEntry => {
     const targetType =
       row.artistId ? "artist" : row.releaseGroupId ? "release-group" : "recording";
     return {
@@ -1189,7 +1219,7 @@ export async function listFeed(
     };
   });
 
-  const listEntries: FeedEntry[] = lists.map((row) => ({
+  const listEntries = withKeys(lists, (row): FeedEntry => ({
     kind: "list",
     id: row.id,
     event: row.updatedAt > row.createdAt ? "updated" : "created",
@@ -1204,7 +1234,7 @@ export async function listFeed(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const ratingEntries: FeedEntry[] = ratings.map((row) => {
+  const ratingEntries = withKeys(ratings, (row): FeedEntry => {
     const type: "artist" | "release-group" | "recording" = row.artistId
       ? "artist"
       : row.releaseGroupId
@@ -1230,7 +1260,7 @@ export async function listFeed(
     };
   });
 
-  const commentEntries: FeedEntry[] = comments.map((row) => {
+  const commentEntries = withKeys(comments, (row): FeedEntry => {
     const type: "artist" | "release-group" | "recording" = row.artistId
       ? "artist"
       : row.releaseGroupId
@@ -1254,7 +1284,7 @@ export async function listFeed(
     };
   });
 
-  const reviewEntries: FeedEntry[] = reviews.map((row) => {
+  const reviewEntries = withKeys(reviews, (row): FeedEntry => {
     const type: "artist" | "release-group" | "recording" = row.artistId
       ? "artist"
       : row.releaseGroupId
@@ -1278,7 +1308,7 @@ export async function listFeed(
     };
   });
 
-  const followEntries: FeedEntry[] = follows.map((row) => ({
+  const followEntries = withKeys(follows, (row): FeedEntry => ({
     kind: "follow" as const,
     id: row.id,
     createdAt: row.createdAt.toISOString(),
@@ -1286,7 +1316,7 @@ export async function listFeed(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const followArtistEntries: FeedEntry[] = followArtists.map((row) => ({
+  const followArtistEntries = withKeys(followArtists, (row): FeedEntry => ({
     kind: "follow-artist" as const,
     id: row.id,
     createdAt: row.createdAt.toISOString(),
@@ -1294,33 +1324,30 @@ export async function listFeed(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const collectionEntries: FeedEntry[] = collections.map(collectionFeedEntry);
-  const wantedEntries: FeedEntry[] = wanteds.map(wantedFeedEntry);
-  const caminoEntries: FeedEntry[] = caminoFeedEntries(caminosCreated, caminosCompleted);
+  const collectionEntries = withKeys(collections, (row): FeedEntry => collectionFeedEntry(row));
+  const wantedEntries = withKeys(wanteds, (row): FeedEntry => wantedFeedEntry(row));
+  const caminoEntries = [
+    ...withKeys(caminosCreated, (row): FeedEntry => caminoFeedEntry(row, "created", row.at!)),
+    ...withKeys(caminosCompleted, (row): FeedEntry => caminoFeedEntry(row, "completed", row.at!)),
+  ];
 
-  const merged = [
-    ...listenEntries,
-    ...favoriteEntries,
-    ...listEntries,
-    ...ratingEntries,
-    ...commentEntries,
-    ...reviewEntries,
-    ...followEntries,
-    ...followArtistEntries,
-    ...collectionEntries,
-    ...wantedEntries,
-    ...caminoEntries,
-  ]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice((page - 1) * pageSize, page * pageSize + extra);
-
-  const entries = merged.slice(0, pageSize);
-  await attachAuthorAvatars(entries);
-
-  return {
-    entries,
-    page,
+  const page = pageByCursor(
+    [
+      listenEntries,
+      favoriteEntries,
+      listEntries,
+      ratingEntries,
+      commentEntries,
+      reviewEntries,
+      followEntries,
+      followArtistEntries,
+      collectionEntries,
+      wantedEntries,
+      caminoEntries,
+    ],
     pageSize,
-    hasNext: merged.length > pageSize,
-  };
+  );
+  await attachAuthorAvatars(page.entries);
+
+  return { entries: page.entries, pageSize, nextCursor: page.nextCursor, hasNext: page.hasNext };
 }

@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
+import { MAX_PAGE } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
 import { CommentRequestSchema, SocialTargetTypeSchema } from "@/lib/api/schemas";
 import { getCurrentUser, requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createComment, listComments, resolveSocialTarget } from "@/services/social";
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http/request-body";
 
 const CommentsPaginationSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
@@ -32,7 +34,7 @@ export const POST = withErrorHandling(async (request: NextRequest, context: { pa
   const resolved = await target(context.params);
   const user = await requireUser();
   await requireSocialActivityAllowed(user.id);
-  const json = await request.json().catch(() => null);
+  const json = (await readJsonBody(request)) as { body?: unknown; topic?: unknown } | null;
   const parsed = CommentRequestSchema.shape.body.safeParse(json?.body);
   if (!parsed.success) throw new ApiError("INVALID_COMMENT", 400, "El comentario no es válido");
   // `topic` opcional (add-artist-comment-topics): un valor que no es texto cuenta como tema inválido.

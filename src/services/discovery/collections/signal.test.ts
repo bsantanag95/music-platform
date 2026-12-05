@@ -20,6 +20,15 @@ describe("albumSignalOrder", () => {
     expect(parts[4]).toContain('"release_group"."id"');
   });
 
+  it("el premio busca por disco y por disco ancla en ramas separadas, sin `or` (cada una usa su índice)", () => {
+    const award = render(albumSignalOrder()[1]!);
+    expect(award).toContain("union all");
+    expect(award).toMatch(/where n\.release_group_id = "release_group"\."id"/);
+    expect(award).toMatch(/where n\.anchor_release_group_id = "release_group"\."id"/);
+    // Con un `or` correlacionado Postgres recorre todas las nominaciones por cada disco (55 s en ~18 600 discos).
+    expect(award).not.toMatch(/release_group_id = "release_group"\."id" or/);
+  });
+
   it("los desempates propios van antes del id final", () => {
     const parts = albumSignalOrder(sql`first_release_date desc`).map(render);
     expect(parts).toHaveLength(6);

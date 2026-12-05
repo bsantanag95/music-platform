@@ -5,6 +5,7 @@ import { CreateCaminoRequestSchema } from "@/lib/api/schemas";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createCamino, listMyCaminos } from "@/services/camino/camino";
 import { listTrackedLists } from "@/services/lists/saved-lists";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // Listado combinado: Caminos dinámicos propios + listas ajenas trackeadas
 // (Requirement "Listado propio en /me/caminos").
@@ -18,7 +19,7 @@ export const GET = withErrorHandling(async () => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CreateCaminoRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El Camino no es válido");

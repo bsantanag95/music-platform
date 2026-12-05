@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
-import { parsePagination } from "@/lib/api/pagination";
+import { parseCursorPagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
 import { requireUser } from "@/services/auth/authorization";
 import { FEED_KINDS, listFeed, type FeedFilters } from "@/services/feed/feed";
@@ -28,9 +28,9 @@ function parseFeedFilters(searchParams: URLSearchParams): FeedFilters {
 
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
-  const { page, pageSize } = parsePagination(searchParams);
+  const { cursor, pageSize } = parseCursorPagination(searchParams);
   const filters = parseFeedFilters(searchParams);
   const user = await requireUser();
-  const result = await listFeed(user.id, page, pageSize, filters);
+  const result = await listFeed(user.id, cursor, pageSize, filters);
   return NextResponse.json(result);
 });

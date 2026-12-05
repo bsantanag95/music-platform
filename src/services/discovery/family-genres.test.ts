@@ -1,6 +1,8 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+// La vigencia lleva jitter: lo garantizado fresco es TTL × (1 − jitter) (src/lib/ttl-cache.ts).
+import { DEFAULT_TTL_JITTER } from "@/lib/ttl-cache";
 
 // El constructor de consultas registra el `where`, el `groupBy`, el `orderBy` y el `limit` para comprobar qué se pregunta.
 const mocks = vi.hoisted(() => ({
@@ -79,7 +81,7 @@ describe("listFamilyGenres", () => {
 
   it("reutiliza el resultado por familia y lo vuelve a leer al vencer", async () => {
     await listFamilyGenres("rock", 1_000);
-    await listFamilyGenres("rock", 1_000 + FAMILY_GENRES_TTL_MS - 1);
+    await listFamilyGenres("rock", 1_000 + FAMILY_GENRES_TTL_MS * (1 - DEFAULT_TTL_JITTER) - 1);
     expect(mocks.selects).toBe(1);
 
     await listFamilyGenres("jazz", 1_000);

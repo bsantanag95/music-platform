@@ -28,7 +28,6 @@ process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 // Para variar la IP por x-forwarded-for y no chocar el rate limit en memoria.
 process.env.AUTH_TRUSTED_PROXY = "1";
 
-clearAuthAttempts();
 
 // --- Cookie jar en memoria para next/headers.cookies() -----------------------
 //
@@ -198,6 +197,7 @@ async function countIdentity(provider: string, providerAccountId: string): Promi
 }
 
 async function main() {
+  await clearAuthAttempts();
   const privateKey = await setupKeyMaterial();
   const { NextRequest, startGet, callbackGet } = await loadOAuthRoutes();
   installFetchMock();
@@ -256,12 +256,12 @@ async function main() {
     });
     res = await callbackGet(makeCallbackRequest(NextRequest, ipB, "auth-code-b", flowB.state));
     const locationB = res.headers.get("location") ?? "";
-    if (res.status !== 307 || !locationB.endsWith("/es/welcome")) {
+    if (res.status !== 307 || !locationB.endsWith("/es")) {
       throw new Error(`callback (identidad existente): status ${res.status}, location ${locationB}`);
     }
     if ((await countUsersByEmail(emailNew)) !== 1) throw new Error("Identidad existente: usuario duplicado");
     if ((await countIdentity("google", subNew)) !== 1) throw new Error("Identidad existente: identidad duplicada");
-    console.log("OK 2/6 identidad existente (sin onboarding) -> /es/welcome, sin duplicados");
+    console.log("OK 2/6 identidad existente (sin onboarding) -> /es (solo el alta va a /welcome), sin duplicados");
 
     // --- 3) Email colisionado con cuenta local ------------------------------------
     const emailCollision = `smoke-oauth-collision-${runId}@example.test`;
@@ -322,10 +322,10 @@ async function main() {
     // --- 5) Mantener la sesión (change add-keep-signed-in) -------------------------
     // La cookie de sesión sale en el Set-Cookie de la respuesta (no pasa por el jar).
     const sessionCookie = (response: Response): { token: string; maxAge: string | null } => {
-      const header = response.headers.getSetCookie().find((cookie) => cookie.startsWith("music_session="));
-      if (!header) throw new Error("La respuesta no estableció la cookie music_session");
+      const header = response.headers.getSetCookie().find((cookie) => cookie.startsWith("__Host-music_session="));
+      if (!header) throw new Error("La respuesta no estableció la cookie de sesión");
       return {
-        token: header.split(";")[0]!.slice("music_session=".length),
+        token: header.split(";")[0]!.slice("__Host-music_session=".length),
         maxAge: header.match(/max-age=(\d+)/i)?.[1] ?? null,
       };
     };
@@ -333,7 +333,7 @@ async function main() {
     const rowFor = async (token: string) =>
       (await db.select().from(session).where(eq(session.tokenHash, hashOf(token))))[0];
     const loginWith = async (ip: string, extraQuery: string) => {
-      cookieJar.delete("music_session");
+      cookieJar.delete("__Host-music_session");
       await startGet(makeStartRequest(NextRequest, ip, "es", extraQuery));
       const flow = readFlowState() as ReturnType<typeof readFlowState> & { remember?: boolean };
       currentIdToken = await signIdToken(privateKey, {
@@ -371,7 +371,7 @@ async function main() {
 
     // --- 6) Confirmar la identidad (reauth) conserva la elección -------------------
     const ipG = `10.10.${runId.slice(0, 2)}.7`;
-    cookieJar.set("music_session", ephemeralCookie.token);
+    cookieJar.set("__Host-music_session", ephemeralCookie.token);
     await startGet(makeStartRequest(NextRequest, ipG, "es", "&intent=reauth"));
     const reauthFlow = readFlowState();
     currentIdToken = await signIdToken(privateKey, {
@@ -391,7 +391,7 @@ async function main() {
       throw new Error("reauth: la sesión rotada debía seguir siendo no mantenida (cookie de sesión)");
     }
     if (await rowFor(ephemeralCookie.token)) throw new Error("reauth: la sesión reemplazada sigue existiendo");
-    cookieJar.delete("music_session");
+    cookieJar.delete("__Host-music_session");
     console.log("OK 6/6 reauth desde una sesión no mantenida -> rotada, sigue sin mantenerse");
 
     // --- 7) Intención de Lámina ("Arma la tuya", ADR 0052) -------------------------
@@ -418,9 +418,9 @@ async function main() {
     const existing = await flowWith(ipL, "auth-code-l2", `&lamina=${laminaId}`, subLamina, emailLamina);
     if (!existing.endsWith(`/es/me/cards?desde=${laminaId}`)) throw new Error(`Lámina (cuenta existente): ${existing}`);
     const invalid = await flowWith(ipL, "auth-code-l3", "&lamina=https%3A%2F%2Fotro.example", subLamina, emailLamina);
-    if (!invalid.endsWith("/es/welcome")) throw new Error(`Lámina (inválida): ${invalid}`);
+    if (!invalid.endsWith("/es")) throw new Error(`Lámina (inválida): ${invalid}`);
     const injected = await flowWith(ipL, "auth-code-l4", "", subLamina, emailLamina, `&lamina=${laminaId}`);
-    if (!injected.endsWith("/es/welcome")) throw new Error(`Lámina (query del callback): ${injected}`);
+    if (!injected.endsWith("/es")) throw new Error(`Lámina (query del callback): ${injected}`);
     console.log("OK 7 intención de Lámina -> alta y cuenta existente van a armarla; inválida y query del callback se ignoran");
 
     // --- 8) Intención de discografía (ADR 0054) -------------------------------------
@@ -438,7 +438,7 @@ async function main() {
     const both = await flowWith(ipDisco, "auth-code-d3", `&discografia=${artistId}&lamina=${laminaId}`, subDisco, emailDisco);
     if (!both.endsWith(`/es/me/cards?desde=${laminaId}`)) throw new Error(`Discografía y Lámina juntas: ${both}`);
     const bad = await flowWith(ipDisco, "auth-code-d4", "&discografia=..%2F..%2Fadmin", subDisco, emailDisco);
-    if (!bad.endsWith("/es/welcome")) throw new Error(`Discografía (inválida): ${bad}`);
+    if (!bad.endsWith("/es")) throw new Error(`Discografía (inválida): ${bad}`);
     console.log("OK 8 intención de discografía -> alta y cuenta existente van a la propia, con su usuario; con las dos manda la Lámina; inválida se ignora");
 
     // --- 9) Intención de año (ADR 0055) ----------------------------------------------
@@ -455,7 +455,7 @@ async function main() {
     const withDisco = await flowWith(ipYear, "auth-code-y3", `&anio=2025&discografia=${artistId}`, subYear, emailYear);
     if (!withDisco.endsWith(`/es/users/${yearUser.username}/artist/${artistId}?valorar=1`)) throw new Error(`Año y discografía juntas: ${withDisco}`);
     const badYear = await flowWith(ipYear, "auth-code-y4", "&anio=1850", subYear, emailYear);
-    if (!badYear.endsWith("/es/welcome")) throw new Error(`Año (inválido): ${badYear}`);
+    if (!badYear.endsWith("/es")) throw new Error(`Año (inválido): ${badYear}`);
     console.log("OK 9 intención de año -> alta y cuenta existente van a su año; con discografía manda la discografía; inválida se ignora");
 
     console.log("Smoke Google OAuth OK: flujo completo contra BD real.");

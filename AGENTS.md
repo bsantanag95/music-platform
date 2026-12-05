@@ -11,6 +11,8 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
   archivo tocado: valida contra `.next/types/` y es lo único que detecta firmas
   viejas de rutas dinámicas de Next 15.
 - `pnpm run lint`, `pnpm run build`.
+- `pnpm run check:shutdown` — tras `build`: arranca el servidor de producción, le manda `SIGTERM` y comprueba el drenaje
+  (readiness 503, aviso previo, salida antes del plazo; ADR 0069). Lo corre el job `build` del CI.
 - `pnpm run verify` — verificación local de un cambio: aplica `REVIEW.md` al diff y corre `typecheck`, `lint` y los tests relacionados con el diff
   (`-- --full` suma `build`; `-- --smoke a,b` suma smoke tests, solo contra una BD de scratch). Deja constancia en `.verify/`
   para sellar el commit. El skill `verify` (`.claude/skills/verify/`) lo amplía con smoke tests y recorrido en el navegador.
@@ -85,6 +87,12 @@ de cuál de las filas con el mismo título haya en la BD.
 - Tablas en singular y `snake_case`; PK siempre `UUID` (ADR 0003); `mbid` de
   MusicBrainz como columna única para upsert idempotente; `updated_at` lo
   mantiene un trigger — nunca actualizarlo a mano desde la app.
+- Los códigos de error de Postgres se leen con `pgErrorCode` / `isUniqueViolation` (`src/db/errors.ts`): drizzle
+  envuelve el error y el `code` queda en `cause` (ESLint lo exige). No loguear `error.message` de una consulta en la base: usar
+  `safeErrorMessage` (el de drizzle trae los parámetros).
+- `src/db/query-counter.ts` cuenta las consultas por petición: en `next dev` avisa en consola (`[db] … posible N+1`) cuando
+  una misma sentencia se repite; un aviso nuevo tras un cambio se corrige (consulta por lote), no se ignora.
+  `countQueries(fn)` mide un flujo desde un script. Detalle en `docs/06-operations/verification.md`.
 - Reglas de negocio críticas (coherencia estrellas↔detallada, unicidad de
   rating por usuario/objetivo) viven como `CHECK`/índices únicos parciales en
   SQL, no solo en la capa de aplicación — no relajarlas "para simplificar".
@@ -98,7 +106,11 @@ de cuál de las filas con el mismo título haya en la BD.
 - `src/services/musicbrainz/client.ts` es el **único** punto de salida a
   MusicBrainz: cola de rate limit (≥1.1s entre requests) y exige
   `MUSICBRAINZ_USER_AGENT` o lanza error. No construir URLs de MusicBrainz en
-  otro lugar.
+  otro lugar. La cola tiene backpressure (ADR 0065): el trabajo en segundo plano de los servicios
+  del catálogo se programa con `scheduleBackground` (`@/lib/background`), no con `after()` directo
+  (ESLint lo exige), y se descarta bajo carga; lo que una persona espera pasa primero y falla rápido.
+  El turno de las tres APIs externas y el rate limiting de entrada se comparten entre instancias en
+  Postgres (ADR 0067, `src/db/shared-limits.ts`); `consumeAuthAttempt` es asíncrona y ESLint exige el `await`.
 - `src/services/wikimedia/client.ts` es el **único** punto de salida a Wikidata,
   Wikipedia y Commons (perfil de artista, ADR 0021): exige `WIKIMEDIA_USER_AGENT` o
   lanza error, y serializa las requests. Solo se llega a Wikidata desde la relación
@@ -119,6 +131,9 @@ de cuál de las filas con el mismo título haya en la BD.
 - Todo route handler se envuelve con `src/lib/with-error-handling.ts` →
   respuesta uniforme `{ error, code }` ante excepciones no controladas
   (`docs/04-api/errors.md`).
+- Los route handlers leen el cuerpo con `readJsonBody` / `readBodyText` / `readBodyBytes`
+  (`src/lib/http/request-body.ts`, tope de tamaño; ESLint prohíbe `request.json()`). Headers de seguridad,
+  auditoría de dependencias y pendientes de seguridad: `docs/06-operations/security.md`.
 - En Next 15, `params` de rutas dinámicas es `Promise<{ id: string }>` —
   `await params` obligatorio. Ningún smoke test detecta esto si mockea el
   input a mano; solo `tsc --noEmit`/`next build` lo atrapan (ver

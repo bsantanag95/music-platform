@@ -10,10 +10,8 @@ import { countFollows } from "@/services/profiles/identity";
 import { escapeLike } from "@/services/catalog/search/normalize";
 import type { ConnectionSegment, ConnectionSegmentCounts, ConnectionSort } from "./connection-filters";
 import { emitNotifications, retractFollowRequestNotifications } from "@/services/notifications/emit";
+import { isUniqueViolation } from "@/db/errors";
 
-function isUniqueViolation(error: unknown): error is { code: "23505" } {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 async function resolveTargetByUsername(username: string) {
   const [user] = await db

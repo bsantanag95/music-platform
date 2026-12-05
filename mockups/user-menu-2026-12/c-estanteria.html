@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menú de usuario · C · Estantería</title><link rel="stylesheet" href="base.css">
+<style>
+  /* C — «Tu música» como estantería de atajos 3×3 (ícono sobre etiqueta), con cifras del perfil
+     en la cabecera; Social en dos columnas compactas. Más visual y más «de disquería». */
+  .c { width: 380px; overflow: hidden; }
+  .c .top { padding: 14px 16px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(232,184,75,.06), transparent); }
+  .c .id { display: flex; align-items: center; gap: 12px; }
+  .c .id b { display: block; font-weight: 600; font-size: 15px; line-height: 1.2; }
+  .c .id small { font: 12px var(--data); color: var(--muted); }
+  .c .id .go { margin-left: auto; color: var(--muted); }
+  .c .stats { display: flex; gap: 16px; margin-top: 10px; font: 12px var(--data); color: var(--muted); }
+  .c .stats b { color: var(--paper); font-weight: 500; margin-right: 4px; }
+  .c .sec { padding: 10px 10px 6px; }
+  .c .lbl { padding: 0 4px 6px; font: 10.5px var(--data); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .c .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .c .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 68px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; color: #d9d2c5; background: var(--ink); text-align: center; line-height: 1.15; padding: 0 4px; }
+  .c .tile svg { width: 19px; height: 19px; color: var(--muted); }
+  .c .tile:hover { border-color: var(--line-2); color: var(--paper); background: var(--s2); } .c .tile:hover svg { color: var(--amber); }
+  .c .tile[aria-current] { border-color: rgba(232,184,75,.55); color: var(--paper); } .c .tile[aria-current] svg { color: var(--amber); }
+  .c .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+  .c .it { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 8px; border-radius: 6px; font-size: 13.5px; color: #d9d2c5; white-space: nowrap; }
+  .c .it svg { color: var(--muted); } .c .it:hover { background: var(--ink); color: var(--paper); }
+  .c .foot { display: flex; justify-content: space-between; padding: 6px 10px; border-top: 1px solid var(--line); margin-top: 4px; }
+  .c .foot a, .c .foot button { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 6px; font-size: 13px; color: var(--muted); }
+  .c .foot a:hover { color: var(--paper); background: var(--ink); } .c .foot button:hover { color: var(--danger); background: var(--ink); }
+</style></head><body>
+<script src="menu.js"></script>
+<script>
+  const tile = ([k, l]) => `<a class="tile" href="#"${k === CURRENT ? ' aria-current="page"' : ""}>${icon(k)}${l}</a>`;
+  const it = ([k, l]) => `<a class="it" href="#">${icon(k)}${l}</a>`;
+  document.write(siteHeader(`<div class="card c">
+    <div class="top"><a class="id" href="#"><span class="av m">${USER.initial}</span><span><b>${USER.name}</b><small>@${USER.username}</small></span>${icon("arrow", "i go")}</a>
+      <div class="stats"><span><b>${STATS.ratings}</b>valoraciones</span><span><b>${STATS.lists}</b>listas</span><span><b>${STATS.followers}</b>seguidores</span></div></div>
+    <div class="sec"><p class="lbl">Tu música</p><div class="grid">${MUSIC.map(tile).join("")}</div></div>
+    <div class="sec"><p class="lbl">Social</p><div class="two">${SOCIAL.map(it).join("")}</div></div>
+    <div class="foot"><a href="#">${icon("settings")}Ajustes</a><button>${icon("logout")}Cerrar sesión</button></div>
+  </div>`));
+  document.write(mockBar("c-estanteria.html"));
+  document.write(`<div class="mock-note"><b>C · Estantería</b> — atajos 3×3 para tu música y cifras del perfil; ~520 px de alto. Estado: <span id="state">cerrado</span></div>`);
+  wireMenu({ openDelay: 120 });
+</script>
+</body></html>

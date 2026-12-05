@@ -165,12 +165,35 @@ contenido o su cuenta, un **hito** de su comentario o de su lista, un **lanzamie
   propio correo.
 - La notificación de moderación no identifica al moderador: describe la acción, el objeto y el motivo.
 
+## Reporte de datos
+
+Aviso de una persona sobre el catálogo: un dato equivocado o que falta en un Artista, un Álbum o una Canción, un disco o un
+artista que no está, o un duplicado o una atribución errónea. Pertenece a quien lo envió, apunta a lo sumo a una ficha y
+tiene un estado (pendiente, en espera, resuelto, rechazado, duplicado) y una respuesta. No es contenido público ni social, y
+es distinto del reporte de moderación. Lo atiende quien cura el catálogo, y cada acción suya queda registrada.
+
+Una **sugerencia de foto** es un Reporte de datos sobre un Artista que propone un archivo de Wikimedia Commons.
+
+## Foto de artista
+
+Un Artista tiene a lo sumo una foto, siempre un archivo de Wikimedia Commons con licencia libre y crédito. Su origen es
+**automático** (la imagen de su entidad de Wikidata) o **elegido** (la publicada por quien cura desde una sugerencia),
+que tiene prioridad. Puede retirarse a pedido, y entonces no admite ninguna.
+
+## Disco cargado a mano
+
+Un Álbum puede tener origen **MusicBrainz** o **manual**. El manual lo agrega quien cura cuando la fuente no lo tiene: lleva
+un enlace de procedencia, una lista de canciones propia y ningún identificador externo. Puede vincularse más tarde con la
+fuente, conservando su identidad y todo lo que las personas hicieron sobre él.
+
 ## Entidades sociales (a definir en detalle en `05-features/`, cuando se llegue a su entrega)
 
 - **Diario de escucha**: registro histórico de escuchas sobre Artista, Álbum o Canción.
 - **Lista**: colección curada armada por un Usuario, de **un solo tipo de entidad** (solo
   Álbumes, solo Canciones o solo Artistas), con orden manual y audiencia propia. En la primera
-  versión cada lista es propiedad de un único usuario (no colaborativa).
+  versión cada lista es propiedad de un único usuario (no colaborativa). Declara un **tema** (para qué existe:
+  Por dónde empezar, Recomendaciones, Ranking personal, Joyas ocultas, Para un momento, Historia y contexto,
+  Conexiones, Balance del año, Curiosidades u Otro) y, opcionalmente, **de qué trata** (un Artista o un Género).
 - **Favorito**: marca simple de un Usuario sobre un Artista, Álbum o Canción. Es un toggle
   idempotente (un usuario tiene a lo sumo un favorito por objetivo), con audiencia propia e
   independiente de escucha, valoración y comentario.

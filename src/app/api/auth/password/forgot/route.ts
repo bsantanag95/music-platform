@@ -4,11 +4,12 @@ import { ApiError } from "@/lib/api/errors";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { resolveLocale } from "@/services/auth/oauth-flow";
 import { requestPasswordReset } from "@/services/auth/password-reset";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { EmailConfigError, getEmailTransport } from "@/services/email";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = ForgotPasswordRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = ForgotPasswordRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "El email no es válido", code: "VALIDATION_ERROR" },
@@ -16,9 +17,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
+  const ip = getAuthClientIp(request.headers);
   const email = body.data.email;
-  if (!consumeAuthAttempt([`password-forgot:ip:${ip}`, `password-forgot:email:${email}`])) {
+  if (!(await consumeAuthAttempt([...ipAttemptKeys("password-forgot", ip), `password-forgot:email:${email}`]))) {
     return NextResponse.json(
       { error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" },
       { status: 429 },

@@ -71,6 +71,19 @@ describe("SignedInHero", () => {
     expect(screen.queryByRole("link", { name: "welcomeCompleteProfile" })).not.toBeInTheDocument();
   });
 
+  it("con actividad y la bienvenida a medias: la cabecera ofrece retomarla", async () => {
+    await render({ onboardingPending: true });
+    expect(screen.getByText(/welcomeResumeLead/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "welcomeCompleteProfile" })).toHaveAttribute("href", "/welcome");
+    expect(screen.queryByText("welcomeEyebrow")).not.toBeInTheDocument();
+  });
+
+  it("con actividad y la bienvenida cerrada: sin la línea ni el enlace", async () => {
+    await render({ onboardingPending: false });
+    expect(screen.queryByText(/welcomeResumeLead/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "welcomeCompleteProfile" })).not.toBeInTheDocument();
+  });
+
   it("el aviso de email va en línea solo sin verificar", async () => {
     await render({ emailVerified: false });
     expect(screen.getByTestId("email-notice")).toHaveTextContent("inline");

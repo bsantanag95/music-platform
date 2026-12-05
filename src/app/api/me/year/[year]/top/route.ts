@@ -5,6 +5,7 @@ import { requestTimeZone } from "@/lib/request-time-zone";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";
 import { YEAR_TOP_SIZE, clearYearTop, parseYear, saveYearTop } from "@/services/laminas/year";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // Top 5 de "Tu año en discos" (openspec: add-year-in-discs-phase2). `PUT` guarda el elegido; `DELETE` vuelve al prellenado. Los discos se validan en la
 // zona del dueño (cookie `tz`), la misma con la que ve su año.
@@ -21,7 +22,7 @@ async function readYear({ params }: Params): Promise<number> {
 
 export const PUT = withErrorHandling(async (request: NextRequest, context: Params) => {
   const year = await readYear(context);
-  const parsed = BodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = BodySchema.safeParse(await readJsonBody(request));
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "El Top 5 no es válido");
   const user = await requireUser();
   await saveYearTop(user.id, year, parsed.data.releaseGroupIds, await requestTimeZone());

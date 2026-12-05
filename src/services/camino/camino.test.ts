@@ -13,7 +13,9 @@ import {
 } from "./camino";
 
 const mocks = vi.hoisted(() => ({
-  db: { select: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  db: { select: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.fn(), transaction: vi.fn() },
+  lockList: vi.fn(async () => undefined),
+  touchList: vi.fn(async () => undefined),
   resolveNewContentAudience: vi.fn(async () => "followers"),
   normalizeTitle: vi.fn((t: string) => t.trim()),
   normalizeDescription: vi.fn((d: string | null) => d),
@@ -36,6 +38,8 @@ vi.mock("@/services/lists/lists", () => ({
   normalizeDescription: mocks.normalizeDescription,
   resolveListTarget: mocks.resolveListTarget,
   enrichLists: mocks.enrichLists,
+  lockList: mocks.lockList,
+  touchList: mocks.touchList,
 }));
 vi.mock("@/services/journeys/progress", () => ({
   countsByListId: mocks.countsByListId,
@@ -93,6 +97,8 @@ function mockOwnedCamino(row: unknown, albums: unknown[] = []) {
 describe("servicio de Camino", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // La transacción del alta corre sobre el mismo mock de `db` (fix-db-medium-priority).
+    mocks.db.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(mocks.db));
     mocks.resolveNewContentAudience.mockResolvedValue("followers");
     mocks.deriveJourneyState.mockReturnValue("in_progress");
     mocks.listenedReleaseGroupIds.mockResolvedValue(new Set());
@@ -121,6 +127,7 @@ describe("servicio de Camino", () => {
         ownerId,
         entityType: "release-group",
         kind: "custom_journey",
+        theme: "start_here",
       });
       expect(mocks.resolveNewContentAudience).toHaveBeenCalledWith(ownerId, "list", undefined);
     });
@@ -174,6 +181,9 @@ describe("servicio de Camino", () => {
 
       expect(mocks.resolveListTarget).toHaveBeenCalledWith("release-group", releaseGroupId);
       expect(conflictTarget).toBeDefined();
+      // Bloquea el Camino antes de calcular la posición y lo marca como actualizado (fix-db-medium-priority, D3).
+      expect(mocks.lockList).toHaveBeenCalledWith(mocks.db, caminoId);
+      expect(mocks.touchList).toHaveBeenCalledWith(mocks.db, caminoId);
     });
 
     it("un álbum ya presente no dispara el update de recencia", async () => {
@@ -186,7 +196,7 @@ describe("servicio de Camino", () => {
 
       await addAlbumToCamino(caminoId, ownerId, releaseGroupId);
 
-      expect(mocks.db.update).not.toHaveBeenCalled();
+      expect(mocks.touchList).not.toHaveBeenCalled();
     });
 
     it("sobre un Camino ajeno responde CAMINO_NOT_FOUND", async () => {

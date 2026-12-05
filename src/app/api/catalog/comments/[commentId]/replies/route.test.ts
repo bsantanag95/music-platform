@@ -58,7 +58,7 @@ describe("GET respuestas", () => {
 describe("POST respuestas", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  const post = (body: unknown) => POST(new NextRequest(url, { method: "POST", body: JSON.stringify(body) }), params);
+  const post = (body: unknown) => POST(new NextRequest(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), params);
 
   it("crea la respuesta y devuelve 201 con comment", async () => {
     mocks.requireUser.mockResolvedValue({ id: "user-id" });

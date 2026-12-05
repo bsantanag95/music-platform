@@ -25,7 +25,18 @@ describe("CommunityListsToolbar", () => {
     vi.useRealTimers();
   });
 
-  it("el tipo se elige con chips: navega con el parámetro type y marca el chip (redesign-lists-page, D8)", () => {
+  it("los cuatro tipos son segmentos de 44 px en una fila propia en el teléfono, sin desplazamiento (redesign-lists-phase1)", () => {
+    renderWithIntl(<CommunityListsToolbar />);
+    const group = screen.getByRole("group", { name: "Filtrar por tipo" });
+
+    expect(group.className).toContain("grid-cols-4");
+    expect(group.className).toContain("col-span-2");
+    expect(group.className).not.toContain("overflow-x-auto");
+    for (const button of group.querySelectorAll("button")) expect(button.className).toContain("h-11");
+    expect(screen.getByRole("searchbox").className).toContain("h-11");
+  });
+
+  it("el tipo se elige con segmentos: navega con el parámetro type y marca el segmento (redesign-lists-page, D8)", () => {
     const { unmount } = renderWithIntl(<CommunityListsToolbar />);
     const group = screen.getByRole("group", { name: "Filtrar por tipo" });
     expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Todas", "Artistas", "Álbumes", "Canciones"]);
@@ -40,6 +51,26 @@ describe("CommunityListsToolbar", () => {
     expect(screen.getByRole("button", { name: "Artistas" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Todas" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lists", { scroll: false });
+  });
+
+  // Filtro por tema (openspec: add-list-themes-phase1).
+  it("el selector Tema navega con theme y marca el tema de la URL; uno desconocido se ignora", () => {
+    const { unmount } = renderWithIntl(<CommunityListsToolbar />);
+    const select = screen.getByRole("combobox", { name: "Tema" });
+    expect(select).toHaveValue("");
+    expect(select.closest("div.col-span-2")?.className).toContain("row-start-3");
+    fireEvent.change(select, { target: { value: "recommendations" } });
+    expect(nav.replace).toHaveBeenCalledWith("/lists?theme=recommendations", { scroll: false });
+    unmount();
+
+    nav.search = new URLSearchParams("theme=hidden_gems");
+    const second = renderWithIntl(<CommunityListsToolbar />);
+    expect(screen.getByRole("combobox", { name: "Tema" })).toHaveValue("hidden_gems");
+    second.unmount();
+
+    nav.search = new URLSearchParams("theme=recs");
+    renderWithIntl(<CommunityListsToolbar />);
+    expect(screen.getByRole("combobox", { name: "Tema" })).toHaveValue("");
   });
 
   it("debouncea la búsqueda y navega con q", () => {

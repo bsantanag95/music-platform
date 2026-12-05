@@ -26,7 +26,7 @@ import {
   caminoBaseConditions,
   caminoCompletedFeedQuery,
   caminoCreatedFeedQuery,
-  caminoFeedEntries,
+  caminoFeedEntry,
   collectionFeedEntry,
   collectionFeedQuery,
   wantedFeedEntry,
@@ -52,6 +52,7 @@ import type {
 } from "@/services/feed/feed";
 import type { Audience } from "@/services/social/types";
 import { activeUserCondition } from "@/services/auth/account-status";
+import { assertPageSize, beforeCursor, decodeFeedCursor, pageByCursor, sortKeySql, withKeys } from "@/services/feed/cursor";
 import { COMMENT_LIKE_COUNT_SQL, thresholdedLikeCount } from "@/services/social/comment-likes";
 
 // Perfil público Y cuenta activa: una cuenta desactivada no aparece en Home.
@@ -137,6 +138,8 @@ export interface HomeRecentListen {
     id: string;
     title: string;
     artistName: string | null;
+    /** Artista acreditado (para enlazar su nombre); `null` cuando el objetivo ya es el artista. */
+    artistId: string | null;
     coverThumbUrl: string | null;
   };
   /** Tu valoración del objetivo, si existe (`stars` "0.5".."5.0"). */
@@ -164,6 +167,7 @@ export async function listMyRecentListens(userId: string, limit = 8): Promise<Ho
       artistName: artist.name,
       artistPhoto: artist.photoUrl,
       creditedArtist: PRIMARY_ARTIST_SQL(listenEntry.releaseGroupId, listenEntry.recordingId),
+      creditedArtistId: PRIMARY_ARTIST_ID_SQL(listenEntry.releaseGroupId, listenEntry.recordingId),
       releaseTitle: releaseGroup.title,
       releaseCover: releaseGroup.coverThumbUrl,
       recordingTitle: recording.title,
@@ -221,6 +225,7 @@ export async function listMyRecentListens(userId: string, limit = 8): Promise<Ho
         id,
         title: (type === "artist" ? row.artistName : type === "release-group" ? row.releaseTitle : row.recordingTitle) ?? "",
         artistName: type === "artist" ? null : row.creditedArtist,
+        artistId: type === "artist" ? null : row.creditedArtistId,
         coverThumbUrl: type === "artist" ? row.artistPhoto : type === "release-group" ? row.releaseCover : row.recordingCover,
       },
       rating: own ? { stars: String(own.stars), detailedScore: own.detailedScore } : null,
@@ -233,14 +238,13 @@ export async function listMyRecentListens(userId: string, limit = 8): Promise<Ho
  * reseñas, seguimientos, altas de colección y de wishlist y Caminos más
  * recientes del propio usuario, como recap de presencia. No filtra por
  * audiencia —es contenido propio, igual que `/me/diary`— ni por bloqueos.
- * Pagina igual que `listFeed`: cada fuente se trae ampliada
- * (`pageSize + extra`), se fusiona en memoria y se recorta por página — la
- * composición heterogénea no permite paginación SQL única (ver
- * `openspec/changes/archive/*-redesign-feed/design.md`).
+ * Pagina por cursor igual que `listFeed` (openspec: fix-db-high-priority, D1):
+ * cada fuente lee `pageSize + 1` filas anteriores al cursor y la fusión usa la
+ * misma clave `(fecha, id)`.
  */
 export async function listMyRecentActivity(
   userId: string,
-  page = 1,
+  cursorParam: string | null = null,
   pageSize = 5,
 ): Promise<{
   entries: (
@@ -254,16 +258,14 @@ export async function listMyRecentActivity(
     | FeedWanted
     | FeedCamino
   )[];
-  page: number;
   pageSize: number;
+  /** Cursor de la página siguiente (opaco), o `null` en la última. */
+  nextCursor: string | null;
   hasNext: boolean;
 }> {
-  if (page < 1 || pageSize < 1 || pageSize > 50) {
-    throw new ApiError("VALIDATION_ERROR", 400, "La paginación no es válida");
-  }
-
-  const extra = 1;
-  const perSource = pageSize + extra;
+  assertPageSize(pageSize);
+  const cursor = decodeFeedCursor(cursorParam);
+  const perSource = pageSize + 1;
   const followedUser = alias(appUser, "followed_user");
 
   const [
@@ -281,6 +283,7 @@ export async function listMyRecentActivity(
     db
       .select({
         id: listenEntry.id,
+        sortAt: sortKeySql(listenEntry.createdAt),
         listenContext: listenEntry.listenContext,
         body: listenEntry.body,
         reaction: listenEntry.reaction,
@@ -306,13 +309,14 @@ export async function listMyRecentActivity(
       .leftJoin(artist, eq(listenEntry.artistId, artist.id))
       .leftJoin(releaseGroup, eq(listenEntry.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(listenEntry.recordingId, recording.id))
-      .where(eq(listenEntry.userId, userId))
+      .where(and(eq(listenEntry.userId, userId), beforeCursor(listenEntry.createdAt, listenEntry.id, cursor)))
       .orderBy(desc(listenEntry.createdAt), desc(listenEntry.id))
       .limit(perSource),
 
     db
       .select({
         id: rating.id,
+        sortAt: sortKeySql(rating.updatedAt),
         stars: rating.stars,
         detailedScore: rating.detailedScore,
         updatedAt: rating.updatedAt,
@@ -336,13 +340,14 @@ export async function listMyRecentActivity(
       .leftJoin(artist, eq(rating.artistId, artist.id))
       .leftJoin(releaseGroup, eq(rating.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(rating.recordingId, recording.id))
-      .where(eq(rating.userId, userId))
+      .where(and(eq(rating.userId, userId), beforeCursor(rating.updatedAt, rating.id, cursor)))
       .orderBy(desc(rating.updatedAt), desc(rating.id))
       .limit(perSource),
 
     db
       .select({
         id: comment.id,
+        sortAt: sortKeySql(comment.createdAt),
         body: comment.body,
         topic: comment.topic,
         createdAt: comment.createdAt,
@@ -364,13 +369,14 @@ export async function listMyRecentActivity(
       .leftJoin(artist, eq(comment.artistId, artist.id))
       .leftJoin(releaseGroup, eq(comment.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(comment.recordingId, recording.id))
-      .where(and(rootCommentsOnly(), eq(comment.userId, userId)))
+      .where(and(rootCommentsOnly(), eq(comment.userId, userId), beforeCursor(comment.createdAt, comment.id, cursor)))
       .orderBy(desc(comment.createdAt), desc(comment.id))
       .limit(perSource),
 
     db
       .select({
         id: review.id,
+        sortAt: sortKeySql(review.updatedAt),
         title: review.title,
         body: review.body,
         updatedAt: review.updatedAt,
@@ -392,7 +398,7 @@ export async function listMyRecentActivity(
       .leftJoin(artist, eq(review.artistId, artist.id))
       .leftJoin(releaseGroup, eq(review.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(review.recordingId, recording.id))
-      .where(eq(review.userId, userId))
+      .where(and(eq(review.userId, userId), beforeCursor(review.updatedAt, review.id, cursor)))
       .orderBy(desc(review.updatedAt), desc(review.id))
       .limit(perSource),
 
@@ -401,6 +407,7 @@ export async function listMyRecentActivity(
     db
       .select({
         id: userFollow.id,
+        sortAt: sortKeySql(userFollow.updatedAt),
         createdAt: userFollow.updatedAt,
         authorUsername: appUser.username,
         authorDisplayName: appUser.displayName,
@@ -411,7 +418,7 @@ export async function listMyRecentActivity(
       .from(userFollow)
       .innerJoin(appUser, eq(appUser.id, userFollow.followerId))
       .innerJoin(followedUser, eq(followedUser.id, userFollow.followedId))
-      .where(and(eq(userFollow.followerId, userId), eq(userFollow.status, "accepted"), activeUserCondition(followedUser)))
+      .where(and(eq(userFollow.followerId, userId), eq(userFollow.status, "accepted"), activeUserCondition(followedUser), beforeCursor(userFollow.updatedAt, userFollow.id, cursor)))
       .orderBy(desc(userFollow.updatedAt), desc(userFollow.id))
       .limit(perSource),
 
@@ -420,6 +427,7 @@ export async function listMyRecentActivity(
     db
       .select({
         id: artistFollow.id,
+        sortAt: sortKeySql(artistFollow.createdAt),
         createdAt: artistFollow.createdAt,
         authorUsername: appUser.username,
         authorDisplayName: appUser.displayName,
@@ -429,19 +437,19 @@ export async function listMyRecentActivity(
       .from(artistFollow)
       .innerJoin(appUser, eq(appUser.id, artistFollow.userId))
       .innerJoin(artist, eq(artist.id, artistFollow.artistId))
-      .where(eq(artistFollow.userId, userId))
+      .where(and(eq(artistFollow.userId, userId), beforeCursor(artistFollow.createdAt, artistFollow.id, cursor)))
       .orderBy(desc(artistFollow.createdAt), desc(artistFollow.id))
       .limit(perSource),
 
     // Colección, wishlist y Caminos propios (openspec: expand-feed-coverage):
     // mismas fuentes que `listFeed`, sin filtro de audiencia (contenido propio).
-    collectionFeedQuery(eq(collectionEntry.userId, userId), perSource),
-    wantedFeedQuery(eq(wantedEntry.userId, userId), perSource),
-    caminoCreatedFeedQuery(and(...caminoBaseConditions([userId])), perSource),
-    caminoCompletedFeedQuery(and(...caminoBaseConditions([userId])), perSource),
+    collectionFeedQuery(eq(collectionEntry.userId, userId), perSource, cursor),
+    wantedFeedQuery(eq(wantedEntry.userId, userId), perSource, cursor),
+    caminoCreatedFeedQuery(and(...caminoBaseConditions([userId])), perSource, cursor),
+    caminoCompletedFeedQuery(and(...caminoBaseConditions([userId])), perSource, cursor),
   ]);
 
-  const listenEntries: FeedListenEntry[] = listens.map((row) => ({
+  const listenEntries = withKeys(listens, (row): FeedListenEntry => ({
     kind: "listen" as const,
     id: row.id,
     listenContext: row.listenContext as FeedListenEntry["listenContext"],
@@ -463,7 +471,7 @@ export async function listMyRecentActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const ratingEntries: FeedRating[] = ratings.map((row) => ({
+  const ratingEntries = withKeys(ratings, (row): FeedRating => ({
     kind: "rating" as const,
     id: row.id,
     stars: row.stars,
@@ -482,7 +490,7 @@ export async function listMyRecentActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const commentEntries: FeedComment[] = comments.map((row) => ({
+  const commentEntries = withKeys(comments, (row): FeedComment => ({
     kind: "comment" as const,
     id: row.id,
     body: row.body,
@@ -499,7 +507,7 @@ export async function listMyRecentActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const reviewEntries: FeedReview[] = reviews.map((row) => ({
+  const reviewEntries = withKeys(reviews, (row): FeedReview => ({
     kind: "review" as const,
     id: row.id,
     title: row.title,
@@ -516,7 +524,7 @@ export async function listMyRecentActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const followEntries: FeedFollow[] = follows.map((row) => ({
+  const followEntries = withKeys(follows, (row): FeedFollow => ({
     kind: "follow" as const,
     id: row.id,
     createdAt: row.createdAt.toISOString(),
@@ -524,7 +532,7 @@ export async function listMyRecentActivity(
     author: author(userId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const followArtistEntries: FeedFollowArtist[] = followArtists.map((row) => ({
+  const followArtistEntries = withKeys(followArtists, (row): FeedFollowArtist => ({
     kind: "follow-artist" as const,
     id: row.id,
     createdAt: row.createdAt.toISOString(),
@@ -532,26 +540,32 @@ export async function listMyRecentActivity(
     author: author(userId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const merged = [
-    ...listenEntries,
-    ...ratingEntries,
-    ...commentEntries,
-    ...reviewEntries,
-    ...followEntries,
-    ...followArtistEntries,
-    ...collections.map(collectionFeedEntry),
-    ...wanteds.map(wantedFeedEntry),
-    ...caminoFeedEntries(caminosCreated, caminosCompleted),
-  ]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice((page - 1) * pageSize, page * pageSize + extra);
-
-  return {
-    entries: merged.slice(0, pageSize),
-    page,
+  type RecentEntry =
+    | FeedListenEntry
+    | FeedRating
+    | FeedComment
+    | FeedReview
+    | FeedFollow
+    | FeedFollowArtist
+    | FeedCollection
+    | FeedWanted
+    | FeedCamino;
+  const page = pageByCursor<RecentEntry>(
+    [
+      listenEntries,
+      ratingEntries,
+      commentEntries,
+      reviewEntries,
+      followEntries,
+      followArtistEntries,
+      withKeys(collections, (row) => collectionFeedEntry(row)),
+      withKeys(wanteds, (row) => wantedFeedEntry(row)),
+      withKeys(caminosCreated, (row) => caminoFeedEntry(row, "created", row.at!)),
+      withKeys(caminosCompleted, (row) => caminoFeedEntry(row, "completed", row.at!)),
+    ],
     pageSize,
-    hasNext: merged.length > pageSize,
-  };
+  );
+  return { entries: page.entries, pageSize, nextCursor: page.nextCursor, hasNext: page.hasNext };
 }
 
 export interface HomeRelease {

@@ -4,6 +4,7 @@ import {
   findIdentityByProvider,
   linkIdentityToUser,
   resolveOrCreateOAuthUser,
+  resolveOrCreateOAuthUserOutcome,
   unlinkGoogle,
   unlinkProvider,
 } from "./identities";
@@ -122,6 +123,20 @@ describe("resolveOrCreateOAuthUser", () => {
     expect(mocks.db.transaction).toHaveBeenCalled();
     expect(mocks.db.insert).toHaveBeenCalledTimes(2);
     expect(chain.values.mock.calls[0]?.[0]).toMatchObject({ emailVerifiedAt: expect.any(Date) });
+  });
+
+  it("informa si creó la cuenta: alta nueva sí, identidad ya vinculada no", async () => {
+    mockSelectChain([]);
+    mocks.findUserByEmail.mockResolvedValueOnce(null);
+    mocks.findAvailableUsername.mockResolvedValueOnce("nueva");
+    mockInsertChain().returning.mockResolvedValue([{ id: "new-2" }]);
+    mockTransaction();
+    const identity = { provider: "google" as const, providerAccountId: "sub-x", email: "nueva@gmail.com", emailVerified: true };
+
+    await expect(resolveOrCreateOAuthUserOutcome(identity)).resolves.toEqual({ user: { id: "new-2" }, created: true });
+
+    mockSelectChain([{ user: { id: "new-2" } }]);
+    await expect(resolveOrCreateOAuthUserOutcome(identity)).resolves.toEqual({ user: { id: "new-2" }, created: false });
   });
 
   it("la cuenta nueva por Google registra la aceptación de los Términos por aviso, con la versión vigente", async () => {

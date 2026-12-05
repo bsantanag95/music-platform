@@ -45,7 +45,11 @@
     "approve": "Aprobar",
     "reject": "Rechazar",
     "yearInDiscs": "Tu {year} en discos está listo: arma tu Top 5 y compártelo",
-    "yearInDiscsFallback": "Tu año en discos está listo"
+    "yearInDiscsFallback": "Tu año en discos está listo",
+    "catalogReportResolved": "Revisamos tu reporte sobre {subject}: quedó resuelto",
+    "catalogReportRejected": "Revisamos tu reporte sobre {subject}: no haremos cambios",
+    "catalogReportDuplicate": "Tu reporte sobre {subject} ya estaba registrado",
+    "catalogReportFallback": "Revisamos un reporte que enviaste"
   },
   "moderation": {
     "hideComment": "Se ocultó tu comentario",
@@ -104,7 +108,8 @@
       "artist_release_announced": "Discos anunciados",
       "artist_single": "Sencillos nuevos",
       "artist_award": "Premios de artistas que sigues",
-      "year_in_discs": "Tu año en discos"
+      "year_in_discs": "Tu año en discos",
+      "catalog_report": "Respuestas a tus reportes de datos"
     },
     "descriptions": {
       "comment_reply": "Cuando alguien responde al tema que abriste.",
@@ -119,7 +124,8 @@
       "artist_release_announced": "Cuando un artista que sigues anuncia un disco con fecha.",
       "artist_single": "Cuando un artista que sigues publica un sencillo.",
       "artist_award": "Cuando un artista que sigues recibe una nominación o gana un premio.",
-      "year_in_discs": "En diciembre, cuando tu año en discos está listo para armar y compartir."
+      "year_in_discs": "En diciembre, cuando tu año en discos está listo para armar y compartir.",
+      "catalog_report": "Siempre llegan: responden a algo que enviaste."
     }
   },
   "digest": {
@@ -145,5 +151,17 @@
     "error": "No se pudo procesar la baja. Inténtalo de nuevo.",
     "goToSettings": "Ajustes de notificaciones",
     "goHome": "Volver al inicio"
+  },
+  "catalogReport": {
+    "code": {
+      "corrected": "Lo corregimos desde la fuente.",
+      "already_available": "Ya estaba disponible.",
+      "no_evidence": "No encontramos una fuente que lo respalde.",
+      "not_an_error": "Según la fuente, el dato es correcto.",
+      "not_supported": "Todavía no podemos corregirlo.",
+      "added_manually": "Lo agregamos al catálogo.",
+      "photo_applied": "Publicamos la foto que sugeriste."
+    },
+    "note": "Nota: {note}"
   }
 }

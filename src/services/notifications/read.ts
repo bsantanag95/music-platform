@@ -6,6 +6,7 @@ import {
   artist,
   award,
   awardCeremony,
+  catalogReport,
   comment,
   moderationAction,
   notification,
@@ -16,6 +17,11 @@ import {
 } from "@/db/schema";
 import type { NotificationKind, NotificationTab } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import type {
+  CatalogReportKind,
+  CatalogReportResolutionCode,
+  CatalogReportTargetType,
+} from "@/lib/catalog-reports";
 import { DEFAULT_TIME_ZONE, parseTimeZone } from "@/lib/time-zone";
 import { resolveImageUrls } from "@/services/storage/avatar-urls";
 
@@ -106,6 +112,24 @@ export type NotificationTarget =
       username: string;
     }
   | {
+      /** Cierre de un reporte de datos propio (add-catalog-data-reports). */
+      type: "catalog_report";
+      status: "resolved" | "rejected" | "duplicate";
+      code: CatalogReportResolutionCode | null;
+      note: string | null;
+      reportKind: CatalogReportKind;
+      /** Nombre propuesto en un disco o artista que faltaba. */
+      proposedName: string | null;
+      /** La ficha reportada, para enlazarla; nula en un artista que faltaba. */
+      entity: {
+        type: CatalogReportTargetType;
+        id: string;
+        name: string;
+        /** Artista principal del disco o la canción (para su URL). */
+        artistName: string | null;
+      } | null;
+    }
+  | {
       type: "award";
       ceremonyId: string;
       awardSlug: string;
@@ -159,6 +183,7 @@ export const TAB_KINDS: Record<NotificationTab, readonly NotificationKind[]> = {
     "moderation",
     "comment_like_milestone",
     "list_save_milestone",
+    "catalog_report",
   ],
   releases: [
     "artist_release",
@@ -223,6 +248,12 @@ function visibleNotifications(recipientId: string, tab: NotificationTab) {
   // Álbum o canción de un comentario (los hitos de likes no son solo de artista).
   const commentAlbum = alias(releaseGroup, "notification_comment_album");
   const commentSong = alias(recording, "notification_comment_song");
+  // Ficha reportada de un aviso de reporte de datos.
+  const reportArtist = alias(artist, "notification_report_artist");
+  const reportAlbum = alias(releaseGroup, "notification_report_album");
+  const reportSong = alias(recording, "notification_report_song");
+  // El disco agregado a mano con el que se resolvió un "Falta un disco": el aviso lleva a él.
+  const reportResult = alias(releaseGroup, "notification_report_result");
 
   // La notificación apunta a la respuesta; la raíz del hilo es su `parent_id`.
   // En un comentario raíz no hay `parent_id`: el propio comentario es el hilo.
@@ -329,8 +360,40 @@ function visibleNotifications(recipientId: string, tab: NotificationTab) {
       awardYear: sql<number | null>`${awardCeremony.year}`.as("award_year"),
       awardKind: sql<string | null>`${award.kind}`.as("award_kind"),
       year: notification.year,
+      reportStatus: sql<string | null>`${catalogReport.status}`.as("report_status"),
+      reportCode: sql<string | null>`${catalogReport.resolutionCode}`.as("report_code"),
+      reportNote: sql<string | null>`${catalogReport.curatorNote}`.as("report_note"),
+      reportKind: sql<string | null>`${catalogReport.kind}`.as("report_kind"),
+      reportProposedName: sql<string | null>`${catalogReport.proposedName}`.as("report_proposed_name"),
+      reportTargetType: sql<string | null>`case
+        when ${reportResult.id} is not null then 'release_group'
+        when ${catalogReport.artistId} is not null then 'artist'
+        when ${catalogReport.releaseGroupId} is not null then 'release_group'
+        when ${catalogReport.recordingId} is not null then 'recording'
+        else null end`.as("report_target_type"),
+      reportTargetId: sql<string | null>`coalesce(${reportResult.id}, ${catalogReport.artistId}, ${catalogReport.releaseGroupId}, ${catalogReport.recordingId})`.as(
+        "report_target_id",
+      ),
+      reportTargetName: sql<string | null>`coalesce(${reportResult.title}, ${reportArtist.name}, ${reportAlbum.title}, ${reportSong.title})`.as(
+        "report_target_name",
+      ),
+      reportTargetArtistName: sql<string | null>`(
+        select a4.name
+        from credit c4
+        join artist a4 on a4.id = c4.artist_id
+        where c4.role = 'primary'
+          and (c4.release_group_id = coalesce(${catalogReport.resultReleaseGroupId}, ${catalogReport.releaseGroupId})
+            or c4.recording_id = ${catalogReport.recordingId})
+        order by c4.position
+        limit 1
+      )`.as("report_target_artist_name"),
     })
     .from(notification)
+    .leftJoin(catalogReport, eq(catalogReport.id, notification.catalogReportId))
+    .leftJoin(reportArtist, eq(reportArtist.id, catalogReport.artistId))
+    .leftJoin(reportAlbum, eq(reportAlbum.id, catalogReport.releaseGroupId))
+    .leftJoin(reportSong, eq(reportSong.id, catalogReport.recordingId))
+    .leftJoin(reportResult, eq(reportResult.id, catalogReport.resultReleaseGroupId))
     .leftJoin(actor, eq(actor.id, notification.actorId))
     .leftJoin(reply, eq(reply.id, notification.commentId))
     .leftJoin(root, eq(root.id, reply.parentId))
@@ -505,6 +568,15 @@ function groupedNotifications(recipientId: string, zone: string, tab: Notificati
       awardYear: source.awardYear,
       awardKind: source.awardKind,
       year: source.year,
+      reportStatus: source.reportStatus,
+      reportCode: source.reportCode,
+      reportNote: source.reportNote,
+      reportKind: source.reportKind,
+      reportProposedName: source.reportProposedName,
+      reportTargetType: source.reportTargetType,
+      reportTargetId: source.reportTargetId,
+      reportTargetName: source.reportTargetName,
+      reportTargetArtistName: source.reportTargetArtistName,
     })
     .from(source)
     .as("grouped_notification");
@@ -581,6 +653,16 @@ export async function listNotificationGroups(
       awardYear: sql<number | null>`(array_agg(${source.awardYear} order by ${source.createdAt} desc))[1]`,
       awardKind: sql<string | null>`(array_agg(${source.awardKind} order by ${source.createdAt} desc))[1]`,
       year: sql<number | null>`max(${source.year})`,
+      // Un reporte es una sola fila por entrada.
+      reportStatus: sql<string | null>`max(${source.reportStatus})`,
+      reportCode: sql<string | null>`max(${source.reportCode})`,
+      reportNote: sql<string | null>`max(${source.reportNote})`,
+      reportKind: sql<string | null>`max(${source.reportKind})`,
+      reportProposedName: sql<string | null>`max(${source.reportProposedName})`,
+      reportTargetType: sql<string | null>`max(${source.reportTargetType})`,
+      reportTargetId: sql<string | null>`(array_agg(${source.reportTargetId}))[1]`,
+      reportTargetName: sql<string | null>`max(${source.reportTargetName})`,
+      reportTargetArtistName: sql<string | null>`max(${source.reportTargetArtistName})`,
     })
     .from(source)
     .groupBy(source.groupId)
@@ -741,26 +823,36 @@ export async function markSeen(
     .where(eq(appUser.id, recipientId));
 }
 
+/** Días que se conserva una notificación leída y cualquier notificación (D10). */
+export const NOTIFICATION_READ_RETENTION_DAYS = 90;
+export const NOTIFICATION_HARD_RETENTION_DAYS = 180;
+
+/** Notificaciones vencidas: leídas de más de 90 días o cualquiera de más de 180. */
+export function expiredNotificationCondition(now: Date): SQL {
+  const readCutoff = new Date(now.getTime() - NOTIFICATION_READ_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  const hardCutoff = new Date(now.getTime() - NOTIFICATION_HARD_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  return or(
+    and(sql`${notification.readAt} is not null`, lt(notification.createdAt, readCutoff)),
+    lt(notification.createdAt, hardCutoff),
+  )!;
+}
+
 /**
  * Retención en código (D10): borra las leídas de más de 90 días y cualquier
  * notificación de más de 180, solo del destinatario. Se llama desde el
  * `after()` del listado para no depender de un proceso operativo.
  */
 export async function pruneNotifications(recipientId: string, now = new Date()): Promise<void> {
-  const readCutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-  const hardCutoff = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
+  await db.delete(notification).where(and(eq(notification.recipientId, recipientId), expiredNotificationCondition(now)));
+}
 
-  await db
-    .delete(notification)
-    .where(
-      and(
-        eq(notification.recipientId, recipientId),
-        or(
-          and(sql`${notification.readAt} is not null`, lt(notification.createdAt, readCutoff)),
-          lt(notification.createdAt, hardCutoff),
-        ),
-      ),
-    );
+/**
+ * La misma retención en todas las bandejas, también las que nadie abre (job de mantenimiento, openspec:
+ * fix-db-medium-priority). Devuelve cuántas borró.
+ */
+export async function pruneAllNotifications(now = new Date()): Promise<number> {
+  const rows = await db.delete(notification).where(expiredNotificationCondition(now)).returning({ id: notification.id });
+  return rows.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -989,6 +1081,15 @@ type GroupRow = {
   awardYear: number | null;
   awardKind: string | null;
   year: number | null;
+  reportStatus: string | null;
+  reportCode: string | null;
+  reportNote: string | null;
+  reportKind: string | null;
+  reportProposedName: string | null;
+  reportTargetType: string | null;
+  reportTargetId: string | null;
+  reportTargetName: string | null;
+  reportTargetArtistName: string | null;
 };
 
 async function usernameOf(userId: string): Promise<string | null> {
@@ -1022,6 +1123,27 @@ function targetFor(
   if (row.kind === "year_in_discs") {
     if (row.year === null || !ownUsername) return null;
     return { type: "year", year: row.year, username: ownUsername };
+  }
+  if (row.kind === "catalog_report") {
+    const status = row.reportStatus;
+    if ((status !== "resolved" && status !== "rejected" && status !== "duplicate") || !row.reportKind) return null;
+    return {
+      type: "catalog_report",
+      status,
+      code: row.reportCode as CatalogReportResolutionCode | null,
+      note: row.reportNote,
+      reportKind: row.reportKind as CatalogReportKind,
+      proposedName: row.reportProposedName,
+      entity:
+        row.reportTargetType && row.reportTargetId && row.reportTargetName !== null
+          ? {
+              type: row.reportTargetType as CatalogReportTargetType,
+              id: row.reportTargetId,
+              name: row.reportTargetName,
+              artistName: row.reportTargetType === "artist" ? null : row.reportTargetArtistName,
+            }
+          : null,
+    };
   }
   if (row.kind === "moderation") {
     if (!row.moderationAction || !row.moderationContentType || !row.moderationReason) return null;

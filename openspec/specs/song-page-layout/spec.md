@@ -1,39 +1,43 @@
 # song-page-layout Specification
 
 ## Purpose
-Definir la estructura de la página de canción como ficha compacta de biblioteca: cabecera con el disco principal, tira de pistas, composición y créditos, discos que la contienen, versiones y comentarios, sin pestañas.
+Definir la estructura de la página de canción como ficha compacta de biblioteca: una tarjeta con el disco principal, la ficha en dos columnas y «Recorrer el disco», composición y créditos, discos que la contienen, versiones y comentarios, sin pestañas.
 ## Requirements
 ### Requirement: Zonas de la página de canción
 
-La página de canción SHALL organizarse, de arriba hacia abajo, en: breadcrumb; cabecera con
-la carátula del disco principal, el bloque de identidad (antetítulo, título, artistas), la
-ficha técnica, el bloque de comunidad y el panel "Tu relación"; la tira de pistas; los
-bloques Composición y Créditos de esta grabación; "Esta grabación aparece en"; "Otras
-versiones de la canción"; y los comentarios. La página SHALL NOT tener pestañas. En
-escritorio el panel "Tu relación" SHALL ocupar una columna lateral solo a la altura de la
-cabecera, y el resto de las zonas SHALL usar el ancho completo. La carátula SHALL mostrarse
-como máximo a 250 px de lado y, en móvil, a 96 px junto al bloque de identidad. Una zona sin
-datos SHALL NOT renderizarse, salvo la cabecera, el panel y los comentarios.
+La página de canción SHALL organizarse, de arriba hacia abajo, en: breadcrumb con Compartir; una **tarjeta** de cabecera (superficie
+con borde) con la carátula del disco principal, el bloque de identidad (antetítulo, título, artistas), la ficha técnica, el bloque de
+comunidad y una columna lateral con «Recorrer el disco» y, para el visitante, la invitación a valorar; los bloques Composición y
+Créditos de esta grabación, con una columna a su lado en escritorio con el panel "Tu relación" (con sesión) y **«En el disco»**; "Esta
+grabación aparece en"; "Otras versiones de la canción"; y los comentarios. El alto de la tarjeta SHALL depender solo de su contenido
+propio, nunca del panel "Tu relación". La página SHALL NOT tener pestañas y SHALL usar el contenedor de 88rem de las páginas de álbum y
+artista. La tarjeta SHALL NOT llevar el fondo desenfocado de la portada del álbum. La carátula SHALL mostrarse como máximo a 250 px de
+lado y, en móvil, pequeña junto al bloque de identidad. Una zona sin datos SHALL NOT renderizarse, salvo la tarjeta y los comentarios.
 
 #### Scenario: Escritorio
 
 - **WHEN** una persona abre una canción en un viewport de escritorio
-- **THEN** la cabecera muestra carátula, identidad, ficha y comunidad junto al panel "Tu
-  relación", y debajo, a ancho completo, la tira de pistas, composición y créditos, los
-  discos, las versiones y los comentarios
+- **THEN** la tarjeta muestra la carátula, la identidad con la ficha en dos columnas y la columna lateral con «Recorrer el disco» (y
+  la invitación a valorar sin sesión), y debajo van los créditos con el panel y «En el disco» a la derecha, los discos, las versiones
+  y los comentarios
 
 #### Scenario: Móvil
 
 - **WHEN** una persona abre una canción en un viewport móvil
-- **THEN** las zonas se apilan en este orden: carátula junto a la identidad, la ficha
-  técnica, la franja de comunidad, el panel "Tu relación", la tira de pistas, composición,
-  créditos, discos, versiones y comentarios, sin desbordamiento horizontal de la página
+- **THEN** la tarjeta apila la carátula junto a la identidad, la ficha en una columna, «Recorrer el disco» en una fila y, sin sesión,
+  la invitación; después siguen el panel (con sesión), composición, créditos, «En el disco», discos, versiones y comentarios, sin
+  desbordamiento horizontal de la página, y sin sesión los créditos empiezan a no más de 680 px del inicio a 390 px de ancho
 
 #### Scenario: Canción sin créditos ni versiones
 
 - **WHEN** la grabación no tiene créditos de personal, autoría ni otras versiones
   registradas
 - **THEN** la página no muestra esos bloques vacíos y los comentarios siguen al final
+
+#### Scenario: Panel alto con sesión
+
+- **WHEN** un usuario autenticado abre una canción y su panel "Tu relación" mide más que la tarjeta
+- **THEN** la tarjeta conserva su alto y no hay hueco entre el título y la ficha; el panel va en la columna del cuerpo
 
 ### Requirement: Disco principal de la canción
 
@@ -63,19 +67,20 @@ página desde la que llegó la persona.
 
 ### Requirement: Identidad y ficha técnica de la canción
 
-La cabecera SHALL mostrar el antetítulo "Canción" (la posición de la pista y el disco los
-nombran la tira de pistas y las migas); el título; y todos los artistas principales con su
-`joinPhrase`, con enlace a cada uno. La carátula SHALL enlazar al disco principal y ofrecer su
-título como ayuda. La ficha técnica SHALL mostrar, solo cuando existan: duración; "Escrita
-por" con los autores de la obra; primera aparición (disco más temprano que contiene la
-grabación, con su año y, cuando no es el disco principal, su tipo: álbum, single/EP,
-recopilación, en vivo u otro); y la línea de versión definida en `song-versions`.
+La tarjeta SHALL mostrar el antetítulo "Canción"; el título; y todos los artistas principales con su `joinPhrase`, con enlace a cada
+uno. La carátula SHALL enlazar al disco principal y ofrecer su título como ayuda. La ficha técnica SHALL presentarse en dos columnas
+de pares rótulo–valor (una en móvil) y mostrar, solo cuando existan y en este orden: duración; **disco** (el disco principal,
+enlazado); "Escrita por" con los autores de la obra; **pista** ("N de M", cuando la grabación está en la lista de la edición
+representativa del disco principal); **género** (los géneros del disco principal, enlazados); primera aparición; **producción** (hasta
+dos productores de la grabación, enlazados); la línea de versión definida en `song-versions`; y **versiones** ("N versiones →", con la
+cantidad de otras versiones de la canción y enlace a su sección). La primera aparición SHALL mostrar solo la fecha cuando es el disco
+principal, y en otro caso el disco más temprano con su año y su tipo (álbum, single/EP, recopilación, en vivo u otro).
 
 #### Scenario: Canción de estudio
 
 - **WHEN** una persona abre "November Rain", pista 10 de "Use Your Illusion I"
-- **THEN** la cabecera muestra "Canción", el título, "Guns N' Roses" y la ficha con duración,
-  "Escrita por Axl Rose" y "Primera aparición: Use Your Illusion I · 1991"
+- **THEN** la tarjeta muestra "Canción", el título, "Guns N' Roses" y la ficha con duración, "Disco: Use Your Illusion I",
+  "Escrita por Axl Rose", "Pista: 10 de 16" y "Primera aparición: 1991"
 
 #### Scenario: Sin duración conocida
 
@@ -89,38 +94,39 @@ recopilación, en vivo u otro); y la línea de versión definida en `song-versio
 - **THEN** la ficha muestra "Primera aparición: Manchild (single/EP) · 2025" y la carátula
   enlaza a "Man's Best Friend"
 
+#### Scenario: Producción y versiones
+
+- **WHEN** una persona abre "Hallowed Be Thy Name", producida por Martin Birch y con 17 otras versiones
+- **THEN** la ficha muestra "Producción: Martin Birch" y "17 versiones →", que lleva a la sección de versiones
+
 ### Requirement: Tira de pistas
 
-Cuando la grabación está en la lista de canciones de la edición representativa del disco
-principal, la página SHALL mostrar una tira con el disco principal y la posición ("*Disco* · N
-de M"), y a cada lado la pista anterior y la siguiente de esa lista, cada una con la etiqueta
-"Anterior" / "Siguiente" y debajo su número separado del título ("2 · Tears"), con toda el
-área como enlace. En discos de varios medios, la numeración SHALL seguir la de la lista del
-álbum y la tira SHALL cruzar de un disco al siguiente. En la primera pista, el lado anterior
-SHALL decir "Inicio del disco" sin enlace, y en la última el lado siguiente SHALL decir "Fin
-del disco" sin enlace. Si la grabación no está en la lista de la edición representativa, la
-tira SHALL NOT renderizarse.
+Cuando la grabación está en la lista de canciones de la edición representativa del disco principal, la columna lateral de la tarjeta
+SHALL mostrar «Recorrer el disco» con la pista anterior y la siguiente de esa lista, cada una con su número separado del título
+("2 · Tears") y el chevron común, con toda el área como enlace. En discos de varios medios, la numeración SHALL seguir la de la lista
+del álbum y el recorrido SHALL cruzar de un disco al siguiente. En la primera pista, el lado anterior SHALL decir "Inicio del disco" sin
+enlace, y en la última el lado siguiente SHALL decir "Fin del disco" sin enlace. En móvil, los dos lados SHALL ir en una fila. Si la
+grabación no está en la lista de la edición representativa, el bloque SHALL NOT renderizarse.
 
 #### Scenario: Pista intermedia
 
 - **WHEN** una persona abre la pista 10 de un disco de 16 pistas
-- **THEN** la tira enlaza a la pista 9 y a la 11, con sus títulos, y muestra "10 de 16"
+- **THEN** «Recorrer el disco» enlaza a la pista 9 y a la 11, con sus títulos, y la ficha muestra "Pista: 10 de 16"
 
 #### Scenario: Recorrer el disco
 
 - **WHEN** la persona sigue el enlace a la pista siguiente
-- **THEN** llega a la página de la pista 11 con su propia tira
+- **THEN** llega a la página de la pista 11 con su propia tarjeta
 
 #### Scenario: Pista solo en una edición ampliada
 
 - **WHEN** la grabación solo aparece como pista adicional de otra edición del disco
-- **THEN** la página no muestra la tira de pistas
+- **THEN** la tarjeta no muestra «Recorrer el disco» ni la fila Pista
 
 #### Scenario: Primera pista
 
 - **WHEN** una persona abre la pista 1 de "Man's Best Friend"
-- **THEN** la tira muestra "Inicio del disco" a la izquierda y "Siguiente" con "2 · Tears" a la
-  derecha
+- **THEN** «Recorrer el disco» muestra "Inicio del disco" a un lado y "2 · Tears" enlazada al otro
 
 ### Requirement: Composición y créditos de la grabación
 
@@ -136,9 +142,9 @@ principales SHALL ir primero, con la tipografía destacada de los integrantes de
 separados de los invitados. En Sonido, las personas SHALL ordenarse por su rol principal
 (mezcla, masterización, grabación, ingeniería, programación, otros) y quienes solo tienen
 roles de asistencia SHALL ir al final, contraídos en "+N asistentes", control que desplegado
-SHALL decir "Ocultar asistentes". Los dos bloques SHALL
-ocupar el ancho completo, apilados; dentro del de créditos, Intérpretes SHALL ir en una columna
-y los demás grupos apilados en otra cuando hay espacio. Cuando el disco principal tiene
+SHALL decir "Ocultar asistentes". Los dos bloques SHALL ir apilados en la columna principal del cuerpo, junto a «En el disco», sin
+caja propia: las filas se separan con un filete. Dentro del de créditos, Intérpretes SHALL ir en una columna y los demás grupos
+apilados en otra solo cuando la columna principal tiene ancho para ambas; si no, uno debajo del otro. Cuando el disco principal tiene
 créditos de nivel edición, el bloque SHALL ofrecer un enlace a la pestaña Créditos de ese
 disco en lugar de repetirlos. Ambos bloques SHALL obtenerse con consultas de lectura, sin
 requests a MusicBrainz al renderizar.
@@ -175,28 +181,29 @@ requests a MusicBrainz al renderizar.
 ### Requirement: Comentarios al final de la canción
 
 Los comentarios de la canción SHALL mostrarse al final de la página, después de "Otras
-versiones de la canción". La canción SHALL NOT ofrecer reseñas.
+versiones de la canción", con su título en el mismo estilo que los títulos de las demás secciones de la canción (24 px, negrita). La
+canción SHALL NOT ofrecer reseñas. El estilo del título de los comentarios de álbum y artista SHALL NOT cambiar.
 
 #### Scenario: Comentarios
 
 - **WHEN** una persona abre una canción con comentarios
-- **THEN** los ve al final de la página y no encuentra editor ni índice de reseñas
+- **THEN** los ve al final de la página, bajo un título del mismo estilo que "Otras versiones de la canción", y no encuentra editor
+  ni índice de reseñas
 
 ### Requirement: Coherencia visual de la página de canción
 
-La página de canción SHALL usar las piezas comunes de la página de álbum: el chevron SVG en
-la tira de pistas (no flechas tipográficas), enlaces secundarios neutros en reposo y en
-ámbar al pasar el cursor (autores, primera aparición, versión original, disco de la tira,
-acceso a los créditos del disco, listas, "ver más" y roles ocultos), y etiquetas neutras.
-Todas las secciones (Composición, Créditos de esta grabación, Apariciones, Versiones)
-SHALL titularse con el mismo estilo de título de sección. Los comentarios SHALL limitarse
-al ancho de lectura de las páginas de álbum y artista.
+La página de canción SHALL usar las piezas comunes de la página de álbum: el chevron SVG en «Recorrer el disco» (no flechas
+tipográficas), enlaces secundarios neutros en reposo y en ámbar al pasar el cursor (autores, disco, primera aparición, producción,
+versión original, versiones, acceso a los créditos del disco, listas, "ver más" y roles ocultos), y etiquetas neutras. Todas las
+secciones (Composición, Créditos de esta grabación, Apariciones, Versiones) SHALL titularse con el mismo estilo de título de sección,
+en la escala de los títulos de bloque (24 px, negrita). Los comentarios SHALL limitarse al ancho de lectura de las páginas de álbum y
+artista.
 
 #### Scenario: Tira de pistas
 
 - **WHEN** una persona abre una canción del medio de un disco
-- **THEN** los accesos a la pista anterior y siguiente llevan el chevron común y el título
-  del disco no está en ámbar hasta pasar el cursor
+- **THEN** los accesos a la pista anterior y siguiente de «Recorrer el disco» llevan el chevron común y el disco de la ficha no está
+  en ámbar hasta pasar el cursor
 
 #### Scenario: Autores en reposo
 
@@ -208,7 +215,7 @@ al ancho de lectura de las páginas de álbum y artista.
 
 - **WHEN** la canción tiene créditos, apariciones y versiones
 - **THEN** "Créditos de esta grabación", "Esta grabación aparece en" y "Otras versiones de
-  la canción" tienen el mismo estilo de título
+  la canción" tienen el mismo estilo de título, en negrita y a 24 px
 
 ### Requirement: Grupos de créditos largos plegados
 
@@ -234,4 +241,37 @@ control "+N asistentes" SHALL llevar el chevron común.
 
 - **WHEN** una grabación tiene 8 intérpretes
 - **THEN** Intérpretes se muestra abierto
+
+### Requirement: Columna «En el disco»
+
+Cuando la grabación está en la lista de canciones de la edición representativa del disco principal, la página SHALL mostrar junto a
+Composición y Créditos (debajo de ellos en móvil y tableta) la columna **«En el disco»**, rotulada con el año del disco principal, con
+las pistas de esa lista en su orden: número (con la numeración `disco-pista` en discos de varios medios), título y duración cuando se
+conoce. La pista de la página SHALL marcarse como actual (`aria-current`) y SHALL NOT ser un enlace; las demás SHALL enlazar a su
+canción. En discos de varios medios, cada medio SHALL ir precedido de su rótulo ("Disco 2"). Al pie SHALL mostrar la cantidad de
+pistas y la duración total (la suma de las conocidas, precedida de "≈" si falta alguna). Con más de 20 pistas, la columna SHALL
+mostrar solo las 5 anteriores y las 5 siguientes a la actual (11 contiguas en los extremos del disco), marcar los cortes con "…" y
+ofrecer "Ver las N pistas en el disco" con enlace a la página del disco. La columna SHALL obtenerse de la misma consulta que
+«Recorrer el disco», sin requests a MusicBrainz. Si la grabación no está en la lista, la columna SHALL NOT renderizarse; sin
+Composición ni Créditos, la columna SHALL mostrarse sola.
+
+#### Scenario: Última pista de un disco de 8
+
+- **WHEN** una persona abre "Hallowed Be Thy Name", pista 8 de 8 de "The Number of the Beast"
+- **THEN** la columna "En el disco · 1982" lista las 8 pistas con su duración, la 8 marcada y sin enlace, y al pie "8 pistas · 40:22"
+
+#### Scenario: Disco de dos medios
+
+- **WHEN** la grabación está en un disco con dos CD
+- **THEN** la columna muestra "Disco 1" y "Disco 2" antes de sus pistas, numeradas "1-1", "2-1", etc.
+
+#### Scenario: Disco largo
+
+- **WHEN** la grabación es la pista 15 de un disco de 40
+- **THEN** la columna muestra de la 10 a la 20, "…" antes y después, y "Ver las 40 pistas en el disco" con enlace al disco
+
+#### Scenario: Pista solo en una edición ampliada
+
+- **WHEN** la grabación solo aparece como pista adicional de otra edición del disco
+- **THEN** la página no muestra la columna «En el disco»
 

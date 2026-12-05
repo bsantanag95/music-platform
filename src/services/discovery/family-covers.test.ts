@@ -1,6 +1,8 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+// La vigencia lleva jitter: lo garantizado fresco es TTL × (1 − jitter) (src/lib/ttl-cache.ts).
+import { DEFAULT_TTL_JITTER } from "@/lib/ttl-cache";
 
 const mocks = vi.hoisted(() => ({ execute: vi.fn() }));
 vi.mock("@/db", () => ({ db: { execute: mocks.execute } }));
@@ -47,7 +49,7 @@ describe("listFamilyCovers", () => {
 
   it("reutiliza el resultado dentro del tiempo de vigencia y lo vuelve a leer al vencer", async () => {
     await listFamilyCovers(1_000);
-    await listFamilyCovers(1_000 + FAMILY_COVERS_TTL_MS - 1);
+    await listFamilyCovers(1_000 + FAMILY_COVERS_TTL_MS * (1 - DEFAULT_TTL_JITTER) - 1);
     expect(mocks.execute).toHaveBeenCalledTimes(1);
 
     await listFamilyCovers(1_000 + FAMILY_COVERS_TTL_MS);

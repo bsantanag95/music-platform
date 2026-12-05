@@ -18,8 +18,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 vi.mock("@/components/catalog/CoverThumb", () => ({
-  CoverThumb: ({ cover, label }: { cover: string | null; label: string }) => (
-    <span data-testid="cover-thumb" data-cover={cover ?? ""}>
+  CoverThumb: ({ cover, label, className }: { cover: string | null; label: string; className?: string }) => (
+    <span data-testid="cover-thumb" data-cover={cover ?? ""} data-class={className ?? ""}>
       {label}
     </span>
   ),
@@ -1050,5 +1050,155 @@ describe("fila por persona, disco y día (redesign-feed-entries)", () => {
   it("el rastro propio no se funde por disco y día", () => {
     renderWithIntl(<FeedActivityList entries={sameDay} variant="own" />);
     expect(screen.queryByRole("list", { name: "Lo que hizo con el disco" })).not.toBeInTheDocument();
+  });
+});
+
+describe("filas por peso de /activity (redesign-activity-phase2)", () => {
+  const rated = (i: number, overrides: Partial<Extract<FeedEntry, { kind: "rating" }>> = {}): FeedEntry =>
+    rating({
+      id: `w${i}`,
+      createdAt: `2026-08-0${9 - i}T00:00:00Z`,
+      detailedScore: null,
+      stars: "4.0",
+      target: { type: "release-group", id: `rgw${i}`, title: `Disco ${i}`, artistName: "Radiohead", coverThumbUrl: `https://cover/w${i}.jpg` },
+      ...overrides,
+    });
+
+  it("con weighted, una corrida de valoraciones es un estante de carátulas con la nota compacta", () => {
+    renderWithIntl(
+      <FeedActivityList
+        weighted
+        entries={[rated(1, { detailedScore: 86, stars: "4.5" }), rated(2), rated(3), rated(4, { stars: "3.5" })]}
+      />,
+    );
+
+    expect(screen.getByText(/valoró 4 discos/)).toBeInTheDocument();
+    const shelf = screen.getByRole("link", { name: "Disco 1" }).closest("ul")!;
+    expect(within(shelf).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(shelf).getAllByTestId("cover-thumb")[0]).toHaveAttribute("data-cover", "https://cover/w1.jpg");
+    expect(within(shelf).getByText((_, el) => el?.getAttribute("aria-hidden") === "true" && el.textContent === "★ 86/100")).toBeInTheDocument();
+    expect(within(shelf).getByText((_, el) => el?.getAttribute("aria-hidden") === "true" && el.textContent === "★ 3,5")).toBeInTheDocument();
+    // La nota completa queda para lectores de pantalla.
+    expect(within(shelf).getByText("4,5 de 5 estrellas, 86 de 100")).toHaveClass("sr-only");
+    // Ya no es una fila subordinada indentada.
+    expect(screen.getByText(/valoró 4 discos/).closest("li")).not.toHaveClass("pl-14");
+  });
+
+  it("con más de 4 elementos el estante muestra 4 y 'y N más' hacia el perfil", () => {
+    renderWithIntl(<FeedActivityList weighted entries={[1, 2, 3, 4, 5, 6].map((i) => rated(i))} />);
+
+    expect(screen.getByRole("link", { name: "Disco 4" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Disco 5" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "y 2 más" })).toHaveAttribute("href", "/users/fran");
+  });
+
+  it("un elemento sin carátula usa el disco de reserva", () => {
+    renderWithIntl(
+      <FeedActivityList
+        weighted
+        entries={[rated(1), rated(2), rated(3, { target: { type: "recording", id: "rec3", title: "Canción", artistName: null, coverThumbUrl: null } })]}
+      />,
+    );
+
+    const thumbs = screen.getAllByTestId("cover-thumb");
+    expect(thumbs).toHaveLength(3);
+    expect(thumbs[2]).toHaveAttribute("data-cover", "");
+  });
+
+  it("las corridas de seguir conservan la línea de texto", () => {
+    renderWithIntl(
+      <FeedActivityList
+        weighted
+        entries={[
+          follow({ id: "fo1", followedUser: { id: "u1", username: "uno", displayName: "Uno" } }),
+          follow({ id: "fo2", followedUser: { id: "u2", username: "dos", displayName: "Dos" } }),
+          follow({ id: "fo3", followedUser: { id: "u3", username: "tres", displayName: "Tres" } }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(/siguió a 3 personas/)).toBeInTheDocument();
+    expect(screen.queryByTestId("cover-thumb")).not.toBeInTheDocument();
+  });
+
+  it("sin weighted la corrida sigue siendo una línea de texto (/me/feed)", () => {
+    renderWithIntl(<FeedActivityList entries={[rated(1), rated(2), rated(3)]} />);
+
+    expect(screen.getAllByText(/★ 4,0/).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("cover-thumb")).not.toBeInTheDocument();
+  });
+
+  it("la reseña lleva la celda grande y la tarjeta de lectura; la valoración, la celda de siempre", () => {
+    const { container } = renderWithIntl(
+      <FeedActivityList weighted reviewCard entries={[review(), rating({ createdAt: "2026-07-01T00:00:00Z" })]} />,
+    );
+
+    expect(screen.getByText("Un disco para volver")).toHaveClass("text-xl");
+    expect(screen.getByText(/La producción respira/)).toHaveClass("text-base", "line-clamp-4");
+    const [reviewCell, ratingCell] = [...container.querySelectorAll("[data-testid='cover-thumb']")];
+    expect(reviewCell).toHaveAttribute("data-class", expect.stringContaining("sm:size-24"));
+    expect(ratingCell).toHaveAttribute("data-class", expect.stringContaining("sm:size-12"));
+  });
+
+  it("los comentarios van a 16 px y el metadato a 13 px solo con weighted", () => {
+    const { unmount } = renderWithIntl(<FeedActivityList weighted entries={[comment()]} />);
+    expect(screen.getByText(/Cada vez que lo vuelvo/)).toHaveClass("text-base");
+    expect(screen.getByRole("link", { name: "Fran" }).closest("span.font-data")).toHaveClass("text-[13px]");
+    unmount();
+
+    renderWithIntl(<FeedActivityList entries={[comment()]} />);
+    expect(screen.getByText(/Cada vez que lo vuelvo/)).toHaveClass("text-sm");
+    expect(screen.getByRole("link", { name: "Fran" }).closest("span.font-data")).toHaveClass("text-xs");
+  });
+
+  it("los encabezados de bloque de fecha suben a 12 px con weighted", () => {
+    renderWithIntl(<FeedActivityList weighted dateSections entries={[comment()]} />);
+
+    expect(screen.getByRole("heading", { level: 3, name: "Antes" })).toHaveClass("text-xs");
+  });
+});
+
+describe("bloques intercalados (redesign-activity-phase3)", () => {
+  const many = (n: number): FeedEntry[] =>
+    Array.from({ length: n }, (_, i) =>
+      comment({
+        id: `ic${i}`,
+        body: `Comentario ${i}`,
+        createdAt: `2026-08-${String(20 - i).padStart(2, "0")}T00:00:00Z`,
+        target: { type: "release-group", id: `rgi${i}`, title: `Disco ${i}`, artistName: null, coverThumbUrl: null },
+      }),
+    );
+  const blocks = [{ key: "strip", after: 4, node: <p>TIRA</p> }];
+
+  it("intercala el bloque después de la cuarta fila, oculto desde lg", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(6)} interludes={blocks} />);
+
+    const items = [...container.querySelectorAll(":scope > ul > li")];
+    expect(items).toHaveLength(7);
+    expect(items[4]).toHaveTextContent("TIRA");
+    expect(items[4]).toHaveAttribute("role", "presentation");
+    expect(items[4]).toHaveClass("lg:hidden");
+  });
+
+  it("con menos filas, el bloque va al final", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(2)} interludes={blocks} />);
+
+    const items = [...container.querySelectorAll(":scope > ul > li")];
+    expect(items.at(-1)).toHaveTextContent("TIRA");
+  });
+
+  it("los encabezados de bloque de fecha no cuentan como filas", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(6)} interludes={blocks} dateSections />);
+
+    const rows = [...container.querySelectorAll(":scope > ul > li")];
+    const strip = rows.findIndex((li) => li.textContent === "TIRA");
+    const before = rows.slice(0, strip).filter((li) => !li.querySelector("h3"));
+    expect(before).toHaveLength(4);
+  });
+
+  it("sin interludes no agrega nada", () => {
+    const { container } = renderWithIntl(<FeedActivityList entries={many(6)} />);
+
+    expect(container.querySelectorAll(":scope > ul > li")).toHaveLength(6);
   });
 });

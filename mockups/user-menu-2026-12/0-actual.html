@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menú de usuario · Actual</title><link rel="stylesheet" href="base.css">
+<style>
+  .cur { width: 240px; max-height: calc(100vh - 5rem); overflow-y: auto; padding: 4px; }
+  .cur .who { display: flex; gap: 10px; align-items: center; padding: 8px 12px 10px; }
+  .cur .who b { display: block; font: 400 14px var(--display); } .cur .who small { font: 12px var(--data); color: var(--muted); }
+  .cur .g { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 4px; margin-top: 4px; }
+  .cur .g:first-of-type { margin-top: 0; }
+  .cur .lbl { padding: 6px 12px 2px; font: 10px var(--data); text-transform: uppercase; letter-spacing: .08em; color: rgba(168,158,142,.7); }
+  .cur a, .cur button.lo { display: block; padding: 8px 12px; border-radius: 4px; font: 12px var(--data); color: var(--muted); text-align: left; width: 100%; }
+  .cur a:hover { background: var(--ink); color: var(--paper); } .cur button.lo:hover { background: var(--ink); color: var(--danger); }
+</style></head><body>
+<script src="menu.js"></script>
+<script>
+  const item = ([, l]) => `<a href="#">${l}</a>`;
+  document.write(siteHeader(`<div class="card cur thin">
+    <div class="who"><span class="av m">${USER.initial}</span><span><b>${USER.name}</b><small>@${USER.username}</small></span></div>
+    <div class="g"><a href="#">Perfil</a></div>
+    <div class="g"><p class="lbl">Tu música</p>${MUSIC.map(item).join("")}</div>
+    <div class="g"><p class="lbl">Social</p>${SOCIAL.map(item).join("")}</div>
+    <div class="g"><a href="#">Ajustes</a></div>
+    <div class="g"><button class="lo">Cerrar sesión</button></div>
+  </div>`));
+  document.write(mockBar("0-actual.html"));
+  document.write(`<div class="mock-note"><b>Actual</b> (antes de la corrección): se abre al pasar el cursor y se cierra <i>en el acto</i> al salir. Estado: <span id="state">cerrado</span></div>`);
+  wireMenu({ legacy: true });
+</script>
+</body></html>

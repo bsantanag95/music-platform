@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comunidad · B Pulso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  /* B · Pulso: la línea de tiempo actual, ordenada. Marco de 88rem como Inicio y Explorar, tres columnas desde lg
+     (filtros e índice de fechas · feed de lectura · contexto), filas por peso y valoraciones agrupadas con carátula. */
+  .head { padding: 28px 0 28px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: end; border-bottom: 1px solid var(--border); }
+  .head h1 { margin-top: 14px; font-family: var(--display); font-weight: 700; font-size: clamp(36px, 4vw, 52px); letter-spacing: -.03em; line-height: 1; }
+  .head p { margin-top: 10px; color: var(--muted); font-size: 17px; max-width: 56ch; }
+  .join { display: flex; align-items: center; gap: 14px; }
+  .join small { font: 400 13px var(--data); color: var(--muted); max-width: 26ch; }
+  .join a.link { font: 500 14px var(--display); color: var(--muted); }
+  .join a.link:hover { color: var(--paper); }
+
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr) 300px; gap: 48px; padding-top: 28px; align-items: start; }
+  .side { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 28px; }
+  .side h2 { font: 500 11.5px var(--data); text-transform: uppercase; letter-spacing: .08em; color: var(--muted-2); margin-bottom: 8px; }
+  .side ul a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin: 0 -10px; border-radius: 6px; font: 500 15px var(--display); color: var(--muted); }
+  .side ul a:hover { background: var(--surface); color: var(--paper); }
+  .side ul a[aria-current] { background: var(--surface); color: var(--paper); box-shadow: inset 2px 0 var(--amber); }
+  .side ul a svg { width: 16px; height: 16px; opacity: .8; }
+  .side ul a span { display: inline-flex; gap: 8px; align-items: center; }
+  .side .note { font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 14px; }
+
+  .feed { max-width: 720px; width: 100%; }
+  .feed .chips { display: none; margin-bottom: 18px; }
+  .day { position: sticky; top: 64px; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 0 10px; background: linear-gradient(var(--ink) 80%, transparent); }
+  .day b { font: 500 12px var(--data); text-transform: uppercase; letter-spacing: .08em; color: var(--paper); }
+  .day::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .entry { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .entry:last-child { border-bottom: 0; }
+  .entry.big { grid-template-columns: 96px minmax(0, 1fr); }
+  .entry > .cvw { width: 100%; }
+  .entry > .cvw .cv { border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+  .mline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .mline .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .mline time { font: 400 13px var(--data); color: var(--muted-2); white-space: nowrap; }
+  .target { margin-top: 6px; font-family: var(--display); font-size: 18px; line-height: 1.25; }
+  .target a:hover { color: var(--amber); }
+  .target small { display: block; font: 400 14px var(--body); color: var(--muted); margin-top: 1px; }
+  .entry .rt { margin-top: 8px; }
+  .entry .quote { margin-top: 10px; font-size: 16px; line-height: 1.55; max-width: 60ch; }
+  .rcard { margin-top: 12px; padding: 16px 18px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); max-width: 62ch; }
+  .rcard h3 { font-family: var(--display); font-size: 19px; line-height: 1.25; margin-top: 8px; }
+  .rcard p { margin-top: 6px; font-size: 16px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .rcard .readmore { display: inline-block; margin-top: 10px; }
+  .rcard .rt { margin-top: 0; }
+  .shelf { margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 92px)); gap: 12px; }
+  .shelf a { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .shelf .cv { border-radius: 5px; }
+  .shelf span.t { font: 400 12.5px var(--display); color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry.group { grid-template-columns: minmax(0, 1fr); }
+  .entry.group .mline { padding-left: 0; }
+  .art { width: 56px; height: 56px; border-radius: 999px; background: var(--surface-2); display: grid; place-items: center; font: 600 22px var(--display); color: var(--muted); }
+  .more { display: flex; justify-content: center; padding: 24px 0 0; }
+
+  .rail { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 16px; }
+  .panel { border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: var(--ink-2); }
+  .panel h2 { font-family: var(--display); font-size: 17px; }
+  .panel .sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .trend { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .trend li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .trend .tt { font-family: var(--display); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .trend .ta { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .stack { display: flex; align-items: center; margin-top: 5px; }
+  .stack .av { box-shadow: 0 0 0 2px var(--ink-2); margin-right: -5px; }
+  .stack small { margin-left: 12px; font: 400 12.5px var(--data); color: var(--muted); }
+  .panel.cta { background: var(--surface); border-color: var(--border-2); }
+  .panel.cta ul { margin: 12px 0 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; color: var(--muted); }
+  .panel.cta li { display: flex; gap: 8px; align-items: flex-start; }
+  .panel.cta li svg { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--amber); }
+  .panel.cta .btn { width: 100%; }
+  .m-only { display: none; }
+
+  @media (max-width: 1279px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 280px; gap: 40px; }
+    .side { display: none; }
+    .feed .chips { display: flex; }
+  }
+  @media (max-width: 1023px) {
+    .head { grid-template-columns: minmax(0, 1fr); padding-bottom: 22px; }
+    .layout { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
+    .rail { display: none; }
+    .feed { max-width: none; }
+    .feed .chips { position: sticky; top: 60px; z-index: 3; background: var(--ink); margin: 0 calc(-1 * var(--pad)); padding: 10px var(--pad); border-bottom: 1px solid var(--border); }
+    .day { top: 124px; }
+    .m-only { display: block; }
+    .strip { margin: 6px 0 4px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+    .strip h2 { font-family: var(--display); font-size: 17px; }
+    .strip ol { margin: 12px calc(-1 * var(--pad)) 0; padding: 0 var(--pad); display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+    .strip li { flex: none; width: 128px; scroll-snap-align: start; }
+    .strip .tt { margin-top: 8px; font: 500 14px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .strip .ta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .inline-cta { margin: 8px 0; }
+  }
+  @media (max-width: 640px) {
+    .join { flex-wrap: wrap; }
+    .join small { display: none; }
+    .join .btn { flex: 1; }
+    .entry, .entry.big { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; }
+    .mline { flex-wrap: wrap; row-gap: 2px; }
+    .mline time { width: 100%; order: 3; font-size: 12.5px; }
+    .rcard { margin-left: -60px; }
+    .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .shelf .rt { font-size: 12px; }
+    .art { width: 48px; height: 48px; font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header"></header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="crumbs">Inicio / <b>Comunidad</b></p>
+      <h1>Comunidad</h1>
+      <p>Lo que la gente está valorando, comentando y reseñando ahora, en orden de llegada.</p>
+    </div>
+    <div class="join">
+      <small>¿Ya escuchaste alguno? Suma tu valoración.</small>
+      <a class="btn amber" href="#">Crear cuenta</a>
+      <a class="link" href="#">Iniciar sesión</a>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="side" aria-label="Filtros">
+      <nav aria-label="Tipo de actividad">
+        <h2>Mostrar</h2>
+        <ul id="kinds"></ul>
+      </nav>
+      <nav aria-label="Ir a una fecha">
+        <h2>Ir a</h2>
+        <ul>
+          <li><a href="#d-hoy"><span>Hoy</span></a></li>
+          <li><a href="#d-semana"><span>Esta semana</span></a></li>
+          <li><a href="#d-mes"><span>Este mes</span></a></li>
+        </ul>
+      </nav>
+      <p class="note">Solo perfiles públicos y sin algoritmo: lo último aparece primero.</p>
+    </aside>
+
+    <section class="feed" aria-label="Actividad reciente">
+      <div class="chips" role="group" aria-label="Tipo de actividad" id="chips"></div>
+      <div id="feed"></div>
+      <div class="more"><a class="btn" href="#">Cargar más</a></div>
+    </section>
+
+    <aside class="rail" aria-label="Contexto">
+      <section class="panel">
+        <h2>Con más conversación esta semana</h2>
+        <p class="sub">Discos que valoraron, comentaron o reseñaron al menos dos personas.</p>
+        <ol class="trend" id="trend"></ol>
+      </section>
+      <section class="panel cta">
+        <h2>Súmate a la conversación</h2>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Valora con estrellas o de 1 a 100</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Escribe reseñas y comenta discos</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Sigue a quien escucha como tú</li>
+        </ul>
+        <a class="btn amber" href="#">Crear cuenta</a>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="site-foot"><div class="wrap">© 2026 music-platform · pie del sitio (sin cambios)</div></footer>
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>
+  paintHeader();
+  mockBar("b-pulso.html");
+  var U = UI, A = ALBUMS;
+  var KINDS = [["Todo", null], ["Reseñas", ICON.review], ["Comentarios", ICON.comment], ["Valoraciones", ICON.rating]];
+  document.getElementById("kinds").innerHTML = KINDS.map(function (k, i) {
+    return '<li><a href="#"' + (i === 0 ? ' aria-current="true"' : "") + "><span>" + (k[1] || "") + k[0] + "</span></a></li>";
+  }).join("");
+  document.getElementById("chips").innerHTML = KINDS.map(function (k, i) {
+    return '<button class="chip" aria-pressed="' + (i === 0) + '">' + k[0] + "</button>";
+  }).join("");
+
+  var VERB = { review: [ICON.review, "reseñó"], comment: [ICON.comment, "comentó"], rating: [ICON.rating, "valoró"] };
+  function metaLine(e, verb) {
+    return (
+      '<div class="mline"><span class="meta">' + U.avatar(e.u, 22) + U.handle(e.u) +
+      '<i class="dot">·</i><span class="kind">' + verb + "</span>" +
+      (e.topic ? '<span class="topic">' + U.esc(e.topic) + "</span>" : "") +
+      "</span><time>" + e.d + "</time></div>"
+    );
+  }
+  function target(key) {
+    var a = A[key];
+    return '<p class="target"><a href="#">' + U.esc(a.t) + "</a><small>" + U.esc(a.a) + " · " + a.y + "</small></p>";
+  }
+  function entry(e) {
+    if (e.k === "group") {
+      return (
+        '<article class="entry group">' + metaLine(e, ICON.rating + "valoró " + e.items.length + " discos") +
+        '<div class="shelf">' + e.items.map(function (it) {
+          var a = A[it[0]];
+          return '<a href="#">' + U.cover(it[0]) + '<span class="t">' + U.esc(a.t) + "</span>" + U.rating(it[1], true) + "</a>";
+        }).join("") + "</div></article>"
+      );
+    }
+    var v = VERB[e.k];
+    var left = e.artist ? '<span class="art" aria-hidden="true">' + e.artist.charAt(0) + "</span>" : '<a class="cvw" href="#">' + U.cover(e.al) + "</a>";
+    var body = metaLine(e, v[0] + v[1]);
+    if (e.k === "review") {
+      return (
+        '<article class="entry big">' + left + "<div>" + body + target(e.al) +
+        '<div class="rcard">' + U.rating(U.ratingOf(e)) + (e.ti ? "<h3>" + U.esc(e.ti) + "</h3>" : "") +
+        "<p>" + U.esc(e.b) + '</p><a class="readmore" href="#">Leer reseña</a></div></div></article>'
+      );
+    }
+    if (e.k === "comment") {
+      var tgt = e.artist ? '<p class="target"><a href="#">' + U.esc(e.artist) + "</a><small>Artista</small></p>" : target(e.al);
+      return '<article class="entry">' + left + "<div>" + body + tgt + '<p class="quote">' + U.esc(e.b) + "</p></div></article>";
+    }
+    return '<article class="entry">' + left + "<div>" + body + target(e.al) + U.rating(U.ratingOf(e)) + "</div></article>";
+  }
+  function trendItems(cls) {
+    return TRENDING.map(function (t) {
+      var a = A[t.al];
+      var stack = '<span class="stack">' + t.who.slice(0, 4).map(function (w) { return U.avatar(w, 20); }).join("") +
+        (t.people >= 5 ? "<small>" + t.people + " personas</small>" : "") + "</span>";
+      return cls === "strip"
+        ? '<li><a href="#">' + U.cover(t.al) + '<p class="tt">' + U.esc(a.t) + '</p><p class="ta">' + U.esc(a.a) + "</p>" + stack + "</a></li>"
+        : '<li><a href="#">' + U.cover(t.al) + '</a><div><a href="#" class="tt">' + U.esc(a.t) + '</a><span class="ta">' + U.esc(a.a) + "</span>" + stack + "</div></li>";
+    }).join("");
+  }
+  document.getElementById("trend").innerHTML = trendItems();
+
+  var DAYS = { hoy: "Hoy", semana: "Esta semana", mes: "Este mes" };
+  var html = "", last = null;
+  FEED.forEach(function (e, i) {
+    if (e.when !== last) { html += '<div class="day" id="d-' + e.when + '"><b>' + DAYS[e.when] + "</b></div>"; last = e.when; }
+    html += entry(e);
+    if (i === 3) html += '<section class="strip m-only" aria-label="Con más conversación esta semana"><h2>Con más conversación esta semana</h2><ol>' + trendItems("strip") + "</ol></section>";
+    if (i === 9) html += '<section class="panel cta m-only inline-cta"><h2>Súmate a la conversación</h2><p class="sub">Valora, reseña y sigue a quien escucha como tú.</p><p style="margin-top:14px"><a class="btn amber" href="#" style="width:100%">Crear cuenta</a></p></section>';
+  });
+  document.getElementById("feed").innerHTML = html;
+</script>
+</body>
+</html>

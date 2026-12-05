@@ -5,10 +5,9 @@ import { ApiError } from "@/lib/api/errors";
 import type { ExternalIdentity } from "./providers";
 import { findAvailableUsername, findUserByEmail } from "./users";
 import { termsAcceptanceValues } from "@/lib/terms";
+import { isUniqueViolation } from "@/db/errors";
+import { recordSecurityEvent } from "./security-events";
 
-function isUniqueViolation(error: unknown): error is { code: "23505" } {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 export async function findIdentityByProvider(
   provider: string,
@@ -29,8 +28,18 @@ export async function findIdentityByProvider(
 }
 
 export async function resolveOrCreateOAuthUser(identity: ExternalIdentity): Promise<AppUserRow> {
+  return (await resolveOrCreateOAuthUserOutcome(identity)).user;
+}
+
+/**
+ * Como `resolveOrCreateOAuthUser`, pero dice si la cuenta se acaba de crear: solo el alta desvía a la bienvenida
+ * (redesign-welcome-phase1); un login posterior con el onboarding pendiente va al destino habitual.
+ */
+export async function resolveOrCreateOAuthUserOutcome(
+  identity: ExternalIdentity,
+): Promise<{ user: AppUserRow; created: boolean }> {
   const existing = await findIdentityByProvider(identity.provider, identity.providerAccountId);
-  if (existing) return existing.user;
+  if (existing) return { user: existing.user, created: false };
 
   if (!identity.email) {
     throw new Error("OAUTH_EMAIL_REQUIRED");
@@ -77,12 +86,13 @@ export async function resolveOrCreateOAuthUser(identity: ExternalIdentity): Prom
           providerAccountId: identity.providerAccountId,
         });
 
-        return newUser;
+        return { user: newUser, created: true };
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
         const identityRow = await findIdentityByProvider(identity.provider, identity.providerAccountId);
-        if (identityRow) return identityRow.user;
+        // Otra solicitud creó la cuenta en paralelo: para esta es un login.
+        if (identityRow) return { user: identityRow.user, created: false };
         // Colisión de email: el usuario local se creó entre la comprobación y el insert.
         const emailOwner = await findUserByEmail(identity.email);
         if (emailOwner) throw new Error("EMAIL_TAKEN_BY_LOCAL");
@@ -121,6 +131,7 @@ export async function linkIdentityToUser(userId: string, identity: ExternalIdent
     if (isUniqueViolation(error)) throw new Error("OAUTH_IDENTITY_TAKEN");
     throw error;
   }
+  await recordSecurityEvent(userId, "identity_linked");
 }
 
 /** Quita las identidades de un proveedor de la cuenta (desvincular). Devuelve cuántas borró. */
@@ -147,6 +158,6 @@ export async function unlinkGoogle(userId: string): Promise<void> {
   if (user.passwordHash === null) {
     throw new ApiError("LAST_ACCESS_METHOD", 409, "Google es tu único método de acceso");
   }
-  await unlinkProvider(userId, "google");
+  if ((await unlinkProvider(userId, "google")) > 0) await recordSecurityEvent(userId, "identity_unlinked");
 }
 

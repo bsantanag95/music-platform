@@ -1,3 +1,4 @@
+import { readPageParam } from "@/lib/api/pagination";
 import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas";
 import { ALBUM_SORT_PARAM } from "@/services/genres/page-params";
 import type { AlbumSort } from "./discovery";
@@ -24,11 +25,10 @@ export function parseExploreListParams(raw: { tipo?: RawValue; orden?: RawValue;
   const category = ReleaseGroupCategorySchema.safeParse(first(raw.tipo));
   const sortValue = first(raw.orden);
   const sort = (Object.keys(ALBUM_SORT_PARAM) as AlbumSort[]).find((key) => ALBUM_SORT_PARAM[key] === sortValue);
-  const page = Number(first(raw.page));
   return {
     category: category.success ? category.data : undefined,
     sort: sort ?? "best",
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
+    page: readPageParam(first(raw.page)),
   };
 }
 

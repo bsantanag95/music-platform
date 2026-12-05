@@ -20,7 +20,7 @@ vi.mock("@/lib/api/catalog", () => ({
 }));
 // El diálogo tiene sus propias pruebas: aquí solo importa con qué objetivo se abre y que al cerrarse
 // devuelve el control al campo.
-vi.mock("@/components/quick-actions/QuickActionsDialog", () => ({
+vi.mock("@/components/quick-actions/LazyQuickActionsDialog", () => ({
   QuickActionsDialog: (props: { onClose: () => void; initialTarget?: { title: string }; confirmListen?: boolean }) => {
     mocks.dialog(props);
     return (

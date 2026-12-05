@@ -18,6 +18,7 @@ vi.mock("@/services/auth/password-reset", () => ({
 vi.mock("@/services/auth/rate-limit", () => ({
   consumeAuthAttempt: mocks.consumeAuthAttempt,
   getAuthClientIp: () => "127.0.0.1",
+  ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
 }));
 vi.mock("@/services/auth/oauth-flow", () => ({ resolveLocale: mocks.resolveLocale }));
 vi.mock("@/services/email", () => ({

@@ -12,7 +12,7 @@ vi.mock("@/services/concerts/community", () => ({ mergeConcert: mocks.mergeConce
 const SOURCE = "00000000-0000-4000-8000-0000000000c1";
 const TARGET = "00000000-0000-4000-8000-0000000000c2";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
-const req = (body: unknown) => new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(body) });
+const req = (body: unknown) => new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 beforeEach(() => vi.clearAllMocks());
 

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta B · Perfil en vivo — bienvenida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  .layout { max-width: 1240px; margin: 0 auto; padding: 36px 24px 80px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
+  .intro h1 { font: 700 clamp(30px, 3.4vw, 46px)/1.04 var(--display); letter-spacing: -.025em; margin-top: 8px; }
+  .intro p { margin-top: 10px; color: var(--muted); max-width: 58ch; }
+  .verify { margin-top: 16px; display: inline-flex; gap: 10px; align-items: center; font: 12px var(--data); color: var(--muted); padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; }
+  .verify i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .verify button { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; font: inherit; }
+
+  .block { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .block header { display: flex; align-items: baseline; gap: 14px; }
+  .block .num { font: 600 13px var(--data); color: var(--amber); }
+  .block h2 { font: 600 24px var(--display); letter-spacing: -.015em; }
+  .block header .st { margin-left: auto; font: 12px var(--data); color: var(--muted); }
+  .block header .st.ok { color: var(--petrol-2); }
+  .block > p { margin-top: 4px; color: var(--muted); font-size: 15px; padding-left: 30px; }
+  .block .body { margin-top: 16px; padding-left: 30px; }
+
+  .combo { position: relative; }
+  .pop { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 10; background: var(--ink-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .pop .foot { display: flex; justify-content: space-between; padding: 8px 10px 4px; font: 11px var(--data); color: var(--muted); border-top: 1px solid var(--line); margin-top: 4px; }
+
+  .rail { margin-top: 14px; display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 12px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+  .tile { display: block; text-align: left; min-width: 0; position: relative; }
+  .tile .cv { border-radius: 7px; }
+  .tile .t, .tile .s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .t { margin-top: 6px; font: 500 13px var(--display); }
+  .tile .s { font: 11px var(--data); color: var(--muted); }
+  .tile .badge { position: absolute; left: 6px; top: 6px; font: 600 10px var(--data); padding: 3px 6px; border-radius: 5px; background: rgba(20,18,15,.85); border: 1px solid rgba(255,255,255,.16); }
+  .tile.on .cv { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .tile.on .badge { background: var(--amber); color: var(--amber-ink); border-color: transparent; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; border: 1px solid var(--line-2); font: 500 14px var(--display); min-height: 40px; }
+  .pill .avatar { width: 30px; height: 30px; font-size: 11px; }
+  .pill.on { border-color: var(--petrol-2); background: rgba(91,148,148,.12); }
+  .pill .k { font: 12px var(--data); color: var(--muted); }
+  .pill.on .k { color: var(--petrol-2); }
+
+  .split { display: inline-flex; border: 1px solid var(--line-2); border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+  .split button { padding: 8px 14px; border-radius: 7px; font: 600 14px var(--display); color: var(--muted); min-height: 38px; }
+  .split button[aria-pressed="true"] { background: var(--ink-3); color: var(--paper); }
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .mini h3 { font: 600 11px var(--data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .mini ul { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .mini li { display: flex; align-items: center; gap: 10px; font: 500 14px var(--display); padding: 6px; border-radius: 8px; background: var(--ink-2); border: 1px solid var(--line); }
+  .mini li .cv { width: 34px; flex: none; }
+  .mini li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini li button { font: 11px var(--data); color: var(--muted); text-decoration: underline; padding: 4px; }
+  .mini .none { font: 12px var(--data); color: var(--muted); padding: 10px; border: 1px dashed var(--line-2); border-radius: 8px; }
+
+  /* Vista previa del perfil */
+  .preview { position: sticky; top: 20px; }
+  .preview .eyebrow { margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .placa { border-radius: 16px; overflow: hidden; border: 1px solid var(--line-2); background: radial-gradient(120% 80% at 100% 0%, rgba(232,184,75,.14), transparent 60%), var(--ink-2); }
+  .placa .top { padding: 20px 20px 0; display: flex; gap: 14px; align-items: center; }
+  .placa .me { width: 56px; height: 56px; border-radius: 50%; background: var(--amber); color: var(--amber-ink); display: grid; place-items: center; font: 700 22px var(--display); }
+  .placa .who b { display: block; font: 700 19px var(--display); }
+  .placa .who span { font: 12px var(--data); color: var(--muted); }
+  .placa section { padding: 16px 20px 0; }
+  .placa h4 { font: 600 10px var(--data); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+  .shelf5 { margin-top: 8px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .shelf5 .ph { display: block; aspect-ratio: 1; border-radius: 5px; border: 1px dashed var(--line-2); }
+  .shelf5 .cv { border-radius: 5px; }
+  .radar { margin-top: 8px; display: flex; }
+  .radar .avatar { width: 34px; height: 34px; font-size: 12px; border: 2px solid var(--ink-2); margin-right: -8px; }
+  .radar .more { font: 12px var(--data); color: var(--muted); margin-left: 16px; align-self: center; }
+  .np { margin-top: 8px; display: flex; gap: 10px; align-items: center; }
+  .np .cv { width: 44px; flex: none; }
+  .np b { display: block; font: 500 14px var(--display); }
+  .np span { font: 11px var(--data); color: var(--muted); }
+  .eq { display: inline-flex; gap: 2px; align-items: end; height: 12px; margin-right: 6px; }
+  .eq i { width: 3px; background: var(--amber); border-radius: 1px; animation: eq 1s infinite ease-in-out; }
+  .eq i:nth-child(2) { animation-delay: .2s; } .eq i:nth-child(3) { animation-delay: .4s; }
+  @keyframes eq { 0%,100% { height: 3px; } 50% { height: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .eq i { animation: none; height: 8px; } }
+  .placa .foot { margin-top: 18px; padding: 16px 20px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .placa .foot .btn { width: 100%; }
+  .placa .foot p { font: 11px/1.5 var(--data); color: var(--muted); text-align: center; }
+  .checks { margin-top: 14px; display: grid; gap: 6px; font: 12px var(--data); color: var(--muted); }
+  .checks li::before { content: "○ "; color: var(--line-2); }
+  .checks li.ok { color: var(--paper); }
+  .checks li.ok::before { content: "● "; color: var(--petrol-2); }
+
+  .sheet { display: none; }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: minmax(0, 1fr); padding: 24px 16px 120px; }
+    .preview { display: none; }
+    .block > p, .block .body { padding-left: 0; }
+    .twocol { grid-template-columns: 1fr; }
+    .sheet { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; gap: 10px; align-items: center; padding: 10px 16px; background: rgba(31,27,23,.96); border-top: 1px solid var(--line-2); backdrop-filter: blur(10px); }
+    .sheet .stack { display: flex; }
+    .sheet .stack .cv { width: 34px; margin-right: -10px; border: 2px solid var(--ink-2); }
+    .sheet .txt { flex: 1; font: 12px var(--data); color: var(--muted); padding-left: 14px; }
+    .sheet .txt b { display: block; color: var(--paper); font: 600 14px var(--display); }
+    .focusbar .in { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+<span class="mock-label">Propuesta B · Perfil en vivo</span>
+<header class="focusbar"><div class="in">
+  <a class="brand" href="#"><i>♪</i><span class="nm">music-platform</span></a>
+  <span class="sp"></span>
+  <a class="exit" href="#">Hacerlo más tarde</a>
+  <div class="lang"><b>ES</b><span>EN</span></div>
+</div></header>
+
+<div class="layout">
+  <main>
+    <div class="intro">
+      <p class="eyebrow">Hola, @nueva_cuenta</p>
+      <h1>Arma tu perfil mientras eliges</h1>
+      <p>Tres bloques, en el orden que quieras. A la derecha ves cómo queda tu perfil. Nada es obligatorio.</p>
+      <p class="verify"><i></i>Email sin confirmar · <button type="button">Reenviar enlace</button></p>
+    </div>
+
+    <section class="block" aria-labelledby="b1">
+      <header><span class="num">01</span><h2 id="b1">Tu estantería</h2><span class="st" id="st1"></span></header>
+      <p>Los discos que te definen: de 3 a 5. Serán tus favoritos.</p>
+      <div class="body">
+        <div class="combo">
+          <label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Buscar álbumes</span><input id="q1" type="search" role="combobox" aria-expanded="false" aria-controls="pop1" autocomplete="off" placeholder="Busca un álbum o un artista"></label>
+          <div class="pop" id="pop1" role="listbox" hidden></div>
+        </div>
+        <p class="eyebrow" style="margin-top:18px">O elige entre lo más valorado</p>
+        <div class="rail" id="rail1"></div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="b2">
+      <header><span class="num">02</span><h2 id="b2">Tu radar</h2><span class="st" id="st2"></span></header>
+      <p>Artistas cuyos lanzamientos verás en Inicio. Empezamos por los de tu estantería.</p>
+      <div class="body">
+        <div class="chips" id="chips"></div>
+        <div class="combo" style="margin-top:14px">
+          <label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Buscar artistas</span><input id="q2" type="search" autocomplete="off" placeholder="Otro artista · Ej: Tame Impala"></label>
+          <div class="pop" id="pop2" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="b3">
+      <header><span class="num">03</span><h2 id="b3">Ahora y después</h2><span class="st" id="st3"></span></header>
+      <p>Lo que suena estos días queda en tu diario (solo tú lo ves). Lo que quieres oír, en Pendientes.</p>
+      <div class="body">
+        <div class="split" role="group" aria-label="Dónde guardarlo"><button type="button" data-mode="now" aria-pressed="true">Lo estoy escuchando</button><button type="button" data-mode="later" aria-pressed="false">Para después</button></div>
+        <div class="combo">
+          <label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Buscar</span><input id="q3" type="search" autocomplete="off" placeholder="Álbum o canción · Ej: Currents"></label>
+          <div class="pop" id="pop3" hidden></div>
+        </div>
+        <div class="twocol">
+          <div class="mini"><h3>En tu diario hoy</h3><ul id="nowList"></ul></div>
+          <div class="mini"><h3>Pendientes</h3><ul id="laterList"></ul></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="preview" aria-label="Vista previa de tu perfil">
+    <p class="eyebrow"><span>Así te verán</span><span id="pct"></span></p>
+    <div class="placa">
+      <div class="top"><span class="me">N</span><span class="who"><b>@nueva_cuenta</b><span>Se unió en diciembre de 2026</span></span></div>
+      <section><h4><span>Discos que me definen</span><span id="pc1"></span></h4><div class="shelf5" id="pshelf"></div></section>
+      <section><h4><span>Sigue a</span><span id="pc2"></span></h4><div class="radar" id="pradar"></div></section>
+      <section id="pnowWrap"><h4><span>Escuchando</span><span>solo tú</span></h4><div id="pnow"></div></section>
+      <div class="foot">
+        <button class="btn pri" type="button" id="done">Entrar a music-platform</button>
+        <p>Todo lo que ves aquí ya está guardado.</p>
+      </div>
+    </div>
+    <ul class="checks" id="checks"></ul>
+  </aside>
+</div>
+
+<div class="sheet"><span class="stack" id="sstack"></span><span class="txt" id="stxt"></span><button class="btn pri sm" type="button">Entrar</button></div>
+
+<script src="data.js"></script>
+<script>
+const S = { picks: ["in-rainbows", "el-mal-querer"], follows: ["Radiohead"], now: [], later: [], mode: "now" };
+const byslug = (s) => ALBUMS.find((a) => a.slug === s);
+const art = (n) => ARTISTS.find((a) => a.name === n);
+const $ = (id) => document.getElementById(id);
+const toggle = (k, v) => { S[k] = S[k].includes(v) ? S[k].filter((x) => x !== v) : [...S[k], v]; };
+
+function render() {
+  // 1 · estantería
+  $("st1").textContent = S.picks.length >= 3 ? `${S.picks.length} discos ✓` : `${S.picks.length} de 3–5`;
+  $("st1").className = "st" + (S.picks.length >= 3 ? " ok" : "");
+  $("rail1").innerHTML = ALBUMS.slice(0, 14).map((a) => { const i = S.picks.indexOf(a.slug); return `<button type="button" class="tile ${i >= 0 ? "on" : ""}" data-pick="${a.slug}" aria-pressed="${i >= 0}">
+    <span class="cv"><img src="${cover(a.slug)}" alt=""></span><span class="badge">${i >= 0 ? "Nº " + (i + 1) : "+ Añadir"}</span>
+    <span class="t">${a.title}</span><span class="s">${a.artist} · ${a.year}</span></button>`; }).join("");
+  // 2 · radar: derivado de la estantería + lo seguido
+  const derived = [...new Set([...S.picks.map((s) => byslug(s).artist), ...S.follows])].map(art).filter(Boolean);
+  $("chips").innerHTML = derived.map((a) => { const on = S.follows.includes(a.name); return `<button type="button" class="pill ${on ? "on" : ""}" data-follow="${a.name}" aria-pressed="${on}"><span class="avatar" style="background:hsl(${a.hue} 45% 62%)">${initials(a.name)}</span>${a.name}<span class="k">${on ? "Siguiendo" : "+ Seguir"}</span></button>`; }).join("");
+  $("st2").textContent = S.follows.length ? `${S.follows.length} siguiendo ✓` : "opcional";
+  $("st2").className = "st" + (S.follows.length ? " ok" : "");
+  // 3
+  document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === S.mode));
+  const li = (k, verb) => (S[k].length ? S[k].map((s) => `<li><span class="cv"><img src="${cover(s)}" alt=""></span><span>${byslug(s).title}</span><button type="button" data-rm="${k}:${s}">${verb}</button></li>`).join("") : `<li class="none">Nada todavía</li>`);
+  $("nowList").innerHTML = li("now", "Deshacer");
+  $("laterList").innerHTML = li("later", "Quitar");
+  $("st3").textContent = S.now.length + S.later.length ? `${S.now.length} hoy · ${S.later.length} pendientes` : "opcional";
+  // Vista previa
+  $("pshelf").innerHTML = Array.from({ length: 5 }, (_, i) => S.picks[i] ? `<span class="cv"><img src="${cover(S.picks[i])}" alt="${byslug(S.picks[i]).title}"></span>` : `<span class="ph"></span>`).join("");
+  $("pc1").textContent = `${S.picks.length}/5`;
+  $("pradar").innerHTML = S.follows.length ? S.follows.slice(0, 6).map((n) => `<span class="avatar" title="${n}" style="background:hsl(${art(n).hue} 45% 62%)">${initials(n)}</span>`).join("") + `<span class="more">${S.follows.join(", ")}</span>` : `<span class="more" style="margin:0">Nadie todavía</span>`;
+  $("pc2").textContent = S.follows.length;
+  const np = S.now[0] && byslug(S.now[0]);
+  $("pnow").innerHTML = np ? `<div class="np"><span class="cv"><img src="${cover(np.slug)}" alt=""></span><span><b><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>${np.title}</b><span>${np.artist} · hoy</span></span></div>` : `<p class="note" style="margin-top:8px">Registra lo que suena y aparecerá aquí.</p>`;
+  const steps = [S.picks.length >= 3, S.follows.length > 0, S.now.length > 0, S.later.length > 0];
+  $("checks").innerHTML = ["3 discos en tu estantería", "Un artista en tu radar", "Una escucha en tu diario", "Algo en Pendientes"].map((t, i) => `<li class="${steps[i] ? "ok" : ""}">${t}</li>`).join("");
+  $("pct").textContent = `${steps.filter(Boolean).length} de 4`;
+  $("sstack").innerHTML = S.picks.slice(0, 4).map((s) => `<span class="cv"><img src="${cover(s)}" alt=""></span>`).join("");
+  $("stxt").innerHTML = `<b>Tu perfil · ${steps.filter(Boolean).length} de 4</b>${S.picks.length} discos · ${S.follows.length} artistas`;
+}
+
+function pop(id, html) { const p = $(id); p.hidden = !html; p.innerHTML = html || ""; }
+function albumOptions(q, verbFor) {
+  const res = searchAlbums(q);
+  if (!res.length) return `<p class="note" style="padding:10px">Sin resultados para «${q}». Prueba con el nombre del artista.</p>`;
+  return res.map((a, i) => `<div class="row" role="option" aria-selected="${i === 0}"><span class="cv"><img src="${cover(a.slug)}" alt=""></span><span><span class="t">${a.title}</span><span class="s">${a.artist} · ${a.year}</span></span>${verbFor(a)}</div>`).join("") + `<div class="foot"><span>↑↓ moverte · Enter elegir · Esc cerrar</span><span>${res.length} resultados</span></div>`;
+}
+document.addEventListener("input", (e) => {
+  const q = e.target.value;
+  if (e.target.id === "q1") pop("pop1", q.trim().length >= 2 && albumOptions(q, (a) => S.picks.includes(a.slug) ? `<span class="act on">Nº ${S.picks.indexOf(a.slug) + 1} ✓</span>` : `<button class="act" type="button" data-pick="${a.slug}">Añadir</button>`));
+  if (e.target.id === "q2") { const r = searchArtists(q); pop("pop2", q.trim().length >= 2 && (r.map((a) => `<div class="row"><span class="avatar" style="background:hsl(${a.hue} 45% 62%)">${initials(a.name)}</span><span><span class="t">${a.name}${a.homonym ? '<span class="tag">homónimo</span>' : ""}</span><span class="s">${a.sub}</span></span><button class="act ${S.follows.includes(a.name) ? "on" : ""}" type="button" data-follow="${a.name}">${S.follows.includes(a.name) ? "Siguiendo ✓" : "Seguir"}</button></div>`).join("") || '<p class="note" style="padding:10px">Sin resultados.</p>')); }
+  if (e.target.id === "q3") pop("pop3", q.trim().length >= 2 && albumOptions(q, (a) => { const k = S.mode; const on = S[k].includes(a.slug); const fav = S.picks.includes(a.slug) && k === "later"; return fav ? `<span class="note">Ya en tu estantería</span>` : `<button class="act ${on ? "on" : ""}" type="button" data-add="${k}:${a.slug}">${on ? (k === "now" ? "Registrado ✓" : "Guardado ✓") : (k === "now" ? "Registrar" : "Guardar")}</button>`; }));
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.pick) { const s = b.dataset.pick; if (!S.picks.includes(s) && S.picks.length >= 6) return; toggle("picks", s); $("q1").dispatchEvent(new Event("input", { bubbles: true })); }
+  if (b.dataset.follow) { toggle("follows", b.dataset.follow); $("q2").dispatchEvent(new Event("input", { bubbles: true })); }
+  if (b.dataset.add) { const [k, s] = b.dataset.add.split(":"); toggle(k, s); $("q3").dispatchEvent(new Event("input", { bubbles: true })); }
+  if (b.dataset.rm) { const [k, s] = b.dataset.rm.split(":"); toggle(k, s); }
+  if (b.dataset.mode) { S.mode = b.dataset.mode; $("q3").dispatchEvent(new Event("input", { bubbles: true })); }
+  render();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.matches("input")) { e.target.value = ""; e.target.dispatchEvent(new Event("input", { bubbles: true })); } });
+render();
+// Estado de demostración: una búsqueda abierta en el bloque 3.
+S.now = ["motomami"]; S.later = ["to-pimp-a-butterfly"]; render();
+const P = new URLSearchParams(location.search); if (P.has('q1')) { const i = $('q1'); i.value = P.get('q1'); i.dispatchEvent(new Event('input', { bubbles: true })); }
+</script>
+</body>
+</html>

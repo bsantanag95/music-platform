@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
+import { assertSameOrigin } from "@/lib/http/same-origin";
 
 /**
  * Envuelve un route handler para capturar errores no controlados (ej.
@@ -12,6 +13,8 @@ export function withErrorHandling<Args extends unknown[]>(
 ) {
   return async (...args: Args): Promise<Response> => {
     try {
+      // CSRF: una mutación tiene que venir del propio origen (`same-origin.ts`). Cubre todas las rutas de la API.
+      if (args[0] instanceof Request) assertSameOrigin(args[0]);
       return await handler(...args);
     } catch (err) {
       if (err instanceof ApiError) {

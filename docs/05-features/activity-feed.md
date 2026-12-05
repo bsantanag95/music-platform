@@ -100,9 +100,12 @@ visibles para el lector, en orden cronológico descendente con paginación. Se i
 
 La composición se calcula **bajo demanda** uniendo las doce fuentes (el Camino aporta dos
 queries, creado y completado) (no hay tabla de eventos
-materializada), ordenando por `created_at DESC` con desempate por fuente e id. La paginación
-consulta una página ampliada por fuente y la fusiona en memoria; materialización y
-deduplicación se evalúan con volumen real.
+materializada), ordenando por fecha descendente con desempate por id. La paginación es **por cursor**
+(`fix-db-high-priority`): cada fuente lee `pageSize + 1` filas anteriores al cursor `(fecha, id)`, con la fecha en
+microsegundos, y la fusión en memoria usa la misma clave; el `nextCursor` de la respuesta es la posición de la última
+entrada devuelta. Así ninguna página pierde entradas aunque una sola fuente tenga más que una página (con `page` y
+`pageSize + 1` por fuente sin desplazamiento, desde la página 2 se perdían). La fuente de listas ordena por `updated_at`,
+la misma fecha que muestra la entrada. Materialización y deduplicación se evalúan con volumen real.
 
 ### Reglas de visibilidad
 
@@ -144,7 +147,6 @@ actividad — no hace falta una audiencia explícita. Ver `design.md` del cambio
 - Ponderar los tipos de interacción de la convergencia entre sí (reseña > registro) —
   `add-network-convergence` los cuenta por igual en Fase 1 (D9: "pendiente de afinar").
 - Materializar el feed como tabla de eventos si el volumen lo justifica.
-- Keyset pagination en lugar de offset.
 - Audiencia por actividad para rating/comment (alineado con el diseño maestro de Fase 5,
   fuera de alcance de `add-ratings-comments-feed` por requerir migración de esquema).
 
@@ -475,8 +477,40 @@ Las tres pestañas usan la **misma presentación** (`FeedActivityList` con `clam
 avatar ni artista) y la misma valoración se veía distinta al cambiar de pestaña. Para eso
 `listCommunityActivity` puebla `artistName`/`artistId` con el artista principal acreditado
 (`PRIMARY_ARTIST_SQL` / `PRIMARY_ARTIST_ID_SQL`, como `listFeed`). Las pestañas son subrayadas (como la
-navegación del Header); el hover de una pestaña inactiva cambia solo el color del texto. La página
-tiene miga de pan, título y una línea de subtítulo.
+navegación del Header); el hover de una pestaña inactiva cambia solo el color del texto.
+
+**Marco y cabecera** (`redesign-activity-phase1`, 2026-11, dirección «B · Pulso» de la auditoría en
+`mockups/activity-2026-11/`): la página usa el marco de 88rem de Inicio y Explorar (`px-4 sm:px-8 xl:px-12`), con el feed en su
+ancho de lectura (`max-w-3xl`) y el riel en 300 px. Abre con una cabecera de página: miga de pan, título en la escala de Explorar y
+la frase «…en orden de llegada». Sin sesión, la cabecera suma «Crear cuenta» (`/auth/register`) e «Iniciar sesión»
+(`/auth/login`), con los textos de `common`: en el teléfono la tarjeta del riel queda debajo de la lista y la invitación no entraba
+en la primera pantalla. Sin sesión, el encabezado «Recientes» de la única sección es solo para lectores de pantalla (`sr-only`, la
+sección se etiqueta con él), porque a la vista repetía el título. Por debajo de `lg`, los chips de tipo van en una franja fija bajo
+la cabecera global (`top-[4.3125rem]`) mientras se recorre la lista del panel, y su borde derecho se desvanece si la fila desborda
+(`fadeOverflow` de `FeedKindChips`, con el hook `useOverflowFade` que también usa la barra de pestañas; `/me/feed` no lo activa).
+Plan de tres fases en `openspec/changes/archive/2026-11-29-redesign-activity-phase1/design.md`.
+
+**Filas por peso** (`redesign-activity-phase2`, opt-in `weighted` de `FeedActivityList`, solo `/activity` y en sus tres pestañas):
+una corrida plegada con objetivos de catálogo (valoraciones; en «Siguiendo» también escuchas, favoritos, colección y «En tu búsqueda»)
+deja de ser una fila subordinada con títulos separados por comas y pasa a un **estante** de hasta 4 elementos. Cada uno muestra la
+carátula (o el disco de reserva), el título truncado y, en las valoraciones, la nota compacta `★ 4,5` / `★ 86/100`; si hay más, «y N
+más» lleva al perfil. Las corridas de seguir conservan la línea de texto. La fila de una reseña dobla su carátula desde `sm` (96 px; 48
+en el teléfono) y su tarjeta lleva el titular a 20 px y el extracto en serif de 16 px. Comentarios y notas pasan a 16 px, el metadato a
+13 px con avatar de 22 px y los encabezados de bloque de fecha a 12 px. `/me/feed`, Inicio y el diario no pasan `weighted` y no cambian.
+**Contexto dentro del feed** (`redesign-activity-phase3`): por debajo de `lg` el riel va después de la lista, así que
+«Con más conversación esta semana» entra al feed como una tira horizontal de carátulas (`ConversationStrip`) después de la cuarta fila y,
+sin sesión, una invitación compacta (`JoinInvite variant="compact"`) después de la octava (o al final si hay menos filas). Las dos van
+como `interludes` de `FeedActivityList` (`li role="presentation" lg:hidden`; los encabezados de bloque de fecha no cuentan) en las tres
+pestañas, y debajo del estado vacío si el panel no tiene filas. Desde `lg` siguen en el riel, que las oculta por debajo de `lg`
+(`inlineBelowLg`); en el teléfono, el riel solo conserva «Sigue a más gente» (con sesión, si sigue a menos de 3). La tarjeta del riel sin
+sesión es «Súmate a la conversación», con tres beneficios (valorar con estrellas o de 1 a 100, reseñar y comentar, seguir personas) y el
+botón neutro: el ámbar queda para la acción de la cabecera. La tira no muestra avatares de quienes conversan: la cifra se esconde por
+debajo de 5 personas justamente para no delatar quiénes son.
+
+**Riel nunca vacío y ancho repartido** (`balance-activity-layout`): con sesión y 3 o más seguidos, el riel suma «Gente que sigues» (las
+primeras 6 de `listFeedAuthors`, en orden alfabético, con avatar y nombre, el total y «Ver su actividad» hacia `/activity?tab=following`).
+Antes, sin conversaciones de la semana, el riel quedaba vacío y la mitad derecha de la página también. Con sesión, por debajo de `lg`, el
+riel siempre va después de la lista. El feed crece hasta 52rem y el riel mide 360 px desde `xl`.
 
 La pestaña activa vive en `?tab=` (`following`, `you`; sin parámetro, Recientes; sin sesión se
 ignora). `ActivityTabs` la deriva de `useSearchParams` y la escribe con `history.replaceState`, sin
@@ -496,10 +530,8 @@ ninguna de las fuentes disponibles tiene contenido.
 
 El servicio que alimenta "Recientes" —`listCommunityActivity` (antes en
 `src/services/home/home.ts`, solo ratings + comentarios, sin paginar)— se generalizó a
-`src/services/activity/community-activity.ts`: suma reseñas y pagina de verdad
-(`page`/`pageSize`/`hasNext`) con el mismo criterio de "fusión en memoria por fuente" que ya
-usa `listFeed` (`pageSize + 1` por fuente, sin offset propio, merge + sort + slice — se
-degrada en páginas profundas con volumen alto, aceptado igual que en `listFeed`). El bloque
+`src/services/activity/community-activity.ts`: suma reseñas y pagina por cursor
+(`cursor`/`pageSize`/`nextCursor`/`hasNext`, `fix-db-high-priority`) con la misma fusión por fuente que `listFeed`. El bloque
 compacto de Inicio (`CommunityActivity`, `AnonymousHome`/`AuthenticatedHome`) pasa a
 consumir esta versión pidiendo una sola página chica; su composición visual no cambia, salvo
 que ahora también puede mostrar una reseña reciente.

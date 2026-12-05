@@ -70,8 +70,10 @@ que deben estar en el diff; `@A` = archivo nuevo), **Resultado**, **Check** y **
   la página sin hidratar (en una corrida el formulario de login se envió como GET nativo, con la contraseña en la URL).
 - **Navegador:** `E2E_CHANNEL=msedge` (o `chrome`) usa el instalado; sin él, el Chromium de Playwright (`pnpm exec playwright install chromium`).
 - **Sin reintentos** (`retries: 0`) y **un solo worker** (los flujos comparten usuario y BD). Antes de interactuar con un control de cliente, el test espera
-  su hidratación (`e2e/lib/hydration.ts`), no un `sleep`.
-- **Evidencia:** un fallo deja traza y captura en `e2e/.results/` (con su `error-context.md`) y un informe HTML en `e2e/.report/`.
+  su hidratación (`e2e/lib/hydration.ts`), no un `sleep`. Para escribir en un campo usa `fillWhenHydrated`: las props de React aparecen antes de
+  que la hidratación termine, así que además comprueba que React recibió el texto (si no, el formulario se envía vacío).
+- **Evidencia:** un fallo deja traza y captura en `e2e/.results/` (con su `error-context.md`) y un informe HTML en `e2e/.report/`. En el CI se suben
+  como artefacto `e2e-evidencia` durante 7 días.
 - **Estabilidad:** 5 corridas seguidas con 9 de 9 tests en verde (2026-11-18, ~50 s cada una con el build ya hecho). Un test que falle de forma intermitente
   se arregla en su causa o se elimina con su motivo.
 
@@ -99,6 +101,32 @@ nadie imaginó al escribir el código. Viven junto al código como `*.property.t
   de `normalizeSearchText`, quitar el desempate por mbid de `pickRepresentativeRelease`, agrupar personas distintas en `groupFeedRuns` y proponer cambios innecesarios en
   `planCategoryUpdates`. Una propiedad nueva debería pasar por la misma prueba antes de fiarse de ella.
 - **Exploración (2026-11-18):** 3 semillas distintas × 3000–5000 corridas por propiedad sin ningún contraejemplo: las funciones cubiertas se comportan como se esperaba.
+
+## Contador de consultas por petición
+
+`src/db/query-counter.ts` cuenta las consultas a Postgres de cada petición y detecta los N+1: la misma sentencia repetida
+muchas veces en una sola petición, en vez de una consulta por lote. Va enganchado como `logger` del cliente de Drizzle
+(`src/db/index.ts`), que avisa cada consulta en el contexto asíncrono de quien la hace.
+
+- **Modo** (`DB_QUERY_COUNTER`): `warn` por defecto fuera de producción, `off` en producción (sin logger: no cuesta nada),
+  `all` para una línea por petición. Un valor desconocido falla al arrancar.
+- **Aviso** (`console.warn`, al terminar la petición vía `after`): si una sentencia se repite **5** veces o más, o si la
+  petición pasa de **50** consultas. Ejemplo: `[db] /[locale]/search — 33 consultas; posible N+1:` y debajo
+  `12× select "release_group"."id", … from "credit" …`. Dos sentencias son "la misma" si solo cambian sus parámetros; un `IN ($1, …)` o un
+  `VALUES` de cualquier tamaño cuentan como una sola forma.
+- **Qué es una petición**: el store de trabajo que Next abre por petición (`workAsyncStorage`; páginas, layouts, metadata,
+  route handlers y server actions), y la ruta del informe es su patrón (`/[locale]/artist/[id]`). Es una API interna
+  de Next (`next/dist/server/app-render/work-async-storage.external`). Si una versión nueva la cambia, lo detectan
+  `typecheck` (la importa con su tipo) y `query-counter.next-contract.test.ts`, que corre contra el módulo real (sin
+  mock, tras el arranque `node-environment-baseline` de Next) y comprueba que el store se ve a través de `await`, que
+  dos peticiones simultáneas no se mezclan y que el informe usa `route`.
+- **Fuera de Next** (scripts, smoke tests contra una BD de scratch): `countQueries(fn)` devuelve `{ result, summary }` con el
+  total y las sentencias repetidas, para medir o fijar en un smoke test cuántas consultas hace un flujo. Cuenta con el
+  contador encendido (`NODE_ENV` distinto de `production` o `DB_QUERY_COUNTER` puesto).
+- Los tests unitarios mockean `@/db`, así que no pasan por el contador: lo que mide es la app real (`next dev`) o un
+  script con `countQueries`.
+- Una sentencia repetida no siempre es un error: un bucle con tope y en segundo plano (sincronizaciones, `after`) puede ser
+  deliberado. El aviso pide mirarlo, no lo bloquea.
 
 ## CI
 

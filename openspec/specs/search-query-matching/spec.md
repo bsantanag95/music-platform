@@ -31,8 +31,8 @@ en niveles, del mejor al peor:
 4. cobertura parcial.
 
 Dentro de cada nivel el orden SHALL ser: actividad en la plataforma, luego notoriedad (en Álbumes,
-el número de ediciones que informa MusicBrainz), luego contenido ya cacheado, luego el orden de
-relevancia de MusicBrainz. El sistema SHALL NOT exigir que la persona separe artista y título.
+el número de ediciones que informa MusicBrainz; en Canciones, las ediciones de la grabación más
+editada del grupo), luego contenido ya cacheado, luego el orden de relevancia de MusicBrainz. El sistema SHALL NOT exigir que la persona separe artista y título.
 
 #### Scenario: Artista delante
 - **WHEN** una persona busca `kiss destroyer` en Álbumes
@@ -226,4 +226,23 @@ modo que el disco conocido no quede fuera de los candidatos por homónimos guard
 
 - **WHEN** una persona busca una canción con muchas versiones y una de ellas es de un artista explorado
 - **THEN** esa versión va antes que las demás del mismo nivel sin actividad
+
+### Requirement: Notoriedad como señal de orden en Canciones
+
+En Canciones, entre grupos (canción, artista) del mismo nivel, con la misma actividad y el mismo
+estado de artista explorado, el grupo cuya grabación más editada tenga más ediciones según la
+búsqueda de recordings de MusicBrainz SHALL aparecer antes; si sus apariciones locales ya ingeridas son
+más, cuentan esas. La señal SHALL salir de la misma respuesta de búsqueda, sin solicitudes
+adicionales. Grupos empatados conservan el orden de relevancia de MusicBrainz. Aplica igual al modo
+de elección (`purpose=pick`).
+
+#### Scenario: Título popular sin artista
+- **WHEN** una persona busca `blinding lights` en Canciones y la página de MusicBrainz trae covers de
+  una edición antes que la grabación de The Weeknd con 115 ediciones
+- **THEN** el grupo de The Weeknd aparece primero y los covers lo siguen
+
+#### Scenario: El nivel pesa antes que la notoriedad
+- **WHEN** una grabación muy editada solo cubre parcialmente la consulta y otra de una edición tiene
+  exactamente el título buscado
+- **THEN** la de título exacto aparece primero
 

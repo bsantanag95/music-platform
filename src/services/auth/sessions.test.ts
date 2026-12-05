@@ -41,6 +41,8 @@ import {
   REMEMBER_COOKIE_MAX_AGE_S,
   resolveSession,
   rotateCurrentSession,
+  clearSessionCookie,
+  LEGACY_SESSION_COOKIE,
   SESSION_COOKIE,
   SESSION_TTL_MS,
   setSessionCookie,
@@ -78,6 +80,14 @@ describe("sesiones server-side", () => {
   });
 
   describe("cookie de sesión", () => {
+    it("usa el prefijo __Host- y cerrar sesión borra también el nombre anterior", () => {
+      expect(SESSION_COOKIE).toBe("__Host-music_session");
+      const set = vi.fn();
+      clearSessionCookie({ cookies: { set } } as unknown as Response);
+      expect(set.mock.calls.map((call) => call[0])).toEqual([SESSION_COOKIE, LEGACY_SESSION_COOKIE]);
+      for (const call of set.mock.calls) expect(call[2]).toMatchObject({ maxAge: 0, path: "/", secure: true });
+    });
+
     function cookieOptions(remember?: boolean): Record<string, unknown> {
       const set = vi.fn();
       const response = { cookies: { set } } as unknown as Response;

@@ -6,12 +6,13 @@ import { consumeOAuthFlowCookies, isAccountIntent, resolveLocale, type OAuthFlow
 import {
   findIdentityByProvider,
   linkIdentityToUser,
-  resolveOrCreateOAuthUser,
+  resolveOrCreateOAuthUserOutcome,
 } from "@/services/auth/identities";
 import type { ExternalIdentity } from "@/services/auth/providers";
 import { createSession, resolveSession, rotateCurrentSession, setSessionCookie } from "@/services/auth/sessions";
-import { clearAuthAttempts, consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { reactivateAccount } from "@/services/auth/account-lifecycle";
+import { recordSecurityEvent } from "@/services/auth/security-events";
 
 function errorRedirect(locale: string, code: string): NextResponse {
   return NextResponse.redirect(new URL(`/${locale}/auth/error?code=${code}`, process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"));
@@ -97,9 +98,9 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     return errorRedirect(locale, "OAUTH_CONFIG_MISSING");
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  const rateLimitKeys = [`oauth:callback:ip:${ip}`];
-  if (!consumeAuthAttempt(rateLimitKeys)) {
+  const ip = getAuthClientIp(request.headers);
+  // El contador por IP no se borra al completar el flujo: un éxito propio no reinicia los intentos fallidos.
+  if (!(await consumeAuthAttempt(ipAttemptKeys("oauth:callback", ip)))) {
     return errorRedirect(locale, "RATE_LIMITED");
   }
 
@@ -121,13 +122,13 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const identity = adapter.toIdentity(claims);
 
   if (isAccountIntent(flowState.intent)) {
-    clearAuthAttempts(rateLimitKeys);
     return completeAccountIntent(flowState, identity, locale);
   }
 
   let user;
+  let created;
   try {
-    user = await resolveOrCreateOAuthUser(identity);
+    ({ user, created } = await resolveOrCreateOAuthUserOutcome(identity));
   } catch (error) {
     if (error instanceof Error && error.message === "EMAIL_TAKEN_BY_LOCAL") {
       return errorRedirect(locale, "EMAIL_TAKEN_BY_LOCAL");
@@ -138,7 +139,6 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     throw error;
   }
 
-  clearAuthAttempts(rateLimitKeys);
 
   // Iniciar sesión con Google en una cuenta desactivada la reactiva (spec account-lifecycle).
   if (user.deactivatedAt) await reactivateAccount(user.id);
@@ -149,15 +149,16 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const session = existing
     ? await rotateCurrentSession(user.id, { remember })
     : await createSession(user.id, { remember });
+  await recordSecurityEvent(user.id, "login_google");
 
-  // Un usuario sin onboarding completado (alta nueva, o preexistente sin la
-  // marca) entra por /welcome; el resto, al destino habitual
-  // (cambio add-two-door-onboarding).
+  // Solo el alta entra por /welcome (add-two-door-onboarding); un login posterior con la
+  // bienvenida pendiente va al destino habitual e Inicio ofrece retomarla
+  // (redesign-welcome-phase1: salir de la bienvenida sin cerrarla no la vuelve obligatoria).
   // La preferencia de idioma guardada en la cuenta manda sobre el idioma desde el
   // que se inició el flujo (spec account-preferences).
   const destinationLocale = resolveLocale(user.locale ?? locale);
   // La intención "Arma la tuya" sale del estado del flujo y la ruta la arma el código (ADR 0052 y 0054).
-  const home = user.onboardedAt ? `/${destinationLocale}` : `/${destinationLocale}/welcome`;
+  const home = created && !user.onboardedAt ? `/${destinationLocale}/welcome` : `/${destinationLocale}`;
   const destination = flowState.buildIntent ? `/${destinationLocale}${buildIntentDestination(flowState.buildIntent, user.username)}` : home;
   const response = NextResponse.redirect(
     new URL(destination, process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),

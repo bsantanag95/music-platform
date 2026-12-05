@@ -1,6 +1,13 @@
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "./schema";
+import { IDLE_IN_TRANSACTION_TIMEOUT_MS, parseLockTimeoutMs, parsePoolMax, parseStatementTimeoutMs } from "./pool-config";
+import { guardDatabase } from "./transaction-guard";
+import { parseQueryCounterMode, queryCounterLogger } from "./query-counter";
+import { installQueryErrorRedaction } from "./errors";
+
+// Los logs de una consulta fallida no muestran sus parámetros (`errors.ts`).
+installQueryErrorRedaction();
 
 if (!process.env.DATABASE_URL) {
   throw new Error("Falta DATABASE_URL en las variables de entorno");
@@ -14,8 +21,24 @@ const globalForDb = globalThis as unknown as {
 };
 
 const client =
-  globalForDb.pgClient ?? postgres(process.env.DATABASE_URL, { max: 5 });
+  globalForDb.pgClient ??
+  postgres(process.env.DATABASE_URL, {
+    max: parsePoolMax(process.env.DATABASE_POOL_MAX),
+    connection: {
+      // Red de seguridad (ADR 0063): una transacción olvidada se aborta en vez de retener su conexión.
+      idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_TIMEOUT_MS,
+      // Ninguna sentencia ni espera de bloqueo retiene una conexión sin límite (openspec: fix-db-high-priority, D4).
+      statement_timeout: parseStatementTimeoutMs(process.env.DATABASE_STATEMENT_TIMEOUT_MS),
+      lock_timeout: parseLockTimeoutMs(process.env.DATABASE_LOCK_TIMEOUT_MS),
+    },
+  });
 
 if (process.env.NODE_ENV !== "production") globalForDb.pgClient = client;
 
-export const db = drizzle(client, { schema });
+// El cliente global va envuelto en la guardia de transacciones (`transaction-guard.ts`): usarlo dentro de una
+// transacción pediría una segunda conexión del pool.
+// Contador de consultas por petición (`query-counter.ts`): en desarrollo avisa las peticiones con una sentencia
+// repetida (N+1); en producción, apagado salvo que `DB_QUERY_COUNTER` lo pida.
+const logger = queryCounterLogger(parseQueryCounterMode(process.env.DB_QUERY_COUNTER, process.env.NODE_ENV));
+
+export const db = guardDatabase(drizzle(client, { schema, logger }));

@@ -1,4 +1,5 @@
 import createNextIntlPlugin from "next-intl/plugin";
+import { securityHeaders } from "./src/lib/http/security-headers.mjs";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -16,6 +17,18 @@ const nextConfig = {
   // pueda decidir si saltea el optimizador (openspec: mirror-cover-art).
   env: {
     STORAGE_PUBLIC_DOMAIN: process.env.STORAGE_PUBLIC_DOMAIN ?? "",
+  },
+  // Headers de seguridad en todas las respuestas, páginas y API (docs/06-operations/security.md).
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders({ dev: process.env.NODE_ENV !== "production" }) },
+      // Archivos de `public/hero/` sin huella en el nombre: un día fresco y una semana sirviéndose mientras se revalida
+      // (regenerar el mosaico se ve como mucho un día después). Sin esto Next los sirve con `max-age=0`.
+      {
+        source: "/hero/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+    ];
   },
   // Las Láminas se publicaban en `/laminas` (slug en español); las rutas de página son en inglés
   // (conventions.md), así que ahora viven en `/cards`. Los enlaces ya compartidos redirigen para siempre.

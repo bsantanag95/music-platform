@@ -1,4 +1,4 @@
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import type { GenreRow } from "@/db/schema";
 import { enrichGenreFromWikimedia, isAboutStale } from "./about-sync";
 
@@ -8,8 +8,8 @@ import { enrichGenreFromWikimedia, isAboutStale } from "./about-sync";
 // un fallo de Wikimedia solo se registra, no afecta la respuesta ni la marca de sincronización.
 
 export function scheduleGenreAboutSync(genre: Pick<GenreRow, "id" | "slug" | "kind" | "wikimediaSyncedAt">): void {
-  if (genre.kind !== "style" || !isAboutStale(genre.wikimediaSyncedAt)) return;
-  after(async () => {
+  if (genre.kind !== "style" || !isAboutStale(genre.wikimediaSyncedAt, Date.now(), genre.id)) return;
+  scheduleBackground("genre-about", async () => {
     try {
       await enrichGenreFromWikimedia(genre.id);
     } catch (error) {
