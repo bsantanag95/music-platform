@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { QuickActionsDialog } from "./QuickActionsDialog";
+import { QuickActionsDialog, preloadQuickActionsDialog } from "./LazyQuickActionsDialog";
 
 // Disparador del acceso global "+ Añadir" en la zona de usuario del Header, junto al menú
 // (openspec: add-header-quick-actions, D10; antes `RegisterListenButton` en la barra general). Solo
@@ -23,6 +23,8 @@ export function QuickActionsButton() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
+        onPointerEnter={preloadQuickActionsDialog}
+        onFocus={preloadQuickActionsDialog}
         className="inline-flex items-center gap-1.5 rounded-md border border-amber/40 bg-amber/10 px-2.5 py-1 font-data text-sm text-amber transition-colors hover:border-amber hover:bg-amber/15"
       >
         <svg

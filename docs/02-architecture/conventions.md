@@ -103,6 +103,22 @@ de compatibilidad heredados de v3. El editor los marca vía `suggestCanonicalCla
   evaluar `eslint-plugin-better-tailwindcss` (`no-deprecated-classes`) como decisión aparte.
   Mientras tanto: la pista del editor + corrección oportunista al tocar cada archivo.
 
+## Rendimiento del frontend
+
+Medición, resultados y pendientes en `docs/06-operations/frontend-performance.md` (auditoría del 2026-12-04).
+
+- **La imagen principal sobre el pliegue lleva `priority`** (portada del álbum o la canción, foto del héroe): sin él sale con
+  `loading="lazy"` y el navegador no la pide hasta tener el diseño, lo que retrasa el LCP.
+- **Un diálogo o panel pesado que solo se monta al abrirlo se carga con `next/dynamic`** y un envoltorio `Lazy…` junto al
+  componente (ejemplo: `LazyQuickActionsDialog`), sobre todo si su disparador está en el Header o en otro componente de todas las
+  páginas. Los tests mockean el envoltorio, no el módulo real.
+- **Sin anchos en `ch` en bloques cortos sobre el pliegue** (invitaciones, botones con nota): el `ch` cambia con la fuente y el
+  texto cambia de líneas al cargarse la fuente web (CLS). Usar `rem`.
+- **Sin `<Suspense fallback={null}>` alrededor de algo que ocupa espacio sobre el contenido:** llega en un trozo posterior del
+  stream y empuja lo de abajo. En una página dinámica `useSearchParams` no necesita el límite; si hace falta uno, el fallback
+  reserva la misma altura.
+- **Manejadores de `scroll` o `resize` que leen el diseño** (`getBoundingClientRect`) se agrupan con `requestAnimationFrame`.
+
 ## Principio general
 
 Toda convención nueva que surja durante el desarrollo se agrega a este documento en el momento en que se decide, no después — así ninguna herramienta de IA ni colaborador humano tiene que inferir el estilo del proyecto leyendo código existente.

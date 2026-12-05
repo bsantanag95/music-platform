@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { LogListenButton } from "./LogListenButton";
 
-vi.mock("@/components/quick-actions/QuickActionsDialog", () => ({
+vi.mock("@/components/quick-actions/LazyQuickActionsDialog", () => ({
   QuickActionsDialog: ({ onClose }: { onClose: () => void }) => (
     <div role="dialog" aria-label="Añadir">
       <button type="button" onClick={onClose}>
