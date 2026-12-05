@@ -163,9 +163,8 @@ Solo el dueño ve su biblioteca; no existe ruta pública equivalente.
   de las que lo tienen, sin imputarles ningún valor; el desempate final es por fecha de
   actualización descendente.
 - **Filtros** combinables por estrellas (½–5), tipo (álbum o canción), año de salida, década y
-  una búsqueda de texto (título o artista principal). Las estrellas se filtran desde el histograma del
-  resumen y el tipo desde los segmentos (ver "Resumen e histograma" abajo); año, década, orden y
-  agrupación son selectores.
+  una búsqueda de texto (título o artista principal). El tipo se filtra desde los segmentos; año,
+  década, estrellas y agrupación viven en el panel «Filtros» (ver "Barra única y panel «Filtros»" abajo).
   El año de una canción es el menor `first_release_year` de los álbumes donde aparece; una
   canción sin año queda fuera de los filtros de año y década. El selector de año ofrece solo
   los años con valoraciones (facetas). Filtrar por año con orden "mejor nota" da el ranking
@@ -206,8 +205,8 @@ Solo el dueño ve su biblioteca; no existe ruta pública equivalente.
   biblioteca vacía); solo ordenar o agrupar no cambia la etiqueta. Con filtros sin resultados hay un
   único "Limpiar filtros" (el del estado vacío) y el conmutador de modo sigue visible.
 - **Áreas táctiles.** Con puntero grueso (`pointer: coarse`) las estrellas editables (48 × 44 px por
-  estrella, mitades de 24 px), el conmutador de modo, los botones de puntaje, los segmentos de tipo y las barras
-  del histograma llegan a 44 px de alto; con ratón
+  estrella, mitades de 24 px), el conmutador de modo, los botones de puntaje, los segmentos de tipo, el
+  botón «Filtros», el contador «sin afinar» y las cifras de la bandeja llegan a 44 px de alto; con ratón
   conservan su tamaño compacto. En Índice el artista va en una segunda línea bajo `sm`.
 - **Fila Detallada compacta.** Las filas se separan con una línea fina (no con huecos), la carátula
   baja a 40 px desde `sm`, y estrellas y puntaje van a la derecha con un ancho de puntaje fijo, así
@@ -216,22 +215,44 @@ Solo el dueño ve su biblioteca; no existe ruta pública equivalente.
 - **Índice como tabla.** El modo Índice es una `<table>` con encabezados (Título, Tipo, Año, Estrellas,
   Nota; visibles desde `sm`, solo para lectores de pantalla debajo) que alinea las columnas. La
   columna Tipo solo aparece sin agrupar; el artista va bajo el título en pantallas angostas.
-- **Selectores con nombre visible.** Cada selector de la barra (Año, Década, Ordenar, Agrupar)
+- **Selectores con nombre visible.** Cada selector de la barra y del panel (Ordenar, Año, Década, Estrellas, Agrupar)
   muestra su nombre sobre el control (`FilterSelect` con `label`, opcional y aditivo), para que un
   "Todos" no dependa de abrir el menú.
-- **Resumen e histograma** (cambio `redesign-ratings-header-toolbar`). Bajo el título, el total y el
-  desglose por tipo, el **promedio** de estrellas del conjunto visible y un histograma de diez barras
-  (½★ a 5★) con la cantidad de cada una. Cada barra es un botón (`aria-pressed`, etiqueta "4,5 estrellas:
-  2 valoraciones") que activa el filtro `stars`; tocarla de nuevo lo quita. Reemplaza al selector de
-  estrellas. El promedio se calcula en el cliente con las mismas facetas del histograma (el valor del
-  filtro si lo hay, o la media ponderada), así que nunca discrepan. El histograma se oculta con la
-  biblioteca vacía y se muestra siempre con un filtro de estrellas activo, para poder quitarlo.
+- **«Tu escala»** (cambio `redesign-ratings-score-phase2`; reemplaza al promedio de estrellas y al
+  histograma de `redesign-ratings-header-toolbar`). Bajo el título, el total y el desglose por tipo, y un
+  bloque que describe el conjunto visible (todos los filtros, de `facets.scale`): el **puntaje medio** en
+  el color de su nivel con `/100`, la mediana y el rango; una **regla 1–100** pintada por los siete niveles,
+  con una marca por valor usado (más alta cuantas más valoraciones lo tienen) y una línea en la media; la
+  **leyenda** de niveles de Muy bajo a Muy alto con su cantidad (atenuada en 0; las sin puntaje cuentan en
+  el nivel de su banda de estrellas); y el contador **«N sin afinar»**, que abre la bandeja y le pasa el
+  foco. Con filtros que reducen el conjunto lleva el subtítulo «De estos resultados»; sin puntajes dice
+  «Aún sin puntajes». La regla es decorativa (`aria-hidden`): la leyenda y el texto de la media llevan
+  los mismos datos para lectores de pantalla. Con la biblioteca vacía no se muestra; con filtros sin
+  resultados queda solo la fila de contadores. Media y mediana se derivan en el cliente (`scale-summary`).
+- **Barra única y panel «Filtros»** (cambio `redesign-ratings-score-phase2`). Una fila con el buscador,
+  los segmentos de tipo, Ordenar, el botón **«Filtros»** y el conmutador de modo (solo iconos; el nombre de
+  cada modo queda para lectores de pantalla y como `title`). «Filtros» despliega en
+  el flujo un panel con Año, Década, **Estrellas** (Todas y de 5 a ½, cada una con su cantidad de
+  `facets.stars`; deshabilitada en 0 salvo la activa) y Agrupar; el botón lleva `aria-expanded`, la
+  cantidad de filtros activos del panel («Filtros · 2») y se destaca con el panel abierto o con filtros.
+  El panel arranca abierto si la página carga con alguno de sus filtros (un enlace con `?stars=`). Hay
+  un solo «Limpiar filtros» visible: dentro del panel abierto, junto al botón con el panel cerrado, y
+  ninguno cuando el estado vacío filtrado ya ofrece el suyo.
+- **Bandeja «Por afinar»** (cambio `redesign-ratings-score-phase2`). Entre «Tu escala» y la barra, una
+  sección plegable, cerrada por defecto y oculta cuando no hay nada sin afinar en el conjunto visible.
+  Cerrada no pide nada; al abrirse pide las seis sin puntaje con más estrellas (`untuned=true`, orden
+  «mejor nota», con los filtros vigentes). Cada tarjeta lleva carátula, título y artista enlazados,
+  estrellas y las diez cifras de la banda de sus estrellas. Elegir una guarda estrellas y puntaje, saca la
+  tarjeta, actualiza la Ficha del muro (si está cargada) y «Tu escala» sin reordenar, lo anuncia
+  («Puntaje guardado: 58») y trae la siguiente; el foco pasa a la primera cifra de la tarjeta que ocupa su
+  lugar o, si no queda ninguna, al encabezado de la bandeja, que dice «Todo afinado». Si guardar falla,
+  la tarjeta queda con el aviso y nada cambia.
 - **Tipo en segmentos.** El filtro de tipo es un control segmentado `Todo · Álbumes · Canciones` con la
   cantidad de cada uno, junto al buscador (reemplaza al selector "Tipo"). El segmento activo no se
   desactiva al pulsarlo; para volver a todos se elige "Todo".
-- **Facetas al día.** Las facetas de estrellas y tipo vienen con cada consulta y, al cambiar las
-  estrellas de una fila o borrar una nota, se ajustan en el lugar (`adjustFacets`) sin recargar ni
-  reordenar la lista.
+- **Facetas al día.** Las facetas de estrellas, tipo y escala vienen con cada consulta y, al cambiar las
+  estrellas o el puntaje de una fila, afinar desde la bandeja o borrar una nota, se ajustan en el lugar
+  (`adjustFacets`) sin recargar ni reordenar la lista.
 - **Marca de tipo en la pared.** Cada carátula lleva una marca fija — disco para álbum, nota
   musical para canción — y la línea de detalle de la leyenda dice "Álbum · 1987"; la etiqueta accesible
   incluye el tipo.

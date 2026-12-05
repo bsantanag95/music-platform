@@ -34,7 +34,8 @@ const ICONS: Record<RatingViewMode, React.ReactNode> = {
 
 // Conmutador del modo de visualización de "Mis valoraciones", calcado de
 // `FavoritesModeSwitcher`: grupo de opciones excluyentes con `role="radiogroup"`, tabindex
-// móvil y navegación por flechas.
+// móvil y navegación por flechas. Solo iconos (cambio `redesign-ratings-score-phase2`): va al final de la barra única,
+// donde con nombre visible no cabe en una fila; el nombre queda para lectores de pantalla y como `title`.
 export function RatingsModeSwitcher({
   mode,
   onChange,
@@ -75,12 +76,13 @@ export function RatingsModeSwitcher({
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(value)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded px-2 py-1 font-data text-xs transition-colors [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 ${
+            title={t(`viewMode.${value}`)}
+            className={`inline-flex size-8 items-center justify-center rounded font-data text-xs transition-colors [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 ${
               selected ? "bg-amber/10 text-amber" : "text-paper-muted hover:text-paper"
             }`}
           >
             {ICONS[value]}
-            <span className="sr-only sm:not-sr-only">{t(`viewMode.${value}`)}</span>
+            <span className="sr-only">{t(`viewMode.${value}`)}</span>
           </button>
         );
       })}

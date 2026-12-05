@@ -13,6 +13,11 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const rawStars = searchParams.get("stars");
   const rawYear = searchParams.get("year");
   const rawDecade = searchParams.get("decade");
+  const rawUntuned = searchParams.get("untuned");
+  // Solo `untuned=true` es válido (openspec: redesign-ratings-score-phase2); ausente = sin filtro.
+  if (rawUntuned !== null && rawUntuned !== "true") {
+    throw new ApiError("VALIDATION_ERROR", 400, "Los filtros no son válidos");
+  }
 
   const parsedFilters = MyRatingsFiltersSchema.safeParse({
     sort: searchParams.get("sort") || undefined,
@@ -22,6 +27,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     decade: rawDecade ? Number(rawDecade) : undefined,
     q: searchParams.get("q")?.trim() || undefined,
     group: searchParams.get("group") || undefined,
+    untuned: rawUntuned === "true" ? true : undefined,
   });
   if (!parsedFilters.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "Los filtros no son válidos");

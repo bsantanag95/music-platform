@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { saveRating } from "@/lib/api/social";
 import { scoreRange } from "@/lib/rating-range";
-import { levelForRating } from "@/lib/ratings/score-levels";
+import { bandScores, levelForRating } from "@/lib/ratings/score-levels";
 import type { MyRatingEntry } from "@/lib/api/schemas";
 
 interface TuneScorePopoverProps {
@@ -34,7 +34,7 @@ export function TuneScorePopover({ id, entry, onSaved, onClose, onMore }: TuneSc
   const [shift, setShift] = useState(0);
   const { min, max } = scoreRange(entry.stars);
   const level = levelForRating(entry);
-  const values = Array.from({ length: max - min + 1 }, (_, index) => min + index);
+  const values = bandScores(entry.stars);
 
   // Mantenerlo dentro del muro: en la última columna se saldría por la derecha. Se acota a los bordes de la lista que
   // lo contiene y no a la ventana, porque en móvil el viewport de layout crece con el propio desborde del selector y
