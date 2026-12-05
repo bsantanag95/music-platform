@@ -62,3 +62,24 @@ describe("POST /api/catalog-reports", () => {
     );
   });
 });
+
+describe("POST /api/catalog-reports, sugerencia de foto", () => {
+  const suggestion = { kind: "photo_suggestion", artistId: ID, fileUrl: "https://commons.wikimedia.org/wiki/File:Banda.jpg", confirmed: true };
+
+  it("201 con el enlace y la confirmación", async () => {
+    expect((await post(suggestion)).status).toBe(201);
+    expect(mocks.createCatalogReport).toHaveBeenLastCalledWith("u1", expect.objectContaining({ kind: "photo_suggestion", confirmed: true }));
+  });
+
+  it.each([
+    ["sin confirmar que la foto muestra al artista", { ...suggestion, confirmed: false }],
+    ["sin enlace", { ...suggestion, fileUrl: "  " }],
+    ["con un enlace desmesurado", { ...suggestion, fileUrl: `https://commons.wikimedia.org/wiki/File:${"a".repeat(2100)}.jpg` }],
+    ["sin artista", { ...suggestion, artistId: undefined }],
+  ])("400 %s", async (_label, body) => {
+    const response = await post(body);
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe("VALIDATION_ERROR");
+    expect(mocks.createCatalogReport).not.toHaveBeenCalled();
+  });
+});

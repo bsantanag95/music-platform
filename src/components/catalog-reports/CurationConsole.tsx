@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
-import { listCurationReports, refreshCatalog, updateCurationReport } from "@/lib/api/catalog-reports";
+import { listCurationReports, publishPhotoSuggestion, refreshCatalog, updateCurationReport } from "@/lib/api/catalog-reports";
 import { ApiError } from "@/lib/api/errors";
 import type {
   CurationReport,
@@ -21,6 +21,7 @@ import {
   type CatalogReportStatus,
 } from "@/lib/catalog-reports";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
+import { CommonsPhotoFigure } from "./CommonsPhotoFigure";
 import { fieldClass, labelClass } from "./ReportDialog";
 
 // Cola de curación (openspec: add-catalog-data-reports, capability `catalog-report-review`). Cada reporte se atiende en
@@ -39,6 +40,16 @@ const DECISIONS = [
   "duplicate",
 ] as const;
 type Decision = (typeof DECISIONS)[number];
+
+/** Qué cierres ofrece un reporte: una sugerencia de foto se publica con su botón y no se "corrige desde la fuente". */
+function decisionsOf(report: CurationReport): Decision[] {
+  return DECISIONS.filter(
+    (value) =>
+      value !== report.status &&
+      (value !== "resolved:added_manually" || report.manualReleases.length > 0) &&
+      (value !== "resolved:corrected" || report.kind !== "photo_suggestion"),
+  );
+}
 
 type Query = { status: CatalogReportStatus; kind?: CatalogReportKind; page: number };
 
@@ -243,9 +254,11 @@ function ReportCard({ report, onChanged }: { report: CurationReport; onChanged: 
         </div>
       ) : null}
 
+      {report.kind === "photo_suggestion" && report.target ? <PhotoReview report={report} name={report.target.name} onChanged={onChanged} /> : null}
+
       {isOpen(report.status) ? (
         <>
-          <RefreshActions report={report} />
+          {report.kind !== "photo_suggestion" && <RefreshActions report={report} />}
           <CloseForm report={report} onChanged={onChanged} />
         </>
       ) : (
@@ -255,6 +268,56 @@ function ReportCard({ report, onChanged }: { report: CurationReport; onChanged: 
         </p>
       )}
     </article>
+  );
+}
+
+/** La foto propuesta junto a la que el artista muestra hoy, y su publicación (openspec: add-artist-photo-suggestions). */
+function PhotoReview({ report, name, onChanged }: { report: CurationReport; name: string; onChanged: () => Promise<void> }) {
+  const t = useTranslations("common.curationConsole.photo");
+  const tErrors = useTranslations("errors");
+  const [publishing, setPublishing] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+
+  async function publish() {
+    setPublishing(true);
+    setErrorCode(null);
+    try {
+      await publishPhotoSuggestion(report.id);
+      await onChanged();
+    } catch (error) {
+      setErrorCode(codeOf(error));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {report.proposedPhoto ? (
+          <CommonsPhotoFigure photo={report.proposedPhoto} alt={t("proposedAlt", { name })} label={t("proposed")} />
+        ) : (
+          <p className="font-body text-sm text-danger">{t("unreadable")}</p>
+        )}
+        {report.currentPhoto ? (
+          <CommonsPhotoFigure photo={report.currentPhoto} alt={t("currentAlt", { name })} label={t("current")} />
+        ) : (
+          <p className="font-data text-xs text-paper-muted">{t("none")}</p>
+        )}
+      </div>
+      {isOpen(report.status) && (
+        <div>
+          <Button type="button" disabled={publishing} onClick={() => void publish()}>
+            {publishing ? t("publishing") : t("publish")}
+          </Button>
+        </div>
+      )}
+      {errorCode && (
+        <p role="alert" className="font-data text-xs text-danger">
+          {tErrors(`${errorCode}.description`)}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -368,7 +431,8 @@ function requestOf(decision: Decision, note: string, duplicateOfId: string, resu
 function CloseForm({ report, onChanged }: { report: CurationReport; onChanged: () => Promise<void> }) {
   const t = useTranslations("common.curationConsole");
   const tErrors = useTranslations("errors");
-  const [decision, setDecision] = useState<Decision>("resolved:corrected");
+  const options = decisionsOf(report);
+  const [decision, setDecision] = useState<Decision>(report.kind === "photo_suggestion" ? options[0]! : "resolved:corrected");
   const [note, setNote] = useState(report.curatorNote ?? "");
   const [duplicateOfId, setDuplicateOfId] = useState("");
   const [resultId, setResultId] = useState(report.manualReleases[0]?.id ?? "");
@@ -395,7 +459,7 @@ function CloseForm({ report, onChanged }: { report: CurationReport; onChanged: (
       <label className={labelClass}>
         {t("decision")}
         <select className={fieldClass} value={decision} onChange={(e) => setDecision(e.target.value as Decision)} disabled={saving}>
-          {DECISIONS.filter((value) => value !== report.status && (value !== "resolved:added_manually" || report.manualReleases.length > 0)).map((value) => (
+          {options.map((value) => (
             <option key={value} value={value}>
               {t(`decisions.${value}`)}
             </option>

@@ -250,6 +250,8 @@ export async function buildDataExport(userId: string, now: Date = new Date()): P
           proposedName: catalogReport.proposedName,
           proposedReleaseType: catalogReport.proposedReleaseType,
           proposedYear: catalogReport.proposedYear,
+          proposedPhotoFile: catalogReport.proposedPhotoFile,
+          proposedPhoto: catalogReport.proposedPhoto,
           status: catalogReport.status,
           resolutionCode: catalogReport.resolutionCode,
           curatorNote: catalogReport.curatorNote,

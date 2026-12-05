@@ -276,7 +276,8 @@
       "missing_info": "Falta un dato",
       "missing_release": "Falta un disco",
       "missing_artist": "Falta un artista",
-      "duplicate_or_misattributed": "Duplicado o mal atribuido"
+      "duplicate_or_misattributed": "Duplicado o mal atribuido",
+      "photo_suggestion": "Sugerencia de foto"
     },
     "field": "Dato",
     "proposed": "Propuesto",
@@ -309,7 +310,8 @@
       "on_hold": "Dejar en espera",
       "pending": "Volver a pendiente",
       "duplicate": "Duplicado de otro reporte",
-      "resolved:added_manually": "Resuelto: agregado a mano"
+      "resolved:added_manually": "Resuelto: agregado a mano",
+      "resolved:photo_applied": "Resuelto: foto publicada"
     },
     "duplicateOf": "Identificador del reporte original",
     "noteRequired": "Nota para quien reportó (obligatoria)",
@@ -386,6 +388,16 @@
       "other": "Coincide con",
       "review": "Revisar",
       "dismiss": "No es el mismo"
+    },
+    "photo": {
+      "proposed": "Foto propuesta",
+      "current": "Foto actual",
+      "none": "El artista no tiene foto.",
+      "proposedAlt": "Foto propuesta de {name}",
+      "currentAlt": "Foto actual de {name}",
+      "publish": "Publicar foto",
+      "publishing": "Comprobando en Commons…",
+      "unreadable": "No se pudieron leer los datos de la foto propuesta."
     }
   }
 }

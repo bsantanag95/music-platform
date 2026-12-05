@@ -12,6 +12,8 @@ import {
   SELF_ROLES,
 } from "@/lib/music-identity";
 import {
+  ARTIST_PHOTO_ORIGINS,
+  CATALOG_REPORT_CLOSABLE_RESOLVED_CODES,
   CATALOG_REPORT_DETAILS_MAX,
   CATALOG_REPORT_FIELDS,
   CATALOG_REPORT_KINDS,
@@ -24,6 +26,7 @@ import {
   CATALOG_REPORT_URL_MAX,
   CATALOG_REPORT_YEAR_MAX,
   CATALOG_REPORT_YEAR_MIN,
+  PHOTO_SUGGESTION_LINK_MAX,
 } from "@/lib/catalog-reports";
 import {
   isValidReleaseDate,
@@ -96,6 +99,8 @@ export const ArtistSchema = z.object({
   photoLicenseUrl: z.string().nullable().optional(),
   photoSourceUrl: z.string().nullable().optional(),
   photoBlockedAt: z.string().nullable().optional(),
+  /** `curated`: la foto la eligió quien cura a partir de una sugerencia (openspec: add-artist-photo-suggestions). */
+  photoOrigin: z.enum(ARTIST_PHOTO_ORIGINS).optional(),
 });
 export type Artist = z.infer<typeof ArtistSchema>;
 
@@ -476,6 +481,18 @@ export const ErrorCodeSchema = z.enum([
   "CATALOG_REPORT_LIMIT",
   "CATALOG_REPORT_NOT_FOUND",
   "CATALOG_REPORT_CLOSED",
+  "PHOTO_LINK_INVALID",
+  "PHOTO_FILE_NOT_FOUND",
+  "PHOTO_LICENSE_NOT_FREE",
+  "PHOTO_FORMAT_UNSUPPORTED",
+  "PHOTO_TOO_SMALL",
+  "PHOTO_SOURCE_UNAVAILABLE",
+  "PHOTO_PREVIEW_LIMIT",
+  "PHOTO_NO_LONGER_VALID",
+  "PHOTO_ALREADY_SET",
+  "PHOTO_NOT_CURATED",
+  "ARTIST_PHOTO_BLOCKED",
+  "ARTIST_PHOTO_UNSUPPORTED",
   "CATALOG_REFRESH_UNAVAILABLE",
   // Discos cargados a mano (openspec: add-manual-releases).
   "MANUAL_RELEASE_NOT_MANUAL",
@@ -3696,6 +3713,9 @@ const catalogFieldReport = {
   sourceUrl: optionalSourceUrl,
 };
 
+/** El enlace pegado: se interpreta en el servidor (`parseCommonsFileUrl`) y nunca se visita. */
+const photoLink = z.string().trim().min(1).max(PHOTO_SUGGESTION_LINK_MAX);
+
 export const CreateCatalogReportRequestSchema = z
   .discriminatedUnion("kind", [
     z.object({ kind: z.literal("wrong_data"), ...catalogFieldReport }),
@@ -3721,6 +3741,14 @@ export const CreateCatalogReportRequestSchema = z
       sourceUrl: CatalogSourceUrlSchema,
       details: optionalText(CATALOG_REPORT_DETAILS_MAX),
     }),
+    z.object({
+      kind: z.literal("photo_suggestion"),
+      artistId: z.uuid(),
+      fileUrl: photoLink,
+      /** Quien sugiere confirma que la foto muestra a ese artista. */
+      confirmed: z.literal(true),
+      details: optionalText(CATALOG_REPORT_DETAILS_MAX),
+    }),
   ])
   .superRefine((value, ctx) => {
     if (value.kind !== "wrong_data" && value.kind !== "missing_info") return;
@@ -3737,6 +3765,27 @@ export const CreateCatalogReportResponseSchema = z.object({
   created: z.boolean(),
 });
 export type CreateCatalogReportResponse = z.infer<typeof CreateCatalogReportResponseSchema>;
+
+const httpsUrl = z.url({ protocol: /^https$/ });
+
+/** Una foto de Commons ya verificada, con lo que exige su crédito (openspec: add-artist-photo-suggestions). */
+export const CommonsPhotoSchema = z.object({
+  /** Nombre del archivo en Commons, sin el prefijo "File:". */
+  file: z.string().min(1),
+  /** Miniatura de a lo sumo 500 px. */
+  url: httpsUrl,
+  author: z.string().nullable(),
+  license: z.string().min(1),
+  licenseUrl: z.string().nullable(),
+  /** Página del archivo en Commons. */
+  sourceUrl: httpsUrl,
+});
+export type CommonsPhoto = z.infer<typeof CommonsPhotoSchema>;
+
+export const PhotoPreviewRequestSchema = z.object({ artistId: z.uuid(), fileUrl: photoLink });
+export type PhotoPreviewRequest = z.input<typeof PhotoPreviewRequestSchema>;
+export const PhotoPreviewResponseSchema = z.object({ photo: CommonsPhotoSchema });
+export type PhotoPreviewResponse = z.infer<typeof PhotoPreviewResponseSchema>;
 
 export const CatalogReportKindSchema = z.enum(CATALOG_REPORT_KINDS);
 export const CatalogReportStatusSchema = z.enum(CATALOG_REPORT_STATUSES);
@@ -3775,6 +3824,10 @@ export const CurationReportSchema = z.object({
   manualReleases: z.array(catalogRef),
   /** Otros reportes abiertos sobre la misma ficha. */
   otherOpen: z.number().int().min(0),
+  /** En una sugerencia de foto, lo leído en Commons al enviarla. */
+  proposedPhoto: CommonsPhotoSchema.nullable(),
+  /** En una sugerencia de foto, la foto que el artista muestra hoy. */
+  currentPhoto: CommonsPhotoSchema.omit({ file: true }).nullable(),
 });
 export type CurationReport = z.infer<typeof CurationReportSchema>;
 
@@ -3797,7 +3850,8 @@ export const UpdateCurationReportRequestSchema = z.discriminatedUnion("status", 
   z.object({ status: z.literal("on_hold"), note: curatorNote }),
   z.object({
     status: z.literal("resolved"),
-    code: z.enum(CATALOG_REPORT_RESOLVED_CODES),
+    // Sin `photo_applied`: se alcanza solo publicando la foto.
+    code: z.enum(CATALOG_REPORT_CLOSABLE_RESOLVED_CODES),
     note: curatorNote,
     /** Obligatorio con `added_manually`: el disco manual del artista del reporte. */
     resultReleaseGroupId: z.uuid().optional(),

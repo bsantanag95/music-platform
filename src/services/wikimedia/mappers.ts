@@ -2,6 +2,7 @@
 // `artist-wikimedia-enrichment`). Funciones puras: la escritura vive en
 // src/services/catalog/artist-wikimedia.ts.
 
+import { PHOTO_SUGGESTION_MIME_TYPES, PHOTO_SUGGESTION_MIN_SIDE } from "@/lib/catalog-reports";
 import type { CommonsImageInfoResponse, WDClaim, WDEntity, WPExtractResponse } from "./types";
 
 /**
@@ -145,4 +146,28 @@ export function decidePhoto(fileName: string, response: CommonsImageInfoResponse
       sourceUrl: info.descriptionurl,
     },
   };
+}
+
+export type SuggestedPhotoDecision =
+  | PhotoDecision
+  /** No es una imagen JPEG, PNG o WebP. */
+  | { status: "unsupported_format"; mime: string | null }
+  | { status: "too_small" };
+
+/**
+ * Lo que elige una persona (openspec: add-artist-photo-suggestions) cumple la misma regla de licencia que la foto
+ * automática y además es una foto utilizable. El nombre es el que devuelve Commons, no el del enlace pegado.
+ */
+export function decideSuggestedPhoto(fileName: string, response: CommonsImageInfoResponse): SuggestedPhotoDecision {
+  const page = response.query?.pages?.[0];
+  const canonical = page?.title?.replace(/^File:/, "") || fileName;
+  const decision = decidePhoto(canonical, response);
+  if (decision.status === "missing") return decision;
+  const info = page?.imageinfo?.[0];
+  const mime = info?.mime ?? null;
+  // El formato va antes que la licencia: de un audio o un PDF, lo útil es decir que no es una foto.
+  if (!(PHOTO_SUGGESTION_MIME_TYPES as readonly string[]).includes(mime ?? "")) return { status: "unsupported_format", mime };
+  if (decision.status === "rejected") return decision;
+  if (Math.min(info?.width ?? 0, info?.height ?? 0) < PHOTO_SUGGESTION_MIN_SIDE) return { status: "too_small" };
+  return decision;
 }

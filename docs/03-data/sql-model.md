@@ -408,7 +408,8 @@ Se recorren todas las páginas, sin atajo, si el total es desconocido, si hay un
   libre verificada; `photo_file`, `photo_author`, `photo_license`, `photo_license_url` y
   `photo_source_url` guardan el crédito obligatorio (`CHECK chk_artist_photo_credit`: una foto
   guardada siempre tiene URL, licencia y enlace al archivo). `photo_blocked_at` es el retiro a
-  pedido (`scripts/takedown-artist-photo.ts`): mientras tenga valor, no se asigna foto.
+  pedido (`scripts/takedown-artist-photo.ts`): mientras tenga valor, no se asigna foto. `photo_origin` (migración `0106`):
+  `wikidata` por defecto, o `curated`, la foto elegida por quien cura (`CHECK chk_artist_photo_curated`: exige archivo).
 - **Géneros**: nunca los de MusicBrainz (etiquetas CC BY-NC-SA). Desde la migración `0056` el
   artista tiene géneros semilla de Wikidata P136 en `artist_genre_seed` (ver "Géneros"), que se
   refrescan con `wikimedia_synced_at`.
@@ -1470,6 +1471,15 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
 - `catalog_link_dismissal`: parejas (disco manual, otra ficha) que quien cura descartó como coincidencia.
 - `catalog_report.result_release_group_id` (`SET NULL`) y el código `added_manually`, solo en `missing_release`.
 - `catalog_curation_action`: acciones nuevas de alta, edición, ocultar, mostrar, borrar, vincular y descartar.
+
+## Sugerencias de foto de artista (migración `0106`, openspec `add-artist-photo-suggestions`, ADR 0070)
+
+- `artist.photo_origin` (`wikidata` | `curated`). Las filas existentes quedan en `wikidata`.
+- `catalog_report`: tipo `photo_suggestion` (siempre sobre un artista, sin campo, nombre ni `source_url`) con
+  `proposed_photo_file` (nombre del archivo en Commons, 1 a 255 caracteres) y `proposed_photo` (`jsonb`: miniatura,
+  autor, licencia y enlaces leídos al enviar; se valida con Zod al leer). El código `photo_applied` es solo suyo y no
+  admite `corrected`. `uq_catalog_report_open` suma el archivo.
+- `catalog_curation_action`: `apply_artist_photo` y `revert_artist_photo`.
 
 ## Límites compartidos entre instancias (migración `0105`, ADR 0067)
 

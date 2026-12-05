@@ -513,3 +513,17 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Vincular con MusicBrainz lo confirma siempre quien cura, exige que sea del mismo artista y conserva la ficha manual y lo
   de las personas. Otra ficha del mismo disco desaparece solo si no tiene contenido; si lo tiene, no se unen.
 - Un "Falta un disco" puede cerrarse como agregado a mano; el aviso lleva al disco.
+
+## Sugerencias de foto de artista
+
+- Quien puede reportar datos puede sugerir la foto de un artista de MusicBrainz (no "Various Artists" ni uno con la
+  foto retirada a pedido) pegando el enlace de un archivo de Wikimedia Commons y confirmando que lo muestra (ADR 0070).
+  El servidor no visita el enlace.
+- Solo se acepta un archivo con licencia libre de la lista permitida, JPEG, PNG o WebP y de al menos 250 px por lado. Se
+  verifica al ver la vista previa, al enviar y al publicar. 30 vistas previas y 30 envíos por persona y hora; las
+  sugerencias cuentan en el tope diario de reportes.
+- Es un reporte de datos: no se repite abierta la misma foto del mismo artista. Se cierra publicándola
+  (`photo_applied`, solo desde la publicación), rechazándola, como ya disponible o duplicada; nunca como corregida.
+- La foto publicada manda sobre la de Wikidata y la actualización de 30 días solo comprueba que su archivo siga
+  existiendo y libre; si no, la quita y vuelve a regir Wikidata. Quien cura puede volver a la automática.
+- El retiro a pedido quita también una foto elegida y, mientras dure, no se aceptan ni publican sugerencias.

@@ -68,6 +68,7 @@ function row(overrides: Partial<ArtistRow>): ArtistRow {
     photoLicenseUrl: null,
     photoSourceUrl: null,
     photoBlockedAt: null,
+    photoOrigin: "wikidata",
     ...overrides,
   };
 }

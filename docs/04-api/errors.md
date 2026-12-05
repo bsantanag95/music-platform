@@ -106,6 +106,18 @@ además del `error` legible:
 | `CATALOG_REPORT_LIMIT` | 429 | Reportes de datos: más de 10 en 24 horas. |
 | `CATALOG_REPORT_NOT_FOUND` | 404 | Curación: el reporte (o el original de un duplicado) no existe. |
 | `CATALOG_REPORT_CLOSED` | 409 | Curación: el reporte ya está cerrado. |
+| `PHOTO_LINK_INVALID` | 400 | Sugerencias de foto: el enlace no es de un archivo de Wikimedia Commons. |
+| `PHOTO_FILE_NOT_FOUND` | 400 | El archivo no existe en Commons. |
+| `PHOTO_LICENSE_NOT_FREE` | 400 | La licencia del archivo no es libre o no se declara. |
+| `PHOTO_FORMAT_UNSUPPORTED` | 400 | El archivo no es una imagen JPEG, PNG o WebP. |
+| `PHOTO_TOO_SMALL` | 400 | La imagen original mide menos de 250 px por lado. |
+| `PHOTO_SOURCE_UNAVAILABLE` | 503 | Commons no respondió o la cola está saturada; no se escribe nada. |
+| `PHOTO_PREVIEW_LIMIT` | 429 | Más de 30 vistas previas, o 30 envíos de foto, por persona en una hora. |
+| `PHOTO_ALREADY_SET` | 409 | El artista ya muestra ese archivo. |
+| `ARTIST_PHOTO_UNSUPPORTED` | 409 | El artista no viene de MusicBrainz o es «Various Artists». |
+| `ARTIST_PHOTO_BLOCKED` | 409 | La foto del artista se retiró a pedido: no se aceptan ni publican sugerencias. |
+| `PHOTO_NO_LONGER_VALID` | 409 | Al publicar, el archivo dejó de existir o de cumplir; la sugerencia sigue abierta. |
+| `PHOTO_NOT_CURATED` | 409 | Volver a la foto automática: el artista no tiene una elegida. |
 | `CATALOG_REFRESH_UNAVAILABLE` | 409 | Curación: la ficha no tiene identificador de MusicBrainz, es «Various Artists», o la fuente ya no la tiene o la fusionó en otra. No se escribe nada. |
 | `MANUAL_RELEASE_NOT_MANUAL` | 409 | Curación: la operación solo vale en un disco cargado a mano. |
 | `MANUAL_RELEASE_HAS_CONTENT` | 409 | Borrar un disco manual: él o sus canciones tienen contenido de personas. |

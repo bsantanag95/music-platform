@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { artistHref, artistSegment } from "@/lib/catalog-links";
 import catalogEs from "../../../../../../../messages/es/catalog.json";
@@ -163,6 +163,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     photoLicenseUrl: null,
     photoSourceUrl: null,
     photoBlockedAt: null,
+    photoOrigin: "wikidata",
     ...overrides,
   };
 }
@@ -479,5 +480,51 @@ describe("pestaña Premios (refine-artist-page-phase3)", () => {
   it("el título combina la pestaña y el artista", async () => {
     const { generateMetadata } = await import("./biography/page");
     expect(await generateMetadata({ params: Promise.resolve({ id: VALID_UUID }) })).toEqual({ title: "Biografía · Pink Floyd" });
+  });
+});
+
+describe("foto del artista en la portada (openspec: add-artist-photo-suggestions)", () => {
+  const suggest = catalogEs.report.photo.open;
+  const revert = catalogEs.report.photo.revert;
+  const signIn = () => {
+    mocks.loadSession.mockResolvedValue({ user: { id: "u1", username: "ana" } });
+    mocks.loadPersonalState.mockResolvedValue(null);
+    mocks.loadCanCurate.mockResolvedValue(false);
+  };
+  const withPhoto = () => ({
+    ...makeProfile(),
+    photo: { url: "https://upload.wikimedia.org/x.jpg", author: "Ana", license: "CC BY 4.0", licenseUrl: null, sourceUrl: "https://commons.wikimedia.org/wiki/File:x.jpg" },
+  });
+
+  it("sin foto ofrece sugerir una a quien tiene sesión", async () => {
+    signIn();
+    await renderLayout();
+    expect(screen.getByRole("button", { name: suggest })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["sin sesión", () => {}],
+    ["con foto", () => { signIn(); mocks.loadProfile.mockResolvedValue(withPhoto()); }],
+    ["con la foto retirada a pedido", () => { signIn(); mocks.loadArtist.mockResolvedValue(makeArtist({ photoBlockedAt: new Date() })); }],
+    ["en Various Artists", () => { signIn(); mocks.loadArtist.mockResolvedValue(makeArtist({ type: "various" })); }],
+    ["sin MusicBrainz", () => { signIn(); mocks.loadArtist.mockResolvedValue(makeArtist({ mbid: null })); }],
+  ])("%s no la ofrece en la portada", async (_label, arrange) => {
+    arrange();
+    await renderLayout();
+    expect(screen.queryByRole("button", { name: suggest })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: revert })).not.toBeInTheDocument();
+  });
+
+  it("volver a la foto automática solo aparece a quien cura y con una foto elegida", async () => {
+    signIn();
+    mocks.loadArtist.mockResolvedValue(makeArtist({ photoOrigin: "curated" }));
+    mocks.loadProfile.mockResolvedValue(withPhoto());
+    await renderLayout();
+    expect(screen.queryByRole("button", { name: revert })).not.toBeInTheDocument();
+
+    cleanup();
+    mocks.loadCanCurate.mockResolvedValue(true);
+    await renderLayout();
+    expect(screen.getByRole("button", { name: revert })).toBeInTheDocument();
   });
 });

@@ -110,10 +110,11 @@ Cada una tiene su licencia:
   resumen incluye la atribución visible "Fuente: Wikipedia" con enlace al artículo y a la
   licencia. El texto no se modifica ni se traduce; la cabecera muestra un fragmento que enlaza al
   texto completo.
-- **Wikimedia Commons** (foto del artista): **licencia por archivo**. Solo se acepta una foto de
-  la propiedad de imagen de Wikidata con una licencia libre verificada en sus metadatos (dominio
-  público, CC0, CC BY o CC BY-SA en cualquier versión); se rechaza lo marcado como no libre o sin
-  licencia. Se guardan autor, licencia y enlaces al archivo y a la licencia, y la página del
+- **Wikimedia Commons** (foto del artista): **licencia por archivo**. La foto es la de la propiedad de
+  imagen de Wikidata o, si quien cura publicó una sugerencia, el archivo elegido (ADR 0070). En los dos
+  casos solo se acepta con una licencia libre verificada en sus metadatos (dominio público, CC0, CC BY o
+  CC BY-SA en cualquier versión); se rechaza lo marcado como no libre o sin licencia. Quien sugiere solo
+  pega un enlace: no sube contenido ni concede derechos (lectura propia, sin revisión legal). Se guardan autor, licencia y enlaces al archivo y a la licencia, y la página del
   artista muestra el crédito bajo la foto. Nunca se usa la miniatura del resumen de Wikipedia, que
   puede ser una imagen de uso justo. Se sirve una miniatura de a lo sumo 500 px.
 
@@ -123,8 +124,8 @@ modificar ni traducir, y toda página que lo muestra incluye junto al texto «Fu
 (con su título, que puede diferir del nombre mostrado) y a la licencia. No hay retiro a pedido: un texto equivocado se
 corrige en la siguiente sincronización (30 días) o con `scripts/backfill-genre-about.ts --force --slug`.
 
-**Retiro a pedido:** `scripts/takedown-artist-photo.ts` quita la foto de un artista y lo marca
-para que el enriquecimiento no se la vuelva a asignar.
+**Retiro a pedido:** `scripts/takedown-artist-photo.ts` quita la foto de un artista (también una
+elegida) y lo marca para que ni el enriquecimiento ni una sugerencia le vuelvan a asignar una.
 
 **Reglas técnicas:** User-Agent con contacto (`WIKIMEDIA_USER_AGENT`), requests serializadas y
 `maxlag` en la API de Wikidata, según la política de uso de las APIs de Wikimedia.

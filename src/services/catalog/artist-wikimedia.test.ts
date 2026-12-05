@@ -265,3 +265,81 @@ describe("transacción corta (ADR 0063)", () => {
     expect(state.updates).toEqual([]);
   });
 });
+
+describe("foto elegida por quien cura (add-artist-photo-suggestions)", () => {
+  const CHOSEN = "Banda en vivo.jpg";
+  const curated = (overrides: Record<string, unknown> = {}) => artistRow({ photoOrigin: "curated", photoFile: CHOSEN, ...overrides });
+  const gone = { query: { pages: [{ title: `File:${CHOSEN}`, missing: true }] } };
+  const images = (chosen: unknown) => async (file: string) => (file === CHOSEN ? chosen : kuervosImage);
+
+  it("se conserva y actualiza su crédito, sin mirar la imagen de Wikidata", async () => {
+    state.current = curated();
+    await enrichArtistFromWikimedia("a1");
+
+    expect(mocks.getImageInfo.mock.calls).toEqual([[CHOSEN]]);
+    expect(state.updates[0]).toMatchObject({ photoFile: CHOSEN, photoLicense: "CC BY-SA 4.0" });
+    expect(state.updates[0]).not.toHaveProperty("photoOrigin");
+  });
+
+  it("si la borran de Commons, se quita y vuelve a regir la imagen de Wikidata", async () => {
+    state.current = curated();
+    mocks.getImageInfo.mockImplementation(images(gone));
+    await enrichArtistFromWikimedia("a1");
+
+    expect(state.updates[0]).toMatchObject({ photoOrigin: "wikidata", photoFile: "Kuervos del Sur.jpg" });
+  });
+
+  it("si deja de servir y no se puede leer la automática, queda sin foto", async () => {
+    state.current = curated();
+    mocks.getImageInfo.mockImplementation(async (file: string) => {
+      if (file === CHOSEN) return gone;
+      throw new Error("Commons caído");
+    });
+    await enrichArtistFromWikimedia("a1");
+
+    expect(state.updates[0]).toMatchObject({ photoOrigin: "wikidata", photoFile: null, photoUrl: null });
+  });
+
+  it("si Commons no responde, no cambia nada de la foto", async () => {
+    state.current = curated();
+    mocks.getImageInfo.mockRejectedValue(new Error("Commons caído"));
+    await enrichArtistFromWikimedia("a1");
+
+    expect(state.updates[0]).toEqual({ wikimediaSyncedAt: expect.any(Date) });
+  });
+
+  it("en un artista sin Wikidata se reverifica por su archivo", async () => {
+    state.current = curated({ wikidataId: null });
+    const result = await enrichArtistFromWikimedia("a1");
+
+    expect(result.status).toBe("enriched");
+    expect(mocks.getEntities).not.toHaveBeenCalled();
+    expect(mocks.getImageInfo).toHaveBeenCalledWith(CHOSEN);
+    expect(state.updates[0]).toMatchObject({ photoFile: CHOSEN });
+    expect(state.upserts).toHaveLength(0);
+  });
+
+  it("sin Wikidata, si la borran queda sin foto", async () => {
+    state.current = curated({ wikidataId: null });
+    mocks.getImageInfo.mockResolvedValue(gone);
+    await enrichArtistFromWikimedia("a1");
+
+    expect(state.updates[0]).toMatchObject({ photoOrigin: "wikidata", photoFile: null });
+  });
+
+  it("si quien cura volvió a la automática mientras se consultaba, no escribe nada", async () => {
+    state.current = curated();
+    state.reread = artistRow({ photoOrigin: "wikidata", photoFile: null });
+
+    await expect(enrichArtistFromWikimedia("a1")).resolves.toEqual({ status: "skipped" });
+    expect(state.updates).toEqual([]);
+  });
+
+  it("si publicaron otra foto mientras se consultaba, no escribe nada", async () => {
+    state.current = curated();
+    state.reread = curated({ photoFile: "Otra.jpg" });
+
+    await expect(enrichArtistFromWikimedia("a1")).resolves.toEqual({ status: "skipped" });
+    expect(state.updates).toEqual([]);
+  });
+});

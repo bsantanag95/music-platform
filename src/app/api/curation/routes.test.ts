@@ -58,6 +58,7 @@ describe("rutas de curación", () => {
     ["rechazar sin nota", { status: "rejected", code: "no_evidence" }],
     ["resolver sin código", { status: "resolved" }],
     ["un código de rechazo al resolver", { status: "resolved", code: "no_evidence" }],
+    ["marcar una foto como publicada sin publicarla", { status: "resolved", code: "photo_applied" }],
     ["duplicado sin original", { status: "duplicate" }],
   ])("rechaza %s", async (_label, body) => {
     expect((await patch(body)).status).toBe(400);

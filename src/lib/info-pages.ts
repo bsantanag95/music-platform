@@ -38,11 +38,11 @@ interface InfoPageMeta {
 
 export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   about: { namespace: "info", path: "/about", updated: "2026-11-14", pendingLegalReview: false },
-  help: { namespace: "info", path: "/help", updated: "2026-12-03", pendingLegalReview: false },
+  help: { namespace: "info", path: "/help", updated: "2026-12-04", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",
-    updated: "2026-12-03",
+    updated: "2026-12-04",
     pendingLegalReview: false,
   },
   // La fecha de los Términos es también la versión que se guarda al aceptarlos (`src/lib/terms.ts`).
