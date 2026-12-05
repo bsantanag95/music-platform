@@ -182,38 +182,6 @@ carátula, que conserva título, artista, tipo, estrellas y puntaje.
 - **WHEN** la pared está agrupada por artista
 - **THEN** la etiqueta de cada carátula sigue incluyendo artista y tipo
 
-### Requirement: Barra de filtros homogénea
-La página SHALL mostrar una barra con el buscador, el filtro de tipo en segmentos y los selectores de año,
-década, orden y agrupar, con el mismo estilo liviano que las demás secciones personales, y un control
-"Limpiar filtros" visible cuando haya algún filtro activo. El filtro de estrellas SHALL ser el histograma del
-resumen. Cada selector SHALL mostrar su nombre (Año, Década, Ordenar, Agrupar) de forma visible sobre el
-control, sin necesidad de abrirlo, de modo que una opción neutra como "Todos" nunca quede sin contexto. El
-buscador SHALL aplicarse tras una breve pausa al escribir. Los filtros, el orden, la búsqueda y la agrupación
-SHALL reflejarse en la URL para poder recargar o compartir el enlace sin perder el estado; el modo de
-visualización NO SHALL reflejarse en la URL.
-
-#### Scenario: Estado en la URL
-- **WHEN** la persona filtra por 5 estrellas y busca "abbey"
-- **THEN** la URL conserva `stars=5` y `q=abbey`, y al recargar la página ve el mismo resultado
-
-#### Scenario: Selectores con nombre visible
-- **WHEN** la persona abre `/me/ratings` sin filtros
-- **THEN** cada selector muestra su nombre visible sobre el control, p. ej. "Década" sobre
-  "Todas" y "Agrupar" sobre "Por tipo"
-
-#### Scenario: Limpiar filtros
-- **WHEN** hay filtros activos y pulsa "Limpiar filtros"
-- **THEN** se restablecen el buscador, los filtros, el orden y la agrupación a sus valores por
-  defecto
-
-#### Scenario: El modo no viaja en la URL
-- **WHEN** la persona cambia de modo
-- **THEN** la URL no cambia
-
-#### Scenario: Estrellas y tipo en la URL
-- **WHEN** la persona pulsa la barra de 4★ y el segmento "Canciones"
-- **THEN** la URL conserva `stars=4` y `type=recording`
-
 ### Requirement: Contenedor de ancho único
 `/me/ratings` SHALL usar el mismo ancho máximo en los tres modos de visualización, de modo que cambiar
 de modo no mueva la cabecera, la barra de herramientas ni el conmutador. El título de la página SHALL
@@ -264,70 +232,6 @@ mostrar otro.
 - **WHEN** hay filtros activos y resultados
 - **THEN** la barra muestra "Limpiar filtros" y no hay estado vacío
 
-### Requirement: Áreas táctiles con puntero grueso
-En dispositivos con puntero grueso (`pointer: coarse`), las estrellas editables de la fila Detallada, el
-conmutador de modo de visualización, los botones de puntaje (el puntaje y el guion de "sin afinar", en las tres
-vistas), los segmentos de tipo y las barras del histograma SHALL tener al menos 44 px de alto, y cada mitad de
-estrella editable SHALL medir al menos 24 px de ancho. Con puntero fino su tamaño NO SHALL cambiar. Cuando las
-estrellas y el puntaje no quepan en una línea, el puntaje SHALL bajar a la línea siguiente en vez de desbordar.
-
-#### Scenario: Teléfono
-- **WHEN** la persona usa un dispositivo con puntero grueso y ve la fila Detallada
-- **THEN** cada estrella editable mide 48 × 44 px, y el conmutador y el botón de puntaje miden al menos 44 px de alto
-
-#### Scenario: Segmentos e histograma en el teléfono
-- **WHEN** la persona usa un dispositivo con puntero grueso
-- **THEN** cada segmento de tipo y cada barra del histograma miden al menos 44 px de alto
-
-#### Scenario: Ratón
-- **WHEN** la persona usa un ratón
-- **THEN** los controles conservan su tamaño compacto
-
-### Requirement: Resumen con promedio e histograma de estrellas
-Bajo el título, `/me/ratings` SHALL mostrar un resumen con el total y el desglose por tipo (según los contadores
-honestos), el promedio de estrellas del conjunto visible y un histograma de diez barras, una por cada valor de ½
-a 5, con la cantidad de valoraciones de cada una (`facets.stars`). El promedio SHALL calcularse a partir de esas
-mismas facetas — el valor del filtro de estrellas si lo hay, o la media ponderada de los diez valores — y SHALL
-omitirse sin valoraciones. Cada barra SHALL ser un botón con `aria-pressed` que activa el filtro de estrellas de
-ese valor; pulsar la barra activa SHALL quitar el filtro. Cada barra SHALL tener una etiqueta accesible con el
-valor y la cantidad (por ejemplo "4,5 estrellas: 3 valoraciones"), y el eje SHALL rotular solo las estrellas
-enteras. El histograma SHALL ocultarse si no hay ninguna valoración y no hay filtro de estrellas; con filtro de
-estrellas activo SHALL mostrarse siempre, para poder quitarlo. Tras cambiar las estrellas desde una fila o
-borrar una nota, el histograma, el promedio y los segmentos SHALL actualizarse en el lugar, sin recargar ni
-reordenar la lista.
-
-#### Scenario: Ver la distribución
-- **WHEN** una persona con 3 valoraciones de 5★ y 2 de 4,5★ abre `/me/ratings`
-- **THEN** ve el promedio de 4,8★ y diez barras, con 3 sobre la de 5★ y 2 sobre la de 4,5★
-
-#### Scenario: Filtrar desde una barra
-- **WHEN** pulsa la barra de 4,5★
-- **THEN** la barra queda activa, la lista muestra solo las de 4,5★, las demás barras conservan su cantidad y el promedio es 4,5★
-
-#### Scenario: Quitar el filtro
-- **WHEN** vuelve a pulsar la barra activa
-- **THEN** se quita el filtro de estrellas y la lista vuelve a mostrar todas
-
-#### Scenario: Etiqueta accesible
-- **WHEN** un lector de pantalla recorre la barra de 4,5★ con 2 valoraciones
-- **THEN** anuncia "4,5 estrellas: 2 valoraciones" y si está activa
-
-#### Scenario: Ajuste tras editar
-- **WHEN** cambia una valoración de 5★ a 4★ desde su fila
-- **THEN** la barra de 5★ baja en uno, la de 4★ sube en uno y el promedio se recalcula, sin que la fila cambie de lugar
-
-#### Scenario: Ajuste tras borrar
-- **WHEN** borra una valoración de 5★ de tipo canción
-- **THEN** la barra de 5★ y el segmento "Canciones" bajan en uno
-
-#### Scenario: Sin valoraciones
-- **WHEN** una persona sin valoraciones abre la página sin filtros
-- **THEN** no hay histograma ni promedio
-
-#### Scenario: Filtro activo sin resultados
-- **WHEN** hay un filtro de estrellas activo y ninguna valoración coincide
-- **THEN** el histograma sigue visible con la barra activa, para poder quitar el filtro
-
 ### Requirement: Filtro de tipo en segmentos con contador
 El filtro de tipo SHALL ser un control segmentado de botones con `aria-pressed` — "Todo", "Álbumes" y
 "Canciones" — junto al buscador, cada uno con su cantidad (`facets.types`; "Todo" es la suma de las dos). El
@@ -346,37 +250,47 @@ artistas NO SHALL ofrecerse como tipo, porque no se valoran.
 - **WHEN** con "Canciones" activo pulsa "Todo"
 - **THEN** se quita el filtro de tipo y la URL deja de llevar `type`
 
-### Requirement: Modo Gráfico con la nota visible
-El modo Gráfico SHALL mostrar una pared de carátulas cuadradas con su leyenda debajo: el título, una línea de
-detalle con el artista, el tipo y el año (según la agrupación), las estrellas y el puntaje (`86`, o un guion
-`—` si no hay). La carátula SHALL enlazar a la página del álbum o la canción y NO SHALL llevar overlay ni botones
-encima. El puntaje SHALL ser un botón que abre el diálogo de puntaje; con puntero grueso SHALL medir al menos 44
-px de alto. La etiqueta accesible del enlace de la carátula SHALL exponer título, artista, tipo, estrellas y
-puntaje ("Sin afinar" si no hay), y el botón del puntaje SHALL llevar la etiqueta "Editar la nota de …" (o
-"Afinar puntaje" si no hay puntaje). Cada carátula SHALL llevar una marca fija de tipo (disco para álbum, nota
-musical para canción). Una canción sin carátula propia SHALL mostrar la carátula del álbum donde aparece o, si no
-hay, el disco genérico. Las carátulas de la primera fila de la pared SHALL cargarse con prioridad. El contenedor
-SHALL tener el ancho único de la página.
+### Requirement: Modo Gráfico con la Ficha del puntaje
+El modo Gráfico SHALL mostrar una pared de carátulas cuadradas en hasta cinco columnas (dos en teléfono) con su
+leyenda debajo: el título, una línea de detalle con el artista, el tipo y el año (según la agrupación), la fila de
+estrellas y, si hay puntaje, el nombre de su nivel. Sobre la esquina inferior izquierda de cada carátula SHALL ir
+la Ficha: con puntaje, un cuadro con el número en grande y `/100`, con el fondo y el tono de su nivel
+(`score-levels`); sin puntaje, el mismo cuadro con borde punteado del color del nivel de sus estrellas, la palabra
+«afinar» y la banda de puntaje que permiten sus estrellas (`91–100`). La Ficha SHALL ser un botón separado del enlace
+de la carátula: con puntaje abre el diálogo de puntaje y sin puntaje abre el selector de banda para afinar
+(`my-ratings-library`). Con puntero grueso SHALL medir al menos 44 px de alto. La carátula SHALL enlazar a la página
+del álbum o la canción. La etiqueta accesible del enlace de la carátula SHALL exponer título, artista, tipo,
+estrellas, puntaje (`86/100`, o "Sin afinar") y el nombre del nivel si hay puntaje; la Ficha SHALL llamarse "Editar
+la nota de …" con el puntaje y su nivel, o "Afinar … entre 91 y 100". Cada carátula SHALL llevar una marca fija de
+tipo (disco para álbum, nota musical para canción) en la esquina superior derecha. Una canción sin carátula propia
+SHALL mostrar la carátula del álbum donde aparece o, si no hay, el disco genérico. Las seis primeras carátulas
+SHALL cargarse con prioridad. El contenedor SHALL tener el ancho único de la página.
 
-#### Scenario: Ver la nota sin pasar el cursor
-- **WHEN** la persona abre `/me/ratings` en modo Gráfico y no hay cursor encima de ninguna carátula
-- **THEN** cada ficha muestra bajo la carátula el título, el detalle, las estrellas y el puntaje o un guion
+#### Scenario: Ver el puntaje sin pasar el cursor
+- **WHEN** la persona abre `/me/ratings` en modo Gráfico y tiene un álbum con 4,5★ y 86
+- **THEN** la carátula lleva la Ficha `86` con el color del nivel Alto y la leyenda muestra el título, el detalle,
+  las estrellas y "Alto"
+
+#### Scenario: Sin puntaje
+- **WHEN** una valoración de 5★ no tiene puntaje
+- **THEN** su Ficha es un recuadro punteado del color de Muy alto con "afinar" y "91–100", y la leyenda no muestra
+  ningún nombre de nivel
 
 #### Scenario: Navegar a la ficha
-- **WHEN** hace clic sobre la carátula
+- **WHEN** hace clic sobre la carátula fuera de la Ficha
 - **THEN** navega a la página del álbum o la canción
 
 #### Scenario: Editar desde la pared
-- **WHEN** activa el puntaje de una ficha
+- **WHEN** activa la Ficha de una carátula con puntaje
 - **THEN** se abre el diálogo de puntaje con la valoración de esa carátula y no se navega
 
-#### Scenario: Sin overlay sobre el arte
-- **WHEN** la persona pasa el cursor o enfoca una carátula
-- **THEN** no aparece ningún overlay ni botón sobre la imagen, y el foco se ve en el enlace y en el botón del puntaje
+#### Scenario: Teclado
+- **WHEN** la persona recorre la pared con Tab
+- **THEN** cada carátula tiene dos paradas, el enlace y la Ficha, y ambas muestran el foco
 
 #### Scenario: Táctil
 - **WHEN** la persona usa un dispositivo con puntero grueso
-- **THEN** cada ficha muestra la misma leyenda y el botón del puntaje mide al menos 44 px de alto
+- **THEN** la Ficha mide al menos 44 px de alto y la pared muestra dos columnas en un teléfono
 
 #### Scenario: Distinguir canción de álbum
 - **WHEN** la pared muestra un álbum y una canción sin agrupar
@@ -385,13 +299,136 @@ SHALL tener el ancho único de la página.
 
 #### Scenario: Canción sin carátula
 - **WHEN** una canción valorada no tiene carátula
-- **THEN** la pared muestra el disco genérico y la ficha funciona igual
+- **THEN** la pared muestra el disco genérico con su Ficha y la ficha funciona igual
 
 #### Scenario: Etiqueta accesible completa
 - **WHEN** un lector de pantalla recorre una carátula valorada con 4,5★ y 86
-- **THEN** anuncia título, artista, tipo, "4,5 estrellas" y "86/100"
+- **THEN** anuncia título, artista, tipo, "4,5 estrellas", "86/100" y "Alto"
 
 #### Scenario: Primera fila con prioridad
 - **WHEN** la pared se muestra con más de seis carátulas
 - **THEN** las seis primeras se cargan con prioridad y el resto de forma diferida
+
+### Requirement: Tu escala con media, regla y niveles
+Bajo el título, `/me/ratings` SHALL mostrar «Tu escala», calculada del conjunto visible (`facets.scale`, con todos
+los filtros vigentes):
+- la fila de contadores con el total o los resultados y el desglose por tipo, según los contadores honestos;
+- el puntaje medio redondeado a entero, en un cuadro con el color de su nivel y `/100`, con la mediana y el rango
+  (mínimo–máximo) en texto; sin ningún puntaje en el conjunto, un texto «Aún sin puntajes» sin cuadro de color;
+- una regla de 1 a 100 con los siete tramos de nivel en su color, una marca por cada valor de puntaje usado con
+  altura según su cantidad y una línea en la media; la regla SHALL ser decorativa para lectores de pantalla porque
+  la leyenda y el texto llevan los mismos datos;
+- la leyenda de los siete niveles, de Muy bajo a Muy alto, cada uno con su color, nombre, rango y cantidad de
+  valoraciones (las sin puntaje cuentan en el nivel de su banda de estrellas); un nivel sin valoraciones SHALL
+  verse atenuado;
+- cuando hay valoraciones sin puntaje, un botón con su cantidad («21 sin afinar») que abre la bandeja «Por afinar»
+  y le pasa el foco.
+La media y la mediana SHALL derivarse de `facets.scale.scores`, así que nunca discrepan con la regla. Son de la
+propia persona, no un promedio de la comunidad. Con filtros que reducen el conjunto, «Tu escala» SHALL indicar que
+describe esos resultados. SHALL ocultarse con la biblioteca vacía y sin filtros, y con 0 resultados SHALL mostrar
+solo la fila de contadores. Tras afinar, cambiar estrellas o puntaje, o borrar una valoración, «Tu escala», los
+segmentos de tipo y las cantidades del selector de estrellas SHALL actualizarse en el lugar, sin recargar ni
+reordenar la lista. La página NO SHALL mostrar el histograma ni el promedio de estrellas.
+
+#### Scenario: Ver la escala
+- **WHEN** una persona tiene puntajes 99, 86, 86 y 72 y dos valoraciones sin puntaje de 3★ y abre `/me/ratings`
+- **THEN** ve la media 86 en el color de Alto, «mediana 86 · rango 72–99», marcas en 72, 86 (más alta) y 99, la
+  leyenda con Muy alto 1, Alto 2, Medio alto 1, Medio bajo 2 y el resto en 0, y «2 sin afinar»
+
+#### Scenario: Sin puntajes
+- **WHEN** todas sus valoraciones tienen solo estrellas
+- **THEN** «Tu escala» dice «Aún sin puntajes», la leyenda cuenta cada valoración en el nivel de su banda y el
+  contador ofrece afinarlas
+
+#### Scenario: Ajuste tras afinar
+- **WHEN** afina en 77 una valoración de 4★ que no tenía puntaje
+- **THEN** aparece la marca de 77, la media y la mediana se recalculan, el contador sin afinar baja en uno y la
+  leyenda de Medio alto no cambia, sin que la lista cambie de orden
+
+#### Scenario: Ajuste tras borrar
+- **WHEN** borra una valoración con puntaje 95 de tipo canción
+- **THEN** la marca de 95 baja o desaparece, Muy alto baja en uno y el segmento «Canciones» baja en uno
+
+#### Scenario: Con filtros
+- **WHEN** filtra por tipo «Canciones»
+- **THEN** «Tu escala» se calcula solo con las canciones e indica que describe esos resultados
+
+#### Scenario: Sin valoraciones
+- **WHEN** una persona sin valoraciones abre la página sin filtros
+- **THEN** no hay «Tu escala» ni histograma
+
+#### Scenario: Accesible sin la regla
+- **WHEN** un lector de pantalla recorre «Tu escala»
+- **THEN** oye la media con su nivel, la mediana, el rango, cada nivel con su cantidad y el botón «2 sin afinar», y
+  la regla no se anuncia
+
+### Requirement: Barra única con el panel Filtros
+La página SHALL mostrar una sola barra con el buscador, el filtro de tipo en segmentos, el selector de orden, un
+botón «Filtros» y el conmutador de modo; en pantallas anchas SHALL caber en una fila. El botón «Filtros» SHALL
+desplegar en el flujo de la página (no como diálogo) un panel con los selectores de Año, Década, Estrellas y
+Agrupar, y SHALL exponer `aria-expanded` y `aria-controls`. El botón SHALL mostrar la cantidad de filtros activos
+del panel (Año o Década, Estrellas, y Agrupar distinto de «Por tipo») y destacarse cuando hay alguno o el panel
+está abierto. Si la página carga con alguno de esos filtros activos, el panel SHALL empezar abierto. El selector de
+Estrellas SHALL ofrecer «Todas» y los diez valores de 5 a ½ con su cantidad (`facets.stars`); un valor sin
+valoraciones SHALL estar deshabilitado salvo que sea el activo. Cada selector SHALL mostrar su nombre (Año, Década,
+Estrellas, Ordenar, Agrupar) de forma visible sobre el control, sin necesidad de abrirlo. Con algún filtro activo
+SHALL haber un «Limpiar filtros» visible, y uno solo (regla de un solo control). El buscador SHALL aplicarse tras
+una breve pausa al escribir. Los filtros, el orden, la búsqueda y la agrupación SHALL reflejarse en la URL para
+poder recargar o compartir el enlace sin perder el estado; el modo de visualización y el estado del panel NO SHALL
+reflejarse en la URL.
+
+#### Scenario: Una fila
+- **WHEN** la persona abre `/me/ratings` en una pantalla de 1440 px
+- **THEN** buscador, segmentos, Ordenar, «Filtros» y el conmutador de modo están en la misma fila y no hay
+  histograma
+
+#### Scenario: Abrir los filtros
+- **WHEN** pulsa «Filtros»
+- **THEN** el botón queda con `aria-expanded="true"` y aparece el panel con Año, Década, Estrellas y Agrupar, cada
+  uno con su nombre visible
+
+#### Scenario: Filtrar por estrellas desde el panel
+- **WHEN** elige «4,5★ · 3» en Estrellas
+- **THEN** la lista muestra solo las de 4,5★, la URL conserva `stars=4.5` y el botón dice «Filtros · 1»
+
+#### Scenario: Enlace con filtros
+- **WHEN** abre `/me/ratings?stars=5&group=artist`
+- **THEN** el panel empieza abierto con 5★ y «Por artista» elegidos y el botón dice «Filtros · 2»
+
+#### Scenario: Estado en la URL
+- **WHEN** la persona filtra por 5 estrellas y busca "abbey"
+- **THEN** la URL conserva `stars=5` y `q=abbey`, y al recargar la página ve el mismo resultado
+
+#### Scenario: Limpiar filtros
+- **WHEN** hay filtros activos y pulsa «Limpiar filtros»
+- **THEN** se restablecen el buscador, los filtros, el orden y la agrupación a sus valores por defecto
+
+#### Scenario: El modo y el panel no viajan en la URL
+- **WHEN** la persona cambia de modo o abre el panel
+- **THEN** la URL no cambia
+
+#### Scenario: Valor de estrellas sin valoraciones
+- **WHEN** no tiene ninguna valoración de 1★
+- **THEN** la opción «1★ · 0» está deshabilitada
+
+### Requirement: Áreas táctiles de 44 px con puntero grueso
+En dispositivos con puntero grueso (`pointer: coarse`), las estrellas editables de la fila Detallada, el
+conmutador de modo de visualización, los botones de puntaje (el puntaje y el guion de «sin afinar» de Detallada e
+Índice, y la Ficha del muro), los segmentos de tipo, el botón «Filtros», el contador «sin afinar» de «Tu escala»,
+el encabezado de la bandeja «Por afinar» y sus cifras SHALL tener al menos 44 px de alto, y cada mitad de estrella
+editable SHALL medir al menos 24 px de ancho. Con puntero fino su tamaño NO SHALL cambiar. Cuando las estrellas y el
+puntaje no quepan en una línea, el puntaje SHALL bajar a la línea siguiente en vez de desbordar.
+
+#### Scenario: Teléfono
+- **WHEN** la persona usa un dispositivo con puntero grueso y ve la fila Detallada
+- **THEN** cada estrella editable mide 48 × 44 px, y el conmutador y el botón de puntaje miden al menos 44 px de alto
+
+#### Scenario: Barra y bandeja en el teléfono
+- **WHEN** la persona usa un dispositivo con puntero grueso
+- **THEN** cada segmento de tipo, el botón «Filtros», el encabezado de la bandeja y cada cifra de la bandeja miden
+  al menos 44 px de alto
+
+#### Scenario: Ratón
+- **WHEN** la persona usa un ratón
+- **THEN** los controles conservan su tamaño compacto
 

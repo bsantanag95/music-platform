@@ -1,6 +1,6 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
-import { deriveRatingFacets, listMyRatings, type RatingDistributionRow } from "./my-ratings";
+import { deriveRatingFacets, deriveScaleFacet, listMyRatings, type RatingDistributionRow } from "./my-ratings";
 
 const mocks = vi.hoisted(() => ({
   db: { select: vi.fn() },
@@ -123,6 +123,46 @@ describe("deriveRatingFacets", () => {
   it("la faceta de tipo aplica las estrellas pero no el tipo", () => {
     const facets = deriveRatingFacets(rows, { stars: 5, type: "recording" });
     expect(facets.types).toEqual({ "release-group": 3, recording: 1 });
+  });
+});
+
+describe("deriveScaleFacet", () => {
+  // Spec «Faceta de la escala»: puntajes 99, 86, 86 y 72 y dos valoraciones de 3★ sin puntaje.
+  const rows: RatingDistributionRow[] = [
+    { stars: 5, type: "release-group", score: 99, n: 1 },
+    { stars: 4.5, type: "release-group", score: 86, n: 1 },
+    { stars: 4.5, type: "recording", score: 86, n: 1 },
+    { stars: 4, type: "recording", score: 72, n: 1 },
+    { stars: 3, type: "release-group", score: null, n: 2 },
+  ];
+
+  it("arma puntajes de menor a mayor, niveles y sin afinar", () => {
+    const scale = deriveScaleFacet(rows, {});
+    expect(scale.scores).toEqual([
+      { value: 72, count: 1 },
+      { value: 86, count: 2 },
+      { value: 99, count: 1 },
+    ]);
+    expect(scale.levels).toEqual({ veryHigh: 1, high: 2, upperMid: 1, mid: 0, lowerMid: 2, low: 0, veryLow: 0 });
+    expect(scale.untuned).toBe(2);
+  });
+
+  it("respeta el filtro de estrellas y el de tipo", () => {
+    expect(deriveScaleFacet(rows, { stars: 4.5 }).scores).toEqual([{ value: 86, count: 2 }]);
+    const songs = deriveScaleFacet(rows, { type: "recording" });
+    expect(songs.scores).toEqual([
+      { value: 72, count: 1 },
+      { value: 86, count: 1 },
+    ]);
+    expect(songs.untuned).toBe(0);
+  });
+
+  it("sin filas: sin puntajes y los siete niveles en cero", () => {
+    expect(deriveScaleFacet([], {})).toEqual({
+      scores: [],
+      levels: { veryHigh: 0, high: 0, upperMid: 0, mid: 0, lowerMid: 0, low: 0, veryLow: 0 },
+      untuned: 0,
+    });
   });
 });
 
@@ -295,6 +335,39 @@ describe("listMyRatings", () => {
     expect(facetSql.sql.toLowerCase().match(/is not null/g)?.length ?? 0).toBeLessThan(
       listSql.sql.toLowerCase().match(/is not null/g)!.length,
     );
+  });
+
+  it("la faceta de la escala aplica estrellas y tipo y sale de la misma consulta agrupada", async () => {
+    const before = mocks.db.select.mock.calls.length;
+    mockAllQueries(1, [makeRow()], [], undefined, [
+      { stars: 4, type: "release-group", score: 78, n: 1 },
+      { stars: 4, type: "recording", score: null, n: 2 },
+      { stars: 5, type: "release-group", score: 95, n: 3 },
+    ]);
+    const result = await listMyRatings(userId, 1, 20, { stars: 4, type: "release-group" });
+    expect(result.facets.scale).toEqual({
+      scores: [{ value: 78, count: 1 }],
+      levels: { veryHigh: 0, high: 0, upperMid: 1, mid: 0, lowerMid: 0, low: 0, veryLow: 0 },
+      untuned: 0,
+    });
+    // Cuatro consultas: total, página, años y la agrupada de facetas (ninguna nueva).
+    expect(mocks.db.select.mock.calls.length - before).toBe(4);
+  });
+
+  it("untuned agrega «sin puntaje» a la lista y a las facetas", async () => {
+    mockAllQueries(0, []);
+    await listMyRatings(userId, 1, 6, { untuned: true, sort: "best" });
+    const listSql = dialect.sqlToQuery(spies.listWhere.mock.calls[0]![0] as Parameters<PgDialect["sqlToQuery"]>[0]);
+    const facetSql = dialect.sqlToQuery(spies.facetWhere.mock.calls[0]![0] as Parameters<PgDialect["sqlToQuery"]>[0]);
+    expect(listSql.sql).toContain('"detailed_score" is null');
+    expect(facetSql.sql).toContain('"detailed_score" is null');
+  });
+
+  it("sin untuned no filtra por puntaje", async () => {
+    mockAllQueries(0, []);
+    await listMyRatings(userId, 1, 20);
+    const listSql = dialect.sqlToQuery(spies.listWhere.mock.calls[0]![0] as Parameters<PgDialect["sqlToQuery"]>[0]);
+    expect(listSql.sql).not.toContain('"detailed_score" is null');
   });
 
   it("rechaza una agrupación o una búsqueda inválidas", async () => {

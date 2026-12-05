@@ -135,7 +135,12 @@ Cada entrada SHALL permitir abrir el diálogo de puntaje (`album-personal-panel`
 valoración, que permite afinar el puntaje, destacar o quitar de destacadas y borrar la nota. En
 el modo Detallada la fila SHALL además permitir cambiar las estrellas con el control de selección
 de estrellas de `rating-display`; en los modos Índice y Gráfico las estrellas SHALL cambiarse
-solo desde el diálogo. Cambiar las estrellas SHALL conservar el puntaje solo si sigue siendo
+solo desde el diálogo. En el modo Gráfico, una entrada sin puntaje SHALL permitir además afinar en
+el lugar: su Ficha abre un selector con las diez cifras de la banda de sus estrellas (`91`…`100` para
+5★); elegir una SHALL guardar ese puntaje con las mismas estrellas sin abrir el diálogo, y el selector
+SHALL ofrecer "Más opciones" para abrir el diálogo completo. Si el guardado falla, el selector SHALL
+seguir abierto con un aviso de error accesible y la entrada SHALL quedar como estaba. Escape o un clic
+fuera SHALL cerrarlo y devolver el foco a la Ficha. Cambiar las estrellas SHALL conservar el puntaje solo si sigue siendo
 coherente; si no, SHALL guardarse sin puntaje y avisar de forma accesible cuál se quitó. Tras
 editar, la entrada SHALL actualizarse en el lugar sin reordenarse hasta que se cambie el orden o
 los filtros, o se recargue la página. Borrar la nota SHALL quitar la entrada y actualizar el total
@@ -150,19 +155,33 @@ y el contador de su tipo.
 - **THEN** la fila muestra 4 estrellas y `76/100`, sin cambiar de posición
 
 #### Scenario: Afinar desde la pared
-- **WHEN** la persona abre el diálogo desde una carátula del modo Gráfico y guarda 76
-- **THEN** la leyenda de esa carátula muestra el puntaje 76, sin cambiar de posición
+- **WHEN** la persona abre el diálogo desde la Ficha de una carátula con puntaje del modo Gráfico y guarda 76
+- **THEN** la Ficha de esa carátula muestra 76 con el color de su nivel, sin cambiar de posición
+
+#### Scenario: Afinar en el lugar
+- **WHEN** la persona activa la Ficha punteada de una carátula de 5★ sin puntaje y elige 94
+- **THEN** se guarda 5★ con puntaje 94 sin abrir el diálogo, la Ficha muestra 94 con el color de Muy alto, la
+  entrada no cambia de posición y el foco vuelve a la Ficha
+
+#### Scenario: Falla al afinar en el lugar
+- **WHEN** la persona elige una cifra y el guardado falla
+- **THEN** el selector sigue abierto con el aviso "No pudimos guardar el puntaje" y la Ficha sigue punteada
+
+#### Scenario: Más opciones
+- **WHEN** la persona elige "Más opciones" en el selector
+- **THEN** el selector se cierra y se abre el diálogo de puntaje de esa valoración
 
 #### Scenario: Borrar desde la fila
 - **WHEN** la persona confirma "Borrar nota" desde el diálogo de una fila
 - **THEN** la fila desaparece y el total baja en uno
 
 ### Requirement: Marca "Sin afinar"
-Las entradas sin puntaje detallado SHALL mostrar en lugar de `86/100` un guion atenuado `—` con la ayuda "Sin
-afinar" y el nombre accesible "Afinar puntaje", que a la vez SHALL ser la acción que abre el diálogo de
-puntaje, en los modos Detallada, Índice y Gráfico. La frase "Sin afinar" NO SHALL repetirse como texto visible
-en cada entrada, y SHALL seguir en la etiqueta accesible del enlace de la carátula del modo Gráfico. La marca
-SHALL existir solo en esta página.
+Las entradas sin puntaje detallado SHALL mostrar en los modos Detallada e Índice, en lugar de `86/100`, un guion
+atenuado `—` con la ayuda "Sin afinar" y el nombre accesible "Afinar puntaje", que a la vez SHALL ser la acción que
+abre el diálogo de puntaje. En el modo Gráfico SHALL mostrar en su lugar la Ficha punteada del color del nivel de
+sus estrellas, con "afinar" y la banda (`91–100`), que abre el selector para afinar en el lugar. La frase "Sin
+afinar" NO SHALL repetirse como texto visible en cada entrada, y SHALL seguir en la etiqueta accesible del enlace de
+la carátula del modo Gráfico. La marca SHALL existir solo en esta página.
 
 #### Scenario: Fila sin puntaje
 - **WHEN** una valoración de 4 estrellas no tiene puntaje detallado
@@ -171,8 +190,8 @@ SHALL existir solo en esta página.
 
 #### Scenario: Carátula sin puntaje
 - **WHEN** esa misma valoración se ve en el modo Gráfico
-- **THEN** la leyenda muestra las estrellas y un guion con la ayuda "Sin afinar", y al activarlo se abre el
-  diálogo de puntaje
+- **THEN** su carátula lleva la Ficha punteada del color de Medio alto con "afinar" y "71–80", y al activarla se
+  abre el selector con las cifras 71 a 80
 
 ### Requirement: Accesos a la biblioteca
 El menú de usuario (escritorio y panel móvil) SHALL ofrecer el acceso "Valoraciones"
@@ -232,4 +251,82 @@ consulta agrupada adicional, no con una por faceta.
 #### Scenario: Biblioteca vacía
 - **WHEN** una persona sin valoraciones pide la lista
 - **THEN** `facets.stars` trae diez entradas con `count` 0 y `facets.types` trae 0 y 0
+
+### Requirement: Filtro de valoraciones sin afinar
+`GET /api/me/ratings` SHALL aceptar `untuned=true` para devolver solo las valoraciones sin puntaje 1–100,
+combinable con los demás filtros, el orden y la paginación. Sin el parámetro SHALL comportarse como hoy. Cualquier
+otro valor SHALL responder `400` con código `VALIDATION_ERROR`. `total`, `counts` y las facetas SHALL respetar el
+filtro, igual que `items`. El filtro NO SHALL reflejarse en la URL de la página: lo usa la bandeja «Por afinar».
+
+#### Scenario: Solo sin puntaje
+- **WHEN** una persona con 14 valoraciones con puntaje y 21 sin puntaje pide `untuned=true&sort=best`
+- **THEN** recibe solo las 21 sin puntaje, de más a menos estrellas, y `total` es 21
+
+#### Scenario: Combinado con tipo
+- **WHEN** pide `untuned=true&type=recording`
+- **THEN** recibe solo canciones sin puntaje
+
+#### Scenario: Valor inválido
+- **WHEN** pide `untuned=yes`
+- **THEN** la API responde `400` con código `VALIDATION_ERROR`
+
+### Requirement: Faceta de la escala
+La respuesta de `GET /api/me/ratings` SHALL incluir `facets.scale`, calculada con **todos** los filtros vigentes
+(como `items` y `total`): `scores`, la lista de valores de puntaje usados `{ value, count }` de menor a mayor y solo
+con `count` mayor que 0; `levels`, la cantidad por cada uno de los siete niveles (`veryHigh` … `veryLow`, con 0 si no
+hay), donde una valoración sin puntaje cuenta en el nivel de su banda de estrellas; y `untuned`, la cantidad sin
+puntaje. SHALL cumplirse que la suma de `levels` y la suma de `scores` más `untuned` son iguales a `total`. La faceta
+SHALL salir de la misma consulta agrupada que `facets.stars` y `facets.types`, sin agregar consultas por pedido.
+`facets.years`, `facets.stars`, `facets.types`, `total`, `counts` e `items` NO SHALL cambiar.
+
+#### Scenario: Puntajes y niveles
+- **WHEN** una persona tiene puntajes 99, 86, 86 y 72 y dos valoraciones de 3★ sin puntaje
+- **THEN** `scores` es `[{72,1},{86,2},{99,1}]`, `levels` trae veryHigh 1, high 2, upperMid 1, lowerMid 2 y el resto
+  0, y `untuned` es 2
+
+#### Scenario: Respeta el filtro de estrellas
+- **WHEN** filtra por 5 estrellas
+- **THEN** `facets.scale` cuenta solo las de 5★, mientras `facets.stars` sigue reportando todos los valores
+
+#### Scenario: Biblioteca vacía
+- **WHEN** una persona sin valoraciones pide la lista
+- **THEN** `scores` es vacío, los siete niveles valen 0 y `untuned` es 0
+
+### Requirement: Bandeja «Por afinar»
+`/me/ratings` SHALL mostrar, entre «Tu escala» y la barra de filtros, una bandeja plegable «Por afinar» con la
+cantidad de valoraciones sin puntaje del conjunto visible. SHALL estar cerrada por defecto, abrirse y cerrarse desde
+su encabezado (un botón con `aria-expanded`) o desde el contador de «Tu escala», y ocultarse cuando no hay nada sin
+afinar. Al abrirse SHALL pedir y mostrar hasta seis valoraciones sin puntaje del conjunto visible, de más a menos
+estrellas, cada una con su carátula, título y artista (que enlazan a su ficha), sus estrellas y las diez cifras de
+la banda que permiten sus estrellas. Elegir una cifra SHALL guardar estrellas y puntaje; al guardar, la valoración
+SHALL salir de la bandeja, actualizarse en la lista si está cargada (sin reordenar), ajustar «Tu escala» aunque no
+esté cargada, anunciarse en la región de estado de la página y dejar su lugar a la siguiente sin puntaje. El foco
+SHALL pasar a la primera cifra de la tarjeta siguiente o, si no queda ninguna, al encabezado. Si guardar falla, la
+tarjeta SHALL quedar con el aviso «No pudimos guardar el puntaje» (`role="alert"`) y nada cambia. La bandeja no
+pide nada mientras está cerrada.
+
+#### Scenario: Abrir la bandeja
+- **WHEN** una persona con 21 valoraciones sin puntaje abre «Por afinar»
+- **THEN** ve las seis de más estrellas, cada una con las diez cifras de su banda (p. ej. 91 a 100 para 5★)
+
+#### Scenario: Afinar desde la bandeja
+- **WHEN** elige 96 en una valoración de 5★
+- **THEN** se guardan 5★ y 96, la tarjeta sale, entra la séptima, el contador baja a 20, la Ficha de esa valoración
+  en el muro muestra 96 y la lista no cambia de orden
+
+#### Scenario: Desde el contador
+- **WHEN** pulsa «21 sin afinar» en «Tu escala»
+- **THEN** la bandeja se abre y recibe el foco
+
+#### Scenario: Respeta los filtros
+- **WHEN** filtra por tipo «Álbumes» y abre la bandeja
+- **THEN** la bandeja muestra solo álbumes sin puntaje
+
+#### Scenario: Falla al guardar
+- **WHEN** guardar el puntaje falla
+- **THEN** la tarjeta sigue en la bandeja con el aviso y ni la lista ni «Tu escala» cambian
+
+#### Scenario: Nada por afinar
+- **WHEN** todas las valoraciones del conjunto visible tienen puntaje
+- **THEN** la bandeja no aparece
 

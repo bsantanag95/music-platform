@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Etiqueta — Valoraciones (mockup 2026-12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ratings.css">
+<style>
+  /* Tu escala: media grande + regla 1–100 con una etiqueta por puntaje + lo pendiente */
+  .scale { margin-top: 28px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 40px; align-items: center; padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, var(--s1), rgba(31,27,23,.4)); }
+  .mean .num { font-size: 64px; }
+  .mean .of { font-size: 13px; margin-left: 2px; }
+  .mean p { margin-top: 8px; font-family: var(--data); font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .mean p b { color: var(--paper); font-weight: 500; }
+  .ruler { position: relative; height: 92px; }
+  .ruler .track { position: absolute; left: 0; right: 0; bottom: 26px; height: 1px; background: var(--line-2); }
+  .ruler .tick { position: absolute; bottom: 20px; width: 1px; height: 12px; background: var(--line-2); }
+  .ruler .lab { position: absolute; bottom: 0; transform: translateX(-50%); font-family: var(--data); font-size: 10px; color: #6d655a; }
+  .ruler .pin { position: absolute; width: 22px; height: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); border-radius: 3px; font: 600 9px/14px var(--display); text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  .ruler .pin:hover { outline: 2px solid var(--amber); z-index: 2; }
+  .ruler .meanline { position: absolute; bottom: 26px; top: 0; width: 0; border-left: 1px dashed var(--muted); }
+  .ruler .meanline span { position: absolute; bottom: -28px; left: 0; transform: translateX(-50%); background: var(--s1); padding: 0 4px; font-family: var(--data); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .pending { text-align: right; }
+  .pending .num { font-size: 40px; color: var(--muted); }
+  .pending p { font-family: var(--data); font-size: 11px; color: var(--muted); margin: 6px 0 10px; }
+
+  .switch { display: inline-flex; border: 1px solid var(--line-2); border-radius: 9px; padding: 3px; }
+  .switch button { height: 32px; padding: 0 12px; border-radius: 6px; font-family: var(--data); font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .switch button[aria-pressed="true"] { background: var(--s2); color: var(--paper); }
+  .switch svg { width: 14px; height: 14px; }
+
+  /* Muro con etiquetas de precio de disquería */
+  .wall { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 22px; }
+  .tile { min-width: 0; }
+  .art { position: relative; }
+  .art .cv { border-radius: 6px; border: 1px solid var(--line); transition: border-color .2s; }
+  .art:hover .cv { border-color: var(--line-2); }
+  .tag { position: absolute; left: -7px; bottom: 12px; display: flex; align-items: flex-end; gap: 3px; padding: 6px 9px 5px 14px; background: var(--paper); color: var(--ink); border-radius: 4px 7px 7px 4px; transform: rotate(var(--rot, -3deg)); transform-origin: left center; box-shadow: 0 6px 16px -6px rgba(0,0,0,.75), 0 1px 0 rgba(0,0,0,.35); transition: transform .25s cubic-bezier(.2,.8,.2,1); cursor: pointer;
+    background-image: radial-gradient(circle at 6px 50%, var(--ink) 2.3px, transparent 2.8px); }
+  .tag .num { color: var(--ink); font-size: 30px; font-weight: 700; }
+  .tag .of { color: #6d655a; font-size: 9px; margin-bottom: 2px; }
+  .art:hover .tag, .tag:focus-visible { transform: rotate(0) translateY(-3px); }
+  .tag.blank { background: rgba(20,18,15,.82); background-image: none; color: var(--muted); border: 1px dashed #7d7466; padding: 6px 9px 6px 9px; flex-direction: column; align-items: flex-start; gap: 0; backdrop-filter: blur(4px); }
+  .tag.blank b { font: 500 11px/1.2 var(--data); color: var(--paper); }
+  .tag.blank small { font: 10px/1.2 var(--data); color: var(--muted); }
+  .tag.blank:hover { border-color: var(--amber); }
+  .tag.blank:hover b { color: var(--amber); }
+  .typ { position: absolute; right: 6px; top: 6px; background: rgba(20,18,15,.8); border-radius: 4px; padding: 2px 5px; font-size: 10px; color: var(--paper); }
+  .cap { margin-top: 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .cap .t { font-size: 14px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cap .m { font-family: var(--data); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Popover de afinar (demo) */
+  .tune { position: absolute; z-index: 10; left: -7px; bottom: 50px; width: 236px; padding: 12px; background: var(--s2); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 20px 40px -12px #000; }
+  .tune p { font-family: var(--data); font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .tune .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .tune .grid button { height: 34px; border-radius: 6px; border: 1px solid var(--line-2); font: 600 14px var(--display); font-variant-numeric: tabular-nums; }
+  .tune .grid button:hover { border-color: var(--amber); color: var(--amber); }
+
+  @media (max-width: 1100px) { .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } .scale { grid-template-columns: auto minmax(0,1fr); } .pending { grid-column: 1 / -1; text-align: left; display: flex; align-items: center; gap: 14px; } .pending p { margin: 0; } }
+  @media (max-width: 700px) {
+    .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+    .scale { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
+    .mean { display: flex; align-items: flex-end; gap: 14px; }
+    .mean .num { font-size: 48px; }
+    .mean p { margin: 0; }
+    .ruler { height: 80px; }
+    .pending .num { font-size: 28px; }
+    .tag .num { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html"><i>♪</i>music-platform</a>
+  <nav><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Comunidad</a></nav>
+  <div class="hsearch">Buscar artistas</div>
+  <div class="hauth"><span class="lang mono">ES · EN</span><a class="btn btn-line" href="#" style="height:34px;color:var(--amber)">+ Añadir</a><img class="avatar" src="assets/avatar.webp" alt="" style="width:30px;height:30px;border-width:0"></div>
+</div></header>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Valoraciones</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="switch" role="group" aria-label="Vista">
+        <button aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Muro</button>
+        <button aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4h12M2 8h12M2 12h12"/></svg>Lista</button>
+      </div>
+      <a class="btn btn-line hide-sm" href="#">Compartir</a>
+    </div>
+  </div>
+
+  <section class="scale" aria-label="Tu escala">
+    <div class="mean">
+      <div><span class="num" id="mean"></span><span class="of">/100</span></div>
+      <p>Tu puntaje medio<br>mediana <b id="median"></b> · <b id="meanStars"></b> en estrellas</p>
+    </div>
+    <div class="ruler" id="ruler" aria-label="Tus puntajes de 1 a 100"></div>
+    <div class="pending">
+      <span class="num" id="pend"></span>
+      <p>sin afinar</p>
+      <a class="btn btn-line" href="#" style="height:34px">Afinar →</a>
+    </div>
+  </section>
+
+  <div class="toolbar sticky">
+    <div class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Buscar en tus valoraciones</div>
+    <div class="seg" role="group" aria-label="Tipo"><button aria-pressed="true">Todo<b id="cAll"></b></button><button>Álbumes<b id="cA"></b></button><button>Canciones<b id="cS"></b></button></div>
+    <span class="select sort"><small>Orden</small>Mejor nota<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg></span>
+    <span class="select"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>Filtros</span>
+  </div>
+
+  <div class="sec-h"><h2>Álbumes</h2><span class="n" id="nA"></span></div>
+  <ul class="wall" id="wallA"></ul>
+  <div class="sec-h"><h2>Canciones</h2><span class="n" id="nS"></span></div>
+  <ul class="wall" id="wallS"></ul>
+</main>
+
+<div class="mock-bar"><a href="index.html">← Auditoría</a><span class="sep"></span><a href="a-etiqueta.html" aria-current="page">A · Etiqueta</a><a href="b-afinador.html">B · Afinador</a><a href="c-podio.html">C · Podio</a><span class="sep"></span><a href="d-color.html">D · Elegida + color</a></div>
+
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+  const { stats, albums, songs, unscored, scored, starsRow, cover, fmt, band } = MR;
+  document.getElementById("sub").textContent = `${stats.n} valoraciones · ${albums.length} álbumes · ${songs.length} canciones`;
+  document.getElementById("mean").textContent = fmt(stats.mean);
+  document.getElementById("median").textContent = fmt(stats.median);
+  document.getElementById("meanStars").textContent = fmt(stats.meanStars) + "★";
+  document.getElementById("pend").textContent = unscored.length;
+  document.getElementById("cAll").textContent = stats.n;
+  document.getElementById("cA").textContent = albums.length;
+  document.getElementById("cS").textContent = songs.length;
+  document.getElementById("nA").textContent = albums.length;
+  document.getElementById("nS").textContent = songs.length;
+
+  // Regla 1–100: marcas por banda (cada 10) y una etiqueta por puntaje, apiladas si coinciden.
+  const ruler = document.getElementById("ruler");
+  let html = '<div class="track"></div>';
+  for (let v = 0; v <= 100; v += 10) {
+    html += `<span class="tick" style="left:${v}%"></span><span class="lab" style="left:${v}%">${v}</span>`;
+  }
+  // Apilado sin solapes: cada etiqueta sube al primer nivel libre (ancho de etiqueta ≈ 7 puntos).
+  const levels = [];
+  [...scored].sort((a, b) => a.d - b.d).forEach((e) => {
+    let lv = 0;
+    while (levels[lv] !== undefined && e.d - levels[lv] < 7) lv++;
+    levels[lv] = e.d;
+    html += `<span class="pin" title="${e.t} · ${e.d}/100" style="left:${e.d}%;bottom:${34 + lv * 17}px">${e.d}</span>`;
+  });
+  html += `<span class="meanline" style="left:${stats.mean}%"><span>media ${fmt(stats.mean)}</span></span>`;
+  ruler.innerHTML = html;
+
+  const rot = (i) => [-3, 2, -1.5, 3, -2.5, 1][i % 6];
+  function tile(e, i) {
+    const [lo, hi] = band(e.s);
+    const tag = e.d !== null
+      ? `<button class="tag" style="--rot:${rot(i)}deg" aria-label="Puntaje ${e.d} de 100. Editar"><span class="num">${e.d}</span><span class="of">/100</span></button>`
+      : `<button class="tag blank" style="--rot:${rot(i) / 2}deg" data-band="${lo}" aria-label="Sin afinar. Afinar entre ${lo} y ${hi}"><b>afinar</b><small>${lo}–${hi}</small></button>`;
+    return `<li class="tile"><div class="art">${cover(e)}<span class="typ">${e.k === "A" ? "◎" : "♪"}</span>${tag}</div>
+      <div class="cap"><span class="t" title="${e.t}">${e.t}</span><span class="m">${e.a}${e.y ? " · " + e.y : ""}</span>${starsRow(e.s, 12)}</div></li>`;
+  }
+  document.getElementById("wallA").innerHTML = albums.map(tile).join("");
+  document.getElementById("wallS").innerHTML = songs.map(tile).join("");
+
+  // Demo: afinar en el lugar. La etiqueta punteada abre las diez cifras de su banda.
+  document.addEventListener("click", (ev) => {
+    const open = document.querySelector(".tune");
+    const blank = ev.target.closest(".tag.blank");
+    if (open && !ev.target.closest(".tune")) open.remove();
+    if (blank) {
+      const lo = Number(blank.dataset.band);
+      const pop = document.createElement("div");
+      pop.className = "tune";
+      pop.innerHTML = `<p>Tus estrellas dejan el puntaje entre ${lo} y ${lo + 9}. ¿Cuánto exactamente?</p><div class="grid">${Array.from({ length: 10 }, (_, i) => `<button>${lo + i}</button>`).join("")}</div>`;
+      blank.parentElement.appendChild(pop);
+      pop.addEventListener("click", (e2) => {
+        const b = e2.target.closest(".grid button");
+        if (!b) return;
+        blank.className = "tag"; blank.style.setProperty("--rot", "-2deg");
+        blank.innerHTML = `<span class="num">${b.textContent}</span><span class="of">/100</span>`;
+        pop.remove();
+      });
+    }
+  });
+</script>
+</body>
+</html>
