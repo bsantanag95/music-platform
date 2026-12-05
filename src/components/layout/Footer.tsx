@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
+import { ShellLink } from "./ShellLink";
 import type { AuthUser } from "@/lib/api/schemas/auth";
 import {
   CONTACT_EMAIL,
@@ -212,12 +212,12 @@ function FooterLink({
 }) {
   return (
     <li>
-      <Link
+      <ShellLink
         href={href}
         className={`text-paper-muted transition-colors hover:text-paper ${TAP_TARGET_CLASS}`}
       >
         {children}
-      </Link>
+      </ShellLink>
     </li>
   );
 }

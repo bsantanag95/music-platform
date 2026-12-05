@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { appOrigin } from "@/lib/share/app-url";
 import { Space_Grotesk, Source_Serif_4, IBM_Plex_Mono } from "next/font/google";
 import { getMessages, getTimeZone } from "next-intl/server";
-import { ClientMessages } from "@/i18n/client-messages";
+import { ClientMessages } from "@/i18n/layout-client-messages";
 import { Providers } from "./providers";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";

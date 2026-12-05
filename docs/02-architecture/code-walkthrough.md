@@ -110,7 +110,10 @@ a endpoints REST (ver `conventions.md`).
 - **`client-messages.tsx`** / **`client-messages.json`** — `ClientMessages` y `withClientMessages`:
   qué textos recibe el cliente en cada ruta. El JSON lo genera `scripts/generate-client-messages.ts`
   con el análisis de `client-messages-analysis.ts`; `NestedMessages.tsx` fusiona los de una página
-  sobre los del layout raíz (ADR 0048).
+  sobre los del layout raíz (ADR 0048). El proveedor del layout raíz vive aparte, en
+  `layout-client-messages.tsx` (con su módulo cliente `LayoutMessagesProvider.tsx`), porque
+  `client-messages.tsx` lo importan las páginas y el layout no debe compartir referencias de
+  cliente con Inicio (`docs/06-operations/frontend-performance.md`).
 - **`navigation.ts`** — reexporta `Link`, `useRouter`, `redirect` de forma locale-aware. Todo
   componente que navega programáticamente importa desde acá, nunca de `next/navigation` directo
   — de lo contrario la navegación pierde el prefijo de locale (bug real detectado durante el

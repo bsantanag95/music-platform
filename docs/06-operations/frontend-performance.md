@@ -117,7 +117,47 @@ demás dominios. En la columna "First Load JS" de `next build`, 79 de las 104 ru
 scripts, entre ellos el chunk de zod y la página de Inicio. La causa no es este cambio: en el manifiesto de referencias de cliente
 (`.next/server/app/[locale]/about/page_client-reference-manifest.js`), `NextIntlClientProvider` de next-intl lleva la lista de
 chunks del grupo de la página de Inicio, y el layout lo renderiza en todas las páginas (`ClientMessages`, ADR 0048). Es la única
-referencia del layout con ese problema. Queda en pendientes.
+referencia del layout con ese problema. Se resolvió en la sección siguiente.
+
+## Referencias de cliente compartidas con Inicio (2026-12-05)
+
+**Causa.** El plugin del manifiesto de Next 15.5 con webpack (`flight-manifest-plugin.js`) arma el manifiesto de referencias de
+cliente de cada página fundiendo con `Object.assign` los de todas las entradas de su "grupo" y de los grupos superiores
+(`entryNameToGroupName`: quita `/page`, los grupos `(…)`, los slots `@…` y los comodines). El layout de `[locale]`, su
+`not-found`, su `error`, la ruta comodín `[...unknown]` y la página de Inicio caen todos en el grupo `app/[locale]`, y cada
+entrada anota para cada referencia que encuentra los chunks de *su* entrada. Si el layout e Inicio comparten una referencia,
+la de Inicio se funde después y gana. Una página la pisa solo si ella misma también la usa: `/about` no renderiza ningún
+`NextIntlClientProvider`, así que se quedaba con la lista de Inicio (su página y zod). Había dos referencias así:
+
+- `NextIntlClientProvider` de next-intl: el layout lo renderiza con `<ClientMessages scope="layout">`, y Inicio pasa por el
+  mismo módulo `src/i18n/client-messages.tsx` con `withClientMessages`. Afectaba a todas las páginas.
+- `Link` de next-intl (`BaseLink`): el pie (componente de servidor) y la página de no encontrado lo usan, e Inicio también.
+  Afectaba a las páginas que no usan `Link` desde el servidor (16, entre ellas la de no encontrado y varias de `/me`).
+
+**Qué se cambió:**
+
+- El proveedor del layout raíz pasó a `src/i18n/layout-client-messages.tsx`, que solo importa el layout, y renderiza un módulo
+  cliente propio, `LayoutMessagesProvider.tsx`. Le pasa locale, zona y `now` leídos con `next-intl/server`, lo mismo que hacía el
+  proveedor de servidor de next-intl. `client-messages.tsx` queda solo para las páginas y layouts anidados (`NestedMessages`).
+- El pie y la página de no encontrado enlazan con `ShellLink` (`src/components/layout/ShellLink.tsx`), un `Link` en un módulo
+  cliente propio.
+- `src/app/[locale]/layout-client-imports.test.ts` busca los archivos de ruta del grupo de Inicio con la misma regla que Next y
+  falla si alguno comparte con Inicio una referencia de cliente (un módulo "use client" o `next-intl`, `next-intl/navigation`,
+  `next/link`, `next/image`… importados desde el servidor).
+
+**Resultados** (navegador, `next start` sobre el build de producción, sin sesión; suma de `encodedBodySize` de los scripts de
+`performance.getEntriesByType("resource")`, gzip; base: rama `feature/split-api-schemas`):
+
+| | Antes | Después |
+| --- | --- | --- |
+| `/es/about` | 32 scripts, 258,9 KB (Inicio y zod) | **16 scripts, 157,6 KB** (sin Inicio ni zod) |
+| `/es/privacy` | igual que `/about` | 16 scripts, 157,6 KB |
+| Página de no encontrado | 31 scripts, 258,6 KB (Inicio y zod) | **15 scripts, 157,3 KB** |
+| `/es/lists` | 19 scripts, 202,8 KB (usa zod) | 20 scripts, 204,0 KB |
+| Inicio | 31 scripts, 258,5 KB | 32 scripts, 259,7 KB |
+
+Las páginas que no usan zod bajan unos 100 KB gzip y la mitad de los scripts: ahora reciben lo que el manifiesto de
+`next build` dice. `/lists` e Inicio suben un script (~1 KB): los dos módulos cliente nuevos del layout.
 
 ## Decisiones
 
@@ -129,8 +169,6 @@ referencia del layout con ese problema. Queda en pendientes.
 
 ## Pendientes
 
-- **`NextIntlClientProvider` arrastra el JavaScript de Inicio a todas las páginas** (ver "Lo que el manifiesto no muestra"): hasta
-  resolverlo, la mejora del layout no llega entera al navegador.
 - **Volver a medir el TBT de hidratación** con CPU ×4 tras sacar zod del layout (2026-12-05); no se midió en el navegador.
 - **Perfil sin contenido público: CLS 0,089.** Seis secciones en streaming muestran un esqueleto de 96 px y luego no renderizan nada;
   el aviso "Nada público por ahora" sube al resolverse. Está bajo el umbral de 0,1, pero un perfil con muchas secciones vacías podría
