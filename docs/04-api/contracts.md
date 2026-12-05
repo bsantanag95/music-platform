@@ -1599,7 +1599,7 @@ sesión.
 Biblioteca propia de valoraciones de álbumes y canciones. Solo del dueño: el endpoint toma el
 `userId` de la sesión y no acepta ningún parámetro de usuario. No existe ruta pública equivalente.
 
-### `GET /api/me/ratings?page=&pageSize=&sort=&stars=&type=&year=&decade=&q=&group=`
+### `GET /api/me/ratings?page=&pageSize=&sort=&stars=&type=&year=&decade=&q=&group=&untuned=`
 
 Lista paginada de las valoraciones propias (álbumes y canciones; las de artista se excluyen).
 Parámetros opcionales combinables:
@@ -1619,8 +1619,11 @@ Parámetros opcionales combinables:
   canciones) y por último `sort`. Con `none` el orden `sort` rige para toda la lista (conserva el
   ranking mezclado, p. ej. el top de un año). Los artistas no se valoran: `artist` solo reúne las
   valoraciones de álbumes y canciones bajo su artista; no hay conteo de artistas.
+- `untuned` (cambio `redesign-ratings-score-phase2`): solo `true`; deja las valoraciones **sin puntaje
+  detallado** (`detailed_score IS NULL`). Ausente = sin filtro; cualquier otro valor → 400. Se combina con
+  los demás filtros y también restringe `total`, `counts` y las facetas. Lo usa la bandeja «Por afinar».
 
-**200 OK:** `{ items: [{ id, targetType, stars, detailedScore, updatedAt, target: { id, title, coverThumbUrl, artistName, artistId, year } }], page, pageSize, hasNext, total, counts: { "release-group": number, recording: number }, facets: { years: number[], stars: { value: number, count: number }[], types: { "release-group": number, recording: number } } }`.
+**200 OK:** `{ items: [{ id, targetType, stars, detailedScore, updatedAt, target: { id, title, coverThumbUrl, artistName, artistId, year } }], page, pageSize, hasNext, total, counts: { "release-group": number, recording: number }, facets: { years: number[], stars: { value: number, count: number }[], types: { "release-group": number, recording: number }, scale: { scores: { value: number, count: number }[], levels: { veryHigh, high, upperMid, mid, lowerMid, low, veryLow: number }, untuned: number } } }`.
 `counts` desglosa `total` por tipo y respeta todos los filtros, incluida la búsqueda (campo aditivo
 de `add-ratings-view-modes`). `facets.years` lista solo los años con valoraciones, ordenados
 descendente.
@@ -1629,7 +1632,13 @@ por cada valor de ½ a 5 en pasos de ½ y de menor a mayor, con `count` 0 si no 
 valor; se calcula con la búsqueda, el año o la década y el tipo vigentes pero **sin** el filtro `stars`.
 `facets.types` es la cantidad por tipo calculada con la búsqueda, el año o la década y las estrellas
 vigentes pero **sin** el filtro `type`. Así cada faceta sigue ofreciendo las alternativas de su propio
-filtro; `total`, `counts` e `items` no cambian. **400** con `VALIDATION_ERROR` si un parámetro es
+filtro; `total`, `counts` e `items` no cambian.
+`facets.scale` (cambio `redesign-ratings-score-phase2`, campo aditivo) describe el conjunto visible con
+**todos** los filtros vigentes, estrellas y tipo incluidos: `scores` es un cubo por puntaje 1–100 usado
+(solo `count` > 0, de menor a mayor), `levels` cuenta por nivel de la escala de siete niveles
+(`score-levels`; una valoración sin puntaje cuenta en el nivel de su banda de estrellas) y `untuned` las
+que no tienen puntaje. Media, mediana y rango se derivan en el cliente de `scores`. Sale de la misma
+consulta agrupada que `facets.stars` y `facets.types` (agrupada además por puntaje): no agrega consultas. **400** con `VALIDATION_ERROR` si un parámetro es
 inválido (incluida una agrupación fuera de vocabulario). **401** con `AUTH_REQUIRED` sin sesión.
 
 ## Marcas de un disco (cambio `extend-album-quick-actions`)

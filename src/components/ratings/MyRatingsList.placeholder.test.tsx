@@ -48,6 +48,11 @@ const initial: MyRatingsListResponse = {
     years: [2012],
     stars: [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((value) => ({ value, count: value === 5 ? 1 : 0 })),
     types: { "release-group": 1, recording: 0 },
+    scale: {
+      scores: [],
+      levels: { veryHigh: 1, high: 0, upperMid: 0, mid: 0, lowerMid: 0, low: 0, veryLow: 0 },
+      untuned: 1,
+    },
   },
 };
 

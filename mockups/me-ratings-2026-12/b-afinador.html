@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Afinador — Valoraciones (mockup 2026-12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ratings.css">
+<style>
+  .page { max-width: 1040px; }
+
+  /* El afinador: las diez bandas de estrellas sobre la escala 1–100, con una aguja por puntaje */
+  .tuner { margin-top: 26px; border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(120% 140% at 50% 120%, #2a241b 0%, var(--s1) 55%); padding: 22px 26px 18px; }
+  .tuner-top { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+  .tuner-top .big .num { font-size: 58px; }
+  .tuner-top .facts { display: flex; gap: 26px; font-family: var(--data); font-size: 11px; color: var(--muted); }
+  .tuner-top .facts b { display: block; font: 600 22px/1.1 var(--display); color: var(--paper); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .tuner-top .quote { margin-left: auto; max-width: 300px; font-family: var(--body); font-style: italic; font-size: 15px; color: #d6cfc3; }
+  .dial { position: relative; margin-top: 22px; height: 104px; }
+  .dial .bands { position: absolute; left: 0; right: 0; bottom: 22px; height: 70px; display: grid; grid-template-columns: repeat(10, 1fr); }
+  .dial .bands span { border-left: 1px solid var(--line-2); position: relative; }
+  .dial .bands span:nth-child(odd) { background: rgba(255,255,255,.015); }
+  .dial .bands span:last-child { border-right: 1px solid var(--line-2); }
+  .dial .bands i { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font: 10px var(--data); color: #6d655a; font-style: normal; white-space: nowrap; }
+  .dial .needle { position: absolute; bottom: 22px; width: 2px; margin-left: -1px; background: var(--paper); border-radius: 2px; opacity: .85; }
+  .dial .needle:hover { background: var(--amber); opacity: 1; }
+  .dial .needle::after { content: attr(data-v); position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font: 600 10px var(--display); color: var(--muted); opacity: 0; }
+  .dial .needle:hover::after { opacity: 1; color: var(--paper); }
+  .dial .mean { position: absolute; bottom: 22px; top: 0; border-left: 1px dashed var(--muted); }
+  .dial .mean span { position: absolute; top: -4px; left: 6px; font: 10px var(--data); color: var(--muted); white-space: nowrap; }
+
+  /* Bandeja «Por afinar» */
+  .tray { margin-top: 30px; }
+  .tray-h { display: flex; align-items: baseline; gap: 10px; }
+  .tray-h h2 { font-size: 18px; font-weight: 600; }
+  .tray-h p { font-family: var(--data); font-size: 11px; color: var(--muted); }
+  .tray-h a { margin-left: auto; }
+  .tray ul { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .tcard { border: 1px dashed var(--line-2); border-radius: 10px; padding: 12px; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 12px; }
+  .tcard .cv { grid-row: span 2; border-radius: 5px; }
+  .tcard .t { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard .m { font-family: var(--data); font-size: 11px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .steps { grid-column: 1 / -1; margin-top: 8px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .steps button { height: 30px; border-radius: 5px; background: var(--s1); border: 1px solid var(--line); font: 500 12px var(--display); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .steps button:hover { border-color: var(--amber); color: var(--paper); }
+  .steps button.on { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 700; }
+
+  /* Lista: el puntaje grande con su posición dentro de la banda */
+  .list { border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 34px 52px minmax(0, 1fr) 96px 150px; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row .rk { font: 500 12px var(--data); color: #6d655a; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .cv { border-radius: 5px; }
+  .row .t { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .m { font-family: var(--data); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; cursor: pointer; border-radius: 8px; padding: 4px 6px; margin: -4px -6px; }
+  .score:hover { background: var(--s1); }
+  .score .val { display: flex; align-items: baseline; gap: 3px; }
+  .score .num { font-size: 38px; }
+  .mini { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; width: 120px; align-items: end; height: 12px; }
+  .mini i { height: 5px; background: var(--line-2); border-radius: 1px; }
+  .mini i.at { height: 12px; background: var(--paper); }
+  .mini i.past { background: #5a5247; }
+  .score small { font: 10px var(--data); color: #6d655a; display: flex; justify-content: space-between; width: 120px; }
+  .score.blank .num { color: #6d655a; }
+  .score.blank .mini i { background: transparent; border: 1px dashed #4a443b; height: 6px; }
+  .score.blank .tune-cta { font: 500 11px var(--data); color: var(--paper); text-decoration: underline dotted; text-underline-offset: 3px; }
+  .score.blank:hover .tune-cta { color: var(--amber); }
+
+  @media (max-width: 860px) { .tray ul { grid-template-columns: 1fr; } .tray li:nth-child(n+3) { display: none; } }
+  @media (max-width: 700px) {
+    .tuner { padding: 16px; }
+    .tuner-top .quote { display: none; }
+    .tuner-top .big .num { font-size: 46px; }
+    .tuner-top .facts { gap: 16px; }
+    .dial .bands i { font-size: 8px; }
+    .row { grid-template-columns: 44px minmax(0, 1fr) 92px; gap: 4px 12px; }
+    .row .rk { display: none; }
+    .row .st { grid-column: 2; }
+    .row .score { grid-column: 3; grid-row: 1 / span 2; }
+    .row > div:nth-child(3) { grid-column: 2; }
+    .score .num { font-size: 32px; }
+    .mini, .score small { width: 84px; }
+    .score.blank .mini, .score.blank .val { display: none; }
+    .score.blank small { width: auto; justify-content: flex-end; }
+    .score.blank small span:not(.tune-cta) { display: none; }
+    .score.blank .tune-cta { border: 1px dashed #7d7466; border-radius: 6px; padding: 6px 8px; text-decoration: none; }
+    .tray-h { flex-wrap: wrap; }
+    .tray-h p { order: 3; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html"><i>♪</i>music-platform</a>
+  <nav><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Comunidad</a></nav>
+  <div class="hsearch">Buscar artistas</div>
+  <div class="hauth"><span class="lang mono">ES · EN</span><a class="btn btn-line" href="#" style="height:34px;color:var(--amber)">+ Añadir</a><img class="avatar" src="assets/avatar.webp" alt="" style="width:30px;height:30px;border-width:0"></div>
+</div></header>
+
+<main class="page">
+  <div class="page-head">
+    <div><h1>Valoraciones</h1><p class="sub" id="sub"></p></div>
+    <a class="btn btn-line hide-sm" href="#">Compartir</a>
+  </div>
+
+  <section class="tuner" aria-label="Tu afinación">
+    <div class="tuner-top">
+      <div class="big"><span class="num" id="mean"></span><span class="of">/100 · tu centro</span></div>
+      <div class="facts">
+        <span><b id="range"></b>tu rango</span>
+        <span><b id="median"></b>mediana</span>
+        <span><b id="tuned"></b>afinadas</span>
+      </div>
+      <p class="quote" id="quote"></p>
+    </div>
+    <div class="dial" id="dial" aria-label="Tus puntajes sobre las diez bandas de estrellas"></div>
+  </section>
+
+  <section class="tray" aria-labelledby="trayh">
+    <div class="tray-h"><h2 id="trayh">Por afinar</h2><p id="trayn"></p><a class="link-mono" href="#">Ver todas</a></div>
+    <ul id="tray"></ul>
+  </section>
+
+  <div class="toolbar sticky">
+    <div class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Buscar en tus valoraciones</div>
+    <div class="seg" role="group" aria-label="Tipo"><button aria-pressed="true">Todo<b id="cAll"></b></button><button>Álbumes<b id="cA"></b></button><button>Canciones<b id="cS"></b></button></div>
+    <span class="select sort"><small>Orden</small>Mejor nota<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg></span>
+    <span class="select"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>Filtros</span>
+  </div>
+
+  <div class="sec-h"><h2>Álbumes</h2><span class="n" id="nA"></span></div>
+  <div class="list" id="listA"></div>
+  <div class="sec-h"><h2>Canciones</h2><span class="n" id="nS"></span></div>
+  <div class="list" id="listS"></div>
+</main>
+
+<div class="mock-bar"><a href="index.html">← Auditoría</a><span class="sep"></span><a href="a-etiqueta.html">A · Etiqueta</a><a href="b-afinador.html" aria-current="page">B · Afinador</a><a href="c-podio.html">C · Podio</a><span class="sep"></span><a href="d-color.html">D · Elegida + color</a></div>
+
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+  const { stats, albums, songs, unscored, scored, starsRow, cover, fmt, fmtStars, band } = MR;
+  const $ = (id) => document.getElementById(id);
+  $("sub").textContent = `${stats.n} valoraciones · ${albums.length} álbumes · ${songs.length} canciones`;
+  $("mean").textContent = fmt(stats.mean);
+  $("range").textContent = `${stats.min}–${stats.max}`;
+  $("median").textContent = fmt(stats.median);
+  $("tuned").textContent = `${scored.length}/${stats.n}`;
+  const high = scored.filter((e) => e.d > 80).length;
+  $("quote").textContent = `«${high} de tus ${scored.length} puntajes pasan de 80: cuando afinas, es para lo que te gusta.»`;
+  $("trayn").textContent = `${unscored.length} con estrellas y sin puntaje`;
+  $("cAll").textContent = stats.n; $("cA").textContent = albums.length; $("cS").textContent = songs.length;
+  $("nA").textContent = albums.length; $("nS").textContent = songs.length;
+
+  // Dial: diez bandas rotuladas con sus estrellas y una aguja por puntaje (más alta si se repite).
+  const starsOfBand = (i) => { const s = (i + 1) / 2; return (Number.isInteger(s) ? s : fmt(s)) + "★"; };
+  let d = '<div class="bands">' + Array.from({ length: 10 }, (_, i) => `<span><i>${starsOfBand(i)}</i></span>`).join("") + "</div>";
+  const seen = {};
+  scored.forEach((e) => {
+    seen[e.d] = (seen[e.d] || 0) + 1;
+    d += `<span class="needle" data-v="${e.d}" title="${e.t} · ${e.d}" style="left:${e.d}%;height:${34 + seen[e.d] * 16}px"></span>`;
+  });
+  d += `<span class="mean" style="left:${stats.mean}%"><span>centro ${fmt(stats.mean)}</span></span>`;
+  $("dial").innerHTML = d;
+
+  // Bandeja: lo más alto sin afinar primero (es donde el puntaje más desempata).
+  function steps(e) {
+    const [lo] = band(e.s);
+    return `<div class="steps" role="group" aria-label="Afinar ${e.t} entre ${lo} y ${lo + 9}">${Array.from({ length: 10 }, (_, i) => `<button>${lo + i}</button>`).join("")}</div>`;
+  }
+  $("tray").innerHTML = MR.best.filter((e) => e.d === null).slice(0, 6).map((e) =>
+    `<li class="tcard">${cover(e)}<span class="t">${e.t}</span><span class="m">${starsRow(e.s, 11)}<span>${e.a}</span></span>${steps(e)}</li>`).join("");
+  $("tray").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".steps button"); if (!b) return;
+    b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+
+  function scoreCell(e) {
+    const [lo, hi] = band(e.s);
+    if (e.d === null) {
+      return `<div class="score blank" role="button" tabindex="0" aria-label="Sin afinar. Afinar entre ${lo} y ${hi}">
+        <span class="val"><span class="num">··</span></span>
+        <span class="mini">${"<i></i>".repeat(10)}</span>
+        <small><span>${lo}</span><span class="tune-cta">afinar</span><span>${hi}</span></small></div>`;
+    }
+    const pos = e.d - lo;
+    const ticks = Array.from({ length: 10 }, (_, i) => `<i class="${i === pos ? "at" : i < pos ? "past" : ""}"></i>`).join("");
+    return `<div class="score" role="button" tabindex="0" aria-label="${e.d} de 100. Editar">
+      <span class="val"><span class="num">${e.d}</span><span class="of">/100</span></span>
+      <span class="mini" aria-hidden="true">${ticks}</span>
+      <small aria-hidden="true"><span>${lo}</span><span>${hi}</span></small></div>`;
+  }
+  function row(e, i) {
+    return `<div class="row"><span class="rk">${i + 1}</span>${cover(e)}
+      <div style="min-width:0"><div class="t">${e.t}</div><div class="m">${e.a}${e.y ? " · " + e.y : ""}</div></div>
+      <span class="st">${starsRow(e.s, 13)}</span>${scoreCell(e)}</div>`;
+  }
+  $("listA").innerHTML = albums.map(row).join("");
+  $("listS").innerHTML = songs.map(row).join("");
+</script>
+</body>
+</html>

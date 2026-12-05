@@ -1,12 +1,15 @@
 "use client";
 
+import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { formatStars } from "@/components/album/album-format";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
+import { levelForRating } from "@/lib/ratings/score-levels";
 import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
-import { RatingScore } from "./RatingScore";
+import { RatingLevelBadge } from "./RatingLevelBadge";
+import { TuneScorePopover } from "./TuneScorePopover";
 import { ratingHref, typeLabelKey } from "./ratings-shared";
 
 // Marca fija de tipo (siempre visible): disco para álbum, nota musical para canción.
@@ -32,6 +35,8 @@ function TypeIcon({ type }: { type: MyRatingEntry["targetType"] }) {
 interface RatingTileProps {
   entry: MyRatingEntry;
   onEdit: (entry: MyRatingEntry) => void;
+  /** Actualiza la entrada en el lugar tras afinar el puntaje (sin reordenar). */
+  onUpdate: (id: string, entry: MyRatingEntry) => void;
   /** El artista y el tipo se omiten de la leyenda cuando el encabezado de la sección ya los dice. */
   showArtist?: boolean;
   showType?: boolean;
@@ -39,18 +44,30 @@ interface RatingTileProps {
   priority?: boolean;
 }
 
-// Ficha del modo Gráfico (openspec: redesign-ratings-views): carátula cuadrada que enlaza a la ficha, con la
-// marca de tipo encima, y debajo su leyenda siempre visible — título, línea de detalle (artista, tipo y año
-// según la agrupación), estrellas y puntaje. No hay overlay: el puntaje es un botón que abre el diálogo de
-// puntaje, así que ratón, teclado y táctil usan lo mismo. El título repite el enlace de la carátula sin ser
-// un segundo punto de tabulación (`aria-hidden`, `tabIndex=-1`); la etiqueta del enlace de la carátula lleva
-// título, artista, tipo, estrellas y puntaje, de modo que la nota no depende de lo visible.
-export function RatingTile({ entry, onEdit, showArtist = true, showType = true, priority = false }: RatingTileProps) {
+// Entrada del muro de «Mis valoraciones» (openspec: redesign-ratings-score-phase1): carátula cuadrada que enlaza a
+// la ficha, con la marca de tipo arriba a la derecha y la Ficha del puntaje (`RatingLevelBadge`) abajo a la
+// izquierda, coloreada según su nivel. La Ficha es un botón hermano del enlace, no hijo: con puntaje abre el diálogo
+// de puntaje; sin puntaje abre en el lugar el selector de la banda de sus estrellas (`TuneScorePopover`). Debajo, la
+// leyenda: título, detalle (artista, tipo y año según la agrupación), estrellas y el nombre del nivel cuando hay
+// puntaje. El título repite el enlace de la carátula sin ser otra parada de tabulación, así que cada entrada tiene
+// dos: carátula y Ficha. La etiqueta del enlace lleva título, artista, tipo, estrellas, puntaje y nivel.
+export function RatingTile({
+  entry,
+  onEdit,
+  onUpdate,
+  showArtist = true,
+  showType = true,
+  priority = false,
+}: RatingTileProps) {
   const t = useTranslations("ratings");
   const locale = useLocale();
+  const popoverId = useId();
+  const badgeRef = useRef<HTMLButtonElement>(null);
+  const [tuning, setTuning] = useState(false);
   const { target } = entry;
   const starsLabel = t("starValue", { value: formatStars(entry.stars, locale) });
   const hasScore = entry.detailedScore !== null;
+  const levelName = hasScore ? t(`levels.${levelForRating(entry).id}`) : null;
   const typeLabel = t(typeLabelKey(entry.targetType));
   const href = ratingHref(entry);
 
@@ -60,17 +77,23 @@ export function RatingTile({ entry, onEdit, showArtist = true, showType = true, 
     typeLabel,
     starsLabel,
     hasScore ? `${entry.detailedScore}/100` : t("untuned"),
+    levelName,
   ]
     .filter(Boolean)
     .join(", ");
 
-  // Línea de detalle: solo el artista se trunca; tipo y año (cortos) siempre se ven, porque en una ficha de
-  // ~110 px un artista largo se comería el año.
+  // Línea de detalle: solo el artista se trunca; tipo y año (cortos) siempre se ven, porque en una entrada angosta
+  // un artista largo se comería el año.
   const artist = showArtist ? target.artistName : null;
   const rest = [showType ? typeLabel : null, target.year].filter(Boolean).join(" · ");
 
+  function closeTuning() {
+    setTuning(false);
+    badgeRef.current?.focus();
+  }
+
   return (
-    <li className="flex min-w-0 flex-col gap-1.5">
+    <li className="flex min-w-0 flex-col gap-2">
       <div className="relative">
         <Link
           href={href}
@@ -86,6 +109,29 @@ export function RatingTile({ entry, onEdit, showArtist = true, showType = true, 
         >
           <TypeIcon type={entry.targetType} />
         </span>
+        <RatingLevelBadge
+          ref={badgeRef}
+          entry={entry}
+          onActivate={() => (hasScore ? onEdit(entry) : setTuning((open) => !open))}
+          expanded={hasScore ? undefined : tuning}
+          controls={hasScore ? undefined : popoverId}
+          className="absolute bottom-2 left-2"
+        />
+        {tuning && !hasScore ? (
+          <TuneScorePopover
+            id={popoverId}
+            entry={entry}
+            onClose={closeTuning}
+            onSaved={(next) => {
+              onUpdate(entry.id, next);
+              closeTuning();
+            }}
+            onMore={() => {
+              setTuning(false);
+              onEdit(entry);
+            }}
+          />
+        ) : null}
       </div>
 
       <div data-testid="rating-caption" className="flex min-w-0 flex-col gap-0.5">
@@ -94,7 +140,7 @@ export function RatingTile({ entry, onEdit, showArtist = true, showType = true, 
           aria-hidden
           tabIndex={-1}
           title={target.title}
-          className="truncate font-display text-[0.8rem] leading-tight text-paper transition-colors hover:text-amber"
+          className="truncate font-display text-[0.85rem] leading-tight text-paper transition-colors hover:text-amber"
         >
           {target.title}
         </Link>
@@ -111,14 +157,11 @@ export function RatingTile({ entry, onEdit, showArtist = true, showType = true, 
         ) : null}
         <div className="flex items-center justify-between gap-1">
           <StarRatingDisplay value={entry.stars} label={starsLabel} starClassName="size-2.5" />
-          <RatingScore
-            entry={entry}
-            onEdit={onEdit}
-            variant="compact"
-            // Con puntero grueso el botón mide 44 px; el margen negativo evita que ese alto estire la ficha.
-            className="[@media(pointer:coarse)]:-my-2"
-            ariaLabel={hasScore ? t("editRatingFor", { title: target.title }) : t("untunedAction")}
-          />
+          {levelName ? (
+            <span data-testid="rating-level-name" className="truncate font-data text-[0.7rem] text-paper-muted">
+              {levelName}
+            </span>
+          ) : null}
         </div>
       </div>
     </li>

@@ -113,8 +113,20 @@ The palette is a warm, darkened material world — ink-toned grounds with paper-
 ### Tertiary
 - **Wax Seal** (#d96c5f) — role: `danger` · CSS: `--color-danger`: Danger and errors. A desaturated, warm red — used for destructive actions, error text, invalid field borders.
 
+### Score Levels (only in «Mis valoraciones»)
+The 1–100 score is never color-coded anywhere on the platform, with one scoped exception: the owner's own ratings library (`/me/ratings`), where the score «Ficha» takes the color of one of seven levels. Source of truth: `src/lib/ratings/score-levels.ts` (the "contraste" palette of mockup D). The number is always Ink (#14120f) on the level color, ≥ 4.5:1 (tested); the level name travels in text and in the accessible name, so color is never the only carrier.
+- **Muy alto** 91–100 — #f2c14e (the only gold level)
+- **Alto** 81–90 — #a9c46c
+- **Medio alto** 71–80 — #5fae8a
+- **Medio** 61–70 — #5b8fb0
+- **Medio bajo** 41–60 — #8f7bb3
+- **Bajo** 21–40 — #e0884a
+- **Muy bajo** 1–20 — #d4574f
+
+An unscored rating shows a dashed outline in its stars' level color instead of a filled badge. The Ficha floats over cover art, so it carries a small drop shadow to separate it from the image — a functional exception to the no-shadow rule, limited to that badge and its tuning popover.
+
 ### Named Rules
-**The Rarity Rule.** VU Gold appears on ≤10% of any given screen. Its power comes from being the only thing that glows in the dark. When everything is amber, nothing is.
+**The Rarity Rule.** VU Gold appears on ≤10% of any given screen. Its power comes from being the only thing that glows in the dark. When everything is amber, nothing is. In the score-level palette only **Muy alto** is gold, so the rule holds on the ratings wall: a top score is still rare by definition.
 **The No-Black Rule.** Never use pure `#000`, pure `#fff`, or the default Tailwind palette. Every color here is earth-tinted; the warmth is the identity.
 
 ## Typography

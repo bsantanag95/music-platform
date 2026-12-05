@@ -33,6 +33,8 @@ export const MyRatingsFiltersSchema = z.object({
   decade: z.number().int().refine((value) => value % 10 === 0).optional(),
   q: z.string().trim().max(MY_RATING_SEARCH_MAX_LENGTH).optional(),
   group: MyRatingGroupSchema.optional(),
+  // Solo valoraciones sin puntaje 1–100 (openspec: redesign-ratings-score-phase2): lo usa la bandeja «Por afinar».
+  untuned: z.boolean().optional(),
 });
 export type MyRatingsFilters = z.infer<typeof MyRatingsFiltersSchema>;
 
@@ -74,10 +76,36 @@ export type MyRatingsStarsBucket = z.infer<typeof MyRatingsStarsBucketSchema>;
 // `stars` (diez cubos de ½★, de menor a mayor) se calcula sin el filtro de estrellas y `types` sin el de
 // tipo: así cada faceta sigue ofreciendo las alternativas de su propio filtro (openspec:
 // redesign-ratings-header-toolbar).
+// Cantidad de valoraciones con un mismo puntaje 1–100.
+export const MyRatingsScoreBucketSchema = z.object({
+  value: z.number().int(),
+  count: z.number().int(),
+});
+export type MyRatingsScoreBucket = z.infer<typeof MyRatingsScoreBucketSchema>;
+
+// Faceta de «Tu escala» (openspec: redesign-ratings-score-phase2): con todos los filtros vigentes, los puntajes usados
+// (solo con cantidad > 0, de menor a mayor), la cantidad por cada uno de los siete niveles de `score-levels` (una
+// valoración sin puntaje cuenta en el nivel de su banda de estrellas) y cuántas no tienen puntaje.
+export const MyRatingsScaleFacetSchema = z.object({
+  scores: z.array(MyRatingsScoreBucketSchema),
+  levels: z.object({
+    veryHigh: z.number().int(),
+    high: z.number().int(),
+    upperMid: z.number().int(),
+    mid: z.number().int(),
+    lowerMid: z.number().int(),
+    low: z.number().int(),
+    veryLow: z.number().int(),
+  }),
+  untuned: z.number().int(),
+});
+export type MyRatingsScaleFacet = z.infer<typeof MyRatingsScaleFacetSchema>;
+
 export const MyRatingsFacetsSchema = z.object({
   years: z.array(z.number().int()),
   stars: z.array(MyRatingsStarsBucketSchema),
   types: MyRatingsCountsSchema,
+  scale: MyRatingsScaleFacetSchema,
 });
 export type MyRatingsFacets = z.infer<typeof MyRatingsFacetsSchema>;
 

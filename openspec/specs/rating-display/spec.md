@@ -9,7 +9,9 @@ SHALL representarse siempre con estrellas, en todas las superficies de la plataf
 "Tu relación", tracklist, feed de actividad, valoraciones destacadas y reseñas del perfil,
 índice y artículo de reseña, comentarios populares, marcas de la discografía y compositor de
 reseñas. Ninguna superficie SHALL usar otro símbolo (barras, medidores, puntos, chips
-numéricos) para ese dato.
+numéricos) para ese dato. Única excepción: en la biblioteca propia «Mis valoraciones» el puntaje
+detallado SHALL poder mostrarse además como una insignia numérica coloreada por su nivel
+(`score-levels`), siempre junto a la fila de estrellas de la misma entrada.
 
 #### Scenario: La misma nota se ve igual en superficies distintas
 - **WHEN** un usuario valora un álbum con 4,5 estrellas
@@ -20,6 +22,11 @@ numéricos) para ese dato.
 #### Scenario: Ninguna superficie usa un medidor de barras para la nota
 - **WHEN** se inspeccionan las superficies que muestran la nota de un usuario
 - **THEN** ninguna renderiza una escalera de barras ni un medidor equivalente para esa nota
+
+#### Scenario: Insignia del puntaje en la biblioteca propia
+- **WHEN** una persona ve en «Mis valoraciones» un álbum con 4,5 estrellas y puntaje 86
+- **THEN** la entrada muestra la insignia `86` con el color de su nivel y, en la misma entrada, la fila de cinco
+  estrellas
 
 ### Requirement: Dos formas de la estrella
 La representación SHALL tener dos formas: la **fila** de cinco estrellas dibujadas (llenas,
@@ -62,10 +69,11 @@ señal del valor en las superficies donde ya se muestra el número.
   separado
 
 ### Requirement: Formato del número y dónde se muestra el puntaje detallado
-El puntaje detallado (1–100) SHALL ser secundario a las estrellas y SHALL mostrarse como
-`86/100`. Cuando una superficie lo muestra y existe, SHALL mostrarse en lugar del número de
-estrellas (`4,5`), junto a la fila de estrellas, y nunca ambos; sin puntaje (o en una
-superficie que no lo muestra) SHALL mostrarse el número de estrellas. El puntaje SHALL
+El puntaje detallado (1–100) SHALL ser secundario a las estrellas, salvo en la biblioteca propia «Mis
+valoraciones», donde, cuando existe, SHALL ser el dato principal de la entrada y las estrellas lo acompañan. SHALL
+mostrarse como `86/100` (en la insignia de «Mis valoraciones», `86` con `/100` debajo). Cuando una superficie lo
+muestra y existe, SHALL mostrarse en lugar del número de estrellas (`4,5`), junto a la fila de estrellas, y nunca
+ambos; sin puntaje (o en una superficie que no lo muestra) SHALL mostrarse el número de estrellas. El puntaje SHALL
 mostrarse solo en: el panel "Tu relación" del álbum y de la canción, la reseña propia, las
 valoraciones destacadas del perfil, la página de relación y la imagen de una valoración compartida, la biblioteca propia "Mis valoraciones", el feed de actividad
 (la fila de una entrada, la fila fusionada de opinión y, como `★ 86/100`, la corrida plegada;
@@ -95,7 +103,11 @@ formato antiguo `4,5 · 87` NO SHALL usarse en ninguna superficie.
 #### Scenario: Mis valoraciones muestra el puntaje
 - **WHEN** una persona abre su biblioteca "Mis valoraciones" y tiene un álbum valorado con 4,5
   estrellas y puntaje 86
-- **THEN** la fila muestra la fila de estrellas y `86/100`, sin `4,5`
+- **THEN** la entrada muestra la fila de estrellas y el puntaje 86, sin `4,5`
+
+#### Scenario: El puntaje es lo principal en Mis valoraciones
+- **WHEN** esa misma entrada se ve en el modo Gráfico de "Mis valoraciones"
+- **THEN** el puntaje 86 es la cifra más grande de la entrada y la fila de estrellas va en la leyenda, más pequeña
 
 #### Scenario: Puntaje solo en el tooltip de la discografía
 - **WHEN** una persona valoró un disco con 4,5 estrellas y puntaje 86 y mira la columna "Tú"
@@ -114,11 +126,19 @@ formato antiguo `4,5 · 87` NO SHALL usarse en ninguna superficie.
 ### Requirement: La nota no se codifica con color
 Ninguna superficie SHALL colorear la nota ni su puntaje según su valor (semáforo, gradiente
 o escala). El número SHALL usar un tono neutro con peso tipográfico; el relleno de las
-estrellas conserva el ámbar y es el único uso de ámbar de la representación.
+estrellas conserva el ámbar y es el único uso de ámbar de la representación. Única excepción:
+la biblioteca propia «Mis valoraciones» SHALL colorear el puntaje (y, sin puntaje, el borde de la
+marca para afinar) con la escala de niveles de `score-levels`; esa paleta no forma parte de la
+representación con estrellas, que sigue igual en esa página.
 
 #### Scenario: Notas distintas, mismo tratamiento
-- **WHEN** se muestran dos valoraciones, una de 20/100 y otra de 95/100
+- **WHEN** se muestran dos valoraciones, una de 20/100 y otra de 95/100, fuera de «Mis valoraciones»
 - **THEN** ambas usan el mismo tono de número, sin color distinto por valor
+
+#### Scenario: Niveles en Mis valoraciones
+- **WHEN** «Mis valoraciones» muestra una valoración de 53 y otra de 96
+- **THEN** la de 53 lleva el color del nivel Medio bajo y la de 96 el de Muy alto, y las estrellas de ambas siguen
+  en ámbar
 
 ### Requirement: Selección de estrellas con un solo control
 Toda superficie donde el usuario elige o cambia sus estrellas SHALL usar el mismo control de
