@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { QuickActionsDialog } from "@/components/quick-actions/QuickActionsDialog";
+import { QuickActionsDialog } from "@/components/quick-actions/LazyQuickActionsDialog";
 import { OWN_DATA_CHANGED_EVENT } from "@/components/quick-actions/quick-actions-changes";
 import type { QuickAction } from "@/components/quick-actions/types";
 

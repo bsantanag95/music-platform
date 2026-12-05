@@ -5,7 +5,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import { AddPendingButton } from "./AddPendingButton";
 
 // openspec: redesign-want-to-listen-toolbar. «Añadir pendiente» abre el diálogo global ya en Pendiente.
-vi.mock("@/components/quick-actions/QuickActionsDialog", () => ({
+vi.mock("@/components/quick-actions/LazyQuickActionsDialog", () => ({
   QuickActionsDialog: ({ initialAction, onClose }: { initialAction?: string; onClose: () => void }) => (
     <div role="dialog" data-initial-action={initialAction}>
       <button type="button" onClick={onClose}>

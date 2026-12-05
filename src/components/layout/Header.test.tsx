@@ -490,14 +490,15 @@ describe("Header", () => {
     expect(add.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("abre el diálogo de acciones rápidas aunque no haya QueryClientProvider en su árbol", () => {
+  it("abre el diálogo de acciones rápidas aunque no haya QueryClientProvider en su árbol", async () => {
     renderWithIntl(
       <Header user={{ id: "u1", username: "ana", displayName: "Ana" }} />,
     );
 
+    // El diálogo se carga al abrirlo (`LazyQuickActionsDialog`): llega en el siguiente ciclo, no en el mismo render.
     fireEvent.click(screen.getByRole("button", { name: /Añadir/ }));
 
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   describe("menú de usuario: cursor (redesign-user-menu, D5)", () => {

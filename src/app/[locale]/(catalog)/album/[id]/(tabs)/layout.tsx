@@ -152,6 +152,7 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
                   coverPlaceholderAlt={t("album.coverPlaceholderAlt")}
                   coverFailed={t("album.coverFailed")}
                   className="aspect-square w-full"
+                  priority
                 />
               </AlbumSleeve>
               <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-4 sm:pl-10">

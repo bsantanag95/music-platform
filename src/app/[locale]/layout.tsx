@@ -32,6 +32,12 @@ const data = IBM_Plex_Mono({
   weight: ["400", "500"],
   variable: "--font-data-raw",
   display: "swap",
+  // Respaldo monoespaciado real en vez del Arial ajustado que calcula next/font: casi todas las monoespaciadas del sistema
+  // (Courier New, Menlo, DejaVu/Droid Sans Mono) avanzan 0,6 em por carácter, igual que IBM Plex Mono, así que las fichas en
+  // `font-data` cortan las líneas en el mismo punto antes y después de que llegue la fuente. Con Arial ajustado la ficha
+  // del artista perdía una línea al cargar la fuente y movía la portada (CLS 0,12 en móvil). Consolas (0,55 em) no va.
+  adjustFontFallback: false,
+  fallback: ["Courier New", "monospace"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {

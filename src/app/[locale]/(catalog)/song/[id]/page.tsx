@@ -114,6 +114,7 @@ async function SongPage({ params }: SongPageProps) {
       coverPlaceholderAlt={t("album.coverPlaceholderAlt")}
       coverFailed={t("album.coverFailed")}
       className="size-[5.5rem] sm:size-32 lg:size-[168px]"
+      priority
     />
   );
 

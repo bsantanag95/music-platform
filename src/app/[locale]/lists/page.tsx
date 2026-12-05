@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -210,9 +209,10 @@ async function CommunityListsPage({
         {canSave ? <ListsYourLine resume={resume} /> : null}
       </div>
 
-      <Suspense fallback={null}>
-        <CommunityListsToolbar />
-      </Suspense>
+      {/* Sin `Suspense` propio (auditoría de frontend, 2026-12-04): con `fallback={null}` la barra llegaba en otro trozo del
+          stream y los resultados se pintaban 196 px más arriba antes de saltar (CLS 0,09 en móvil). La página es dinámica, así
+          que `useSearchParams` no necesita el límite. */}
+      <CommunityListsToolbar />
 
       <div className="flex w-full flex-col gap-16 lg:gap-20">{content}</div>
     </main>

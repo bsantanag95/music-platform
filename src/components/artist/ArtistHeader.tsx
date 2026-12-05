@@ -322,7 +322,8 @@ export function ArtistFollowInvite({ name }: { name: string }) {
       >
         <span className="truncate">{t("followInvite", { name })}</span>
       </Link>
-      <p className="max-w-[28ch] font-body text-sm text-paper/70">{t("followInviteNote")}</p>
+      {/* Ancho en rem y no en `ch`: el `ch` cambia con la fuente y la frase pasaba de dos a tres líneas al cargarse (CLS). */}
+      <p className="max-w-[15rem] font-body text-sm text-paper/70">{t("followInviteNote")}</p>
     </div>
   );
 }

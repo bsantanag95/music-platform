@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { QuickActionsDialog } from "@/components/quick-actions/QuickActionsDialog";
+import { QuickActionsDialog } from "@/components/quick-actions/LazyQuickActionsDialog";
 import type { PickTarget } from "@/components/quick-actions/types";
 
 // «Lo volví a escuchar» de la tarjeta «Última vez» (openspec: redesign-signed-in-home-phase1): abre
