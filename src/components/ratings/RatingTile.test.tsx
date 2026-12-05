@@ -4,7 +4,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import ratingsEs from "../../../messages/es/ratings.json";
 import { albumHref, songHref } from "@/lib/catalog-links";
 import { RatingTile } from "./RatingTile";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // openspec: redesign-ratings-views (my-ratings-view-modes, "Modo Gráfico con la nota visible").
 

@@ -12,13 +12,13 @@ import {
   track,
 } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import { CommonsPhotoSchema } from "@/lib/api/schemas";
+import { CommonsPhotoSchema } from "@/lib/api/schemas/catalog-reports";
 import type {
   CurationReport,
   CurationReportsResponse,
   RefreshCatalogResponse,
   UpdateCurationReportInput,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/catalog-reports";
 import {
   CATALOG_REPORT_OPEN_STATUSES,
   type CatalogReportKind,

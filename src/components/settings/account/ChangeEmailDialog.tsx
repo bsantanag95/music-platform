@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas";
+import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { DialogError, DialogFooter, DialogSuccess, NoteList, SensitiveIdentity } from "./parts";
 
 interface ChangeEmailDialogProps {

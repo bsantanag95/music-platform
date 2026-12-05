@@ -12,7 +12,7 @@ import type {
   CurationReportsResponse,
   RefreshCatalogResponse,
   UpdateCurationReportRequest,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/catalog-reports";
 import {
   CATALOG_REPORT_KINDS,
   CATALOG_REPORT_NOTE_MAX,

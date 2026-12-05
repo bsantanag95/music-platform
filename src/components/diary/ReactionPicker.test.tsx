@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { ReactionPicker } from "./ReactionPicker";
-import type { ListenReaction } from "@/lib/api/schemas";
+import type { ListenReaction } from "@/lib/api/schemas/diary";
 
 function renderPicker(value: ListenReaction | null, onChange = vi.fn(), name = "r", locale: "es" | "en" = "es") {
   return renderWithIntl(<ReactionPicker value={value} onChange={onChange} name={name} />, locale);

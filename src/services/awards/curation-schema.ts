@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ReleaseGroupCategorySchema } from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema } from "@/lib/api/schemas/catalog";
 import { AWARD_CATEGORY_TIERS, AWARD_COVERAGES, AWARD_HONORS, AWARD_KINDS, AWARD_SUBJECT_KINDS, AWARD_VOTINGS } from "@/db/schema";
 
 // Formato de los archivos de curaduría de premios (`data/awards/<premio>/`, openspec: add-music-awards, ADR 0032).

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
-import type { DiscoverListSummary } from "@/lib/api/schemas";
+import type { DiscoverListSummary } from "@/lib/api/schemas/lists";
 import { FeaturedExhibit } from "./FeaturedExhibit";
 import { ListsBand } from "./ListsSignUpBand";
 

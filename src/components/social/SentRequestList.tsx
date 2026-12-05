@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/api/client";
-import { SentRequestsPageResponseSchema, type SentRequestsPageResponse } from "@/lib/api/schemas";
+import { SentRequestsPageResponseSchema, type SentRequestsPageResponse } from "@/lib/api/schemas/profiles";
 import { Button } from "@/components/ui/Button";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { UserAvatar } from "./UserAvatar";

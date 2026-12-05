@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { FeatureListRequestSchema } from "@/lib/api/schemas";
+import { FeatureListRequestSchema } from "@/lib/api/schemas/editorial";
 import { requirePermission } from "@/services/auth/authorization";
 import { featureList, listEligibleForFeature, listFeaturedAdmin } from "@/services/discovery/featured";
 import { readJsonBody } from "@/lib/http/request-body";

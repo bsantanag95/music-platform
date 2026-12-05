@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas";
+import { OkResponseSchema } from "@/lib/api/schemas/common";
 
 // "Cerrar todas las sesiones" (spec owner-settings, "Pantalla Cuenta y
 // seguridad"): pide confirmación, llama a `DELETE /api/auth/revoke-all` y, como

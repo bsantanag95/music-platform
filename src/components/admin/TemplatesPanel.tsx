@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { EditorialListMutationResponseSchema, TemplatesAdminResponseSchema } from "@/lib/api/schemas";
-import type { TemplateAdminRow, TemplatesAdminResponse } from "@/lib/api/schemas";
+import { EditorialListMutationResponseSchema, TemplatesAdminResponseSchema } from "@/lib/api/schemas/editorial";
+import type { TemplateAdminRow, TemplatesAdminResponse } from "@/lib/api/schemas/editorial";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { collectionTitle } from "@/services/discovery/collections/titles";
 import { MIN_ALBUMS_FOR_SECTION } from "@/services/discovery/constants";

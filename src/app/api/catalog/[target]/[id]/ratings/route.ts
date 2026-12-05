@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { RatingMutationSchema, SocialTargetTypeSchema } from "@/lib/api/schemas";
+import { SocialTargetTypeSchema } from "@/lib/api/schemas/common";
+import { RatingMutationSchema } from "@/lib/api/schemas/social";
 import { requireSocialActivityAllowed, requireUser, getCurrentUser } from "@/services/auth/authorization";
 import { deleteRating, getRatings, resolveSocialTarget, upsertRating } from "@/services/social";
 import { z } from "zod";

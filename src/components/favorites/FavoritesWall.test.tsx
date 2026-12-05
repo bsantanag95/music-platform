@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FavoritesWall } from "./FavoritesWall";
 import { ApiError } from "@/lib/api/client";
-import type { Favorite, FavoritesListResponse } from "@/lib/api/schemas";
+import type { Favorite, FavoritesListResponse } from "@/lib/api/schemas/favorites";
 
 const mocks = vi.hoisted(() => ({
   addFavorite: vi.fn(),

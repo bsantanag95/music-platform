@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
-import type { CollectionEntry } from "@/lib/api/schemas";
+import type { CollectionEntry } from "@/lib/api/schemas/collection";
 import { CollectionGroupHeading } from "./CollectionGroupHeading";
 import { EntryMenu } from "./EntryMenu";
 import { EditionSummary, PrivateMark, RemoveError } from "./entry-parts";

@@ -1,6 +1,6 @@
 // Tipos del diario de escucha (Fase 5, cambio add-listen-diary-reactions).
 // Fuente única de valores posibles de contexto, reacción y audiencia.
-// El contrato API (src/lib/api/schemas.ts) los refleja con Zod; los
+// El contrato API (src/lib/api/schemas/) los refleja con Zod; los
 // servicios los consumen directo sin duplicar strings mágicos.
 
 export const LISTEN_CONTEXTS = ["first_listen", "relisten", "rediscovery"] as const;

@@ -11,7 +11,8 @@ import { FeedKindChips } from "./FeedKindChips";
 import { FeedPeopleStrip } from "./FeedPeopleStrip";
 import { getFeed, markFeedSeen, type FeedFiltersParams } from "@/lib/api/diary";
 import { queryKeys } from "@/lib/query/keys";
-import type { AuthorSummary, FeedKind, FeedResponse } from "@/lib/api/schemas";
+import type { AuthorSummary } from "@/lib/api/schemas/diary";
+import type { FeedKind, FeedResponse } from "@/lib/api/schemas/feed";
 
 const PAGE_SIZE = 20;
 

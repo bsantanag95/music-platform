@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { MyListsTab } from "./MyListsTab";
-import type { MyListsResponse, UserListSummary } from "@/lib/api/schemas";
+import type { MyListsResponse, UserListSummary } from "@/lib/api/schemas/lists";
 
 const mocks = vi.hoisted(() => ({
   getMyLists: vi.fn(),

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { ModerationReportQuerySchema, ReportContentRequestSchema } from "@/lib/api/schemas";
+import { ModerationReportQuerySchema, ReportContentRequestSchema } from "@/lib/api/schemas/moderation";
 import { requirePermission, requireUser } from "@/services/auth/authorization";
 import { reportContent } from "@/services/moderation";
 import { listModerationReports } from "@/services/moderation-queries";

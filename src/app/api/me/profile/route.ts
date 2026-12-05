@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateOwnProfileRequestSchema } from "@/lib/api/schemas";
+import { UpdateOwnProfileRequestSchema } from "@/lib/api/schemas/profiles";
 import { requireUser } from "@/services/auth/authorization";
 import { getOwnProfile, updateProfileVisibility } from "@/services/social/profiles";
 import { updateIdentity } from "@/services/profiles/identity";

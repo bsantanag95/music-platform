@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import { MY_RATING_STAR_VALUES } from "@/lib/api/schemas";
+import { MY_RATING_STAR_VALUES } from "@/lib/api/schemas/my-ratings";
 import { RatingsSummary } from "./RatingsSummary";
 import { RatingsTypeSegments } from "./RatingsTypeSegments";
 

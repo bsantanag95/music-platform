@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
-import type { AuthUser } from "@/lib/api/schemas";
+import type { AuthUser } from "@/lib/api/schemas/auth";
 import {
   CONTACT_EMAIL,
   COVER_TAKEDOWN_EMAIL,

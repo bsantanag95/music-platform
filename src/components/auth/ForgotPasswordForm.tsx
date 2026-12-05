@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { SubmitEventHandler } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { ForgotPasswordRequestSchema, OkResponseSchema } from "@/lib/api/schemas";
+import { ForgotPasswordRequestSchema } from "@/lib/api/schemas/auth";
+import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { Button } from "@/components/ui/Button";
 import { AuthField } from "./AuthField";
 

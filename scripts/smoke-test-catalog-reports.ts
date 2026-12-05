@@ -183,7 +183,7 @@ runSmoke({
 
     const { createCatalogReport } = await import("../src/services/catalog-reports/create");
     const curation = await import("../src/services/catalog-reports/curation");
-    const { CreateCatalogReportRequestSchema } = await import("../src/lib/api/schemas");
+    const { CreateCatalogReportRequestSchema } = await import("../src/lib/api/schemas/catalog-reports");
     const { listNotificationGroups, countUnseen } = await import("../src/services/notifications/read");
     const { buildDataExport } = await import("../src/services/profiles/data-export");
 

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { getMyLists, updateList } from "@/lib/api/lists";
 import { queryKeys } from "@/lib/query/keys";
-import type { ListTheme } from "@/lib/api/schemas";
+import type { ListTheme } from "@/lib/api/schemas/lists";
 import { ListThemePicker } from "./ListThemeFields";
 
 const FIRST = 5;

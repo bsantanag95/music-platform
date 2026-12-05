@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { NotificationPreferencesResponse } from "@/lib/api/schemas";
+import type { NotificationPreferencesResponse } from "@/lib/api/schemas/notifications";
 import { NotificationPreferencesForm } from "./NotificationPreferencesForm";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), refresh: vi.fn() }));

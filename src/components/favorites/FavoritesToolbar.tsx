@@ -2,8 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { FilterSelect } from "@/components/ui/FilterSelect";
-import type { FavoriteAudienceFacet, FavoriteCounts, FavoriteSort, SocialTargetType } from "@/lib/api/schemas";
-import type { DiaryAudience } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
+import type { FavoriteAudienceFacet, FavoriteCounts, FavoriteSort } from "@/lib/api/schemas/favorites";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 import { FavoritesAudienceChips } from "./FavoritesAudienceChips";
 import { FavoritesTypeSegments } from "./FavoritesTypeSegments";
 

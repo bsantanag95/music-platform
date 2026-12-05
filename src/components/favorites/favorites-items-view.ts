@@ -1,4 +1,5 @@
-import type { DiaryAudience, Favorite } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 
 // Acciones sobre los favoritos de una sección, resueltas por `FavoritesWall`.
 // Compartidas por los tres modos de visualización.

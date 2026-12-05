@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import { SongRelationPanel, type SongRelationState } from "./SongRelationPanel";
-import type { RatingsResponse } from "@/lib/api/schemas";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 
 const mocks = vi.hoisted(() => ({
   createListenEntry: vi.fn(),

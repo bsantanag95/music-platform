@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 interface RatingScoreProps {
   entry: MyRatingEntry;

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TierListDetail } from "@/lib/api/schemas";
+import type { TierListDetail } from "@/lib/api/schemas/laminas";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 
 const mocks = vi.hoisted(() => ({

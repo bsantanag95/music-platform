@@ -1,5 +1,5 @@
 import { AlbumCard } from "@/components/catalog/AlbumCard";
-import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { RailScroller } from "./RailScroller";
 import { SectionHeader } from "./SectionHeader";
 

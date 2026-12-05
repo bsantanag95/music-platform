@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { MyRatingsList } from "./MyRatingsList";
-import type { MyRatingEntry, MyRatingsListResponse } from "@/lib/api/schemas";
+import type { MyRatingEntry, MyRatingsListResponse } from "@/lib/api/schemas/my-ratings";
 
 // openspec: refine-ratings-page-phase1 (D1). Mientras no se conoce el modo guardado el listado es un
 // marcador neutro: nunca se pinta el modo por defecto para saltar después al guardado.

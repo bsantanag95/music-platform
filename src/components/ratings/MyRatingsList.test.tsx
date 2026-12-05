@@ -6,7 +6,12 @@ import ratingsEs from "../../../messages/es/ratings.json";
 import catalogEs from "../../../messages/es/catalog.json";
 import { MyRatingsList } from "./MyRatingsList";
 import { RATING_VIEW_MODE_STORAGE_KEY } from "./rating-view-mode";
-import { MY_RATING_STAR_VALUES, type MyRatingEntry, type MyRatingsFacets, type MyRatingsListResponse } from "@/lib/api/schemas";
+import {
+  MY_RATING_STAR_VALUES,
+  type MyRatingEntry,
+  type MyRatingsFacets,
+  type MyRatingsListResponse,
+} from "@/lib/api/schemas/my-ratings";
 
 // openspec: add-my-ratings-library (design D4–D7).
 

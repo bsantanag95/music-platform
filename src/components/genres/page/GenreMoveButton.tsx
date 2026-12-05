@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { addIdentityGenre, removeIdentityGenre } from "@/lib/api/genres";
 import { ApiError } from "@/lib/api/errors";
-import type { IdentityGenresResponse } from "@/lib/api/schemas";
+import type { IdentityGenresResponse } from "@/lib/api/schemas/account";
 
 // "Me mueve" (openspec: redesign-genre-page, capability `genre-page-personal`): agrega o quita el
 // género de "Géneros que me mueven". Usa los endpoints idempotentes de un solo género, no el `PUT` que

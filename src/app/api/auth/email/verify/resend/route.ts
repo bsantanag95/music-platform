@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { ResendEmailRequestSchema } from "@/lib/api/schemas";
+import { ResendEmailRequestSchema } from "@/lib/api/schemas/auth";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { resendEmailVerification } from "@/services/auth/email-verification";
 import { resolveLocale } from "@/services/auth/oauth-flow";

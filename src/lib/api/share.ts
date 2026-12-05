@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "./client";
-import { NoContentResponseSchema } from "./schemas";
+import { NoContentResponseSchema } from "./schemas/common";
 import { SHARE_FORMATS, SHARE_TARGET_KINDS } from "@/lib/share/kinds";
 import type { ShareChannel, ShareFormat, ShareTargetKind } from "@/lib/share/kinds";
 

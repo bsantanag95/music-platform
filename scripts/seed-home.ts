@@ -29,7 +29,7 @@ import { findOrIngestDiscography } from "../src/services/catalog/ingest-discogra
 import { getAlbumDetail } from "../src/services/catalog/album-detail";
 import { resolveSocialTarget, upsertRating, createComment } from "../src/services/social";
 import { createList, addItemToList } from "../src/services/lists/lists";
-import type { SocialTargetType } from "../src/lib/api/schemas";
+import type { SocialTargetType } from "../src/lib/api/schemas/common";
 
 assertSeedAllowed();
 

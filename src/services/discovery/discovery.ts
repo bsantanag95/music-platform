@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { createTtlCache } from "@/lib/ttl-cache";
-import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
 import { COLLECTION_FAMILIES, type CollectionFamily } from "./collections/families";
 import { escapeLike } from "@/services/catalog/search/normalize";

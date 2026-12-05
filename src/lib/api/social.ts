@@ -1,5 +1,19 @@
 import { apiFetch } from "./client";
-import { CommentLikeResponseSchema, CommentMutationResponseSchema, CommentsResponseSchema, RatingHighlightsResponseSchema, RatingMutationResponseSchema, RatingsResponseSchema, ReviewMutationResponseSchema, ReviewsResponseSchema, type CommentTopic, type CommentsResponse, type RatingHighlightsResponse, type RatingsResponse, type ReviewSort, type ReviewsResponse } from "./schemas";
+import { RatingHighlightsResponseSchema, type RatingHighlightsResponse } from "./schemas/profiles";
+import {
+  CommentLikeResponseSchema,
+  CommentMutationResponseSchema,
+  CommentsResponseSchema,
+  RatingMutationResponseSchema,
+  RatingsResponseSchema,
+  ReviewMutationResponseSchema,
+  ReviewsResponseSchema,
+  type CommentTopic,
+  type CommentsResponse,
+  type RatingsResponse,
+  type ReviewSort,
+  type ReviewsResponse,
+} from "./schemas/social";
 import { z } from "zod";
 
 export interface ReviewInput {

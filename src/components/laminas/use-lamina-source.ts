@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTimeZone } from "next-intl";
 import { fetchLaminaCandidates, fetchLaminaSourceOptions, type LaminaCandidateFilters } from "@/lib/api/laminas";
-import type { LaminaCandidate, LaminaDetail, LaminaSource, LaminaSourceOptions } from "@/lib/api/schemas";
+import type { LaminaCandidate, LaminaDetail, LaminaSource, LaminaSourceOptions } from "@/lib/api/schemas/laminas";
 import { decadeLabel } from "@/services/discovery/decade-label";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 

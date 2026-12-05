@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { ApiError } from "./errors";
-import { ApiErrorSchema } from "./schemas";
+import { readApiErrorBody } from "./error-codes";
 
 /**
  * Error tipado que todo componente puede capturar y mapear a un mensaje
@@ -36,10 +36,9 @@ export async function apiFetch<T>(
   const json: unknown = await res.json().catch(() => null);
 
   if (!res.ok) {
-    const parsedError = ApiErrorSchema.safeParse(json);
-    if (parsedError.success) {
-      throw new ApiError(parsedError.data.code, res.status, parsedError.data.error);
-    }
+    // Sin zod a propósito: este módulo carga en todas las páginas (docs/06-operations/frontend-performance.md).
+    const apiError = readApiErrorBody(json);
+    if (apiError) throw new ApiError(apiError.code, res.status, apiError.error);
     throw new ApiError("INTERNAL_ERROR", res.status, "Error inesperado del servidor");
   }
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
-import type { UserListItem } from "@/lib/api/schemas";
+import type { UserListItem } from "@/lib/api/schemas/lists";
 import type { AlbumSearchResult } from "@/services/catalog/search/types";
 import { AlbumList } from "./search-results/AlbumResults";
 import { ListItemsView } from "@/components/lists/ListItemsView";

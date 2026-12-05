@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
-import type { Favorite } from "@/lib/api/schemas";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 import { ArtistPlate } from "./ArtistPlate";
 import { AudienceIcon, FavoriteActions } from "./FavoriteActions";
 import { favoriteTargetHref } from "./favorites-shared";

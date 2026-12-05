@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { ArrangeTierListRequestSchema } from "@/lib/api/schemas";
+import { ArrangeTierListRequestSchema } from "@/lib/api/schemas/laminas";
 import { isValidUuid } from "@/lib/validation";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";

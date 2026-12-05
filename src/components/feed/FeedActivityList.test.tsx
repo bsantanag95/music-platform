@@ -3,7 +3,7 @@ import { screen, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { FeedActivityList } from "./FeedActivityList";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { FeedEntry } from "@/lib/api/schemas";
+import type { FeedEntry } from "@/lib/api/schemas/feed";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({

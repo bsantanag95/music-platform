@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SUSPENSION_PRESETS, expiresAtFromPreset } from "@/lib/moderation-presets";
-import { BlockedResponseSchema, ReportContentResponseSchema, SocialRestrictionMutationResponseSchema } from "@/lib/api/schemas";
+import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
+import { ReportContentResponseSchema, SocialRestrictionMutationResponseSchema } from "@/lib/api/schemas/moderation";
 
 interface ContentActionsProps {
   targetType: "comment" | "review";

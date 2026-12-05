@@ -3,7 +3,7 @@
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { albumHref, artistHref } from "@/lib/catalog-links";
-import type { FollowedArtistDto } from "@/lib/api/schemas";
+import type { FollowedArtistDto } from "@/lib/api/schemas/profiles";
 
 const MAX_ITEMS = 6;
 

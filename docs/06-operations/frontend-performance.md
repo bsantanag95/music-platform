@@ -64,19 +64,74 @@ interacciones reales; los manejadores que corren en cada `scroll` se revisaron a
   miles de filas en una sola página (todas paginan). No hace falta virtualizar.
 - **Web Workers:** no hay cálculo pesado en el cliente que lo justifique.
 
+## Esquemas por dominio y zod fuera del layout (2026-12-05)
+
+Segunda pasada sobre el pendiente principal de la auditoría. Antes, `src/lib/api/schemas.ts` (unas 3.970 líneas) era un solo
+módulo: cualquier importador evaluaba todos sus `z.object(...)` (llamadas en el nivel superior, que el minificador no puede
+quitar) y el Header lo importaba de forma estática por tres caminos, así que zod y todos los esquemas entraban en el JavaScript
+inicial de todas las páginas.
+
+**Por qué llegaban al layout** (grafo de imports estáticos desde `src/app/[locale]/layout.tsx`):
+
+- `Header` → `LogoutResponseSchema` (cerrar sesión).
+- `Header` → `NotificationBell` → `notifications/api.ts` (contador, marcar visto) y `NotificationPanel` → `NotificationRow`.
+- `Header` → `HeaderSearch` → `ScopedSearchField` → `@/lib/api/catalog` (`getSearchSuggestions`), que importa a su vez los
+  esquemas del catálogo y de perfiles.
+- `apiFetch` (`src/lib/api/client.ts`) → `ApiErrorSchema` para leer el cuerpo de error.
+
+**Qué se cambió:**
+
+- `schemas.ts` se partió en 25 módulos por dominio en `src/lib/api/schemas/` (`catalog`, `search`, `lists`, `profiles`,
+  `notifications`, `concerts`…; lo compartido en `common.ts`). Sin barril: con `export *` webpack evaluaría todos los módulos
+  igual (no hay `sideEffects: false` y los esquemas son llamadas). Los 474 importadores piden su módulo.
+- `apiFetch` no importa ningún esquema: lee `{ error, code }` con `readApiErrorBody` sobre `ERROR_CODES`
+  (`src/lib/api/error-codes.ts`, sin zod), del que se construye `ErrorCodeSchema`.
+- Los tres caminos del Header se cargan con `import()` al usarse: el esquema de cerrar sesión al pulsar el botón; las llamadas
+  de la campana al refrescar el contador o abrirla (el contador inicial lo manda el servidor) y el panel con `next/dynamic`; el
+  cliente del catálogo al abrir el desplegable del buscador (antes del primer debounce, así que la sugerencia no espera más).
+- La lista de zonas horarias (`Intl.supportedValuesOf`, unas 400 ordenadas) se arma la primera vez que se pide
+  (`getTimezones`), no al importar `src/lib/music-identity.ts`, que importan los esquemas de cuenta y perfil.
+- `src/app/[locale]/layout-client-imports.test.ts` falla si un módulo de cliente del layout vuelve a importar zod o un esquema.
+
+**Resultados** (`next build`; gzip nivel 9 de los chunks de `.next/app-build-manifest.json`; "carga inicial" = chunks comunes
++ layout + página):
+
+| | Antes | Después |
+| --- | --- | --- |
+| Layout `/[locale]` (todas las páginas) | 204,5 KB | **154,7 KB** (sin zod) |
+| Inicio | 263,7 KB | 256,9 KB |
+| Álbum | 237,0 KB | 230,8 KB |
+| Artista | 253,5 KB | 248,4 KB |
+| Búsqueda | 258,3 KB | 252,5 KB |
+| Canción | 257,1 KB | 253,0 KB |
+| Listas | 219,8 KB | 201,2 KB |
+| Mis valoraciones | 221,1 KB | 207,1 KB |
+| Perfil | 242,3 KB | 232,3 KB |
+
+Las páginas que no validan nada en el cliente (Acerca de, legales, ajustes de red…) ya no descargan zod: unos 50 KB gzip menos.
+Las que sí lo usan lo cargan en su propio chunk junto a sus esquemas, y bajan entre 4 y 19 KB porque dejan de cargar los de los
+demás dominios. En la columna "First Load JS" de `next build`, 79 de las 104 rutas de `[locale]` bajan (hasta 16 KB), 12 quedan igual y 13 suben
+1 KB (los envoltorios de `import()`). El TBT con CPU ×4 no se volvió a medir en el navegador.
+
+**Lo que el manifiesto no muestra.** En el navegador, `/about` (que no usa zod) descarga igual 257 KB gzip de JavaScript en 31
+scripts, entre ellos el chunk de zod y la página de Inicio. La causa no es este cambio: en el manifiesto de referencias de cliente
+(`.next/server/app/[locale]/about/page_client-reference-manifest.js`), `NextIntlClientProvider` de next-intl lleva la lista de
+chunks del grupo de la página de Inicio, y el layout lo renderiza en todas las páginas (`ClientMessages`, ADR 0048). Es la única
+referencia del layout con ese problema. Queda en pendientes.
+
 ## Decisiones
 
 - **Sin AVIF.** El optimizador solo procesa carátulas de Cover Art Archive y fotos de Commons, todas miniaturas de 250 px. AVIF
   ahorraría unos pocos KB por imagen a cambio de una codificación varias veces más cara en CPU del servidor en cada miniatura nueva,
   y las imágenes propias ya están en WebP. Se revisa si algún día se sirven imágenes grandes.
-- **Zod se queda en el cliente.** `src/lib/api/schemas.ts` (unas 3.900 líneas) más zod pesan unos 45 KB gzip en el layout común,
-  porque `apiFetch` valida cada respuesta. Sacarlo exige separar los esquemas por dominio y cargarlos con cada pantalla: es un cambio
-  estructural, no un ajuste, y queda como pendiente.
+- **Zod se queda en el cliente, pero no en el layout.** `apiFetch` sigue validando cada respuesta con el esquema de su dominio; zod
+  carga con la primera pantalla que lo usa, no en el JavaScript común (sección anterior).
 
 ## Pendientes
 
-- **Partir `schemas.ts` por dominio** para que cada ruta cargue solo los esquemas que usa (unos 45 KB gzip del layout común). Es lo
-  que más bajaría el TBT de hidratación en móviles lentos.
+- **`NextIntlClientProvider` arrastra el JavaScript de Inicio a todas las páginas** (ver "Lo que el manifiesto no muestra"): hasta
+  resolverlo, la mejora del layout no llega entera al navegador.
+- **Volver a medir el TBT de hidratación** con CPU ×4 tras sacar zod del layout (2026-12-05); no se midió en el navegador.
 - **Perfil sin contenido público: CLS 0,089.** Seis secciones en streaming muestran un esqueleto de 96 px y luego no renderizan nada;
   el aviso "Nada público por ahora" sube al resolverse. Está bajo el umbral de 0,1, pero un perfil con muchas secciones vacías podría
   pasarlo. La solución es saber qué secciones tienen contenido antes de reservarles espacio.

@@ -1,6 +1,6 @@
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { Link } from "@/i18n/navigation";
-import type { TierListDetail } from "@/lib/api/schemas";
+import type { TierListDetail } from "@/lib/api/schemas/laminas";
 import { albumHref, songHref } from "@/lib/catalog-links";
 import { tierBand } from "@/lib/laminas/tiers";
 import { ScoreBadge } from "./ScoreBadge";

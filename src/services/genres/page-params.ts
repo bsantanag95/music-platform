@@ -1,4 +1,4 @@
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import type { AlbumSort } from "@/services/discovery/discovery";
 import type { GenreArtistSort } from "./artists";
 

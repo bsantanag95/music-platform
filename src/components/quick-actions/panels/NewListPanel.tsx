@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { createList } from "@/lib/api/lists";
 import { ApiError } from "@/lib/api/client";
-import type { ListEntityType, ListTheme, UserListDetail } from "@/lib/api/schemas";
+import type { ListEntityType, ListTheme, UserListDetail } from "@/lib/api/schemas/lists";
 import { ListThemePicker } from "@/components/lists/ListThemeFields";
 import { useNotifyQuickActionChange } from "../quick-actions-changes";
 import { ActionNotice } from "../ActionNotice";

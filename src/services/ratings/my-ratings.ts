@@ -14,7 +14,7 @@ import {
   type MyRatingEntry,
   type MyRatingsFilters,
   type MyRatingsListResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/my-ratings";
 
 export const MY_RATING_SORTS = ["best", "worst", "recent", "title"] as const;
 export type MyRatingSort = (typeof MY_RATING_SORTS)[number];

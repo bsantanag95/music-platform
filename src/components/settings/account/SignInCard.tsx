@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SettingsCard } from "@/components/settings/SettingsSection";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { NoContentSchema } from "@/lib/api/schemas";
+import { NoContentSchema } from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { knownErrorCode } from "./parts";

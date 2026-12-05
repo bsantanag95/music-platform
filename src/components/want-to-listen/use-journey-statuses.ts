@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getArtistJourneyStatuses } from "@/lib/api/artist-journeys";
-import type { WantToListenEntry } from "@/lib/api/schemas";
+import type { WantToListenEntry } from "@/lib/api/schemas/want-to-listen";
 
 /** Estado del recorrido de un artista; `loading` mientras no llega la respuesta del lote. */
 export type JourneyStatus = "loading" | "none" | "added" | "error";

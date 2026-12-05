@@ -23,7 +23,7 @@ import {
 import { ProsePanel, RelativeDate, TargetTitle } from "./feed-row-parts";
 import { FEED_KIND_ICONS } from "./FeedKindIcons";
 import { UserHoverCard } from "@/components/profiles/UserHoverCard";
-import type { FeedComment, FeedEntry } from "@/lib/api/schemas";
+import type { FeedComment, FeedEntry } from "@/lib/api/schemas/feed";
 
 type FeedT = (key: string, values?: Record<string, string | number>) => string;
 

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { createCatalogReport, previewPhoto } from "@/lib/api/catalog-reports";
 import { ApiError } from "@/lib/api/errors";
-import type { CommonsPhoto } from "@/lib/api/schemas";
+import type { CommonsPhoto } from "@/lib/api/schemas/catalog-reports";
 import { CATALOG_REPORT_DETAILS_MAX, PHOTO_SUGGESTION_LINK_MAX } from "@/lib/catalog-reports";
 import { CommonsPhotoFigure } from "./CommonsPhotoFigure";
 import { fieldClass, labelClass } from "./ReportDialog";

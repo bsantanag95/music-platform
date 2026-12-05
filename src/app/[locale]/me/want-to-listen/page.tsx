@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyWantToListen } from "@/services/want-to-listen/want-to-listen";
-import { WantToListenFiltersSchema, type WantToListenFilters } from "@/lib/api/schemas";
+import { WantToListenFiltersSchema, type WantToListenFilters } from "@/lib/api/schemas/want-to-listen";
 import { AddPendingButton } from "@/components/want-to-listen/AddPendingButton";
 import { WantToListenList } from "@/components/want-to-listen/WantToListenList";
 import { withClientMessages } from "@/i18n/client-messages";

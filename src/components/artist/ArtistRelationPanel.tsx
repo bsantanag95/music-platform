@@ -13,7 +13,8 @@ import { followArtist, getArtistJourneyAlbums, unfollowArtist } from "@/lib/api/
 import { createListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
-import type { ListenEntry, ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 import { formatStars } from "@/components/album/album-format";
 import { artistHref } from "@/lib/catalog-links";
 import { DISCOGRAPHY_ANCHOR, DISCOGRAPHY_FILTER_EVENT } from "./discography-filter";

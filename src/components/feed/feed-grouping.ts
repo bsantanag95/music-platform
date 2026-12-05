@@ -1,4 +1,4 @@
-import type { FeedEntry } from "@/lib/api/schemas";
+import type { FeedEntry } from "@/lib/api/schemas/feed";
 import { feedEntryTier } from "./feed-entry-tier";
 
 type GroupableEntry =

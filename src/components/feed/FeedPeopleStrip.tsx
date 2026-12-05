@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AuthorAvatar } from "./FeedActivityList";
-import type { AuthorSummary } from "@/lib/api/schemas";
+import type { AuthorSummary } from "@/lib/api/schemas/diary";
 
 interface FeedPeopleStripProps {
   authors: AuthorSummary[];

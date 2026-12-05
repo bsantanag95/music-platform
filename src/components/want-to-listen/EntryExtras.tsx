@@ -1,7 +1,7 @@
 "use client";
 
 import { AddToListPanel } from "@/components/lists/AddToListPanel";
-import type { WantToListenEntry } from "@/lib/api/schemas";
+import type { WantToListenEntry } from "@/lib/api/schemas/want-to-listen";
 import { EntryRemoveError } from "./EntryRemoveError";
 import type { WantToListenRowActions } from "./want-to-listen-items-view";
 

@@ -1,5 +1,5 @@
 import { ApiError } from "./errors";
-import { WantedSortSchema } from "./schemas";
+import { WantedSortSchema } from "./schemas/collection";
 import type { WantedFilters } from "@/services/collection/wanted-types";
 
 /**

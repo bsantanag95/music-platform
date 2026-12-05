@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateListenEntryRequestSchema } from "@/lib/api/schemas";
+import { UpdateListenEntryRequestSchema } from "@/lib/api/schemas/diary";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { deleteListenEntry, updateListenEntry } from "@/services/diary/diary";
 import { z } from "zod";

@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { formatStars } from "@/components/album/album-format";
-import type { MyRatingsCounts, MyRatingsStarsBucket } from "@/lib/api/schemas";
+import type { MyRatingsCounts, MyRatingsStarsBucket } from "@/lib/api/schemas/my-ratings";
 import { averageStars } from "./ratings-shared";
 
 interface RatingsSummaryProps {

@@ -7,7 +7,7 @@ import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { ListenEntryForm } from "@/components/diary/ListenEntryForm";
 import { albumHref } from "@/lib/catalog-links";
-import type { ListenEntry } from "@/lib/api/schemas";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 import { sortAlphabetically, sortByYear } from "@/components/artist-journey/artist-journey-sort";
 
 export interface CaminoAlbumRow {

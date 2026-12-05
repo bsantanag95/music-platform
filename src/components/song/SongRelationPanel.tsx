@@ -15,7 +15,8 @@ import { createListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
 import { deleteRating, getRatings, saveRating } from "@/lib/api/social";
 import { isScoreCoherent } from "@/lib/rating-range";
-import type { ListenEntry, ListenReaction, RatingsResponse } from "@/lib/api/schemas";
+import type { ListenEntry, ListenReaction } from "@/lib/api/schemas/diary";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 
 // Panel "Tu relación" de la página de canción (openspec: redesign-song-page, capability
 // `song-personal-panel`). Mismo lenguaje que el panel del álbum, con las filas que aplican a

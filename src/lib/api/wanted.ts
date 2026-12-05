@@ -9,7 +9,7 @@ import {
   type WantedEntry,
   type WantedListResponse,
   type WantedSort,
-} from "./schemas";
+} from "./schemas/collection";
 
 export interface WantedQuery {
   page?: number;

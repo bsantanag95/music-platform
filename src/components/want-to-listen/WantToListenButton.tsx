@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
 import { ApiError } from "@/lib/api/client";
-import type { WantToListenTarget } from "@/lib/api/schemas";
+import type { WantToListenTarget } from "@/lib/api/schemas/want-to-listen";
 
 interface WantToListenButtonProps {
   target: WantToListenTarget;

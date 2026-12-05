@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
-import { CreateListenEntryRequestSchema } from "@/lib/api/schemas";
+import { CreateListenEntryRequestSchema } from "@/lib/api/schemas/diary";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createListenEntry, listMyDiary, resolveDiaryTarget, type DiaryFilters } from "@/services/diary/diary";
 import { DIARY_AUDIENCES, DIARY_TARGET_TYPES, LISTEN_CONTEXTS, LISTEN_REACTIONS } from "@/services/diary/types";

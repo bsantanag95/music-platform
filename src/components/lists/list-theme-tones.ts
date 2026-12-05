@@ -3,7 +3,7 @@
 // Tonos del tema de lista y nombre del "sobre" (openspec: add-list-themes-phase1). Sin dependencias de navegación: lo
 // usan el chip y los selectores del formulario de lista.
 import { useLocale } from "next-intl";
-import type { ListSubject, ListTheme } from "@/lib/api/schemas";
+import type { ListSubject, ListTheme } from "@/lib/api/schemas/lists";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 
 /**

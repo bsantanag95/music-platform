@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
-import { ListEntityTypeSchema } from "@/lib/api/schemas";
+import { ListEntityTypeSchema } from "@/lib/api/schemas/lists";
 import { getCurrentUser } from "@/services/auth/authorization";
 import { listPublicListsContainingItem } from "@/services/lists/discovery";
 import { PUBLIC_LIST_SORTS, type PublicListSort } from "@/services/lists/types";

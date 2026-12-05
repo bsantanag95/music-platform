@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import type { NotificationsResponse } from "@/lib/api/schemas";
+import type { NotificationsResponse } from "@/lib/api/schemas/notifications";
 import NotificationsPage from "./page";
 
 const mocks = vi.hoisted(() => ({

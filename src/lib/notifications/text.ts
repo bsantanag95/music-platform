@@ -1,4 +1,4 @@
-import type { NotificationGroupValue } from "@/lib/api/schemas";
+import type { NotificationGroupValue } from "@/lib/api/schemas/notifications";
 
 // Texto de una entrada de la bandeja (openspec: add-notifications-core, D8;
 // add-notification-digest-and-awards, D3). Vive fuera del componente para que el

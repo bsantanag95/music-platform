@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/errors";
-import { AddLaminaItemRequestSchema, ReorderLaminaRequestSchema } from "@/lib/api/schemas";
+import { AddLaminaItemRequestSchema, ReorderLaminaRequestSchema } from "@/lib/api/schemas/laminas";
 import { isValidUuid } from "@/lib/validation";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";

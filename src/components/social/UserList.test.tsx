@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { UserSummary } from "@/lib/api/schemas";
+import type { UserSummary } from "@/lib/api/schemas/profiles";
 import { UserList } from "./UserList";
 
 const mocks = vi.hoisted(() => {

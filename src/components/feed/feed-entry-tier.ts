@@ -1,4 +1,4 @@
-import type { FeedEntry } from "@/lib/api/schemas";
+import type { FeedEntry } from "@/lib/api/schemas/feed";
 
 /**
  * Tier de intención de una entrada del feed (openspec: rework-feed-tiers,

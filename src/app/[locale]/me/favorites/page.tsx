@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyFavorites } from "@/services/favorites/favorites";
-import { FavoritesFiltersSchema, type FavoritesFilters } from "@/lib/api/schemas";
+import { FavoritesFiltersSchema, type FavoritesFilters } from "@/lib/api/schemas/favorites";
 import { FavoritesWall } from "@/components/favorites/FavoritesWall";
 import { withClientMessages } from "@/i18n/client-messages";
 

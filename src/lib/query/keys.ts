@@ -4,7 +4,8 @@ import type { FavoritesFiltersParams } from "@/lib/api/favorites";
 import type { MyRatingsFiltersParams } from "@/lib/api/ratings";
 import type { CollectionQuery } from "@/lib/api/collection";
 import type { WantedQuery } from "@/lib/api/wanted";
-import type { CommunityActivityKind, ListTarget } from "@/lib/api/schemas";
+import type { CommunityActivityKind } from "@/lib/api/schemas/feed";
+import type { ListTarget } from "@/lib/api/schemas/lists";
 
 // Query keys centralizadas — evita strings mágicos repetidos en cada
 // componente que use useQuery/useMutation con TanStack Query.

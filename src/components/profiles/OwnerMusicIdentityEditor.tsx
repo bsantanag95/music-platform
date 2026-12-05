@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { MusicIdentityResponseSchema } from "@/lib/api/schemas";
+import { MusicIdentityResponseSchema } from "@/lib/api/schemas/account";
 import {
   LISTENING_FORMATS,
   MUSIC_IDENTITY_LIMITS,

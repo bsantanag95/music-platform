@@ -5,7 +5,7 @@ import {
   type MyRatingGroup,
   type MyRatingSort,
   type MyRatingTargetType,
-} from "./schemas";
+} from "./schemas/my-ratings";
 
 export interface MyRatingsFiltersParams {
   sort?: MyRatingSort;

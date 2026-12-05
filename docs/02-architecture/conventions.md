@@ -117,6 +117,14 @@ Medición, resultados y pendientes en `docs/06-operations/frontend-performance.m
 - **Sin `<Suspense fallback={null}>` alrededor de algo que ocupa espacio sobre el contenido:** llega en un trozo posterior del
   stream y empuja lo de abajo. En una página dinámica `useSearchParams` no necesita el límite; si hace falta uno, el fallback
   reserva la misma altura.
+- **Los esquemas zod se importan del módulo de su dominio** (`@/lib/api/schemas/<dominio>`); no hay barril. Lo que comparten
+  varios dominios va en `schemas/common.ts`.
+- **El JavaScript de cliente del layout común no importa zod ni esquemas de forma estática** (Header, campana, buscador y lo
+  que cuelgue de ellos): la llamada que valida con un esquema se pide con `import()` al usarse (`loadApi` en `NotificationBell`,
+  `loadCatalogApi` en `ScopedSearchField`). `apiFetch` lee el cuerpo de error sin zod. Lo comprueba
+  `src/app/[locale]/layout-client-imports.test.ts`.
+- **Sin cálculos en el nivel superior de un módulo que importan los esquemas** (listas de `Intl`, `Set` grandes): se hacen la
+  primera vez que se piden (`getTimezones` en `src/lib/music-identity.ts`).
 - **Manejadores de `scroll` o `resize` que leen el diseño** (`getBoundingClientRect`) se agrupan con `requestAnimationFrame`.
 
 ## Principio general

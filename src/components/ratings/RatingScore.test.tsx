@@ -5,7 +5,7 @@ import ratingsEs from "../../../messages/es/ratings.json";
 import { RatingScore } from "./RatingScore";
 import { RatingsIndex } from "./RatingsIndex";
 import { RatingsDetailed } from "./RatingsDetailed";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // openspec: redesign-ratings-views (RatingScore compartido, Índice como tabla, Detallada con divisores).
 

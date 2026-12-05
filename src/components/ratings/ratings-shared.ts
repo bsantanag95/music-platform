@@ -5,8 +5,8 @@ import type {
   MyRatingTargetType,
   MyRatingsFacets,
   MyRatingsStarsBucket,
-  RatingsResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/my-ratings";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 import type { RatingsDisplay } from "./ratings-view";
 
 // Tamaño de página de la biblioteca: 30 reparte parejo la última fila de la pared con 3, 5

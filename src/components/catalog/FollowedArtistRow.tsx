@@ -9,7 +9,7 @@ import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { AddToListPanel } from "@/components/lists/AddToListPanel";
 import { toggleFavorite } from "@/lib/api/favorites";
-import type { FollowedArtistDto } from "@/lib/api/schemas";
+import type { FollowedArtistDto } from "@/lib/api/schemas/profiles";
 import { FollowedArtistMeta, useUpcomingShortDate } from "./FollowedArtistMeta";
 
 type QuickStatusKind = "favoriteAdded" | "favoriteRemoved" | "favoriteError";

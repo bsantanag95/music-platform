@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateLaminaRequestSchema, UpdateTierListRequestSchema } from "@/lib/api/schemas";
+import { UpdateLaminaRequestSchema, UpdateTierListRequestSchema } from "@/lib/api/schemas/laminas";
 import { isValidUuid } from "@/lib/validation";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";

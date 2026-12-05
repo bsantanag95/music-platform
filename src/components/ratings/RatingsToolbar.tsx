@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { FilterSelect } from "@/components/ui/FilterSelect";
-import type { MyRatingGroup, MyRatingSort, MyRatingsCounts } from "@/lib/api/schemas";
+import type { MyRatingGroup, MyRatingSort, MyRatingsCounts } from "@/lib/api/schemas/my-ratings";
 import { RatingsTypeSegments } from "./RatingsTypeSegments";
 
 export interface RatingsFiltersState {

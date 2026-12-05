@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { configure, getConfig, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { NotificationGroupValue, NotificationsResponse } from "@/lib/api/schemas";
+import type { NotificationGroupValue, NotificationsResponse } from "@/lib/api/schemas/notifications";
 import { NotificationBell } from "./NotificationBell";
 
 const mocks = vi.hoisted(() => ({
@@ -85,6 +85,16 @@ function renderBell(ui: React.ReactElement) {
 }
 
 describe("NotificationBell", () => {
+  // El panel de la campana y sus llamadas llegan tras un `import()` (docs/06-operations/frontend-performance.md).
+  // Con la máquina ocupada (suite completa en paralelo) eso pasa del segundo por defecto de `waitFor`/`findBy`: se espera
+  // hasta 5 s, como el diálogo diferido en Header.test.tsx.
+  let asyncUtilTimeout = 1000;
+  beforeAll(() => {
+    asyncUtilTimeout = getConfig().asyncUtilTimeout;
+    configure({ asyncUtilTimeout: 5000 });
+  });
+  afterAll(() => configure({ asyncUtilTimeout }));
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.fetchNotificationCount.mockResolvedValue({ count: 0, newReleases: false });
@@ -111,8 +121,8 @@ describe("NotificationBell", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Notificaciones/ }));
 
-    expect(mocks.markNotificationsSeen).toHaveBeenCalled();
-    expect(mocks.markNotificationsSeen).toHaveBeenCalledWith("for_you");
+    // Las llamadas y el panel se cargan al abrir (import diferido): se esperan.
+    await waitFor(() => expect(mocks.markNotificationsSeen).toHaveBeenCalledWith("for_you"));
     expect(
       await screen.findByText(/respondió a tu tema en Pink Floyd/),
     ).toBeInTheDocument();
@@ -130,7 +140,7 @@ describe("NotificationBell", () => {
     const trigger = screen.getByRole("button", { name: "Notificaciones" });
 
     await userEvent.click(trigger);
-    expect(screen.getByRole("link", { name: "Ver todas" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Ver todas" })).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
 
@@ -143,7 +153,7 @@ describe("NotificationBell", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Notificaciones" }));
 
-    expect(screen.getByText("Novedades sin ver")).toBeInTheDocument();
+    expect(await screen.findByText("Novedades sin ver")).toBeInTheDocument();
     // El punto no suma al contador de la campana.
     expect(screen.queryByText("9+")).not.toBeInTheDocument();
 

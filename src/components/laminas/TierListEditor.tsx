@@ -8,7 +8,7 @@ import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Link, useRouter } from "@/i18n/navigation";
 import { addTierListItem, arrangeTierList, deleteLamina, fetchTierList, removeTierListItem, updateTierList } from "@/lib/api/laminas";
-import type { TierListDetail, TierListItem, UpdateTierListRequest } from "@/lib/api/schemas";
+import type { TierListDetail, TierListItem, UpdateTierListRequest } from "@/lib/api/schemas/laminas";
 import { TRAY_GROUP, locateItem, moveItem, removeFromArrangement, shiftItem, type TierArrangement } from "@/lib/laminas/tier-arrangement";
 import { TIER_COUNT, TIER_LABEL_MAX, TIER_LIST_MAX_ITEMS, tierBand } from "@/lib/laminas/tiers";
 import { scaleScore } from "@/lib/share/score-scale";

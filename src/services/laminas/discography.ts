@@ -7,7 +7,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, credit, discographyPreference, discographyShare, rating, releaseGroup, userList } from "@/db/schema";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import {
   DISCOGRAPHY_ALBUM_MIN_SONGS,
   DISCOGRAPHY_EXTRA_SECTIONS,

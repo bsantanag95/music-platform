@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { SettingsCard } from "@/components/settings/SettingsSection";
 import { RevokeSessionsButton } from "@/components/settings/RevokeSessionsButton";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { NoContentSchema, type SessionSummaryDto } from "@/lib/api/schemas";
+import { type SessionSummaryDto } from "@/lib/api/schemas/account";
+import { NoContentSchema } from "@/lib/api/schemas/profiles";
 import { knownErrorCode } from "./parts";
 
 interface SessionsCardProps {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { MyRatingsCounts } from "@/lib/api/schemas";
+import type { MyRatingsCounts } from "@/lib/api/schemas/my-ratings";
 
 interface RatingsTypeSegmentsProps {
   /** Tipo activo (`"release-group"` / `"recording"`) o `""` para todos. */

@@ -15,7 +15,7 @@ import { formatStars } from "@/components/album/album-format";
 // del servicio (`CommunityActivity`, más estrictos) como un Client Component
 // con datos que pasaron por `apiFetch` (`CommunityActivitySection`) — el tipo
 // más permisivo es el que hace que ambos encajen sin duplicar la fila.
-import type { FeedComment, FeedRating, FeedReview } from "@/lib/api/schemas";
+import type { FeedComment, FeedRating, FeedReview } from "@/lib/api/schemas/feed";
 
 export type CompactActivityEntry = FeedRating | FeedComment | FeedReview;
 

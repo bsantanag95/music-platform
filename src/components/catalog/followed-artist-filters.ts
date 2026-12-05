@@ -1,4 +1,4 @@
-import type { FollowedArtistDto, FollowedArtistRelease } from "@/lib/api/schemas";
+import type { FollowedArtistDto, FollowedArtistRelease } from "@/lib/api/schemas/profiles";
 
 // Órdenes y segmentos de "Artistas que sigo". Módulo sin "use client" para que lo importen la página (validación de
 // `?sort=` y `?segment=`) y los componentes de cliente (refine-artists-page-phase1, D4; redesign-artists-toolbar).

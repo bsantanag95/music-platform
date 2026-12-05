@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { feedEntryTier, isFeedEntryQuote } from "./feed-entry-tier";
-import type { FeedEntry } from "@/lib/api/schemas";
+import type { FeedEntry } from "@/lib/api/schemas/feed";
 
 const author = { id: "u1", username: "fran", displayName: "Fran" };
 const album = { type: "release-group" as const, id: "rg1", title: "Currents", artistName: "Tame Impala", coverThumbUrl: null };

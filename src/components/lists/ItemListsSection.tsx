@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { getListsContainingItem } from "@/lib/api/lists";
 import { queryKeys } from "@/lib/query/keys";
-import type { DiscoverListsResponse, ListTarget } from "@/lib/api/schemas";
+import type { DiscoverListsResponse, ListTarget } from "@/lib/api/schemas/lists";
 import { CommunityListCard } from "./CommunityListCard";
 import { ListsGrid } from "./lists-shared";
 

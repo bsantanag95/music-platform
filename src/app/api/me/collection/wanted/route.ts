@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
-import { AddWantedEntriesRequestSchema } from "@/lib/api/schemas";
+import { AddWantedEntriesRequestSchema } from "@/lib/api/schemas/collection";
 import { parseWantedFilters } from "@/lib/api/wanted-filters";
 import { requireUser } from "@/services/auth/authorization";
 import { addWantedEntries, listOwnWanted } from "@/services/collection/wanted";

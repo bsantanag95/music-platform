@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas";
+import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { DialogError, DialogFooter, NoteList, SensitiveIdentity } from "./parts";
 
 interface DeactivateAccountDialogProps {

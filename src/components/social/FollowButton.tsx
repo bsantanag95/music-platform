@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { FollowResponseSchema, NoContentSchema, type FollowRelation } from "@/lib/api/schemas";
+import { FollowResponseSchema, NoContentSchema, type FollowRelation } from "@/lib/api/schemas/profiles";
 
 interface FollowButtonProps {
   username: string;

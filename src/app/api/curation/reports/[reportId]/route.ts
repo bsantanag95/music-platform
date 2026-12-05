@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateCurationReportRequestSchema } from "@/lib/api/schemas";
+import { UpdateCurationReportRequestSchema } from "@/lib/api/schemas/catalog-reports";
 import { isValidUuid } from "@/lib/validation";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requirePermission } from "@/services/auth/authorization";

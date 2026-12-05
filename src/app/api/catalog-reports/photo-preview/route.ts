@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { PhotoPreviewRequestSchema } from "@/lib/api/schemas";
+import { PhotoPreviewRequestSchema } from "@/lib/api/schemas/catalog-reports";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";
 import { previewPhotoSuggestion } from "@/services/catalog-reports/create";

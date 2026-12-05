@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ReviewComposer } from "@/components/album/ReviewComposer";
 import { ReviewIndex } from "@/components/album/ReviewIndex";
-import { ReviewSortSchema } from "@/lib/api/schemas";
+import { ReviewSortSchema } from "@/lib/api/schemas/social";
 import { resolveCatalogRoute } from "@/lib/catalog-route";
 import { parseCatalogSegment } from "@/lib/slug";
 import { getReviewDetail, listReviews, resolveSocialTarget } from "@/services/reviews";

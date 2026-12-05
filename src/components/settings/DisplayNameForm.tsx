@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OwnProfileResponseSchema } from "@/lib/api/schemas";
+import { OwnProfileResponseSchema } from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
 import { PROFILE_IDENTITY_LIMITS } from "@/services/social/types";
 

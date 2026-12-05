@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { formatStars } from "@/components/album/album-format";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 import { RatingScore } from "./RatingScore";
 import { ratingHref, typeLabelKey } from "./ratings-shared";
 

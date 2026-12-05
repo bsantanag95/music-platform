@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { LazyShareSheet } from "@/components/share/LazyShareSheet";
 import { useRouter } from "@/i18n/navigation";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
-import type { CaminoSummary } from "@/lib/api/schemas";
+import type { CaminoSummary } from "@/lib/api/schemas/camino";
 import type { MyCaminosListActions } from "./camino-list-shared";
 
 interface CaminoCardMenuProps {

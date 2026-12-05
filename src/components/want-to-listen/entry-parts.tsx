@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
-import type { WantToListenEntry } from "@/lib/api/schemas";
+import type { WantToListenEntry } from "@/lib/api/schemas/want-to-listen";
 import { ArtistPlate } from "./ArtistPlate";
 
 // Piezas compartidas por las tres vistas de Pendientes (openspec: redesign-want-to-listen-views).

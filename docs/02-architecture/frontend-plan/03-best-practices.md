@@ -9,7 +9,7 @@ Aplican a todas las etapas de `02-implementation-plan.md`. Complementan, sin rep
   `noUncheckedIndexedAccess`) — mantenerlo, nunca usar `any` ni `as` para silenciar
   errores de tipo.
 - Todo dato que **cruza la red** se tipa con `z.infer<typeof Schema>` de
-  `src/lib/api/schemas.ts`, nunca directo con `ArtistRow`/`ReleaseGroupRow` de
+  `src/lib/api/schemas/<dominio>.ts`, nunca directo con `ArtistRow`/`ReleaseGroupRow` de
   `db/schema.ts` — esos tipos son de compilación (Drizzle), no garantizan nada en runtime
   sobre lo que realmente llegó por HTTP. `ArtistRow` y afines se reservan para código que
   corre en el servidor con acceso directo a la base (Server Components, servicios).

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { CreateManualReleaseRequestSchema } from "@/lib/api/schemas";
+import { CreateManualReleaseRequestSchema } from "@/lib/api/schemas/manual-releases";
 import { readJsonBody } from "@/lib/http/request-body";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requirePermission } from "@/services/auth/authorization";

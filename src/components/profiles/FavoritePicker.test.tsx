@@ -3,7 +3,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FavoritePicker } from "./FavoritePicker";
-import type { Favorite } from "@/lib/api/schemas";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 
 const mocks = vi.hoisted(() => {
   class ApiError extends Error {

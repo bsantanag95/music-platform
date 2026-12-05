@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import type { ListenEntry } from "@/lib/api/schemas";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 import { DiaryPreviewTable } from "./DiaryPreviewTable";
 
 vi.mock("next-intl/server", () => ({

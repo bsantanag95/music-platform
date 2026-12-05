@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { REACTION_ICONS } from "./ReactionIcons";
-import type { ListenReaction } from "@/lib/api/schemas";
+import type { ListenReaction } from "@/lib/api/schemas/diary";
 
 interface ReactionPickerProps {
   value: ListenReaction | null;
