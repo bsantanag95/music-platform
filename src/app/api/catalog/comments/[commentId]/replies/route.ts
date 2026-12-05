@@ -3,7 +3,7 @@ import { z } from "zod";
 import { MAX_PAGE } from "@/lib/api/pagination";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { CommentRequestSchema } from "@/lib/api/schemas";
+import { CommentRequestSchema } from "@/lib/api/schemas/social";
 import { getCurrentUser, requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createReply, listReplies } from "@/services/social";
 import { readJsonBody } from "@/lib/http/request-body";

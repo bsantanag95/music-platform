@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { DiaryAudience, FavoriteAudienceFacet } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { FavoriteAudienceFacet } from "@/lib/api/schemas/favorites";
 
 interface FavoritesAudienceChipsProps {
   /** Audiencia activa o `""`. */

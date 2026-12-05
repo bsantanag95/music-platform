@@ -1,5 +1,5 @@
 // Vocabulario de la colección física (Fase 5, cambio add-physical-collection).
-// Fuente única de verdad: lo consumen el contrato Zod (src/lib/api/schemas.ts),
+// Fuente única de verdad: lo consumen el contrato Zod (src/lib/api/schemas/),
 // el servicio de dominio y la UI. El CHECK del vocabulario de `attributes` en
 // drizzle/0012_physical_collection.sql debe mantenerse sincronizado a mano con
 // EDITION_ATTRIBUTES.

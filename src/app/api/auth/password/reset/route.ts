@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ResetPasswordRequestSchema } from "@/lib/api/schemas";
+import { ResetPasswordRequestSchema } from "@/lib/api/schemas/auth";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { resetPassword } from "@/services/auth/password-reset";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { albumHref } from "@/lib/catalog-links";
 import { FavoriteTile } from "./FavoriteTile";
-import type { Favorite } from "@/lib/api/schemas";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (

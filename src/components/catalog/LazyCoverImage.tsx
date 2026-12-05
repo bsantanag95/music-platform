@@ -17,7 +17,7 @@ interface LazyCoverImageProps {
   fallback?: ReactNode;
 }
 
-import type { Cover } from "@/lib/api/schemas";
+import type { Cover } from "@/lib/api/schemas/catalog";
 
 const VISIBILITY_MARGIN = "200px";
 const MAX_QUERY_RETRIES = 2;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { groupFeedRuns, type FeedEntryGroup, type FeedOpinionRow, type FeedRotationPeak } from "./feed-grouping";
-import type { FeedEntry } from "@/lib/api/schemas";
+import type { FeedEntry } from "@/lib/api/schemas/feed";
 
 const ana = { id: "ana", username: "ana", displayName: "Ana" };
 const beto = { id: "beto", username: "beto", displayName: "Beto" };

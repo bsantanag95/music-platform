@@ -4,7 +4,7 @@ import { AppImage } from "@/components/ui/AppImage";
 import { SaveListButton } from "@/components/lists/SaveListButton";
 import { TrackListButton } from "@/components/camino/TrackListButton";
 import type { CollectionFamily } from "@/services/discovery/collections/families";
-import type { UserListDetail } from "@/lib/api/schemas";
+import type { UserListDetail } from "@/lib/api/schemas/lists";
 import { FAMILY_STAMP_CLASS, SleeveStack } from "./CollectionSleeves";
 
 interface CollectionDetailHeaderProps {

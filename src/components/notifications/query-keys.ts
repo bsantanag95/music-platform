@@ -1,4 +1,4 @@
-import type { NotificationTabValue, NotificationsResponse } from "@/lib/api/schemas";
+import type { NotificationTabValue, NotificationsResponse } from "@/lib/api/schemas/notifications";
 
 /**
  * Claves de TanStack Query de la bandeja. Sin la zona horaria dentro de la

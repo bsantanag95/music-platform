@@ -1,10 +1,10 @@
 import { apiFetch } from "./client";
+import { NoContentResponseSchema } from "./schemas/common";
 import {
   DiscographyPreferenceResponseSchema,
   LaminaCandidatesResponseSchema,
   LaminaMutationResponseSchema,
   LaminaSourceOptionsSchema,
-  NoContentResponseSchema,
   TierListMutationResponseSchema,
   type ArrangeTierListRequest,
   type LaminaDetail,
@@ -12,7 +12,7 @@ import {
   type TierListDetail,
   type UpdateLaminaRequest,
   type UpdateTierListRequest,
-} from "./schemas";
+} from "./schemas/laminas";
 
 const json = { "Content-Type": "application/json" };
 const lamina = (path: string, init: RequestInit): Promise<LaminaDetail> =>

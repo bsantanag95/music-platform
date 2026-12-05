@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import type { DiaryMonth } from "@/lib/api/schemas";
+import type { DiaryMonth } from "@/lib/api/schemas/diary";
 import { DIARY_AUDIENCES, DIARY_TARGET_TYPES, LISTEN_CONTEXTS } from "@/services/diary/types";
 import { REACTION_ICONS } from "./ReactionIcons";
 import {

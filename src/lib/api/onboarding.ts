@@ -4,7 +4,7 @@ import {
   SuggestedArtistsResponseSchema,
   type OnboardingResponse,
   type SuggestedArtistsResponse,
-} from "./schemas";
+} from "./schemas/profiles";
 
 /**
  * Cierra el onboarding de dos puertas: crea los favoritos de álbum de la

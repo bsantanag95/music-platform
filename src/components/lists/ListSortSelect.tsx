@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import type { ListSort } from "@/lib/api/schemas";
+import type { ListSort } from "@/lib/api/schemas/lists";
 
 const SORTS: ListSort[] = ["recent", "alpha"];
 

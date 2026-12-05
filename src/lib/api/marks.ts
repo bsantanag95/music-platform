@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
-import { TargetMarksSchema, type SocialTargetType, type TargetMarks } from "./schemas";
+import { type SocialTargetType } from "./schemas/common";
+import { TargetMarksSchema, type TargetMarks } from "./schemas/profiles";
 
 // Marcas propias sobre un artista, álbum o canción, para el diálogo de acciones rápidas del
 // Header (openspec: add-header-quick-actions).

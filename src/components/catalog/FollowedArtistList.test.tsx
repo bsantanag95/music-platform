@@ -3,7 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FollowedArtistList } from "./FollowedArtistList";
-import type { FollowedArtistDto } from "@/lib/api/schemas";
+import type { FollowedArtistDto } from "@/lib/api/schemas/profiles";
 
 const mocks = vi.hoisted(() => ({
   followArtist: vi.fn(),

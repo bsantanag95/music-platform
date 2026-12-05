@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { CreateSharedConcertRequestSchema } from "@/lib/api/schemas";
+import { CreateSharedConcertRequestSchema } from "@/lib/api/schemas/concerts";
 import { requireUser } from "@/services/auth/authorization";
 import { ConcertDuplicateError, createCommunityConcert } from "@/services/concerts/community";
 import { readJsonBody } from "@/lib/http/request-body";

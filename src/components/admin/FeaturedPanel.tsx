@@ -3,12 +3,9 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import {
-  EditorialListMutationResponseSchema,
-  FeaturedAdminResponseSchema,
-  NoContentResponseSchema,
-} from "@/lib/api/schemas";
-import type { FeaturedAdminResponse, FeaturedAdminRow } from "@/lib/api/schemas";
+import { NoContentResponseSchema } from "@/lib/api/schemas/common";
+import { EditorialListMutationResponseSchema, FeaturedAdminResponseSchema } from "@/lib/api/schemas/editorial";
+import type { FeaturedAdminResponse, FeaturedAdminRow } from "@/lib/api/schemas/editorial";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { collectionTitle } from "@/services/discovery/collections/titles";
 import { COLLECTION_FAMILIES, type CollectionFamily } from "@/services/discovery/collections/families";

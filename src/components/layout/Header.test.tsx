@@ -118,7 +118,7 @@ vi.mock("next-intl", async () => {
   };
 });
 
-vi.mock("@/lib/api/schemas", () => ({ LogoutResponseSchema: {} }));
+vi.mock("@/lib/api/schemas/auth", () => ({ LogoutResponseSchema: {} }));
 
 vi.mock("@/i18n/routing", () => ({
   routing: { locales: ["es", "en"], defaultLocale: "es" },

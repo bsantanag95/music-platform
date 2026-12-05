@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { CreateCaminoRequestSchema } from "@/lib/api/schemas";
+import { CreateCaminoRequestSchema } from "@/lib/api/schemas/camino";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createCamino, listMyCaminos } from "@/services/camino/camino";
 import { listTrackedLists } from "@/services/lists/saved-lists";

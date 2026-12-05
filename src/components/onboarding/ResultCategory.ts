@@ -1,4 +1,4 @@
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 
 /** Categorías que el listado de resultados nombra: las de estudio son el caso normal y no se rotulan. */
 export function categoryKey(category: ReleaseGroupCategory | null): "single_ep" | "compilation" | "live_other" | null {

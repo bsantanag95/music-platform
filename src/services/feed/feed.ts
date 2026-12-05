@@ -21,7 +21,7 @@ import type { CommentTopic } from "@/db/schema";
 import { notGeneratedCollectionCondition } from "@/services/discovery/collections/conditions";
 import { rootCommentsOnly } from "@/services/social/comment-roots";
 import { ApiError } from "@/lib/api/errors";
-import type { FeedKind } from "@/lib/api/schemas";
+import type { FeedKind } from "@/lib/api/schemas/feed";
 import type { Audience } from "@/services/social/types";
 import type { CollectionFormat } from "@/services/collection/vocabulary";
 import { activeUserCondition } from "@/services/auth/account-status";
@@ -244,7 +244,7 @@ export type FeedEntry =
 
 // Fuente única en `lib/api/schemas` (también la usa el selector de tipo de
 // `/me/feed`, en el cliente).
-export { FEED_KINDS, type FeedKind } from "@/lib/api/schemas";
+export { FEED_KINDS, type FeedKind } from "@/lib/api/schemas/feed";
 
 // Filtros combinables de `listFeed` — cada campo es independiente y opcional.
 // `authorId` SHALL pertenecer a los seguidos aceptados del lector (se valida

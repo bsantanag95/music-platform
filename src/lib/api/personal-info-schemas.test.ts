@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UpdateOwnProfileRequestSchema, UpdateProfileIdentityRequestSchema } from "./schemas";
+import { UpdateOwnProfileRequestSchema, UpdateProfileIdentityRequestSchema } from "./schemas/profiles";
 
 // Spec profile-personal-info: país y pronombres de lista cerrada, y los datos que NO se piden.
 

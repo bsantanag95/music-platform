@@ -12,7 +12,7 @@ import {
   previewManualLink,
   setManualReleaseVisibility,
 } from "@/lib/api/manual-releases";
-import type { LinkPreviewResponse } from "@/lib/api/schemas";
+import type { LinkPreviewResponse } from "@/lib/api/schemas/manual-releases";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import { CATALOG_REPORT_URL_MAX } from "@/lib/catalog-reports";
 import { fieldClass, labelClass } from "./ReportDialog";

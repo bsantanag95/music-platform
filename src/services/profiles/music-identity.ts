@@ -7,7 +7,7 @@ import {
   UpdateMusicIdentityRequestSchema,
   type ProfilePromptInput,
   type UpdateMusicIdentityRequest,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/account";
 import { MUSIC_IDENTITY_LIMITS, type Genre, type ListeningFormat, type ProfilePromptData, type PromptKey, type SelfRole } from "@/lib/music-identity";
 import { GENRE_SLUG_PATTERN } from "@/services/genres/slug";
 

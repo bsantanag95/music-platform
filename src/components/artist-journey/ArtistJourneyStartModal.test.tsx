@@ -3,7 +3,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { ArtistJourneyStartModal } from "./ArtistJourneyStartModal";
-import type { ArtistJourneyDetail, ReleaseGroup } from "@/lib/api/schemas";
+import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
+import type { ArtistJourneyDetail } from "@/lib/api/schemas/journeys";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { WantToListenList } from "./WantToListenList";
 import { OWN_DATA_CHANGED_EVENT } from "@/components/quick-actions/quick-actions-changes";
-import type { WantToListenEntry, WantToListenListResponse } from "@/lib/api/schemas";
+import type { WantToListenEntry, WantToListenListResponse } from "@/lib/api/schemas/want-to-listen";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (

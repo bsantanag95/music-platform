@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { ConnectionsPageResponseSchema, FollowResponseSchema, type FollowRelation } from "@/lib/api/schemas";
+import { ConnectionsPageResponseSchema, FollowResponseSchema, type FollowRelation } from "@/lib/api/schemas/profiles";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { UndoToast } from "@/components/ui/UndoToast";

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { SetListTrackingRequestSchema } from "@/lib/api/schemas";
+import { SetListTrackingRequestSchema } from "@/lib/api/schemas/camino";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { setListTracking, unsaveList } from "@/services/lists/saved-lists";
 import { readJsonBody } from "@/lib/http/request-body";

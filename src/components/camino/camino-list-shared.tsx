@@ -1,5 +1,5 @@
 import type { useTranslations } from "next-intl";
-import type { CaminoSummary } from "@/lib/api/schemas";
+import type { CaminoSummary } from "@/lib/api/schemas/camino";
 
 export interface MyCaminosListActions {
   busyId: string | null;

@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { withEntityLock, type Tx } from "@/db/entity-sync";
 import { artist, catalogCurationAction, catalogLinkDismissal, credit, recording, releaseGroup, track } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import type { LinkManualReleaseResponse, LinkPreviewResponse } from "@/lib/api/schemas";
+import type { LinkManualReleaseResponse, LinkPreviewResponse } from "@/lib/api/schemas/manual-releases";
 import { pairTracks, parseReleaseGroupMbid } from "@/lib/manual-releases";
 import { requirePermissionForUser } from "@/services/auth/authorization";
 import { musicbrainz } from "../musicbrainz/client";

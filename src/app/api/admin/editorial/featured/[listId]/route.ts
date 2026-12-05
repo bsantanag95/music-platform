@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateFeaturedScheduleRequestSchema } from "@/lib/api/schemas";
+import { UpdateFeaturedScheduleRequestSchema } from "@/lib/api/schemas/editorial";
 import { isValidUuid } from "@/lib/validation";
 import { requirePermission } from "@/services/auth/authorization";
 import { unfeatureList, updateFeaturedSchedule } from "@/services/discovery/featured";

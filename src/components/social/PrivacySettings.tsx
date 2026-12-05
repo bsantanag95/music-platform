@@ -3,10 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import {
-  OwnProfileResponseSchema,
-  type ProfileVisibility,
-} from "@/lib/api/schemas";
+import { OwnProfileResponseSchema, type ProfileVisibility } from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
 
 interface PrivacySettingsProps {

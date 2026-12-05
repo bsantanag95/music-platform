@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { SessionIdParamSchema } from "@/lib/api/schemas";
+import { SessionIdParamSchema } from "@/lib/api/schemas/account";
 import { requireSession } from "@/services/auth/authorization";
 import { revokeSession } from "@/services/auth/session-list";
 

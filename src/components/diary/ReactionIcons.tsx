@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ListenReaction } from "@/lib/api/schemas";
+import type { ListenReaction } from "@/lib/api/schemas/diary";
 
 // Iconos inline SVG simples como refuerzo visual de las reacciones. Nunca
 // son la única señal: el texto localizado de cada reacción siempre es

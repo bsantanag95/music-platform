@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { albumHref, reviewHref } from "@/lib/catalog-links";
 import { getReviews } from "@/lib/api/social";
-import { REVIEW_SORTS, type ReviewSort, type ReviewsResponse } from "@/lib/api/schemas";
+import { REVIEW_SORTS, type ReviewSort, type ReviewsResponse } from "@/lib/api/schemas/social";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
 import { SECONDARY_LINK, SEGMENT_GROUP, SEGMENT_OPTION } from "@/components/ui/segmented";
 import { EmptyState } from "@/components/ui/EmptyState";

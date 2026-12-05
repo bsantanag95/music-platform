@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { CommentRequestSchema } from "@/lib/api/schemas";
+import { CommentRequestSchema } from "@/lib/api/schemas/social";
 import { getCurrentUser, requireUser } from "@/services/auth/authorization";
 import { deleteComment, getRootComment, updateComment } from "@/services/social";
 import { z } from "zod";

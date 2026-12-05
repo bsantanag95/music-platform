@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { UserListItem } from "@/lib/api/schemas";
+import type { UserListItem } from "@/lib/api/schemas/lists";
 import { CollectionAlbumGrid } from "./CollectionAlbumGrid";
 
 vi.mock("@/i18n/navigation", () => ({

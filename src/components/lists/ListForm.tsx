@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { createList } from "@/lib/api/lists";
 import { ApiError } from "@/lib/api/client";
-import type { DiaryAudience, ListEntityType, ListSubject, ListTheme, UserListDetail } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { ListEntityType, ListSubject, ListTheme, UserListDetail } from "@/lib/api/schemas/lists";
 import { ListSubjectPicker, ListThemePicker, subjectFields } from "./ListThemeFields";
 
 function entityTypeLabelKey(entityType: ListEntityType): "entityTypeArtist" | "entityTypeAlbum" | "entityTypeSong" {

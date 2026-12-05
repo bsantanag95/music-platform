@@ -4,7 +4,8 @@ import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useTargetSearch, TARGET_SEARCH_MIN_LENGTH } from "@/components/quick-actions/use-target-search";
 import { searchGenres } from "@/lib/api/genres";
-import type { GenreSearchResponse, ListSubject, ListTheme } from "@/lib/api/schemas";
+import type { GenreSearchResponse } from "@/lib/api/schemas/genres";
+import type { ListSubject, ListTheme } from "@/lib/api/schemas/lists";
 import { LIST_THEMES } from "@/services/lists/types";
 import { LIST_THEME_DOTS, useListSubjectName } from "./list-theme-tones";
 

@@ -1,0 +1,148 @@
+// Esquemas zod del contrato de la API, partidos por dominio para que cada página cargue solo los suyos
+// (docs/06-operations/frontend-performance.md). Espejo runtime de docs/04-api/contracts.md y docs/04-api/errors.md.
+// Ningún componente debe confiar en los tipos *Row de db/schema.ts para datos que cruzaron la red — ver
+// docs/02-architecture/frontend-plan/03-best-practices.md.
+
+import { z } from "zod";
+import { DiaryAudienceSchema } from "./common";
+
+// Láminas Top N (openspec: add-top-n-lamina-phase1).
+export const LaminaFormatSchema = z.enum(["top5", "top10", "grid9"]);
+export const LaminaEntityTypeSchema = z.enum(["release-group", "recording"]);
+
+export const LaminaItemSchema = z.object({
+  id: z.uuid(),
+  position: z.number().int(),
+  target: z.object({ id: z.uuid(), title: z.string(), artistName: z.string().nullable(), coverThumbUrl: z.string().nullable() }),
+  score: z.object({ stars: z.string(), detailedScore: z.number().int().nullable() }).nullable(),
+});
+
+export const LaminaDetailSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  format: LaminaFormatSchema,
+  entityType: LaminaEntityTypeSchema,
+  audience: DiaryAudienceSchema,
+  updatedAt: z.string(),
+  showScores: z.boolean(),
+  items: z.array(LaminaItemSchema),
+});
+export type LaminaDetail = z.infer<typeof LaminaDetailSchema>;
+export type LaminaItem = z.infer<typeof LaminaItemSchema>;
+
+export const LaminaMutationResponseSchema = z.object({ lamina: LaminaDetailSchema });
+
+export const CreateLaminaRequestSchema = z.object({
+  title: z.string().trim().min(1).max(100),
+  format: LaminaFormatSchema,
+  entityType: LaminaEntityTypeSchema,
+  audience: DiaryAudienceSchema.optional(),
+  // Ítems que eligió desde una fuente (openspec: add-top-n-lamina-phase2): una Lámina así nace privada.
+  targetIds: z.array(z.uuid()).min(1).max(10).optional(),
+});
+
+export const UpdateLaminaRequestSchema = z
+  .object({
+    title: z.string().trim().min(1).max(100).optional(),
+    format: LaminaFormatSchema.optional(),
+    audience: DiaryAudienceSchema.optional(),
+    showScores: z.boolean().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
+export type UpdateLaminaRequest = z.infer<typeof UpdateLaminaRequestSchema>;
+
+export const AddLaminaItemRequestSchema = z.union([
+  z.object({ targetId: z.uuid() }),
+  z.object({ targetIds: z.array(z.uuid()).min(1).max(10) }),
+]);
+export const ReorderLaminaRequestSchema = z.object({ itemIds: z.array(z.uuid()).max(10) });
+
+// Tier list (openspec: add-tier-list-lamina-phase1). Seis niveles de S a E y la bandeja, que solo recibe el dueño.
+const TierLabelSchema = z.string().trim().min(1).max(12);
+export const TierListDetailSchema = z.object({
+  id: z.uuid(),
+  kind: z.literal("tier"),
+  title: z.string(),
+  entityType: LaminaEntityTypeSchema,
+  audience: DiaryAudienceSchema,
+  updatedAt: z.string(),
+  showScores: z.boolean(),
+  labels: z.array(z.string()).length(6),
+  tiers: z.array(z.array(LaminaItemSchema)).length(6),
+  tray: z.array(LaminaItemSchema),
+});
+export type TierListDetail = z.infer<typeof TierListDetailSchema>;
+export type TierListItem = LaminaItem;
+
+export const TierListMutationResponseSchema = z.object({ tierList: TierListDetailSchema });
+
+export const CreateTierListRequestSchema = z.object({
+  kind: z.literal("tier"),
+  title: z.string().trim().min(1).max(100),
+  // Discos o canciones (add-tier-list-lamina-phase2). El servicio rechaza una fuente que no corresponde al tipo.
+  entityType: LaminaEntityTypeSchema,
+  source: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("discography"), artistId: z.uuid() }),
+    z.object({ type: z.literal("album"), releaseGroupId: z.uuid() }),
+    // Lo elegido en la vista previa de tus valoraciones o de una lista; la nota la lee el servidor.
+    z.object({ type: z.literal("picked"), targetIds: z.array(z.uuid()).min(1).max(50) }),
+    // "Arma la tuya" desde otra tier list (add-tier-list-lamina-phase3): el servidor la lee con las reglas de su página pública.
+    z.object({ type: z.literal("lamina"), id: z.uuid(), copyLabels: z.boolean().default(false) }),
+  ]),
+});
+
+export const UpdateTierListRequestSchema = z
+  .object({
+    title: z.string().trim().min(1).max(100).optional(),
+    audience: DiaryAudienceSchema.optional(),
+    showScores: z.boolean().optional(),
+    tierLabels: z.array(TierLabelSchema).length(6).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
+export type UpdateTierListRequest = z.infer<typeof UpdateTierListRequestSchema>;
+
+export const ArrangeTierListRequestSchema = z.object({
+  tiers: z.array(z.array(z.uuid()).max(50)).length(6),
+  tray: z.array(z.uuid()).max(50),
+});
+export type ArrangeTierListRequest = z.infer<typeof ArrangeTierListRequestSchema>;
+
+// Fuentes de una Lámina (openspec: add-top-n-lamina-phase2).
+export const LaminaSourceSchema = z.enum(["ratings", "favorites", "list"]);
+export type LaminaSource = z.infer<typeof LaminaSourceSchema>;
+
+const LaminaYearParam = z.coerce.number().int().min(1000).max(2200);
+
+// Preferencias del dueño en su discografía (openspec: add-discography-lamina-phase2).
+export const DiscographyPreferenceRequestSchema = z.object({
+  sections: z.array(z.enum(["live", "compilations"])).max(2),
+  view: z.enum(["disc", "song"]),
+});
+export const DiscographyPreferenceResponseSchema = z.object({ preference: DiscographyPreferenceRequestSchema });
+
+export const LaminaSourceQuerySchema = z.object({ source: LaminaSourceSchema, entityType: LaminaEntityTypeSchema });
+
+export const LaminaCandidatesQuerySchema = LaminaSourceQuerySchema.extend({
+  year: LaminaYearParam.optional(),
+  decade: LaminaYearParam.optional(),
+  listenYear: LaminaYearParam.optional(),
+  genre: z.string().min(1).max(120).optional(),
+  artist: z.uuid().optional(),
+  list: z.uuid().optional(),
+  // La tier list ve hasta 50 (add-tier-list-lamina-phase2); el Top N sigue con 30 por defecto.
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+});
+
+export const LaminaCandidateSchema = LaminaItemSchema.pick({ target: true, score: true });
+export type LaminaCandidate = z.infer<typeof LaminaCandidateSchema>;
+export const LaminaCandidatesResponseSchema = z.object({ candidates: z.array(LaminaCandidateSchema) });
+
+export const LaminaSourceOptionsSchema = z.object({
+  years: z.array(z.number().int()),
+  decades: z.array(z.number().int()),
+  listenYears: z.array(z.number().int()),
+  genres: z.array(z.object({ slug: z.string(), name: z.string(), nameEs: z.string().nullable(), itemCount: z.number().int() })),
+  artists: z.array(z.object({ id: z.uuid(), name: z.string(), itemCount: z.number().int() })),
+  lists: z.array(z.object({ id: z.uuid(), title: z.string(), itemCount: z.number().int() })),
+});
+export type LaminaSourceOptions = z.infer<typeof LaminaSourceOptionsSchema>;

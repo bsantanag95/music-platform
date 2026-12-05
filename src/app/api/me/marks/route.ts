@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { SocialTargetTypeSchema } from "@/lib/api/schemas";
+import { SocialTargetTypeSchema } from "@/lib/api/schemas/common";
 import { isValidUuid } from "@/lib/validation";
 import { requireUser } from "@/services/auth/authorization";
 import { getTargetMarks } from "@/services/catalog/target-marks";

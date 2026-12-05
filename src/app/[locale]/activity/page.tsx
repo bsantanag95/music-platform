@@ -15,7 +15,7 @@ import { JoinInvite } from "@/components/activity/JoinInvite";
 import type { FeedInterlude } from "@/components/feed/FeedActivityList";
 import { listTrendingConversations } from "@/services/activity/trending-conversations";
 import { kindFromParam, tabFromParam, type ActivitySource } from "@/components/activity/activity-tab-param";
-import type { CommunityActivityKind } from "@/lib/api/schemas";
+import type { CommunityActivityKind } from "@/lib/api/schemas/feed";
 import { withClientMessages } from "@/i18n/client-messages";
 
 export async function generateMetadata(): Promise<Metadata> {

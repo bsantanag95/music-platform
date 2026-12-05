@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { ReorderFeaturedRequestSchema } from "@/lib/api/schemas";
+import { ReorderFeaturedRequestSchema } from "@/lib/api/schemas/editorial";
 import { requirePermission } from "@/services/auth/authorization";
 import { reorderFeatured } from "@/services/discovery/featured";
 import { readJsonBody } from "@/lib/http/request-body";

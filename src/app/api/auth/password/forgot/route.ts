@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ForgotPasswordRequestSchema } from "@/lib/api/schemas";
+import { ForgotPasswordRequestSchema } from "@/lib/api/schemas/auth";
 import { ApiError } from "@/lib/api/errors";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { resolveLocale } from "@/services/auth/oauth-flow";

@@ -38,3 +38,6 @@ vi.mock("@/i18n/client-messages", () => ({
   withClientMessages: <Route,>(_scope: string, route: Route): Route => route,
   ClientMessages: ({ children }: { children: React.ReactNode }) => children,
 }));
+vi.mock("@/i18n/layout-client-messages", () => ({
+  ClientMessages: ({ children }: { children: React.ReactNode }) => children,
+}));

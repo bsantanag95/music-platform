@@ -24,7 +24,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
 import { DISCOGRAPHY_MIN_DISCS } from "@/lib/laminas/discography";
 import { parseCatalogSegment } from "@/lib/slug";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { scheduleArtistProfileRefresh } from "@/services/catalog/artist-profile-sync";
 import type { ProfileLocale } from "@/services/catalog/artist-profile-read";
 import { listComments, resolveSocialTarget } from "@/services/social";

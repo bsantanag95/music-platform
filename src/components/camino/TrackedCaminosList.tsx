@@ -22,7 +22,7 @@ import { normalizeForSearch } from "@/components/artist-journey/artist-journey-l
 import { setListTracking } from "@/lib/api/camino";
 import { presentList } from "@/lib/list-presentation";
 import { CaminoStateLabel, caminoStateLabel } from "./camino-list-shared";
-import type { TrackedListSummary } from "@/lib/api/schemas";
+import type { TrackedListSummary } from "@/lib/api/schemas/camino";
 
 interface TrackedCaminosListProps {
   lists: TrackedListSummary[];

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { VerifyEmailRequestSchema } from "@/lib/api/schemas";
+import { VerifyEmailRequestSchema } from "@/lib/api/schemas/auth";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { verifyEmail } from "@/services/auth/email-verification";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";

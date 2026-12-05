@@ -16,7 +16,8 @@ import {
   removeAlbumFromCamino,
   unarchiveCamino,
 } from "@/lib/api/camino";
-import type { CaminoDetail, ListenEntry } from "@/lib/api/schemas";
+import type { CaminoDetail } from "@/lib/api/schemas/camino";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 import { CaminoAlbumList } from "./CaminoAlbumList";
 
 interface CaminoManagerProps {

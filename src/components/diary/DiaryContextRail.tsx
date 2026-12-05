@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { Link } from "@/i18n/navigation";
 import { createListenEntry, getMyDiaryMonths } from "@/lib/api/diary";
-import type { WantToListenEntry } from "@/lib/api/schemas";
+import type { WantToListenEntry } from "@/lib/api/schemas/want-to-listen";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import { queryKeys } from "@/lib/query/keys";
 import { useDiaryBridge } from "./DiaryBridge";

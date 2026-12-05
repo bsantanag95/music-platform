@@ -1,5 +1,5 @@
 import { formatStars } from "@/components/album/album-format";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 
 /**
  * Datos de presentación del riel «Mejor valorados» de Inicio: el ★ promedio por álbum (lo que ordena el

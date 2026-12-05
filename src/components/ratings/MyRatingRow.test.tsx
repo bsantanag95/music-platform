@@ -4,7 +4,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import ratingsEs from "../../../messages/es/ratings.json";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { MyRatingRow } from "./MyRatingRow";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // openspec: add-my-ratings-library (design D7, D8, D9).
 

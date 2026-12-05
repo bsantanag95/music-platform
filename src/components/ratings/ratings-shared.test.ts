@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MY_RATING_STAR_VALUES, type MyRatingEntry, type MyRatingsFacets, type RatingsResponse } from "@/lib/api/schemas";
+import { MY_RATING_STAR_VALUES, type MyRatingEntry, type MyRatingsFacets } from "@/lib/api/schemas/my-ratings";
+import { type RatingsResponse } from "@/lib/api/schemas/social";
 import {
   adjustFacets,
   applyRatingsResponse,

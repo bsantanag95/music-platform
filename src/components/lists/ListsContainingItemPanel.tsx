@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { getListsContainingItem } from "@/lib/api/lists";
 import { ApiError } from "@/lib/api/client";
-import type { DiscoverListSummary, ListTarget } from "@/lib/api/schemas";
+import type { DiscoverListSummary, ListTarget } from "@/lib/api/schemas/lists";
 import { CommunityListCard } from "./CommunityListCard";
 import { itemListsHref } from "./lists-shared";
 

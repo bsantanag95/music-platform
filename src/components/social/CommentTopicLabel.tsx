@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { CommentTopic } from "@/lib/api/schemas";
+import type { CommentTopic } from "@/lib/api/schemas/social";
 
 function TopicText({ topic, className }: { topic: CommentTopic; className?: string }) {
   const t = useTranslations("catalog.social.topics");

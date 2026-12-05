@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { updateList } from "@/lib/api/lists";
-import type { DiaryAudience, ListSubject, ListTheme, UserListDetail } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { ListSubject, ListTheme, UserListDetail } from "@/lib/api/schemas/lists";
 import { ListSubjectPicker, ListThemePicker, subjectFields } from "./ListThemeFields";
 import { entityTypeKey } from "./lists-shared";
 

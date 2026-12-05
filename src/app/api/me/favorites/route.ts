@@ -7,7 +7,7 @@ import {
   FavoritesFiltersSchema,
   RemoveFavoriteRequestSchema,
   UpdateFavoriteAudienceRequestSchema,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/favorites";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import {
   listMyFavorites,

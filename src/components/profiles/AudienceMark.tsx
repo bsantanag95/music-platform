@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AudienceIcon } from "@/components/favorites/FavoriteActions";
-import type { DiaryAudience } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 
 // Marca de audiencia de un elemento del perfil, solo para su dueño (openspec:
 // redesign-owner-profile-phase2; spec social-profiles, "Marcas de audiencia y acciones para

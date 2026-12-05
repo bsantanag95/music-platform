@@ -8,7 +8,8 @@ import { ListForm } from "@/components/lists/ListForm";
 import { addAlbumToCamino, getMyCaminos, removeAlbumFromCamino } from "@/lib/api/camino";
 import { ApiError } from "@/lib/api/client";
 import { addItemToList, getMyLists, removeItemFromList } from "@/lib/api/lists";
-import type { CaminoDetail, ListsListResponse, UserListDetail } from "@/lib/api/schemas";
+import type { CaminoDetail } from "@/lib/api/schemas/camino";
+import type { ListsListResponse, UserListDetail } from "@/lib/api/schemas/lists";
 import { queryKeys } from "@/lib/query/keys";
 
 // Selector de listas y Caminos propios del panel "Tu relación" (openspec:

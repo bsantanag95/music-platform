@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { artistHref } from "@/lib/catalog-links";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
-import type { ArtistJourneySummary } from "@/lib/api/schemas";
+import type { ArtistJourneySummary } from "@/lib/api/schemas/journeys";
 import type { ArtistJourneyListActions } from "./artist-journey-list-shared";
 
 interface ArtistJourneyCardMenuProps {

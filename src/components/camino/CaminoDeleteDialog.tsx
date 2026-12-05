@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import type { CaminoSummary } from "@/lib/api/schemas";
+import type { CaminoSummary } from "@/lib/api/schemas/camino";
 
 // Confirmación de borrar una lista para completar desde Mis listas de /me/progress (openspec:
 // refine-progress-page-phase1, D2): nombra la lista, cuántos álbumes se pierden y que las escuchas siguen en el diario.

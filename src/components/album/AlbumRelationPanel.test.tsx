@@ -4,7 +4,8 @@ import { renderWithIntl, withIntl } from "@/test/i18n-test-utils";
 import { albumHref } from "@/lib/catalog-links";
 import catalogEs from "../../../messages/es/catalog.json";
 import { AlbumRelationPanel, type AlbumRelationState } from "./AlbumRelationPanel";
-import type { CollectionEntry, RatingsResponse } from "@/lib/api/schemas";
+import type { CollectionEntry } from "@/lib/api/schemas/collection";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 
 const mocks = vi.hoisted(() => ({
   createListenEntry: vi.fn(),

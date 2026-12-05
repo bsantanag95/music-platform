@@ -1,4 +1,4 @@
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import type { PopularSection } from "@/services/discovery/discovery";
 import { POPULARITY_FIGURE_MIN, type PopularWindow } from "@/services/discovery/constants";

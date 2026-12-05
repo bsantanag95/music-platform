@@ -6,11 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { buildIntentDestination, type BuildIntent } from "@/lib/laminas/intent";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import {
-  AuthResponseSchema,
-  LoginRequestSchema,
-  RegisterRequestSchema,
-} from "@/lib/api/schemas";
+import { AuthResponseSchema, LoginRequestSchema, RegisterRequestSchema } from "@/lib/api/schemas/auth";
 import {
   PASSWORD_MIN,
   USERNAME_MAX,

@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { SCORE_LEVELS, levelForScore } from "@/lib/ratings/score-levels";
 import { summarizeScale } from "@/lib/ratings/scale-summary";
-import type { MyRatingsCounts, MyRatingsScaleFacet } from "@/lib/api/schemas";
+import type { MyRatingsCounts, MyRatingsScaleFacet } from "@/lib/api/schemas/my-ratings";
 
 interface RatingsScaleProps {
   total: number;

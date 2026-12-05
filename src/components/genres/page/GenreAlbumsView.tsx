@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { AlbumCard } from "@/components/catalog/AlbumCard";
 import { Link } from "@/i18n/navigation";
-import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { albumFiltersActive, genrePageHref, parseGenreParams, type GenrePageParams } from "@/services/genres/page-params";
 import { GenreAlbumRow } from "./GenreAlbumRow";
 import { GenreFilterBar, type GenreFilterOption } from "./GenreFilterBar";

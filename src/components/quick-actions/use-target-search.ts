@@ -2,13 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { getSearchSuggestions, searchAlbums, searchArtists, searchSongs } from "@/lib/api/catalog";
-import type {
-  CatalogSearchResponse,
-  ReleaseGroupCategory,
-  SearchSuggestion,
-  SongAlbum,
-  SongReleaseContext,
-} from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import type { CatalogSearchResponse, SearchSuggestion, SongAlbum, SongReleaseContext } from "@/lib/api/schemas/search";
 import type { PickerType, PickTarget } from "./types";
 
 /** Coincidencias locales: responden en ~0,1 s y nunca salen a MusicBrainz. */

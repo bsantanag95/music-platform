@@ -1,4 +1,4 @@
-import type { WantToListenEntry } from "@/lib/api/schemas";
+import type { WantToListenEntry } from "@/lib/api/schemas/want-to-listen";
 import type { JourneyStatus } from "./use-journey-statuses";
 
 // Acciones sobre las entradas de una sección, resueltas por `WantToListenList`.

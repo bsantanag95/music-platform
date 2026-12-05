@@ -12,7 +12,7 @@ import {
   progressDetailsByListId,
   type NextUpAlbum,
 } from "@/services/journeys/progress";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import type { ArtistJourneyState } from "./types";
 
 // Reexportados para no romper a los consumidores existentes (incluido

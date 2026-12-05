@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { AddCaminoAlbumRequestSchema } from "@/lib/api/schemas";
+import { AddCaminoAlbumRequestSchema } from "@/lib/api/schemas/camino";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { addAlbumToCamino } from "@/services/camino/camino";
 import { readJsonBody } from "@/lib/http/request-body";

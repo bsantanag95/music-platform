@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { UserListSummary, UserListsResponse } from "@/lib/api/schemas";
+import type { UserListSummary, UserListsResponse } from "@/lib/api/schemas/lists";
 import { ListsList } from "./ListsList";
 
 const mocks = vi.hoisted(() => ({ getUserLists: vi.fn() }));

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import type { ArtistJourneySummary } from "@/lib/api/schemas";
+import type { ArtistJourneySummary } from "@/lib/api/schemas/journeys";
 
 // Confirmación de borrar una discografía desde el listado de /me/progress (openspec: refine-progress-page-phase1, D2).
 // Nombra al artista, dice que se pierde la selección y que las escuchas siguen en el diario. El tamaño de la selección

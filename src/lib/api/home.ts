@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import { RecentActivityResponseSchema, type RecentActivityResponse } from "./schemas";
+import { RecentActivityResponseSchema, type RecentActivityResponse } from "./schemas/feed";
 
 /** Una página del rastro propio; sin `cursor`, la primera (paginación por cursor, openspec: fix-db-high-priority). */
 export function getRecentActivity(cursor: string | null = null, pageSize = 10): Promise<RecentActivityResponse> {

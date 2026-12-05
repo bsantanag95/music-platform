@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateMusicIdentityRequestSchema } from "@/lib/api/schemas";
+import { UpdateMusicIdentityRequestSchema } from "@/lib/api/schemas/account";
 import { requireUser } from "@/services/auth/authorization";
 import { updateMusicIdentity } from "@/services/profiles/music-identity";
 import { readJsonBody } from "@/lib/http/request-body";

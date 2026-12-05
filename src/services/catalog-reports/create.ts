@@ -4,7 +4,7 @@ import { withEntityLock } from "@/db/entity-sync";
 import { consumeRateLimitKey } from "@/db/shared-limits";
 import { appUser, artist, catalogReport, recording, releaseGroup } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import type { CommonsPhoto, CreateCatalogReportInput, PhotoPreviewRequest } from "@/lib/api/schemas";
+import type { CommonsPhoto, CreateCatalogReportInput, PhotoPreviewRequest } from "@/lib/api/schemas/catalog-reports";
 import { CATALOG_REPORT_LIMIT_PER_DAY, PHOTO_PREVIEW_LIMIT_PER_HOUR, type CatalogReportTargetType } from "@/lib/catalog-reports";
 import { requireSocialActivityAllowed } from "@/services/auth/authorization";
 import { checkPhotoSuggestion } from "./photo-source";

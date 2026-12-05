@@ -19,7 +19,7 @@ import {
   type CreateListRequest,
   type ListTheme,
   type UpdateListRequest,
-} from "./schemas";
+} from "./schemas/lists";
 import { z } from "zod";
 
 export interface ListFiltersParams {

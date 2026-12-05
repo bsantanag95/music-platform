@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { ListenEntry } from "@/lib/api/schemas";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 
 // Puente entre la lista del diario y su riel (openspec: redesign-diary-page, D10).
 // La página es un server component y los dos son hermanos, así que no comparten

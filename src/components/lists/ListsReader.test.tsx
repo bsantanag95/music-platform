@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { DiscoverListSummary } from "@/lib/api/schemas";
+import type { DiscoverListSummary } from "@/lib/api/schemas/lists";
 import { ListsReader, type ReaderTab } from "./ListsReader";
 
 const mocks = vi.hoisted(() => ({

@@ -52,7 +52,7 @@ src/
 ├── lib/
 │   ├── api/
 │   │   ├── client.ts                fetch wrapper tipado + manejo de errores (nuevo)
-│   │   ├── schemas.ts                esquemas zod espejo de las respuestas del backend (nuevo)
+│   │   ├── schemas/                 esquemas zod espejo de las respuestas del backend, un módulo por dominio (nuevo)
 │   │   └── catalog.ts               funciones de alto nivel: searchArtists/searchAlbums/searchSongs, getArtist...
 │   └── query/keys.ts                query keys de TanStack Query centralizadas (nuevo)
 ├── db/, services/                   (ya existen — sin cambios salvo las brechas puntuales

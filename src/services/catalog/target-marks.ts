@@ -1,4 +1,4 @@
-import type { SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
 import { isFavorited } from "@/services/favorites/favorites";
 import { getOwnRatingRow, resolveSocialTarget } from "@/services/social";
 import { isWantToListen } from "@/services/want-to-listen/want-to-listen";

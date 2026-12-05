@@ -678,7 +678,7 @@ La cookie opaca `__Host-music_session` es `httpOnly`, `secure`, `sameSite=lax`, 
 (`remember` verdadero, también la del registro) dura 30 días desde su última actividad y se renueva
 con el uso; su cookie lleva `maxAge` de 400 días y la validez la decide el servidor. Una sesión no
 mantenida usa una cookie de sesión (sin `maxAge`) y caduca a las 24 horas de iniciada, sin
-renovarse (ADR 0026). Los errores posibles están en `docs/04-api/errors.md` y `src/lib/api/schemas.ts`.
+renovarse (ADR 0026). Los errores posibles están en `docs/04-api/errors.md` y `src/lib/api/error-codes.ts`.
 
 ## Recuperación de contraseña
 

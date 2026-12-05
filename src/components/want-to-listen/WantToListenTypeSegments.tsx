@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { WantToListenCounts, WantToListenTargetType } from "@/lib/api/schemas";
+import type { WantToListenCounts, WantToListenTargetType } from "@/lib/api/schemas/want-to-listen";
 
 interface WantToListenTypeSegmentsProps {
   /** Tipo activo o `""` para todos. */

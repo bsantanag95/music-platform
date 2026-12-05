@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
-import type { NotificationTabValue } from "@/lib/api/schemas";
+import type { NotificationTabValue } from "@/lib/api/schemas/notifications";
 
 const TABS: readonly NotificationTabValue[] = ["for_you", "releases"];
 

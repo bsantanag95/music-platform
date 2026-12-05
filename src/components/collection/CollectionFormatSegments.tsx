@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { COLLECTION_FORMATS, type CollectionFormat } from "@/services/collection/vocabulary";
-import type { CollectionCounts } from "@/lib/api/schemas";
+import type { CollectionCounts } from "@/lib/api/schemas/collection";
 
 // Retrato de la colección por formato que también filtra (openspec: redesign-collection-header-toolbar, D3): "Todo" y
 // los cuatro formatos con su cifra. Las cifras vienen de `counts`, que ignora el filtro de formato, así que elegir uno

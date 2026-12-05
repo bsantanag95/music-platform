@@ -4,7 +4,8 @@ import { appUser, rating, releaseGroup, review, userBlock, type ReviewRow } from
 import { maskAuthor } from "@/services/auth/account-status";
 import { ApiError } from "@/lib/api/errors";
 import { reviewSegment } from "@/lib/catalog-links";
-import type { Review, ReviewRequest, ReviewSort, ReviewUpdate, SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
+import type { Review, ReviewRequest, ReviewSort, ReviewUpdate } from "@/lib/api/schemas/social";
 import {
   resolveSocialTarget,
   targetValues,

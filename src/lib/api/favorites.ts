@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import { type SocialTargetType, type DiaryAudience } from "./schemas/common";
 import {
   FavoriteMutationResponseSchema,
   FavoritesAudienceBulkResponseSchema,
@@ -7,9 +8,7 @@ import {
   type Favorite,
   type FavoriteSort,
   type FavoriteTarget,
-  type SocialTargetType,
-  type DiaryAudience,
-} from "./schemas";
+} from "./schemas/favorites";
 import { z } from "zod";
 
 export interface FavoritesFiltersParams {

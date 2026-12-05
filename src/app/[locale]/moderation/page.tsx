@@ -3,7 +3,7 @@ import { requirePagePermission } from "@/services/auth/page-auth";
 import { listModerationReports } from "@/services/moderation-queries";
 import { listSocialRestrictions } from "@/services/moderation-queries";
 import { ModerationConsole } from "@/components/moderation/ModerationConsole";
-import { ModerationReportsResponseSchema, SocialRestrictionsResponseSchema } from "@/lib/api/schemas";
+import { ModerationReportsResponseSchema, SocialRestrictionsResponseSchema } from "@/lib/api/schemas/moderation";
 import { withClientMessages } from "@/i18n/client-messages";
 
 async function ModerationPage() {

@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ListenEntryForm } from "@/components/diary/ListenEntryForm";
 import { createListenEntry } from "@/lib/api/diary";
 import { ApiError } from "@/lib/api/client";
-import type { ListenEntry } from "@/lib/api/schemas";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 import { useNotifyQuickActionChange } from "../quick-actions-changes";
 import type { PickTarget } from "../types";
 import { ActionNotice } from "../ActionNotice";

@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
-import {
-  CollectionBulkAudienceRequestSchema,
-  CreateCollectionEntryRequestSchema,
-} from "@/lib/api/schemas";
+import { CollectionBulkAudienceRequestSchema, CreateCollectionEntryRequestSchema } from "@/lib/api/schemas/collection";
 import { parseCollectionFilters } from "@/lib/api/collection-filters";
 import { requireUser } from "@/services/auth/authorization";
 import {

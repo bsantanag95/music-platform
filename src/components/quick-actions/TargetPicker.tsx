@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Spinner } from "@/components/ui/Spinner";
 import { SearchTypeIcon } from "@/components/catalog/SearchTypeIcon";
 import { SearchTypeToggle } from "@/components/catalog/SearchTypeToggle";
-import type { SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
 import type { PickerType, PickTarget } from "./types";
 import { useTargetSearch } from "./use-target-search";
 

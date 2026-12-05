@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { z } from "zod";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import { ModerationReportSchema, ModerationReportsResponseSchema } from "@/lib/api/schemas";
+import { ModerationReportSchema, ModerationReportsResponseSchema } from "@/lib/api/schemas/moderation";
 import { ModerationConsole } from "./ModerationConsole";
 import { apiFetch, ApiError } from "@/lib/api/client";
 

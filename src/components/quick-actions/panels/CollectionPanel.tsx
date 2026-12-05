@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { addCollectionEntry, removeCollectionEntry } from "@/lib/api/collection";
 import { ApiError } from "@/lib/api/client";
-import type { CollectionEntry, CollectionFormatValue } from "@/lib/api/schemas";
+import type { CollectionEntry, CollectionFormatValue } from "@/lib/api/schemas/collection";
 import { useNotifyQuickActionChange } from "../quick-actions-changes";
 import type { PickTarget } from "../types";
 import { ActionNotice } from "../ActionNotice";

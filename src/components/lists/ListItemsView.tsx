@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { ListEntityType, UserListItem } from "@/lib/api/schemas";
+import type { ListEntityType, UserListItem } from "@/lib/api/schemas/lists";
 import { ListModeSwitcher } from "./ListModeSwitcher";
 import { ItemsDetailed } from "./ItemsDetailed";
 import { ItemsIndex } from "./ItemsIndex";

@@ -3,7 +3,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { SCORE_LEVELS } from "@/lib/ratings/score-levels";
 import { RatingLevelBadge } from "./RatingLevelBadge";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // openspec: redesign-ratings-score-phase1 (my-ratings-view-modes, «Ficha del puntaje»).
 

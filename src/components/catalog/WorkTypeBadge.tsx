@@ -1,4 +1,4 @@
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 
 interface WorkTypeBadgeProps {
   category: ReleaseGroupCategory;

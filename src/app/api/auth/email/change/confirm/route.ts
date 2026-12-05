@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { ConfirmEmailChangeRequestSchema } from "@/lib/api/schemas";
+import { ConfirmEmailChangeRequestSchema } from "@/lib/api/schemas/account";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { confirmEmailChange } from "@/services/auth/email-change";
 import { resolveLocale } from "@/services/auth/oauth-flow";
