@@ -60,5 +60,20 @@
   "editRating": "Editar nota",
   "editRatingFor": "Editar la nota de {title}",
   "groupArtist": "Por artista",
-  "sectionNoArtist": "Sin artista"
+  "sectionNoArtist": "Sin artista",
+  "levels": {
+    "veryHigh": "Muy alto",
+    "high": "Alto",
+    "upperMid": "Medio alto",
+    "mid": "Medio",
+    "lowerMid": "Medio bajo",
+    "low": "Bajo",
+    "veryLow": "Muy bajo"
+  },
+  "badgeEdit": "Editar la nota de {title}: {score}, {level}",
+  "badgeTune": "Afinar {title} entre {min} y {max}",
+  "badgeTuneWord": "afinar",
+  "tuneTitle": "Tus estrellas dejan el puntaje entre {min} y {max}. ¿Cuánto exactamente?",
+  "tuneMore": "Más opciones",
+  "tuneSaveError": "No pudimos guardar el puntaje. Intenta de nuevo."
 }

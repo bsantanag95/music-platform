@@ -481,11 +481,21 @@ describe("MyRatingsList", () => {
     expect(screen.getByRole("button", { name: "Editar la nota de Safe and Sound" })).toHaveTextContent("99/100");
   });
 
-  it("modo Gráfico: una carátula por valoración con la nota en el overlay", () => {
+  it("modo Gráfico: una carátula por valoración con la Ficha de su nivel", () => {
     renderList(page([safe, girl]));
     fireEvent.click(mode(t.viewMode.graphic));
     expect(screen.getAllByTestId("rating-caption")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Safe and Sound, Heart, Álbum, 5,0 estrellas, 99/100" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Safe and Sound, Heart, Álbum, 5,0 estrellas, 99/100, Muy alto" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar la nota de Safe and Sound: 99, Muy alto" })).toHaveAttribute(
+      "data-level",
+      "veryHigh",
+    );
+    expect(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" })).toHaveAttribute(
+      "data-tuned",
+      "false",
+    );
     expect(screen.getByRole("link", { name: `There’s the Girl, Heart, Álbum, 3,0 estrellas, ${t.untuned}` })).toBeInTheDocument();
   });
 
@@ -534,7 +544,7 @@ describe("MyRatingsList", () => {
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
-  it("desde la pared, el puntaje abre el diálogo y afinar actualiza la leyenda en su lugar", async () => {
+  it("desde la pared, la Ficha abre el diálogo y afinar actualiza la Ficha en su lugar", async () => {
     mocks.saveRating.mockResolvedValue({});
     mocks.getRatings.mockResolvedValue({
       own: { id: uuid(2), stars: 4.5, detailedScore: 88, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
@@ -543,15 +553,49 @@ describe("MyRatingsList", () => {
     renderList(page([safe, bad]));
     fireEvent.click(mode(t.viewMode.graphic));
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar la nota de Bad Animals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar la nota de Bad Animals: 86, Alto" }));
     fireEvent.change(await screen.findByRole("slider"), { target: { value: "88" } });
     fireEvent.click(screen.getByRole("button", { name: detail.save }));
 
     await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", uuid(52), { detailedScore: 88 }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Editar la nota de Bad Animals" })).toHaveTextContent("88"),
+      expect(screen.getByRole("button", { name: "Editar la nota de Bad Animals: 88, Alto" })).toHaveTextContent("88"),
     );
     expect(screen.getAllByTestId("rating-caption")).toHaveLength(2);
+  });
+
+  it("desde la pared, afinar en el lugar guarda la cifra de la banda sin reordenar", async () => {
+    mocks.saveRating.mockResolvedValue({});
+    renderList(page([safe, bad, girl]));
+    fireEvent.click(mode(t.viewMode.graphic));
+
+    fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "58" }));
+
+    await waitFor(() =>
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+    );
+    const tuned = await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" });
+    expect(tuned).toHaveFocus();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("rating-caption").map((c) => c.querySelector("a")?.textContent)).toEqual([
+      "Safe and Sound",
+      "Bad Animals",
+      "There’s the Girl",
+    ]);
+  });
+
+  it("desde la pared, «Más opciones» abre el diálogo de puntaje completo", async () => {
+    mocks.getRatings.mockResolvedValue({
+      own: { id: girl.id, stars: 3, detailedScore: null, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
+      aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
+    });
+    renderList(page([safe, girl]));
+    fireEvent.click(mode(t.viewMode.graphic));
+
+    fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
+    fireEvent.click(screen.getByRole("button", { name: t.tuneMore }));
+    expect(await screen.findByRole("slider")).toBeInTheDocument();
   });
 
   it("borrar una canción baja el total y el contador de su tipo", async () => {

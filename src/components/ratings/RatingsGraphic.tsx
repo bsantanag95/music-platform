@@ -3,16 +3,17 @@
 import { RatingTile } from "./RatingTile";
 import type { RatingsRendererProps } from "./ratings-view";
 
-// Modo Gráfico: pared de carátulas con su leyenda (título, detalle, estrellas y puntaje) siempre visible.
-// Hasta seis columnas: el contenedor tiene el mismo ancho en los tres modos.
+// Muro (openspec: redesign-ratings-score-phase1): carátulas grandes con la Ficha del puntaje y su leyenda siempre
+// visible. Hasta cinco columnas para que la Ficha se lea sin apretar la carátula; el contenedor no cambia de ancho.
 export function RatingsGraphic({ entries, actions, display, priorityIds }: RatingsRendererProps) {
   return (
-    <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {entries.map((entry) => (
         <RatingTile
           key={entry.id}
           entry={entry}
           onEdit={actions.onEdit}
+          onUpdate={actions.onUpdate}
           showArtist={display.showArtist}
           showType={display.showType}
           priority={priorityIds?.has(entry.id) ?? false}
