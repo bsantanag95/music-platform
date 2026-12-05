@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { CommentThread } from "./CommentThread";
-import type { CommentsResponse } from "@/lib/api/schemas";
+import type { CommentsResponse } from "@/lib/api/schemas/social";
 
 const mocks = vi.hoisted(() => {
   class ApiError extends Error {

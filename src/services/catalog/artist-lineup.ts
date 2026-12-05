@@ -2,7 +2,7 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { artist, artistSupport, membership, membershipPeriod } from "@/db/schema";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { discographySection } from "./discography-sections";
 import { readArtistDiscography } from "./ingest-discography";
 import {

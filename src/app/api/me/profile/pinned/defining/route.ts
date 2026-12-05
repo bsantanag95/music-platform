@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { DefiningTargetRequestSchema } from "@/lib/api/schemas";
+import { DefiningTargetRequestSchema } from "@/lib/api/schemas/profiles";
 import { requireUser } from "@/services/auth/authorization";
 import { clearDefiningEntity, getShowcase, setDefiningEntity } from "@/services/profiles/showcase";
 import { refreshProfileTone } from "@/services/profiles/tone";

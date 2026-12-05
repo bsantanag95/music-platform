@@ -11,7 +11,7 @@ import { ApiError } from "@/lib/api/client";
 import { deleteReview, saveReview, updateReview } from "@/lib/api/social";
 import { StarRatingInput } from "@/components/social/StarRatingInput";
 import { formatStars } from "./album-format";
-import type { Review } from "@/lib/api/schemas";
+import type { Review } from "@/lib/api/schemas/social";
 
 // Editor de la reseña propia en la pestaña Reseñas del álbum (openspec: redesign-album-page).
 // Mismas reglas que antes (spec album-review): cuerpo obligatorio, título opcional y

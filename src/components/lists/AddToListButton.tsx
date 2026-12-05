@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
-import type { ListTarget } from "@/lib/api/schemas";
+import type { ListTarget } from "@/lib/api/schemas/lists";
 import { AddToListPanel } from "./AddToListPanel";
 
 interface AddToListButtonProps {

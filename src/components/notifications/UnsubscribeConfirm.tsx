@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import { UnsubscribeResponseSchema } from "@/lib/api/schemas";
+import { UnsubscribeResponseSchema } from "@/lib/api/schemas/notifications";
 
 // Baja del resumen semanal desde el enlace del correo (openspec:
 // add-notification-digest-and-awards, D5 y D8). El `GET` de la página solo

@@ -4,7 +4,11 @@ import { withEntityLock, type Tx } from "@/db/entity-sync";
 import { pgErrorCode } from "@/db/errors";
 import { artist, catalogCurationAction, catalogReport, credit, recording, release, releaseGroup, track } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import type { CreateManualReleaseInput, CreateManualReleaseResponse, UpdateManualReleaseInput } from "@/lib/api/schemas";
+import type {
+  CreateManualReleaseInput,
+  CreateManualReleaseResponse,
+  UpdateManualReleaseInput,
+} from "@/lib/api/schemas/manual-releases";
 import type { CatalogReportReleaseType } from "@/lib/catalog-reports";
 import type { ManualTrack } from "@/lib/manual-releases";
 import { requirePermissionForUser } from "@/services/auth/authorization";

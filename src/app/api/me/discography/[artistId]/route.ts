@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { artist } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import { DiscographyPreferenceRequestSchema } from "@/lib/api/schemas";
+import { DiscographyPreferenceRequestSchema } from "@/lib/api/schemas/laminas";
 import { isValidUuid } from "@/lib/validation";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";

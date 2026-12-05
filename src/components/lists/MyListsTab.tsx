@@ -17,7 +17,7 @@ import {
 } from "@/lib/api/lists";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { MyListsResponse } from "@/lib/api/schemas";
+import type { MyListsResponse } from "@/lib/api/schemas/lists";
 import { Dialog } from "@/components/ui/Dialog";
 import { DeleteListDialog } from "./DeleteListDialog";
 import { ListMetaForm } from "./ListMetaForm";

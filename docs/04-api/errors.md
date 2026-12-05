@@ -143,9 +143,11 @@ devuelve `INTERNAL_ERROR` ante cualquier excepción no manejada explícitamente.
 
 ### Implicancia para el frontend
 
-`src/lib/api/schemas.ts` (Etapa 3.0) define `ApiErrorSchema` con `code` como enum de los
-valores de la tabla de arriba. `src/lib/api/client.ts` parsea toda respuesta no-2xx contra
-ese schema y lanza un `ApiError` tipado con `.code`, nunca el string de `error` crudo.
+`src/lib/api/error-codes.ts` tiene el catálogo de los valores de la tabla de arriba (`ERROR_CODES`, sin zod) y
+`src/lib/api/schemas/errors.ts` define a partir de él `ErrorCodeSchema` y `ApiErrorSchema`. `src/lib/api/client.ts` lee
+toda respuesta no-2xx con `readApiErrorBody` (misma forma `{ error, code }`, sin zod porque carga en todas las páginas,
+ver `docs/06-operations/frontend-performance.md`) y lanza un `ApiError` tipado con `.code`, nunca el string de `error`
+crudo; un cuerpo sin esa forma o con un código fuera del catálogo cae a `INTERNAL_ERROR`.
 
 ### Excepción: errores de `GET /api/auth/google/callback`
 
@@ -166,7 +168,7 @@ flujo nunca arranca).
 legible para el usuario ya no vive como un objeto TypeScript local dentro de cada componente
 (como ocurría en la versión inicial de `SearchForm.tsx`, Etapa 3.1). Vive en
 `messages/{locale}/errors.json`, indexado 1:1 por el mismo `ErrorCode` que exporta
-`schemas.ts`:
+`error-codes.ts`:
 
 ```json
 {
@@ -178,4 +180,4 @@ Cualquier componente que consuma `ApiError.code` (`SearchForm` hoy; los componen
 artista y detalle de álbum de las Etapas 3.2/3.3 después) resuelve el texto vía
 `useTranslations()` contra este namespace — nunca duplicando el mapeo localmente. Esto
 centraliza el catálogo de mensajes de error una sola vez, coherente con que el catálogo de
-`code` en sí (`ErrorCodeSchema`) también vive en un único lugar (`schemas.ts`).
+`code` en sí (`ERROR_CODES`) también vive en un único lugar (`error-codes.ts`).

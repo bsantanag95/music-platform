@@ -131,12 +131,22 @@ function loadTimezones(): string[] {
   return [...new Set([...names, "UTC"])].sort();
 }
 
-export const TIMEZONES: readonly string[] = loadTimezones();
-const TIMEZONE_SET = new Set(TIMEZONES);
+// La lista se arma la primera vez que se pide, no al importar el módulo: los esquemas de la API lo importan y no deben
+// pagar `Intl.supportedValuesOf` (~400 zonas, ordenadas) en cada página que solo valida otra cosa
+// (docs/06-operations/frontend-performance.md).
+let timezones: readonly string[] | null = null;
+let timezoneSet: ReadonlySet<string> | null = null;
+
+/** Zonas horarias IANA del motor (más `UTC`), ordenadas y sin repetidos. */
+export function getTimezones(): readonly string[] {
+  timezones ??= loadTimezones();
+  return timezones;
+}
 
 /** ¿Es un identificador de zona de la lista? Distingue mayúsculas: se guarda tal cual. */
 export function isValidTimezone(value: string): boolean {
-  return TIMEZONE_SET.has(value);
+  timezoneSet ??= new Set(getTimezones());
+  return timezoneSet.has(value);
 }
 
 /**

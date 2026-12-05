@@ -6,7 +6,7 @@ import {
   CreateWantToListenRequestSchema,
   RemoveWantToListenRequestSchema,
   WantToListenFiltersSchema,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/want-to-listen";
 import { requireUser } from "@/services/auth/authorization";
 import {
   listMyWantToListen,

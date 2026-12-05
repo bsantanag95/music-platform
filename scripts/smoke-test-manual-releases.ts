@@ -183,9 +183,10 @@ runSmoke({
     const { findOrIngestTracklist } = await import("../src/services/catalog/ingest-release");
     const { readArtistDiscography } = await import("../src/services/catalog/ingest-discography");
     const { listNotificationGroups } = await import("../src/services/notifications/read");
-    const { CreateManualReleaseRequestSchema, UpdateManualReleaseRequestSchema, CreateCatalogReportRequestSchema } = await import(
-      "../src/lib/api/schemas"
+    const { CreateManualReleaseRequestSchema, UpdateManualReleaseRequestSchema } = await import(
+      "../src/lib/api/schemas/manual-releases"
     );
+    const { CreateCatalogReportRequestSchema } = await import("../src/lib/api/schemas/catalog-reports");
 
     const newUser = (label: string) => ({
       id: randomUUID(),

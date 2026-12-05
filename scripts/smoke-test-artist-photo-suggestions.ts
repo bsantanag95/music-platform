@@ -142,7 +142,7 @@ runSmoke({
     const { publishPhotoSuggestion, revertArtistPhoto } = await import("../src/services/catalog-reports/photo-curation");
     const curation = await import("../src/services/catalog-reports/curation");
     const { enrichArtistFromWikimedia, setArtistPhotoBlocked } = await import("../src/services/catalog/artist-wikimedia");
-    const { CreateCatalogReportRequestSchema } = await import("../src/lib/api/schemas");
+    const { CreateCatalogReportRequestSchema } = await import("../src/lib/api/schemas/catalog-reports");
     const { PHOTO_PREVIEW_LIMIT_PER_HOUR } = await import("../src/lib/catalog-reports");
     const { consumeRateLimitKey } = await import("../src/db/shared-limits");
     const { listNotificationGroups } = await import("../src/services/notifications/read");

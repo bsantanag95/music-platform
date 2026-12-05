@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@/lib/api/errors";
-import type { CurationReport, CurationReportsResponse } from "@/lib/api/schemas";
+import type { CurationReport, CurationReportsResponse } from "@/lib/api/schemas/catalog-reports";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import commonEs from "../../../messages/es/common.json";

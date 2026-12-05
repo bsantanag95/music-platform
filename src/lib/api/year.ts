@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import { NoContentResponseSchema } from "./schemas";
+import { NoContentResponseSchema } from "./schemas/common";
 
 // Curaduría de "Tu año en discos" (openspec: add-year-in-discs-phase2): Top 5 elegido y discos ocultos.
 

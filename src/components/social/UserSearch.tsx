@@ -4,11 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type SubmitEventHandler } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import {
-  UserSearchResponseSchema,
-  type UserSearchResponse,
-  type UserSearchResult,
-} from "@/lib/api/schemas";
+import { UserSearchResponseSchema, type UserSearchResponse, type UserSearchResult } from "@/lib/api/schemas/profiles";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";

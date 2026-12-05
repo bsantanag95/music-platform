@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AlbumQuickActions } from "@/components/catalog/AlbumQuickActions";
-import type { UserListItem } from "@/lib/api/schemas";
+import type { UserListItem } from "@/lib/api/schemas/lists";
 
 // Menú de acciones de un disco en la lista de álbumes de otra persona (openspec:
 // extend-album-quick-actions): guardar en Pendiente o en tus listas lo que descubrís ahí. Solo en

@@ -1,5 +1,5 @@
 import { levelForRating } from "@/lib/ratings/score-levels";
-import type { MyRatingsScaleFacet, MyRatingsScoreBucket } from "@/lib/api/schemas";
+import type { MyRatingsScaleFacet, MyRatingsScoreBucket } from "@/lib/api/schemas/my-ratings";
 
 // Resumen y ajuste local de «Tu escala» (openspec: redesign-ratings-score-phase2). La faceta `scale` de
 // `GET /api/me/ratings` trae los puntajes usados con su cantidad; de ahí salen la media, la mediana y el rango sin

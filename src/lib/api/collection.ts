@@ -11,8 +11,8 @@ import {
   type CollectionSort,
   type CreateCollectionEntryRequest,
   type UpdateCollectionEntryRequest,
-  type DiaryAudience,
-} from "./schemas";
+} from "./schemas/collection";
+import { type DiaryAudience } from "./schemas/common";
 
 export interface CollectionQuery {
   page?: number;

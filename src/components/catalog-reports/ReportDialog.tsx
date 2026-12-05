@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { createCatalogReport } from "@/lib/api/catalog-reports";
 import { ApiError } from "@/lib/api/errors";
-import type { CreateCatalogReportRequest } from "@/lib/api/schemas";
+import type { CreateCatalogReportRequest } from "@/lib/api/schemas/catalog-reports";
 
 // Armazón común de los formularios de reporte (openspec: add-catalog-data-reports, capability `catalog-data-reports`):
 // la acción que abre el diálogo, el envío, los errores por código y la confirmación. Los campos los pone cada

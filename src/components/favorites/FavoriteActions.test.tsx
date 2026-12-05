@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FavoriteActions } from "./FavoriteActions";
 import { FavoriteUndoToast, UNDO_TOAST_MS } from "./FavoriteUndoToast";
-import type { Favorite } from "@/lib/api/schemas";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 
 // openspec: redesign-favorites-views
 

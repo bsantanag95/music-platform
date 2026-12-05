@@ -4,14 +4,14 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
 import {
   ApproveAllResponseSchema,
-  BlockedResponseSchema,
   FollowRequestsPageResponseSchema,
   NoContentSchema,
   type FollowRequestItem,
   type FollowRequestsPageResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/profiles";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RowMenu, RowMenuItem, RowMenuSeparator } from "@/components/ui/RowMenu";

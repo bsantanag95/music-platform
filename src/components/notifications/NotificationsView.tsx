@@ -7,7 +7,7 @@ import type {
   NotificationGroupValue,
   NotificationTabValue,
   NotificationsResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/notifications";
 import {
   fetchNotificationPage,
   markNotificationsRead,

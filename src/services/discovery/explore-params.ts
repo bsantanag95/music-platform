@@ -1,5 +1,5 @@
 import { readPageParam } from "@/lib/api/pagination";
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { ALBUM_SORT_PARAM } from "@/services/genres/page-params";
 import type { AlbumSort } from "./discovery";
 

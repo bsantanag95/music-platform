@@ -1,12 +1,11 @@
 import { apiFetch } from "./client";
+import { IdentityGenresResponseSchema, type IdentityGenresResponse } from "./schemas/account";
 import {
   AlbumGenreVotesResponseSchema,
   GenreSearchResponseSchema,
-  IdentityGenresResponseSchema,
   type AlbumGenreVotesResponse,
   type GenreSearchResponse,
-  type IdentityGenresResponse,
-} from "./schemas";
+} from "./schemas/genres";
 
 // Búsqueda de géneros (openspec: show-genres): GET /api/genres/search?q=. Sin `q` devuelve los
 // géneros más usados (sugerencias iniciales del selector).

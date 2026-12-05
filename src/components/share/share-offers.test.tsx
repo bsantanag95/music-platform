@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { UserListDetail } from "@/lib/api/schemas";
+import type { UserListDetail } from "@/lib/api/schemas/lists";
 
 // Ofrecimiento al pasar una lista a pública y Compartir en los menús de las tarjetas propias (spec share-sheet).
 

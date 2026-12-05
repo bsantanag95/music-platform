@@ -11,7 +11,8 @@ import { CommentTopicLabel } from "@/components/social/CommentTopicLabel";
 import { reviewHref } from "@/lib/catalog-links";
 import { compactRatingValue } from "./compact-rating";
 import type { CompactActivityEntry } from "@/components/feed/CompactActivityRow";
-import type { FeedFavorite, FeedListenEntry } from "@/lib/api/schemas";
+import type { FeedListenEntry } from "@/lib/api/schemas/diary";
+import type { FeedFavorite } from "@/lib/api/schemas/feed";
 
 type FeedAuthor = FeedListenEntry["author"];
 

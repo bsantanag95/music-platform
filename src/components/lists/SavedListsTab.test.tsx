@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { SavedListsTab } from "./SavedListsTab";
-import type { SavedListsResponse } from "@/lib/api/schemas";
+import type { SavedListsResponse } from "@/lib/api/schemas/lists";
 
 const mocks = vi.hoisted(() => ({ getSavedLists: vi.fn() }));
 

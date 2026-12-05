@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { RequestEmailChangeRequestSchema } from "@/lib/api/schemas";
+import { RequestEmailChangeRequestSchema } from "@/lib/api/schemas/account";
 import { requireSession } from "@/services/auth/authorization";
 import { getPendingEmailChange, requestEmailChange } from "@/services/auth/email-change";
 import { resolveLocale } from "@/services/auth/oauth-flow";

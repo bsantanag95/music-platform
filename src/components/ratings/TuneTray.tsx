@@ -11,7 +11,7 @@ import { getMyRatings, type MyRatingsFiltersParams } from "@/lib/api/ratings";
 import { saveRating } from "@/lib/api/social";
 import { queryKeys } from "@/lib/query/keys";
 import { bandScores, levelForRating } from "@/lib/ratings/score-levels";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 import { ratingHref } from "./ratings-shared";
 
 // Cuántas valoraciones muestra la bandeja a la vez.

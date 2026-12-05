@@ -18,7 +18,9 @@ import { toggleFavorite } from "@/lib/api/favorites";
 import { deleteRating, getRatings, saveRating } from "@/lib/api/social";
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
 import { isScoreCoherent } from "@/lib/rating-range";
-import type { CollectionEntry, ListenEntry, RatingsResponse, WantedEntry } from "@/lib/api/schemas";
+import type { CollectionEntry, WantedEntry } from "@/lib/api/schemas/collection";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { formatStars } from "./album-format";
 
 // Panel "Tu relación" de la página de álbum (openspec: redesign-album-page, rehecho en

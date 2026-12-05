@@ -12,7 +12,7 @@ import {
   SEGMENT_OPTION,
 } from "@/components/ui/segmented";
 import { removeConcert, unlinkConcertEntry } from "@/lib/api/concerts";
-import type { ConcertEntryDto, ConcertListResponse } from "@/lib/api/schemas";
+import type { ConcertEntryDto, ConcertListResponse } from "@/lib/api/schemas/concerts";
 import { CommunityConcertDialog } from "./CommunityConcertDialog";
 import { ConcertFormDialog } from "./ConcertFormDialog";
 import { ConcertArtistGrid } from "./ConcertArtistGrid";

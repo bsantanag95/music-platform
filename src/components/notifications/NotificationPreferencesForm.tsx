@@ -9,7 +9,7 @@ import {
   type NotificationKindValue,
   type NotificationPreferencesResponse,
   type OptionalNotificationKindValue,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/notifications";
 import { useRouter } from "@/i18n/navigation";
 
 // Tipos que la persona puede apagar y tipos fijos (openspec: add-notifications-core,

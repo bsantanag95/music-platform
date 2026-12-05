@@ -13,7 +13,7 @@ import { deleteList } from "@/lib/api/lists";
 import { ListMetaForm } from "./ListMetaForm";
 import { DeleteListDialog } from "./DeleteListDialog";
 import { ListThemeLine } from "./ListThemeChip";
-import type { UserListDetail } from "@/lib/api/schemas";
+import type { UserListDetail } from "@/lib/api/schemas/lists";
 
 interface OwnerInfo {
   username: string;

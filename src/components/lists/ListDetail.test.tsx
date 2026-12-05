@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { ListDetail } from "./ListDetail";
-import type { UserListDetail } from "@/lib/api/schemas";
+import type { UserListDetail } from "@/lib/api/schemas/lists";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,

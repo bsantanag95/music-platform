@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { UserHoverCard } from "@/components/profiles/UserHoverCard";
 import { getSavedLists } from "@/lib/api/lists";
 import { queryKeys } from "@/lib/query/keys";
-import type { SavedListsResponse } from "@/lib/api/schemas";
+import type { SavedListsResponse } from "@/lib/api/schemas/lists";
 import { presentList } from "@/lib/list-presentation";
 import { PLATFORM_OWNER_NAME, titleLocaleOf } from "@/services/discovery/collections/titles";
 import { ListCard } from "./ListCard";

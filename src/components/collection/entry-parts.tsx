@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { AudienceIcon } from "@/components/favorites/FavoriteActions";
-import type { CollectionFormatValue, DiaryAudience, EditionAttributeValue } from "@/lib/api/schemas";
+import type { CollectionFormatValue, EditionAttributeValue } from "@/lib/api/schemas/collection";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 
 /** "Vinilo · Edición limitada +1": formato y primer atributo, con cuántos más hay. */
 export function EditionSummary({

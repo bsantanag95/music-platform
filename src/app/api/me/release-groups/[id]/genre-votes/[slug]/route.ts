@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { GenreVoteRequestSchema } from "@/lib/api/schemas";
+import { GenreVoteRequestSchema } from "@/lib/api/schemas/genres";
 import { requireUser } from "@/services/auth/authorization";
 import { castGenreVote, getAlbumGenreVotes, removeGenreVote } from "@/services/genres/votes";
 import { toVotesResponse } from "@/services/genres/votes-response";

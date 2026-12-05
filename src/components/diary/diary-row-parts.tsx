@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
-import type { DiaryAudience, ListenEntry } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 
 // Imagen de una escucha según el tipo de objetivo (openspec: redesign-diary-page,
 // D2): la API ya trae en `coverThumbUrl` la carátula del álbum, la de un álbum

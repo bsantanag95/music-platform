@@ -1,7 +1,7 @@
 import { apiFetch } from "./client";
+import { CurationOkResponseSchema } from "./schemas/catalog-reports";
 import {
   CreateManualReleaseResponseSchema,
-  CurationOkResponseSchema,
   LinkManualReleaseResponseSchema,
   LinkPreviewResponseSchema,
   type CreateManualReleaseRequest,
@@ -9,7 +9,7 @@ import {
   type LinkManualReleaseResponse,
   type LinkPreviewResponse,
   type UpdateManualReleaseRequest,
-} from "./schemas";
+} from "./schemas/manual-releases";
 
 // Cliente de los discos cargados a mano (openspec: add-manual-releases).
 

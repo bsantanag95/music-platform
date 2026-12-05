@@ -6,7 +6,7 @@ import { getArtistJourneyDetail } from "@/services/artist-journeys/artist-journe
 import { isValidUuid } from "@/lib/validation";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ArtistJourneyManager } from "@/components/artist-journey/ArtistJourneyManager";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { withClientMessages } from "@/i18n/client-messages";
 
 interface ArtistJourneyManagePageProps {

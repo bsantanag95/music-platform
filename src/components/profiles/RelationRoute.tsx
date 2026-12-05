@@ -8,7 +8,7 @@ import { ShareButton } from "@/components/share/ShareButton";
 import { StarRatingValue } from "@/components/social/StarRatingValue";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
-import type { ListenReaction } from "@/lib/api/schemas";
+import type { ListenReaction } from "@/lib/api/schemas/diary";
 import { reviewHref } from "@/lib/catalog-links";
 import { parseCatalogSegment } from "@/lib/slug";
 import { resolveSession } from "@/services/auth/sessions";

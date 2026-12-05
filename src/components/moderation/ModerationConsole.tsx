@@ -14,7 +14,7 @@ import {
   ModerationReportsResponseSchema,
   SocialRestrictionMutationResponseSchema,
   SocialRestrictionsResponseSchema,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/moderation";
 import { z } from "zod";
 
 const ModerationMergeResponseSchema = z.object({ ok: z.literal(true), moved: z.number(), unlinked: z.number() });

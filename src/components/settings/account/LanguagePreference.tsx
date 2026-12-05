@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SettingsCard } from "@/components/settings/SettingsSection";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { PreferencesResponseSchema } from "@/lib/api/schemas";
+import { PreferencesResponseSchema } from "@/lib/api/schemas/account";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { knownErrorCode } from "./parts";

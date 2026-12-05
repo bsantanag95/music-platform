@@ -1,4 +1,4 @@
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // Acciones sobre las valoraciones de una sección, resueltas por `MyRatingsList`.
 // Compartidas por los tres modos de visualización.

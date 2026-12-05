@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { PromptsResponseSchema } from "@/lib/api/schemas";
+import { PromptsResponseSchema } from "@/lib/api/schemas/account";
 import { MUSIC_IDENTITY_LIMITS, PROMPT_KEYS, type ProfilePromptData, type PromptKey } from "@/lib/music-identity";
 import { useHostedSave, useNotifySaved, useReportDirty, type EditorHostCallbacks } from "./editor-host";
 

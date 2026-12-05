@@ -1,7 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { listItemHref } from "@/components/lists/lists-shared";
-import type { ListEntityType, UserListItem } from "@/lib/api/schemas";
+import type { ListEntityType, UserListItem } from "@/lib/api/schemas/lists";
 
 /** Una sección de la rejilla: los discos de un grupo (un mes, una década) con su encabezado, si lo tiene. */
 export interface AlbumGridGroup {

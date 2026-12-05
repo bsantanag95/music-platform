@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { SocialSuspensionRequestSchema } from "@/lib/api/schemas";
+import { SocialSuspensionRequestSchema } from "@/lib/api/schemas/moderation";
 import { isValidUuid } from "@/lib/validation";
 import { requirePermission } from "@/services/auth/authorization";
 import { resolveUserByIdentifier, suspendSocialActivity } from "@/services/moderation";

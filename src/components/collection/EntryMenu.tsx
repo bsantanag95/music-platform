@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AudienceIcon } from "@/components/favorites/FavoriteActions";
-import type { DiaryAudience } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 
 const AUDIENCES: DiaryAudience[] = ["public", "followers", "private"];
 

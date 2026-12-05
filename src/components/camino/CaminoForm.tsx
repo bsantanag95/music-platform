@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { createCamino } from "@/lib/api/camino";
 import { ApiError } from "@/lib/api/client";
-import type { CaminoDetail, DiaryAudience } from "@/lib/api/schemas";
+import type { CaminoDetail } from "@/lib/api/schemas/camino";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 
 interface CaminoFormProps {
   onCreated?: (camino: CaminoDetail) => void;

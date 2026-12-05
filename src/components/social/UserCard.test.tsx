@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { FollowRelation, ProfileVisibility, UserSummary } from "@/lib/api/schemas";
+import type { FollowRelation, ProfileVisibility, UserSummary } from "@/lib/api/schemas/profiles";
 import { UserCard } from "./UserCard";
 
 vi.mock("@/i18n/navigation", () => ({

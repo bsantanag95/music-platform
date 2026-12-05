@@ -10,7 +10,7 @@ import { formatStars } from "@/components/album/album-format";
 import { isScoreCoherent } from "@/lib/rating-range";
 import { saveRating } from "@/lib/api/social";
 import { RatingScore } from "./RatingScore";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 interface MyRatingRowProps {
   entry: MyRatingEntry;

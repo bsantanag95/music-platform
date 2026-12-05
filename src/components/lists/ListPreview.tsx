@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { getUserListDetail } from "@/lib/api/lists";
-import type { UserListItem } from "@/lib/api/schemas";
+import type { UserListItem } from "@/lib/api/schemas/lists";
 import { ListCoverMosaic } from "./ListCoverMosaic";
 import { SaveListButton } from "./SaveListButton";
 import { entityTypeKey } from "./lists-shared";

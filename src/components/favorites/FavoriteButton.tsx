@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { toggleFavorite } from "@/lib/api/favorites";
 import { ApiError } from "@/lib/api/client";
-import type { FavoriteTarget } from "@/lib/api/schemas";
+import type { FavoriteTarget } from "@/lib/api/schemas/favorites";
 
 interface FavoriteButtonProps {
   target: FavoriteTarget;

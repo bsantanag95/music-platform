@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateWantedEntryRequestSchema } from "@/lib/api/schemas";
+import { UpdateWantedEntryRequestSchema } from "@/lib/api/schemas/collection";
 import { requireUser } from "@/services/auth/authorization";
 import { removeWantedEntry, updateWantedEntry } from "@/services/collection/wanted";
 import { readJsonBody } from "@/lib/http/request-body";

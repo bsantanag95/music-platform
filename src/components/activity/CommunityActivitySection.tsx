@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { getCommunityActivity, getFeed } from "@/lib/api/diary";
 import { getRecentActivity } from "@/lib/api/home";
 import { queryKeys } from "@/lib/query/keys";
-import type { CommunityActivityKind, FeedKind, FeedResponse } from "@/lib/api/schemas";
+import type { CommunityActivityKind, FeedKind, FeedResponse } from "@/lib/api/schemas/feed";
 import { FeedActivityList, type FeedInterlude } from "@/components/feed/FeedActivityList";
 import { FeedKindChips } from "@/components/feed/FeedKindChips";
 import { ACTIVITY_FILTER_KINDS, kindFromParam, type ActivitySource } from "./activity-tab-param";

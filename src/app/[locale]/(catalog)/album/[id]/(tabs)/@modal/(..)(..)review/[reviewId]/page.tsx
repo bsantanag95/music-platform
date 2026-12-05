@@ -2,7 +2,7 @@ import { ReviewArticle } from "@/components/album/ReviewArticle";
 import { ReviewModal } from "@/components/album/ReviewModal";
 import { reviewHeadline } from "@/components/album/album-format";
 import { getLocale } from "next-intl/server";
-import { ReviewSortSchema } from "@/lib/api/schemas";
+import { ReviewSortSchema } from "@/lib/api/schemas/social";
 import { localeHref, reviewHref } from "@/lib/catalog-links";
 import { parseCatalogSegment } from "@/lib/slug";
 import { getReviewDetail, listReviewNeighbors, resolveSocialTarget } from "@/services/reviews";

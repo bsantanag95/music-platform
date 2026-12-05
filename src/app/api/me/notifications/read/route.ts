@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { MarkNotificationsReadRequestSchema } from "@/lib/api/schemas";
+import { MarkNotificationsReadRequestSchema } from "@/lib/api/schemas/notifications";
 import { parseTimeZoneParam } from "@/lib/api/time-zone-param";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";

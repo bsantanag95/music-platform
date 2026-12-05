@@ -1,4 +1,4 @@
-import type { DiscoverListSummary, ListEntityType, ListSubject, ListTheme } from "@/lib/api/schemas";
+import type { DiscoverListSummary, ListEntityType, ListSubject, ListTheme } from "@/lib/api/schemas/lists";
 import { presentList } from "@/lib/list-presentation";
 import { PLATFORM_OWNER_NAME, titleLocaleOf } from "@/services/discovery/collections/titles";
 

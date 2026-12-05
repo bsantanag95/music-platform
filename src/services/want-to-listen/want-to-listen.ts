@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, releaseGroup, wantToListenEntry } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import type { WantToListenCounts, WantToListenFilters, WantToListenSort } from "@/lib/api/schemas";
+import type { WantToListenCounts, WantToListenFilters, WantToListenSort } from "@/lib/api/schemas/want-to-listen";
 import { scheduleCoverMirrors } from "@/services/catalog/cover-mirror";
 import { WANT_TO_LISTEN_TARGET_TYPES } from "./types";
 import type { WantToListenTargetType, WantToListenTarget } from "./types";

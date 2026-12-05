@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { BlockedResponseSchema } from "@/lib/api/schemas";
+import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
 
 interface BlockButtonProps {
   username: string;

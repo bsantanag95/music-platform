@@ -6,7 +6,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import { CollectionShelf } from "./CollectionShelf";
 import { CollectionTabs } from "./CollectionTabs";
 import { COLLECTION_VIEW_MODE_STORAGE_KEY } from "./collection-view-mode";
-import type { CollectionEntry, CollectionListResponse } from "@/lib/api/schemas";
+import type { CollectionEntry, CollectionListResponse } from "@/lib/api/schemas/collection";
 
 const mocks = vi.hoisted(() => ({
   addCollectionEntry: vi.fn(),

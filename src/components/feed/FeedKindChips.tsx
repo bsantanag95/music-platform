@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { FeedKind } from "@/lib/api/schemas";
+import type { FeedKind } from "@/lib/api/schemas/feed";
 import { OVERFLOW_FADE_CLASS, useOverflowFade } from "@/components/ui/use-overflow-fade";
 
 // Chips de filtro por tipo: forma de chip (no subrayado) para que se lean como filtro y no como otra fila de pestañas.

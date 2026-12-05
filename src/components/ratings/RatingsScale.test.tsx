@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { RatingsScale } from "./RatingsScale";
-import type { MyRatingsScaleFacet } from "@/lib/api/schemas";
+import type { MyRatingsScaleFacet } from "@/lib/api/schemas/my-ratings";
 
 // openspec: redesign-ratings-score-phase2 (my-ratings-view-modes, «Tu escala con media, regla y niveles»).
 

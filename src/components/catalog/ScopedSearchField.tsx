@@ -14,12 +14,13 @@ import {
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { albumHref, artistHref } from "@/lib/catalog-links";
-import { getSearchSuggestions } from "@/lib/api/catalog";
-import type { SearchSuggestion } from "@/lib/api/schemas";
+import type { SearchSuggestion } from "@/lib/api/schemas/search";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { advancedSearchHref } from "@/services/catalog/search/filters";
 import { SEARCH_TYPES, searchHref, type SearchType } from "./search-types";
 import { SearchTypeIcon } from "./SearchTypeIcon";
+
+const loadCatalogApi = () => import("@/lib/api/catalog");
 
 const SUGGEST_DEBOUNCE_MS = 150;
 const MIN_SUGGEST_LENGTH = 2;
@@ -126,6 +127,12 @@ export function ScopedSearchField({
   const trimmed = query.trim();
   const suggestKey = `${type}|${trimmed}`;
 
+  // El cliente de la API del catálogo (y con él zod y sus esquemas) se pide al abrir el desplegable: este campo está en el
+  // Header de todas las páginas y no debe pesar en el JavaScript inicial (docs/06-operations/frontend-performance.md).
+  useEffect(() => {
+    if (open) void loadCatalogApi();
+  }, [open]);
+
   // Sugerencias locales con debounce. Un fallo es silencioso: el desplegable
   // queda solo con las acciones y el envío sigue funcionando.
   useEffect(() => {
@@ -136,7 +143,8 @@ export function ScopedSearchField({
     }
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      getSearchSuggestions(type, trimmed, controller.signal)
+      loadCatalogApi()
+        .then((api) => api.getSearchSuggestions(type, trimmed, controller.signal))
         .then((response) => {
           setSuggestions(response.suggestions);
           setLoadedFor(suggestKey);

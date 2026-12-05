@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { DiaryAudience, Favorite } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 
 const AUDIENCES: DiaryAudience[] = ["public", "followers", "private"];
 

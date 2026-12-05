@@ -7,11 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/lib/api/client";
 import { activateArtistJourney, setArtistJourneySelection } from "@/lib/api/artist-journeys";
-import {
-  ReleaseGroupCategorySchema,
-  type ReleaseGroup,
-  type ReleaseGroupCategory,
-} from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { ArtistJourneyAlbumGroups } from "./ArtistJourneyAlbumGroups";
 import { sortByYear } from "./artist-journey-sort";
 

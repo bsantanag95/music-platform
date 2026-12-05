@@ -10,7 +10,7 @@ import {
   OwnProfileResponseSchema,
   type ApplyAudiencePreview,
   type DefaultAudience,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
 
 interface DefaultAudienceSettingsProps {

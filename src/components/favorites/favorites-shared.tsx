@@ -1,4 +1,5 @@
-import type { DiaryAudience, Favorite, FavoriteAudienceFacet, FavoriteCounts, SocialTargetType } from "@/lib/api/schemas";
+import type { DiaryAudience, SocialTargetType } from "@/lib/api/schemas/common";
+import type { Favorite, FavoriteAudienceFacet, FavoriteCounts } from "@/lib/api/schemas/favorites";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 
 // Orden fijo de tipos en el muro: artistas → álbumes → canciones. Coincide con

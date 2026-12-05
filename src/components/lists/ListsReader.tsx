@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { getDiscoverLists, getListsFromFollowing, getPopularLists, type DiscoverListFiltersParams } from "@/lib/api/lists";
 import { queryKeys } from "@/lib/query/keys";
-import type { DiscoverListsResponse, UserListItem } from "@/lib/api/schemas";
+import type { DiscoverListsResponse, UserListItem } from "@/lib/api/schemas/lists";
 import { ListPreview } from "./ListPreview";
 import { ListRow, READER_PREVIEW_QUERY } from "./ListRow";
 import { toDiscoverFilters, type CommunityListFilters } from "./community-filters";

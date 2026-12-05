@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { LaminaCandidatesQuerySchema } from "@/lib/api/schemas";
+import { LaminaCandidatesQuerySchema } from "@/lib/api/schemas/laminas";
 import { parseTimeZoneParam } from "@/lib/api/time-zone-param";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";

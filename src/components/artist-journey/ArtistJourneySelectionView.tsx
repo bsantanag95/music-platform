@@ -7,7 +7,8 @@ import { albumHref } from "@/lib/catalog-links";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { ListenEntryForm } from "@/components/diary/ListenEntryForm";
-import { ReleaseGroupCategorySchema, type ListenEntry, type ReleaseGroupCategory } from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { type ListenEntry } from "@/lib/api/schemas/diary";
 import type { ArtistJourneyAlbum } from "@/services/artist-journeys/artist-journeys";
 import { sortAlphabetically, sortByYear } from "./artist-journey-sort";
 

@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { ProfileLinksResponseSchema, type ProfileLink } from "@/lib/api/schemas";
+import { ProfileLinksResponseSchema, type ProfileLink } from "@/lib/api/schemas/profiles";
 import {
   describeStoredLink,
   displayUrl,

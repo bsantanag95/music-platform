@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateListRequestSchema } from "@/lib/api/schemas";
+import { UpdateListRequestSchema } from "@/lib/api/schemas/lists";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { deleteList, getOwnedList, updateList } from "@/services/lists/lists";
 import { z } from "zod";

@@ -51,7 +51,7 @@ import { listFamilyGenres } from "@/services/discovery/family-genres";
 import { exploreListHref, parseExploreListParams } from "@/services/discovery/explore-params";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 import type { GenreRow } from "@/db/schema";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { withClientMessages } from "@/i18n/client-messages";
 
 interface ExplorePageProps {

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { AppImage } from "@/components/ui/AppImage";
-import type { CommonsPhoto } from "@/lib/api/schemas";
+import type { CommonsPhoto } from "@/lib/api/schemas/catalog-reports";
 
 // Una foto de Commons con su crédito, para la vista previa de una sugerencia y la cola de curación (openspec:
 // add-artist-photo-suggestions). Se muestra entera, sin recortar: hay que poder juzgarla.

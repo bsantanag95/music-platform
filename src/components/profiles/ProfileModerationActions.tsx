@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SUSPENSION_PRESETS, expiresAtFromPreset } from "@/lib/moderation-presets";
-import { ReportContentResponseSchema, SocialRestrictionMutationResponseSchema } from "@/lib/api/schemas";
+import { ReportContentResponseSchema, SocialRestrictionMutationResponseSchema } from "@/lib/api/schemas/moderation";
 
 interface ProfileModerationActionsProps {
   userId: string;

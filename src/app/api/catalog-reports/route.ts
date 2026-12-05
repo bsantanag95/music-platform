@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { CreateCatalogReportRequestSchema } from "@/lib/api/schemas";
+import { CreateCatalogReportRequestSchema } from "@/lib/api/schemas/catalog-reports";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";
 import { createCatalogReport } from "@/services/catalog-reports/create";

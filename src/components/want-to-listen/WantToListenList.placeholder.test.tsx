@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { WantToListenList } from "./WantToListenList";
-import type { WantToListenListResponse } from "@/lib/api/schemas";
+import type { WantToListenListResponse } from "@/lib/api/schemas/want-to-listen";
 
 // openspec: refine-want-to-listen-page-phase1. Mientras no se conoce el modo guardado el listado es un
 // marcador neutro: nunca se pinta el modo por defecto para saltar después al guardado.

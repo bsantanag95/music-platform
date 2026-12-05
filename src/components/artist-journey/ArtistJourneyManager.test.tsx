@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { ArtistJourneyManager } from "./ArtistJourneyManager";
-import type { ArtistJourneyDetail } from "@/lib/api/schemas";
+import type { ArtistJourneyDetail } from "@/lib/api/schemas/journeys";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),

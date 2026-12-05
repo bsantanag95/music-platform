@@ -7,8 +7,12 @@ import { and, asc, count, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm
 import { db } from "@/db";
 import { appUser, artist, concert, concertEntry, concertPerformer, contentReport, moderationAction } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import type { ConcertCandidate, ConcertReportReason, CreateSharedConcertRequestSchema } from "@/lib/api/schemas";
-import { isValidConcertDate } from "@/lib/api/schemas";
+import type {
+  ConcertCandidate,
+  ConcertReportReason,
+  CreateSharedConcertRequestSchema,
+} from "@/lib/api/schemas/concerts";
+import { isValidConcertDate } from "@/lib/api/schemas/concerts";
 import { requirePermissionForUser, requireSocialActivityAllowed } from "@/services/auth/authorization";
 import { accountCountsSql, evaluateConfirmation } from "./confirmation";
 import { mergeConcertInto } from "./merge";

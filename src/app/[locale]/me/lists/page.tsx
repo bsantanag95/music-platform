@@ -7,7 +7,7 @@ import { ListsSection } from "@/components/lists/ListsSection";
 import { parseListsTab } from "@/components/lists/lists-tabs";
 import { MyListsTab } from "@/components/lists/MyListsTab";
 import { SavedListsTab } from "@/components/lists/SavedListsTab";
-import { ListEntityTypeSchema, ListSortSchema } from "@/lib/api/schemas";
+import { ListEntityTypeSchema, ListSortSchema } from "@/lib/api/schemas/lists";
 import { withClientMessages } from "@/i18n/client-messages";
 
 // Filtros de la pestaña leídos de la URL (los escribe `useListFilters`); un valor inválido se ignora.

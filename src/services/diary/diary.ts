@@ -10,7 +10,7 @@ import {
   userFollow,
 } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import type { SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
 import { PRIMARY_ARTIST_ID_SQL, PRIMARY_ARTIST_SQL, RECORDING_COVER_SQL } from "@/services/feed/feed";
 import { getProfileByUsername } from "@/services/social/profiles";
 import { removeWantToListenEntryForTarget } from "@/services/want-to-listen/want-to-listen";

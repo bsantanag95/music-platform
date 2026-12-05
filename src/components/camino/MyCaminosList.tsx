@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ApiError } from "@/lib/api/client";
 import { archiveCamino, deleteCamino, unarchiveCamino } from "@/lib/api/camino";
-import type { CaminoDetail, CaminoSummary } from "@/lib/api/schemas";
+import type { CaminoDetail, CaminoSummary } from "@/lib/api/schemas/camino";
 import type { MyCaminosListActions } from "./camino-list-shared";
 import { CaminoDeleteDialog } from "./CaminoDeleteDialog";
 import { CaminoModeSwitcher } from "./CaminoModeSwitcher";

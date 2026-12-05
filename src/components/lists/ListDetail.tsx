@@ -9,7 +9,7 @@ import { ListItemsView } from "./ListItemsView";
 import { ShareOfferToast } from "@/components/share/ShareOfferToast";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { addItemToList, removeItemFromList, reorderListItems } from "@/lib/api/lists";
-import type { UserListDetail, UserListItem } from "@/lib/api/schemas";
+import type { UserListDetail, UserListItem } from "@/lib/api/schemas/lists";
 
 // Último ítem quitado, con el orden de antes para devolverlo a su posición (openspec: redesign-me-lists-views, D7).
 interface RemovedItem {

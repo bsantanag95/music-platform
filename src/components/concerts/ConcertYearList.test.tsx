@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { ConcertEntryDto } from "@/lib/api/schemas";
+import type { ConcertEntryDto } from "@/lib/api/schemas/concerts";
 import { ConcertYearList } from "./ConcertYearList";
 import { ConcertsPreview } from "./ConcertsPreview";
 

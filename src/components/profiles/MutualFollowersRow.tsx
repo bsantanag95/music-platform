@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { Spinner } from "@/components/ui/Spinner";
 import { apiFetch } from "@/lib/api/client";
-import { MutualFollowersResponseSchema, type UserSummary } from "@/lib/api/schemas";
+import { MutualFollowersResponseSchema, type UserSummary } from "@/lib/api/schemas/profiles";
 
 interface MutualFollowersRowProps {
   username: string;

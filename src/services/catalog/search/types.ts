@@ -1,6 +1,6 @@
 // Contrato de la búsqueda por tipo (openspec: redesign-scoped-search). Lo
 // consumen la página /search (directo del servicio) y GET
-// /api/catalog/search, cuyo espejo Zod vive en src/lib/api/schemas.ts.
+// /api/catalog/search, cuyo espejo Zod vive en src/lib/api/schemas/.
 
 import type { ReleaseGroupCategoryValue } from "../ingest-release-group";
 

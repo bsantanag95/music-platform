@@ -16,12 +16,9 @@ import {
   setArtistJourneySelection,
   unarchiveArtistJourney,
 } from "@/lib/api/artist-journeys";
-import {
-  ReleaseGroupCategorySchema,
-  type ArtistJourneyDetail,
-  type ListenEntry,
-  type ReleaseGroupCategory,
-} from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { type ListenEntry } from "@/lib/api/schemas/diary";
+import { type ArtistJourneyDetail } from "@/lib/api/schemas/journeys";
 import { ArtistJourneyAlbumGroups } from "./ArtistJourneyAlbumGroups";
 import { ArtistJourneySelectionView } from "./ArtistJourneySelectionView";
 

@@ -21,7 +21,7 @@ import {
   type FeedReview,
 } from "@/services/feed/feed";
 import { activeUserCondition } from "@/services/auth/account-status";
-import type { CommunityActivityKind } from "@/lib/api/schemas";
+import type { CommunityActivityKind } from "@/lib/api/schemas/feed";
 
 // Perfil público Y cuenta activa: una cuenta desactivada no aparece en la actividad de la comunidad.
 const PUBLIC_PROFILE = and(eq(appUser.profileVisibility, "public"), activeUserCondition());

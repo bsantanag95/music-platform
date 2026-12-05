@@ -1,5 +1,5 @@
 import { countryName } from "@/lib/personal-info";
-import type { ConcertEntryDto } from "@/lib/api/schemas";
+import type { ConcertEntryDto } from "@/lib/api/schemas/concerts";
 
 // Formato de un concierto para mostrarlo (openspec: add-my-concerts). Funciones puras: las usan la página propia, la
 // ajena, el riel del perfil y el formulario.
