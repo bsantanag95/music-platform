@@ -54,6 +54,7 @@ procedimientos: si falta información, se agrega un punto a «Por definir».
 | Suma un proveedor externo (analítica, correo, almacenamiento, pagos, publicidad) | `privacy › providers`, `cookies › third`, `terms` (condiciones comerciales) y, si hay analítica o publicidad, replantear el consentimiento |
 | Suma o cambia una fuente de datos, una licencia o la política de carátulas/fotos | `dataSources`, y `03-data/data-licensing.md`; la atribución del pie si cambia lo que la licencia exige |
 | Cambia la moderación, las sanciones o los reportes | `guidelines`, `terms › moderation`, `help › report` |
+| Cambia lo que lleva o cómo sale el aviso de un fallo (`error-reporting.md`), o se capturan errores automáticamente | `help › report`, la fila «Aviso de un fallo» de `privacy` y, si interviene un proveedor, `privacy › providers` |
 | Agrega, quita o renombra una función o ajuste que `help` describe | `help` (y `about` si cambia lo que la plataforma es o no es) |
 | Cambia la edad mínima, la entidad, la jurisdicción, los proveedores o la retención | las secciones afectadas y la lista «Por definir» |
 | Cambia el alta de cuentas o la aceptación de los Términos (casilla, aviso de Google, qué se guarda) | `help › start`, `terms › who`, la fila «Aceptación de los Términos» de `privacy` y, si cambia el texto de `/terms`, `TERMS_VERSION` (`src/lib/terms.ts`) |

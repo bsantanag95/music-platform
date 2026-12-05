@@ -230,7 +230,24 @@
   "pendingFollowRequests": "{count, plural, one {# request} other {# requests}}",
   "error": {
     "title": "Something went wrong",
-    "description": "We couldn't complete the request. Please try again in a moment."
+    "description": "We couldn't complete the request. Please try again in a moment.",
+    "report": {
+      "codeLabel": "Reference code",
+      "send": "Report the problem",
+      "copy": "Copy the error details",
+      "copied": "Details copied.",
+      "copyFailed": "Couldn't copy. Select the text and copy it manually.",
+      "details": "See what the report contains",
+      "address": "If the button doesn't open your email, write to {email}.",
+      "subject": "A page failed",
+      "subjectWithCode": "A page failed ({code})",
+      "fields": {
+        "page": "Page",
+        "date": "Date and time (UTC)",
+        "browser": "Browser",
+        "activity": "What were you doing?"
+      }
+    }
   },
   "notFound": {
     "title": "Not found",

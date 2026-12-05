@@ -230,7 +230,24 @@
   "pendingFollowRequests": "{count, plural, one {# solicitud} other {# solicitudes}}",
   "error": {
     "title": "Algo salió mal",
-    "description": "No pudimos completar la solicitud. Intenta de nuevo en un momento."
+    "description": "No pudimos completar la solicitud. Intenta de nuevo en un momento.",
+    "report": {
+      "codeLabel": "Código de referencia",
+      "send": "Reportar el fallo",
+      "copy": "Copiar los datos del fallo",
+      "copied": "Datos copiados.",
+      "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo a mano.",
+      "details": "Ver los datos del aviso",
+      "address": "Si el botón no abre tu correo, escribe a {email}.",
+      "subject": "Fallo en una página",
+      "subjectWithCode": "Fallo en una página ({code})",
+      "fields": {
+        "page": "Página",
+        "date": "Fecha y hora (UTC)",
+        "browser": "Navegador",
+        "activity": "¿Qué estabas haciendo?"
+      }
+    }
   },
   "notFound": {
     "title": "No encontrado",

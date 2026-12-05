@@ -56,4 +56,12 @@ describe("errores de consulta sin parámetros", () => {
     expect(printed).toContain("23505");
     expect(printed).toMatch(/\n\s+at /);
   });
+
+  it("conserva el digest que Next pone al error, para relacionarlo con el código de la pantalla de error", () => {
+    installQueryErrorRedaction();
+    const printed = inspect(Object.assign(wrapped(), { digest: "2841530921" }));
+    expect(printed).toContain("digest: '2841530921'");
+    expect(printed).not.toContain(secret);
+    expect(inspect(wrapped())).not.toContain("digest");
+  });
 });
