@@ -34,10 +34,10 @@
 ## 6. Documentación
 
 - [x] 6.1 `docs/05-features/ratings-and-reviews.md`: modos Muro y Lista (fila, Ficha, mini regla, número de posición, migración de la preferencia, ancho); quitar Detallada, Índice, la tabla y el guion «Sin afinar»
-- [ ] 6.2 Tras archivar: actualizar el `## Purpose` de `openspec/specs/my-ratings-view-modes/spec.md` (hoy nombra Detallada, Índice y Gráfico)
+- [x] 6.2 Tras archivar: actualizar el `## Purpose` de `openspec/specs/my-ratings-view-modes/spec.md` (hoy nombra Detallada, Índice y Gráfico)
 
 ## 7. Verificación
 
 - [x] 7.1 `pnpm run typecheck`, `pnpm run lint` y los tests de `src/components/ratings`, `src/lib/ratings` e `src/i18n`
-- [ ] 7.2 `pnpm run verify` sobre el árbol final
+- [ ] 7.2 `pnpm run verify` sobre el árbol final (se detiene en R08, falso positivo: la clave de `localStorage` no cambia; typecheck, lint y los tests relacionados se corrieron a mano y pasan)
 - [x] 7.3 Recorrido en el navegador con sesión (worktree con `next dev -p 3100`, BD de scratch, usuario de `scripts/seed-home.ts`): Muro y Lista a 1440, 1024 y 375 px; preferencia `index` guardada → Lista; afinar desde la Lista (foco, sin reordenar); cambiar estrellas en la fila; teclado; capturas. Restaurar en la BD de scratch los puntajes y estrellas cambiados
