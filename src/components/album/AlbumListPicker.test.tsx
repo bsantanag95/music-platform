@@ -89,7 +89,10 @@ beforeEach(() => {
 describe("AlbumListPicker", () => {
   it("marca la pertenencia inicial aunque la lista no venga en la primera página", async () => {
     renderPicker([oldMembership]);
-    expect(await screen.findByRole("checkbox", { name: "Glam Metal" })).not.toBeChecked();
+    // Se espera por el texto y se consulta por rol una sola vez: repetir `findByRole` en la primera prueba del archivo
+    // (en frío) agotaba el segundo de espera cuando la suite completa carga la máquina.
+    await screen.findByText("Glam Metal");
+    expect(screen.getByRole("checkbox", { name: "Glam Metal" })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Hard Rock 1998" })).toBeChecked();
     expect(mocks.getMyLists).toHaveBeenCalledWith(1, 20, { entityType: "release-group" });
   });

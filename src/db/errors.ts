@@ -64,7 +64,9 @@ let redactionInstalled = false;
 /**
  * Que ningún log muestre los parámetros de una consulta fallida. `console.error(error)` imprime con `util.inspect`, que
  * con un `DrizzleQueryError` mostraría su mensaje y su propiedad `params`. Con esto muestra la consulta y el error de
- * Postgres de `cause`. Lo instala `src/db/index.ts`, así cubre cualquier `console.error` del servidor.
+ * Postgres de `cause`. Conserva el `digest` que Next le pone a un error de render: es el código de referencia que ve la
+ * persona en la pantalla de error (`docs/05-features/error-reporting.md`). Lo instala `src/db/index.ts`, así cubre
+ * cualquier `console.error` del servidor.
  */
 export function installQueryErrorRedaction(): void {
   if (redactionInstalled) return;
@@ -73,8 +75,10 @@ export function installQueryErrorRedaction(): void {
     configurable: true,
     value(this: DrizzleQueryError, _depth: number, options: InspectOptionsStylized, inspectFn: typeof inspect) {
       const head = `DrizzleQueryError: Failed query: ${this.query} (parámetros omitidos)`;
+      const { digest } = this as { digest?: unknown };
+      const reference = typeof digest === "string" ? `\n  digest: '${digest}'` : "";
       const cause = this.cause === undefined ? "" : `\n  [cause]: ${inspectFn(this.cause, options)}`;
-      return head + frames(this.stack) + cause;
+      return head + frames(this.stack) + reference + cause;
     },
   });
 }
