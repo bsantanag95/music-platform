@@ -7,6 +7,7 @@ import { PHOTO_SUGGESTION_MIN_SIDE } from "@/lib/catalog-reports";
 import { VARIOUS_ARTISTS_MBID } from "@/services/catalog/artist-upsert";
 import { wikimedia, WikimediaConfigError } from "@/services/wikimedia/client";
 import { decideSuggestedPhoto, type AcceptedPhoto } from "@/services/wikimedia/mappers";
+import { log } from "@/lib/log";
 
 // De dónde puede salir una foto sugerida (openspec: add-artist-photo-suggestions, capability `artist-photo-suggestions`,
 // ADR 0070): qué artista la admite y qué archivo de Commons sirve. Lo usan la vista previa, el envío y la publicación.
@@ -49,7 +50,7 @@ export async function verifyCommonsPhoto(fileName: string): Promise<AcceptedPhot
     response = await wikimedia.getImageInfo(fileName);
   } catch (error) {
     if (error instanceof WikimediaConfigError) throw error;
-    console.warn("[wikimedia] no se pudo verificar una foto sugerida", error instanceof Error ? error.message : error);
+    log.warn("[wikimedia] no se pudo verificar una foto sugerida", { error });
     throw new ApiError("PHOTO_SOURCE_UNAVAILABLE", 503, "Wikimedia Commons no respondió");
   }
   const decision = decideSuggestedPhoto(fileName, response);

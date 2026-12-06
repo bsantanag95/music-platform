@@ -46,6 +46,7 @@ import {
   singleWantedArtistMbids,
 } from "./release-calendar-relations";
 import { safeErrorMessage } from "@/db/errors";
+import { log } from "@/lib/log";
 
 /** Vigencia de una sincronización exitosa. */
 export const CALENDAR_TTL_MS = 24 * 60 * 60 * 1000;
@@ -218,7 +219,7 @@ export async function syncReleaseCalendar(options: { today?: string } = {}): Pro
     return { status: "succeeded", ...result };
   } catch (error) {
     const message = safeErrorMessage(error);
-    console.error("[release-calendar] la sincronización falló", error);
+    log.error("[release-calendar] la sincronización falló", { error });
     await db
       .update(releaseCalendarSync)
       .set({ status: "failed", finishedAt: new Date(), error: message.slice(0, 1000) })
@@ -479,7 +480,7 @@ async function runSync(
       ),
     );
   } catch (error) {
-    console.error("[release-calendar] no se pudieron emitir los avisos de lanzamiento", error);
+    log.error("[release-calendar] no se pudieron emitir los avisos de lanzamiento", { error });
   }
 
   // 9. Artistas con discografía guardada a los que les falta un disco del calendario: su próxima
@@ -511,12 +512,12 @@ export async function ensureReleaseCalendarFresh(): Promise<void> {
     if (!(await isReleaseCalendarStale())) return;
   } catch (error) {
     // Inicio nunca falla por el calendario: sin poder leer su estado, no se programa nada.
-    console.error("[release-calendar] no se pudo leer el estado de la sincronización", error);
+    log.error("[release-calendar] no se pudo leer el estado de la sincronización", { error });
     return;
   }
   try {
     scheduleBackground("release-calendar", () => syncReleaseCalendar());
   } catch {
-    console.warn("[release-calendar] sincronización omitida: fuera de una request");
+    log.warn("[release-calendar] sincronización omitida: fuera de una request");
   }
 }

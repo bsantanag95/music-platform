@@ -1,4 +1,4 @@
-import { safeErrorMessage } from "@/db/errors";
+import { log } from "@/lib/log";
 
 // Turno compartido entre instancias para una API externa (ADR 0067): antes de cada petición, la cola con ritmo
 // (`@/lib/paced-queue`) reserva su turno en Postgres (`reserve_rate_slot`), así que todas las instancias juntas respetan
@@ -19,7 +19,7 @@ export function sharedSlotReserver(service: string, intervalMs: number): () => P
       const now = Date.now();
       if (now - lastWarnAt >= WARN_EVERY_MS) {
         lastWarnAt = now;
-        console.warn(`[${service}] sin turno compartido, sigue el ritmo local del proceso: ${safeErrorMessage(error)}`);
+        log.warn(`[${service}] sin turno compartido, sigue el ritmo local del proceso`, { error });
       }
       return 0;
     }

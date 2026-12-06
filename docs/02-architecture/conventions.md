@@ -135,6 +135,18 @@ Medición, resultados y pendientes en `docs/06-operations/frontend-performance.m
   primera vez que se piden (`getTimezones` en `src/lib/music-identity.ts`).
 - **Manejadores de `scroll` o `resize` que leen el diseño** (`getBoundingClientRect`) se agrupan con `requestAnimationFrame`.
 
+## Registro y métricas
+
+Detalle en `docs/06-operations/observability.md` (ADR 0071).
+
+- **En el servidor se registra con `log` de `@/lib/log`**, nunca con `console` (ESLint lo exige en `src/`).
+- **Datos en campos, no en el mensaje:** `log.error("no se pudo sincronizar la discografía", { error, artistId })`. Los campos
+  se serializan, se filtran por nombre y se pueden buscar; el mensaje no se filtra.
+- **Niveles:** `error` = algo falló y alguien debería mirarlo; `warn` = degradación esperable (cola saturada, paso omitido);
+  `info` = hechos de operación (petición, fusión); `debug` = diagnóstico local.
+- **Métricas:** nombres `snake_case` con unidad (`_seconds`, `_bytes`, `_total` en contadores) y etiquetas de valores
+  acotados. Nunca un id, un usuario ni una URL como etiqueta: cada valor es una serie nueva.
+
 ## Principio general
 
 Toda convención nueva que surja durante el desarrollo se agrega a este documento en el momento en que se decide, no después — así ninguna herramienta de IA ni colaborador humano tiene que inferir el estilo del proyecto leyendo código existente.

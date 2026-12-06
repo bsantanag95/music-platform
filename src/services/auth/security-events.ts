@@ -2,6 +2,7 @@ import { lt } from "drizzle-orm";
 import { db } from "@/db";
 import { securityEvent, type SecurityEventKind } from "@/db/schema";
 import { getAuthClientIp } from "./rate-limit";
+import { log } from "@/lib/log";
 
 /**
  * Registro de eventos de seguridad de la cuenta (migración 0103, docs/06-operations/security.md): sirve para reconocer un
@@ -47,7 +48,7 @@ export async function recordSecurityEvent(userId: string, kind: SecurityEventKin
     const { ip, userAgent } = await requestContext();
     await db.insert(securityEvent).values({ userId, kind, ip, userAgent });
   } catch (error) {
-    console.error(`[security-event] no se pudo registrar ${kind}`, error);
+    log.error(`[security-event] no se pudo registrar ${kind}`, { error });
   }
 }
 

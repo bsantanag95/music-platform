@@ -36,7 +36,8 @@ describe("runBackground al apagarse", () => {
     await waitingRun;
     expect(waitingTask).not.toHaveBeenCalled();
     expect(backgroundStatsForTests().waiting).toBe(0);
-    expect(warn.mock.calls[0]?.[0]).toContain("1 tareas en espera descartadas");
+    expect(warn.mock.calls[0]?.[0]).toContain("segundo plano drenando");
+    expect(warn.mock.calls[0]?.[0]).toContain("discarded=1");
 
     const lateTask = vi.fn(async () => {});
     await runBackground("tarde", lateTask);

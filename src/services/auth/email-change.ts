@@ -12,6 +12,7 @@ import { requireRecentAuth } from "./recent-auth";
 import type { ResolvedSession } from "./sessions";
 import { isUniqueViolation } from "@/db/errors";
 import { recordSecurityEvent } from "./security-events";
+import { log } from "@/lib/log";
 
 // Cambio de email con confirmación por correo (spec account-credentials). El
 // email actual NO cambia hasta que la persona confirma el correo nuevo; un
@@ -159,7 +160,7 @@ export async function confirmEmailChange(token: string, locale: string): Promise
       buildEmailChangeNoticeEmail({ to: result.previousEmail, locale, newEmail: result.email }),
     );
   } catch (error) {
-    console.error("No se pudo avisar al email anterior del cambio de email:", error);
+    log.error("No se pudo avisar al email anterior del cambio de email", { error });
   }
 
   return { email: result.email };

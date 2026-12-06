@@ -7,6 +7,7 @@ import { COLLECTION_FAMILIES, type CollectionFamily } from "./families";
 import { TEMPLATE_PRESENTERS } from "./presenters";
 import { resolveContext, type PresenterRegistry } from "./presenters/resolve";
 import type { CollectionPresenter, MessageRef } from "./presenters/types";
+import { log } from "@/lib/log";
 
 // Frase de contexto de cada tarjeta de `/explore/collections` (openspec: redesign-collections-hub, ADR 0040): el
 // resumen que el presentador de la plantilla ya produce para el detalle de la colección, sin cartelas ni grupos.
@@ -62,7 +63,7 @@ export async function listCollectionSummaries(
         });
         if (context.summary) summaries.set(collection.id, context.summary);
       } catch (error) {
-        console.error("No se pudo calcular el resumen de una colección", collection.templateKey, error);
+        log.error("No se pudo calcular el resumen de una colección", { templateKey: collection.templateKey, error });
       }
     }),
   );

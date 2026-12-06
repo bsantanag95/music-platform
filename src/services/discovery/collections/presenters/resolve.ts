@@ -1,6 +1,7 @@
 import type { CollectionFamily } from "../families";
 import { normalizeGroups } from "./groups";
 import { emptyContext, type CollectionContext, type CollectionPresenter, type PresenterInput } from "./types";
+import { log } from "@/lib/log";
 
 export interface PresenterRegistry {
   /** Presentador de una plantilla (`template_key`). */
@@ -15,7 +16,7 @@ async function attempt(presenter: CollectionPresenter | undefined, input: Presen
     return await presenter(input);
   } catch (error) {
     // Un contexto que falla no debe tumbar el detalle: la colección se muestra con el nivel siguiente.
-    console.error("Un presentador de colección falló; se usa el siguiente nivel", input.templateKey, error);
+    log.error("Un presentador de colección falló; se usa el siguiente nivel", { templateKey: input.templateKey, error });
     return null;
   }
 }

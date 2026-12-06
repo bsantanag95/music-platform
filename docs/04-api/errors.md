@@ -20,6 +20,15 @@ además del `error` legible:
 { "error": "No se encontró ningún artista", "code": "ARTIST_NOT_FOUND" }
 ```
 
+**Código de referencia (ADR 0071).** Toda respuesta de la API lleva la cabecera `x-request-id`: la que trajo la petición
+desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o una generada. Un `INTERNAL_ERROR` de
+`withErrorHandling` la repite en el cuerpo como `requestId`, para encontrar la línea del registro
+(`docs/06-operations/observability.md`). Los demás errores no la llevan en el cuerpo (no hace falta: son esperados):
+
+```json
+{ "error": "Error interno del servidor", "code": "INTERNAL_ERROR", "requestId": "6f1c2b8e-…" }
+```
+
 ### Catálogo de códigos
 
 | `code` | Status HTTP | Dónde ocurre |

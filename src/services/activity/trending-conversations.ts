@@ -18,6 +18,7 @@ import { rootCommentsOnly } from "@/services/social/comment-roots";
 import { activeUserCondition } from "@/services/auth/account-status";
 import { PRIMARY_ARTIST_ID_SQL, PRIMARY_ARTIST_SQL } from "@/services/feed/feed";
 import { createTtlCache, type TtlCache } from "@/lib/ttl-cache";
+import { log } from "@/lib/log";
 
 export const TRENDING_WINDOW_DAYS = 7;
 export const TRENDING_MIN_PEOPLE = 2;
@@ -196,7 +197,7 @@ export async function listTrendingConversations(
       blocked = await blockedAmong(viewerId, involved);
     } catch (error) {
       // Sin poder aplicar el bloqueo no se muestra nada: mejor un riel vacío que uno con alguien bloqueado.
-      console.error("No se pudo aplicar el bloqueo al riel de conversación", error);
+      log.error("No se pudo aplicar el bloqueo al riel de conversación", { error });
       return [];
     }
   }

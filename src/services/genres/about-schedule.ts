@@ -1,6 +1,7 @@
 import { scheduleBackground } from "@/lib/background";
 import type { GenreRow } from "@/db/schema";
 import { enrichGenreFromWikimedia, isAboutStale } from "./about-sync";
+import { log } from "@/lib/log";
 
 // Sincronización del texto "Sobre el género" en segundo plano (openspec: redesign-genre-page,
 // capability `genre-about`, ADR 0027). Se agenda con `after()` al visitar un género cuyo texto nunca se
@@ -13,7 +14,7 @@ export function scheduleGenreAboutSync(genre: Pick<GenreRow, "id" | "slug" | "ki
     try {
       await enrichGenreFromWikimedia(genre.id);
     } catch (error) {
-      console.error(`[genre-about] no se pudo sincronizar el texto de ${genre.slug}`, error);
+      log.error(`[genre-about] no se pudo sincronizar el texto de ${genre.slug}`, { error });
     }
   });
 }

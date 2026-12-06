@@ -12,6 +12,7 @@ export const consoleTransport: EmailTransport = {
       headers.length > 0
         ? `Cabeceras: ${headers.map(([name, value]) => `${name}: ${value}`).join(" | ")}\n`
         : "";
+    // eslint-disable-next-line no-console -- es la bandeja de desarrollo: el correo completo, en la consola, sin formato de registro
     console.log(
       `[email:console] Para: ${message.to} | Asunto: ${message.subject}\n${headerLine}${message.text}\n`,
     );

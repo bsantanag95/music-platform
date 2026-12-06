@@ -130,7 +130,11 @@ de cuál de las filas con el mismo título haya en la BD.
   y `scripts/takedown-cover.ts`.
 - Todo route handler se envuelve con `src/lib/with-error-handling.ts` →
   respuesta uniforme `{ error, code }` ante excepciones no controladas
-  (`docs/04-api/errors.md`).
+  (`docs/04-api/errors.md`). También abre el contexto de la petición (`requestId`, `x-request-id`) y mide latencia.
+- Registro y métricas (ADR 0071, `docs/06-operations/observability.md`): en el servidor se registra con `log` de
+  `@/lib/log` (ESLint prohíbe `console` en `src/`), con campos en vez de datos en el mensaje (`log.error("…", { error })`)
+  y sin datos personales en el texto. Una métrica nueva se define con `@/lib/metrics` y etiquetas de valores acotados (nunca
+  ids ni URLs); si una alerta de `docs/06-operations/observability-alerts.yml` la usa, un test exige que exista.
 - Los route handlers leen el cuerpo con `readJsonBody` / `readBodyText` / `readBodyBytes`
   (`src/lib/http/request-body.ts`, tope de tamaño; ESLint prohíbe `request.json()`). Headers de seguridad,
   auditoría de dependencias y pendientes de seguridad: `docs/06-operations/security.md`.

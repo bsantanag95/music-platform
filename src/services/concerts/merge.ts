@@ -6,6 +6,7 @@
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { concert, concertEntry, concertPerformer } from "@/db/schema";
 import { evaluateConfirmation, type Executor } from "./confirmation";
+import { log } from "@/lib/log";
 
 export interface MergeResult {
   moved: number;
@@ -74,7 +75,7 @@ export async function mergeCommunityDuplicatesInto(executor: Executor, mbConcert
     );
   for (const duplicate of duplicates) {
     const result = await mergeConcertInto(executor, duplicate.id, mbConcertId, now);
-    console.info(`[concerts] concierto de la comunidad ${duplicate.id} fusionado en ${mbConcertId} (MusicBrainz)`, result);
+    log.info(`[concerts] concierto de la comunidad ${duplicate.id} fusionado en ${mbConcertId} (MusicBrainz)`, { result });
   }
   return duplicates.length;
 }

@@ -12,6 +12,7 @@ import { generateCollection } from "./generate";
 import { pausedTemplateKeys } from "./state";
 import { COLLECTION_TEMPLATES, findTemplate, type CollectionTemplate } from "./templates";
 import { safeErrorMessage } from "@/db/errors";
+import { log } from "@/lib/log";
 
 const REFRESH_MS = COLLECTION_REFRESH_DAYS * 24 * 60 * 60 * 1000;
 
@@ -132,12 +133,12 @@ export async function ensureCollectionsFresh(): Promise<void> {
   try {
     if ((await staleTemplates()).length === 0) return;
   } catch (error) {
-    console.error("[explore-collections] no se pudo leer el estado de la generación", error);
+    log.error("[explore-collections] no se pudo leer el estado de la generación", { error });
     return;
   }
   try {
     scheduleBackground("collections", () => syncCollections());
   } catch {
-    console.warn("[explore-collections] generación omitida: fuera de una request");
+    log.warn("[explore-collections] generación omitida: fuera de una request");
   }
 }

@@ -63,6 +63,18 @@ llegue, también en endpoints sin sesión como el login.
 128 KB cubre el texto más largo que se acepta (reseñas de 10 000 caracteres) y las listas de ids. Un endpoint que necesite más
 pasa su propio tope a `readJsonBody`.
 
+## Registros y métricas
+
+(ADR 0071, `docs/06-operations/observability.md`.)
+
+- **`/api/metrics`** solo responde con `Authorization: Bearer <METRICS_TOKEN>` (comparación en tiempo constante, mínimo 32
+  caracteres). Sin la variable, 404. No trae datos personales, pero sí rutas, volumen y estado interno: el recolector debe leerla
+  por la red interna y el token, guardarse como secreto.
+- **Registros:** el mensaje seguro de un fallo de consulta (nunca los parámetros), claves de secretos y datos personales
+  reemplazadas por `[redactado]`, la ruta sin la consulta en los errores de página. Sin IP ni id de cuenta.
+- **`x-request-id` de entrada:** se acepta solo con forma válida (8–128 caracteres `A-Za-z0-9._:-`); si no, se genera otro.
+  Es un dato de correlación, no de autorización.
+
 ## Auditoría 2026-12-03
 
 Revisión de autenticación, autorización, OWASP Top 10, inyección SQL, XSS, CSRF, CORS, validación, secretos, contraseñas,

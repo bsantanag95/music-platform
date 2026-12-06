@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { log } from "@/lib/log";
 
 // Solicitudes de resincronización desde el calendario de lanzamientos (openspec:
 // refresh-discography-on-new-releases): un disco del feed que todavía no está en la discografía
@@ -48,7 +49,7 @@ export async function requestDiscographyRefreshes({ artistIds }: { artistIds?: s
     `);
     return rows.length;
   } catch (error) {
-    console.error("[discography] no se pudieron registrar las solicitudes de resincronización", error);
+    log.error("[discography] no se pudieron registrar las solicitudes de resincronización", { error });
     return 0;
   }
 }

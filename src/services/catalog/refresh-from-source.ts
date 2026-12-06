@@ -16,6 +16,7 @@ import { completePersonnelSync, savePersonnelCredits } from "./personnel-credits
 import { fetchReleaseEditions, writeReleaseEditions } from "./release-editions";
 import { deriveEditionLabel, pickRepresentativeRelease } from "./representative-release";
 import { saveWorkCredits } from "./work-credits";
+import { log } from "@/lib/log";
 
 // Actualización forzada desde la fuente (openspec: add-catalog-data-reports, capability `catalog-resync`, ADR 0064).
 // La lanza quien cura el catálogo, sin esperar los plazos de las sincronizaciones normales y, a diferencia de ellas,
@@ -71,7 +72,7 @@ async function step(name: string, artistId: string, run: () => Promise<RefreshSt
   try {
     return await run();
   } catch (error) {
-    console.error(`[catalog-refresh] paso "${name}" del artista ${artistId} falló`, error);
+    log.error(`[catalog-refresh] paso "${name}" del artista ${artistId} falló`, { error });
     return "failed";
   }
 }

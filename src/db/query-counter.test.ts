@@ -31,6 +31,7 @@ afterEach(() => {
   next.store = undefined;
   next.pending = [];
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("parseQueryCounterMode", () => {
@@ -109,7 +110,9 @@ describe("queryCounterLogger", () => {
 
   it("en modo warn una petición sana no escribe nada; en modo all sí", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    // El informe pasa por `log.info` (texto legible fuera de producción), que en los tests solo escribe desde `warn`.
+    vi.stubEnv("LOG_LEVEL", "info");
+    const info = vi.spyOn(console, "log").mockImplementation(() => {});
     next.store = { route: "/a" };
     queryCounterLogger("warn")!.logQuery("select 1", []);
     finishRequest();
@@ -119,7 +122,8 @@ describe("queryCounterLogger", () => {
     next.store = { route: "/b" };
     queryCounterLogger("all")!.logQuery("select 1", []);
     finishRequest();
-    expect(info).toHaveBeenCalledWith("[db] /b — 1 consulta");
+    expect(info).toHaveBeenCalledOnce();
+    expect(String(info.mock.calls[0]?.[0])).toMatch(/INFO +\[db\] \/b — 1 consulta$/);
   });
 
   it("dos peticiones no se mezclan", () => {
