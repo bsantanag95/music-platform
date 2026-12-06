@@ -52,6 +52,17 @@ describe("TuneScorePopover", () => {
     expect(offered[9]).toBe(last);
   });
 
+  it("por defecto se abre encima de la Ficha hacia la derecha; en la Lista, debajo y hacia la izquierda", () => {
+    const props = { onSaved: vi.fn(), onClose: vi.fn(), onMore: vi.fn() };
+    const { unmount } = renderWithIntl(<TuneScorePopover id="tune" entry={entry(2.5)} {...props} />);
+    expect(screen.getByRole("dialog").className).toContain("bottom-14 left-0");
+    unmount();
+    renderWithIntl(<TuneScorePopover id="tune" entry={entry(2.5)} {...props} placement="below-end" />);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.className).toContain("right-0 top-full");
+    expect(dialog.className).not.toContain("bottom-14");
+  });
+
   it("es un diálogo no modal etiquetado por la explicación y enfoca la primera cifra", () => {
     renderPopover();
     const dialog = screen.getByRole("dialog", { name: "Tus estrellas dejan el puntaje entre 41 y 50. ¿Cuánto exactamente?" });

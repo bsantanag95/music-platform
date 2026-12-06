@@ -113,8 +113,8 @@ The palette is a warm, darkened material world — ink-toned grounds with paper-
 ### Tertiary
 - **Wax Seal** (#d96c5f) — role: `danger` · CSS: `--color-danger`: Danger and errors. A desaturated, warm red — used for destructive actions, error text, invalid field borders.
 
-### Score Levels (only in «Mis valoraciones»)
-The 1–100 score is never color-coded anywhere on the platform, with one scoped exception: the owner's own ratings library (`/me/ratings`), where the score «Ficha» takes the color of one of seven levels. Source of truth: `src/lib/ratings/score-levels.ts` (the "contraste" palette of mockup D). The number is always Ink (#14120f) on the level color, ≥ 4.5:1 (tested); the level name travels in text and in the accessible name, so color is never the only carrier.
+### Score Levels («Mis valoraciones», Láminas and share images)
+The 1–100 score is not color-coded on the app's catalog, feed or profile surfaces. It is colored in two places only, with the same seven levels: the owner's own ratings library (`/me/ratings`), where the score «Ficha» takes its level color, and the house scale of Láminas and share images (tier list levels S…F, score chips, discography curve, legends), which `src/lib/share/score-scale.ts` derives from the levels. Source of truth: `src/lib/ratings/score-levels.ts` (the "contraste" palette of mockup D). Level names appear only in the library; images and Láminas show numeric ranges. The number is always Ink (#14120f) on the level color, ≥ 4.5:1 (tested), and always written: in the library the level name also travels in text and in the accessible name, in images the legend gives the range, so color is never the only carrier.
 - **Muy alto** 91–100 — #f2c14e (the only gold level)
 - **Alto** 81–90 — #a9c46c
 - **Medio alto** 71–80 — #5fae8a

@@ -6,6 +6,7 @@ import { requireUser } from "@/services/auth/authorization";
 import { clearDefiningEntity, getShowcase, setDefiningEntity } from "@/services/profiles/showcase";
 import { refreshProfileTone } from "@/services/profiles/tone";
 import { readJsonBody } from "@/lib/http/request-body";
+import { log } from "@/lib/log";
 
 // Tono del perfil (openspec: redesign-user-profile-phase3): al cambiar el álbum
 // definitorio se recalcula desde su carátula después de responder, sin demorar el
@@ -15,7 +16,7 @@ function scheduleToneRefresh(userId: string) {
     try {
       await refreshProfileTone(userId);
     } catch (error) {
-      console.error("[profile-tone] no se pudo recalcular el tono", error);
+      log.error("[profile-tone] no se pudo recalcular el tono", { error });
     }
   });
 }

@@ -12,4 +12,6 @@ export type { ErrorCode } from "../error-codes";
 export const ApiErrorSchema = z.object({
   error: z.string(),
   code: ErrorCodeSchema,
+  // Solo en un 500 de `withErrorHandling`: el código de referencia que encuentra la línea del registro (ADR 0071).
+  requestId: z.string().optional(),
 });

@@ -133,9 +133,9 @@ ofrecer limpiarlos.
 ### Requirement: Edición en la fila
 Cada entrada SHALL permitir abrir el diálogo de puntaje (`album-personal-panel`) con su
 valoración, que permite afinar el puntaje, destacar o quitar de destacadas y borrar la nota. En
-el modo Detallada la fila SHALL además permitir cambiar las estrellas con el control de selección
-de estrellas de `rating-display`; en los modos Índice y Gráfico las estrellas SHALL cambiarse
-solo desde el diálogo. En el modo Gráfico, una entrada sin puntaje SHALL permitir además afinar en
+la fila del modo Lista, desde `sm`, SHALL además permitir cambiar las estrellas con el control de selección
+de estrellas de `rating-display`; en el muro y en la Lista del teléfono las estrellas SHALL cambiarse
+solo desde el diálogo. En los dos modos, una entrada sin puntaje SHALL permitir además afinar en
 el lugar: su Ficha abre un selector con las diez cifras de la banda de sus estrellas (`91`…`100` para
 5★); elegir una SHALL guardar ese puntaje con las mismas estrellas sin abrir el diálogo, y el selector
 SHALL ofrecer "Más opciones" para abrir el diálogo completo. Si el guardado falla, el selector SHALL
@@ -151,11 +151,11 @@ y el contador de su tipo.
 - **THEN** con 4,5 nada cambia, y con 5★ se guarda sin puntaje y se avisa que se quitó el 86
 
 #### Scenario: Afinar desde la fila
-- **WHEN** la persona abre el diálogo desde una fila de 4★ y guarda 76
-- **THEN** la fila muestra 4 estrellas y `76/100`, sin cambiar de posición
+- **WHEN** la persona abre el diálogo desde la Ficha de una fila de la Lista de 4★ y guarda 76
+- **THEN** la fila muestra 4 estrellas y la Ficha 76 en el color de Medio alto, sin cambiar de posición
 
 #### Scenario: Afinar desde la pared
-- **WHEN** la persona abre el diálogo desde la Ficha de una carátula con puntaje del modo Gráfico y guarda 76
+- **WHEN** la persona abre el diálogo desde la Ficha de una carátula con puntaje del modo Muro y guarda 76
 - **THEN** la Ficha de esa carátula muestra 76 con el color de su nivel, sin cambiar de posición
 
 #### Scenario: Afinar en el lugar
@@ -176,20 +176,19 @@ y el contador de su tipo.
 - **THEN** la fila desaparece y el total baja en uno
 
 ### Requirement: Marca "Sin afinar"
-Las entradas sin puntaje detallado SHALL mostrar en los modos Detallada e Índice, en lugar de `86/100`, un guion
-atenuado `—` con la ayuda "Sin afinar" y el nombre accesible "Afinar puntaje", que a la vez SHALL ser la acción que
-abre el diálogo de puntaje. En el modo Gráfico SHALL mostrar en su lugar la Ficha punteada del color del nivel de
-sus estrellas, con "afinar" y la banda (`91–100`), que abre el selector para afinar en el lugar. La frase "Sin
+Las entradas sin puntaje detallado SHALL mostrar, en los dos modos, la Ficha punteada del color del nivel de sus
+estrellas, con "afinar" y la banda (`91–100`), que abre el selector para afinar en el lugar; ningún modo SHALL
+mostrar un guion `—` en su lugar. La frase "Sin
 afinar" NO SHALL repetirse como texto visible en cada entrada, y SHALL seguir en la etiqueta accesible del enlace de
 la carátula del modo Gráfico. La marca SHALL existir solo en esta página.
 
 #### Scenario: Fila sin puntaje
 - **WHEN** una valoración de 4 estrellas no tiene puntaje detallado
-- **THEN** su fila muestra las estrellas y un guion con la ayuda "Sin afinar", y al activarlo se abre el
-  diálogo de puntaje
+- **THEN** su fila de la Lista muestra las estrellas y la Ficha punteada del color de Medio alto con "afinar" y
+  "71–80", y al activarla se abre el selector con las cifras 71 a 80
 
 #### Scenario: Carátula sin puntaje
-- **WHEN** esa misma valoración se ve en el modo Gráfico
+- **WHEN** esa misma valoración se ve en el modo Muro
 - **THEN** su carátula lleva la Ficha punteada del color de Medio alto con "afinar" y "71–80", y al activarla se
   abre el selector con las cifras 71 a 80
 
@@ -209,7 +208,7 @@ biblioteca visible solo para su dueño, con la misma etiqueta. El título de la 
 - **THEN** encuentra "Valoraciones" y no "Mis valoraciones"
 
 ### Requirement: Fallo al cambiar las estrellas desde la fila
-Si guardar las estrellas desde la fila del modo Detallada falla, la fila SHALL mostrar un aviso
+Si guardar las estrellas desde la fila del modo Lista falla, la fila SHALL mostrar un aviso
 accesible (`role="alert"`) con el mensaje de error de guardado, SHALL conservar las estrellas
 anteriores y SHALL permitir reintentar; el aviso SHALL desaparecer al reintentar. El error NO SHALL
 ignorarse en silencio.

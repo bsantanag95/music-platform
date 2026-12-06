@@ -27,13 +27,7 @@
   "totalLabel": "{count, plural, =0 {No ratings} one {# rating} other {# ratings}}",
   "resultsLabel": "{count, plural, =0 {No results} one {# result} other {# results}}",
   "artistOrderNote": "Artists from A to Z. The chosen sort applies within each one.",
-  "colTitle": "Title",
-  "colType": "Type",
-  "colYear": "Year",
-  "colStars": "Stars",
-  "colScore": "Score",
   "untuned": "Untuned",
-  "untunedAction": "Tune score",
   "scoreRemoved": "Score {score} was removed because it's not coherent with the new stars.",
   "deletedAnnouncement": "Rating deleted",
   "deleteError": "We couldn't delete the rating. Please try again.",
@@ -43,9 +37,8 @@
   "searchPlaceholder": "Search your ratings",
   "viewModeLabel": "View mode",
   "viewMode": {
-    "detailed": "Detailed",
-    "index": "Index",
-    "graphic": "Graphic"
+    "wall": "Wall",
+    "list": "List"
   },
   "groupLabel": "Group",
   "groupType": "By type",
@@ -54,8 +47,6 @@
   "sectionSongs": "Songs",
   "countAlbums": "{count, plural, =0 {no albums} one {# album} other {# albums}}",
   "countSongs": "{count, plural, =0 {no songs} one {# song} other {# songs}}",
-  "editRating": "Edit rating",
-  "editRatingFor": "Edit the rating of {title}",
   "groupArtist": "By artist",
   "sectionNoArtist": "No artist",
   "levels": {

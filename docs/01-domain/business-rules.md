@@ -446,7 +446,7 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   desde 3 canciones valoradas y la abre la misma marca que la discografía.
 - La discografía propia existe siempre para su dueño, también sin valoraciones, para valorar lo que falta disco por disco o canción por canción.
   Cada valoración se guarda como cualquier otra; la discografía no tiene un envío aparte.
-- Una tier list reparte discos en seis niveles fijos, S a E, que son los tramos de la escala de la casa: el color de cada nivel no cambia
+- Una tier list reparte discos en siete niveles fijos, S a F, que son los tramos de la escala de la casa: el color de cada nivel no cambia
   aunque su etiqueta (de 1 a 12 caracteres) sí. Lo que no se ubica queda en la bandeja "Sin escuchar / sin valorar", que solo ve su dueño: no
   sale en la página ni en la imagen. Hasta 50 discos, contando la bandeja.
 - Una tier list es de discos o de canciones, nunca de los dos. Todo lo que entra, venga de donde venga o agregado a mano, cae en el nivel de la

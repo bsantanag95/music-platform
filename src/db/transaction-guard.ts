@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { log } from "@/lib/log";
 
 // Guardia de transacciones (openspec: fix-cold-ingest-pool-exhaustion, ADR 0063). Una transacción abierta con el
 // cliente global retiene una conexión del pool: si dentro se espera la red (MusicBrainz, Wikimedia, ListenBrainz)
@@ -45,7 +46,7 @@ export function reportTransactionViolation(what: string): void {
     `${what} con una transacción abierta: una transacción no espera la red ni pide otra conexión del pool (ADR 0063)`,
   );
   if (process.env.NODE_ENV === "production") {
-    console.error(error);
+    log.error("operación de red o de pool dentro de una transacción (ADR 0063)", { error });
     return;
   }
   throw error;

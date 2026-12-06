@@ -64,7 +64,7 @@ describe("guardDatabase", () => {
     await db.transaction(async () => {
       expect(db.select()).toBe("global-select");
     });
-    expect(error).toHaveBeenCalledWith(expect.any(TransactionGuardError));
+    expect(String(error.mock.calls[0]?.[0])).toContain("TransactionGuardError");
   });
 });
 

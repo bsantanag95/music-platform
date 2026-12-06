@@ -5,6 +5,7 @@ import { wikimedia } from "../wikimedia/client";
 import { genreIdsOf } from "../wikimedia/mappers";
 import { singleFlight, withEntityLock, type Tx } from "@/db/entity-sync";
 import { replaceReleaseGroupGenreSeeds } from "./seeds";
+import { log } from "@/lib/log";
 
 // Semillas de género de los álbumes de un artista desde Wikidata P136 (openspec:
 // add-genre-taxonomy, capability `genre-seeds`, design D7). La entidad de cada álbum es la que
@@ -93,7 +94,7 @@ async function runAlbumGenreSync(artistId: string, force: boolean, dryRun: boole
       fetched.push({ albums: batch, genresByQid });
     } catch (error) {
       result.failedBatches++;
-      console.warn(`[genres] lote de ${batch.length} álbumes de ${artistId} falló`, error instanceof Error ? error.message : error);
+      log.warn(`[genres] lote de ${batch.length} álbumes de ${artistId} falló`, { error });
     }
   }
 
@@ -131,7 +132,7 @@ async function runAlbumGenreSync(artistId: string, force: boolean, dryRun: boole
         });
       } catch (error) {
         result.failedBatches++;
-        console.warn(`[genres] lote de ${writable.length} álbumes de ${artistId} falló`, error instanceof Error ? error.message : error);
+        log.warn(`[genres] lote de ${writable.length} álbumes de ${artistId} falló`, { error });
       }
     }
   });

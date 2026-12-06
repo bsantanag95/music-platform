@@ -1,4 +1,5 @@
 import { beginShutdown } from "./shutdown";
+import { log as logger } from "@/lib/log";
 
 // Drenaje ante `SIGTERM` (ADR 0069). `next start` ya cierra con cuidado al recibir la señal: deja de aceptar conexiones,
 // espera las peticiones en curso y el trabajo de `after()`, y sale. Le faltaban tres cosas, que se agregan aquí:
@@ -65,7 +66,7 @@ const INSTALLED = Symbol.for("music-platform.graceful-shutdown");
 export function installGracefulShutdown(
   config: ShutdownConfig,
   proc: ShutdownProcess = process as unknown as ShutdownProcess,
-  log: (message: string) => void = (message) => console.warn(message),
+  log: (message: string) => void = (message) => logger.warn(message),
 ): boolean {
   const holder = proc as ShutdownProcess & { [INSTALLED]?: true };
   if (holder[INSTALLED]) return false;

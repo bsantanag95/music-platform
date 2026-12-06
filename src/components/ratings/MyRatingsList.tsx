@@ -33,9 +33,8 @@ import {
 import { RatingsModeSwitcher } from "./RatingsModeSwitcher";
 import { RatingsScale } from "./RatingsScale";
 import { TuneTray } from "./TuneTray";
-import { RatingsDetailed } from "./RatingsDetailed";
-import { RatingsIndex } from "./RatingsIndex";
-import { RatingsGraphic } from "./RatingsGraphic";
+import { RatingsList } from "./RatingsList";
+import { RatingsWall } from "./RatingsWall";
 import { useRatingViewMode } from "./use-rating-view-mode";
 import {
   RATINGS_PAGE_SIZE,
@@ -235,7 +234,9 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
   // Con el estado vacío filtrado ya hay un "Limpiar filtros" a la vista: la barra no repite el suyo.
   const emptyOffersClear = items.length === 0 && isFiltered;
   const display = displayForGroup(filters.group);
-  const Renderer = mode === "detailed" ? RatingsDetailed : mode === "index" ? RatingsIndex : RatingsGraphic;
+  const Renderer = mode === "list" ? RatingsList : RatingsWall;
+  // Con «Mejor nota» el orden es un ranking: la Lista numera las filas de cada sección.
+  const showRank = filters.sort === "best";
   const typeGroups = filters.group === "type" ? groupRatingsByType(items) : null;
   const artistGroups = filters.group === "artist" ? groupRatingsByArtist(items) : null;
 
@@ -346,7 +347,7 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
                   <h3 className="font-data text-xs uppercase tracking-wide text-paper-muted">
                     {t(sectionTitleKey(sub.type))}
                   </h3>
-                  <Renderer entries={sub.entries} actions={rowActions} display={display} priorityIds={priorityIds} />
+                  <Renderer entries={sub.entries} actions={rowActions} display={display} priorityIds={priorityIds} showRank={showRank} />
                 </div>
               ))}
             </section>
@@ -360,12 +361,12 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
                 {t(sectionTitleKey(group.type))}
                 <span className="font-data text-xs text-paper-muted">{counts[group.type]}</span>
               </h2>
-              <Renderer entries={group.entries} actions={rowActions} display={display} priorityIds={priorityIds} />
+              <Renderer entries={group.entries} actions={rowActions} display={display} priorityIds={priorityIds} showRank={showRank} />
             </section>
           ))}
         </div>
       ) : (
-        <Renderer entries={items} actions={rowActions} display={display} priorityIds={priorityIds} />
+        <Renderer entries={items} actions={rowActions} display={display} priorityIds={priorityIds} showRank={showRank} />
       )}
 
       {isError ? (

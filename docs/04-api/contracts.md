@@ -2487,7 +2487,7 @@ Todas con sesión. `LAMINA_NOT_FOUND` (404) si no existe o no es propia. Hacer p
   `VALIDATION_ERROR`. Un `genre` desconocido devuelve una lista vacía.
 
 **Tier list** (`add-tier-list-lamina-phase1`): las mismas rutas, con la respuesta `{ tierList }` en lugar de `{ lamina }`. `tierList` trae
-`{ id, kind: 'tier', title, entityType, audience, updatedAt, showScores, labels, tiers, tray }`: seis etiquetas, seis niveles de S a E (cada uno, ítems en
+`{ id, kind: 'tier', title, entityType, audience, updatedAt, showScores, labels, tiers, tray }`: siete etiquetas, siete niveles de S a F (cada uno, ítems en
 orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su dueño.
 
 - `POST /api/me/cards` con `{ kind: 'tier', title, entityType, source }` → `201 { tierList }`. `entityType`: `release-group` o `recording`. `source`:
@@ -2495,15 +2495,16 @@ orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su d
   - `{ type: 'album', releaseGroupId }` (canciones): las pistas de la edición representativa en orden, sin repetir una grabación, hasta 50.
   - `{ type: 'picked', targetIds }` (los dos tipos): de 1 a 50 objetivos elegidos en la vista previa de valoraciones o de una lista.
   - `{ type: 'lamina', id, copyLabels? }` ("Arma la tuya", `add-tier-list-lamina-phase3`): los ítems en niveles de otra tier list, en su orden, leída con
-    las reglas de su página pública (nunca su bandeja ni sus notas). `copyLabels` (`false` por defecto) copia sus seis etiquetas. Propia, que no se puede
+    las reglas de su página pública (nunca su bandeja ni sus notas). `copyLabels` (`false` por defecto) copia sus siete etiquetas. Propia, que no se puede
     ver o que no es una tier list: `LAMINA_NOT_FOUND`; de otro tipo: `VALIDATION_ERROR`.
 
   Cada ítem cae en el nivel del tramo de la nota del dueño, que lee el servidor; sin nota, en la bandeja. Nace `private`. `VALIDATION_ERROR` con una fuente que
   no corresponde al tipo, un objetivo que no existe o de otro tipo, un artista sin discos principales o un disco sin pistas.
 - `GET /api/me/cards` lista las dos clases, con `kind` (`top` o `tier`) y `format` nulo en una tier list.
-- `GET|PATCH /api/me/cards/[id]` de una tier list: `PATCH` con `{ title?, audience?, showScores?, tierLabels? }`; `tierLabels` son seis etiquetas de 1 a
+- `GET|PATCH /api/me/cards/[id]` de una tier list: `PATCH` con `{ title?, audience?, showScores?, tierLabels? }`; `tierLabels` son siete etiquetas de 1 a
   12 caracteres (`VALIDATION_ERROR` si no). `format` no aplica. `DELETE` es el mismo para las dos clases.
-- `PUT /api/me/cards/[id]/tiers` con `{ tiers: string[][6], tray: string[] }` (ids de ítem) → `{ tierList }`. Debe traer exactamente los ítems de la tier
+- `PUT /api/me/cards/[id]/tiers` con `{ tiers: string[][7], tray: string[] }` (ids de ítem) → `{ tierList }`. Seis niveles (un cliente anterior a `redesign-ratings-score-phase4`) →
+  `VALIDATION_ERROR`, igual que seis etiquetas en el `PATCH`. Debe traer exactamente los ítems de la tier
   list; si no, `VALIDATION_ERROR` sin cambiar nada. Nunca toca valoraciones. En un Top N, `LAMINA_NOT_FOUND`.
 - `POST /api/me/cards/[id]/items` con `{ targetId }` en una tier list → `{ tierList }`: lo agrega al final del nivel de la nota del dueño, o de la bandeja.
   Un repetido no cambia nada; pasar de 50, un objetivo inexistente o de otro tipo, o `{ targetIds }` responden `VALIDATION_ERROR`.

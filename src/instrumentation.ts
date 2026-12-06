@@ -1,17 +1,32 @@
-// Next ejecuta `register()` una vez al arrancar el servidor (no durante `next build`). Aquí se valida la configuración
-// que no puede faltar en producción, para que un despliegue mal configurado no llegue a servir tráfico.
+import type { Instrumentation } from "next";
+
+// Next ejecuta `register()` una vez al arrancar el servidor (no durante `next build`): valida la configuración que no puede
+// faltar en producción, para que un despliegue mal configurado no llegue a servir tráfico, e instala las métricas del
+// proceso y el drenaje ante SIGTERM. Todo lo de Node está en `instrumentation-node.ts` (ver ahí por qué).
 
 export async function register(): Promise<void> {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  // Rate limiting por IP (docs/02-architecture/auth.md sección 4): en producción hay que decidir cuántos proxies de
-  // confianza hay delante (AUTH_TRUSTED_PROXY, 0 si ninguno). Sin esa decisión lanza y el servidor no arranca.
-  const { trustedProxyHops } = await import("@/services/auth/client-ip");
-  trustedProxyHops();
-
-  // Drenaje ante SIGTERM (ADR 0069): solo en producción; en `next dev` la señal la usa el propio servidor de desarrollo.
-  // Se instala aquí, después de que `next start` registró su manejador, para poder ordenarse respecto de él.
-  if (process.env.NODE_ENV === "production") {
-    const { installGracefulShutdown, shutdownConfigFromEnv } = await import("@/lib/graceful-shutdown");
-    installGracefulShutdown(shutdownConfigFromEnv());
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { registerNode } = await import("./instrumentation-node");
+    registerNode();
   }
 }
+
+/**
+ * Captura de errores del servidor (ADR 0071): Next llama aquí con todo error que no se atrapó al renderizar una página,
+ * un server component, una server action o un route handler. Los de la API ya los registra `withErrorHandling` y no
+ * llegan. Deja una línea `error` con el `digest`, que es el código de referencia de la pantalla de error
+ * (`docs/05-features/error-reporting.md`), y suma en `app_server_errors_total`. Si se adopta un servicio de seguimiento de
+ * errores (Sentry, GlitchTip), su captura va aquí.
+ */
+export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { reportRequestError } = await import("./instrumentation-node");
+    reportRequestError(error, request, context);
+    return;
+  }
+  // El middleware corre en el runtime edge, sin el registro de Node: una línea JSON mínima, sin la consulta de la URL.
+  // eslint-disable-next-line no-console -- el registro estructurado no existe en el runtime edge
+  console.error(
+    JSON.stringify({ time: new Date().toISOString(), level: "error", msg: "error en el middleware", path: request.path.split("?")[0] }),
+  );
+};

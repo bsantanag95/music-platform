@@ -35,7 +35,8 @@ recibe el objeto del error. **La aplicación no envía ni guarda nada**; el avis
 El `digest` se calcula a partir del error: identifica **qué** falló, no cada vez que falló, y dos personas pueden ver el
 mismo. El filtro que oculta los parámetros de las consultas fallidas (`src/db/errors.ts`) conserva el `digest`, con un
 test: sin él, los fallos de la base quedaban en el log sin código. En la consola del servidor, buscar
-`digest: '<código>'` y usar la fecha del aviso para ubicar la ocurrencia. Los fallos ocurridos solo en el navegador no tienen código: quedan la página, la hora y el navegador.
+`"digest":"<código>"` (registro JSON en producción; ver `docs/06-operations/observability.md`) o `digest: '<código>'` en la
+salida de Next, y usar la fecha del aviso para ubicar la ocurrencia. Los fallos ocurridos solo en el navegador no tienen código: quedan la página, la hora y el navegador.
 
 ## Configuración
 
@@ -45,7 +46,10 @@ Ayuda y Privacidad, sigue siendo un marcador de posición; conviene crear ambas 
 
 ## Pendiente
 
-- Captura automática de errores (sin ella, un fallo que nadie reporta no se ve fuera de la consola del servidor). Debe
-  existir antes del primer despliegue compartido; elegir cómo y con qué proveedor, y actualizar Privacidad.
+- Captura automática de errores: **en el servidor, hecha (ADR 0071)**. `onRequestError` registra cada fallo de página o de
+  server action con su `digest` (`"digest":"<código>"` en el registro JSON) y lo cuenta en `app_server_errors_total`; un 500
+  de la API trae `requestId` (docs/04-api/errors.md). Falta elegir un servicio de seguimiento de errores, si los logs y las
+  alertas no alcanzan, y actualizar Privacidad al hacerlo (`docs/06-operations/observability.md`).
 - Formulario dentro de la aplicación, solo si el correo no alcanza.
-- `global-error.tsx` (fallos del layout raíz) y códigos de referencia en las respuestas de error de la API.
+- `global-error.tsx` (fallos del layout raíz; el servidor ya los registra) y mostrar el `requestId` de un 500 de la API en
+  los estados de error dentro de una página.

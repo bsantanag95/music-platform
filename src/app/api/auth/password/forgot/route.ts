@@ -7,6 +7,7 @@ import { requestPasswordReset } from "@/services/auth/password-reset";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { EmailConfigError, getEmailTransport } from "@/services/email";
 import { readJsonBody } from "@/lib/http/request-body";
+import { log } from "@/lib/log";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const body = ForgotPasswordRequestSchema.safeParse(await readJsonBody(request));
@@ -41,7 +42,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // La respuesta no espera el envío: mantiene el 202 genérico y evita filtrar
   // por timing si la cuenta existe.
   void requestPasswordReset(email, locale).catch((error) => {
-    console.error("No se pudo procesar el pedido de restablecimiento:", error);
+    log.error("No se pudo procesar el pedido de restablecimiento", { error });
   });
 
   return NextResponse.json({ ok: true }, { status: 202 });

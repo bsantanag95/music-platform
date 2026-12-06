@@ -4,6 +4,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { db } from "@/db";
 import { appUser, session, type AppUserRow } from "@/db/schema";
 import { deviceLabelFromUserAgent } from "@/lib/device-label";
+import { log } from "@/lib/log";
 
 /**
  * Prefijo `__Host-`: el navegador solo la acepta con `Secure`, `Path=/` y sin `Domain`, así que un subdominio o una
@@ -108,7 +109,7 @@ export async function resolveSession(): Promise<ResolvedSession | null> {
   if (!row) return null;
   if (row.expiresAt <= new Date()) {
     void deleteExpiredSession(row.sessionId).catch((error) => {
-      console.error("No se pudo limpiar la sesión expirada:", error);
+      log.error("No se pudo limpiar la sesión expirada", { error });
     });
     return null;
   }
@@ -134,7 +135,7 @@ function touchLastSeen(sessionId: string, lastSeenAt: Date | null, remember: boo
     )
     .where(and(eq(session.id, sessionId), or(isNull(session.lastSeenAt), lt(session.lastSeenAt, threshold))))
     .catch((error) => {
-      console.error("No se pudo registrar la última actividad de la sesión:", error);
+      log.error("No se pudo registrar la última actividad de la sesión", { error });
     });
 }
 
@@ -162,7 +163,7 @@ export function scheduleSessionCleanup(): void {
   const timer = setTimeout(() => {
     cleanupScheduled = false;
     void cleanupExpiredSessions().catch((error) => {
-      console.error("No se pudieron limpiar las sesiones expiradas:", error);
+      log.error("No se pudieron limpiar las sesiones expiradas", { error });
     });
   }, 60_000);
   timer.unref?.();

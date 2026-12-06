@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { shareEvent } from "@/db/schema";
 import { SHARE_CHANNELS, SHARE_FORMATS, SHARE_TARGET_KINDS } from "@/lib/share/kinds";
+import { log } from "@/lib/log";
 
 // Medición de lo que se comparte (spec share-events, D13 de docs/05-features/sharing.md). Solo qué, por
 // dónde y en qué formato: nunca quién comparte ni quién visita.
@@ -46,7 +47,7 @@ export async function recordShareEvent(input: ShareEventInput): Promise<void> {
   try {
     after(() =>
       pruneShareEvents().catch((error) => {
-        console.error("No se pudieron podar los registros de compartir", error);
+        log.error("No se pudieron podar los registros de compartir", { error });
       }),
     );
   } catch {

@@ -1,6 +1,8 @@
 import { after } from "next/server";
 import { onShutdown, isShuttingDown } from "./shutdown";
 import { runInBackground } from "./work-lane";
+import { log } from "./log";
+import { defineCounter, registerGauge } from "./metrics";
 
 // Trabajo en segundo plano del catálogo (ADR 0065): refrescos y sincronizaciones que se programan al responder y que
 // nadie espera. Pasa por aquí en vez de llamar a `after()` directo (ESLint lo exige en los servicios del catálogo) por
@@ -27,14 +29,25 @@ const waiting: ((granted: boolean) => void)[] = [];
 let droppedSinceReport = 0;
 let lastReportAt = Number.NEGATIVE_INFINITY;
 
+// Métricas (ADR 0071): tareas en curso y esperando, y descartadas por saturación o por el apagado.
+const dropped = defineCounter("background_tasks_dropped_total", "Tareas de segundo plano descartadas, por motivo.");
+const completed = defineCounter("background_tasks_total", "Tareas de segundo plano terminadas, por resultado.");
+registerGauge("background_tasks", "Tareas de segundo plano en curso y esperando turno.", "background", () => [
+  { labels: { state: "active" }, value: active },
+  { labels: { state: "waiting" }, value: waiting.length },
+]);
+
 function noteDropped(label: string) {
+  dropped.inc({ reason: "saturated" });
   droppedSinceReport += 1;
   const now = Date.now();
   if (now - lastReportAt < REPORT_EVERY_MS) return;
-  console.warn(
-    `[background] saturado: ${droppedSinceReport} tareas descartadas (la última, ${label}); ` +
-      `${active} en curso y ${waiting.length} esperando`,
-  );
+  log.warn("segundo plano saturado: tareas descartadas", {
+    dropped: droppedSinceReport,
+    lastLabel: label,
+    active,
+    waiting: waiting.length,
+  });
   droppedSinceReport = 0;
   lastReportAt = now;
 }
@@ -57,9 +70,10 @@ function release() {
 }
 
 onShutdown(() => {
-  const dropped = waiting.splice(0);
-  for (const resolve of dropped) resolve(false);
-  console.warn(`[background] drenando: ${dropped.length} tareas en espera descartadas, ${active} en curso terminan`);
+  const discarded = waiting.splice(0);
+  for (const resolve of discarded) resolve(false);
+  if (discarded.length > 0) dropped.inc({ reason: "shutting_down" }, discarded.length);
+  log.warn("segundo plano drenando", { discarded: discarded.length, active });
 });
 
 /**
@@ -73,6 +87,10 @@ export async function runBackground(label: string, task: () => Promise<unknown>)
   }
   try {
     await runInBackground(task);
+    completed.inc({ result: "ok" });
+  } catch (error) {
+    completed.inc({ result: "error" });
+    throw error;
   } finally {
     release();
   }

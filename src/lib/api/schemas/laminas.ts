@@ -4,6 +4,7 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { TIER_COUNT } from "@/lib/laminas/tiers";
 import { DiaryAudienceSchema } from "./common";
 
 // Láminas Top N (openspec: add-top-n-lamina-phase1).
@@ -57,7 +58,7 @@ export const AddLaminaItemRequestSchema = z.union([
 ]);
 export const ReorderLaminaRequestSchema = z.object({ itemIds: z.array(z.uuid()).max(10) });
 
-// Tier list (openspec: add-tier-list-lamina-phase1). Seis niveles de S a E y la bandeja, que solo recibe el dueño.
+// Tier list (openspec: add-tier-list-lamina-phase1). Siete niveles de S a F (redesign-ratings-score-phase4) y la bandeja, que solo recibe el dueño.
 const TierLabelSchema = z.string().trim().min(1).max(12);
 export const TierListDetailSchema = z.object({
   id: z.uuid(),
@@ -67,8 +68,8 @@ export const TierListDetailSchema = z.object({
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   showScores: z.boolean(),
-  labels: z.array(z.string()).length(6),
-  tiers: z.array(z.array(LaminaItemSchema)).length(6),
+  labels: z.array(z.string()).length(TIER_COUNT),
+  tiers: z.array(z.array(LaminaItemSchema)).length(TIER_COUNT),
   tray: z.array(LaminaItemSchema),
 });
 export type TierListDetail = z.infer<typeof TierListDetailSchema>;
@@ -96,13 +97,13 @@ export const UpdateTierListRequestSchema = z
     title: z.string().trim().min(1).max(100).optional(),
     audience: DiaryAudienceSchema.optional(),
     showScores: z.boolean().optional(),
-    tierLabels: z.array(TierLabelSchema).length(6).optional(),
+    tierLabels: z.array(TierLabelSchema).length(TIER_COUNT).optional(),
   })
   .refine((value) => Object.keys(value).length > 0);
 export type UpdateTierListRequest = z.infer<typeof UpdateTierListRequestSchema>;
 
 export const ArrangeTierListRequestSchema = z.object({
-  tiers: z.array(z.array(z.uuid()).max(50)).length(6),
+  tiers: z.array(z.array(z.uuid()).max(50)).length(TIER_COUNT),
   tray: z.array(z.uuid()).max(50),
 });
 export type ArrangeTierListRequest = z.infer<typeof ArrangeTierListRequestSchema>;

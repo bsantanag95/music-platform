@@ -2,6 +2,7 @@ import { inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { image } from "@/db/schema";
 import { imageService } from "./image-service";
+import { log } from "@/lib/log";
 
 /**
  * Resuelve las URLs públicas de un lote de imágenes a partir de sus ids
@@ -28,7 +29,7 @@ export async function resolveImageUrls(
   try {
     for (const row of rows) urls.set(row.id, imageService.resolveUrl(row.storageKey));
   } catch (err) {
-    console.error("No se pudieron resolver las URLs de avatar:", err);
+    log.error("No se pudieron resolver las URLs de avatar", { error: err });
     urls.clear();
   }
   return urls;

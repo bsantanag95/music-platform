@@ -16,6 +16,12 @@ interface TuneScorePopoverProps {
   onClose: () => void;
   /** «Más opciones»: cerrar y abrir el diálogo de puntaje completo. */
   onMore: () => void;
+  /**
+   * Dónde se abre respecto de la Ficha. `above-start` (muro): encima, hacia la derecha, sobre la carátula.
+   * `below-end` (Lista): debajo y hacia la izquierda, porque la Ficha está en el borde derecho de la fila (abrir hacia
+   * afuera ensancharía la página en el teléfono antes de acotarse) y encima de la primera fila quedaría bajo la cabecera.
+   */
+  placement?: "above-start" | "below-end";
 }
 
 // Margen mínimo, en px, entre el selector y el borde de la ventana.
@@ -25,7 +31,14 @@ const VIEWPORT_MARGIN = 8;
 // de las estrellas de la entrada, así que cualquier elección es coherente (la API lo valida igual). Es un diálogo no
 // modal: recibe el foco al abrirse, Escape o un clic fuera lo cierran, y quien lo abre devuelve el foco a la Ficha. Si
 // guardar falla, queda abierto con un aviso y la entrada no cambia.
-export function TuneScorePopover({ id, entry, onSaved, onClose, onMore }: TuneScorePopoverProps) {
+export function TuneScorePopover({
+  id,
+  entry,
+  onSaved,
+  onClose,
+  onMore,
+  placement = "above-start",
+}: TuneScorePopoverProps) {
   const t = useTranslations("ratings");
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
@@ -100,7 +113,7 @@ export function TuneScorePopover({ id, entry, onSaved, onClose, onMore }: TuneSc
       aria-modal="false"
       aria-labelledby={titleId}
       data-testid="tune-score-popover"
-      className="absolute bottom-14 left-0 z-20 flex w-60 max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border border-ink-border bg-ink-surface p-3 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.9)] sm:bottom-16"
+      className={`absolute ${placement === "below-end" ? "right-0 top-full mt-2" : "bottom-14 left-0 sm:bottom-16"} z-20 flex w-60 max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border border-ink-border bg-ink-surface p-3 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.9)]`}
       style={{ transform: shift ? `translateX(${shift}px)` : undefined }}
       aria-busy={saving}
     >

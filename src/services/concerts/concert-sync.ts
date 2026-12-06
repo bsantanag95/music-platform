@@ -15,6 +15,7 @@ import { artist, concert, concertPerformer, concertSeries, type ArtistRow } from
 import { musicbrainz, RELEASE_BROWSE_PAGE_SIZE } from "@/services/musicbrainz/client";
 import { mapEventToConcert, type ConcertInput, type ConcertParentInput, type ConcertTourInput } from "@/services/musicbrainz/event-mappers";
 import { mergeCommunityDuplicatesInto } from "./merge";
+import { log } from "@/lib/log";
 
 /** Cada cuánto se vuelve a recorrer MusicBrainz. */
 export const CONCERTS_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -174,9 +175,9 @@ export async function syncArtistConcerts(target: SyncTarget, fromOffset = 0): Pr
 
 function schedule(task: () => Promise<unknown>, label: string): void {
   try {
-    scheduleBackground("concerts", () => task().then(() => undefined, (error) => console.error(`[concerts] ${label}`, error)));
+    scheduleBackground("concerts", () => task().then(() => undefined, (error) => log.error(`[concerts] ${label}`, { error })));
   } catch {
-    console.warn(`[concerts] ${label} omitida: fuera de una request`);
+    log.warn(`[concerts] ${label} omitida: fuera de una request`);
   }
 }
 
@@ -197,7 +198,7 @@ export async function ensureArtistConcerts(target: SyncTarget, now: Date = new D
         schedule(() => syncArtistConcerts(target, RELEASE_BROWSE_PAGE_SIZE), `resto de los conciertos de ${target.id}`);
       }
     } catch (error) {
-      console.error(`[concerts] no se pudieron traer los conciertos de ${target.id}`, error);
+      log.error(`[concerts] no se pudieron traer los conciertos de ${target.id}`, { error });
     }
     return;
   }

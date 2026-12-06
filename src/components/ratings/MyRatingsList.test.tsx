@@ -15,7 +15,7 @@ import {
 } from "@/lib/api/schemas/my-ratings";
 import { adjustScale } from "@/lib/ratings/scale-summary";
 
-// openspec: add-my-ratings-library (design D4–D7).
+// openspec: add-my-ratings-library (design D4–D7) y redesign-ratings-score-phase3 (modos Muro y Lista).
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -134,11 +134,16 @@ const sectionHeadings = () =>
 const scaleMean = () => screen.getByTestId("scale-mean");
 const trayHeader = () => screen.getByRole("button", { name: new RegExp(`^${t.trayTitle}`) });
 const segment = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}`) });
-const titles = () => screen.getAllByRole("article").map((row) => row.querySelector("a")?.textContent);
+const listRows = () => screen.queryAllByTestId("rating-list-row");
+// Título de cada fila de la Lista: el enlace visible (la carátula enlaza sin nombre ni parada de tabulación).
+const titles = () => listRows().map((row) => row.querySelector("a:not([aria-hidden])")?.textContent);
+const editBadge = (title: string, score: number, level: string) =>
+  screen.getByRole("button", { name: `Editar la nota de ${title}: ${score}, ${level}` });
+const untunedBadges = () => screen.queryAllByRole("button", { name: /^Afinar / });
 
 // El entorno de test no expone un `localStorage` funcional: se instala uno en memoria. La mayoría de
-// estas pruebas miran las filas de Detallada, así que parten con esa preferencia guardada; el
-// defecto (Gráfico) se prueba aparte con el almacenamiento vacío.
+// estas pruebas miran las filas de la Lista, así que parten con esa preferencia guardada; el
+// defecto (Muro) se prueba aparte con el almacenamiento vacío.
 function installStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
   Object.defineProperty(window, "localStorage", {
@@ -155,7 +160,7 @@ function installStorage(initial: Record<string, string> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   window.history.replaceState(null, "", "/es/me/ratings");
-  installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "detailed" });
+  installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "list" });
 });
 
 describe("MyRatingsList", () => {
@@ -163,8 +168,8 @@ describe("MyRatingsList", () => {
     renderList(page([safe, bad, girl]));
     expect(screen.getByText("3 valoraciones")).toBeInTheDocument();
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
-    expect(screen.getByRole("button", { name: "99/100" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: t.untunedAction })).toHaveTextContent("—");
+    expect(editBadge("Safe and Sound", 99, t.levels.veryHigh)).toHaveTextContent("99");
+    expect(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" })).toHaveAttribute("data-tuned", "false");
     expect(mocks.getMyRatings).not.toHaveBeenCalled();
   });
 
@@ -293,7 +298,7 @@ describe("MyRatingsList", () => {
     mocks.getRatings.mockResolvedValue({ own: null, aggregate: { count: 0, averageStars: null, averageDetailedScore: null } });
     renderList(page([safe, bad]));
 
-    fireEvent.click(screen.getByRole("button", { name: "86/100" }));
+    fireEvent.click(editBadge("Bad Animals", 86, t.levels.high));
     fireEvent.click(screen.getByRole("button", { name: detail.delete }));
     fireEvent.click(await screen.findByRole("button", { name: detail.deleteConfirm }));
 
@@ -310,8 +315,8 @@ describe("MyRatingsList", () => {
     fireEvent.click(screen.getAllByRole("radio", { name: "5,0 estrellas" })[1]!);
 
     await waitFor(() => expect(mocks.saveRating).toHaveBeenCalled());
-    // La fila editada perdió su puntaje (incoherente con 5★) y ahora es una de las dos "Sin afinar".
-    await waitFor(() => expect(screen.getAllByRole("button", { name: t.untunedAction })).toHaveLength(2));
+    // La fila editada perdió su puntaje (incoherente con 5★) y ahora es una de las dos Fichas punteadas.
+    await waitFor(() => expect(untunedBadges()).toHaveLength(2));
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
   });
 
@@ -402,7 +407,7 @@ describe("MyRatingsList", () => {
 
   it("por artista: las filas no repiten el artista ni el tipo, y conservan el año", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]), { group: "artist" });
-    const rows = screen.getAllByRole("article");
+    const rows = listRows();
     for (const row of rows) {
       expect(row).not.toHaveTextContent("Heart");
       expect(row).not.toHaveTextContent(t.typeAlbum);
@@ -413,7 +418,7 @@ describe("MyRatingsList", () => {
 
   it("por tipo: las filas muestran el artista pero no el tipo", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]));
-    for (const row of screen.getAllByRole("article")) {
+    for (const row of listRows()) {
       expect(row).toHaveTextContent("Heart");
       expect(row).not.toHaveTextContent(t.typeAlbum);
       expect(row).not.toHaveTextContent(t.typeSong);
@@ -422,27 +427,9 @@ describe("MyRatingsList", () => {
 
   it("sin agrupar: las filas muestran artista y tipo", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]), { group: "none" });
-    const rows = screen.getAllByRole("article");
-    expect(rows[0]).toHaveTextContent(`Heart·${t.typeAlbum}`);
-    expect(rows[1]).toHaveTextContent(`Heart·${t.typeSong}`);
-  });
-
-  it("modo Índice por artista: sin artista ni tipo en la fila, con el año", () => {
-    renderList(page([safe]), { group: "artist" });
-    fireEvent.click(mode(t.viewMode.index));
-    const row = screen.getByRole("link", { name: /Safe and Sound/ }).closest("tr")!;
-    expect(row).not.toHaveTextContent("Heart");
-    expect(row).not.toHaveTextContent(t.typeAlbum);
-    expect(row).toHaveTextContent("2012");
-  });
-
-  it("modo Índice sin agrupar: artista, tipo y año", () => {
-    renderList(page([safe]), { group: "none" });
-    fireEvent.click(mode(t.viewMode.index));
-    const row = screen.getByRole("link", { name: /Safe and Sound/ }).closest("tr")!;
-    expect(row).toHaveTextContent("Heart");
-    expect(row).toHaveTextContent(t.typeAlbum);
-    expect(row).toHaveTextContent("2012");
+    const rows = listRows();
+    expect(rows[0]).toHaveTextContent(`Heart · ${t.typeAlbum} · 2012`);
+    expect(rows[1]).toHaveTextContent(`Heart · ${t.typeSong} · 1976`);
   });
 
   it("el filtro de tipo ofrece Todo, Álbumes y Canciones, sin artistas; Estrellas vive en el panel «Filtros»", () => {
@@ -478,39 +465,64 @@ describe("MyRatingsList", () => {
     expect(mocks.getMyRatings).not.toHaveBeenCalled();
   });
 
-  it("sin preferencia guardada abre en modo Gráfico (la pared de carátulas)", () => {
+  it("sin preferencia guardada abre en modo Muro (la pared de carátulas)", () => {
     installStorage();
     renderList(page([safe, girl]));
-    expect(mode(t.viewMode.graphic)).toBeChecked();
+    expect(mode(t.viewMode.wall)).toBeChecked();
     expect(screen.getAllByTestId("rating-caption")).toHaveLength(2);
-    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(listRows()).toHaveLength(0);
   });
 
-  it("una preferencia guardada distinta del defecto manda sobre Gráfico", () => {
-    installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "index" });
+  it("el conmutador ofrece dos modos: Muro y Lista", () => {
     renderList(page([safe]));
-    expect(mode(t.viewMode.index)).toBeChecked();
-    expect(screen.queryAllByTestId("rating-caption")).toHaveLength(0);
+    expect(within(screen.getByRole("radiogroup")).getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      t.viewMode.wall,
+      t.viewMode.list,
+    ]);
+  });
+
+  it.each([
+    ["detailed", "list"],
+    ["index", "list"],
+    ["graphic", "wall"],
+  ] as const)("una preferencia vieja «%s» abre en «%s» y queda guardada así", (old, migrated) => {
+    installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: old });
+    renderList(page([safe]));
+    expect(mode(t.viewMode[migrated])).toBeChecked();
+    expect(listRows()).toHaveLength(migrated === "list" ? 1 : 0);
+    expect(window.localStorage.getItem(RATING_VIEW_MODE_STORAGE_KEY)).toBe(migrated);
   });
 
   it("el modo de visualización no viaja en la URL", () => {
     renderList(page([safe]));
-    fireEvent.click(mode(t.viewMode.index));
+    fireEvent.click(mode(t.viewMode.wall));
     expect(window.location.search).toBe("");
   });
 
-  it("modo Índice: filas de texto sin carátula con la nota a la derecha", () => {
-    renderList(page([safe, bad]));
-    fireEvent.click(mode(t.viewMode.index));
-    expect(screen.queryAllByRole("article")).toHaveLength(0);
-    expect(screen.queryAllByTestId("cover")).toHaveLength(0);
-    expect(screen.getByRole("link", { name: /Safe and Sound/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Editar la nota de Safe and Sound" })).toHaveTextContent("99/100");
+  it("modo Lista: lista ordenada con carátula, Ficha, nivel y número de posición con «Mejor nota»", () => {
+    renderList(page([safe, bad, girl]));
+    const list = listRows()[0]!.closest("ol")!;
+    expect(within(list).getAllByTestId("cover")).toHaveLength(3);
+    expect(listRows().map((row) => within(row).getByTestId("rating-rank").textContent)).toEqual(["1", "2", "3"]);
+    expect(editBadge("Bad Animals", 86, t.levels.high)).toHaveAttribute("data-level", "high");
+    expect(within(listRows()[1]!).getByTestId("rating-level-name")).toHaveTextContent(t.levels.high);
+    expect(within(listRows()[2]!).queryByTestId("rating-level-name")).not.toBeInTheDocument();
   });
 
-  it("modo Gráfico: una carátula por valoración con la Ficha de su nivel", () => {
+  it("modo Lista: sin «Mejor nota» las filas no llevan número", () => {
+    renderList(page([safe, bad]), { sort: "recent" });
+    expect(listRows()).toHaveLength(2);
+    expect(screen.queryAllByTestId("rating-rank")).toHaveLength(0);
+  });
+
+  it("modo Lista agrupado: el número vuelve a empezar en cada sección", () => {
+    renderList(page([safe, bad, song(4, "Barracuda", 4, 80)]));
+    expect(screen.getAllByTestId("rating-rank").map((rank) => rank.textContent)).toEqual(["1", "2", "1"]);
+  });
+
+  it("modo Muro: una carátula por valoración con la Ficha de su nivel", () => {
     renderList(page([safe, girl]));
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
     expect(screen.getAllByTestId("rating-caption")).toHaveLength(2);
     expect(
       screen.getByRole("link", { name: "Safe and Sound, Heart, Álbum, 5,0 estrellas, 99/100, Muy alto" }),
@@ -531,9 +543,9 @@ describe("MyRatingsList", () => {
     const root = container.firstElementChild as HTMLElement;
     const widthOf = () => root.className.split(" ").filter((name) => name.startsWith("max-w-"));
     expect(widthOf()).toEqual([]);
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
     expect(widthOf()).toEqual([]);
-    fireEvent.click(mode(t.viewMode.index));
+    fireEvent.click(mode(t.viewMode.list));
     expect(widthOf()).toEqual([]);
   });
 
@@ -558,15 +570,6 @@ describe("MyRatingsList", () => {
     expect(flags).toEqual(["true", "true", "true", "true", "true", "true", "false", "false"]);
   });
 
-  it("modo Índice sin agrupar: el artista va en su propia línea bajo sm y en línea desde sm", () => {
-    renderList(page([safe]), { group: "none" });
-    fireEvent.click(mode(t.viewMode.index));
-    const artist = screen.getByText("Heart");
-    expect(artist.className).toContain("block");
-    expect(artist.className).toContain("sm:inline");
-    expect(screen.getByRole("link", { name: /Safe and Sound/ }).className).toContain("sm:truncate");
-  });
-
   it("el conmutador de modo no aparece sin valoraciones", () => {
     renderList(page([]));
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
@@ -579,7 +582,7 @@ describe("MyRatingsList", () => {
       aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
     });
     renderList(page([safe, bad]));
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
 
     fireEvent.click(screen.getByRole("button", { name: "Editar la nota de Bad Animals: 86, Alto" }));
     fireEvent.change(await screen.findByRole("slider"), { target: { value: "88" } });
@@ -595,7 +598,7 @@ describe("MyRatingsList", () => {
   it("desde la pared, afinar en el lugar guarda la cifra de la banda sin reordenar", async () => {
     mocks.saveRating.mockResolvedValue({});
     renderList(page([safe, bad, girl]));
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
 
     fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "58" }));
@@ -619,11 +622,25 @@ describe("MyRatingsList", () => {
       aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
     });
     renderList(page([safe, girl]));
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
 
     fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
     fireEvent.click(screen.getByRole("button", { name: t.tuneMore }));
     expect(await screen.findByRole("slider")).toBeInTheDocument();
+  });
+
+  it("desde la Lista, afinar en el lugar guarda la cifra de la banda sin reordenar", async () => {
+    mocks.saveRating.mockResolvedValue({});
+    renderList(page([safe, bad, girl]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "58" }));
+
+    await waitFor(() =>
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+    );
+    expect(await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" })).toHaveFocus();
+    expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
   });
 
   it("borrar una canción baja el total y el contador de su tipo", async () => {
@@ -631,7 +648,7 @@ describe("MyRatingsList", () => {
     mocks.getRatings.mockResolvedValue({ own: null, aggregate: { count: 0, averageStars: null, averageDetailedScore: null } });
     renderList(page([safe, song(4, "Barracuda", 4, 80)]));
 
-    fireEvent.click(screen.getByRole("button", { name: "80/100" }));
+    fireEvent.click(editBadge("Barracuda", 80, t.levels.upperMid));
     fireEvent.click(screen.getByRole("button", { name: detail.delete }));
     fireEvent.click(await screen.findByRole("button", { name: detail.deleteConfirm }));
 
@@ -650,11 +667,11 @@ describe("MyRatingsList", () => {
     });
     renderList(page([safe, bad, girl]));
 
-    fireEvent.click(screen.getByRole("button", { name: "86/100" }));
+    fireEvent.click(editBadge("Bad Animals", 86, t.levels.high));
     fireEvent.change(await screen.findByRole("slider"), { target: { value: "88" } });
     fireEvent.click(screen.getByRole("button", { name: detail.save }));
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "88/100" })).toBeInTheDocument());
+    await waitFor(() => expect(editBadge("Bad Animals", 88, t.levels.high)).toHaveTextContent("88"));
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
   });
   it("«Tu escala» muestra la media, la mediana, el rango, los niveles y lo sin afinar", () => {
@@ -760,7 +777,7 @@ describe("MyRatingsList", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]));
     expect(segment(t.sectionSongs)).toHaveTextContent(`${t.sectionSongs}1`);
 
-    fireEvent.click(screen.getByRole("button", { name: "80/100" }));
+    fireEvent.click(editBadge("Barracuda", 80, t.levels.upperMid));
     fireEvent.click(screen.getByRole("button", { name: detail.delete }));
     fireEvent.click(await screen.findByRole("button", { name: detail.deleteConfirm }));
 
@@ -814,7 +831,7 @@ describe("MyRatingsList · bandeja «Por afinar»", () => {
   });
 
   it("afinar desde la bandeja actualiza la Ficha del muro y «Tu escala» sin reordenar, y lo anuncia", async () => {
-    installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "graphic" });
+    installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "wall" });
     mocks.saveRating.mockResolvedValue({});
     mocks.getMyRatings.mockResolvedValueOnce(page([girl])).mockResolvedValue(page([]));
     renderList(page([safe, bad, girl]));

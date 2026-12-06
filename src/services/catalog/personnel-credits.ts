@@ -7,6 +7,7 @@ import { mapRelation, type MappedPersonnelRelation } from "./credit-relations";
 import { ensureArtistMemberships, upsertArtistStub } from "./ingest-artist";
 import { countWorkCredits, saveWorkCredits } from "./work-credits";
 import { inTransaction, singleFlight, withEntityLock, type Tx } from "@/db/entity-sync";
+import { log } from "@/lib/log";
 
 export type { MappedPersonnelRelation } from "./credit-relations";
 
@@ -139,7 +140,7 @@ export async function completePersonnelSync(releaseId: string, releaseGroupId: s
   try {
     await ensureAlbumArtistMemberships(releaseGroupId);
   } catch (error) {
-    console.error(`[personnel-credits] no se pudieron sincronizar las pertenencias de ${releaseGroupId}`, error);
+    log.error(`[personnel-credits] no se pudieron sincronizar las pertenencias de ${releaseGroupId}`, { error });
     return false;
   }
   await db.update(release).set({ personnelSyncedAt: new Date() }).where(eq(release.id, releaseId));

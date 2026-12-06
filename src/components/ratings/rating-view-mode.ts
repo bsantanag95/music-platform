@@ -1,23 +1,30 @@
-// Vocabulario de modos de visualización de "Mis valoraciones", calcado de
-// `favorite-view-mode.ts`. Módulo sin "use client" para que lo importen tanto
+// Vocabulario de modos de visualización de "Mis valoraciones". Módulo sin "use client" para que lo importen tanto
 // componentes de servidor como de cliente y las pruebas.
 
-export type RatingViewMode = "detailed" | "index" | "graphic";
+/** Muro (carátulas con la Ficha) y Lista (filas con la Ficha y la regla de la banda). openspec: redesign-ratings-score-phase3. */
+export type RatingViewMode = "wall" | "list";
 
-export const RATING_VIEW_MODES: RatingViewMode[] = ["detailed", "index", "graphic"];
+export const RATING_VIEW_MODES: RatingViewMode[] = ["wall", "list"];
 
-/**
- * Modo por defecto cuando la persona no tiene preferencia guardada. A diferencia de Favoritos y
- * Want to Listen (Detallada), la biblioteca de valoraciones abre en Gráfico: es lo que la
- * distingue de esas secciones.
- */
-export const DEFAULT_RATING_VIEW_MODE: RatingViewMode = "graphic";
+/** Modo por defecto cuando la persona no tiene preferencia guardada: el Muro. */
+export const DEFAULT_RATING_VIEW_MODE: RatingViewMode = "wall";
 
-/** Clave de `localStorage`. Preferencia global del dispositivo. */
+/** Clave de `localStorage`. Preferencia global del dispositivo (la misma de antes de la Fase 3). */
 export const RATING_VIEW_MODE_STORAGE_KEY = "music-platform:rating-view-mode";
 
+// Valores guardados por la versión de tres modos: Gráfico es el Muro; Detallada e Índice se funden en la Lista.
+const LEGACY_MODES: Record<string, RatingViewMode> = {
+  graphic: "wall",
+  detailed: "list",
+  index: "list",
+};
+
 export function parseRatingViewMode(value: string | null | undefined): RatingViewMode {
-  return RATING_VIEW_MODES.includes(value as RatingViewMode)
-    ? (value as RatingViewMode)
-    : DEFAULT_RATING_VIEW_MODE;
+  if (RATING_VIEW_MODES.includes(value as RatingViewMode)) return value as RatingViewMode;
+  return legacyRatingViewMode(value) ?? DEFAULT_RATING_VIEW_MODE;
+}
+
+/** Si el valor guardado es de la versión anterior, devuelve el modo al que se traduce; si no, `null`. */
+export function legacyRatingViewMode(value: string | null | undefined): RatingViewMode | null {
+  return value && Object.hasOwn(LEGACY_MODES, value) ? LEGACY_MODES[value]! : null;
 }

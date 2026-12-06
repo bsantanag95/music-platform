@@ -29,6 +29,7 @@ function finishRequests() {
 afterEach(() => {
   pending.tasks = [];
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("contrato con Next: workAsyncStorage", () => {
@@ -54,7 +55,8 @@ describe("contrato con Next: workAsyncStorage", () => {
 
   it("dos peticiones simultáneas no se mezclan", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.stubEnv("LOG_LEVEL", "info");
+    const info = vi.spyOn(console, "log").mockImplementation(() => {});
     const logger = queryCounterLogger("all")!;
     const half = REPEAT_WARN_THRESHOLD - 1;
     const run = (route: string) =>
@@ -68,6 +70,6 @@ describe("contrato con Next: workAsyncStorage", () => {
     finishRequests();
     // Juntas sumarían 8 repeticiones y avisarían; separadas, cada una tiene 4 y no.
     expect(warn).not.toHaveBeenCalled();
-    expect(info.mock.calls.map(([line]) => line).sort()).toEqual([`[db] /dos — ${half} consultas`, `[db] /uno — ${half} consultas`]);
+    expect(info.mock.calls.map(([line]) => String(line).replace(/^.*?INFO +/, "")).sort()).toEqual([`[db] /dos — ${half} consultas`, `[db] /uno — ${half} consultas`]);
   });
 });

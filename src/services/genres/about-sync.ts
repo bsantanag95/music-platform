@@ -7,6 +7,7 @@ import { summaryOf, type WikipediaSummary } from "../wikimedia/mappers";
 import type { WDEntity } from "../wikimedia/types";
 import { singleFlight, withEntityLock } from "@/db/entity-sync";
 import { GENRE_ABOUT_REFRESH_MS } from "./constants";
+import { log } from "@/lib/log";
 
 // Sincronización del texto "Sobre el género" desde Wikidata y Wikipedia (openspec:
 // redesign-genre-page, capability `genre-about`, ADR 0027). Se llega a Wikidata SOLO por
@@ -60,7 +61,7 @@ export async function fetchGenreAboutEnrichment(wikidataId: string): Promise<Gen
         });
       } catch (error) {
         failures.push(`resumen ${lang}`);
-        console.warn(`[genre-about] el resumen ${lang} falló`, error instanceof Error ? error.message : error);
+        log.warn(`[genre-about] el resumen ${lang} falló`, { error });
       }
     }
     texts[lang] = patch;

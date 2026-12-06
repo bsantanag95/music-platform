@@ -111,7 +111,7 @@ describe("TierListCreateForm", () => {
       title: "Lo mejor de Sabbath",
       entityType: "release-group" as const,
       itemCount: 12,
-      labels: ["Obra maestra", "A", "B", "C", "D", "E"],
+      labels: ["Obra maestra", "A", "B", "C", "D", "E", "F"],
       customLabels: true,
       ownerUsername: "ana",
       ...over,
@@ -140,7 +140,7 @@ describe("TierListCreateForm", () => {
     });
 
     it("sin etiquetas propias no ofrece copiarlas", () => {
-      renderWithIntl(<TierListCreateForm inspiration={inspiration({ customLabels: false, labels: ["S", "A", "B", "C", "D", "E"] })} />);
+      renderWithIntl(<TierListCreateForm inspiration={inspiration({ customLabels: false, labels: ["S", "A", "B", "C", "D", "E", "F"] })} />);
       expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     });
 
