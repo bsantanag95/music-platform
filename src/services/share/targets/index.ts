@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { cache } from "react";
 import type { ShareLocale, ShareTargetKind } from "@/lib/share/kinds";
+import { SCORE_SCALE_VERSION } from "@/lib/share/score-scale";
 import type { ShareTarget } from "../types";
 import { loadAlbumTarget, loadArtistTarget, loadSongTarget } from "./catalog";
 import { loadDiscographyTarget } from "./discography";
@@ -76,7 +77,13 @@ export const loadShareTarget = cache(async (kind: ShareTargetKind, ref: string, 
   }
 });
 
-/** Versión de contenido de la imagen: hash de todo lo que la imagen muestra (spec share-images, caché). */
-export function shareTargetVersion(target: ShareTarget): string {
-  return createHash("sha256").update(JSON.stringify(target)).digest("hex").slice(0, 12);
+/**
+ * Versión de contenido de la imagen: hash de todo lo que la imagen muestra (spec share-images, caché), incluida la
+ * versión de la escala de color: cambiar tramos o colores cambia la URL de toda imagen, aunque sus datos sigan iguales.
+ */
+export function shareTargetVersion(target: ShareTarget, scaleVersion: number = SCORE_SCALE_VERSION): string {
+  return createHash("sha256")
+    .update(JSON.stringify({ scale: scaleVersion, target }))
+    .digest("hex")
+    .slice(0, 12);
 }

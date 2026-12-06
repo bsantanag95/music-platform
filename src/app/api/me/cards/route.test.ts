@@ -161,12 +161,14 @@ describe("tier list", () => {
 
   it("el PATCH de una tier list acepta etiquetas y no el formato", async () => {
     mocks.kind.mockResolvedValue("tier");
-    const labels = ["Dios", "A", "B", "C", "D", "E"];
+    const labels = ["Dios", "A", "B", "C", "D", "E", "F"];
     expect((await PATCH(req("PATCH", { tierLabels: labels }), context)).status).toBe(200);
     expect(mocks.updateTier).toHaveBeenCalledWith(ID, "u1", { tierLabels: labels });
-    expect((await PATCH(req("PATCH", { tierLabels: ["S", "", "B", "C", "D", "E"] }), context)).status).toBe(400);
+    expect((await PATCH(req("PATCH", { tierLabels: ["S", "", "B", "C", "D", "E", "F"] }), context)).status).toBe(400);
     expect((await PATCH(req("PATCH", { tierLabels: ["S", "A"] }), context)).status).toBe(400);
-    expect((await PATCH(req("PATCH", { tierLabels: ["S", "A", "B", "C", "D", "Trece letras!"] }), context)).status).toBe(400);
+    // Un cliente con la versión de seis niveles no puede guardar (no completa F por su cuenta).
+    expect((await PATCH(req("PATCH", { tierLabels: ["S", "A", "B", "C", "D", "E"] }), context)).status).toBe(400);
+    expect((await PATCH(req("PATCH", { tierLabels: ["S", "A", "B", "C", "D", "E", "Trece letras!"] }), context)).status).toBe(400);
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
@@ -177,11 +179,13 @@ describe("tier list", () => {
     expect(mocks.updateTier).not.toHaveBeenCalled();
   });
 
-  it("guarda la disposición con seis niveles", async () => {
-    const tiers = [[ID], [], [], [], [], []];
+  it("guarda la disposición con siete niveles", async () => {
+    const tiers = [[ID], [], [], [], [], [], []];
     expect((await arrange(req("PUT", { tiers, tray: [] }), context)).status).toBe(200);
     expect(mocks.arrange).toHaveBeenCalledWith(ID, "u1", { tiers, tray: [] });
     expect((await arrange(req("PUT", { tiers: [[ID]], tray: [] }), context)).status).toBe(400);
+    // Una pestaña con el editor de seis niveles recibe 400 en vez de vaciar F.
+    expect((await arrange(req("PUT", { tiers: [[ID], [], [], [], [], []], tray: [] }), context)).status).toBe(400);
     expect((await arrange(req("PUT", { tiers, tray: [] }), { params: Promise.resolve({ id: "x" }) })).status).toBe(404);
   });
 

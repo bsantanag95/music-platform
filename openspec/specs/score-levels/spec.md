@@ -2,10 +2,10 @@
 
 ## Purpose
 Escala de siete niveles del puntaje 1–100 (de Muy alto a Muy bajo) que da color y nombre a la nota en la biblioteca propia
-«Mis valoraciones». Sus rangos siguen las bandas de diez puntos de las estrellas, así que una valoración sin puntaje cae
-entera en un nivel sin inventar un número. Vive en un único módulo con su paleta y contraste verificado; el resto de la
-plataforma no colorea la nota (`rating-display`).
-
+«Mis valoraciones» y, sin los nombres de nivel, color a la escala de la casa de las Láminas y las imágenes para compartir.
+Sus rangos siguen las bandas de diez puntos de las estrellas, así que una valoración sin puntaje cae entera en un nivel
+sin inventar un número. Vive en un único módulo con su paleta y contraste verificado; el resto de la plataforma no
+colorea la nota (`rating-display`).
 ## Requirements
 ### Requirement: Siete niveles del puntaje alineados con las estrellas
 El sistema SHALL definir en un único módulo una escala de siete niveles para el puntaje 1–100: Muy alto 91–100,
@@ -54,9 +54,11 @@ número y, en algún lugar visible de la misma entrada, el nombre del nivel o el
 - **THEN** no hay dos iguales y solo el de Muy alto es dorado
 
 ### Requirement: Dónde se usa la escala de niveles
-La escala de niveles SHALL usarse solo en la biblioteca propia «Mis valoraciones» (`/me/ratings`). Ninguna otra
-superficie SHALL colorear la nota por su valor con esta escala; las imágenes para compartir siguen con su propia
-escala de la casa.
+La escala de niveles SHALL dar color y nombre al puntaje en la biblioteca propia «Mis valoraciones» (`/me/ratings`)
+y SHALL ser también la fuente de los tramos y colores de la escala de la casa (`share-images`), que colorea la nota
+en las imágenes para compartir y en las Láminas. Los nombres de los niveles SHALL mostrarse solo en la biblioteca
+propia: las imágenes y las Láminas muestran rangos numéricos. Ninguna otra superficie SHALL colorear la nota por su
+valor.
 
 #### Scenario: Biblioteca propia
 - **WHEN** una persona abre `/me/ratings` y tiene un álbum con puntaje 86
@@ -65,4 +67,8 @@ escala de la casa.
 #### Scenario: Otra superficie
 - **WHEN** la misma valoración se ve en el panel del álbum o en el feed
 - **THEN** se muestra con estrellas y `86/100` sin color por nivel
+
+#### Scenario: Imagen compartida
+- **WHEN** la persona comparte una lámina con ese álbum y sus notas a la vista
+- **THEN** el 86 lleva el mismo color que en `/me/ratings`, y la leyenda dice `81–90`, no «Alto»
 

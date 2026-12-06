@@ -76,6 +76,11 @@ describe("metadatos para compartir", () => {
     expect(shareTargetVersion(changed)).not.toBe(shareTargetVersion(target));
   });
 
+  it("la versión cambia cuando cambia la escala de color, con los mismos datos", () => {
+    expect(shareTargetVersion(target, 1)).not.toBe(shareTargetVersion(target, 2));
+    expect(shareTargetVersion(target, 2)).toBe(shareTargetVersion(target, 2));
+  });
+
   it("codifica la referencia de una ceremonia en la URL de la imagen", () => {
     expect(shareImagePath("ceremony", "grammy:2025", "es", null)).toBe("/api/share/image/ceremony/grammy%3A2025?locale=es&format=link");
   });

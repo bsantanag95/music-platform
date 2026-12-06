@@ -45,13 +45,13 @@ fuente de respaldo; sin ella, la imagen SHALL generarse igual.
 - **THEN** la imagen se genera con las tres tipografías de la marca
 
 ### Requirement: Escala de la casa
-El sistema SHALL definir en un único módulo la escala de color de la nota 1–100 con seis tramos
-alineados a los rangos de las estrellas: 91–100, 81–90, 71–80, 61–70, 41–60 y 1–40. Solo el tramo
-91–100 SHALL usar el dorado de la marca (`--color-amber`). Cada tramo SHALL garantizar un contraste
+El sistema SHALL derivar la escala de color de la nota 1–100 de la escala de niveles (`score-levels`): siete tramos
+alineados a los rangos de las estrellas, 91–100, 81–90, 71–80, 61–70, 41–60, 21–40 y 1–20, con los colores y el
+contraste de sus niveles. Solo el tramo 91–100 SHALL usar un tono dorado. Cada tramo SHALL garantizar un contraste
 de al menos 4.5:1 entre el número y su fondo. Una nota expresada solo en estrellas SHALL ubicarse en
 el tramo de su rango y mostrarse como estrellas; el sistema SHALL NOT derivar un número 1–100 de las
 estrellas para mostrarlo. La leyenda SHALL mostrar los tramos como rangos numéricos, no como
-adjetivos.
+adjetivos ni como nombres de nivel.
 
 #### Scenario: Nota detallada
 - **WHEN** se ubica una nota de 86
@@ -63,7 +63,15 @@ adjetivos.
 
 #### Scenario: Dorado reservado
 - **WHEN** se colorean notas de 95 y de 88
-- **THEN** solo la de 95 usa el dorado de la marca
+- **THEN** solo la de 95 usa un tono dorado
+
+#### Scenario: Notas bajas separadas
+- **WHEN** se colorean notas de 35 y de 15
+- **THEN** caen en los tramos 21–40 y 1–20, con colores distintos
+
+#### Scenario: Mismo color que la biblioteca
+- **WHEN** se colorea una nota de 72 en una imagen y en `/me/ratings`
+- **THEN** las dos usan el color del nivel Medio alto
 
 ### Requirement: Firma de la marca en un solo lugar
 Toda imagen SHALL llevar la firma de la marca: el monograma actual de la app, el nombre de la app
@@ -206,11 +214,12 @@ el del segmento `[locale]` de la página compartida.
 - **THEN** la imagen muestra el título de la colección y los textos del marco en inglés
 
 ### Requirement: Caché versionada por contenido
-La URL de cada imagen SHALL incluir una versión derivada de los datos que la imagen muestra. Con
+La URL de cada imagen SHALL incluir una versión derivada de los datos que la imagen muestra y de la versión de la
+escala de la casa (que cambia cuando cambian sus tramos o colores). Con
 versión, la imagen de un objeto de catálogo (álbum, canción, artista, género, premios, salones y colecciones de Explorar) SHALL
 servirse con `Cache-Control: public, max-age=31536000, immutable`; lo que es de una persona SHALL llevar siempre la caché corta, porque
 moderación o su dueño pueden cerrarlo; un
-cambio en los datos visibles SHALL producir una versión distinta. Sin versión o con una versión que no
+cambio en los datos visibles o en la escala SHALL producir una versión distinta. Sin versión o con una versión que no
 coincide con los datos actuales, el sistema SHALL generar la imagen con los datos actuales y servirla
 con una caché corta. Si alguna imagen con URL (carátula, foto o avatar) no se pudo obtener, la respuesta SHALL
 llevar la caché corta aunque la versión coincida, para que el CDN no congele la versión con el recuadro
@@ -235,6 +244,10 @@ tipográfico; un fallo al obtener una imagen SHALL recordarse a lo sumo 5 minuto
 #### Scenario: Tipo nuevo
 - **WHEN** un tipo de objeto no está en la lista de catálogo
 - **THEN** su imagen lleva la caché corta
+
+#### Scenario: Cambio de la escala
+- **WHEN** cambian los colores de la escala de la casa y un álbum no cambió sus datos
+- **THEN** la página del álbum anuncia una URL de imagen con otra versión, y la URL anterior ya no se sirve como inmutable
 
 ### Requirement: Límite de generación
 El sistema SHALL limitar la cantidad de imágenes generadas por dirección IP en una ventana de tiempo;
@@ -357,7 +370,7 @@ barras con su nota, hasta 25, con "+n" si hay más. SHALL seguir las mismas regl
 - **THEN** recibe la imagen genérica
 
 ### Requirement: Imagen de una tier list
-El sistema SHALL generar la imagen de una tier list con sus seis niveles en orden, vacíos incluidos, cada uno con su etiqueta sobre el color de
+El sistema SHALL generar la imagen de una tier list con sus siete niveles en orden, vacíos incluidos, cada uno con su etiqueta sobre el color de
 su tramo de la escala de la casa, que no cambia con la etiqueta. La bandeja SHALL NOT aparecer. Los primeros 10 discos, desde el nivel más alto y
 en su orden, SHALL llevar carátula; el resto SHALL ir como ficha de texto con su título. La imagen SHALL llevar título, nombre y `@usuario`, firma y
 créditos, y las notas solo si la tier list las muestra. Los formatos SHALL ser `post` (por defecto), `link` y `story`; en `link`, los tres primeros
@@ -378,6 +391,10 @@ niveles con discos. Una tier list que un anónimo no puede ver SHALL responder c
 #### Scenario: Formato ajeno
 - **WHEN** se pide la imagen `square` de una tier list
 - **THEN** la respuesta es `400` con `VALIDATION_ERROR`
+
+#### Scenario: Siete niveles
+- **WHEN** se genera la imagen `post` de una tier list con discos solo en S y en F
+- **THEN** la imagen muestra las siete filas, de S a F, con F en el color del tramo 1–20
 
 ### Requirement: Imagen de un año en discos
 El sistema SHALL generar la imagen de un año en Publicación (por defecto) e Historia con título, firma, el Top 5 numerado, el calendario de los doce meses
