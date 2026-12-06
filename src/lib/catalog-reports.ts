@@ -1,6 +1,6 @@
 // Listas cerradas de los reportes de datos del catálogo (openspec: add-catalog-data-reports, ADR 0064). Módulo puro:
 // lo usan el esquema de la base, la validación de la API y la interfaz. Deben coincidir con los CHECK de las migraciones
-// 0101, 0104, 0106 y 0107.
+// 0101, 0104, 0106 y 0108.
 
 export const CATALOG_REPORT_KINDS = [
   "wrong_data",

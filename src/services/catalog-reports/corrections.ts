@@ -41,7 +41,7 @@ import { resolvePrimaryArtists, type PrimaryArtistsMaps } from "@/services/catal
 import { emitNotifications } from "@/services/notifications/emit";
 
 // Correcciones locales de un dato del catálogo (openspec: add-protected-catalog-corrections, capability
-// `catalog-corrections`, ADR 0071). El valor corregido va en la columna de siempre y la base lo protege (migración 0107):
+// `catalog-corrections`, ADR 0072). El valor corregido va en la columna de siempre y la base lo protege (migración 0108):
 // para cambiarlo hay que retirar antes la corrección vigente, dentro de la misma transacción. Todo exige `catalog.curate`,
 // comprobado aquí además de en la ruta, y queda en `catalog_curation_action`.
 

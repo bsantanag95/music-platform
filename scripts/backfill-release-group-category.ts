@@ -76,7 +76,7 @@ async function loadStored(mbids: string[]): Promise<StoredCategory[]> {
     })
     .from(releaseGroup)
     .where(inArray(releaseGroup.mbid, mbids));
-  // Un tipo corregido a mano (ADR 0071) no se recalcula.
+  // Un tipo corregido a mano (ADR 0072) no se recalcula.
   return rows.flatMap(({ correctedFields, ...row }) =>
     row.mbid && !correctedFields.includes("type") ? [{ ...row, mbid: row.mbid }] : [],
   );

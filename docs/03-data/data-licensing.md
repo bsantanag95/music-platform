@@ -199,7 +199,7 @@ ni textos descriptivos. El servidor guarda el enlace y no lo visita. La ficha en
 mensuales son CC0, pero sus imágenes y otros datos restringidos no: no se copian. Al vincular el disco con MusicBrainz,
 sus datos pasan a ser los de la fuente.
 
-## H) Correcciones locales (ADR 0071)
+## H) Correcciones locales (ADR 0072)
 
 Quien cura puede corregir un dato de ficha (nombre, país, lugares, fechas, título, tipo, duración) respaldado por un
 enlace que la ficha muestra. Igual que en G), del enlace se toman **solo hechos** y el servidor no lo visita. Esos valores

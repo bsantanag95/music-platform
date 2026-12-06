@@ -517,7 +517,7 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 
 ## Correcciones locales del catálogo
 
-- Con `catalog.curate` se corrigen, en fichas que vienen de MusicBrainz (ADR 0071): nombre, país, lugares y fechas de un
+- Con `catalog.curate` se corrigen, en fichas que vienen de MusicBrainz (ADR 0072): nombre, país, lugares y fechas de un
   artista; título, tipo y fecha de un disco; título y duración de una canción. No en discos cargados a mano, fichas sin
   identificador ni "Various Artists". Listas de canciones, créditos y el tipo de artista no se corrigen aquí.
 - Toda corrección exige un enlace de fuente; la nota interna es opcional. El nombre, el título y el tipo no pueden quedar

@@ -1,6 +1,6 @@
-// Correcciones locales protegidas del catálogo (openspec: add-protected-catalog-corrections, ADR 0071). Módulo puro: lo
+// Correcciones locales protegidas del catálogo (openspec: add-protected-catalog-corrections, ADR 0072). Módulo puro: lo
 // usan el esquema de la base, la validación de la API, el servicio y la interfaz. Los campos y sus columnas deben coincidir
-// con los CHECK y los triggers de la migración 0107.
+// con los CHECK y los triggers de la migración 0108.
 import { mapReleaseGroupCategory } from "@/services/musicbrainz/mappers";
 import { CATALOG_REPORT_RELEASE_TYPES, type CatalogReportReleaseType, type CatalogReportTargetType } from "./catalog-reports";
 import { isValidReleaseDate, parseDuration, formatTrackDuration, releaseTypeColumns, releaseTypeOf } from "./manual-releases";

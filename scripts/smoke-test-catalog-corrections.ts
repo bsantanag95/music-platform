@@ -1,13 +1,13 @@
 export {};
 
 // Smoke test del cambio add-protected-catalog-corrections contra Postgres REAL: la protección vive en la base (migración
-// 0107, ADR 0071), así que las pruebas unitarias no la cubren. Corrige datos de un artista, un álbum y una canción y
+// 0108, ADR 0072), así que las pruebas unitarias no la cubren. Corrige datos de un artista, un álbum y una canción y
 // comprueba que ningún camino de escritura (upsert de créditos y búsquedas, ficha, discografía, ingesta de pistas, fecha
 // canónica, actualización forzada) los pisa; que lo intentado queda como "visto en la fuente"; revisar, mantener, quitar,
 // cerrar un reporte corrigiendo y lo que muestran las búsquedas. MusicBrainz está simulado: no sale a internet.
 // Escribe artistas, álbumes y grabaciones sintéticos (MBID `5e0ce000-0000-4000-8000-00000c0ec7*`) y usuarios
 // `smoke_cc_*`, y los borra al terminar (también si falla). Si se interrumpió, volver a correrlo (limpia antes de empezar).
-// Necesita la migración 0107. Correr contra una BD de scratch:
+// Necesita la migración 0108. Correr contra una BD de scratch:
 //   ALLOW_SMOKE_ON_REAL_DB=1 npx tsx --env-file=.env scripts/smoke-test-catalog-corrections.ts
 
 import { randomUUID } from "node:crypto";

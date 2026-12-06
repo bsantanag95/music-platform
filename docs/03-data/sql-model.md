@@ -1485,7 +1485,7 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
   admite `corrected`. `uq_catalog_report_open` suma el archivo.
 - `catalog_curation_action`: `apply_artist_photo` y `revert_artist_photo`.
 
-## Correcciones locales del catálogo (migración `0107`, openspec `add-protected-catalog-corrections`, ADR 0071)
+## Correcciones locales del catálogo (migración `0108`, openspec `add-protected-catalog-corrections`, ADR 0072)
 
 - `artist`, `release_group` y `recording`: `corrected_fields` (`text[]`, vacío por defecto), los campos con una corrección
   vigente. La mantiene el trigger de `catalog_correction`; la aplicación solo la lee.

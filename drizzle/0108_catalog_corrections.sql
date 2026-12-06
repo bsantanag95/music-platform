@@ -1,7 +1,7 @@
 -- =====================================================================
--- 0107_catalog_corrections.sql
+-- 0108_catalog_corrections.sql
 -- Correcciones locales protegidas de los datos del catálogo
--- (openspec: add-protected-catalog-corrections, ADR 0071).
+-- (openspec: add-protected-catalog-corrections, ADR 0072).
 --
 -- El valor corregido se escribe en la columna de siempre y la base lo protege: cualquier
 -- UPDATE (o INSERT ... ON CONFLICT DO UPDATE) que nombre una columna corregida deja la

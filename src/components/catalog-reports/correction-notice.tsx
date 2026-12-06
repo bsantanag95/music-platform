@@ -5,7 +5,7 @@ import type { CatalogCorrectionTarget } from "@/lib/catalog-corrections";
 import { sourceHost } from "@/lib/source-host";
 import { isCorrectableEntity, publicCorrections } from "@/services/catalog-reports/corrections";
 
-// Qué datos de una ficha corrigió el equipo y con qué respaldo (openspec: add-protected-catalog-corrections, ADR 0071),
+// Qué datos de una ficha corrigió el equipo y con qué respaldo (openspec: add-protected-catalog-corrections, ADR 0072),
 // sin decir quién ni el valor anterior. Quien cura tiene además el acceso para corregir. Se espera en la cabecera en vez
 // de montarse como componente asíncrono: sin nada que mostrar devuelve `null` sin consultar.
 

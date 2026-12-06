@@ -31,7 +31,7 @@ export async function persistCanonicalReleaseDate(
   await db
     .update(releaseGroup)
     .set({
-      // Sin día en la fuente, el guardado se queda. Con la fecha corregida (migración 0107) se nombra vacío: lo que el
+      // Sin día en la fuente, el guardado se queda. Con la fecha corregida (migración 0108) se nombra vacío: lo que el
       // trigger guarda como "visto en la fuente" no puede ser el día corregido.
       firstReleaseDate:
         date ??

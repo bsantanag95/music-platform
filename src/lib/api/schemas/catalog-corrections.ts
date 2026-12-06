@@ -6,7 +6,7 @@ import { CATALOG_CORRECTION_NOTE_MAX, CATALOG_CORRECTION_STATES, CATALOG_CORRECT
 import { CatalogSourceUrlSchema } from "./catalog-reports";
 import { optionalText } from "./common";
 
-// ----- Correcciones locales del catálogo (openspec: add-protected-catalog-corrections, ADR 0071) -----
+// ----- Correcciones locales del catálogo (openspec: add-protected-catalog-corrections, ADR 0072) -----
 // Qué valores admite cada campo lo decide `src/lib/catalog-corrections.ts`; aquí solo la forma.
 
 export const CorrectionTargetTypeSchema = z.enum(CATALOG_CORRECTION_TARGETS);

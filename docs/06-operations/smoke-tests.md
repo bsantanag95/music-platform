@@ -60,7 +60,7 @@ mira `performance.now()`/`hrtime`):
   a correrlo (limpia antes de empezar) o limpiar con
   `DELETE FROM app_user WHERE username LIKE 'smoke_mr_%';` y después, para los artistas con ese prefijo, sus `release_group`
   (por `credit`), sus `recording` y el `artist`. En el CI.
-- `smoke-test-catalog-corrections.ts` (migración 0107, `add-protected-catalog-corrections`) crea artistas, álbumes y
+- `smoke-test-catalog-corrections.ts` (migración 0108, `add-protected-catalog-corrections`) crea artistas, álbumes y
   grabaciones sintéticos (MBID `5e0ce000-0000-4000-8000-00000c0ec7*`), un disco a mano con fuente
   `https://example.test/manual` y usuarios `smoke_cc_*`, y los borra al terminar, también si falla. Verifica que ningún
   camino de escritura pise un dato corregido, revisar, mantener, quitar, el cierre de un reporte corrigiendo y las búsquedas,

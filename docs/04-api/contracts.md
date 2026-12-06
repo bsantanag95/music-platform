@@ -2682,7 +2682,7 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
 
 Los objetos `releaseGroup` del catálogo suman `origin` y `sourceUrl`.
 
-## Correcciones locales del catálogo (`add-protected-catalog-corrections`, ADR 0071, permiso `catalog.curate`)
+## Correcciones locales del catálogo (`add-protected-catalog-corrections`, ADR 0072, permiso `catalog.curate`)
 
 - `GET /api/curation/corrections?attention=false&page=1`: `{ corrections, attention, page, pageSize, total, attentionTotal }`.
   Primero las que piden decisión y después las más recientes. Con `attention=true`, solo esas. Cada una:

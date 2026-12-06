@@ -35,7 +35,7 @@ function otherLocale(locale: ProfileLocale): ProfileLocale {
 
 /**
  * El lugar traducido de Wikidata incluye ciudad y país: con cualquiera de los dos corregido aquí manda lo guardado
- * (openspec: add-protected-catalog-corrections, ADR 0071).
+ * (openspec: add-protected-catalog-corrections, ADR 0072).
  */
 function correctedPlace(row: ArtistRow, locale: ProfileLocale): string | null | undefined {
   if (!row.correctedFields.some((field) => field === "begin_area" || field === "country")) return undefined;

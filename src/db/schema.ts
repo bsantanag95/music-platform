@@ -646,7 +646,7 @@ export const artist = pgTable(
     photoBlockedAt: timestamp("photo_blocked_at", { withTimezone: true }),
     // `curated`: la foto la eligió quien cura a partir de una sugerencia (0106, ADR 0070).
     photoOrigin: text("photo_origin").$type<ArtistPhotoOrigin>().notNull().default("wikidata"),
-    // Campos con una corrección vigente (migración 0107, ADR 0071): la mantiene la base y los protege con triggers
+    // Campos con una corrección vigente (migración 0108, ADR 0072): la mantiene la base y los protege con triggers
     // (`fn_keep_corrected_field`): un UPDATE sobre ellos deja la fila igual y guarda en `catalog_correction` lo intentado.
     correctedFields: text("corrected_fields").array().notNull().default(sql`'{}'::text[]`),
   },
@@ -849,7 +849,7 @@ export const releaseGroup = pgTable(
     // la página muestra. Al vincularlo pasa a `musicbrainz`. Quién lo cargó queda en `catalog_curation_action`.
     origin: text("origin").$type<ReleaseGroupOrigin>().notNull().default("musicbrainz"),
     sourceUrl: text("source_url"),
-    // Campos corregidos (0107): ver `artist.correctedFields`.
+    // Campos corregidos (0108): ver `artist.correctedFields`.
     correctedFields: text("corrected_fields").array().notNull().default(sql`'{}'::text[]`),
   },
   (t) => [
@@ -951,7 +951,7 @@ export const recording = pgTable(
     // Sirve las sugerencias de 2 letras (inicio de palabra) sin recalcular `unaccent`.
     searchText: text("search_text").generatedAlwaysAs(sql`search_key(title)`),
     durationSec: integer("duration_sec"),
-    // Campos corregidos (0107): ver `artist.correctedFields`.
+    // Campos corregidos (0108): ver `artist.correctedFields`.
     correctedFields: text("corrected_fields").array().notNull().default(sql`'{}'::text[]`),
     // Las variantes (`variant_type`, `variant_of_id`) se retiraron en 0052: qué versión es
     // una grabación lo dicen los atributos de `recording_work` (openspec: redesign-song-page).
@@ -2915,7 +2915,7 @@ export const catalogCurationAction = pgTable(
 export type CatalogCurationActionRow = typeof catalogCurationAction.$inferSelect;
 
 /**
- * Correcciones locales de un dato del catálogo (migración 0107, ADR 0071). Una vigente por ficha y campo; retirar es
+ * Correcciones locales de un dato del catálogo (migración 0108, ADR 0072). Una vigente por ficha y campo; retirar es
  * marcar. `value`, `replacedValue` y `sourceValue` llevan las columnas del campo (`src/lib/catalog-corrections.ts`).
  * Los CHECK, los únicos parciales y los triggers viven en la migración SQL cruda.
  */

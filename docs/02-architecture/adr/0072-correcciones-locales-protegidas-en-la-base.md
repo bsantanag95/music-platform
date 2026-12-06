@@ -1,4 +1,4 @@
-# ADR 0071: Las correcciones locales del catálogo se protegen en la base de datos
+# ADR 0072: Las correcciones locales del catálogo se protegen en la base de datos
 
 **Estado:** Aceptada (2026-12-05, `add-protected-catalog-corrections`). Amplía los ADR 0064 y 0066 sin reescribirlos.
 
@@ -13,7 +13,7 @@ porque cualquiera de esos caminos las habría pisado.
 1. **Solo datos de ficha, con fuente obligatoria:** nombre, país, lugares y fechas de un artista; título, tipo y fecha de
    un disco; título y duración de una canción. Solo en fichas que vienen de MusicBrainz.
 2. **El valor corregido va en la columna de siempre.** Fichas, búsqueda, orden y listas lo usan sin cambios.
-3. **La protección vive en Postgres** (migración 0107): `corrected_fields` marca la fila y, por cada campo, un
+3. **La protección vive en Postgres** (migración 0108): `corrected_fields` marca la fila y, por cada campo, un
    `BEFORE UPDATE OF <columnas>` devuelve la columna a su valor y guarda en `catalog_correction` lo que se intentó
    escribir. Para cambiar un dato protegido hay que retirar antes la corrección, en la misma transacción.
 4. **Nada cambia solo.** Si la fuente dice otra cosa o llega a coincidir, la corrección se queda y se lista primero en
