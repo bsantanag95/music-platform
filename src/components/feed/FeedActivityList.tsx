@@ -24,6 +24,7 @@ import { ProsePanel, RelativeDate, TargetTitle } from "./feed-row-parts";
 import { FEED_KIND_ICONS } from "./FeedKindIcons";
 import { UserHoverCard } from "@/components/profiles/UserHoverCard";
 import type { FeedComment, FeedEntry } from "@/lib/api/schemas/feed";
+import { CompactRatingValue } from "@/components/home/compact-rating";
 
 type FeedT = (key: string, values?: Record<string, string | number>) => string;
 
@@ -364,7 +365,9 @@ function GroupRow({
                 {label}
               </Link>
               {entry.kind === "rating" ? (
-                <span className="text-amber"> (★ {ratingGroupValue(entry, locale)})</span>
+                <span>
+                  {" "}(<span className="text-amber">★</span> {ratingGroupValue(entry, locale)})
+                </span>
               ) : null}
             </span>
           );
@@ -706,8 +709,9 @@ function RatingValue({
 // de estrellas completa por cada entrada de la corrida. Se muestra tras la estrella de la forma
 // compacta (rating-display): `★ 86/100` con puntaje detallado, `★ 4,5` sin él; nunca un número
 // suelto ni ambos.
-function ratingGroupValue(entry: Extract<FeedEntry, { kind: "rating" }>, locale: string): string {
-  return entry.detailedScore != null ? `${entry.detailedScore}/100` : formatStars(Number(entry.stars), locale);
+// El puntaje va en su `ScoreChip` (color de su nivel, openspec: color-scores-sitewide).
+function ratingGroupValue(entry: Extract<FeedEntry, { kind: "rating" }>, locale: string): ReactNode {
+  return <CompactRatingValue stars={entry.stars} detailedScore={entry.detailedScore} locale={locale} />;
 }
 
 function audienceLabel(entry: FeedEntry, t: FeedT): string | null {
@@ -989,7 +993,11 @@ function AlbumDayRow({
     chips.push({
       key: "rating",
       kind: "rating",
-      label: <span className="text-amber">★ {ratingGroupValue(row.rating, locale)}</span>,
+      label: (
+        <span>
+          <span className="text-amber">★</span> {ratingGroupValue(row.rating, locale)}
+        </span>
+      ),
       ariaLabel: ratingLabel(row.rating.stars, row.rating.detailedScore, t, locale),
     });
   }

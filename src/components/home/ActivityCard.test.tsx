@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { ActivityCard, compactRatingValue } from "./ActivityCard";
+import { scoreChipText } from "@/test/score-chip";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -50,7 +51,7 @@ describe("ActivityCard", () => {
       author,
     });
 
-    expect(screen.getByText("86/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("86/100"))).toHaveAttribute("data-level", "high");
     expect(screen.queryByText("4,5")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ana" })).toHaveAttribute("href", "/users/ana");
     expect(screen.getByRole("link", { name: "Loveless" })).toBeInTheDocument();

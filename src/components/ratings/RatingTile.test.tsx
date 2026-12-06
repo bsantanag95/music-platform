@@ -91,7 +91,7 @@ describe("RatingTile", () => {
     expect(button).toHaveTextContent("86");
     expect(button).toHaveTextContent("/100");
     expect(button).toHaveAttribute("data-level", "high");
-    expect(button).toHaveStyle({ backgroundColor: "#a9c46c" });
+    expect(button).toHaveStyle({ backgroundColor: "#86c96a" });
     expect(screen.getByRole("link").contains(button)).toBe(false);
   });
 
@@ -194,7 +194,7 @@ describe("RatingTile", () => {
     expect(button).toHaveAttribute("data-tuned", "false");
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button.className).toContain("border-dashed");
-    expect(button).toHaveStyle({ borderColor: "#5fae8a" });
+    expect(button).toHaveStyle({ borderColor: "#b3cd4c" });
     expect(screen.queryByTestId("rating-level-name")).not.toBeInTheDocument();
   });
 

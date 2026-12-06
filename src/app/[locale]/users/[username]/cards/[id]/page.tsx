@@ -15,6 +15,7 @@ import { resolveSession } from "@/services/auth/sessions";
 import { getUserLamina, laminaKindById } from "@/services/laminas/laminas";
 import { getUserTierList } from "@/services/laminas/tiers";
 import { buildShareMetadata } from "@/services/share/metadata";
+import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Página pública de una Lámina (spec top-laminas): el destino de lo que se comparte. Cada ítem lleva a su disco o su
 // canción. Las notas llegan solo si el dueño las encendió.
@@ -124,9 +125,12 @@ async function UserLaminaPage({ params }: PageProps) {
                 </span>
               ) : null}
               {ranked && lamina.showScores && item.score ? (
-                <span className="font-data text-sm text-paper">
-                  {item.score.detailedScore != null ? `${item.score.detailedScore}/100` : `${Number(item.score.stars)}★`}
-                </span>
+                item.score.detailedScore != null ? (
+                  // El puntaje en su ficha de color (openspec: color-scores-sitewide), leído tal cual.
+                  <ScoreChip score={item.score.detailedScore} size="md" announce className="shrink-0" />
+                ) : (
+                  <span className="font-data text-sm text-paper">{`${Number(item.score.stars)}★`}</span>
+                )
               ) : null}
             </Link>
           </li>

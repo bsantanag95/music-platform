@@ -47,7 +47,7 @@ fuente de respaldo; sin ella, la imagen SHALL generarse igual.
 ### Requirement: Escala de la casa
 El sistema SHALL derivar la escala de color de la nota 1–100 de la escala de niveles (`score-levels`): siete tramos
 alineados a los rangos de las estrellas, 91–100, 81–90, 71–80, 61–70, 41–60, 21–40 y 1–20, con los colores y el
-contraste de sus niveles. Solo el tramo 91–100 SHALL usar un tono dorado. Cada tramo SHALL garantizar un contraste
+contraste de sus niveles: una escala semáforo de verde (91–100) a rojo (1–20), sin ningún tramo dorado. Cada tramo SHALL garantizar un contraste
 de al menos 4.5:1 entre el número y su fondo. Una nota expresada solo en estrellas SHALL ubicarse en
 el tramo de su rango y mostrarse como estrellas; el sistema SHALL NOT derivar un número 1–100 de las
 estrellas para mostrarlo. La leyenda SHALL mostrar los tramos como rangos numéricos, no como
@@ -63,7 +63,7 @@ adjetivos ni como nombres de nivel.
 
 #### Scenario: Dorado reservado
 - **WHEN** se colorean notas de 95 y de 88
-- **THEN** solo la de 95 usa un tono dorado
+- **THEN** ninguna usa un tono dorado: la de 95 lleva el verde intenso de Muy alto y la de 88 el verde de Alto
 
 #### Scenario: Notas bajas separadas
 - **WHEN** se colorean notas de 35 y de 15
@@ -386,7 +386,7 @@ niveles con discos. Una tier list que un anónimo no puede ver SHALL responder c
 
 #### Scenario: Etiqueta cambiada
 - **WHEN** el dueño renombra el nivel S como "Dios"
-- **THEN** la imagen muestra "Dios" sobre el color dorado del tramo 91–100
+- **THEN** la imagen muestra "Dios" sobre el color del tramo 91–100
 
 #### Scenario: Formato ajeno
 - **WHEN** se pide la imagen `square` de una tier list

@@ -52,7 +52,7 @@ describe("RatingLevelBadge", () => {
   it("sin puntaje: borde punteado del nivel de sus estrellas, «afinar» y la banda, sin ninguna cifra derivada", () => {
     const { badge } = renderBadge(entry(3.5, null));
     expect(badge).toHaveAttribute("data-level", "mid");
-    expect(badge).toHaveStyle({ borderColor: "#5b8fb0" });
+    expect(badge).toHaveStyle({ borderColor: "#e6d94f" });
     expect(badge).toHaveAccessibleName("Afinar Dreamboat Annie entre 61 y 70");
     expect(badge).toHaveTextContent("afinar61–70");
     expect(badge).not.toHaveTextContent("/100");

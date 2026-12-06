@@ -5,7 +5,7 @@ import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { targetHref } from "@/components/feed/feed-target";
 import { relativeFeedDate } from "@/components/feed/feed-dates";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { compactRatingValue } from "./compact-rating";
+import { CompactRatingValue } from "./compact-rating";
 import type { HomeRecentListen } from "@/services/home/home";
 
 // «Lo último que escuchaste» (openspec: redesign-signed-in-home-phase2): los últimos objetivos distintos que
@@ -69,9 +69,11 @@ export async function RecentListensShelf({
                     <span aria-hidden="true" className="text-amber">
                       ★
                     </span>{" "}
-                    <span className="font-medium text-paper">
-                      {compactRatingValue(listen.rating.stars, listen.rating.detailedScore, locale)}
-                    </span>
+                    <CompactRatingValue
+                      stars={listen.rating.stars}
+                      detailedScore={listen.rating.detailedScore}
+                      locale={locale}
+                    />
                   </span>
                 ) : (
                   <span>{tFeed(`context.${listen.listenContext}`)}</span>

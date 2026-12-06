@@ -4,6 +4,7 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { FeedActivityList } from "./FeedActivityList";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import type { FeedEntry } from "@/lib/api/schemas/feed";
+import { scoreChipText } from "@/test/score-chip";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
@@ -289,7 +290,7 @@ describe("FeedActivityList", () => {
     renderWithIntl(<FeedActivityList entries={[rating()]} />);
 
     // el puntaje reemplaza al número de estrellas, nunca ambos
-    expect(screen.getByText("87/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("87/100"))).toBeInTheDocument();
     expect(screen.queryByText("4,5")).not.toBeInTheDocument();
     // la etiqueta accesible incluye estrellas y puntaje
     expect(screen.getByRole("img", { name: "4,5 de 5 estrellas, 87 de 100" })).toBeInTheDocument();
@@ -309,7 +310,7 @@ describe("FeedActivityList", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     renderWithIntl(<FeedActivityList entries={[favorite(), rating(), rating()]} />);
 
-    expect(screen.getAllByText("87/100")).toHaveLength(1);
+    expect(screen.getAllByText(scoreChipText("87/100"))).toHaveLength(1);
     expect(errors).not.toHaveBeenCalledWith(expect.stringContaining("same key"), expect.anything(), expect.anything());
     errors.mockRestore();
   });
@@ -317,7 +318,7 @@ describe("FeedActivityList", () => {
   it("el rastro propio también muestra el puntaje detallado", () => {
     renderWithIntl(<FeedActivityList entries={[rating()]} variant="self" />);
 
-    expect(screen.getByText("87/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("87/100"))).toBeInTheDocument();
   });
 
   it("una escucha sin nota con reacción la muestra inline y no abre panel de prosa", () => {
@@ -491,9 +492,11 @@ describe("FeedActivityList", () => {
     expect(screen.getByText(/valoró 3 discos/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Uno" })).toBeInTheDocument();
     // forma compacta: `★ 87/100` con puntaje, `★ 3,0` sin él — siempre con la estrella
-    expect(screen.getByText(/★ 87\/100/)).toBeInTheDocument();
-    expect(screen.getByText(/★ 3,0/)).toBeInTheDocument();
-    expect(screen.getByText(/★ 100\/100/)).toBeInTheDocument();
+    // el puntaje va en su ficha de color (color-scores-sitewide), tras la estrella ámbar
+    expect(screen.getByText(scoreChipText("87/100"))).toHaveAttribute("data-level", "high");
+    expect(screen.getByText("3,0")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("100/100"))).toHaveAttribute("data-level", "veryHigh");
+    expect(screen.getAllByText("★")).toHaveLength(3);
     expect(screen.queryByText(/4,5/)).not.toBeInTheDocument();
     // una sola fila: ninguna fila de estrellas individual, ninguna celda de carátula
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
@@ -859,7 +862,7 @@ describe("FeedActivityList", () => {
 
       expect(screen.getByText(/Valoró, reseñó y comentó/)).toBeInTheDocument();
       expect(screen.getAllByRole("link", { name: "In Rainbows" })).toHaveLength(1);
-      expect(screen.getByText("87/100")).toBeInTheDocument();
+      expect(screen.getByText(scoreChipText("87/100"))).toBeInTheDocument();
       expect(screen.getByText("Un disco para volver")).toBeInTheDocument();
       expect(screen.getByText("Cada vez que lo vuelvo a poner encuentro algo nuevo.")).toBeInTheDocument();
       expect(screen.getAllByTestId("cover-thumb")).toHaveLength(1);
@@ -879,7 +882,7 @@ describe("FeedActivityList", () => {
       renderWithIntl(<FeedActivityList entries={[rating()]} variant="self" />);
 
       const titleLink = screen.getByRole("link", { name: "In Rainbows" });
-      const score = screen.getByText("87/100");
+      const score = screen.getByText(scoreChipText("87/100"));
       // La línea del título es el contenedor flex que agrupa título y reacción; la nota ya no vive ahí.
       expect(titleLink.closest("div.flex")?.contains(score)).toBe(false);
     });
@@ -1124,7 +1127,7 @@ describe("filas por peso de /activity (redesign-activity-phase2)", () => {
   it("sin weighted la corrida sigue siendo una línea de texto (/me/feed)", () => {
     renderWithIntl(<FeedActivityList entries={[rated(1), rated(2), rated(3)]} />);
 
-    expect(screen.getAllByText(/★ 4,0/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4,0").length).toBeGreaterThan(0);
     expect(screen.queryByTestId("cover-thumb")).not.toBeInTheDocument();
   });
 

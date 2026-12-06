@@ -44,7 +44,7 @@ describe("RatingsScale", () => {
     expect(mean).toHaveTextContent("Tu puntaje medio: 86 de 100, Alto");
     expect(mean).toHaveTextContent("mediana 86 · rango 72–99");
     expect(mean.querySelector("[data-level]")).toHaveAttribute("data-level", "high");
-    expect(mean.querySelector("[data-level]")).toHaveStyle({ backgroundColor: "#a9c46c" });
+    expect(mean.querySelector("[data-level]")).toHaveStyle({ backgroundColor: "#86c96a" });
 
     const ticks = screen.getAllByTestId("scale-tick");
     expect(ticks.map((tick) => tick.dataset.value)).toEqual(["72", "86", "99"]);

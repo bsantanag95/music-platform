@@ -1015,7 +1015,6 @@
         "saveError": "No pudimos guardar el cambio. Intenta de nuevo.",
         "done": "Listo"
       },
-      "detailScale": "{score}/100",
       "genres": "Géneros",
       "voteGenres": "Votar géneros",
       "reviewNone": "Sin reseña",

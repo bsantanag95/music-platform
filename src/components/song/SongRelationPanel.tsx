@@ -17,6 +17,7 @@ import { deleteRating, getRatings, saveRating } from "@/lib/api/social";
 import { isScoreCoherent } from "@/lib/rating-range";
 import type { ListenEntry, ListenReaction } from "@/lib/api/schemas/diary";
 import type { RatingsResponse } from "@/lib/api/schemas/social";
+import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Panel "Tu relación" de la página de canción (openspec: redesign-song-page, capability
 // `song-personal-panel`). Mismo lenguaje que el panel del álbum, con las filas que aplican a
@@ -216,9 +217,9 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
             disabled={ratingBusy}
             aria-label={detailedScore !== null ? tAlbum("detailEdit", { score: detailedScore }) : tAlbum("detailAdd")}
             onClick={() => setDetailOpen(true)}
-            className="inline-flex h-10 min-w-10 items-center justify-center rounded border border-ink-border px-1.5 font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:min-w-8"
+            className={`inline-flex h-10 min-w-10 items-center justify-center rounded border border-ink-border font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:min-w-8 ${detailedScore !== null ? "px-1" : "px-1.5"}`}
           >
-            {detailedScore !== null ? tAlbum("detailScale", { score: detailedScore }) : "+"}
+            {detailedScore !== null ? <ScoreChip score={detailedScore} /> : "+"}
           </button>
           {own && (
             <button
