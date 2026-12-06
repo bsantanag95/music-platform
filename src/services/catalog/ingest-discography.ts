@@ -18,6 +18,7 @@ import { upsertArtistStub } from "./ingest-artist";
 import { canonicalDateValues } from "./ingest-release-group";
 import { singleFlight, withEntityLock, type Tx } from "@/db/entity-sync";
 import type { MBArtistCreditItem, MBReleaseGroup, MBReleaseGroupBrowseResponse } from "../musicbrainz/types";
+import { log } from "@/lib/log";
 
 // Discografía de un artista (openspec: fix-artist-discography-ingestion, capability
 // `artist-discography`): browse paginado sin bootlegs, tipos crudos de MusicBrainz,
@@ -157,7 +158,7 @@ function scheduleDiscographySync(artistId: string): void {
   try {
     scheduleBackground("discography", () => runDiscographySync(artistId));
   } catch {
-    console.warn(`[discography] sincronización de ${artistId} omitida: fuera de una request`);
+    log.warn(`[discography] sincronización de ${artistId} omitida: fuera de una request`);
   }
 }
 
@@ -171,7 +172,7 @@ export async function runDiscographySync(artistId: string): Promise<void> {
   try {
     await syncArtistDiscography(artistId, { mode: "full" });
   } catch (error) {
-    console.error(`[discography] no se pudo sincronizar la discografía de ${artistId}`, error);
+    log.error(`[discography] no se pudo sincronizar la discografía de ${artistId}`, { error });
   }
   await runAlbumGenreSync(artistId);
 }
@@ -189,7 +190,7 @@ async function runAlbumGenreSync(artistId: string): Promise<void> {
   try {
     if (await hasStaleAlbumGenres(artistId)) await syncAlbumGenreSeeds(artistId);
   } catch (error) {
-    console.error(`[genres] no se pudieron sincronizar los géneros de los álbumes de ${artistId}`, error);
+    log.error(`[genres] no se pudieron sincronizar los géneros de los álbumes de ${artistId}`, { error });
   }
 }
 
@@ -228,7 +229,7 @@ export async function fetchDiscographyPages(
   const complete = releaseGroups.length >= total;
   const truncated = !complete && pages >= DISCOGRAPHY_MAX_PAGES;
   if (truncated) {
-    console.warn(`[discography] ${artistMbid}: tope de ${DISCOGRAPHY_MAX_PAGES} páginas (${releaseGroups.length} de ${total})`);
+    log.warn(`[discography] ${artistMbid}: tope de ${DISCOGRAPHY_MAX_PAGES} páginas (${releaseGroups.length} de ${total})`);
   }
   return { releaseGroups, total, complete, truncated };
 }

@@ -1,3 +1,4 @@
+import { log } from "@/lib/log";
 // Estado de apagado del proceso (ADR 0069). Cuando llega `SIGTERM` (`@/lib/graceful-shutdown`), la instancia entra en
 // drenaje: el readiness responde 503 para que el balanceador deje de mandarle tráfico, el trabajo en segundo plano que
 // todavía no empezó se descarta y lo que una persona está esperando termina con normalidad.
@@ -56,7 +57,7 @@ function safeCall(listener: Listener) {
   try {
     listener();
   } catch (error) {
-    console.error("[shutdown] un aviso de drenaje falló:", error);
+    log.error("[shutdown] un aviso de drenaje falló", { error });
   }
 }
 

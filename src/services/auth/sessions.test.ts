@@ -144,7 +144,7 @@ describe("sesiones server-side", () => {
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(where).toHaveBeenCalledOnce();
-    expect(error).toHaveBeenCalledWith("No se pudieron limpiar las sesiones expiradas:", expect.any(Error));
+    expect(String(error.mock.calls[0]?.[0])).toContain("No se pudieron limpiar las sesiones expiradas");
     error.mockRestore();
     vi.useRealTimers();
   });

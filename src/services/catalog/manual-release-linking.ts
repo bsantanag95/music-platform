@@ -12,6 +12,7 @@ import { isReferenced, lockManualRelease, manualTracks } from "./manual-releases
 import { existingInSource, refreshAlbumFromSource } from "./refresh-from-source";
 import { fetchReleaseEditions } from "./release-editions";
 import { pickRepresentativeRelease } from "./representative-release";
+import { log } from "@/lib/log";
 
 // Vinculación de un disco manual con MusicBrainz (openspec: add-manual-releases, capability `manual-release-linking`,
 // ADR 0066). La ficha manual es la que acumuló valoraciones y enlaces: recibe el identificador de la fuente y la otra
@@ -281,7 +282,7 @@ export async function linkManualRelease(actorId: string, manualId: string, input
     await refreshAlbumFromSource(manualId);
     return { ok: true, refreshed: true };
   } catch (error) {
-    console.error(`[manual-release] vinculado ${manualId}, pero no se pudo actualizar desde la fuente`, error);
+    log.error(`[manual-release] vinculado ${manualId}, pero no se pudo actualizar desde la fuente`, { error });
     return { ok: true, refreshed: false };
   }
 }

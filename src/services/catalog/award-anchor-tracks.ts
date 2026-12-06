@@ -2,6 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { awardNomination, releaseGroup } from "@/db/schema";
 import { findOrIngestTracklist } from "./ingest-release";
+import { log } from "@/lib/log";
 
 // Ficha de canción de una grabación que llegó por los premios (ADR 0032, punto 3). La carga de premios crea la
 // grabación como stub, sin `track`: la ficha se arma toda desde las pistas (disco principal, carátula, apariciones,
@@ -32,7 +33,7 @@ export async function ensureAnchorTracks(recordingId: string): Promise<void> {
     try {
       await findOrIngestTracklist(anchor.id, anchor.mbid!);
     } catch (error) {
-      console.error(`No se pudo ingerir el disco ancla ${anchor.mbid} de la grabación ${recordingId}`, error);
+      log.error(`No se pudo ingerir el disco ancla ${anchor.mbid} de la grabación ${recordingId}`, { error });
     }
   }
 }

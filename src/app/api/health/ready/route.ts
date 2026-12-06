@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { safeErrorMessage } from "@/db/errors";
 import { isShuttingDown } from "@/lib/shutdown";
 import { withErrorHandling } from "@/lib/with-error-handling";
+import { log } from "@/lib/log";
 
 // Readiness (análisis de escalabilidad, ADR 0067): la instancia puede atender peticiones, es decir, llega a la base.
 // Un balanceador saca de rotación la instancia que responde 503 y la vuelve a meter cuando responde 200. El tope de
@@ -27,7 +27,7 @@ export const GET = withErrorHandling(async () => {
     await Promise.race([db.execute(sql`SELECT 1`), timeout]);
     return NextResponse.json({ status: "ok", checks: { database: "ok" } }, { headers: NO_STORE });
   } catch (error) {
-    console.warn(`[health] no lista: ${safeErrorMessage(error)}`);
+    log.warn("[health] no lista: la base no respondió", { error });
     return NextResponse.json({ status: "unavailable", checks: { database: "error" } }, { status: 503, headers: NO_STORE });
   } finally {
     clearTimeout(timer);

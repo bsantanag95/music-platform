@@ -7,6 +7,7 @@ import { registerUser } from "@/services/auth/users";
 import { resolveLocale } from "@/services/auth/oauth-flow";
 import { requestEmailVerification } from "@/services/auth/email-verification";
 import { readJsonBody } from "@/lib/http/request-body";
+import { log } from "@/lib/log";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const body = RegisterRequestSchema.safeParse(await readJsonBody(request));
@@ -27,7 +28,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     const session = await createSession(user.id, { remember: true });
     // La verificación es best-effort: nunca bloquea ni hace fallar el alta.
     void requestEmailVerification(user.id, resolveLocale(body.data.locale)).catch((error) => {
-      console.error("No se pudo enviar la verificación de email tras el registro:", error);
+      log.error("No se pudo enviar la verificación de email tras el registro", { error });
     });
     const response = NextResponse.json({ user: publicUser(user) }, { status: 201 });
     setSessionCookie(response, session.token, session.remember);

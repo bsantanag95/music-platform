@@ -18,6 +18,7 @@ import {
 import type { WDEntity } from "../wikimedia/types";
 import { isStale } from "./artist-profile";
 import { singleFlight, withEntityLock } from "@/db/entity-sync";
+import { log } from "@/lib/log";
 
 // Enriquecimiento del perfil de artista desde Wikidata, Wikipedia y Commons (openspec:
 // enrich-artist-profile, capability `artist-wikimedia-enrichment`, ADR 0021). Se llega a
@@ -61,7 +62,7 @@ async function tryStep<T>(name: string, failures: string[], step: () => Promise<
     return await step();
   } catch (error) {
     failures.push(name);
-    console.warn(`[wikimedia] paso "${name}" falló`, error instanceof Error ? error.message : error);
+    log.warn(`[wikimedia] paso "${name}" falló`, { error });
     return undefined;
   }
 }

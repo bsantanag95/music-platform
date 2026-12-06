@@ -8,6 +8,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { requireRecentAuth } from "./recent-auth";
 import { deleteOtherSessions, type ResolvedSession } from "./sessions";
 import { recordSecurityEvent } from "./security-events";
+import { log } from "@/lib/log";
 
 // Cambiar y crear la contraseña desde Ajustes (spec account-credentials). El
 // hash nunca sale de acá: los llamadores solo saben si hay contraseña o no.
@@ -26,7 +27,7 @@ async function sendPasswordChangedNotice(email: string, locale: string): Promise
   try {
     await getEmailTransport().send(buildPasswordChangedEmail({ to: email, locale }));
   } catch (error) {
-    console.error("No se pudo avisar del cambio de contraseña:", error);
+    log.error("No se pudo avisar del cambio de contraseña", { error });
   }
 }
 

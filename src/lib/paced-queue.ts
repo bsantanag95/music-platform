@@ -1,5 +1,7 @@
 import { currentLane, type WorkLane } from "./work-lane";
 import { isShuttingDown, onShutdown } from "./shutdown";
+import { log } from "./log";
+import { defineCounter, defineHistogram, registerGauge } from "./metrics";
 
 // Cola serial con ritmo para una API externa con límite de peticiones (MusicBrainz, Wikimedia, ListenBrainz), con
 // backpressure (ADR 0065). La capacidad la fija el servicio externo, no el servidor: MusicBrainz admite ~1 petición por
@@ -72,9 +74,21 @@ interface Item {
   reject: (reason: unknown) => void;
 }
 
+// Métricas de las colas (ADR 0071), por servicio (`name`) y carril: tareas en cola, espera hasta su turno y rechazos.
+// Una cola saturada de forma sostenida es la primera señal del riesgo #10 (dogpile hacia MusicBrainz).
+const queueRejections = defineCounter(
+  "external_api_queue_rejections_total",
+  "Tareas rechazadas o descartadas por una cola hacia una API externa, por servicio y motivo.",
+);
+const queueWait = defineHistogram(
+  "external_api_queue_wait_seconds",
+  "Espera de una tarea en la cola hacia una API externa hasta su turno, por servicio y carril.",
+  [0.01, 0.1, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300],
+);
+
 export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
   const now = options.now ?? (() => Date.now());
-  const warn = options.warn ?? ((message: string) => console.warn(message));
+  const warn = options.warn ?? ((message: string) => log.warn(message, { queue: options.name }));
   const reportEveryMs = options.reportEveryMs ?? 60_000;
   const items: Item[] = [];
   let pumping = false;
@@ -86,6 +100,7 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
   onShutdown(() => {
     for (const item of items.filter((queued) => queued.lane.priority === "background")) {
       remove(item);
+      queueRejections.inc({ service: options.name, reason: "shutting_down" });
       item.reject(new QueueBusyError(options.name, "shutting_down"));
     }
   });
@@ -96,8 +111,22 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
     return { foreground: count("foreground"), background: count("background"), running };
   }
 
+  registerGauge(
+    "external_api_queue_tasks",
+    "Tareas esperando turno en la cola hacia una API externa, por servicio y carril.",
+    options.name,
+    () => {
+      const current = stats();
+      return [
+        { labels: { service: options.name, lane: "foreground" }, value: current.foreground },
+        { labels: { service: options.name, lane: "background" }, value: current.background },
+      ];
+    },
+  );
+
   /** Cuenta un rechazo y, si toca, deja una línea en el registro con el estado de la cola. */
-  function noteRejection() {
+  function noteRejection(reason: QueueRejection) {
+    queueRejections.inc({ service: options.name, reason });
     rejectedSinceReport += 1;
     const at = now();
     if (at - lastReportAt < reportEveryMs) return;
@@ -122,7 +151,7 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
       if (item.lane.priority === "background" && at - item.enqueuedAt > options.backgroundMaxWaitMs) {
         remove(item);
         item.reject(new QueueBusyError(options.name, "background_expired"));
-        noteRejection();
+        noteRejection("background_expired");
       }
     }
   }
@@ -157,6 +186,7 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
         const item = takeNext();
         if (!item) break;
         lastStartedAt = now();
+        queueWait.observe({ service: options.name, lane: item.lane.priority }, (lastStartedAt - item.enqueuedAt) / 1000);
         running = true;
         await item.start();
         running = false;
@@ -179,14 +209,15 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
     const lane = currentLane();
     sweep();
     if (lane.priority === "background" && isShuttingDown()) {
+      queueRejections.inc({ service: options.name, reason: "shutting_down" });
       return Promise.reject(new QueueBusyError(options.name, "shutting_down"));
     }
     if (lane.priority === "background" && count("background") >= options.backgroundMaxQueued) {
-      noteRejection();
+      noteRejection("background_full");
       return Promise.reject(new QueueBusyError(options.name, "background_full"));
     }
     if (lane.priority === "foreground" && estimatedForegroundWait() > options.foregroundMaxWaitMs) {
-      noteRejection();
+      noteRejection("foreground_wait");
       return Promise.reject(new QueueBusyError(options.name, "foreground_wait"));
     }
 

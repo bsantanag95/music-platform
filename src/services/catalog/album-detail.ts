@@ -18,6 +18,7 @@ import { isCoverResolved } from "./cover-resolution";
 import { syncReleaseEditions } from "./release-editions";
 import { syncPersonnelCredits } from "./personnel-credits";
 import { loadVersionAttributes, resolveVersionOf, type VersionOf } from "./recording-versions";
+import { log } from "@/lib/log";
 
 function toVersionLink(version: VersionOf | null): AlbumTrack["versionOf"] {
   return version ? { recordingId: version.recordingId, title: version.title } : null;
@@ -257,7 +258,7 @@ function scheduleEditionsSync(rg: ReleaseGroupRow): void {
     try {
       await syncReleaseEditions(rg.id);
     } catch (error) {
-      console.error(`[album-detail] no se pudo sincronizar las ediciones de ${rg.id}`, error);
+      log.error(`[album-detail] no se pudo sincronizar las ediciones de ${rg.id}`, { error });
     }
   });
 }
@@ -273,7 +274,7 @@ export function schedulePersonnelSync(releaseRow: ReleaseRow): void {
     try {
       await syncPersonnelCredits(releaseRow.releaseGroupId);
     } catch (error) {
-      console.error(`[album-detail] no se pudieron sincronizar los créditos de ${releaseRow.releaseGroupId}`, error);
+      log.error(`[album-detail] no se pudieron sincronizar los créditos de ${releaseRow.releaseGroupId}`, { error });
     }
   });
 }

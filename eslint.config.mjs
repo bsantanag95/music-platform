@@ -117,6 +117,14 @@ const eslintConfig = [
     },
   },
   {
+    // Registro estructurado (ADR 0071): en el servidor todo pasa por `log` de `@/lib/log` (JSON en producción, con el
+    // `requestId` de la petición, sin secretos ni parámetros de consultas). Los componentes cliente no registran: un
+    // fallo del navegador lo muestra la pantalla de error. Los tests pueden espiar la consola.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test/**"],
+    rules: { "no-console": "error" },
+  },
+  {
     // Los códigos de Postgres se leen con `pgErrorCode` (`src/db/errors.ts`): desde drizzle-orm 0.44 el error llega
     // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],

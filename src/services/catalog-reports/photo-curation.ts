@@ -8,6 +8,7 @@ import { requirePermissionForUser } from "@/services/auth/authorization";
 import { artistPhotoLockKey, enrichArtistFromWikimedia, photoColumns } from "@/services/catalog/artist-wikimedia";
 import { emitNotifications } from "@/services/notifications/emit";
 import { assertAcceptsPhoto, loadPhotoTarget, verifyCommonsPhoto } from "./photo-source";
+import { log } from "@/lib/log";
 
 // La foto elegida de un artista (openspec: add-artist-photo-suggestions, capability `artist-photo-suggestions`,
 // ADR 0070): publicar una sugerencia y volver a la foto automática. Todo exige `catalog.curate`, comprobado aquí además
@@ -106,6 +107,6 @@ export async function revertArtistPhoto(actorId: string, artistId: string): Prom
   try {
     await enrichArtistFromWikimedia(artistId, { force: true });
   } catch (error) {
-    console.warn("[wikimedia] no se pudo recuperar la foto automática", error instanceof Error ? error.message : error);
+    log.warn("[wikimedia] no se pudo recuperar la foto automática", { error });
   }
 }

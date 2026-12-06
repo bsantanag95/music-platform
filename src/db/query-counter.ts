@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { after } from "next/server";
 import { workAsyncStorage } from "next/dist/server/app-render/work-async-storage.external";
 import type { Logger } from "drizzle-orm";
+import { log } from "@/lib/log";
 
 // Contador de consultas por petición (desarrollo). Drizzle avisa cada consulta a su `logger` en el mismo contexto
 // asíncrono de quien la hace, así que basta con saber a qué petición pertenece ese contexto:
@@ -102,8 +103,8 @@ export async function countQueries<T>(fn: () => Promise<T>): Promise<{ result: T
 
 function report(mode: QueryCounterMode, route: string, counter: Counter): void {
   const summary = summarizeQueries(counter.statements);
-  if (isSuspicious(summary)) console.warn(formatQueryReport(route, summary));
-  else if (mode === "all") console.info(formatQueryReport(route, summary));
+  if (isSuspicious(summary)) log.warn(formatQueryReport(route, summary));
+  else if (mode === "all") log.info(formatQueryReport(route, summary));
 }
 
 /** Cuenta la consulta en el ámbito del contexto actual; fuera de cualquier ámbito no hace nada. */

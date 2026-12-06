@@ -1,3 +1,4 @@
+import { log } from "@/lib/log";
 /**
  * Caché en memoria con vigencia, para lecturas pesadas y poco cambiantes de páginas públicas (las carátulas y los géneros
  * de las familias de `/explore`, la popularidad, las tendencias). Sin dependencias ni infraestructura: el valor vive en la
@@ -51,7 +52,7 @@ export function createTtlCache<T>(options: {
         return value;
       })
       .catch((error) => {
-        console.error(options.errorLabel, error);
+        log.error(options.errorLabel, { error });
         // El último valor bueno sigue vigente como stale: la próxima llamada reintenta sin dejar la página vacía.
         return cached ? cached.value : options.onError();
       })

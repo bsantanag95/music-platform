@@ -6,6 +6,7 @@ import { singleFlight, withEntityLock } from "@/db/entity-sync";
 import { musicbrainz, RELEASE_BROWSE_PAGE_SIZE } from "../musicbrainz/client";
 import { normalizeReleaseDate, yearFromMbDate } from "../musicbrainz/mappers";
 import type { MBReleaseBrowseByGroupItem } from "../musicbrainz/types";
+import { log } from "@/lib/log";
 
 // Resumen de TODAS las ediciones de un álbum (openspec: enrich-album-editions-and-credits,
 // capability `album-editions`). El lookup del release-group con `inc=releases` devuelve
@@ -45,9 +46,7 @@ export async function fetchReleaseEditions(
 
   const truncated = editions.length < total;
   if (truncated) {
-    console.warn(
-      `[release-editions] ${releaseGroupMbid}: ${total} ediciones, se usan las primeras ${editions.length} (tope de ${maxPages} páginas)`,
-    );
+    log.warn(`[release-editions] ${releaseGroupMbid}: ${total} ediciones, se usan las primeras ${editions.length} (tope de ${maxPages} páginas)`);
   }
 
   return {
@@ -253,9 +252,7 @@ async function runEditionsSync(releaseGroupId: string, dryRun: boolean): Promise
       chosenRepresentativeMbid !== null && chosenRepresentativeMbid !== currentRepresentativeMbid;
 
     if (representativeWouldChange) {
-      console.warn(
-        `[release-editions] ${releaseGroupId}: con todas las ediciones la representativa sería ${chosenRepresentativeMbid} (hoy ${currentRepresentativeMbid}); no se cambia`,
-      );
+      log.warn(`[release-editions] ${releaseGroupId}: con todas las ediciones la representativa sería ${chosenRepresentativeMbid} (hoy ${currentRepresentativeMbid}); no se cambia`);
     }
     if (!dryRun) await writeReleaseEditions(tx, releaseGroupId, editions);
 
