@@ -28,7 +28,7 @@ Móvil, CPU ×4. Antes → después de los cambios de esta auditoría.
 | Canción | 0,8 s → 0,5 s | 0,001 | 268 → 258 KB |
 | Búsqueda | 2,2 s → 2,3 s | 0 | 269 → 260 KB |
 | Perfil (sin contenido público) | 1,8 s → 1,6 s | 0,089 (sin cambios, ver pendientes) | 260 → 244 KB |
-| Explorar | 0,6 s | 0,009 | 276 → 265 KB |
+| Explorar (sin `EXPLORE_ENABLED` redirige a Inicio; ver la sección del TBT) | 0,6 s | 0,009 | 276 → 265 KB |
 | Listas | 0,7 s → 0,6 s | hasta **0,092 → 0** | 242 → 221 KB |
 
 "First Load JS" de `next build`: Inicio 260 → 251 KB, perfil 239 → 219 KB; las demás rutas bajan entre 1 y 10 KB. El TBT con CPU ×4
@@ -169,7 +169,6 @@ la misma máquina y con la base real.
 | Página | TBT antes | TBT después | JS transferido (gzip) |
 | --- | --- | --- | --- |
 | Acerca de | 1221 ms | **853 ms** | 266 → 159 KB |
-| Explorar | 1011 ms | 743 ms | 265 → 261 KB |
 | Actividad | 794 ms | 645 ms | 227 → 218 KB |
 | Listas | 867 ms | 691 ms | 222 → 205 KB |
 | Perfil (sin contenido público) | 1121 ms | 967 ms | 244 → 236 KB |
@@ -185,10 +184,10 @@ menos). Las demás siguen cargando zod porque lo usan, y su JavaScript bajó ent
 hacia arriba o hacia abajo, caen dentro de la variación entre cargas. La tarea larga más larga de cada carga está entre 400 y
 950 ms: es la hidratación del layout común más la de la página, y es lo que hay que partir si se quiere bajar el TBT del resto.
 
-**Explorar sigue descargando la página de Inicio** (`app/[locale]/page-*.js`, 9 KB gzip). Renderiza componentes de
-`src/components/discovery/` que Inicio también usa (`AlbumRail`, `PopularNow`…), y el mismo fundido de manifiestos de la sección
-anterior le asigna la lista de chunks de Inicio. La prueba de `layout-client-imports.test.ts` solo cubre los archivos del grupo de
-Inicio, no las páginas de otros grupos que comparten componentes con ella.
+**Explorar no entra en la tabla.** Sin `EXPLORE_ENABLED`, `next start` deja el flag apagado (`src/lib/config/discovery.ts`) y
+`/es/explore` redirige a Inicio, así que lo que se midió ahí era Inicio. Con `EXPLORE_ENABLED=1` (solo "después", `9d3df2ae`):
+TBT 929 ms (871–1001 ms), 258 KB gzip en 32 scripts, sin el chunk de la página de Inicio. La fila "Explorar" de la tabla de
+resultados de la auditoría tiene el mismo JS transferido que Inicio, así que probablemente también midió la redirección.
 
 ## Decisiones
 
@@ -200,7 +199,6 @@ Inicio, no las páginas de otros grupos que comparten componentes con ella.
 
 ## Pendientes
 
-- **Explorar descarga la página de Inicio** (9 KB gzip) por compartir componentes de `discovery/` con ella; ver la sección del TBT.
 - **TBT de hidratación de 0,6 a 1,4 s con CPU ×4** en todas las páginas: la tarea más larga es la hidratación del layout más la página.
 - **Perfil sin contenido público: CLS 0,089.** Seis secciones en streaming muestran un esqueleto de 96 px y luego no renderizan nada;
   el aviso "Nada público por ahora" sube al resolverse. Está bajo el umbral de 0,1, pero un perfil con muchas secciones vacías podría
