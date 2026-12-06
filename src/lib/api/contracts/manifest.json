@@ -1,0 +1,3065 @@
+{
+  "contracts": [
+    {
+      "method": "GET",
+      "route": "/api/activity/recent",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/feed",
+          "name": "FeedResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:105"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/editorial/featured",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "FeaturedAdminResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/FeaturedPanel.tsx:57",
+        "src/components/admin/FeaturedPanel.tsx:62"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/featured",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/FeaturedPanel.tsx:106"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/editorial/featured/[listId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/FeaturedPanel.tsx:122"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/admin/editorial/featured/[listId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/FeaturedPanel.tsx:91"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/admin/editorial/featured/order",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/FeaturedPanel.tsx:76"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/editorial/lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/EditorialConsole.tsx:60"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/EditorialConsole.tsx:112"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/editorial/lists/[listId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/EditorialConsole.tsx:72"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/lists/[listId]/items",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/EditorialConsole.tsx:76"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/lists/[listId]/publish",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/EditorialConsole.tsx:76"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/lists/[listId]/submit",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/EditorialConsole.tsx:76",
+        "src/components/admin/EditorialConsole.tsx:94"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/lists/[listId]/withdraw",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/EditorialConsole.tsx:76"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/editorial/templates",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "TemplatesAdminResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/TemplatesPanel.tsx:27"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/templates/[key]/pause",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/TemplatesPanel.tsx:36"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/templates/[key]/resume",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/TemplatesPanel.tsx:36"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/editorial/templates/[key]/run",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/editorial",
+          "name": "EditorialListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/admin/TemplatesPanel.tsx:36"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/artists/[id]/follow",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ArtistFollowResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:125"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/artists/[id]/follow",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ArtistFollowResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:115"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/email/change/confirm",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/ChangeEmailForm.tsx:30"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/email/verify",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/VerifyEmailForm.tsx:28"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/email/verify/resend",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/EmailVerificationNotice.tsx:35"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/login",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/auth",
+          "name": "AuthResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/AuthForm.tsx:122"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/auth/logout",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/auth",
+          "name": "LogoutResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/layout/Header.tsx:159"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/logout",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/auth",
+          "name": "AuthResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/AuthForm.tsx:122"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/password/forgot",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/ForgotPasswordForm.tsx:42"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/password/reset",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/ResetPasswordForm.tsx:57"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/register",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/auth",
+          "name": "AuthResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/auth/AuthForm.tsx:122"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/auth/revoke-all",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/RevokeSessionsButton.tsx:26"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/caminos/discover",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "CaminoDiscoveryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:79"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog-reports",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CreateCatalogReportResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:28"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog-reports/photo-preview",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "PhotoPreviewResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:50"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/[target]/[id]/comments",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:34"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog/[target]/[id]/comments",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:35"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/[target]/[id]/lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "DiscoverListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:138"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/catalog/[target]/[id]/ratings",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:30"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/[target]/[id]/ratings",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "RatingsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:28"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/catalog/[target]/[id]/ratings",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "RatingMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:29"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/[target]/[id]/reviews",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "ReviewsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:47"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog/[target]/[id]/reviews",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "ReviewMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:48"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/artist/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog",
+          "name": "ArtistWithDiscographySchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:93"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/artist/[id]/journey-albums",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog",
+          "name": "ArtistJourneyAlbumsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:130"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/catalog/comments/[commentId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:41"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/comments/[commentId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:39"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/catalog/comments/[commentId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:36"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/catalog/comments/[commentId]/like",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentLikeResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:44"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/catalog/comments/[commentId]/like",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentLikeResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:43"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/comments/[commentId]/replies",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:38"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog/comments/[commentId]/replies",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:40"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/release-group/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog",
+          "name": "ReleaseWithTracksSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:97"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/release-group/[id]/cover",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog",
+          "name": "CoverSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:101"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/release-group/[id]/editions/[editionId]/extra-tracks",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog",
+          "name": "ExtraTracksResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:106"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/release-group/[id]/genre-votes",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/genres",
+          "name": "AlbumGenreVotesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/genres.ts:21"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/catalog/reviews/[reviewId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:50"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/catalog/reviews/[reviewId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "ReviewMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:49"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/catalog/search",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/search",
+          "name": "AlbumSearchResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/search",
+          "name": "ArtistSearchResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/search",
+          "name": "SongSearchResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:68",
+        "src/lib/api/catalog.ts:72",
+        "src/lib/api/catalog.ts:76"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/concerts",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "SharedConcertCreatedResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:59"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/concerts/[id]/attendance",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:52"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/concerts/[id]/attendance",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "ConcertAttendanceResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:43"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/concerts/[id]/report",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "ConcertReportResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:74"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/concerts/candidates",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "ConcertCandidatesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:69"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/curation/artists/[artistId]/photo",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:58"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/curation/corrections",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-corrections",
+          "name": "CorrectionsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-corrections.ts:18"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/curation/corrections/[correctionId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-corrections.ts:40"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/corrections/[correctionId]/keep",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-corrections.ts:44"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/curation/corrections/targets/[type]/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-corrections",
+          "name": "CorrectionTargetResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-corrections.ts:23"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/curation/corrections/targets/[type]/[id]/[field]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-corrections",
+          "name": "ApplyCorrectionResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-corrections.ts:32"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/refresh",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "RefreshCatalogResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:46"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/releases",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/manual-releases",
+          "name": "CreateManualReleaseResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/manual-releases.ts:25"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/curation/releases/[releaseGroupId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/manual-releases.ts:33"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/curation/releases/[releaseGroupId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/manual-releases.ts:29"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/releases/[releaseGroupId]/dismiss",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/manual-releases.ts:49"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/releases/[releaseGroupId]/link",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/manual-releases",
+          "name": "LinkManualReleaseResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/manual-releases.ts:45"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/releases/[releaseGroupId]/link/preview",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/manual-releases",
+          "name": "LinkPreviewResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/manual-releases.ts:41"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/curation/releases/[releaseGroupId]/visibility",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/manual-releases.ts:37"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/curation/reports",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationReportsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:38"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/curation/reports/[reportId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:42"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/reports/[reportId]/photo",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:54"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/genres/search",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/genres",
+          "name": "GenreSearchResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/genres.ts:15"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/lists/discover",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "DiscoverListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:108"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/lists/from-following",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "DiscoverListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:125"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/lists/popular",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "DiscoverListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:115"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/account",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/DeleteAccountDialog.tsx:45"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/account/deactivate",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/DeactivateAccountDialog.tsx:31"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/account/email",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/ChangeEmailDialog.tsx:43"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/account/identities/google",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "NoContentSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/SignInCard.tsx:63"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/account/password",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/ChangePasswordDialog.tsx:44"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/account/password",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/ChangePasswordDialog.tsx:44"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/account/username",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "ChangeUsernameResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/ChangeUsernameDialog.tsx:91"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/account/username/availability",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "UsernameAvailabilityResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/ChangeUsernameDialog.tsx:70"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/artist-journeys",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/journeys",
+          "name": "ArtistJourneyStatusResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/artist-journeys.ts:23"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/artist-journeys/[artistId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/artist-journeys.ts:38"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/artist-journeys/[artistId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/journeys",
+          "name": "ArtistJourneyDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/artist-journeys.ts:11"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/artist-journeys/[artistId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/journeys",
+          "name": "ArtistJourneyDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/artist-journeys.ts:29"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/artist-journeys/[artistId]/archive",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/journeys",
+          "name": "ArtistJourneyMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/artist-journeys.ts:70"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/artist-journeys/[artistId]/archive",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/journeys",
+          "name": "ArtistJourneyMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/artist-journeys.ts:62"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/artist-journeys/[artistId]/items",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/journeys",
+          "name": "ArtistJourneyMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/artist-journeys.ts:50"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/caminos",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "MyCaminosResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:15"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/caminos",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "CaminoDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:29"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/caminos/[caminoId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:37"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/caminos/[caminoId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "CaminoDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:19"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/caminos/[caminoId]/albums",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "CaminoDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:41"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/caminos/[caminoId]/albums/[releaseGroupId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "CaminoDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:49"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/caminos/[caminoId]/archive",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "CaminoDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:61"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/caminos/[caminoId]/archive",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/camino",
+          "name": "CaminoDetailResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:55"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/cards",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "LaminaMutationResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:22",
+        "src/lib/api/laminas.ts:61"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/cards/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:30"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/cards/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:69"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/cards/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "LaminaMutationResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:26",
+        "src/lib/api/laminas.ts:73"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/cards/[id]/items",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "LaminaMutationResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:34",
+        "src/lib/api/laminas.ts:38",
+        "src/lib/api/laminas.ts:65"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/cards/[id]/items",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "LaminaMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:46"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/cards/[id]/items/[itemId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "LaminaMutationResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:42",
+        "src/lib/api/laminas.ts:81"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/cards/[id]/tiers",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:77"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/cards/candidates",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "LaminaCandidatesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:115"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/cards/sources",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "LaminaSourceOptionsSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:111"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/collection",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "CollectionListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/collection.ts:50"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/collection",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "CollectionAudienceBulkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/collection.ts:98"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/collection",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "CollectionEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/collection.ts:71"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/collection/[entryId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/collection.ts:106"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/collection/[entryId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "CollectionEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/collection.ts:82"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/collection/wanted",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "WantedListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/wanted.ts:29"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/collection/wanted",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "WantedEntriesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/wanted.ts:33"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/collection/wanted/[entryId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/wanted.ts:52"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/collection/wanted/[entryId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "WantedEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/wanted.ts:44"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/concerts",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "ConcertEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:22"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/concerts/[id]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:38"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/concerts/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "ConcertEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:30"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/concerts/[id]/dismissals",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:101"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/concerts/[id]/link",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "ConcertEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:94"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/concerts/[id]/link",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/concerts",
+          "name": "ConcertEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/concerts.ts:85"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/default-audience/apply",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ApplyAudiencePreviewSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/DefaultAudienceSettings.tsx:92"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/default-audience/apply",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ApplyAudienceResultSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/DefaultAudienceSettings.tsx:121"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/diary",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "DiaryListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:50"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/diary",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "ListenEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:109"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/diary/[id]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:128"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/diary/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "ListenEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:120"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/diary/[id]/highlight",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "ListenEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:140"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/diary/[id]/highlight",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "ListenEntryResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:134"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/diary/months",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "DiaryMonthsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:57"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/discography/[artistId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "DiscographyPreferenceResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:121"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/export",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "AccountExportResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/LifecycleCards.tsx:38"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/favorites",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/favorites.ts:79"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/favorites",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/favorites",
+          "name": "FavoritesListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/favorites.ts:36"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/favorites",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/favorites",
+          "name": "FavoriteMutationResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/favorites",
+          "name": "FavoritesAudienceBulkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/favorites.ts:87",
+        "src/lib/api/favorites.ts:99"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/favorites",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/favorites",
+          "name": "FavoriteMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/favorites.ts:59",
+        "src/lib/api/favorites.ts:71"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/feed",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/feed",
+          "name": "FeedResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:83"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/feed/seen",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/feed",
+          "name": "FeedSeenResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:88"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/follow-requests",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "FollowRequestsPageResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/social/FollowRequestList.tsx:142"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/follow-requests/[userId]/approve",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "NoContentSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/NotificationRow.tsx:104",
+        "src/components/social/FollowButton.tsx:133",
+        "src/components/social/FollowRequestList.tsx:117"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/follow-requests/[userId]/reject",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "NoContentSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/NotificationRow.tsx:104",
+        "src/components/social/FollowButton.tsx:153"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/follow-requests/approve-all",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ApproveAllResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/social/FollowRequestList.tsx:84"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/follow-requests/sent",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "SentRequestsPageResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/social/SentRequestList.tsx:59"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "MyListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:48"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:172"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/lists/[listId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:188"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/lists/[listId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:157"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/lists/[listId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:180"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/lists/[listId]/items",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:192"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/lists/[listId]/items",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:206"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/lists/[listId]/items/[itemId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:200"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/lists/[listId]/pin",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:59"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/lists/[listId]/pin",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:55"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/marks",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "TargetMarksSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/marks.ts:9"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/notification-preferences",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/notifications",
+          "name": "NotificationPreferencesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/NotificationPreferencesForm.tsx:109",
+        "src/components/notifications/NotificationPreferencesForm.tsx:132"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/notifications",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/notifications",
+          "name": "NotificationsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/api.ts:39"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/notifications/count",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/notifications",
+          "name": "NotificationCountResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/api.ts:21"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/notifications/read",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/api.ts:60"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/notifications/seen",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "OkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/api.ts:53"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/onboarding",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "OnboardingResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/onboarding.ts:17"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/onboarding/suggested-artists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "SuggestedArtistsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/onboarding.ts:29"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/preferences",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "PreferencesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/LanguagePreference.tsx:29"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/profile",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "OwnProfileResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerIdentityEditor.tsx:114",
+        "src/components/settings/DefaultAudienceSettings.tsx:61",
+        "src/components/settings/DisplayNameForm.tsx:37",
+        "src/components/social/PrivacySettings.tsx:28"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/profile/anthem",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ShowcaseResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:116"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/profile/anthem",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ShowcaseResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:98"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/profile/avatar",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "AvatarResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerAvatarEditor.tsx:88"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/profile/genres/[slug]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "IdentityGenresResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/genres.ts:45"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/profile/genres/[slug]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "IdentityGenresResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/genres.ts:41"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/profile/links",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ProfileLinksResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerLinksEditor.tsx:98"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/profile/music-identity",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "MusicIdentityResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerMusicIdentityEditor.tsx:119"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/profile/pinned",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ShowcaseResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerShowcaseEditor.tsx:82"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/profile/pinned/defining",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ShowcaseResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:80"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/profile/pinned/defining",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ShowcaseResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:62"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/profile/prompts",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/account",
+          "name": "PromptsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/OwnerPromptsEditor.tsx:73"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/rating-highlights/[ratingId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "RatingHighlightsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:33"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/rating-highlights/[ratingId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "RatingHighlightsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:32"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/ratings",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/my-ratings",
+          "name": "MyRatingsListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/ratings.ts:41"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/recent-activity",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/feed",
+          "name": "RecentActivityResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/home.ts:8"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/release-groups/[id]/genre-votes/[slug]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/genres",
+          "name": "AlbumGenreVotesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/genres.ts:33"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/release-groups/[id]/genre-votes/[slug]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/genres",
+          "name": "AlbumGenreVotesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/genres.ts:25"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/release-groups/[id]/marks",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ReleaseGroupMarksSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:121"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/saved-lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "SavedListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:67"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/saved-lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "SavedListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:74"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/saved-lists/[listId]",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:82"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/saved-lists/[listId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "SavedListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/camino.ts:83"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/sessions",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "NoContentSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/SessionsCard.tsx:50"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/sessions/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "NoContentSchema"
+        }
+      ],
+      "callers": [
+        "src/components/settings/account/SessionsCard.tsx:64"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/share/[kind]/[ref]",
+      "schemas": [
+        {
+          "module": "@/lib/api/share",
+          "name": "OwnShareStateSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/share.ts:60"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/share/[kind]/[ref]",
+      "schemas": [
+        {
+          "module": "@/lib/api/share",
+          "name": "OwnShareStateSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/share.ts:52"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/share/[kind]/[ref]",
+      "schemas": [
+        {
+          "module": "@/lib/api/share",
+          "name": "OwnShareStateSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/share.ts:56"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/want-to-listen",
+      "schemas": [
+        {
+          "module": "zod",
+          "name": "null"
+        }
+      ],
+      "callers": [
+        "src/lib/api/want-to-listen.ts:36"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/want-to-listen",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/want-to-listen",
+          "name": "WantToListenListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/want-to-listen.ts:20"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/want-to-listen",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/want-to-listen",
+          "name": "WantToListenMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/want-to-listen.ts:28"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/year/[year]/hidden/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/year.ts:21"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/year/[year]/hidden/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/year.ts:17"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/year/[year]/top",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/year.ts:13"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/me/year/[year]/top",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/year.ts:9"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/moderation/concerts/[id]/merge",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "ModerationMergeResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/moderation/ModerationConsole.tsx:146"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/moderation/content/[targetType]/[targetId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "ModerationActionResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/moderation/ModerationConsole.tsx:109"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/moderation/reports",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "ModerationReportsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/moderation/ModerationConsole.tsx:79"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/moderation/reports",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "ReportContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/ProfileModerationActions.tsx:43",
+        "src/components/social/ContentActions.tsx:47"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/moderation/reports/[reportId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "ModerationActionResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/moderation/ModerationConsole.tsx:116",
+        "src/components/moderation/ModerationConsole.tsx:164"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/moderation/restrictions",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "SocialRestrictionsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/moderation/ModerationConsole.tsx:195"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/moderation/restrictions",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "SocialRestrictionMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/moderation/ModerationConsole.tsx:186",
+        "src/components/profiles/ProfileModerationActions.tsx:69",
+        "src/components/social/ContentActions.tsx:73"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/moderation/restrictions/[restrictionId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/moderation",
+          "name": "ModerationActionResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/moderation/ModerationConsole.tsx:207"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/notifications/unsubscribe",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/notifications",
+          "name": "UnsubscribeResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/notifications/UnsubscribeConfirm.tsx:45"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/search/suggest",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/search",
+          "name": "SearchSuggestionsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog.ts:89"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/share/events",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/share.ts:15"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/share/payload/[kind]/[ref]",
+      "schemas": [
+        {
+          "module": "@/lib/api/share",
+          "name": "SharePayloadSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/share.ts:44"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "UserSearchResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/catalog/search-results/UserResults.tsx:35",
+        "src/components/social/UserSearch.tsx:56"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/users/[username]/block",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "BlockedResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/social/BlockButton.tsx:45",
+        "src/components/social/UserList.tsx:48"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/users/[username]/block",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "BlockedResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/social/BlockButton.tsx:45",
+        "src/components/social/ContentActions.tsx:93",
+        "src/components/social/FollowRequestList.tsx:102"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/collection",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/collection",
+          "name": "CollectionListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/collection.ts:57",
+        "src/lib/api/collection.ts:64"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/connections/[kind]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "ConnectionsPageResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/ConnectionsUserList.tsx:215",
+        "src/components/profiles/ConnectionsUserList.tsx:254"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/diary",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/diary",
+          "name": "DiaryListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/diary.ts:61"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/favorites",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/favorites",
+          "name": "FavoritesListResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/favorites.ts:48"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/users/[username]/follow",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "FollowResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/ConnectionsUserList.tsx:185",
+        "src/components/social/FollowButton.tsx:205"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/users/[username]/follow",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "FollowResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/social/FollowButton.tsx:205"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/identity-card-preview",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "IdentityCardPreviewResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/UserHoverCard.tsx:28"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "UserListsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:150"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/lists/[listId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/lists",
+          "name": "ListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/lists.ts:166"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/users/[username]/mutual-followers",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/profiles",
+          "name": "MutualFollowersResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/components/profiles/MutualFollowersRow.tsx:89"
+      ]
+    }
+  ],
+  "unresolved": []
+}

@@ -21,7 +21,7 @@ export function postShareEvent(input: {
 }
 
 // Compartir lo propio (spec personal-share-image): el servidor decide el estado; la hoja solo lo muestra.
-const SharePayloadSchema = z.object({
+export const SharePayloadSchema = z.object({
   kind: z.enum(SHARE_TARGET_KINDS),
   ref: z.string(),
   url: z.string(),
@@ -31,7 +31,7 @@ const SharePayloadSchema = z.object({
   downloadName: z.string(),
 });
 
-const OwnShareStateSchema = z.object({
+export const OwnShareStateSchema = z.object({
   state: z.enum(["public", "needs_gesture", "private_profile"]),
   canUnshare: z.boolean(),
   hasNote: z.boolean(),

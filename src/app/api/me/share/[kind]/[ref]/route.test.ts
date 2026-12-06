@@ -15,6 +15,8 @@ vi.mock("@/services/share/own", () => ({
 }));
 
 import { DELETE, GET, POST } from "./route";
+import { OwnShareStateSchema } from "@/lib/api/share";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const context = (kind: string, ref = "r1") => ({ params: Promise.resolve({ kind, ref }) });
 const request = (method: string) => new NextRequest("http://localhost/api/me/share/rating/r1?locale=en", { method });
@@ -23,9 +25,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.user.mockResolvedValue({ id: "u1" });
   mocks.allowed.mockResolvedValue(undefined);
-  mocks.state.mockResolvedValue({ state: "public" });
-  mocks.make.mockResolvedValue({ state: "public" });
-  mocks.stop.mockResolvedValue({ state: "needs_gesture" });
+  mocks.state.mockResolvedValue(sampleOf(OwnShareStateSchema, { state: "public" }));
+  mocks.make.mockResolvedValue(sampleOf(OwnShareStateSchema, { state: "public" }));
+  mocks.stop.mockResolvedValue(sampleOf(OwnShareStateSchema, { state: "needs_gesture" }));
 });
 
 describe("/api/me/share/[kind]/[ref]", () => {

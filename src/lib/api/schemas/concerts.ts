@@ -220,3 +220,6 @@ export type MergeConcertRequest = z.infer<typeof MergeConcertRequestSchema>;
 /** Enlazar un recuerdo a un concierto o descartarlo como sugerencia. */
 export const ConcertLinkRequestSchema = z.object({ concertId: z.uuid() });
 export type ConcertLinkRequest = z.infer<typeof ConcertLinkRequestSchema>;
+
+/** `POST /api/concerts/{id}/report`: el reporte creado, o `null` si ya existía uno del mismo usuario. */
+export const ConcertReportResponseSchema = z.object({ report: z.object({ id: z.uuid() }).nullable() });

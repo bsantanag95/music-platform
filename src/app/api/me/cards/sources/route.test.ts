@@ -11,13 +11,15 @@ vi.mock("@/services/laminas/sources", () => ({ listLaminaSourceOptions: mocks.op
 
 import { GET as candidates } from "../candidates/route";
 import { GET as sources } from "./route";
+import { LaminaSourceOptionsSchema } from "@/lib/api/schemas/laminas";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const req = (path: string) => new NextRequest(`http://localhost/api/me/cards/${path}`);
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.user.mockResolvedValue({ id: "u1" });
-  mocks.options.mockResolvedValue({ years: [] });
+  mocks.options.mockResolvedValue(sampleOf(LaminaSourceOptionsSchema));
   mocks.candidates.mockResolvedValue([]);
 });
 

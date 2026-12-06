@@ -4,11 +4,9 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useTranslations } from "next-intl";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { apiFetch } from "@/lib/api/client";
-import { z } from "zod";
+import { AvatarResponseSchema } from "@/lib/api/schemas/profiles";
 import type { EditorHostCallbacks } from "./editor-host";
 import { useNotifySaved, useHostSaves } from "./editor-host";
-
-const AvatarResponseSchema = z.object({ avatarUrl: z.string().nullable() });
 
 interface OwnerAvatarEditorProps extends EditorHostCallbacks {
   username: string;

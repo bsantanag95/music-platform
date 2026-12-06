@@ -46,8 +46,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
       kind: "ok",
       detail: {
         releaseGroup: {
-          id: "rg-1",
-          mbid: "mbid-rg-1",
+          id: "00000000-0000-4000-8000-0000000000a2",
+          mbid: "00000000-0000-4000-8000-0000000000a1",
           searchText: null,
           correctedFields: [],
           title: "The Dark Side of the Moon",
@@ -70,21 +70,21 @@ describe("GET /api/catalog/release-group/[id]", () => {
           createdAt: new Date(),
         },
         release: {
-          id: "r-1",
-          mbid: "mbid-r-1",
-          releaseGroupId: "rg-1",
+          id: "00000000-0000-4000-8000-0000000000b2",
+          mbid: "00000000-0000-4000-8000-0000000000b1",
+          releaseGroupId: "00000000-0000-4000-8000-0000000000a2",
           editionLabel: "original",
           releaseDate: "1973-03-01",
-          coverThumbUrl: "https://coverartarchive.org/release-group/mbid-rg-1/front-250",
+          coverThumbUrl: "https://coverartarchive.org/release-group/00000000-0000-4000-8000-0000000000a1/front-250",
           creditsSyncedAt: new Date(),
           isRepresentative: true,
           personnelSyncedAt: null,
           worksSyncedAt: null,
         },
-        cover: "https://coverartarchive.org/release-group/mbid-rg-1/front-250",
+        cover: "https://coverartarchive.org/release-group/00000000-0000-4000-8000-0000000000a1/front-250",
         tracks: [
           {
-            recordingId: "rec-1",
+            recordingId: "00000000-0000-4000-8000-0000000000c1",
             discNumber: 1,
             position: 1,
             title: "Speak to Me",
@@ -101,22 +101,22 @@ describe("GET /api/catalog/release-group/[id]", () => {
 
     vi.mocked(albumDetail.getAlbumDetail).mockResolvedValue(mockDetail);
 
-    const response = await GET(makeRequest("rg-1"), {
-      params: Promise.resolve({ id: "rg-1" }),
+    const response = await GET(makeRequest("00000000-0000-4000-8000-0000000000a2"), {
+      params: Promise.resolve({ id: "00000000-0000-4000-8000-0000000000a2" }),
     });
 
     expect(response.status).toBe(200);
     const body = await response.json();
 
     expect(body.release).toBeDefined();
-    expect(body.release.id).toBe("r-1");
-    expect(body.cover).toBe("https://coverartarchive.org/release-group/mbid-rg-1/front-250");
+    expect(body.release.id).toBe("00000000-0000-4000-8000-0000000000b2");
+    expect(body.cover).toBe("https://coverartarchive.org/release-group/00000000-0000-4000-8000-0000000000a1/front-250");
     // El contrato no cambia: los datos de variante son del read-model de la página.
     expect(body.tracks[0]).not.toHaveProperty("versionAttributes");
     expect(body.tracks[0]).not.toHaveProperty("versionOf");
     expect(body).not.toHaveProperty("primaryArtists");
     expect(body.tracks).toHaveLength(1);
-    expect(body.tracks[0].recordingId).toBe("rec-1");
+    expect(body.tracks[0].recordingId).toBe("00000000-0000-4000-8000-0000000000c1");
     expect(body.tracks[0].title).toBe("Speak to Me");
   });
 
@@ -125,8 +125,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
       kind: "ok",
       detail: {
         releaseGroup: {
-          id: "rg-1",
-          mbid: "mbid-rg-1",
+          id: "00000000-0000-4000-8000-0000000000a2",
+          mbid: "00000000-0000-4000-8000-0000000000a1",
           searchText: null,
           correctedFields: [],
           title: "Album",
@@ -149,9 +149,9 @@ describe("GET /api/catalog/release-group/[id]", () => {
           createdAt: new Date(),
         },
         release: {
-          id: "r-1",
-          mbid: "mbid-r-1",
-          releaseGroupId: "rg-1",
+          id: "00000000-0000-4000-8000-0000000000b2",
+          mbid: "00000000-0000-4000-8000-0000000000b1",
+          releaseGroupId: "00000000-0000-4000-8000-0000000000a2",
           editionLabel: "standard",
           releaseDate: null,
           coverThumbUrl: null,
@@ -169,8 +169,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
 
     vi.mocked(albumDetail.getAlbumDetail).mockResolvedValue(mockDetail);
 
-    const response = await GET(makeRequest("rg-1"), {
-      params: Promise.resolve({ id: "rg-1" }),
+    const response = await GET(makeRequest("00000000-0000-4000-8000-0000000000a2"), {
+      params: Promise.resolve({ id: "00000000-0000-4000-8000-0000000000a2" }),
     });
 
     const body = await response.json();
@@ -190,8 +190,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
       kind: "ok",
       detail: {
         releaseGroup: {
-          id: "rg-1",
-          mbid: "mbid-rg-1",
+          id: "00000000-0000-4000-8000-0000000000a2",
+          mbid: "00000000-0000-4000-8000-0000000000a1",
           searchText: null,
           correctedFields: [],
           title: "Album",
@@ -214,9 +214,9 @@ describe("GET /api/catalog/release-group/[id]", () => {
           createdAt: new Date(),
         },
         release: {
-          id: "r-1",
-          mbid: "mbid-r-1",
-          releaseGroupId: "rg-1",
+          id: "00000000-0000-4000-8000-0000000000b2",
+          mbid: "00000000-0000-4000-8000-0000000000b1",
+          releaseGroupId: "00000000-0000-4000-8000-0000000000a2",
           editionLabel: "Remastered",
           releaseDate: "2011-01-24",
           coverThumbUrl: null,
@@ -234,8 +234,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
 
     vi.mocked(albumDetail.getAlbumDetail).mockResolvedValue(mockDetail);
 
-    const response = await GET(makeRequest("rg-1"), {
-      params: Promise.resolve({ id: "rg-1" }),
+    const response = await GET(makeRequest("00000000-0000-4000-8000-0000000000a2"), {
+      params: Promise.resolve({ id: "00000000-0000-4000-8000-0000000000a2" }),
     });
 
     const body = await response.json();
@@ -248,8 +248,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
       kind: "ok",
       detail: {
         releaseGroup: {
-          id: "rg-1",
-          mbid: "mbid-rg-1",
+          id: "00000000-0000-4000-8000-0000000000a2",
+          mbid: "00000000-0000-4000-8000-0000000000a1",
           searchText: null,
           correctedFields: [],
           title: "Album",
@@ -272,9 +272,9 @@ describe("GET /api/catalog/release-group/[id]", () => {
           createdAt: new Date(),
         },
         release: {
-          id: "r-1",
-          mbid: "mbid-r-1",
-          releaseGroupId: "rg-1",
+          id: "00000000-0000-4000-8000-0000000000b2",
+          mbid: "00000000-0000-4000-8000-0000000000b1",
+          releaseGroupId: "00000000-0000-4000-8000-0000000000a2",
           editionLabel: "original",
           releaseDate: null,
           coverThumbUrl: null,
@@ -292,8 +292,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
 
     vi.mocked(albumDetail.getAlbumDetail).mockResolvedValue(mockDetail);
 
-    const response = await GET(makeRequest("rg-1"), {
-      params: Promise.resolve({ id: "rg-1" }),
+    const response = await GET(makeRequest("00000000-0000-4000-8000-0000000000a2"), {
+      params: Promise.resolve({ id: "00000000-0000-4000-8000-0000000000a2" }),
     });
 
     const body = await response.json();
@@ -305,8 +305,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
       kind: "ok",
       detail: {
         releaseGroup: {
-          id: "rg-1",
-          mbid: "mbid-rg-1",
+          id: "00000000-0000-4000-8000-0000000000a2",
+          mbid: "00000000-0000-4000-8000-0000000000a1",
           searchText: null,
           correctedFields: [],
           title: "Icon",
@@ -329,9 +329,9 @@ describe("GET /api/catalog/release-group/[id]", () => {
           createdAt: new Date(),
         },
         release: {
-          id: "r-1",
-          mbid: "mbid-r-1",
-          releaseGroupId: "rg-1",
+          id: "00000000-0000-4000-8000-0000000000b2",
+          mbid: "00000000-0000-4000-8000-0000000000b1",
+          releaseGroupId: "00000000-0000-4000-8000-0000000000a2",
           editionLabel: "original",
           releaseDate: null,
           coverThumbUrl: null,
@@ -349,8 +349,8 @@ describe("GET /api/catalog/release-group/[id]", () => {
 
     vi.mocked(albumDetail.getAlbumDetail).mockResolvedValue(mockDetail);
 
-    const response = await GET(makeRequest("rg-1"), {
-      params: Promise.resolve({ id: "rg-1" }),
+    const response = await GET(makeRequest("00000000-0000-4000-8000-0000000000a2"), {
+      params: Promise.resolve({ id: "00000000-0000-4000-8000-0000000000a2" }),
     });
 
     const body = await response.json();

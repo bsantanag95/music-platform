@@ -4,6 +4,7 @@ import {
   ConcertAttendanceResponseSchema,
   ConcertCandidatesResponseSchema,
   ConcertEntryResponseSchema,
+  ConcertReportResponseSchema,
   SharedConcertCreatedResponseSchema,
   type ConcertAttendanceResponse,
   type ConcertCandidate,
@@ -70,7 +71,7 @@ export function fetchConcertCandidates(artistId: string, date: string, city: str
 
 /** Reporta un concierto con un motivo cerrado y un texto opcional. */
 export function reportSharedConcert(concertId: string, input: ReportConcertRequest): Promise<unknown> {
-  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/report`, z.object({ report: z.object({ id: z.uuid() }).nullable() }), {
+  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/report`, ConcertReportResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),

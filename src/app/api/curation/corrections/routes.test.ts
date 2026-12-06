@@ -6,6 +6,8 @@ import { POST } from "./[correctionId]/keep/route";
 import { GET } from "./route";
 import { GET as GET_TARGET } from "./targets/[type]/[id]/route";
 import { PUT } from "./targets/[type]/[id]/[field]/route";
+import { CorrectionsResponseSchema } from "@/lib/api/schemas/catalog-corrections";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -44,7 +46,7 @@ const body = { value: "Título", sourceUrl: "https://example.test/fuente" };
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requirePermission.mockResolvedValue({ id: "admin" });
-  mocks.listCorrections.mockResolvedValue({});
+  mocks.listCorrections.mockResolvedValue(sampleOf(CorrectionsResponseSchema));
   mocks.getCorrectionTarget.mockResolvedValue({});
   mocks.applyCorrection.mockResolvedValue({ id: ID });
 });

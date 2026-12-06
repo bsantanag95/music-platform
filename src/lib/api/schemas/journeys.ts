@@ -84,3 +84,6 @@ export const ArtistJourneySummarySchema = z.object({
   lastListenedAt: z.string().nullable(),
 });
 export type ArtistJourneySummary = z.infer<typeof ArtistJourneySummarySchema>;
+
+/** Respuesta de las mutaciones de un camino (añadir, quitar o reordenar discos): el camino actualizado. */
+export const ArtistJourneyMutationResponseSchema = z.object({ journey: ArtistJourneyDetailSchema });

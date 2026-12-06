@@ -49,7 +49,7 @@ describe("POST /api/auth/login", () => {
 
   it("iniciar sesión en una cuenta desactivada la reactiva antes de crear la sesión", async () => {
     mocks.authenticateUser.mockResolvedValue({
-      id: "00000000-0000-0000-0000-000000000001",
+      id: "00000000-0000-4000-8000-000000000001",
       username: "ana",
       email: "ana@example.com",
       displayName: null,
@@ -60,13 +60,13 @@ describe("POST /api/auth/login", () => {
     const response = await POST(request({ identifier: "ana", password: "correcta" }));
 
     expect(response.status).toBe(200);
-    expect(mocks.reactivateAccount).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001");
+    expect(mocks.reactivateAccount).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000001");
     expect(mocks.reactivateAccount.mock.invocationCallOrder[0]!).toBeLessThan(rotateCurrentSession.mock.invocationCallOrder[0]!);
   });
 
   it("una cuenta activa no se toca al iniciar sesión", async () => {
     mocks.authenticateUser.mockResolvedValue({
-      id: "00000000-0000-0000-0000-000000000001",
+      id: "00000000-0000-4000-8000-000000000001",
       username: "ana",
       email: "ana@example.com",
       displayName: null,
@@ -75,7 +75,7 @@ describe("POST /api/auth/login", () => {
     rotateCurrentSession.mockResolvedValue({ token: "opaque", expiresAt: new Date() });
     await POST(request({ identifier: "ana", password: "correcta" }));
     expect(mocks.reactivateAccount).not.toHaveBeenCalled();
-    expect(mocks.recordSecurityEvent).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001", "login_succeeded");
+    expect(mocks.recordSecurityEvent).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000001", "login_succeeded");
   });
 
   it("rechaza con 415 un login enviado como text/plain (CSRF de login desde un formulario de otro sitio)", async () => {
@@ -108,16 +108,16 @@ describe("POST /api/auth/login", () => {
   });
 
   it("rota la sesión tras un login válido", async () => {
-    authenticateUser.mockResolvedValue({ id: "00000000-0000-0000-0000-000000000001", username: "ana", email: "ana@example.com", displayName: null });
+    authenticateUser.mockResolvedValue({ id: "00000000-0000-4000-8000-000000000001", username: "ana", email: "ana@example.com", displayName: null });
     rotateCurrentSession.mockResolvedValue({ token: "opaque", expiresAt: new Date(), remember: true });
     const response = await POST(request({ identifier: "ana@example.com", password: "correcta" }));
     expect(response.status).toBe(200);
-    expect(rotateCurrentSession).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001", { remember: true });
+    expect(rotateCurrentSession).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000001", { remember: true });
     expect(setSessionCookie).toHaveBeenCalledWith(response, "opaque", true);
   });
 
   it("un login válido borra solo el contador del identificador, no el de la IP", async () => {
-    authenticateUser.mockResolvedValue({ id: "00000000-0000-0000-0000-000000000001", username: "ana", email: "ana@example.com", displayName: null });
+    authenticateUser.mockResolvedValue({ id: "00000000-0000-4000-8000-000000000001", username: "ana", email: "ana@example.com", displayName: null });
     rotateCurrentSession.mockResolvedValue({ token: "opaque", expiresAt: new Date(), remember: true });
     await POST(request({ identifier: "Ana@Example.com", password: "correcta" }));
     expect(mocks.consumeAuthAttempt).toHaveBeenCalledWith(["login:ip:127.0.0.1", "login:identifier:ana@example.com"]);
@@ -125,7 +125,7 @@ describe("POST /api/auth/login", () => {
   });
 
   describe("mantener la sesión", () => {
-    const user = { id: "00000000-0000-0000-0000-000000000001", username: "ana", email: "ana@example.com", displayName: null };
+    const user = { id: "00000000-0000-4000-8000-000000000001", username: "ana", email: "ana@example.com", displayName: null };
 
     it("con remember: true crea una sesión mantenida", async () => {
       authenticateUser.mockResolvedValue(user);

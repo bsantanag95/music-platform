@@ -4,6 +4,8 @@ import { ApiError } from "@/lib/api/errors";
 import { GET } from "./reports/route";
 import { PATCH } from "./reports/[reportId]/route";
 import { POST } from "./refresh/route";
+import { CurationReportsResponseSchema } from "@/lib/api/schemas/catalog-reports";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -31,7 +33,7 @@ const refresh = (body: unknown) =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requirePermission.mockResolvedValue({ id: "admin" });
-  mocks.listCatalogReports.mockResolvedValue({});
+  mocks.listCatalogReports.mockResolvedValue(sampleOf(CurationReportsResponseSchema));
   mocks.refreshFromCuration.mockResolvedValue({});
 });
 

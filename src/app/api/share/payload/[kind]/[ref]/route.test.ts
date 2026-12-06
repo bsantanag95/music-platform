@@ -10,6 +10,8 @@ vi.mock("@/services/share/targets", () => ({ loadShareTarget: mocks.load }));
 vi.mock("@/services/share/metadata", () => ({ sharePayloadFor: mocks.payload }));
 
 import { GET } from "./route";
+import { SharePayloadSchema } from "@/lib/api/share";
+import { sampleOf } from "@/test/contract-fixtures";
 
 function call(kind: string, ref: string, query = "", ip = "203.0.113.20") {
   const req = new NextRequest(`http://localhost/api/share/payload/${kind}/${ref}${query}`, { headers: { "x-forwarded-for": ip } });
@@ -22,7 +24,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   await clearAuthAttempts();
   mocks.load.mockResolvedValue({ kind: "album" });
-  mocks.payload.mockReturnValue({ url: "https://ejemplo.app/es/album/x" });
+  mocks.payload.mockReturnValue(sampleOf(SharePayloadSchema, { url: "https://ejemplo.app/es/album/x" }));
 });
 
 describe("GET /api/share/payload/[kind]/[ref]", () => {

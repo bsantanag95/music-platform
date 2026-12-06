@@ -174,3 +174,6 @@ export const DeleteAccountRequestSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX).optional(),
 });
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
+
+/** `GET /api/me/export`: la exportación de datos personales; el cliente solo la descarga como JSON. */
+export const AccountExportResponseSchema = z.record(z.string(), z.unknown());

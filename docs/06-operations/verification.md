@@ -76,6 +76,8 @@ que deben estar en el diff; `@A` = archivo nuevo), **Resultado**, **Check** y **
   como artefacto `e2e-evidencia` durante 7 días.
 - **Estabilidad:** 5 corridas seguidas con 9 de 9 tests en verde (2026-11-18, ~50 s cada una con el build ya hecho). Un test que falle de forma intermitente
   se arregla en su causa o se elimina con su motivo.
+- **Contrato de la API:** los flujos importan `test`/`expect` de `e2e/lib/test.ts`, que guarda cada respuesta `/api/` en `e2e/.contracts/`; el teardown la
+  valida contra el esquema del cliente y hace fallar la corrida si alguna incumple (`docs/06-operations/contract-testing.md`).
 
 ## Tests de propiedades (`fast-check`)
 
@@ -135,8 +137,8 @@ muchas veces en una sola petición, en vez de una consulta por lote. Va engancha
 - `build` (sin cambios): `typecheck → lint → test → build`, sin BD.
 - `integration`: Postgres 18 efímero, migraciones y `pnpm run smoke:ci` (33 smoke tests con `fetch` mockeado; lista y criterios en
   `docs/06-operations/smoke-tests.md`). Bloquea.
-- `e2e`: el mismo servicio, Chromium de Playwright y `pnpm run test:e2e`. **No bloquea** (`continue-on-error`) mientras se mide su estabilidad en CI; sube
-  el informe y las trazas como artefacto si falla. Pasar a bloqueante es una decisión posterior.
+- `e2e`: el mismo servicio, Chromium de Playwright y `pnpm run test:e2e`. **Bloquea** desde 2026-12-06 (ADR 0073), tras 22 corridas seguidas en verde
+  sin bloquear; sube el informe, las trazas y las respuestas `/api/` validadas como artefacto si falla.
 
 Ningún job recibe credenciales de una BD real: `DATABASE_URL` apunta siempre al servicio del propio job.
 

@@ -96,13 +96,13 @@ jobs:
       - run: pnpm exec tsx src/db/migrate.ts
       - run: pnpm run smoke:ci
 
-  # E2E de Playwright (fase 2). No bloqueante por ahora: se vigila su estabilidad en CI antes de exigirlo (ver
-  # docs/06-operations/verification.md). Misma BD efímera; el servidor de prueba es un build de producción sin
+  # E2E de Playwright. Bloqueante desde 2026-12 (22 corridas seguidas en verde con `continue-on-error`; ver
+  # docs/06-operations/verification.md). Valida además cada respuesta /api/ contra el contrato del cliente
+  # (docs/06-operations/contract-testing.md). Misma BD efímera; el servidor de prueba es un build de producción sin
   # user agents externos, así que ningún flujo sale a internet.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
     services:
       postgres:
         image: postgres:18
@@ -143,6 +143,7 @@ jobs:
           path: |
             e2e/.report
             e2e/.results
+            e2e/.contracts
           # Las dos carpetas empiezan con punto: sin esto la acción las descarta y no sube nada.
           include-hidden-files: true
           retention-days: 7

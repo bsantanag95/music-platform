@@ -15,7 +15,7 @@ describe("GET /api/search/suggest", () => {
 
   it("devuelve las sugerencias del tipo con caché privada corta", async () => {
     vi.mocked(suggest).mockResolvedValue([
-      { kind: "artist", id: "a", name: "Sabrina Carpenter", artistType: "person", disambiguation: null },
+      { kind: "artist", id: "00000000-0000-4000-8000-00000000000a", name: "Sabrina Carpenter", artistType: "person", disambiguation: null },
     ]);
 
     const res = await GET(request("?type=artist&q=sabr"));
@@ -25,7 +25,7 @@ describe("GET /api/search/suggest", () => {
     expect(suggest).toHaveBeenCalledWith("artist", "sabr", { category: undefined });
     await expect(res.json()).resolves.toEqual({
       suggestions: [
-        { kind: "artist", id: "a", name: "Sabrina Carpenter", artistType: "person", disambiguation: null },
+        { kind: "artist", id: "00000000-0000-4000-8000-00000000000a", name: "Sabrina Carpenter", artistType: "person", disambiguation: null },
       ],
     });
   });

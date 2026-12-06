@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { DELETE, POST } from "./route";
 import { POST as DISMISS } from "../dismissals/route";
+import { ConcertEntrySchema } from "@/lib/api/schemas/concerts";
+import { sampleOf } from "@/test/contract-fixtures";
 
 // Enlazar, desvincular y descartar (openspec: add-shared-concerts-phase3): validación, sesión y códigos. La lógica contra
 // Postgres la cubre scripts/smoke-test-concert-links-tours.ts.
@@ -19,8 +21,8 @@ const user = { id: "00000000-0000-4000-8000-000000000001" };
 const ENTRY = "00000000-0000-4000-8000-0000000000e1";
 const CONCERT = "00000000-0000-4000-8000-0000000000c1";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
-const req = (method: string, body?: unknown) =>
-  new NextRequest(`http://localhost/api/me/concerts/${ENTRY}/link`, {
+const req = (method: string, body?: unknown, action = "link") =>
+  new NextRequest(`http://localhost/api/me/concerts/${ENTRY}/${action}`, {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: { "content-type": "application/json" },
@@ -33,10 +35,11 @@ beforeEach(() => {
 
 describe("POST /api/me/concerts/[id]/link", () => {
   it("enlaza y devuelve el recuerdo", async () => {
-    mocks.link.mockResolvedValue({ id: ENTRY });
+    const entry = sampleOf(ConcertEntrySchema, { id: ENTRY });
+    mocks.link.mockResolvedValue(entry);
     const res = await POST(req("POST", { concertId: CONCERT }), ctx(ENTRY));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ entry: { id: ENTRY } });
+    expect(await res.json()).toEqual({ entry });
     expect(mocks.link).toHaveBeenCalledWith(user.id, ENTRY, CONCERT);
   });
 
@@ -69,7 +72,7 @@ describe("POST /api/me/concerts/[id]/link", () => {
 
 describe("DELETE /api/me/concerts/[id]/link", () => {
   it("desvincula y devuelve el recuerdo", async () => {
-    mocks.unlink.mockResolvedValue({ id: ENTRY, concertId: null });
+    mocks.unlink.mockResolvedValue(sampleOf(ConcertEntrySchema, { id: ENTRY, concertId: null }));
     const res = await DELETE(req("DELETE"), ctx(ENTRY));
     expect(res.status).toBe(200);
     expect(mocks.unlink).toHaveBeenCalledWith(user.id, ENTRY);
@@ -79,7 +82,7 @@ describe("DELETE /api/me/concerts/[id]/link", () => {
 describe("POST /api/me/concerts/[id]/dismissals", () => {
   it("descarta: 204", async () => {
     mocks.dismiss.mockResolvedValue(undefined);
-    const res = await DISMISS(req("POST", { concertId: CONCERT }), ctx(ENTRY));
+    const res = await DISMISS(req("POST", { concertId: CONCERT }, "dismissals"), ctx(ENTRY));
     expect(res.status).toBe(204);
     expect(mocks.dismiss).toHaveBeenCalledWith(user.id, ENTRY, CONCERT);
   });

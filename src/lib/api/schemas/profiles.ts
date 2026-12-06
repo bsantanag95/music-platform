@@ -581,3 +581,6 @@ export type UpdateOwnProfileRequest = z.infer<typeof UpdateOwnProfileRequestSche
 
 // Respuestas 204 sin body (aprovechar, rechazar, eliminar seguidor).
 export const NoContentSchema = z.null();
+
+/** `PUT`/`DELETE /api/me/avatar`: la URL de la foto de perfil resultante. */
+export const AvatarResponseSchema = z.object({ avatarUrl: z.string().nullable() });

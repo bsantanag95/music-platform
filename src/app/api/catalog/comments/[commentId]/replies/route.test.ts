@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST } from "./route";
+import { CommentSchema } from "@/lib/api/schemas/social";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   listReplies: vi.fn(),
@@ -62,12 +64,13 @@ describe("POST respuestas", () => {
 
   it("crea la respuesta y devuelve 201 con comment", async () => {
     mocks.requireUser.mockResolvedValue({ id: "user-id" });
-    mocks.createReply.mockResolvedValue({ id: "reply-id", parentId: ID });
+    const reply = sampleOf(CommentSchema, { parentId: ID });
+    mocks.createReply.mockResolvedValue(reply);
 
     const response = await post({ body: "Texto" });
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ comment: { id: "reply-id", parentId: ID } });
+    expect(await response.json()).toEqual({ comment: reply });
     expect(mocks.createReply).toHaveBeenCalledWith(ID, "user-id", "Texto");
     expect(mocks.requireSocialActivityAllowed).toHaveBeenCalledWith("user-id");
   });

@@ -1,10 +1,10 @@
 // Setup global de los E2E: guardia de BD → siembra → sesión del usuario de prueba (storageState).
 // El servidor de `webServer` ya está arriba cuando esto corre.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium, request } from "@playwright/test";
-import { E2E_BASE_URL, STORAGE_STATE, USER } from "./lib/fixtures";
+import { CONTRACT_SAMPLES, E2E_BASE_URL, STORAGE_STATE, USER } from "./lib/fixtures";
 import { assertScratchDatabase, loadE2eEnv } from "./lib/env";
 import { es, seedPaths } from "./lib/paths";
 import { runSeed } from "./lib/run-seed";
@@ -12,6 +12,8 @@ import { runSeed } from "./lib/run-seed";
 export default async function globalSetup(): Promise<void> {
   loadE2eEnv();
   assertScratchDatabase();
+  // Las respuestas de una corrida anterior no se validan de nuevo.
+  rmSync(CONTRACT_SAMPLES, { force: true });
   runSeed("seed");
 
   // Sesión por API (el flujo de login por formulario se prueba aparte en login.e2e.ts).

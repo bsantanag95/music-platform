@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST, DELETE } from "./route";
 import { ApiError } from "@/lib/api/errors";
+import { WantToListenEntrySchema } from "@/lib/api/schemas/want-to-listen";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
@@ -76,7 +78,7 @@ describe("POST /api/me/want-to-listen", () => {
   it("crea una entrada (toggle on) y responde 201", async () => {
     mocks.requireUser.mockResolvedValue(user);
     mocks.resolveWantToListenTarget.mockResolvedValue(artistTarget);
-    const entry = { id: "e1", targetType: "artist", createdAt: "2026-01-01T00:00:00Z", target: {} };
+    const entry = sampleOf(WantToListenEntrySchema, { targetType: "artist" });
     mocks.toggleWantToListen.mockResolvedValue(entry);
 
     const response = await post({ target: artistTarget });

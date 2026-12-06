@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe("PUT /api/me/profile/links", () => {
   it("reemplaza el conjunto y devuelve los enlaces persistidos", async () => {
-    const links = [{ id: "l1", kind: "other", url: "https://ana.example", position: 0 }];
+    const links = [{ id: "00000000-0000-4000-8000-000000000011", kind: "other", url: "https://ana.example", position: 0 }];
     mocks.replaceLinks.mockResolvedValue(links);
 
     const res = await PUT(put({ links: [{ kind: "other", value: "https://ana.example" }] }));

@@ -26,6 +26,11 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
 - `pnpm run test:e2e` — flujos críticos en el navegador (Playwright), contra una BD de scratch y un build de producción sin salida a
   internet; rúbrica en `docs/05-features/feature-map.md`. No forma parte de `pnpm test` ni del hook `Stop`. Si cambias un flujo, actualiza el
   feature map y su test en el mismo cambio.
+- `pnpm run api:contracts` — regenera `src/lib/api/contracts/manifest.json` (qué esquema zod usa el cliente para cada ruta y método, ADR 0073).
+  Correrlo tras añadir o cambiar una llamada a `apiFetch`; `manifest.test.ts` falla si quedó viejo. Cada respuesta de un route handler en los tests y
+  de los E2E se valida contra ese esquema: los mocks de servicios devuelven datos con la forma real (`sampleOf(Schema, overrides)` de
+  `src/test/contract-fixtures.ts`, ids con `testUuid`). Una ruta que el cliente no llama va a `src/lib/api/contracts/uncovered.ts` con su motivo.
+  Detalle y contratos de proveedor (MusicBrainz/Wikimedia/ListenBrainz): `docs/06-operations/contract-testing.md`.
 - `pnpm run i18n:client-messages` — regenera `src/i18n/client-messages.json` (qué textos recibe el
   cliente en cada ruta, ADR 0048). Correrlo tras tocar un componente cliente que use
   `useTranslations` o al crear una página; `src/i18n/client-messages.test.ts` falla si quedó viejo.

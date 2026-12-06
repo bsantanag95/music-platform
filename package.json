@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "check:shutdown": "tsx scripts/check-graceful-shutdown.ts",
     "i18n:client-messages": "tsx scripts/generate-client-messages.ts",
+    "api:contracts": "tsx scripts/generate-api-contracts.ts",
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
     "test": "vitest run",
     "test:watch": "vitest",

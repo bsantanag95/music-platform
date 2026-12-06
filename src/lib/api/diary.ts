@@ -12,7 +12,7 @@ import {
   type ListenTarget,
   type UpdateListenEntryRequest,
 } from "./schemas/diary";
-import { FeedResponseSchema, type CommunityActivityKind, type FeedEntry, type FeedResponse } from "./schemas/feed";
+import { FeedResponseSchema, FeedSeenResponseSchema, type CommunityActivityKind, type FeedEntry, type FeedResponse } from "./schemas/feed";
 import { z } from "zod";
 
 // Filtros combinables de `getMyDiary` — reflejan `DiaryFilters` del servicio
@@ -85,7 +85,7 @@ export function getFeed(cursor: string | null = null, pageSize = 20, filters?: F
 
 // Registra la visita a `/me/feed` (redesign-feed-people, D2): lo posterior será "nuevo" en la próxima visita.
 export function markFeedSeen(): Promise<{ ok: boolean }> {
-  return apiFetch("/api/me/feed/seen", z.object({ ok: z.boolean() }), { method: "PUT" });
+  return apiFetch("/api/me/feed/seen", FeedSeenResponseSchema, { method: "PUT" });
 }
 
 // Sección "Recientes" de `/activity` (cambio add-community-activity-surface):

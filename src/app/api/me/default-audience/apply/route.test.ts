@@ -23,9 +23,10 @@ const preview = {
   diary: 5,
   lists: 2,
   collection: 1,
+  concerts: 0,
   highlighted: { pinnedLists: 1, highlightedDiary: 2 },
 };
-const result = { audience: "private", favorites: 3, diary: 5, lists: 2, collection: 1 };
+const result = { audience: "private", favorites: 3, diary: 5, lists: 2, collection: 1, concerts: 0 };
 
 function get(query: string) {
   return new NextRequest(`http://localhost/api/me/default-audience/apply${query}`);

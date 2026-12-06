@@ -1,6 +1,6 @@
 // Flujo 2 — Buscar y abrir un álbum (feature-map.md, F2).
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lib/test";
 import { ALBUM_TITLE, ARTIST_NAME, TRACK_TITLES } from "./lib/fixtures";
 import { fillWhenHydrated } from "./lib/hydration";
 

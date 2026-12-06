@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
+import { OwnProfileSchema } from "@/lib/api/schemas/profiles";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
@@ -145,7 +147,7 @@ describe("perfil propio", () => {
 
   it("actualiza la visibilidad propia", async () => {
     mocks.updateProfileVisibility.mockResolvedValue(undefined);
-    mocks.getOwnProfile.mockResolvedValue({ id: "u1", username: "ana", displayName: null, email: "ana@example.com", profileVisibility: "private" });
+    mocks.getOwnProfile.mockResolvedValue(sampleOf(OwnProfileSchema, { username: "ana", displayName: null, email: "ana@example.com", profileVisibility: "private" }));
     const response = await ownPatch(new NextRequest("http://localhost/api/me/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ profileVisibility: "private" }) }));
     expect(response.status).toBe(200);
     expect(mocks.updateProfileVisibility).toHaveBeenCalledWith("u1", "private");
@@ -195,7 +197,7 @@ describe("seguimiento", () => {
   });
 
   it("lista solicitudes, seguidores y seguidos", async () => {
-    mocks.listFollowRequests.mockResolvedValue({ users: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listFollowRequests.mockResolvedValue({ users: [], page: 1, pageSize: 20, hasNext: false, nextCursor: null, total: 0 });
     mocks.listFollowers.mockResolvedValue({ users: [], page: 1, pageSize: 20, hasNext: false });
     mocks.listFollowing.mockResolvedValue({ users: [], page: 1, pageSize: 20, hasNext: false });
 

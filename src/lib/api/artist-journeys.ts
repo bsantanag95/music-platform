@@ -2,7 +2,7 @@ import { z } from "zod";
 import { apiFetch } from "./client";
 import {
   ArtistJourneyDetailResponseSchema,
-  ArtistJourneyDetailSchema,
+  ArtistJourneyMutationResponseSchema,
   ArtistJourneyStatusResponseSchema,
   type ArtistJourneyDetail,
 } from "./schemas/journeys";
@@ -49,7 +49,7 @@ export function setArtistJourneySelection(
 ): Promise<ArtistJourneyDetail> {
   return apiFetch(
     `/api/me/artist-journeys/${artistId}/items`,
-    z.object({ journey: ArtistJourneyDetailSchema }),
+    ArtistJourneyMutationResponseSchema,
     {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -61,7 +61,7 @@ export function setArtistJourneySelection(
 export function archiveArtistJourney(artistId: string): Promise<ArtistJourneyDetail> {
   return apiFetch(
     `/api/me/artist-journeys/${artistId}/archive`,
-    z.object({ journey: ArtistJourneyDetailSchema }),
+    ArtistJourneyMutationResponseSchema,
     { method: "POST" },
   ).then((response) => response.journey);
 }
@@ -69,7 +69,7 @@ export function archiveArtistJourney(artistId: string): Promise<ArtistJourneyDet
 export function unarchiveArtistJourney(artistId: string): Promise<ArtistJourneyDetail> {
   return apiFetch(
     `/api/me/artist-journeys/${artistId}/archive`,
-    z.object({ journey: ArtistJourneyDetailSchema }),
+    ArtistJourneyMutationResponseSchema,
     { method: "DELETE" },
   ).then((response) => response.journey);
 }

@@ -21,7 +21,7 @@ vi.mock("@/services/profiles/affinity", () => ({ countSharedAlbums: mocks.countS
 
 const profile = { id: "owner", username: "ana", accessible: true, relation: "none" };
 const leo = {
-  id: "u1",
+  id: "00000000-0000-4000-8000-000000000001",
   username: "leo",
   displayName: null,
   profileVisibility: "public",
@@ -41,9 +41,9 @@ describe("GET /api/users/{username}/connections/{kind}", () => {
     mocks.resolveSession.mockResolvedValue({ user: { id: "viewer" } });
     mocks.getProfileByUsername.mockResolvedValue(profile);
     mocks.listConnectionsPage.mockResolvedValue({ users: [leo], hasNext: true, nextCursor: "abc", total: 7 });
-    mocks.relationsFor.mockResolvedValue(new Map([["u1", "following"]]));
-    mocks.followersOf.mockResolvedValue(new Set(["u1"]));
-    mocks.countSharedAlbums.mockResolvedValue(new Map([["u1", 8]]));
+    mocks.relationsFor.mockResolvedValue(new Map([["00000000-0000-4000-8000-000000000001", "following"]]));
+    mocks.followersOf.mockResolvedValue(new Set(["00000000-0000-4000-8000-000000000001"]));
+    mocks.countSharedAlbums.mockResolvedValue(new Map([["00000000-0000-4000-8000-000000000001", 8]]));
   });
 
   it("pasa filtros y cursor, y devuelve relación, si te sigue y el total", async () => {
@@ -61,15 +61,15 @@ describe("GET /api/users/{username}/connections/{kind}", () => {
       segment: "all",
       cursor: "xyz",
     });
-    expect(mocks.followersOf).toHaveBeenCalledWith("viewer", ["u1"]);
-    expect(mocks.countSharedAlbums).toHaveBeenCalledWith("viewer", ["u1"]);
+    expect(mocks.followersOf).toHaveBeenCalledWith("viewer", ["00000000-0000-4000-8000-000000000001"]);
+    expect(mocks.countSharedAlbums).toHaveBeenCalledWith("viewer", ["00000000-0000-4000-8000-000000000001"]);
   });
 
   it("bajo el umbral o con bloqueo no hay discos en común", async () => {
     mocks.countSharedAlbums.mockResolvedValue(new Map());
     expect((await (await call("followers")).json()).users[0].sharedAlbums).toBeNull();
-    mocks.countSharedAlbums.mockResolvedValue(new Map([["u1", 8]]));
-    mocks.relationsFor.mockResolvedValue(new Map([["u1", "blocked"]]));
+    mocks.countSharedAlbums.mockResolvedValue(new Map([["00000000-0000-4000-8000-000000000001", 8]]));
+    mocks.relationsFor.mockResolvedValue(new Map([["00000000-0000-4000-8000-000000000001", "blocked"]]));
     expect((await (await call("followers")).json()).users[0].sharedAlbums).toBeNull();
   });
 

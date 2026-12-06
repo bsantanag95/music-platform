@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { GET, POST } from "./route";
+import { ModerationReportsResponseSchema } from "@/lib/api/schemas/moderation";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -33,7 +35,7 @@ describe("GET reportes de moderación", () => {
 
   it("devuelve la cola paginada al moderador", async () => {
     mocks.requirePermission.mockResolvedValue({ id: "moderator" });
-    mocks.listModerationReports.mockResolvedValue({ reports: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listModerationReports.mockResolvedValue(sampleOf(ModerationReportsResponseSchema, { reports: [], page: 1, pageSize: 20, hasNext: false }));
 
     const response = await GET(new NextRequest("http://localhost/api/moderation/reports?page=1"));
 
@@ -43,7 +45,7 @@ describe("GET reportes de moderación", () => {
 
   it("pasa el filtro targetType=user", async () => {
     mocks.requirePermission.mockResolvedValue({ id: "moderator" });
-    mocks.listModerationReports.mockResolvedValue({ reports: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listModerationReports.mockResolvedValue(sampleOf(ModerationReportsResponseSchema, { reports: [], page: 1, pageSize: 20, hasNext: false }));
 
     await GET(new NextRequest("http://localhost/api/moderation/reports?targetType=user"));
 

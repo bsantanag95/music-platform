@@ -160,7 +160,7 @@ export interface ArtistSearchStubInput {
   mbid: string;
   name: string;
   /** `type` crudo de MusicBrainz ('Person' | 'Group' | ...); ya viene en la respuesta de búsqueda. */
-  mbType: string | undefined;
+  mbType: string | null | undefined;
   /** `disambiguation` de MusicBrainz — va a `artist.disambiguation`, mismo criterio que `upsertArtistFromMb`. */
   disambiguation: string | null;
 }

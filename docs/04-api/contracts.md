@@ -4,6 +4,10 @@ Documenta el contrato real de los endpoints existentes (Fases 1-4) y las brechas
 `02-architecture/frontend-plan/00-backend-analysis.md` identificó como necesarias para la
 Fase 3. Ver ADR 0006 sobre por qué este contrato es REST y no tRPC.
 
+> **La forma ejecutable de este contrato son los esquemas zod de `src/lib/api/schemas/`** con que el cliente parsea cada
+> respuesta (ADR 0073). Las pruebas validan contra ellos cada respuesta de los tests de rutas y de los E2E, así que un
+> cambio de forma se cambia aquí, en el handler y en el esquema a la vez (`docs/06-operations/contract-testing.md`).
+
 > **La API sigue recibiendo el UUID interno, no el segmento `slug-id`** (ADR 0022). Las direcciones
 > públicas de página (`/{locale}/artist|album|song/...`, listas y reseñas) usan `<slug>-<id>` con
 > el id en base58; ningún endpoint de `/api/**` acepta esa forma: `artist/[id]`,

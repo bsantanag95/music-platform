@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { GET, POST } from "./route";
 import { DELETE, PATCH } from "./[id]/route";
+import { ConcertEntrySchema } from "@/lib/api/schemas/concerts";
+import { sampleOf } from "@/test/contract-fixtures";
 
 // Rutas de Mis conciertos (openspec: add-my-concerts): validación, sesión y códigos de error.
 
@@ -42,7 +44,7 @@ beforeEach(() => {
 
 describe("POST /api/me/concerts", () => {
   it("registra con 201 y recorta los textos", async () => {
-    mocks.addConcert.mockResolvedValue({ id: ENTRY });
+    mocks.addConcert.mockResolvedValue(sampleOf(ConcertEntrySchema, { id: ENTRY }));
     const res = await POST(req("/api/me/concerts", { method: "POST", body: { artistId: ARTIST, eventDate: "2019", city: " Lima " } }));
     expect(res.status).toBe(201);
     expect(mocks.addConcert).toHaveBeenCalledWith(user.id, expect.objectContaining({ artistId: ARTIST, eventDate: "2019", city: "Lima" }));
@@ -100,7 +102,7 @@ describe("PATCH / DELETE /api/me/concerts/[id]", () => {
   });
 
   it("edita con los campos indicados", async () => {
-    mocks.updateConcert.mockResolvedValue({ id: ENTRY });
+    mocks.updateConcert.mockResolvedValue(sampleOf(ConcertEntrySchema, { id: ENTRY }));
     const res = await PATCH(req(`/api/me/concerts/${ENTRY}`, { method: "PATCH", body: { venue: null, audience: "public" } }), ctx(ENTRY));
     expect(res.status).toBe(200);
     expect(mocks.updateConcert).toHaveBeenCalledWith(ENTRY, user.id, expect.objectContaining({ venue: null, audience: "public" }));

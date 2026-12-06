@@ -2,6 +2,8 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
+import { LaminaDetailSchema, TierListDetailSchema } from "@/lib/api/schemas/laminas";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const ID = "8d2c0c34-6a0f-4f61-9d7b-1f8a2c3d4e5f";
 
@@ -54,23 +56,26 @@ import { POST } from "./route";
 const req = (method: string, body: unknown) =>
   new NextRequest("http://localhost/api/me/cards", { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } });
 const context = { params: Promise.resolve({ id: ID }) };
+// Lo que devuelven los servicios: el contrato del cliente valida cada respuesta.
+const lamina = sampleOf(LaminaDetailSchema, { id: ID });
+const tier = sampleOf(TierListDetailSchema, { id: ID });
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.user.mockResolvedValue({ id: "u1" });
   mocks.allowed.mockResolvedValue(undefined);
-  mocks.create.mockResolvedValue({ id: ID });
-  mocks.update.mockResolvedValue({ id: ID });
-  mocks.add.mockResolvedValue({ id: ID });
-  mocks.addMany.mockResolvedValue({ id: ID });
-  mocks.reorder.mockResolvedValue({ id: ID });
+  mocks.create.mockResolvedValue(lamina);
+  mocks.update.mockResolvedValue(lamina);
+  mocks.add.mockResolvedValue(lamina);
+  mocks.addMany.mockResolvedValue(lamina);
+  mocks.reorder.mockResolvedValue(lamina);
   mocks.kind.mockResolvedValue("top");
-  mocks.createTier.mockResolvedValue({ id: ID });
-  mocks.updateTier.mockResolvedValue({ id: ID });
-  mocks.arrange.mockResolvedValue({ id: ID });
-  mocks.removeTier.mockResolvedValue({ id: ID });
-  mocks.removeTop.mockResolvedValue({ id: ID });
-  mocks.addTier.mockResolvedValue({ id: ID });
+  mocks.createTier.mockResolvedValue(tier);
+  mocks.updateTier.mockResolvedValue(tier);
+  mocks.arrange.mockResolvedValue(tier);
+  mocks.removeTier.mockResolvedValue(tier);
+  mocks.removeTop.mockResolvedValue(lamina);
+  mocks.addTier.mockResolvedValue(tier);
 });
 
 describe("/api/me/cards", () => {
@@ -142,7 +147,7 @@ describe("tier list", () => {
     mocks.allowed.mockRejectedValue(new ApiError("SOCIAL_SUSPENSION_ACTIVE", 403, "x"));
     const res = await POST(req("POST", tierBody));
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ tierList: { id: ID } });
+    expect(await res.json()).toEqual({ tierList: tier });
     expect(mocks.createTier).toHaveBeenCalledWith("u1", expect.objectContaining({ source: { type: "discography", artistId: ID } }));
     expect(mocks.create).not.toHaveBeenCalled();
   });
@@ -192,7 +197,7 @@ describe("tier list", () => {
   it("quitar un disco despacha por tipo", async () => {
     mocks.kind.mockResolvedValue("tier");
     const res = await removeItem(req("DELETE", null), { params: Promise.resolve({ id: ID, itemId: ID }) });
-    expect(await res.json()).toEqual({ tierList: { id: ID } });
+    expect(await res.json()).toEqual({ tierList: tier });
     expect(mocks.removeTop).not.toHaveBeenCalled();
   });
 
@@ -208,7 +213,7 @@ describe("tier list", () => {
   it("agrega a mano de a un ítem, por tipo", async () => {
     mocks.kind.mockResolvedValue("tier");
     const res = await addItem(req("POST", { targetId: ID }), context);
-    expect(await res.json()).toEqual({ tierList: { id: ID } });
+    expect(await res.json()).toEqual({ tierList: tier });
     expect(mocks.addTier).toHaveBeenCalledWith(ID, "u1", ID);
     expect(mocks.add).not.toHaveBeenCalled();
     expect((await addItem(req("POST", { targetIds: [ID] }), context)).status).toBe(400);

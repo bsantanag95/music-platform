@@ -1,3 +1,5 @@
+import { MyListsResponseSchema, UserListDetailSchema } from "@/lib/api/schemas/lists";
+import { sampleOf } from "@/test/contract-fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST } from "./route";
@@ -16,7 +18,7 @@ vi.mock("@/services/lists/lists", () => ({
 }));
 
 const user = { id: "00000000-0000-4000-8000-000000000001" };
-const list = {
+const list = sampleOf(UserListDetailSchema, {
   id: "00000000-0000-4000-8000-000000000003",
   entityType: "artist",
   title: "Favoritos de los 80",
@@ -25,7 +27,7 @@ const list = {
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   items: [],
-};
+})
 
 const GENRE = "5e0ce000-0000-4000-8000-000000000001";
 
@@ -105,7 +107,7 @@ describe("lists API (POST /api/me/lists)", () => {
 describe("lists API (GET /api/me/lists)", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  const page = { lists: [], page: 1, pageSize: 20, hasNext: false };
+  const page = sampleOf(MyListsResponseSchema, { lists: [], page: 1, pageSize: 20, hasNext: false });
 
   it("sin params llama a listMyLists con filtros vacíos (retrocompatible)", async () => {
     mocks.requireUser.mockResolvedValue(user);

@@ -1,6 +1,6 @@
 // Flujo 1 — Iniciar sesión (feature-map.md, F1). Se hace con una sesión limpia (sin el storageState).
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lib/test";
 import { waitForHydration } from "./lib/hydration";
 import { USER } from "./lib/fixtures";
 

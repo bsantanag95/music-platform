@@ -227,3 +227,6 @@ export const RecentActivityResponseSchema = z.object({
   hasNext: z.boolean(),
 });
 export type RecentActivityResponse = z.infer<typeof RecentActivityResponseSchema>;
+
+/** `PUT /api/me/feed/seen`: registra la visita a `/me/feed`. */
+export const FeedSeenResponseSchema = z.object({ ok: z.boolean() });

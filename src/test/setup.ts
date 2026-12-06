@@ -41,3 +41,36 @@ vi.mock("@/i18n/client-messages", () => ({
 vi.mock("@/i18n/layout-client-messages", () => ({
   ClientMessages: ({ children }: { children: React.ReactNode }) => children,
 }));
+
+// Contratos de la API (docs/06-operations/contract-testing.md): cada respuesta de un route handler en una prueba se valida
+// contra el esquema zod con que el cliente la parsea (`src/lib/api/contracts/manifest.json`), y cada error contra la forma
+// `{ error, code }`. Una respuesta que el cliente rechazaría hace fallar la prueba que la produjo, con el motivo.
+// Las pruebas del propio envoltorio y del verificador usan `vi.importActual`.
+vi.mock("@/lib/with-error-handling", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/with-error-handling")>();
+  const { contractProblems } = await import("@/lib/api/contracts/check");
+  const load = (module: string) => import(/* @vite-ignore */ module) as Promise<Record<string, unknown>>;
+  return {
+    ...actual,
+    withErrorHandling: <Args extends unknown[]>(handler: (...args: Args) => Promise<Response>) => {
+      const wrapped = actual.withErrorHandling(handler);
+      return async (...args: Args): Promise<Response> => {
+        const response = await wrapped(...args);
+        const request = args[0];
+        if (!(request instanceof Request)) return response;
+        const problems = await contractProblems(
+          {
+            method: request.method,
+            pathname: new URL(request.url).pathname,
+            status: response.status,
+            contentType: response.headers.get("content-type"),
+            bodyText: await response.clone().text(),
+          },
+          load,
+        );
+        if (problems.length > 0) throw new Error(`Contrato de la API incumplido:\n  ${problems.join("\n  ")}`);
+        return response;
+      };
+    },
+  };
+});

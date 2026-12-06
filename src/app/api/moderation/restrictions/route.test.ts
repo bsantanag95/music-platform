@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { GET, POST } from "./route";
+import { SocialRestrictionSchema } from "@/lib/api/schemas/moderation";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -41,13 +43,14 @@ describe("GET restricciones sociales", () => {
 
   it("lista restricciones filtrando por userId cuando es válido", async () => {
     mocks.requirePermission.mockResolvedValue({ id: "moderator" });
-    mocks.listSocialRestrictions.mockResolvedValue([{ id: "r1" }]);
+    const restriction = sampleOf(SocialRestrictionSchema);
+    mocks.listSocialRestrictions.mockResolvedValue([restriction]);
 
     const response = await GET(new NextRequest(`http://localhost/api/moderation/restrictions?userId=${USER_ID}`));
 
     expect(response.status).toBe(200);
     expect(mocks.listSocialRestrictions).toHaveBeenCalledWith(USER_ID);
-    expect(await response.json()).toEqual({ restrictions: [{ id: "r1" }] });
+    expect(await response.json()).toEqual({ restrictions: [restriction] });
   });
 });
 

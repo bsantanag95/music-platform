@@ -1,6 +1,6 @@
 // Flujo 5 — Perfil propio y perfil de otra persona (feature-map.md, F5).
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lib/test";
 import { LIST_TITLE, USER } from "./lib/fixtures";
 import { waitForHydration } from "./lib/hydration";
 import { es, seedPaths } from "./lib/paths";

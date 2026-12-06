@@ -16,6 +16,7 @@ vi.mock("@/services/auth/authorization", () => ({ requireUser: mocks.requireUser
 
 const user = { id: "00000000-0000-4000-8000-000000000001" };
 const feedEntry = {
+  kind: "listen",
   id: "00000000-0000-4000-8000-000000000003",
   listenContext: "first_listen",
   body: null,

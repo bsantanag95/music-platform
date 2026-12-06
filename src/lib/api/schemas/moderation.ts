@@ -89,3 +89,6 @@ export const SocialRestrictionsResponseSchema = z.object({ restrictions: z.array
 export const SocialRestrictionMutationResponseSchema = z.object({
   restriction: z.object({ id: z.uuid() }),
 });
+
+/** `POST /api/moderation/concerts/{id}/merge`: asistencias movidas y enlaces deshechos al fusionar un concierto duplicado. */
+export const ModerationMergeResponseSchema = z.object({ ok: z.literal(true), moved: z.number(), unlinked: z.number() });

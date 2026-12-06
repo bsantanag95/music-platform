@@ -1,6 +1,6 @@
 // Flujo 3 — Valorar un álbum (feature-map.md, F3). Usa la sesión del usuario de prueba.
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lib/test";
 import { ALBUM_TITLE } from "./lib/fixtures";
 import { waitForHydration } from "./lib/hydration";
 import { es, seedPaths } from "./lib/paths";
