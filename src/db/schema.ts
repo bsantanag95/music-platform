@@ -1249,7 +1249,7 @@ isOfficial: boolean("is_official").notNull().default(false),
     // Lámina Top N (migración 0083): `kind = 'top'` reutiliza la tabla, como Camino. Las notas nacen apagadas.
     laminaFormat: text("lamina_format"),
     laminaShowScores: boolean("lamina_show_scores").notNull().default(false),
-    // Tier list (migración 0086): `kind = 'tier'`, las seis etiquetas de S a E. El color de cada nivel no se guarda.
+    // Tier list (migraciones 0086 y 0107): `kind = 'tier'`, las siete etiquetas de S a F. El color de cada nivel no se guarda.
     tierLabels: text("tier_labels").array(),
     journeyArtistId: uuid("journey_artist_id").references(() => artist.id, { onDelete: "restrict" }),
     journeyArchivedAt: timestamp("journey_archived_at", { withTimezone: true }),
@@ -1290,7 +1290,7 @@ isOfficial: boolean("is_official").notNull().default(false),
     check("chk_user_list_lamina_format", sql`${t.laminaFormat} IS NULL OR ${t.laminaFormat} IN ('top5', 'top10', 'grid9')`),
     check("chk_user_list_lamina_kind", sql`(${t.kind} = 'top') = (${t.laminaFormat} IS NOT NULL)`),
     check("chk_user_list_lamina_entity", sql`${t.kind} <> 'top' OR ${t.entityType} IN ('release-group', 'recording')`),
-    // fn_tier_labels_valid (0086): seis etiquetas de 1 a 12 caracteres, sin espacios a los costados.
+    // fn_tier_labels_valid (0086, 0107): siete etiquetas de 1 a 12 caracteres, sin espacios a los costados.
     check("chk_user_list_tier_labels", sql`${t.tierLabels} IS NULL OR fn_tier_labels_valid(${t.tierLabels})`),
     check("chk_user_list_tier_kind", sql`(${t.kind} = 'tier') = (${t.tierLabels} IS NOT NULL)`),
     check("chk_user_list_tier_entity", sql`${t.kind} <> 'tier' OR ${t.entityType} IN ('release-group', 'recording')`),
@@ -1310,7 +1310,7 @@ export const userListItem = pgTable(
     }),
     recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     position: integer("position").notNull(),
-    // Nivel en una tier list (0086): 0 = S … 5 = E; NULL = bandeja. Solo lo escribe el servicio de tier lists.
+    // Nivel en una tier list (0086, 0107): 0 = S … 6 = F; NULL = bandeja. Solo lo escribe el servicio de tier lists.
     tier: smallint("tier"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1319,7 +1319,7 @@ export const userListItem = pgTable(
     index("idx_user_list_item_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
     index("idx_user_list_item_recording").on(t.recordingId).where(sql`${t.recordingId} IS NOT NULL`),
     index("idx_user_list_item_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
-    check("chk_user_list_item_tier", sql`${t.tier} IS NULL OR ${t.tier} BETWEEN 0 AND 5`),
+    check("chk_user_list_item_tier", sql`${t.tier} IS NULL OR ${t.tier} BETWEEN 0 AND 6`),
     check(
       "chk_user_list_item_single_target",
       sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,

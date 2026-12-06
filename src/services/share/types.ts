@@ -73,7 +73,7 @@ export interface ShareDiscographyAlbumCard {
 }
 
 /**
- * Tier list: seis niveles de S a E, vacíos incluidos, sin la bandeja. Solo los primeros 10 discos llevan carátula (ADR 0051); el resto
+ * Tier list: siete niveles de S a F, vacíos incluidos, sin la bandeja. Solo los primeros 10 discos llevan carátula (ADR 0051); el resto
  * va con `cover.url` nula, como ficha de texto. Las notas, solo si la tier list las muestra.
  */
 export interface ShareTierCard {

@@ -1362,14 +1362,18 @@ fuera de las superficies de listas, que filtran por `standard`. Suma `lamina_for
 (`false` por defecto). `CHECK`: `kind = 'top'` si y solo si hay formato, y solo álbumes o canciones. El tope de ítems (5, 10 o 9) es una regla
 entre filas: la aplica el servicio con la fila de la lista bloqueada.
 
-## Tier list en `user_list` (migración `0086`, openspec `add-tier-list-lamina-phase1`)
+## Tier list en `user_list` (migraciones `0086` y `0107`, openspec `add-tier-list-lamina-phase1`, `redesign-ratings-score-phase4`)
 
 Una tier list es una fila de `user_list` con `kind = 'tier'`, con las mismas herencias y exclusiones que el Top N. Suma `tier_labels` (`text[]`, las
-seis etiquetas de S a E) y `user_list_item.tier` (`smallint`, `0` = S … `5` = E; `NULL` = bandeja). `CHECK`: `kind = 'tier'` si y solo si hay
-etiquetas; seis etiquetas de 1 a 12 caracteres sin espacios a los costados (`fn_tier_labels_valid`, inmutable, porque un `CHECK` no admite
-subconsultas); nivel entre 0 y 5; solo álbumes o canciones. `lamina_format` queda `NULL` y `lamina_show_scores` sirve igual que en el Top N. Que solo
+siete etiquetas de S a F) y `user_list_item.tier` (`smallint`, `0` = S … `6` = F; `NULL` = bandeja). `CHECK`: `kind = 'tier'` si y solo si hay
+etiquetas; siete etiquetas de 1 a 12 caracteres sin espacios a los costados (`fn_tier_labels_valid`, inmutable, porque un `CHECK` no admite
+subconsultas); nivel entre 0 y 6; solo álbumes o canciones. `lamina_format` queda `NULL` y `lamina_show_scores` sirve igual que en el Top N. Que solo
 una tier list tenga niveles es una regla entre tablas: la impone el servicio, único que escribe `tier`. El orden dentro de un nivel es `position`; guardar
-la disposición reescribe las posiciones (S … E y al final la bandeja) con la fila de la lista bloqueada. Tope de 50 ítems, en el servicio.
+la disposición reescribe las posiciones (S … F y al final la bandeja) con la fila de la lista bloqueada. Tope de 50 ítems, en el servicio.
+
+`0107_tier_list_seven_levels.sql` pasó de seis niveles (S a E, E = 1–40) a siete (S a F) cuando la escala de la casa se partió 1–40 en 21–40 y
+1–20: `fn_tier_labels_valid` exige siete etiquetas, cada tier list guardada sumó la etiqueta «F» al final (F vacío: ningún ítem cambió de nivel) y
+`chk_user_list_item_tier` admite 0 a 6.
 
 ## `rating_share` (migración `0081`, openspec `add-share-user-actions-phase2`, ADR 0050)
 

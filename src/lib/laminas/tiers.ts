@@ -1,12 +1,12 @@
 import { SCORE_BANDS, scaleScore, type ScoreBand, type ScoreValue } from "@/lib/share/score-scale";
 
-// Tier list (openspec: add-tier-list-lamina-phase1, docs/05-features/sharing.md §4.3 y §5.3): los seis niveles son los seis
-// tramos de la escala de la casa, en el mismo orden. Sirve al servidor, al editor y a la imagen.
+// Tier list (openspec: add-tier-list-lamina-phase1, redesign-ratings-score-phase4; docs/05-features/sharing.md §4.3 y §5.3): los
+// siete niveles son los siete tramos de la escala de la casa, en el mismo orden. Sirve al servidor, al editor y a la imagen.
 
-export const TIER_COUNT = 6;
+export const TIER_COUNT = 7;
 
-/** Etiquetas por defecto, de S a E. Editables; el color de cada nivel no cambia con la etiqueta. */
-export const DEFAULT_TIER_LABELS = ["S", "A", "B", "C", "D", "E"] as const;
+/** Etiquetas por defecto, de S a F. Editables; el color de cada nivel no cambia con la etiqueta. */
+export const DEFAULT_TIER_LABELS = ["S", "A", "B", "C", "D", "E", "F"] as const;
 
 /** Largo máximo de una etiqueta (la base lo repite con `fn_tier_labels_valid`). */
 export const TIER_LABEL_MAX = 12;

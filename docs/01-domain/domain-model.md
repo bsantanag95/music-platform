@@ -224,7 +224,7 @@ fuente, conservando su identidad y todo lo que las personas hicieron sobre él.
 
 Gráfico del gusto de una persona pensado para compartir (`docs/05-features/sharing.md` §4). La Lámina Top N es de autor: un ranking armado a mano de álbumes o canciones, con formato, audiencia y notas opcionales. Se guarda como una `user_list` con `kind = 'top'`, sin ser una Lista: no aparece en sus superficies.
 
-La tier list también es de autor: discos repartidos en seis niveles (S a E, con etiquetas editables y el color de su tramo de la escala de la casa) y una bandeja "Sin escuchar / sin valorar" que solo ve su dueño. Se guarda como una `user_list` con `kind = 'tier'`; el nivel es un dato del ítem. Puede nacer de las valoraciones de una discografía, pero es una foto: no escribe valoraciones ni se mueve con ellas.
+La tier list también es de autor: discos repartidos en siete niveles (S a F, con etiquetas editables y el color de su tramo de la escala de la casa) y una bandeja "Sin escuchar / sin valorar" que solo ve su dueño. Se guarda como una `user_list` con `kind = 'tier'`; el nivel es un dato del ítem. Puede nacer de las valoraciones de una discografía, pero es una foto: no escribe valoraciones ni se mueve con ellas.
 
 "Tu año en discos" también es derivado: se calcula de las escuchas del diario de una persona en un año. Lo único persistente es la marca `YearShare`, por persona y año, que lo abre a quien pueda ver el perfil y guarda la zona horaria con la que se cuentan sus meses, y la curaduría del dueño: su Top 5 elegido (`YearTop`) y los discos que ocultó (`YearHidden`).
 

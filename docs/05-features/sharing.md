@@ -255,8 +255,11 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 ### 4.3 Tier list — *de autor*
 
 - **Niveles por defecto alineados con la escala de la casa** (§5.3): S = 91–100, A = 81–90, B = 71–80,
-  C = 61–70, D = 41–60, E = 1–40. Etiquetas editables (texto corto), cantidad fija de 6 en la primera
-  versión.
+  C = 61–70, D = 41–60, E = 21–40, F = 1–20. Etiquetas editables (texto corto), cantidad fija de 7. Hasta
+  la fase 4 del rediseño de la nota (`redesign-ratings-score-phase4`, 2026-12-05) eran seis, con E = 1–40: las
+  tier lists guardadas sumaron un F vacío al final y nada ya ubicado cambió de nivel (la ubicación es decisión de
+  la persona, no se reinterpreta por nota). Un editor abierto con la versión de seis niveles no puede guardar
+  (`400`): no se completa F en su nombre para no vaciar lo que otra pestaña ya puso ahí.
 - **Se puede prellenar desde tus valoraciones** — es la innovación respecto de las tier lists genéricas:
   eliges "Discografía de Metallica" y los discos caen solos en su nivel según tu nota; los no valorados
   quedan en la bandeja **"Sin escuchar / sin valorar"**. Después se arrastra a gusto.
@@ -343,14 +346,24 @@ Una sola escala de color para la nota 1–100 en **todas** las láminas: la celd
 discografía, el nivel de la tier list y el sello de nota del Top N usan los mismos tramos y colores.
 Es lo que hace que los tres formatos parezcan uno.
 
-| Tramo | Estrellas | Nivel de tier list | Color (propuesta) |
+Desde la fase 4 del rediseño de la nota (`redesign-ratings-score-phase4`) es la **misma escala de siete niveles** que
+colorea la nota en «Mis valoraciones» (`src/lib/ratings/score-levels.ts`, spec `score-levels`): `score-scale.ts` la
+deriva de ahí, así que una nota tiene el mismo tramo y el mismo color en la biblioteca, la lámina y la imagen. Los
+nombres de nivel («Alto», «Muy bajo») siguen siendo solo de la biblioteca propia: las imágenes muestran rangos.
+
+| Tramo | Estrellas | Nivel de tier list | Color |
 |---|---|---|---|
-| 91–100 | 5★ | S | **VU Gold** (`--color-amber`) — único tramo dorado |
-| 81–90 | 4.5★ | A | tono cálido derivado del oro, apagado |
-| 71–80 | 4★ | B | neutro cálido |
-| 61–70 | 3.5★ | C | `--color-petrol` |
-| 41–60 | 2.5–3★ | D | petróleo oscuro |
-| 1–40 | ≤2★ | E | `--color-danger` atenuado |
+| 91–100 | 5★ | S | `#f2c14e` — único tramo dorado |
+| 81–90 | 4.5★ | A | `#a9c46c` |
+| 71–80 | 4★ | B | `#5fae8a` |
+| 61–70 | 3.5★ | C | `#5b8fb0` |
+| 41–60 | 2.5–3★ | D | `#8f7bb3` |
+| 21–40 | 1.5–2★ | E | `#e0884a` |
+| 1–20 | 0.5–1★ | F | `#d4574f` |
+
+El número va en tinta (`#14120f`) sobre todos los tramos. Cambiar tramos o colores sube `SCORE_SCALE_VERSION`
+(`score-scale.ts`), que entra en la versión de la URL de las imágenes: ninguna imagen cacheada como inmutable queda con
+la paleta anterior.
 
 - **The Rarity Rule** de [`DESIGN.md`](../../DESIGN.md) se cumple por construcción: el dorado queda
   reservado a lo excepcional (91–100), que en una discografía real son pocas celdas — "lo único que
@@ -360,8 +373,8 @@ Es lo que hace que los tres formatos parezcan uno.
 - **Leyenda con rangos numéricos**, no adjetivos ("Basura", "Malo"): calificar en nombre de la persona
   contradice el rating como identidad (principio 5.2). Etiquetas con nombre propio de la marca son
   opcionales (§8 D11).
-- Los colores exactos se validan en la implementación con el validador de paleta (contraste del número
-  dentro de la celda ≥ 4.5:1, distinguibles con daltonismo). El número siempre va escrito: el color
+- El contraste del número dentro de la celda es ≥ 4.5:1 en cada tramo (`score-levels.test.ts`,
+  `score-scale.test.ts`). El número siempre va escrito: el color
   refuerza, nunca es el único portador del dato.
 
 ### 5.4 Componentes compartidos

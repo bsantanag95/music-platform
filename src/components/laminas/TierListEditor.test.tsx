@@ -50,8 +50,8 @@ const tierList = (over: Partial<TierListDetail> = {}): TierListDetail => ({
   audience: "private",
   updatedAt: "2026-11-07T00:00:00.000Z",
   showScores: false,
-  labels: ["S", "A", "B", "C", "D", "E"],
-  tiers: [[item(1, { stars: "5", detailedScore: 96 })], [item(2), item(3)], [], [], [], []],
+  labels: ["S", "A", "B", "C", "D", "E", "F"],
+  tiers: [[item(1, { stars: "5", detailedScore: 96 })], [item(2), item(3)], [], [], [], [], []],
   tray: [item(4)],
   ...over,
 });
@@ -76,9 +76,9 @@ beforeEach(() => {
 });
 
 describe("TierListEditor", () => {
-  it("muestra los seis niveles, la bandeja y la nota del dueño solo en el menú", async () => {
+  it("muestra los siete niveles, la bandeja y la nota del dueño solo en el menú", async () => {
     render();
-    expect(screen.getAllByRole("list")).toHaveLength(6 + 1);
+    expect(screen.getAllByRole("list")).toHaveLength(7 + 1);
     expect(screen.getByText("Sin escuchar / sin valorar")).toBeInTheDocument();
     expect(screen.queryByText("Tu nota: 96")).not.toBeInTheDocument();
     await userEvent.click(disc(1));
@@ -95,12 +95,26 @@ describe("TierListEditor", () => {
     expect(document.activeElement).toBe(within(menu).getAllByRole("menuitem")[0]);
     await userEvent.keyboard("{ArrowDown}{ArrowUp}{Enter}");
     expect(mocks.arrange).toHaveBeenCalledWith(ID, {
-      tiers: [[item(1).id, item(4).id], [item(2).id, item(3).id], [], [], [], []],
+      tiers: [[item(1).id, item(4).id], [item(2).id, item(3).id], [], [], [], [], []],
       tray: [],
     });
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(screen.getByText("Disco 4: movido a S")).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(disc(4)));
+  });
+
+  it("con el teclado mueve al nivel F, el último", async () => {
+    render();
+    disc(4).focus();
+    await userEvent.keyboard("{Enter}");
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(items.slice(0, 7).map((entry) => entry.textContent)).toEqual(["S", "A", "B", "C", "D", "E", "F"]);
+    await userEvent.keyboard("{ArrowDown}".repeat(6) + "{Enter}");
+    expect(mocks.arrange).toHaveBeenCalledWith(ID, {
+      tiers: [[item(1).id], [item(2).id, item(3).id], [], [], [], [], [item(4).id]],
+      tray: [],
+    });
+    expect(screen.getByText("Disco 4: movido a F")).toBeInTheDocument();
   });
 
   it("el nivel actual está deshabilitado y Escape devuelve el foco al disco", async () => {
@@ -118,7 +132,7 @@ describe("TierListEditor", () => {
     await userEvent.click(disc(2));
     expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: "A la izquierda" })).toBeDisabled();
     await userEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "A la derecha" }));
-    expect(mocks.arrange).toHaveBeenCalledWith(ID, expect.objectContaining({ tiers: [[item(1).id], [item(3).id, item(2).id], [], [], [], []] }));
+    expect(mocks.arrange).toHaveBeenCalledWith(ID, expect.objectContaining({ tiers: [[item(1).id], [item(3).id, item(2).id], [], [], [], [], []] }));
   });
 
   it("arrastrar y soltar sobre un disco lo deja antes de ese disco", async () => {
@@ -135,7 +149,7 @@ describe("TierListEditor", () => {
       "Disco 3, en A. Mover a…",
     ]);
     await waitFor(() =>
-      expect(mocks.arrange).toHaveBeenCalledWith(ID, { tiers: [[item(1).id], [item(2).id, item(4).id, item(3).id], [], [], [], []], tray: [] }),
+      expect(mocks.arrange).toHaveBeenCalledWith(ID, { tiers: [[item(1).id], [item(2).id, item(4).id, item(3).id], [], [], [], [], []], tray: [] }),
     );
   });
 
@@ -156,15 +170,15 @@ describe("TierListEditor", () => {
     await userEvent.clear(field);
     await userEvent.type(field, "Dios");
     await userEvent.tab();
-    expect(mocks.update).toHaveBeenCalledWith(ID, { tierLabels: ["Dios", "A", "B", "C", "D", "E"] });
+    expect(mocks.update).toHaveBeenCalledWith(ID, { tierLabels: ["Dios", "A", "B", "C", "D", "E", "F"] });
   });
 
   it("Enter guarda la etiqueta sin agregar un renglón", async () => {
     render();
-    const field = screen.getByRole("textbox", { name: "Etiqueta del nivel 6" });
+    const field = screen.getByRole("textbox", { name: "Etiqueta del nivel 7" });
     await userEvent.clear(field);
     await userEvent.type(field, "Nunca más{Enter}");
-    expect(mocks.update).toHaveBeenCalledWith(ID, { tierLabels: ["S", "A", "B", "C", "D", "Nunca más"] });
+    expect(mocks.update).toHaveBeenCalledWith(ID, { tierLabels: ["S", "A", "B", "C", "D", "E", "Nunca más"] });
   });
 
   it("una etiqueta vacía no se guarda y avisa", async () => {
@@ -208,7 +222,7 @@ describe("TierListEditor", () => {
 
   it("llena, no ofrece agregar", () => {
     const many = Array.from({ length: 50 }, (_, n) => ({ ...item(1), id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` }));
-    render(tierList({ tiers: [many, [], [], [], [], []], tray: [] }));
+    render(tierList({ tiers: [many, [], [], [], [], [], []], tray: [] }));
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(screen.getByText("Ya tiene 50. Quita algo para agregar otro.")).toBeInTheDocument();
   });

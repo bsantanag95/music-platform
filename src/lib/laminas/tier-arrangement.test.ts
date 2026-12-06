@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { TRAY_GROUP, locateItem, moveItem, removeFromArrangement, shiftItem, type TierArrangement } from "./tier-arrangement";
 
-const base = (): TierArrangement => ({ tiers: [["a", "b"], ["c"], [], [], [], []], tray: ["d"] });
+const base = (): TierArrangement => ({ tiers: [["a", "b"], ["c"], [], [], [], [], []], tray: ["d"] });
 
 describe("tier-arrangement", () => {
   it("mueve al final de otro nivel", () => {
-    expect(moveItem(base(), "d", 0)).toEqual({ tiers: [["a", "b", "d"], ["c"], [], [], [], []], tray: [] });
+    expect(moveItem(base(), "d", 0)).toEqual({ tiers: [["a", "b", "d"], ["c"], [], [], [], [], []], tray: [] });
   });
 
   it("mueve antes de un disco", () => {
@@ -25,7 +25,7 @@ describe("tier-arrangement", () => {
   it("no cambia con un ítem desconocido, un grupo fuera de rango o soltando sobre sí mismo", () => {
     const start = base();
     expect(moveItem(start, "x", 0)).toBe(start);
-    expect(moveItem(start, "a", 7)).toBe(start);
+    expect(moveItem(start, "a", 8)).toBe(start);
     expect(moveItem(start, "a", 0, "a")).toBe(start);
   });
 
