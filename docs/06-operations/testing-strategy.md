@@ -9,10 +9,10 @@ El detalle de cada pieza está en `verification.md` (verify, E2E, propiedades, C
 | Tipo | Objetivo | Estado | Dónde |
 |---|---|---|---|
 | **Unit** | Comportamiento individual | ✅ ~870 archivos de vitest y 17 de propiedades (`fast-check`, semilla fija) | `pnpm test`, job `build` del CI |
-| **Integration** | Integración entre componentes | ✅ 40 smoke tests contra un Postgres 18 efímero, con `fetch` mockeado | `pnpm run smoke:ci`, job `integration` (bloquea) |
+| **Integration** | Integración entre componentes | ✅ 41 smoke tests contra un Postgres 18 efímero, con `fetch` mockeado | `pnpm run smoke:ci`, job `integration` (bloquea) |
 | **E2E** | Flujos completos | ✅ 9 flujos en Playwright contra un build de producción. **Bloquea desde 2026-12-06**: llevaba 22 corridas seguidas en verde con `continue-on-error` | `pnpm run test:e2e`, job `e2e` |
 | **Contract** | Compatibilidad entre servicios | ✅ Desde 2026-12-06: cliente↔servidor (cada respuesta de los tests de rutas y de los E2E contra el esquema del cliente) y proveedores (MusicBrainz, Wikimedia, ListenBrainz) | `contract-testing.md` |
-| **Chaos** | Tolerancia a fallos | ⚠️ Las protecciones existen (backpressure ADR 0065, timeouts de BD, límites compartidos ADR 0067, drenaje ADR 0069, guarda de transacciones ADR 0063); solo hay pruebas unitarias sueltas, ninguna de punta a punta | Fase 2 |
+| **Chaos** | Tolerancia a fallos | ✅ Desde 2026-12-06 (ADR 0074): `chaos-external` (MusicBrainz 503, sin red o colgado; Wikimedia caído; cola saturada) y `chaos-db` (pool agotado, `statement_timeout`, `lock_timeout`, conexiones terminadas), con los route handlers reales y Postgres real | `smoke-tests.md`, job `integration` (bloquea) |
 | **Load** | Rendimiento bajo carga | ❌ Sin pruebas | Fase 3 |
 | **Stress** | Encontrar límites | ❌ No se conoce el límite real (peticiones por segundo, pool, memoria) | Fase 3 |
 | **Spike** | Aumentos repentinos | ❌ El backpressure no se ha probado con un pico real | Fase 3 |
@@ -21,15 +21,35 @@ El detalle de cada pieza está en `verification.md` (verify, E2E, propiedades, C
 ## Plan
 
 1. **Contratos y E2E bloqueante**: hecho (2026-12-06, ADR 0073). Ver `contract-testing.md`.
-2. **Tolerancia a fallos (chaos)**: smoke tests con fallos inyectados en el CI. MusicBrainz lento, con 503 o con timeout;
-   Wikimedia caído; una conexión de Postgres terminada (`pg_terminate_backend`); un bloqueo que dispare `lock_timeout`; el pool
-   agotado. En cada caso se comprueba que la app degrada bien: respuesta `{ error, code }`, sin 500 en cascada, la cola
-   descarta trabajo en segundo plano y no lo que espera una persona, y readiness y health siguen respondiendo. Se hace dentro
-   del proceso, sin dependencias nuevas; Toxiproxy queda como opción si hace falta simular la red.
+2. **Tolerancia a fallos (chaos)**: hecho (2026-12-06, ADR 0074). Ver la sección siguiente.
 3. **Carga, estrés, pico y resistencia**: escenarios de **k6** (binario aparte, sin dependencias npm) contra `next start` y un
    catálogo sintético grande en la BD de scratch, sin salida a internet, leyendo `/api/metrics` durante la prueba. Se lanzan a
    mano o en un workflow nocturno (`workflow_dispatch`), no en cada PR: son lentos, y en un runner compartido los tiempos no son
    fiables.
+
+## Tolerancia a fallos
+
+Dos smoke tests en el job `integration` inyectan fallos dentro del proceso (`scripts/smoke-lib/chaos.ts`: un `fetch` con un
+modo por proveedor y una cola que reemplaza `after()`) y con SQL real desde una conexión aparte. No miden milisegundos: comparan
+el resultado y el orden en que terminan las peticiones.
+
+| Fallo | Qué se exige | Script |
+|---|---|---|
+| MusicBrainz responde 503 o sin red | Búsqueda con coincidencia local: 200 `remoteFailed` y sin caché. Sin coincidencia: 502 `{ error, code }`. 3 intentos, no más | `chaos-external` |
+| MusicBrainz colgado | La búsqueda termina por el timeout del cliente y degrada. La ficha de un artista cacheado responde antes, sin esperarla | `chaos-external` |
+| MusicBrainz y Wikimedia caídos | La ficha cacheada responde 200. La actualización del perfil en segundo plano termina sin lanzar ni escribir, y sin rechazos sin atrapar | `chaos-external` |
+| Cola de MusicBrainz saturada | Lo que no cabe en la espera de primer plano responde al momento con `{ error, code }` y no llega a MusicBrainz | `chaos-external` |
+| Pool agotado | Readiness 503 y liveness 200. Una petición normal espera su conexión y responde 200 al liberarse. Readiness vuelve a 200 | `chaos-db` |
+| Sentencia descontrolada | Se cancela (`57014`) y la conexión vuelve a servir | `chaos-db` |
+| Tabla bloqueada por otra transacción | La ficha falla con `{ error, code }` (`lock_timeout`, `55P03`) en vez de colgarse. Readiness sigue en 200. Al soltar el bloqueo, la ficha vuelve | `chaos-db` |
+| Conexiones terminadas por Postgres | Lo que cae en una conexión muerta falla con la forma estándar, y el pool se cura solo en pocas rondas | `chaos-db` |
+
+Hallazgo: postgres.js no reintenta tras un failover. Las peticiones que llegan antes de que detecte el cierre fallan (en
+Windows, `ECONNRESET` y luego `57P01`) hasta que abre conexiones nuevas. Se acepta, porque reintentar a ciegas podría repetir
+escrituras. Detalle en el ADR 0074.
+
+Ya tenían prueba propia: el drenaje ante `SIGTERM` (`pnpm run check:shutdown`, ADR 0069) y el tope del segundo plano
+(`src/lib/background.test.ts`).
 
 ## Herramientas
 
@@ -40,4 +60,5 @@ El detalle de cada pieza está en `verification.md` (verify, E2E, propiedades, C
 | Playwright | E2E | En uso |
 | zod (esquemas del cliente y de proveedor) | Contratos | En uso; no hace falta Pact: hay un solo consumidor (el propio cliente) y el contrato ya vive en el código |
 | k6 | Carga, estrés, pico, resistencia | Recomendada (fase 3) |
-| Toxiproxy | Fallos de red reales | Opcional (fase 2), solo si la inyección dentro del proceso no alcanza |
+| Inyección dentro del proceso (`scripts/smoke-lib/chaos.ts`) | Tolerancia a fallos | En uso (ADR 0074) |
+| Toxiproxy | Fallos de red reales entre procesos | Opcional, solo si la inyección dentro del proceso no alcanza |

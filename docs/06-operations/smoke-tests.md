@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (39)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4` |
+| **En el CI (41)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074) |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -52,6 +52,21 @@ mira `performance.now()`/`hrtime`):
 > pool y deja salir al proceso; los scripts sin migrar pueden mostrar ese código en una máquina Windows aunque el resultado sea correcto (en Linux/CI no ocurre).
 
 ## Fixtures por script
+
+- `smoke-test-chaos-external.ts` (ADR 0074) crea el artista sintético «Zyxqchaos Ensemble» (MBID
+  `5e0ce000-0000-4000-8000-0000000c4a02`) y lo borra al terminar, también si falla. Inyecta fallos en `fetch`: MusicBrainz 503,
+  sin red o colgado, Wikimedia caído y cola saturada. Tarda ~1 min. Si se interrumpió:
+  `DELETE FROM artist WHERE mbid = '5e0ce000-0000-4000-8000-0000000c4a02';`
+- `smoke-test-chaos-db.ts` (ADR 0074) crea el artista sintético «Chaosdb Fixture» (MBID `5e0ce000-0000-4000-8000-0000000c4a01`) y
+  lo borra al terminar, también si falla. Baja los límites del pool por entorno (2 conexiones, sentencia 2 s, bloqueo 1 s) y
+  provoca los fallos desde una conexión aparte, con `application_name` `smoke-chaos-admin`:
+  - pool agotado;
+  - `pg_sleep`;
+  - `LOCK TABLE artist IN ACCESS EXCLUSIVE MODE` durante ~1 s;
+  - `pg_terminate_backend` sobre conexiones del propio pool.
+
+  Solo contra una BD de scratch. Si se interrumpió:
+  `DELETE FROM artist WHERE mbid = '5e0ce000-0000-4000-8000-0000000c4a01';`
 
 - `smoke-test-manual-releases.ts` (migración 0104, `add-manual-releases`) crea artistas sintéticos (MBID
   `5e0ce000-0000-4000-8000-00000da7a0*`), discos acreditados a ellos y usuarios `smoke_mr_*`, y los borra al terminar, también si

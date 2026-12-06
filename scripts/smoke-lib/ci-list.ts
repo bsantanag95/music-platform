@@ -51,4 +51,8 @@ export const CI_SMOKES: readonly string[] = [
   "music-awards",
   "explore-collections",
   "phase4",
+  // Tolerancia a fallos (ADR 0074): MusicBrainz/Wikimedia caídos, colgados o saturados; pool agotado, bloqueos, timeouts y
+  // conexiones terminadas. Crean sus propios fixtures y no dependen del orden.
+  "chaos-external",
+  "chaos-db",
 ];
