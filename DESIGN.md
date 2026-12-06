@@ -113,20 +113,22 @@ The palette is a warm, darkened material world — ink-toned grounds with paper-
 ### Tertiary
 - **Wax Seal** (#d96c5f) — role: `danger` · CSS: `--color-danger`: Danger and errors. A desaturated, warm red — used for destructive actions, error text, invalid field borders.
 
-### Score Levels («Mis valoraciones», Láminas and share images)
-The 1–100 score is not color-coded on the app's catalog, feed or profile surfaces. It is colored in two places only, with the same seven levels: the owner's own ratings library (`/me/ratings`), where the score «Ficha» takes its level color, and the house scale of Láminas and share images (tier list levels S…F, score chips, discography curve, legends), which `src/lib/share/score-scale.ts` derives from the levels. Source of truth: `src/lib/ratings/score-levels.ts` (the "contraste" palette of mockup D). Level names appear only in the library; images and Láminas show numeric ranges. The number is always Ink (#14120f) on the level color, ≥ 4.5:1 (tested), and always written: in the library the level name also travels in text and in the accessible name, in images the legend gives the range, so color is never the only carrier.
-- **Muy alto** 91–100 — #f2c14e (the only gold level)
-- **Alto** 81–90 — #a9c46c
-- **Medio alto** 71–80 — #5fae8a
-- **Medio** 61–70 — #5b8fb0
-- **Medio bajo** 41–60 — #8f7bb3
-- **Bajo** 21–40 — #e0884a
-- **Muy bajo** 1–20 — #d4574f
+### Score Levels (every 1–100 score on the platform)
+Every visible 1–100 score is colored by its level, with the same seven levels everywhere: the owner's ratings library (`/me/ratings`, the score «Ficha»), the shared `ScoreChip` (`src/components/ratings/ScoreChip.tsx`: `86` and a smaller `/100` on the level color) used by `StarRatingValue`, the compact `★ 86/100` form of feed and Home, the score button of the «Tu relación» panel and quick actions, the score dialog value, the author's review and public Láminas, and the house scale of Láminas and share images (tier list levels S…F, score chips, discography curve, legends), which `src/lib/share/score-scale.ts` derives from the levels. Source of truth: `src/lib/ratings/score-levels.ts` (the "semáforo" palette, `color-scores-sitewide`): greens for high, yellow for the middle, reds for low, so it reads as better → worse without a legend. Hue falls monotonically from Muy alto to Muy bajo and no level sits within 10° of hue of VU Gold (tested), because the chip sits next to an amber star. The number takes a per-level tone — Ink (#14120f) on six levels, Aged Paper (#f2ede4) on Muy bajo, where ink fails — always ≥ 4.5:1, and every background is ≥ 3:1 against the ink ground (tested). The number is always written, so color is never the only carrier. Level names appear only in the library; images and Láminas show numeric ranges.
+- **Muy alto** 91–100 — #2fae5a (intense green)
+- **Alto** 81–90 — #86c96a (light green)
+- **Medio alto** 71–80 — #b3cd4c (green-yellow)
+- **Medio** 61–70 — #e6d94f (lemon yellow, not gold)
+- **Medio bajo** 41–60 — #ec9a45 (yellow-red)
+- **Bajo** 21–40 — #e0614f (red)
+- **Muy bajo** 1–20 — #b2352f (deep red, paper number)
+
+Scores stay uncolored in running text (save notices, tooltips, notifications), in accessible labels, in the controls for choosing a score (the dialog slider and its buttons) and in community averages, which are star averages. Stars never take a level color: they stay VU Gold.
 
 An unscored rating shows a dashed outline in its stars' level color instead of a filled badge. The Ficha floats over cover art, so it carries a small drop shadow to separate it from the image — a functional exception to the no-shadow rule, limited to that badge and its tuning popover.
 
 ### Named Rules
-**The Rarity Rule.** VU Gold appears on ≤10% of any given screen. Its power comes from being the only thing that glows in the dark. When everything is amber, nothing is. In the score-level palette only **Muy alto** is gold, so the rule holds on the ratings wall: a top score is still rare by definition.
+**The Rarity Rule.** VU Gold appears on ≤10% of any given screen. Its power comes from being the only thing that glows in the dark. When everything is amber, nothing is. No score level is gold: amber belongs to the stars, and score chips use the semáforo palette, so the rule does not apply to scores.
 **The No-Black Rule.** Never use pure `#000`, pure `#fff`, or the default Tailwind palette. Every color here is earth-tinted; the warmth is the identity.
 
 ## Typography

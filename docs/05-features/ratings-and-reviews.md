@@ -99,13 +99,21 @@ numéricos) para ese dato.
   y, sin mostrarse, como desempate del orden "Tú" de la discografía.
 - **Dónde no.** Las reseñas del perfil, la tracklist, las carátulas de la discografía y las
   demás filas compactas (`★ 4,5`).
-- **Sin color, salvo en «Mis valoraciones».** En el resto de la plataforma la nota no se codifica
-  por color (ni semáforo ni gradiente): el número usa un tono neutro con peso tipográfico y el ámbar
-  queda reservado al relleno de las estrellas. La única excepción es la biblioteca propia
-  (`/me/ratings`, cambio `redesign-ratings-score-phase1`), donde la Ficha del puntaje toma el color
-  de uno de siete niveles (Muy alto 91–100, Alto 81–90, Medio alto 71–80, Medio 61–70, Medio bajo
-  41–60, Bajo 21–40, Muy bajo 1–20; `src/lib/ratings/score-levels.ts`). El color refuerza: el
-  número y el nombre del nivel llevan el dato, también para lectores de pantalla.
+- **El puntaje se colorea por su nivel en toda la plataforma** (cambio `color-scores-sitewide`,
+  2026-12-06; antes solo en «Mis valoraciones»). Siete niveles (Muy alto 91–100, Alto 81–90, Medio alto
+  71–80, Medio 61–70, Medio bajo 41–60, Bajo 21–40, Muy bajo 1–20; `src/lib/ratings/score-levels.ts`) con
+  la paleta «semáforo»: verde intenso, verde claro, verde-amarillo, amarillo limón, amarillo-rojo, rojo y
+  rojo profundo. Fuera de la biblioteca el puntaje va en la ficha compartida `ScoreChip`
+  (`src/components/ratings/ScoreChip.tsx`: `86` y `/100` sobre el color del nivel): junto a las estrellas
+  (`StarRatingValue`), en la forma compacta `★ 86/100` del feed, Inicio y «Comentarios populares», en el
+  botón de puntaje del panel «Tu relación» y de las acciones rápidas, en el valor del diálogo del puntaje
+  (cambia de color al mover el deslizador), en la reseña del autor y en la página pública de una Lámina;
+  en «Mis valoraciones» la Ficha toma el mismo color. Las estrellas no cambian: siguen ámbar y ningún
+  nivel es dorado. El color refuerza: el número siempre va escrito y la etiqueta accesible lo lleva.
+- **Dónde el puntaje no lleva color.** El texto corrido (aviso de guardado del panel de valorar,
+  tooltip de la columna «Tú» de la discografía, notificaciones), las etiquetas accesibles, los controles
+  para elegir un puntaje (deslizador del diálogo y sus botones) y las medias de la comunidad, que son
+  medias de estrellas. Una valoración solo con estrellas sigue sin color fuera de la biblioteca.
 
 ## Reseñas en la página de álbum
 

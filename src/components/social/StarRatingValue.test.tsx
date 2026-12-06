@@ -12,12 +12,12 @@ describe("StarRatingValue", () => {
   it("con puntaje y sin showScore muestra el número de estrellas, no el puntaje", () => {
     renderWithIntl(<StarRatingValue stars="4.5" detailedScore={87} label="4,5 de 5 estrellas" />);
     expect(screen.getByText("4,5")).toBeInTheDocument();
-    expect(screen.queryByText("87/100")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("score-chip")).not.toBeInTheDocument();
   });
 
-  it("con puntaje y showScore muestra el puntaje en lugar del número de estrellas", () => {
+  it("con puntaje y showScore muestra el puntaje en su ficha en lugar del número de estrellas", () => {
     renderWithIntl(<StarRatingValue stars="4.5" detailedScore={87} label="4,5 de 5 estrellas, 87 de 100" showScore />);
-    expect(screen.getByText("87/100")).toBeInTheDocument();
+    expect(screen.getByTestId("score-chip")).toHaveTextContent("87/100");
     expect(screen.queryByText("4,5")).not.toBeInTheDocument();
   });
 
@@ -26,11 +26,12 @@ describe("StarRatingValue", () => {
     expect(screen.getByText("4,5")).toBeInTheDocument();
   });
 
-  it("no colorea el número por valor: usa tono neutro con font-medium", () => {
-    renderWithIntl(<StarRatingValue stars="1.0" detailedScore={5} label="1,0 de 5 estrellas, 5 de 100" showScore />);
-    const number = screen.getByText("5/100");
-    expect(number).toHaveClass("font-medium", "text-paper");
-    expect(number).not.toHaveClass("text-amber");
+  it("colorea el puntaje por su nivel y deja el número de estrellas en tono neutro", () => {
+    const { unmount } = renderWithIntl(<StarRatingValue stars="1.0" detailedScore={5} label="1,0 de 5 estrellas, 5 de 100" showScore />);
+    expect(screen.getByTestId("score-chip")).toHaveAttribute("data-level", "veryLow");
+    unmount();
+    renderWithIntl(<StarRatingValue stars="1.0" detailedScore={null} label="1,0 de 5 estrellas" showScore />);
+    expect(screen.getByText("1,0")).toHaveClass("font-medium", "text-paper");
   });
 
   it("expone el valor como una única imagen accesible, con los glifos decorativos", () => {

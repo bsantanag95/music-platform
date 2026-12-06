@@ -9,7 +9,7 @@ import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { UserHoverCard } from "@/components/profiles/UserHoverCard";
 import { CommentTopicLabel } from "@/components/social/CommentTopicLabel";
 import { reviewHref } from "@/lib/catalog-links";
-import { compactRatingValue } from "./compact-rating";
+import { CompactRatingValue, compactRatingValue } from "./compact-rating";
 import type { CompactActivityEntry } from "@/components/feed/CompactActivityRow";
 import type { FeedListenEntry } from "@/lib/api/schemas/diary";
 import type { FeedFavorite } from "@/lib/api/schemas/feed";
@@ -120,9 +120,7 @@ export function ActivityCard({ entry, wide = false }: { entry: ActivityCardEntry
               <span aria-hidden="true" className="text-amber">
                 ★
               </span>{" "}
-              <span className="font-medium text-paper">
-                {compactRatingValue(entry.stars, entry.detailedScore, locale)}
-              </span>
+              <CompactRatingValue stars={entry.stars} detailedScore={entry.detailedScore} locale={locale} />
             </p>
           ) : (
             <p className={`flex min-w-0 items-baseline gap-1.5 font-data text-xs ${isReview ? "text-petrol" : "text-paper-muted"}`}>

@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { CompactActivityRow } from "./CompactActivityRow";
+import { scoreChipText } from "@/test/score-chip";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -172,7 +173,7 @@ describe("CompactActivityRow — diferenciación visual por tipo (add-feed-kind-
       />,
     );
 
-    expect(screen.getByText("86/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("86/100"))).toHaveAttribute("data-level", "high");
     expect(screen.queryByText("4,5")).not.toBeInTheDocument();
   });
 

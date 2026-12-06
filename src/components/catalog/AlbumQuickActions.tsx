@@ -20,6 +20,7 @@ import { toggleWantToListen } from "@/lib/api/want-to-listen";
 import type { ListenEntry } from "@/lib/api/schemas/diary";
 import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { isScoreCoherent } from "@/lib/rating-range";
+import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Menú "…" de acciones de un disco (openspec: add-discography-quick-actions y
 // extend-album-quick-actions, capabilities `discography-quick-actions` y `album-quick-actions`).
@@ -422,9 +423,9 @@ function MenuActions({
             disabled={loading || busy === "rating"}
             aria-label={marks.detailedScore !== null ? tAlbum("detailEdit", { score: marks.detailedScore }) : tAlbum("detailAdd")}
             onClick={() => void openDetail()}
-            className="inline-flex h-8 min-w-8 items-center justify-center rounded border border-ink-border px-1.5 font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40"
+            className={`inline-flex h-8 min-w-8 items-center justify-center rounded border border-ink-border font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40 ${marks.detailedScore !== null ? "px-1" : "px-1.5"}`}
           >
-            {marks.detailedScore !== null ? tAlbum("detailScale", { score: marks.detailedScore }) : "+"}
+            {marks.detailedScore !== null ? <ScoreChip score={marks.detailedScore} /> : "+"}
           </button>
         </div>
         {notice && (

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import { RatingDetailDialog } from "./RatingDetailDialog";
+import { scoreChipText } from "@/test/score-chip";
 
 const mocks = vi.hoisted(() => ({
   saveRating: vi.fn(),
@@ -77,7 +78,7 @@ describe("RatingDetailDialog", () => {
     mocks.saveRating.mockResolvedValue({});
     const { onChange, onClose } = renderDialog();
     fireEvent.change(slider(), { target: { value: "78" } });
-    expect(screen.getByText("78/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("78/100"))).toBeInTheDocument();
     expect(slider()).toHaveAttribute("aria-valuetext", "78 de 100, 4,0 estrellas");
     fireEvent.click(save());
 
@@ -89,16 +90,16 @@ describe("RatingDetailDialog", () => {
   it("tocar el deslizador sin moverlo elige el valor del centro", () => {
     renderDialog();
     fireEvent.click(slider());
-    expect(screen.getByText("76/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("76/100"))).toBeInTheDocument();
     expect(save()).toBeEnabled();
   });
 
   it("con el puntaje vigente, guardar se habilita solo al cambiarlo", () => {
     renderDialog({ detailedScore: 75 });
-    expect(screen.getByText("75/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("75/100"))).toBeInTheDocument();
     expect(save()).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: detail.increase }));
-    expect(screen.getByText("76/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("76/100"))).toBeInTheDocument();
     expect(save()).toBeEnabled();
   });
 
@@ -118,7 +119,7 @@ describe("RatingDetailDialog", () => {
   it("− y + ajustan de a uno, parten del centro y se detienen en los extremos", () => {
     renderDialog();
     fireEvent.click(screen.getByRole("button", { name: detail.increase }));
-    expect(screen.getByText("77/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("77/100"))).toBeInTheDocument();
     fireEvent.change(slider(), { target: { value: "80" } });
     expect(screen.getByRole("button", { name: detail.increase })).toBeDisabled();
     fireEvent.change(slider(), { target: { value: "71" } });
@@ -129,13 +130,13 @@ describe("RatingDetailDialog", () => {
     renderDialog({ noRating: true });
     fireEvent.change(slider(), { target: { value: "50" } });
     fireEvent.keyDown(slider(), { key: "PageUp" });
-    expect(screen.getByText("60/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("60/100"))).toBeInTheDocument();
     fireEvent.keyDown(slider(), { key: "PageDown" });
     fireEvent.keyDown(slider(), { key: "PageDown" });
-    expect(screen.getByText("40/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("40/100"))).toBeInTheDocument();
     fireEvent.change(slider(), { target: { value: "95" } });
     fireEvent.keyDown(slider(), { key: "PageUp" });
-    expect(screen.getByText("100/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("100/100"))).toBeInTheDocument();
   });
 
   it("la ayuda se abre y se cierra, con el tramo vigente resaltado", () => {

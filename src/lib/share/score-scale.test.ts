@@ -45,11 +45,9 @@ describe("escala de la casa", () => {
     }
   });
 
-  it("solo el tramo 91–100 es dorado (el de Muy alto, no el ámbar de la marca)", () => {
-    const gold = levelForScore(95).background;
-    expect(SCORE_BANDS.filter((b) => b.background === gold).map(bandRangeLabel)).toEqual(["91–100"]);
+  it("ningún tramo usa el ámbar de la marca, que es de las estrellas", () => {
     expect(SCORE_BANDS.some((b) => b.background === BRAND_COLORS.amber)).toBe(false);
-    expect(bandForDetailed(88).background).not.toBe(gold);
+    expect(bandForDetailed(95).background).not.toBe(bandForDetailed(88).background);
   });
 
   it("las notas bajas quedan en tramos distintos", () => {

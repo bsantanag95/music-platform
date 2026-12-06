@@ -349,25 +349,28 @@ Es lo que hace que los tres formatos parezcan uno.
 Desde la fase 4 del rediseño de la nota (`redesign-ratings-score-phase4`) es la **misma escala de siete niveles** que
 colorea la nota en «Mis valoraciones» (`src/lib/ratings/score-levels.ts`, spec `score-levels`): `score-scale.ts` la
 deriva de ahí, así que una nota tiene el mismo tramo y el mismo color en la biblioteca, la lámina y la imagen. Los
-nombres de nivel («Alto», «Muy bajo») siguen siendo solo de la biblioteca propia: las imágenes muestran rangos.
+nombres de nivel («Alto», «Muy bajo») siguen siendo solo de la biblioteca propia: las imágenes muestran rangos. Desde
+`color-scores-sitewide` (2026-12-06) la paleta es «semáforo» (verdes → amarillo → rojos) y colorea el puntaje en toda
+la plataforma (`docs/05-features/ratings-and-reviews.md`).
 
 | Tramo | Estrellas | Nivel de tier list | Color |
 |---|---|---|---|
-| 91–100 | 5★ | S | `#f2c14e` — único tramo dorado |
-| 81–90 | 4.5★ | A | `#a9c46c` |
-| 71–80 | 4★ | B | `#5fae8a` |
-| 61–70 | 3.5★ | C | `#5b8fb0` |
-| 41–60 | 2.5–3★ | D | `#8f7bb3` |
-| 21–40 | 1.5–2★ | E | `#e0884a` |
-| 1–20 | 0.5–1★ | F | `#d4574f` |
+| 91–100 | 5★ | S | `#2fae5a` (verde intenso) |
+| 81–90 | 4.5★ | A | `#86c96a` (verde claro) |
+| 71–80 | 4★ | B | `#b3cd4c` (verde-amarillo) |
+| 61–70 | 3.5★ | C | `#e6d94f` (amarillo limón) |
+| 41–60 | 2.5–3★ | D | `#ec9a45` (amarillo-rojo) |
+| 21–40 | 1.5–2★ | E | `#e0614f` (rojo) |
+| 1–20 | 0.5–1★ | F | `#b2352f` (rojo profundo) |
 
-El número va en tinta (`#14120f`) sobre todos los tramos. Cambiar tramos o colores sube `SCORE_SCALE_VERSION`
+El número (y la letra del nivel de la tier list) va en tinta (`#14120f`) en seis tramos y en papel (`#f2ede4`) sobre
+el rojo profundo de 1–20, donde la tinta no llega a 4,5:1. Cambiar tramos o colores sube `SCORE_SCALE_VERSION`
 (`score-scale.ts`), que entra en la versión de la URL de las imágenes: ninguna imagen cacheada como inmutable queda con
 la paleta anterior.
 
-- **The Rarity Rule** de [`DESIGN.md`](../../DESIGN.md) se cumple por construcción: el dorado queda
-  reservado a lo excepcional (91–100), que en una discografía real son pocas celdas — "lo único que
-  brilla en la oscuridad" es lo que la persona más quiere.
+- **Ningún tramo es dorado.** El ámbar de [`DESIGN.md`](../../DESIGN.md) queda para la marca (monograma) y las
+  estrellas; ningún tramo está a menos de 10° de tono de él (test de `score-levels`), así que la ficha de una nota no
+  se confunde con la estrella que la acompaña. The Rarity Rule ya no aplica a las notas.
 - Los tramos coinciden con los rangos de 10 puntos de las estrellas (business-rules "Valoraciones"):
   una valoración solo con estrellas cae en su tramo sin inventar un número.
 - **Leyenda con rangos numéricos**, no adjetivos ("Basura", "Malo"): calificar en nombre de la persona

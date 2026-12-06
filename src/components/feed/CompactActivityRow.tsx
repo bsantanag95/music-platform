@@ -9,13 +9,13 @@ import { FEED_KIND_ICONS } from "./FeedKindIcons";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { UserHoverCard } from "@/components/profiles/UserHoverCard";
 import { CommentTopicLabel } from "@/components/social/CommentTopicLabel";
-import { formatStars } from "@/components/album/album-format";
 // Tipos del cliente (inferidos de Zod, `artistName` opcional) en vez de los del
 // servicio: esta fila la consumen tanto un Server Component con datos crudos
 // del servicio (`CommunityActivity`, más estrictos) como un Client Component
 // con datos que pasaron por `apiFetch` (`CommunityActivitySection`) — el tipo
 // más permisivo es el que hace que ambos encajen sin duplicar la fila.
 import type { FeedComment, FeedRating, FeedReview } from "@/lib/api/schemas/feed";
+import { CompactRatingValue } from "@/components/home/compact-rating";
 
 export type CompactActivityEntry = FeedRating | FeedComment | FeedReview;
 
@@ -90,6 +90,7 @@ export function CompactActivityRow({ entry }: { entry: CompactActivityEntry }) {
   const authorLabel = entry.author.displayName ?? `@${username}`;
   const isReview = entry.kind === "review";
 
+  // La nota de un rating no es texto: la dibuja `CompactRatingValue` (forma compacta `★ 86/100` / `★ 4,5`).
   const typeLabel =
     entry.kind === "comment"
       ? t("commentLabel")
@@ -97,11 +98,7 @@ export function CompactActivityRow({ entry }: { entry: CompactActivityEntry }) {
         ? entry.title
           ? t("reviewVerbTitled", { title: entry.title })
           : t("reviewVerb")
-        : // Forma compacta `★ 86/100` con puntaje detallado, `★ 4,5` sin él — nunca
-          // ambos (rating-display: el /100 también se muestra en la actividad de la comunidad).
-          entry.detailedScore != null
-          ? `${entry.detailedScore}/100`
-          : formatStars(Number(entry.stars), locale);
+        : null;
 
   // El glifo de refuerzo se omite en rating (★ ya cumple ese rol) — mismo
   // criterio que `FeedActivityList` (openspec: add-feed-kind-differentiation).
@@ -134,7 +131,7 @@ export function CompactActivityRow({ entry }: { entry: CompactActivityEntry }) {
                 <span aria-hidden="true" className="text-amber">
                   ★
                 </span>{" "}
-                <span className="font-medium text-paper">{typeLabel}</span>
+                <CompactRatingValue stars={entry.stars} detailedScore={entry.detailedScore} locale={locale} />
               </span>
             ) : (
               <span className={`inline-flex min-w-0 items-baseline gap-1 ${isReview ? "text-petrol" : ""}`}>

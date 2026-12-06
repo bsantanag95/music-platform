@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { RatingHighlights } from "./RatingHighlights";
 import type { RatingHighlightEntry } from "@/services/rating-highlights/rating-highlights";
+import { scoreChipText } from "@/test/score-chip";
 
 vi.mock("next-intl/server", () => ({
   getLocale: vi.fn().mockResolvedValue("es"),
@@ -45,7 +46,7 @@ describe("RatingHighlights", () => {
   it("muestra el puntaje detallado en lugar del número de estrellas cuando existe", async () => {
     renderWithIntl(await RatingHighlights({ highlights: [highlight({ stars: "4.5", detailedScore: 86 })] }));
 
-    expect(screen.getByText("86/100")).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("86/100"))).toBeInTheDocument();
     expect(screen.queryByText("4,5")).not.toBeInTheDocument();
   });
 

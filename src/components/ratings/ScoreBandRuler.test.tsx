@@ -17,7 +17,7 @@ describe("ScoreBandRuler", () => {
     expect(ruler).toHaveAttribute("aria-hidden", "true");
     const current = ruler.children[5] as HTMLElement;
     // Alto: color del nivel (81–90).
-    expect(current.style.backgroundColor).toBe("rgb(169, 196, 108)");
+    expect(current.style.backgroundColor).toBe("rgb(134, 201, 106)");
     expect(current.className).toContain("h-3");
     expect(ruler.children[0]!.className).toContain("opacity-50");
     expect((ruler.children[9] as HTMLElement).style.backgroundColor).toBe("");

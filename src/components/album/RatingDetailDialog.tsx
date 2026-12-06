@@ -11,6 +11,7 @@ import { deleteRating, getRatings, highlightRating, saveRating, unhighlightRatin
 import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { scoreRange, starsFromScore } from "@/lib/rating-range";
 import { formatStars } from "./album-format";
+import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Diálogo de la valoración propia del panel "Tu relación" (openspec:
 // refine-detailed-score-dialog). El puntaje se elige con un deslizador: con estrellas se
@@ -173,9 +174,14 @@ export function RatingDetailDialog({ open, onClose, target, own, onChange }: Rat
                 {t("range", { stars: formatStars(own.stars, locale), min: range.min, max: range.max })}
               </p>
             )}
-            <p aria-hidden="true" className="font-data text-2xl font-medium text-paper">
-              {value !== null ? t("valueScale", { score: value }) : t("valueEmpty")}
-            </p>
+            {/* El valor elegido va en su ficha de nivel y cambia de color al moverse (color-scores-sitewide); el control no se colorea. */}
+            {value !== null ? (
+              <ScoreChip score={value} size="lg" />
+            ) : (
+              <p aria-hidden="true" className="font-data text-2xl font-medium text-paper">
+                {t("valueEmpty")}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-3">

@@ -1015,7 +1015,6 @@
         "saveError": "We could not save the change. Try again.",
         "done": "Done"
       },
-      "detailScale": "{score}/100",
       "genres": "Genres",
       "voteGenres": "Vote on genres",
       "reviewNone": "No review",

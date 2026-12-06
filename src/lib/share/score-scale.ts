@@ -5,14 +5,14 @@ import { SCORE_LEVELS } from "@/lib/ratings/score-levels";
 // (`score-levels.ts`, openspec: redesign-ratings-score-phase4): los mismos siete tramos, en el mismo orden y con los
 // mismos colores, sin los nombres de nivel (las imágenes muestran rangos, nunca adjetivos). Los tramos siguen los
 // rangos de 10 puntos de las estrellas, así que una valoración solo con estrellas cae en su tramo sin inventar un
-// número. Solo 91–100 es dorado (The Rarity Rule, DESIGN.md). El contraste número/fondo de cada tramo es ≥ 4.5:1
+// número. Ningún tramo es dorado: el ámbar es solo de las estrellas. El contraste número/fondo de cada tramo es ≥ 4.5:1
 // (score-scale.test.ts).
 
 /**
  * Versión de la escala: entra en la versión de la URL de las imágenes (`shareTargetVersion`) para que ninguna imagen
  * cacheada como inmutable siga con tramos o colores viejos. Subirla al cambiar tramos o colores.
  */
-export const SCORE_SCALE_VERSION = 2;
+export const SCORE_SCALE_VERSION = 3;
 
 export interface ScoreBand {
   /** Nota mínima del tramo (1–100), inclusive. */

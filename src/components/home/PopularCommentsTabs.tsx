@@ -5,9 +5,9 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { targetHref } from "@/components/feed/feed-target";
-import { formatStars } from "@/components/album/album-format";
 import { CommentTopicLabel } from "@/components/social/CommentTopicLabel";
 import type { PopularComment, PopularCommentsByType } from "@/services/home/home";
+import { CompactRatingValue } from "./compact-rating";
 
 type TabKey = "artist" | "release-group" | "recording";
 
@@ -106,12 +106,11 @@ function CommentRow({ comment, likeWord }: { comment: PopularComment; likeWord: 
   const locale = useLocale();
   const author = comment.authorDisplayName ?? `@${comment.authorUsername}`;
   // Forma compacta `★ 86/100` con puntaje detallado, `★ 4,5` sin él (rating-display).
+  // El puntaje va en su `ScoreChip` (openspec: color-scores-sitewide).
   const score =
-    comment.stars == null
-      ? null
-      : comment.detailedScore != null
-        ? `${comment.detailedScore}/100`
-        : formatStars(Number(comment.stars), locale);
+    comment.stars == null ? null : (
+      <CompactRatingValue stars={comment.stars} detailedScore={comment.detailedScore} locale={locale} />
+    );
 
   return (
     <li className="flex gap-3 py-4 first:pt-0 last:pb-0">
@@ -160,7 +159,7 @@ function CommentRow({ comment, likeWord }: { comment: PopularComment; likeWord: 
             <>
               <span aria-hidden="true">·</span>
               <span>
-                <span className="text-amber">★</span> <span className="font-medium text-paper">{score}</span>
+                <span className="text-amber">★</span> {score}
               </span>
             </>
           ) : null}
