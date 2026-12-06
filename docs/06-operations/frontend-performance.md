@@ -28,7 +28,7 @@ Móvil, CPU ×4. Antes → después de los cambios de esta auditoría.
 | Canción | 0,8 s → 0,5 s | 0,001 | 268 → 258 KB |
 | Búsqueda | 2,2 s → 2,3 s | 0 | 269 → 260 KB |
 | Perfil (sin contenido público) | 1,8 s → 1,6 s | 0,089 (sin cambios, ver pendientes) | 260 → 244 KB |
-| Explorar | 0,6 s | 0,009 | 276 → 265 KB |
+| Explorar (sin `EXPLORE_ENABLED` redirige a Inicio; ver la sección del TBT) | 0,6 s | 0,009 | 276 → 265 KB |
 | Listas | 0,7 s → 0,6 s | hasta **0,092 → 0** | 242 → 221 KB |
 
 "First Load JS" de `next build`: Inicio 260 → 251 KB, perfil 239 → 219 KB; las demás rutas bajan entre 1 y 10 KB. El TBT con CPU ×4
@@ -111,7 +111,7 @@ inicial de todas las páginas.
 Las páginas que no validan nada en el cliente (Acerca de, legales, ajustes de red…) ya no descargan zod: unos 50 KB gzip menos.
 Las que sí lo usan lo cargan en su propio chunk junto a sus esquemas, y bajan entre 4 y 19 KB porque dejan de cargar los de los
 demás dominios. En la columna "First Load JS" de `next build`, 79 de las 104 rutas de `[locale]` bajan (hasta 16 KB), 12 quedan igual y 13 suben
-1 KB (los envoltorios de `import()`). El TBT con CPU ×4 no se volvió a medir en el navegador.
+1 KB (los envoltorios de `import()`). El TBT con CPU ×4 se midió después (sección "TBT de hidratación, antes y después").
 
 **Lo que el manifiesto no muestra.** En el navegador, `/about` (que no usa zod) descarga igual 257 KB gzip de JavaScript en 31
 scripts, entre ellos el chunk de zod y la página de Inicio. La causa no es este cambio: en el manifiesto de referencias de cliente
@@ -159,6 +159,36 @@ la de Inicio se funde después y gana. Una página la pisa solo si ella misma ta
 Las páginas que no usan zod bajan unos 100 KB gzip y la mitad de los scripts: ahora reciben lo que el manifiesto de
 `next build` dice. `/lists` e Inicio suben un script (~1 KB): los dos módulos cliente nuevos del layout.
 
+## TBT de hidratación, antes y después (2026-12-05)
+
+Mismo método que la auditoría (Edge sin interfaz, móvil 412×915, DPR 2, CPU ×4, red local), sin interacciones: el TBT es solo el de
+la carga. Cada página se cargó una vez para calentar el servidor y luego cinco veces; se anota la mediana. "Antes" es `e9eb810d`
+(sin los cambios de las dos secciones anteriores) y "después" es `main` en `9d3df2ae`, los dos con `next build` + `next start` en
+la misma máquina y con la base real.
+
+| Página | TBT antes | TBT después | JS transferido (gzip) |
+| --- | --- | --- | --- |
+| Acerca de | 1221 ms | **853 ms** | 266 → 159 KB |
+| Actividad | 794 ms | 645 ms | 227 → 218 KB |
+| Listas | 867 ms | 691 ms | 222 → 205 KB |
+| Perfil (sin contenido público) | 1121 ms | 967 ms | 244 → 236 KB |
+| Álbum | 1148 ms | 1036 ms | 240 → 237 KB |
+| Canción | 1146 ms | 1047 ms | 260 → 259 KB |
+| Artista (Deep Purple) | 1225 ms | 1218 ms | 256 → 255 KB |
+| Búsqueda | 1161 ms | 1350 ms | 260 → 256 KB |
+| Inicio | 832 ms | 1017 ms | 265 → 261 KB |
+
+Entre cargas de una misma página el TBT varía entre 150 y 900 ms (Búsqueda después: 709–1617 ms), así que solo la baja de Acerca de
+queda claramente fuera del ruido: es la única de la tabla que dejó de descargar zod y la página de Inicio (unos 100 KB gzip
+menos). Las demás siguen cargando zod porque lo usan, y su JavaScript bajó entre 1 y 17 KB; las diferencias de TBT en ellas,
+hacia arriba o hacia abajo, caen dentro de la variación entre cargas. La tarea larga más larga de cada carga está entre 400 y
+950 ms: es la hidratación del layout común más la de la página, y es lo que hay que partir si se quiere bajar el TBT del resto.
+
+**Explorar no entra en la tabla.** Sin `EXPLORE_ENABLED`, `next start` deja el flag apagado (`src/lib/config/discovery.ts`) y
+`/es/explore` redirige a Inicio, así que lo que se midió ahí era Inicio. Con `EXPLORE_ENABLED=1` (solo "después", `9d3df2ae`):
+TBT 929 ms (871–1001 ms), 258 KB gzip en 32 scripts, sin el chunk de la página de Inicio. La fila "Explorar" de la tabla de
+resultados de la auditoría tiene el mismo JS transferido que Inicio, así que probablemente también midió la redirección.
+
 ## Decisiones
 
 - **Sin AVIF.** El optimizador solo procesa carátulas de Cover Art Archive y fotos de Commons, todas miniaturas de 250 px. AVIF
@@ -169,7 +199,7 @@ Las páginas que no usan zod bajan unos 100 KB gzip y la mitad de los scripts: a
 
 ## Pendientes
 
-- **Volver a medir el TBT de hidratación** con CPU ×4 tras sacar zod del layout (2026-12-05); no se midió en el navegador.
+- **TBT de hidratación de 0,6 a 1,4 s con CPU ×4** en todas las páginas: la tarea más larga es la hidratación del layout más la página.
 - **Perfil sin contenido público: CLS 0,089.** Seis secciones en streaming muestran un esqueleto de 96 px y luego no renderizan nada;
   el aviso "Nada público por ahora" sube al resolverse. Está bajo el umbral de 0,1, pero un perfil con muchas secciones vacías podría
   pasarlo. La solución es saber qué secciones tienen contenido antes de reservarles espacio.
