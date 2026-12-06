@@ -1859,5 +1859,31 @@
       "reverting": "Going back to the automatic photo…",
       "revertMessage": "The chosen photo will be removed and {name} will show the Wikidata image again, if it has a free one."
     }
+  },
+  "corrections": {
+    "notice": "Corrected by the team:",
+    "edit": "Correct details",
+    "noValue": "Not set",
+    "stillActive": "Still active",
+    "endedNoDate": "Ended, date unknown",
+    "fields": {
+      "artist": {
+        "name": "Name",
+        "country": "Country",
+        "begin_area": "Starting place",
+        "end_area": "Ending place",
+        "life_begin": "Start date",
+        "life_end": "End date"
+      },
+      "release_group": {
+        "title": "Title",
+        "type": "Type",
+        "date": "Release date"
+      },
+      "recording": {
+        "title": "Title",
+        "duration": "Length"
+      }
+    }
   }
 }

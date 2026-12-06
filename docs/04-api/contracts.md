@@ -2681,6 +2681,42 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
 
 Los objetos `releaseGroup` del catálogo suman `origin` y `sourceUrl`.
 
+## Correcciones locales del catálogo (`add-protected-catalog-corrections`, ADR 0071, permiso `catalog.curate`)
+
+- `GET /api/curation/corrections?attention=false&page=1`: `{ corrections, attention, page, pageSize, total, attentionTotal }`.
+  Primero las que piden decisión y después las más recientes. Con `attention=true`, solo esas. Cada una:
+  `{ id, target: { type, id, name }, targetArtist, field, value, replacedValue, source: { value, seenAt } | null,
+  state: "active" | "source_matches" | "source_changed", sourceUrl, note, createdAt, createdBy }`.
+- `GET /api/curation/corrections/targets/{type}/{id}` (`type`: `artist`, `release_group` o `recording`):
+  `{ target, targetArtist, releaseGroups, fields: [{ field, value, correction }] }`. `releaseGroups` solo en una canción.
+- `PUT /api/curation/corrections/targets/{type}/{id}/{field}`: `{ value, sourceUrl, note?, reportId? }` → `{ id }`. Campos y
+  forma de `value`:
+
+  | Ficha | Campo | `value` |
+  |---|---|---|
+  | `artist` | `name` | texto |
+  | `artist` | `country` | código ISO 3166-1 de 2 letras, o `null` |
+  | `artist` | `begin_area`, `end_area` | texto o `null` |
+  | `artist` | `life_begin` | `YYYY`, `YYYY-MM`, `YYYY-MM-DD` o `null` |
+  | `artist` | `life_end` | `{ date, ended }` |
+  | `release_group` | `title` | texto |
+  | `release_group` | `type` | `album`, `ep`, `single`, `compilation`, `live` u `other` |
+  | `release_group` | `date` | `YYYY`, `YYYY-MM-DD` o `null` |
+  | `recording` | `title` | texto |
+  | `recording` | `duration` | `"m:ss"` o `"h:mm:ss"`, o `null` |
+
+  `sourceUrl` es obligatorio (`http`/`https`, hasta 500); `note` hasta 500. `reportId` cierra ese reporte como
+  `corrected_here` y avisa a quien lo envió: tiene que ser `wrong_data` o `missing_info` sobre esa ficha y sobre ese dato
+  (`dates_place` cubre país, lugares y fechas). Errores: `400 VALIDATION_ERROR` (campo o valor no válidos, valor igual al
+  actual, reporte de otra ficha o dato), `404 ARTIST_NOT_FOUND` / `ALBUM_NOT_FOUND` / `RECORDING_NOT_FOUND` /
+  `CATALOG_REPORT_NOT_FOUND`, `409 CATALOG_CORRECTION_UNAVAILABLE` / `CATALOG_REPORT_CLOSED`.
+- `POST /api/curation/corrections/{id}/keep` (sin cuerpo): da por visto lo que dice la fuente. `{ ok: true }`.
+  `400 VALIDATION_ERROR` si no dice nada nuevo; `404 CATALOG_CORRECTION_NOT_FOUND`.
+- `DELETE /api/curation/corrections/{id}`: quita la corrección y restaura lo último visto en la fuente (o lo que se
+  reemplazó). `{ ok: true }`. `404 CATALOG_CORRECTION_NOT_FOUND`.
+- `PATCH /api/curation/reports/{id}` no acepta `corrected_here` (`400`). La cola suma `correctable` por reporte.
+- Los objetos `artist` y `releaseGroup` de `/api/catalog/*` suman `correctedFields` (son la fila completa); `recording` no cambia.
+
 ## Salud de la instancia (ADR 0067)
 
 Para balanceadores y orquestadores. Sin sesión, sin caché (`Cache-Control: no-store`), solo `GET`.

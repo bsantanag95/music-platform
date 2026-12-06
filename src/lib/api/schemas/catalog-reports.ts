@@ -163,6 +163,8 @@ export const CurationReportSchema = z.object({
   proposedPhoto: CommonsPhotoSchema.nullable(),
   /** En una sugerencia de foto, la foto que el artista muestra hoy. */
   currentPhoto: CommonsPhotoSchema.omit({ file: true }).nullable(),
+  /** El dato reportado puede corregirse aquí (openspec: add-protected-catalog-corrections). */
+  correctable: z.boolean(),
 });
 export type CurationReport = z.infer<typeof CurationReportSchema>;
 

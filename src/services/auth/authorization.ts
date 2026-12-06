@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, eq, isNull, lte, or, gt } from "drizzle-orm";
 import { resolveSession, type ResolvedSession } from "./sessions";
 import { ApiError } from "@/lib/api/errors";
@@ -24,13 +25,17 @@ export async function getCurrentUser() {
   return (await resolveSession())?.user ?? null;
 }
 
-export async function getUserRoles(userId: string): Promise<string[]> {
+/**
+ * Roles de una cuenta. Al renderizar una página se leen una sola vez aunque el layout, la página y cada servicio
+ * comprueben su permiso; en las rutas de la API `cache` no memoriza nada.
+ */
+export const getUserRoles = cache(async (userId: string): Promise<string[]> => {
   const rows = await db
     .select({ role: userRole.role })
     .from(userRole)
     .where(eq(userRole.userId, userId));
   return rows.map((row) => row.role);
-}
+});
 
 export async function userHasPermission(userId: string, permission: Permission): Promise<boolean> {
   const roles = await getUserRoles(userId);

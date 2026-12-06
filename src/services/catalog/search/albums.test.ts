@@ -8,6 +8,12 @@ vi.mock("@/services/musicbrainz/client", () => ({
 }));
 vi.mock("../ingest-release-group", () => ({ upsertReleaseGroupStubs: vi.fn() }));
 vi.mock("../ingest-discography", () => ({ ingestReleaseGroupCreditsBatch: vi.fn() }));
+// Lo corregido sobre la respuesta de MusicBrainz se prueba aparte (`corrected.test.ts`); aquí no suma consultas.
+vi.mock("./corrected", () => ({
+  applyRecordingCorrections: async (items: unknown) => items,
+  correctedArtistNames: async () => new Map(),
+  withCorrectedNames: (credits: unknown) => credits,
+}));
 vi.mock("./local-match", () => ({
   matchLocalReleaseGroups: vi.fn(async () => []),
   findArtistsByKeys: vi.fn(async () => []),
@@ -49,6 +55,7 @@ function rgRow(overrides: Partial<ReleaseGroupRow>): ReleaseGroupRow {
     id: `rg-${overrides.mbid ?? overrides.title}`,
     mbid: null,
     searchText: null,
+    correctedFields: [],
     title: "X",
     category: "studio",
     coverThumbUrl: null,

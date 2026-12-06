@@ -170,7 +170,7 @@ async function runAlbumRefresh(releaseGroupId: string): Promise<AlbumRefreshResu
     const wikidataId = wikidataIdOf(group);
     // Con alguna edición que no sea bootleg, el disco vuelve a la discografía.
     const listable = fetched.editions.some((edition) => edition.status !== "Bootleg");
-    await tx
+    const [saved] = await tx
       .update(releaseGroup)
       .set({
         title: group.title,
@@ -184,7 +184,9 @@ async function runAlbumRefresh(releaseGroupId: string): Promise<AlbumRefreshResu
           THEN NULL ELSE ${releaseGroup.genresSyncedAt} END`,
         ...(listable ? { discographyUnlistedAt: null } : {}),
       })
-      .where(eq(releaseGroup.id, releaseGroupId));
+      .where(eq(releaseGroup.id, releaseGroupId))
+      // Lo que quedó guardado: un dato corregido no cambia aunque la fuente diga otra cosa (ADR 0071).
+      .returning({ title: releaseGroup.title });
 
     // Los créditos del disco se reemplazan: así se corrige una atribución a un homónimo.
     if (group["artist-credit"]?.length) {
@@ -240,7 +242,7 @@ async function runAlbumRefresh(releaseGroupId: string): Promise<AlbumRefreshResu
 
     return {
       representativeId,
-      titleChanged: current.title !== group.title,
+      titleChanged: current.title !== saved!.title,
       tracklists: releaseIdByMbid.size,
       tracksAdded,
       tracksRemoved,

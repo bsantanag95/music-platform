@@ -1481,6 +1481,26 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
   admite `corrected`. `uq_catalog_report_open` suma el archivo.
 - `catalog_curation_action`: `apply_artist_photo` y `revert_artist_photo`.
 
+## Correcciones locales del catálogo (migración `0107`, openspec `add-protected-catalog-corrections`, ADR 0071)
+
+- `artist`, `release_group` y `recording`: `corrected_fields` (`text[]`, vacío por defecto), los campos con una corrección
+  vigente. La mantiene el trigger de `catalog_correction`; la aplicación solo la lee.
+- `catalog_correction`: una corrección sobre una ficha (`artist_id`, `release_group_id` o `recording_id`, `RESTRICT`) y un
+  `field`. `value` (lo corregido), `replaced_value` (lo que decía la fuente, o lo último dado por visto) y `source_value` con
+  `source_seen_at` (lo último que la fuente intentó escribir) llevan las columnas del campo en `jsonb`. `source_url` es
+  obligatorio (`http`/`https`, hasta 500); `note` (1 a 500) es interna; `report_id`, `created_by`, `removed_at`/`removed_by`.
+  Retirar es marcar. Únicos parciales por ficha y campo sobre las vigentes. Los `CHECK` fijan qué campos admite cada ficha.
+- Campos y columnas: artista `name`, `country`, `begin_area` (`begin_area_name`), `end_area` (`end_area_name`), `life_begin`,
+  `life_end` (`life_end`, `life_ended`); disco `title`, `type` (`category`, `primary_type`, `secondary_types`), `date`
+  (`first_release_date`, `first_release_year`); canción `title`, `duration` (`duration_sec`). Se repiten en
+  `src/lib/catalog-corrections.ts` (un test los compara).
+- **Protección**: un trigger `BEFORE UPDATE OF <columnas>` por campo, con `WHEN` sobre `corrected_fields`, llama a
+  `fn_keep_corrected_field`: la fila conserva sus columnas y lo intentado queda en `source_value`. Vale para cualquier
+  `UPDATE` e `INSERT … ON CONFLICT DO UPDATE`. Para cambiar un dato corregido hay que retirar antes la corrección.
+- `catalog_report`: código de cierre `corrected_here`, solo en `wrong_data` y `missing_info`.
+- `catalog_curation_action`: columna `recording_id` (`SET NULL`) y acciones `apply_correction`, `keep_correction` y
+  `remove_correction`.
+
 ## Límites compartidos entre instancias (migración `0105`, ADR 0067)
 
 Dos tablas `UNLOGGED` de estado efímero (Clase D en `data-classification.md`): sin WAL, y un corte de Postgres las vacía —lo

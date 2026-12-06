@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
   segment: null as string | null,
 }));
 
+// La línea de correcciones lee la base; tiene sus propios tests.
+vi.mock("@/components/catalog-reports/correction-notice", () => ({ correctionNotice: async () => null }));
 // Géneros de la cabecera (openspec: show-genres): sin base en este test; los chips tienen sus propios tests.
 // El panel de votos es cliente (React Query + router): su comportamiento lo cubre su propio test.
 // Compartir (add-share-foundation): carga datos de la base; acá no se prueba.
@@ -106,6 +108,7 @@ function makeDetail(overrides: Partial<AlbumDetail> = {}): AlbumDetail {
       id: VALID_UUID,
       mbid: "550e8400-e29b-41d4-a716-446655440001",
       searchText: null,
+      correctedFields: [],
       title: "The Dark Side of the Moon",
       category: "studio",
       coverThumbUrl: null,

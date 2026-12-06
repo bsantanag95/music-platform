@@ -9,6 +9,7 @@ function row(overrides: Partial<ArtistRow> = {}): ArtistRow {
     id: "a1",
     mbid: "m1",
     searchText: null,
+    correctedFields: [],
     type: "group",
     name: "Kuervos del Sur",
     disambiguation: "Chilean fusion band",
@@ -67,6 +68,14 @@ const ES = text("es", {
 });
 
 describe("buildArtistProfile", () => {
+  it("con el lugar o el país corregidos manda lo guardado, no el lugar traducido", () => {
+    const place = (overrides: Partial<ArtistRow>) => buildArtistProfile(row(overrides), [], [ES], "es").placeLabel;
+    expect(place({ beginAreaName: "Talca", country: "CL", correctedFields: ["begin_area"] })).toBe("Talca, Chile");
+    expect(place({ beginAreaName: null, country: "PE", correctedFields: ["country"] })).toBe("Perú");
+    expect(place({ beginAreaName: null, country: null, correctedFields: ["begin_area"] })).toBeNull();
+    expect(place({ beginAreaName: "Talca", country: "CL", correctedFields: ["name"] })).toBe(ES.placeLabel);
+  });
+
   it("en el idioma pedido: descripción, resumen, lugar, enlaces y foto con crédito", () => {
     const profile = buildArtistProfile(row(), [{ kind: "bandcamp", url: "https://k.bandcamp.com/" }], [ES], "es");
     expect(profile).toMatchObject({

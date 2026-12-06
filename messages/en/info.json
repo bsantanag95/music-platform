@@ -112,7 +112,7 @@
         "items": [
           "Search: use the search box in the header for artists, albums and songs. Advanced search lets you narrow things down with filters.",
           "“I cannot find a record or an artist”: the catalog fills in as it is used. If it exists in MusicBrainz, it appears when you search for it by name. If it does not exist there, it usually will not be here either; sometimes the catalog team adds a release by hand, and its page says so. When signed in you can tell us: “A release is missing” in the artist's discography, or “Can't find an artist?” when searching artists.",
-          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve, and it is not edited by hand here (except for releases the team added because they were not there). If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again.",
+          "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve. If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again. Some details (an artist's name, country, places and dates; a release's title, type and date; a song's title and length) can be corrected here by the catalog team when a source backs it up: the page says so and links to it.",
           "An artist photo: it comes from Wikidata. If it is missing or there is a better one, when signed in with a confirmed email you can use “Suggest a photo” (if there is already one, through “Report a data issue”, in the “Photo” field) by pasting the link to a freely licensed Wikimedia Commons file; the catalog team reviews it before publishing it. No files are uploaded here."
         ]
       },
@@ -221,8 +221,9 @@
         "paragraphs": [
           "The catalog of artists, albums, editions, songs and credits comes from [MusicBrainz](https://musicbrainz.org), an open music database maintained by its community and operated by the [MetaBrainz Foundation](https://metabrainz.org). {appName} is not affiliated with or endorsed by it.",
           "Most of its data is in the public domain (CC0). A smaller part (MusicBrainz annotations, tags and ratings) has a non-commercial license (CC BY-NC-SA 3.0) and we do not incorporate it today.",
-          "How it is obtained: the catalog is not loaded in full. When someone searches for or opens something that was not there, the server looks it up in MusicBrainz, respecting its limit of one request per second, and saves the result. That is why the catalog grows with use, and what nobody has visited yet may be missing or incomplete. Descriptive data is updated from the source; it is not edited here, except for releases added by hand.",
+          "How it is obtained: the catalog is not loaded in full. When someone searches for or opens something that was not there, the server looks it up in MusicBrainz, respecting its limit of one request per second, and saves the result. That is why the catalog grows with use, and what nobody has visited yet may be missing or incomplete. Descriptive data is updated from the source; the only things changed by hand are releases added by hand and specific corrections by the team.",
           "Some releases that are not in MusicBrainz are added by hand by the catalog team, from a source the page links to. They are shown without cover art and, once they appear in MusicBrainz, they are linked and start updating from there.",
+          "When a MusicBrainz detail is wrong and should not wait, the catalog team can correct it here: an artist's name, country, places and dates; a release's title, type and date; a song's title and length. Every correction requires a source, the page says which details were corrected and links to it, and updates from MusicBrainz do not overwrite it. If the source changes or comes to say the same, the team decides whether to keep or remove it. These corrections are not sent to MusicBrainz.",
           "To search, the text you type may be sent to MusicBrainz from our server. We do not send them your identity or your account data."
         ]
       },
@@ -295,7 +296,7 @@
         "id": "corrections",
         "title": "Correcting data or requesting a removal",
         "items": [
-          "A catalog detail (name, date, credits, editions): fix it in [MusicBrainz](https://musicbrainz.org). It will be updated here when the source is queried again. When signed in you can also tell us with “Report a data issue” on the page, and whoever curates the catalog can query the source again.",
+          "A catalog detail (name, date, credits, editions): fix it in [MusicBrainz](https://musicbrainz.org). It will be updated here when the source is queried again. When signed in you can also tell us with “Report a data issue” on the page: whoever curates the catalog can query the source again and, for some details, correct it here with a link to a source.",
           "A cover: write to [{takedownContact}](mailto:{takedownContact}).",
           "An artist photo or a Wikipedia text: fix the file or the article in Wikimedia, or write to [{contactEmail}](mailto:{contactEmail}) to have it removed from here.",
           "A person's review, comment or list: use “Report” and see the [Community guidelines](/guidelines).",

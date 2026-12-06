@@ -17,6 +17,7 @@ import { ArtistTabs } from "@/components/artist/ArtistTabs";
 import { ARTIST_TABS_ANCHOR, lineupFact, lineupTabOf } from "@/components/artist/lineup-fact";
 import { itemListsHref } from "@/components/lists/lists-shared";
 import { Comments } from "@/components/social/Comments";
+import { correctionNotice } from "@/components/catalog-reports/correction-notice";
 import { SuggestPhotoButton } from "@/components/catalog-reports/PhotoSuggestion";
 import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
 import { RevertPhotoButton } from "@/components/catalog-reports/RevertPhotoButton";
@@ -102,7 +103,9 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
   // Sugerencias de foto (openspec: add-artist-photo-suggestions): solo artistas de MusicBrainz sin retiro a pedido. La
   // API vuelve a comprobarlo todo.
   const acceptsPhoto = Boolean(userId && artist.mbid && type !== "various" && !artist.photoBlockedAt);
-  const canRevertPhoto = userId && artist.photoOrigin === "curated" ? await loadCanCurate(userId) : false;
+  const canCurate = userId ? await loadCanCurate(userId) : false;
+  const canRevertPhoto = canCurate && artist.photoOrigin === "curated";
+  const corrected = await correctionNotice({ type: "artist", row: artist, canCurate });
   const photoActions =
     acceptsPhoto && !profile.photo ? (
       <SuggestPhotoButton artistId={artist.id} artistName={artist.name} />
@@ -162,6 +165,7 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
                     hasCommunity(stats) ? <ArtistCommunity stats={stats} listsHref={itemListsHref({ type: "artist", id: artist.id })} /> : null
                   }
                 />
+                {corrected}
                 {photoActions ? <div>{photoActions}</div> : null}
               </div>
             </div>

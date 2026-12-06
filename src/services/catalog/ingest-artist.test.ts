@@ -23,6 +23,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     id: "person-local",
     mbid: "person-mb",
     searchText: null,
+    correctedFields: [],
     type: "person",
     name: "Persona",
     disambiguation: null,

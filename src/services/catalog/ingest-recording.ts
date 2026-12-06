@@ -164,7 +164,7 @@ export async function albumsFromMbReleaseLists(
           // La fila local manda: un release_group ya enriquecido no se re-titula.
           title: row.title,
           category: row.category as ReleaseGroupCategoryValue,
-          year: group.year,
+          year: row.correctedFields?.includes("date") ? row.firstReleaseYear : group.year,
         },
       ];
     }),

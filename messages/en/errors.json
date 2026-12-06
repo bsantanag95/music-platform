@@ -422,5 +422,13 @@
   "MANUAL_LINK_HAS_CONTENT": {
     "title": "Can't merge",
     "description": "The other page of this release already has people's content."
+  },
+  "CATALOG_CORRECTION_UNAVAILABLE": {
+    "title": "Not corrected here",
+    "description": "The details on this page are not corrected here."
+  },
+  "CATALOG_CORRECTION_NOT_FOUND": {
+    "title": "Correction not found",
+    "description": "That correction does not exist or was already removed."
   }
 }

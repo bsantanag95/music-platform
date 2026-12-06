@@ -39,6 +39,7 @@ import type {
   CatalogReportStatus,
 } from "../lib/catalog-reports";
 import type { ReleaseGroupOrigin } from "../lib/manual-releases";
+import type { CatalogCorrectionField, CorrectionColumns } from "../lib/catalog-corrections";
 
 /**
  * Temas de los comentarios de artista (add-artist-comment-topics). Catálogo cerrado: el
@@ -645,6 +646,9 @@ export const artist = pgTable(
     photoBlockedAt: timestamp("photo_blocked_at", { withTimezone: true }),
     // `curated`: la foto la eligió quien cura a partir de una sugerencia (0106, ADR 0070).
     photoOrigin: text("photo_origin").$type<ArtistPhotoOrigin>().notNull().default("wikidata"),
+    // Campos con una corrección vigente (migración 0107, ADR 0071): la mantiene la base y los protege con triggers
+    // (`fn_keep_corrected_field`): un UPDATE sobre ellos deja la fila igual y guarda en `catalog_correction` lo intentado.
+    correctedFields: text("corrected_fields").array().notNull().default(sql`'{}'::text[]`),
   },
   (t) => [
     index("idx_artist_name").on(t.name),
@@ -845,6 +849,8 @@ export const releaseGroup = pgTable(
     // la página muestra. Al vincularlo pasa a `musicbrainz`. Quién lo cargó queda en `catalog_curation_action`.
     origin: text("origin").$type<ReleaseGroupOrigin>().notNull().default("musicbrainz"),
     sourceUrl: text("source_url"),
+    // Campos corregidos (0107): ver `artist.correctedFields`.
+    correctedFields: text("corrected_fields").array().notNull().default(sql`'{}'::text[]`),
   },
   (t) => [
     check("chk_release_group_origin", sql`${t.origin} IN ('musicbrainz', 'manual')`),
@@ -945,6 +951,8 @@ export const recording = pgTable(
     // Sirve las sugerencias de 2 letras (inicio de palabra) sin recalcular `unaccent`.
     searchText: text("search_text").generatedAlwaysAs(sql`search_key(title)`),
     durationSec: integer("duration_sec"),
+    // Campos corregidos (0107): ver `artist.correctedFields`.
+    correctedFields: text("corrected_fields").array().notNull().default(sql`'{}'::text[]`),
     // Las variantes (`variant_type`, `variant_of_id`) se retiraron en 0052: qué versión es
     // una grabación lo dicen los atributos de `recording_work` (openspec: redesign-song-page).
   },
@@ -2883,7 +2891,10 @@ export type CatalogCurationActionKind =
   | "link_manual_release"
   | "dismiss_link_candidate"
   | "apply_artist_photo"
-  | "revert_artist_photo";
+  | "revert_artist_photo"
+  | "apply_correction"
+  | "keep_correction"
+  | "remove_correction";
 
 export const catalogCurationAction = pgTable(
   "catalog_curation_action",
@@ -2894,6 +2905,7 @@ export const catalogCurationAction = pgTable(
     reportId: uuid("report_id").references(() => catalogReport.id, { onDelete: "set null" }),
     artistId: uuid("artist_id").references(() => artist.id, { onDelete: "set null" }),
     releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "set null" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "set null" }),
     summary: jsonb("summary").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2901,6 +2913,38 @@ export const catalogCurationAction = pgTable(
 );
 
 export type CatalogCurationActionRow = typeof catalogCurationAction.$inferSelect;
+
+/**
+ * Correcciones locales de un dato del catálogo (migración 0107, ADR 0071). Una vigente por ficha y campo; retirar es
+ * marcar. `value`, `replacedValue` y `sourceValue` llevan las columnas del campo (`src/lib/catalog-corrections.ts`).
+ * Los CHECK, los únicos parciales y los triggers viven en la migración SQL cruda.
+ */
+export const catalogCorrection = pgTable(
+  "catalog_correction",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    field: text("field").$type<CatalogCorrectionField>().notNull(),
+    value: jsonb("value").$type<CorrectionColumns>().notNull(),
+    replacedValue: jsonb("replaced_value").$type<CorrectionColumns>().notNull(),
+    // Lo último que la fuente intentó escribir sobre el dato; lo pone el trigger.
+    sourceValue: jsonb("source_value").$type<CorrectionColumns>(),
+    sourceSeenAt: timestamp("source_seen_at", { withTimezone: true }),
+    sourceUrl: text("source_url").notNull(),
+    note: text("note"),
+    reportId: uuid("report_id").references(() => catalogReport.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => appUser.id, { onDelete: "set null" }),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_catalog_correction_active").on(t.createdAt, t.id)],
+);
+
+export type CatalogCorrectionRow = typeof catalogCorrection.$inferSelect;
 
 /** Coincidencias descartadas entre un disco manual y otra ficha (migración 0104): no vuelven a mostrarse. */
 export const catalogLinkDismissal = pgTable(

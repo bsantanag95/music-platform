@@ -422,5 +422,13 @@
   "MANUAL_LINK_HAS_CONTENT": {
     "title": "No se pueden unir",
     "description": "La otra ficha de este disco ya tiene contenido de personas."
+  },
+  "CATALOG_CORRECTION_UNAVAILABLE": {
+    "title": "No se corrige aquí",
+    "description": "Los datos de esta ficha no se corrigen aquí."
+  },
+  "CATALOG_CORRECTION_NOT_FOUND": {
+    "title": "Corrección no encontrada",
+    "description": "Esa corrección no existe o ya se quitó."
   }
 }

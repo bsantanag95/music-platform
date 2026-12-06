@@ -1859,5 +1859,31 @@
       "reverting": "Volviendo a la foto automática…",
       "revertMessage": "Se quitará la foto elegida y {name} volverá a mostrar la imagen de Wikidata, si tiene una libre."
     }
+  },
+  "corrections": {
+    "notice": "Corregido por el equipo:",
+    "edit": "Corregir datos",
+    "noValue": "Sin dato",
+    "stillActive": "Sigue activo",
+    "endedNoDate": "Terminó, sin fecha",
+    "fields": {
+      "artist": {
+        "name": "Nombre",
+        "country": "País",
+        "begin_area": "Lugar de inicio",
+        "end_area": "Lugar de fin",
+        "life_begin": "Fecha de inicio",
+        "life_end": "Fecha de fin"
+      },
+      "release_group": {
+        "title": "Título",
+        "type": "Tipo",
+        "date": "Fecha de lanzamiento"
+      },
+      "recording": {
+        "title": "Título",
+        "duration": "Duración"
+      }
+    }
   }
 }

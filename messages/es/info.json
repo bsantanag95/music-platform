@@ -112,7 +112,7 @@
         "items": [
           "Buscar: usa el buscador de la cabecera para artistas, álbumes y canciones. La búsqueda avanzada permite afinar con filtros.",
           "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, normalmente tampoco estará aquí; a veces el equipo del catálogo agrega un disco a mano, y la ficha lo indica. Con tu sesión puedes avisarnos: «Falta un disco» en la discografía del artista, o «¿No encuentras un artista?» al buscar artistas.",
-          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita a mano (salvo los discos que el equipo agregó porque no estaban allí). Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente.",
+          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar. Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente. Algunos datos (nombre, país, lugares y fechas de un artista; título, tipo y fecha de un disco; título y duración de una canción) el equipo del catálogo puede corregirlos aquí cuando una fuente lo respalda: la ficha lo indica y la enlaza.",
           "La foto de un artista: viene de Wikidata. Si falta o hay una mejor, con tu sesión y el email confirmado puedes usar «Sugerir una foto» (si ya hay una, desde «Reportar un dato», en el campo «Foto») pegando el enlace de un archivo de Wikimedia Commons con licencia libre; el equipo del catálogo la revisa antes de publicarla. Aquí no se suben archivos."
         ]
       },
@@ -221,8 +221,9 @@
         "paragraphs": [
           "El catálogo de artistas, álbumes, ediciones, canciones y créditos viene de [MusicBrainz](https://musicbrainz.org), una base de datos musical abierta que mantiene su comunidad y opera la [MetaBrainz Foundation](https://metabrainz.org). {appName} no está afiliada ni respaldada por ella.",
           "La mayor parte de sus datos es de dominio público (CC0). Una parte menor (anotaciones, etiquetas y valoraciones de MusicBrainz) tiene una licencia no comercial (CC BY-NC-SA 3.0) y hoy no la incorporamos.",
-          "Cómo se obtiene: el catálogo no se carga completo. Cuando alguien busca o abre algo que no estaba, el servidor lo consulta a MusicBrainz, respetando su límite de una consulta por segundo, y guarda el resultado. Por eso el catálogo crece con el uso, y lo que nadie ha visitado todavía puede no estar o estar incompleto. Los datos descriptivos se actualizan desde la fuente; no se editan aquí, salvo los de los discos agregados a mano.",
+          "Cómo se obtiene: el catálogo no se carga completo. Cuando alguien busca o abre algo que no estaba, el servidor lo consulta a MusicBrainz, respetando su límite de una consulta por segundo, y guarda el resultado. Por eso el catálogo crece con el uso, y lo que nadie ha visitado todavía puede no estar o estar incompleto. Los datos descriptivos se actualizan desde la fuente; a mano solo se cambian los de los discos agregados a mano y las correcciones puntuales del equipo.",
           "Algunos discos que no están en MusicBrainz los agrega a mano el equipo del catálogo, a partir de una fuente que la ficha enlaza. Se muestran sin carátula y, cuando aparecen en MusicBrainz, se vinculan y pasan a actualizarse desde allí.",
+          "Cuando un dato de MusicBrainz está mal y no conviene esperar, el equipo del catálogo puede corregirlo aquí: nombre, país, lugares y fechas de un artista; título, tipo y fecha de un disco; título y duración de una canción. Cada corrección exige una fuente, la ficha dice qué datos se corrigieron y la enlaza, y las actualizaciones desde MusicBrainz no la pisan. Si la fuente cambia o llega a decir lo mismo, el equipo decide si la mantiene o la quita. Estas correcciones no se envían a MusicBrainz.",
           "Para buscar, el texto que escribes puede enviarse a MusicBrainz desde nuestro servidor. No les enviamos tu identidad ni los datos de tu cuenta."
         ]
       },
@@ -295,7 +296,7 @@
         "id": "corrections",
         "title": "Corregir un dato o pedir un retiro",
         "items": [
-          "Un dato del catálogo (nombre, fecha, créditos, ediciones): corrígelo en [MusicBrainz](https://musicbrainz.org). Aquí se actualizará cuando se vuelva a consultar la fuente. Con tu sesión también puedes avisarnos con «Reportar un dato» en la ficha, y quien cura el catálogo puede volver a consultar la fuente.",
+          "Un dato del catálogo (nombre, fecha, créditos, ediciones): corrígelo en [MusicBrainz](https://musicbrainz.org). Aquí se actualizará cuando se vuelva a consultar la fuente. Con tu sesión también puedes avisarnos con «Reportar un dato» en la ficha: quien cura el catálogo puede volver a consultar la fuente y, en algunos datos, corregirlo aquí enlazando una fuente.",
           "Una carátula: escribe a [{takedownContact}](mailto:{takedownContact}).",
           "La foto de un artista o un texto de Wikipedia: corrige el archivo o el artículo en Wikimedia, o escríbenos a [{contactEmail}](mailto:{contactEmail}) para retirarlo de aquí.",
           "Una reseña, un comentario o una lista de una persona: usa «Reportar» y mira las [Directrices de la comunidad](/guidelines).",

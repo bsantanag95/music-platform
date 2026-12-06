@@ -9,8 +9,7 @@ import type {
   CreateManualReleaseResponse,
   UpdateManualReleaseInput,
 } from "@/lib/api/schemas/manual-releases";
-import type { CatalogReportReleaseType } from "@/lib/catalog-reports";
-import type { ManualTrack } from "@/lib/manual-releases";
+import { releaseTypeColumns, releaseTypeOf, type ManualTrack } from "@/lib/manual-releases";
 import { requirePermissionForUser } from "@/services/auth/authorization";
 import { mapReleaseGroupCategory, normalizeReleaseDate, yearFromMbDate } from "../musicbrainz/mappers";
 import { VARIOUS_ARTISTS_MBID } from "./artist-upsert";
@@ -21,29 +20,11 @@ import { normalizeSearchText } from "./search/normalize";
 // la valoración y el diario no necesitan casos especiales y nunca se consulta la fuente por él. Las claves foráneas
 // `RESTRICT` de la base deciden qué tiene contenido de las personas.
 
-const RELEASE_TYPES: Record<CatalogReportReleaseType, { primaryType: string; secondaryTypes: string[] }> = {
-  album: { primaryType: "Album", secondaryTypes: [] },
-  ep: { primaryType: "EP", secondaryTypes: [] },
-  single: { primaryType: "Single", secondaryTypes: [] },
-  compilation: { primaryType: "Album", secondaryTypes: ["Compilation"] },
-  live: { primaryType: "Album", secondaryTypes: ["Live"] },
-  other: { primaryType: "Other", secondaryTypes: [] },
-};
-
-export function releaseTypeOf(primaryType: string | null, secondaryTypes: string[] | null): CatalogReportReleaseType {
-  if (secondaryTypes?.includes("Compilation")) return "compilation";
-  if (secondaryTypes?.includes("Live")) return "live";
-  if (primaryType === "Album") return "album";
-  if (primaryType === "EP") return "ep";
-  if (primaryType === "Single") return "single";
-  return "other";
-}
-
 type Fields = UpdateManualReleaseInput;
 
 /** Columnas del release-group a partir de lo escrito en el formulario. */
 export function releaseColumns(fields: Pick<Fields, "title" | "releaseType" | "date" | "sourceUrl">) {
-  const types = RELEASE_TYPES[fields.releaseType];
+  const types = releaseTypeColumns(fields.releaseType);
   return {
     title: fields.title,
     category: mapReleaseGroupCategory(types.primaryType, types.secondaryTypes),

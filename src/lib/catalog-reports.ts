@@ -1,6 +1,6 @@
 // Listas cerradas de los reportes de datos del catálogo (openspec: add-catalog-data-reports, ADR 0064). Módulo puro:
 // lo usan el esquema de la base, la validación de la API y la interfaz. Deben coincidir con los CHECK de las migraciones
-// 0101, 0104 y 0106.
+// 0101, 0104, 0106 y 0107.
 
 export const CATALOG_REPORT_KINDS = [
   "wrong_data",
@@ -20,7 +20,12 @@ export const CATALOG_REPORT_OPEN_STATUSES = ["pending", "on_hold"] as const;
 /** `added_manually` solo vale en un "Falta un disco" y lleva el disco creado (add-manual-releases). */
 export const CATALOG_REPORT_CLOSABLE_RESOLVED_CODES = ["corrected", "already_available", "added_manually"] as const;
 /** `photo_applied` solo se alcanza publicando la foto de una sugerencia (add-artist-photo-suggestions). */
-export const CATALOG_REPORT_RESOLVED_CODES = [...CATALOG_REPORT_CLOSABLE_RESOLVED_CODES, "photo_applied"] as const;
+/** `corrected_here` solo se alcanza aplicando una corrección sobre el dato reportado (add-protected-catalog-corrections). */
+export const CATALOG_REPORT_RESOLVED_CODES = [
+  ...CATALOG_REPORT_CLOSABLE_RESOLVED_CODES,
+  "photo_applied",
+  "corrected_here",
+] as const;
 export const CATALOG_REPORT_REJECTED_CODES = ["no_evidence", "not_an_error", "not_supported"] as const;
 export type CatalogReportResolutionCode =
   | (typeof CATALOG_REPORT_RESOLVED_CODES)[number]

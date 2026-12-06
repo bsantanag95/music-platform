@@ -160,7 +160,8 @@
       "not_an_error": "According to the source, the data is correct.",
       "not_supported": "We can't correct it yet.",
       "added_manually": "We added it to the catalog.",
-      "photo_applied": "We published the photo you suggested."
+      "photo_applied": "We published the photo you suggested.",
+      "corrected_here": "We corrected it here."
     },
     "note": "Note: {note}"
   }

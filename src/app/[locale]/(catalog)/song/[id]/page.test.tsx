@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   loadRecordingDetail: vi.fn(),
   loadSession: vi.fn(),
   loadCanModerate: vi.fn(),
+  loadCanCurate: vi.fn(),
   loadPrincipalRelease: vi.fn(),
   loadTrackStrip: vi.fn(),
   loadRecordingCredits: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock("./song-data", () => ({
   loadRecordingDetail: mocks.loadRecordingDetail,
   loadSession: mocks.loadSession,
   loadCanModerate: mocks.loadCanModerate,
+  loadCanCurate: mocks.loadCanCurate,
   loadPrincipalRelease: mocks.loadPrincipalRelease,
   loadTrackStrip: mocks.loadTrackStrip,
   loadRecordingCredits: mocks.loadRecordingCredits,
@@ -123,7 +125,7 @@ const disc = (releaseGroupId: string, title: string, category: string, year: num
 function makeDetail(overrides: Partial<RecordingDetail> = {}): RecordingDetail {
   const principal = disc(UYI, "Use Your Illusion I", "studio", 1991);
   return {
-    recording: { id: RID, mbid: null, title: "November Rain", searchText: null, durationSec: 537 },
+    recording: { id: RID, mbid: null, title: "November Rain", searchText: null, correctedFields: [], durationSec: 537 },
     credits: [{ artistId: GNR, name: "Guns N' Roses", role: "primary", joinPhrase: null }],
     containingAlbums: [
       principal,

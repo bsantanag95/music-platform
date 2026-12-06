@@ -9,6 +9,7 @@ function row(id: string, overrides: Partial<DiscographyRow> = {}): DiscographyRo
     id,
     mbid: `${id}-mbid`,
     searchText: null,
+    correctedFields: [],
     title: id,
     category: "studio",
     coverThumbUrl: null,

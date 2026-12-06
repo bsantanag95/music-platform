@@ -39,6 +39,7 @@ import {
   sortSongContextAlbums,
   type SongContextAlbum,
 } from "../ingest-recording";
+import { applyRecordingCorrections } from "./corrected";
 import { activityScores, exploredArtistMbids, exploredScores } from "./activity";
 import { withAlbumCovers } from "./album-covers";
 import { coverageLevel, edgeSplits, restAfterEdgeArtist } from "./coverage";
@@ -619,6 +620,7 @@ async function withReleaseContext(picked: PickedGroup[]): Promise<SongGroupResul
             title: releaseGroup.title,
             category: releaseGroup.category,
             year: releaseGroup.firstReleaseYear,
+            correctedFields: releaseGroup.correctedFields,
           })
           .from(releaseGroup)
           .where(inArray(releaseGroup.mbid, mbids));
@@ -632,7 +634,7 @@ async function withReleaseContext(picked: PickedGroup[]): Promise<SongGroupResul
       mbid: row.mbid,
       title: row.title,
       category: row.category as ReleaseGroupCategoryValue,
-      year: row.year ?? context.year,
+      year: row.correctedFields?.includes("date") ? row.year : (row.year ?? context.year),
       coverThumbUrl: null,
       coverResolved: false,
     };
@@ -784,6 +786,8 @@ export async function searchSongs(
   }
   // Abandonada: ni escrituras ni respuesta.
   signal?.throwIfAborted();
+  // Un dato corregido aquí manda sobre lo que devuelve MusicBrainz (ADR 0071).
+  recordings = await applyRecordingCorrections(recordings);
   // Solo local: la mejor interpretación con artista local, si la hay.
   const used = chosen ?? attempts[0] ?? freeText;
 
