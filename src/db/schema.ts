@@ -268,6 +268,8 @@ export const userRestriction = pgTable(
   (t) => [
     index("idx_user_restriction_active").on(t.userId, t.scope, t.startsAt, t.expiresAt),
     check("chk_user_restriction_scope", sql`${t.scope} IN ('social_activity')`),
+    // Quien revocó puede desaparecer (SET NULL): se exige la fecha si hay actor, no al revés (0109).
+    check("chk_user_restriction_revoked", sql`${t.revokedBy} IS NULL OR ${t.revokedAt} IS NOT NULL`),
   ],
 );
 
@@ -310,6 +312,8 @@ export const contentReport = pgTable(
     uniqueIndex("uq_content_report_open_concert")
       .on(t.reporterId, t.concertId)
       .where(sql`${t.concertId} IS NOT NULL AND ${t.status} = 'pending'`),
+    // Quien resolvió puede desaparecer (SET NULL): se exige la fecha si hay actor, no al revés (0109).
+    check("chk_content_report_resolved", sql`${t.resolvedBy} IS NULL OR ${t.resolvedAt} IS NOT NULL`),
   ],
 );
 

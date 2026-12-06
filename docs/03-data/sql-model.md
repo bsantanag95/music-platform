@@ -149,6 +149,8 @@ descartes de reportes y suspensiones/revocaciones sociales con su actor, objetiv
 reseña, lista, restricción o usuario), motivo y fecha; el `CHECK` de `action` admite `hide`,
 `restore`, `report_resolve`, `report_dismiss`, `suspend_social` y `revoke_social` (migración `0023`). Los FK del objetivo son `ON DELETE SET NULL` para conservar la auditoría cuando el objetivo desaparece (p. ej. al eliminar una cuenta con restricciones), por eso el `CHECK` admite **como máximo** un objetivo (`num_nonnulls(...) <= 1`, migración `0046`); antes exigía exactamente uno y el `SET NULL` violaba `23514`.
 
+Lo mismo vale para el actor que cierra: `content_report.resolved_by` y `user_restriction.revoked_by` son `ON DELETE SET NULL`, y sus `CHECK` de la `0022` exigían fecha y actor a la par (`(resolved_at IS NULL) = (resolved_by IS NULL)`), así que borrar la cuenta de quien resolvió un reporte o revocó una restricción dejaba la fecha sin actor y fallaba con `23514` (un 500; además saltaba antes que el `RESTRICT` de `moderation_action.actor_id`, que debía dar el 409). La migración `0109` los reemplaza por `chk_content_report_resolved` y `chk_user_restriction_revoked`: *si hay actor, hay fecha* (`resolved_by IS NULL OR resolved_at IS NOT NULL`), y el registro se conserva sin autor, igual que en `catalog_report`. Quien además tiene filas en `moderation_action` sigue sin poder borrarse (`RESTRICT`, `409 ACCOUNT_DELETION_BLOCKED`).
+
 Comentarios, reseñas y listas tienen `moderation_status` (`visible`/`hidden`) para separar la
 moderación reversible del borrado físico del autor. `user_list` agrega además `is_official`,
 `official_published_by`, `official_published_at` y `official_withdrawn_at` (migración `0023`) para

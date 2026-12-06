@@ -126,7 +126,8 @@ mira `performance.now()`/`hrtime`):
   (MBID `5e0ce000-0000-4000-8000-0000000007a0/1`) que exige la identidad musical y borra solo los que creó:
   `DELETE FROM genre WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000007a%';`. Si se interrumpió, limpiar con
   `DELETE FROM user_role_action WHERE actor_id IN (SELECT id FROM app_user WHERE username LIKE
-  'smoke_acct_%'); DELETE FROM app_user WHERE username LIKE 'smoke_acct_%';` (la primera sentencia
+  'smoke_acct_%'); DELETE FROM moderation_action WHERE actor_id IN (SELECT id FROM app_user WHERE username LIKE
+  'smoke_acct_%'); DELETE FROM app_user WHERE username LIKE 'smoke_acct_%';` (las dos primeras sentencias
   suelta las filas de auditoría del caso de eliminación bloqueada, que referencian al actor con
   `RESTRICT`). Ejecuta contra Postgres real el SQL que las pruebas unitarias mockean (cambio de
   usuario, cambio de email, contraseña, Google, sesiones, identidad musical y, en la Fase 3, cuenta
