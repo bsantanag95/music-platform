@@ -1,11 +1,11 @@
 # tier-laminas Specification
 
 ## Purpose
-Dejar que una persona reparta discos o canciones en seis niveles, S a E (los tramos de la escala de la casa), para mostrar y compartir su gusto: modelo sobre `user_list`, prellenado desde la discografía de un artista, las canciones de un disco, sus valoraciones o una lista, agregado a mano, editor accesible con teclado y toque, bandeja que solo ve su dueño, página pública y "Arma la tuya" desde la de otra persona. Es una Lámina de autor que nunca escribe valoraciones (`docs/05-features/sharing.md` §4.3, D8).
+Dejar que una persona reparta discos o canciones en siete niveles, S a F (los tramos de la escala de la casa), para mostrar y compartir su gusto: modelo sobre `user_list`, prellenado desde la discografía de un artista, las canciones de un disco, sus valoraciones o una lista, agregado a mano, editor accesible con teclado y toque, bandeja que solo ve su dueño, página pública y "Arma la tuya" desde la de otra persona. Es una Lámina de autor que nunca escribe valoraciones (`docs/05-features/sharing.md` §4.3, D8).
 ## Requirements
 ### Requirement: Etiquetas de nivel
-Cada nivel SHALL tener una etiqueta editable de 1 a 12 caracteres, sin espacios a los costados; por defecto, S, A, B, C, D y E. La cantidad de
-niveles SHALL ser 6. Cambiar la etiqueta SHALL NOT cambiar el color del nivel, que es el de su tramo de la escala de la casa.
+Cada nivel SHALL tener una etiqueta editable de 1 a 12 caracteres, sin espacios a los costados; por defecto, S, A, B, C, D, E y F. La cantidad de
+niveles SHALL ser 7. Cambiar la etiqueta SHALL NOT cambiar el color del nivel, que es el de su tramo de la escala de la casa.
 
 #### Scenario: Renombrar un nivel
 - **WHEN** el dueño renombra el nivel S como "Dios"
@@ -15,11 +15,15 @@ niveles SHALL ser 6. Cambiar la etiqueta SHALL NOT cambiar el color del nivel, q
 - **WHEN** el dueño intenta guardar una etiqueta vacía o de 13 caracteres
 - **THEN** la API responde `400` con `VALIDATION_ERROR` y la base lo rechaza también con su `CHECK`
 
+#### Scenario: Seis etiquetas
+- **WHEN** un cliente manda seis etiquetas
+- **THEN** la API responde `400` con `VALIDATION_ERROR` y la base rechazaría también un arreglo de seis
+
 ### Requirement: Prellenado desde la discografía de un artista
 Al crear una tier list desde la discografía de un artista, el sistema SHALL tomar los discos de su sección principal, por año, y poner cada uno en
 el nivel del tramo de la nota del dueño (la nota detallada si existe; si no, el tramo de sus estrellas): 91–100 en S, 81–90 en A, 71–80 en B,
-61–70 en C, 41–60 en D y 1–40 en E. Los discos sin valorar SHALL ir a la bandeja. Con más de 50 discos, SHALL entrar primero los valorados. La tier
-list SHALL nacer privada. Un artista sin discos principales SHALL responder `400` con `VALIDATION_ERROR`.
+61–70 en C, 41–60 en D, 21–40 en E y 1–20 en F. Los discos sin valorar SHALL ir a la bandeja. Con más de 50 discos, SHALL entrar primero los
+valorados. La tier list SHALL nacer privada. Un artista sin discos principales SHALL responder `400` con `VALIDATION_ERROR`.
 
 #### Scenario: Discografía valorada a medias
 - **WHEN** una persona valoró un disco con 95, otro con 4★ y no valoró un tercero, y crea la tier list de ese artista
@@ -28,6 +32,10 @@ list SHALL nacer privada. Un artista sin discos principales SHALL responder `400
 #### Scenario: Secciones extra
 - **WHEN** el artista tiene discos en vivo y recopilaciones
 - **THEN** no entran en la tier list
+
+#### Scenario: Notas bajas
+- **WHEN** una persona valoró un disco con 35 y otro con 1★
+- **THEN** el primero queda en E y el segundo en F
 
 ### Requirement: La tier list no escribe valoraciones
 Mover un disco entre niveles, a la bandeja o quitarlo SHALL NOT crear, cambiar ni borrar ninguna valoración. Cambiar después una valoración SHALL
@@ -42,9 +50,9 @@ NOT mover ningún disco de una tier list ya creada.
 - **THEN** el disco sigue en A
 
 ### Requirement: Guardar la disposición
-`PUT /api/me/cards/<id>/tiers` SHALL recibir los seis niveles y la bandeja como listas de ids de ítem y guardarlos en una sola transacción. Si
-no traen exactamente los ítems de la tier list, SHALL responder `400` con `VALIDATION_ERROR` sin cambiar nada. Solo el dueño SHALL poder hacerlo;
-para otra persona, la tier list no existe (`404`).
+`PUT /api/me/cards/<id>/tiers` SHALL recibir los siete niveles y la bandeja como listas de ids de ítem y guardarlos en una sola transacción. Si
+no traen exactamente los ítems de la tier list, o no traen siete niveles, SHALL responder `400` con `VALIDATION_ERROR` sin cambiar nada. Solo el
+dueño SHALL poder hacerlo; para otra persona, la tier list no existe (`404`).
 
 #### Scenario: Mover y guardar
 - **WHEN** el dueño manda la disposición con un disco pasado de la bandeja a C
@@ -54,8 +62,12 @@ para otra persona, la tier list no existe (`404`).
 - **WHEN** el dueño manda una disposición que omite un disco de la tier list
 - **THEN** la respuesta es `400` con `VALIDATION_ERROR` y nada cambia
 
+#### Scenario: Seis niveles
+- **WHEN** un editor de la versión anterior manda una disposición con seis niveles
+- **THEN** la respuesta es `400` con `VALIDATION_ERROR`, nada cambia y el editor muestra su aviso de error
+
 ### Requirement: Editor accesible
-`/me/cards/<id>` SHALL mostrar una tier list con sus seis niveles y la bandeja, y permitir mover cada disco a otro nivel, a la bandeja o de lugar
+`/me/cards/<id>` SHALL mostrar una tier list con sus siete niveles y la bandeja, y permitir mover cada disco a otro nivel, a la bandeja o de lugar
 dentro de su nivel de dos maneras: arrastrando y soltando, y con un menú "Mover a…" en cada disco, operable con teclado y con toque. Después de
 mover, el foco SHALL seguir en el disco y un aviso SHALL decir dónde quedó. El editor SHALL permitir quitar discos y editar título, etiquetas,
 audiencia y notas. El dueño SHALL ver su nota real de cada disco, discreta; el editor SHALL NOT permitir cambiarla.
@@ -72,14 +84,18 @@ audiencia y notas. El dueño SHALL ver su nota real de cada disco, discreta; el 
 - **WHEN** el dueño arrastra un disco y lo suelta sobre otro disco de A
 - **THEN** queda en A justo antes de ese disco
 
+#### Scenario: Mover a F
+- **WHEN** el dueño abre "Mover a…" en un disco de E
+- **THEN** el menú ofrece F, y elegirlo lo pasa al final de F
+
 ### Requirement: Página pública de una tier list
-`/users/<usuario>/cards/<id>` SHALL mostrar una tier list con sus seis niveles, vacíos incluidos, sus etiquetas y sus discos enlazados, según su
+`/users/<usuario>/cards/<id>` SHALL mostrar una tier list con sus siete niveles, vacíos incluidos, sus etiquetas y sus discos enlazados, según su
 audiencia, sin sesión si es pública. La bandeja SHALL NOT mostrarse a nadie más que al dueño en su editor. Una tier list que el visitante no puede
 ver, oculta por moderación o de una cuenta desactivada SHALL responder `404`.
 
 #### Scenario: Tier list pública sin sesión
 - **WHEN** un visitante sin sesión abre una tier list pública
-- **THEN** ve los seis niveles con sus discos y el botón Compartir, y no ve la bandeja
+- **THEN** ve los siete niveles con sus discos y el botón Compartir, y no ve la bandeja
 
 #### Scenario: Tier list privada
 - **WHEN** otra persona abre la tier list privada de alguien
@@ -117,9 +133,9 @@ exclusiones. Su exportación, su moderación y el borrado con la cuenta SHALL se
 - **THEN** no entra al feed
 
 ### Requirement: Tier list de discos o canciones
-Una persona con sesión SHALL poder crear una tier list de discos o de canciones, con título, seis niveles en orden fijo (S, A, B, C, D y E) y una
-bandeja "Sin escuchar / sin valorar". Una tier list SHALL tener un solo tipo de ítem. Cada ítem SHALL estar en un nivel o en la bandeja, sin repetidos,
-con un orden dentro de cada uno. Una tier list SHALL tener como máximo 50 ítems, contando la bandeja.
+Una persona con sesión SHALL poder crear una tier list de discos o de canciones, con título, siete niveles en orden fijo (S, A, B, C, D, E y F) y
+una bandeja "Sin escuchar / sin valorar". Una tier list SHALL tener un solo tipo de ítem. Cada ítem SHALL estar en un nivel o en la bandeja, sin
+repetidos, con un orden dentro de cada uno. Una tier list SHALL tener como máximo 50 ítems, contando la bandeja.
 
 #### Scenario: Disco repetido
 - **WHEN** una persona intenta agregar un disco que ya está en su tier list
@@ -134,7 +150,7 @@ con un orden dentro de cada uno. Una tier list SHALL tener como máximo 50 ítem
 - **THEN** la API responde `400` con `VALIDATION_ERROR`
 
 #### Scenario: Nivel fuera de rango
-- **WHEN** se intenta guardar un ítem con nivel 6
+- **WHEN** se intenta guardar un ítem con nivel 7
 - **THEN** la base lo rechaza con su `CHECK`
 
 ### Requirement: Ubicación por la nota del dueño
@@ -207,15 +223,15 @@ una tier list, SHALL responder `404` con `LAMINA_NOT_FOUND`.
 - **THEN** la respuesta es `404` con `LAMINA_NOT_FOUND` y no se crea nada
 
 ### Requirement: Etiquetas a elección
-Si la tier list ajena tiene etiquetas distintas de S a E, el formulario SHALL ofrecer copiarlas, apagado por defecto. Sin copiarlas, la nueva SHALL nacer
-con S a E. Copiadas, SHALL ser de quien la arma: cambiarlas en una no cambia la otra.
+Si la tier list ajena tiene etiquetas distintas de S a F, el formulario SHALL ofrecer copiarlas, apagado por defecto. Sin copiarlas, la nueva SHALL nacer
+con S a F. Copiadas, SHALL ser de quien la arma: cambiarlas en una no cambia la otra.
 
 #### Scenario: Copiar etiquetas
 - **WHEN** Ana nombró su primer nivel "Obra maestra" y Beto marca "Usar sus etiquetas"
 - **THEN** la tier list de Beto nace con "Obra maestra" en el primer nivel
 
 #### Scenario: Sin etiquetas propias
-- **WHEN** la tier list de Ana usa S a E
+- **WHEN** la tier list de Ana usa S a F
 - **THEN** el formulario no ofrece copiarlas
 
 ### Requirement: Formulario inspirado en una tier list
@@ -246,4 +262,17 @@ En su propia discografía de un artista, su dueño SHALL tener "Armar tier list"
 #### Scenario: Discografía ajena
 - **WHEN** una seguidora abre la discografía de Ana
 - **THEN** no ve "Armar tier list", sino el "Arma la tuya" de discografía
+
+### Requirement: Tier lists guardadas con seis niveles
+Las tier lists creadas con seis niveles SHALL pasar a siete agregando al final un nivel F vacío con la etiqueta «F».
+Ningún ítem SHALL cambiar de nivel ni de orden: lo que estaba en E (antes 1–40) SHALL quedar en E (ahora 21–40),
+aunque su nota caiga en 1–20. Las etiquetas propias de los seis primeros niveles SHALL conservarse.
+
+#### Scenario: Tier list con E
+- **WHEN** una tier list guardada antes del cambio tiene en E un disco valorado con 15
+- **THEN** después del cambio tiene siete niveles, el disco sigue en E y F está vacío con la etiqueta «F»
+
+#### Scenario: Etiquetas propias
+- **WHEN** una tier list guardada usaba "Obra maestra" en el primer nivel
+- **THEN** conserva esa etiqueta y suma «F» como séptima
 

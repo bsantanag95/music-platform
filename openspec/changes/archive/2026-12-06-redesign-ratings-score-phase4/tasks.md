@@ -27,7 +27,7 @@
 - [x] 4.3 `docs/03-data/sql-model.md` (`0107`, función y `CHECK`) y `docs/04-api/contracts.md` (siete etiquetas y siete niveles)
 - [x] 4.4 `DESIGN.md`: la escala de la casa es la paleta de niveles; quitar los tonos viejos
 - [x] 4.5 Revisar la Ayuda (`messages/{es,en}/info.json`) por menciones de los niveles o colores; si las hay, ambos idiomas y fecha en `src/lib/info-pages.ts`
-- [ ] 4.6 Tras archivar: actualizar el `## Purpose` de `openspec/specs/tier-laminas/spec.md` (seis niveles, S a E) y de `openspec/specs/score-levels/spec.md` (hoy dice que solo la usa `/me/ratings`)
+- [x] 4.6 Tras archivar: actualizar el `## Purpose` de `openspec/specs/tier-laminas/spec.md` (seis niveles, S a E) y de `openspec/specs/score-levels/spec.md` (hoy dice que solo la usa `/me/ratings`)
 
 ## 5. Verificación
 
