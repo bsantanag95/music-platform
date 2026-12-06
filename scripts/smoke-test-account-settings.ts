@@ -22,9 +22,11 @@ import {
   appUser,
   authIdentity,
   comment,
+  contentReport,
   favorite,
   genre,
   listenEntry,
+  moderationAction,
   rating,
   releaseGroup,
   review,
@@ -32,6 +34,7 @@ import {
   userFollow,
   userList,
   userProfilePrompt,
+  userRestriction,
   userRoleAction,
   usernameAlias,
   emailChangeToken,
@@ -529,6 +532,47 @@ async function main() {
     const [m2Row] = await db.select({ at: appUser.deactivatedAt }).from(appUser).where(eq(appUser.id, m2.id));
     check(m2Row?.at !== null, "en su lugar sí se puede desactivar");
 
+    // Reportes resueltos y restricciones revocadas: `resolved_by` / `revoked_by` son SET NULL y sus CHECK de la 0022 exigían
+    // fecha y actor a la par, así que borrar a quien actuó fallaba con 23514 (un 500), incluso con filas de auditoría que
+    // debían dar 409. La 0109 los relaja: el registro queda sin autor.
+    console.log("  · cuenta que resolvió reportes y revocó restricciones (migración 0109)");
+    const resolver = await newUser("rsv");
+    const quietResolver = await newUser("rsq");
+    const reporter = await newUser("rpt");
+    const reported = await newUser("rpd");
+    const [auditedReport] = await db
+      .insert(contentReport)
+      .values({ reporterId: reporter.id, userId: reported.id, reason: "r", status: "resolved", resolvedBy: resolver.id, resolvedAt: new Date() })
+      .returning({ id: contentReport.id });
+    await db.insert(moderationAction).values({ actorId: resolver.id, action: "report_resolve", userId: reported.id, reason: "Resolución de reporte" });
+    const resolverSession = (await sessionOf(resolver.id)).resolved;
+    check(
+      (await codeOf(() => s.lifecycle.deleteAccount(resolverSession, { username: resolver.username, password }))) === "ACCOUNT_DELETION_BLOCKED",
+      "quien resolvió un reporte y dejó auditoría: 409 ACCOUNT_DELETION_BLOCKED (no un 23514)",
+    );
+    const [auditedAfter] = await db.select().from(contentReport).where(eq(contentReport.id, auditedReport!.id));
+    check(auditedAfter?.resolvedBy === resolver.id, "y el reporte conserva a quien lo resolvió");
+
+    const [quietReport] = await db
+      .insert(contentReport)
+      .values({ reporterId: reporter.id, userId: reported.id, reason: "r2", status: "dismissed", resolvedBy: quietResolver.id, resolvedAt: new Date() })
+      .returning({ id: contentReport.id });
+    const [quietRestriction] = await db
+      .insert(userRestriction)
+      .values({ userId: reported.id, scope: "social_activity", reason: "r", createdBy: quietResolver.id, revokedBy: quietResolver.id, revokedAt: new Date() })
+      .returning({ id: userRestriction.id });
+    const quietSession = (await sessionOf(quietResolver.id)).resolved;
+    await s.lifecycle.deleteAccount(quietSession, { username: quietResolver.username, password });
+    check((await db.select().from(appUser).where(eq(appUser.id, quietResolver.id))).length === 0, "quien resolvió un reporte o revocó una restricción sin auditoría sí se elimina");
+    const [quietAfter] = await db.select().from(contentReport).where(eq(contentReport.id, quietReport!.id));
+    check(quietAfter?.status === "dismissed" && quietAfter.resolvedBy === null && quietAfter.resolvedAt !== null, "el reporte se conserva con su estado y su fecha, sin autor");
+    const [restrictionAfter] = await db.select().from(userRestriction).where(eq(userRestriction.id, quietRestriction!.id));
+    check(restrictionAfter?.revokedBy === null && restrictionAfter.revokedAt !== null && restrictionAfter.createdBy === null, "la restricción se conserva con su fecha de revocación, sin autor");
+    check(
+      (await codeOf(() => db.update(contentReport).set({ resolvedAt: null }).where(eq(contentReport.id, auditedReport!.id)))) === "23514",
+      "el CHECK sigue exigiendo la fecha cuando hay quien resolvió",
+    );
+
 
     console.log("\n10) Datos personales opcionales: país, ciudad y pronombres (change profile-personal-info)");
     const q = await newUser("pi");
@@ -624,6 +668,7 @@ async function main() {
     // Las filas de auditoría referencian al actor con RESTRICT: hay que soltarlas antes.
     for (const id of createdUserIds) {
       await db.delete(userRoleAction).where(eq(userRoleAction.actorId, id)).catch(() => undefined);
+      await db.delete(moderationAction).where(eq(moderationAction.actorId, id)).catch(() => undefined);
     }
     for (const id of createdUserIds) {
       await db.delete(appUser).where(eq(appUser.id, id)).catch(() => undefined);

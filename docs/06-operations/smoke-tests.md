@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (38)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4` |
+| **En el CI (39)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4` |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -60,6 +60,12 @@ mira `performance.now()`/`hrtime`):
   a correrlo (limpia antes de empezar) o limpiar con
   `DELETE FROM app_user WHERE username LIKE 'smoke_mr_%';` y después, para los artistas con ese prefijo, sus `release_group`
   (por `credit`), sus `recording` y el `artist`. En el CI.
+- `smoke-test-catalog-corrections.ts` (migración 0108, `add-protected-catalog-corrections`) crea artistas, álbumes y
+  grabaciones sintéticos (MBID `5e0ce000-0000-4000-8000-00000c0ec7*`), un disco a mano con fuente
+  `https://example.test/manual` y usuarios `smoke_cc_*`, y los borra al terminar, también si falla. Verifica que ningún
+  camino de escritura pise un dato corregido, revisar, mantener, quitar, el cierre de un reporte corrigiendo y las búsquedas,
+  con MusicBrainz simulado. Si se interrumpió, volver a correrlo (limpia antes de empezar): las filas de
+  `catalog_correction` retienen a las fichas (`RESTRICT`) y se borran primero. En el CI.
 - `smoke-test-artist-photo-suggestions.ts` (migración `0106`, `add-artist-photo-suggestions`) crea artistas sintéticos (MBID
   `5e0ce000-0000-4000-8000-fa…`), cuentas `smoke_photo_*` y sus reportes; Commons y Wikidata van mockeados. Al terminar, o
   a mano: borrar las `app_user` `smoke_photo_%` (quita sus reportes), las filas de `catalog_curation_action` cuyo
@@ -120,7 +126,8 @@ mira `performance.now()`/`hrtime`):
   (MBID `5e0ce000-0000-4000-8000-0000000007a0/1`) que exige la identidad musical y borra solo los que creó:
   `DELETE FROM genre WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000007a%';`. Si se interrumpió, limpiar con
   `DELETE FROM user_role_action WHERE actor_id IN (SELECT id FROM app_user WHERE username LIKE
-  'smoke_acct_%'); DELETE FROM app_user WHERE username LIKE 'smoke_acct_%';` (la primera sentencia
+  'smoke_acct_%'); DELETE FROM moderation_action WHERE actor_id IN (SELECT id FROM app_user WHERE username LIKE
+  'smoke_acct_%'); DELETE FROM app_user WHERE username LIKE 'smoke_acct_%';` (las dos primeras sentencias
   suelta las filas de auditoría del caso de eliminación bloqueada, que referencian al actor con
   `RESTRICT`). Ejecuta contra Postgres real el SQL que las pruebas unitarias mockean (cambio de
   usuario, cambio de email, contraseña, Google, sesiones, identidad musical y, en la Fase 3, cuenta

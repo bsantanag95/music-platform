@@ -37,6 +37,7 @@ import { withClientMessages } from "@/i18n/client-messages";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
 import { ManualReleaseNotice } from "@/components/album/ManualReleaseNotice";
+import { correctionNotice } from "@/components/catalog-reports/correction-notice";
 
 // Layout común de la página de álbum (openspec: redesign-album-page, D2 y D15): la portada
 // (openspec: modernize-album-page-phase1: carátula en su funda, identidad, ficha, comunidad y la acción principal, el panel
@@ -117,6 +118,9 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
     loadAlbumHref(releaseGroupId, detail.releaseGroup.title),
   ]);
 
+  const canCurate = userId ? await loadCanCurate(userId) : false;
+  const corrected = await correctionNotice({ type: "release_group", row: detail.releaseGroup, canCurate });
+
   // Créditos y Ediciones solo existen con datos (openspec: enrich-album-editions-and-credits).
   const availableTabs = { credits: personnel !== null, editions: editions.editions.length > 1 };
   const representativeLabel =
@@ -186,9 +190,10 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
                   <ManualReleaseNotice
                     releaseGroupId={releaseGroupId}
                     sourceUrl={detail.releaseGroup.sourceUrl}
-                    canCurate={userId ? await loadCanCurate(userId) : false}
+                    canCurate={canCurate}
                   />
                 ) : null}
+                {corrected}
                 <CommunityStats stats={stats} listsHref={itemListsHref({ type: "release-group", id: releaseGroupId })} />
               </div>
             </div>

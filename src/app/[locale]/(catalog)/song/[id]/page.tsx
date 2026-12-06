@@ -19,9 +19,11 @@ import { ShareAction } from "@/components/share/ShareAction";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import { resolveCatalogRoute } from "@/lib/catalog-route";
 import { parseCatalogSegment } from "@/lib/slug";
+import { correctionNotice } from "@/components/catalog-reports/correction-notice";
 import { discYear, groupAppearances, scheduleSongCreditsSync } from "@/services/catalog/recording-detail";
 import { getRatings, listComments, resolveSocialTarget } from "@/services/social";
 import {
+  loadCanCurate,
   loadCanModerate,
   loadPrincipalRelease,
   loadRecordingCredits,
@@ -103,6 +105,7 @@ async function SongPage({ params }: SongPageProps) {
     getSongGenres(detail.principalDisc?.releaseGroupId ?? null),
   ]);
 
+  const corrected = await correctionNotice({ type: "recording", row: detail.recording, canCurate: userId ? await loadCanCurate(userId) : false });
   const firstAppearance = detail.containingAlbums[0] ?? null;
   const grouped = groupAppearances(detail.containingAlbums);
   const years = Object.fromEntries(detail.containingAlbums.map((disc) => [disc.releaseGroupId, discYear(disc)]));
@@ -199,6 +202,7 @@ async function SongPage({ params }: SongPageProps) {
             principalDiscId={principalDiscId}
             versionLine={versionLine}
           />
+          {corrected}
           <SongCommunity stats={stats} listsHref={itemListsHref({ type: "recording", id: recordingId })} />
         </div>
         {hasCardSide && (

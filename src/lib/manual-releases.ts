@@ -1,6 +1,7 @@
 // Discos cargados a mano (openspec: add-manual-releases, ADR 0066). Módulo puro: lo usan el formulario, la validación de
 // la API y el servicio.
 import { normalizeSearchText } from "@/services/catalog/search/normalize";
+import type { CatalogReportReleaseType } from "./catalog-reports";
 
 export const MANUAL_RELEASE_TITLE_MAX = 200;
 export const MANUAL_TRACK_TITLE_MAX = 300;
@@ -10,6 +11,31 @@ export const MANUAL_TRACK_SECONDS_MAX = 36_000;
 
 export const RELEASE_GROUP_ORIGINS = ["musicbrainz", "manual"] as const;
 export type ReleaseGroupOrigin = (typeof RELEASE_GROUP_ORIGINS)[number];
+
+const RELEASE_TYPES: Record<CatalogReportReleaseType, { primaryType: string; secondaryTypes: string[] }> = {
+  album: { primaryType: "Album", secondaryTypes: [] },
+  ep: { primaryType: "EP", secondaryTypes: [] },
+  single: { primaryType: "Single", secondaryTypes: [] },
+  compilation: { primaryType: "Album", secondaryTypes: ["Compilation"] },
+  live: { primaryType: "Album", secondaryTypes: ["Live"] },
+  other: { primaryType: "Other", secondaryTypes: [] },
+};
+
+/** Los tipos de MusicBrainz que corresponden a un tipo elegido en un formulario. */
+export function releaseTypeColumns(type: CatalogReportReleaseType): { primaryType: string; secondaryTypes: string[] } {
+  const { primaryType, secondaryTypes } = RELEASE_TYPES[type];
+  return { primaryType, secondaryTypes: [...secondaryTypes] };
+}
+
+/** El tipo de formulario que mejor describe unos tipos de MusicBrainz. */
+export function releaseTypeOf(primaryType: string | null, secondaryTypes: string[] | null): CatalogReportReleaseType {
+  if (secondaryTypes?.includes("Compilation")) return "compilation";
+  if (secondaryTypes?.includes("Live")) return "live";
+  if (primaryType === "Album") return "album";
+  if (primaryType === "EP") return "ep";
+  if (primaryType === "Single") return "single";
+  return "other";
+}
 
 export interface ManualTrack {
   title: string;

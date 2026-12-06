@@ -5,14 +5,9 @@ import { useTranslations } from "next-intl";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
-import { listCurationReports, publishPhotoSuggestion, refreshCatalog, updateCurationReport } from "@/lib/api/catalog-reports";
+import { listCurationReports, publishPhotoSuggestion, updateCurationReport } from "@/lib/api/catalog-reports";
 import { ApiError } from "@/lib/api/errors";
-import type {
-  CurationReport,
-  CurationReportsResponse,
-  RefreshCatalogResponse,
-  UpdateCurationReportRequest,
-} from "@/lib/api/schemas/catalog-reports";
+import type { CurationReport, CurationReportsResponse, UpdateCurationReportRequest } from "@/lib/api/schemas/catalog-reports";
 import {
   CATALOG_REPORT_KINDS,
   CATALOG_REPORT_NOTE_MAX,
@@ -23,6 +18,7 @@ import {
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { CommonsPhotoFigure } from "./CommonsPhotoFigure";
 import { fieldClass, labelClass } from "./ReportDialog";
+import { SourceRefresh } from "./SourceRefresh";
 
 // Cola de curación (openspec: add-catalog-data-reports, capability `catalog-report-review`). Cada reporte se atiende en
 // su tarjeta: mirar la fuente, actualizar desde MusicBrainz y cerrar son acciones separadas. El texto de la persona se
@@ -258,6 +254,7 @@ function ReportCard({ report, onChanged }: { report: CurationReport; onChanged: 
 
       {isOpen(report.status) ? (
         <>
+          {report.correctable && report.target ? <CorrectHere report={report} target={report.target} /> : null}
           {report.kind !== "photo_suggestion" && <RefreshActions report={report} />}
           <CloseForm report={report} onChanged={onChanged} />
         </>
@@ -321,29 +318,23 @@ function PhotoReview({ report, name, onChanged }: { report: CurationReport; name
   );
 }
 
+/** Corregir el dato en la aplicación, con este reporte asociado (openspec: add-protected-catalog-corrections). */
+function CorrectHere({ report, target }: { report: CurationReport; target: NonNullable<CurationReport["target"]> }) {
+  const t = useTranslations("common.curationConsole");
+  return (
+    <div>
+      <Link
+        href={`/curation/corrections/${target.type}/${target.id}?report=${report.id}`}
+        className="inline-flex min-h-10 items-center rounded border border-ink-border px-3 font-display text-sm text-paper hover:border-amber"
+      >
+        {t("correctHere")}
+      </Link>
+    </div>
+  );
+}
+
 function RefreshActions({ report }: { report: CurationReport }) {
   const t = useTranslations("common.curationConsole");
-  const tErrors = useTranslations("errors");
-  const [albumId, setAlbumId] = useState(report.releaseGroups[0]?.id ?? "");
-  const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<RefreshCatalogResponse | null>(null);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
-
-  const artist = report.target?.type === "artist" ? report.target : report.targetArtist;
-  const album = report.target?.type === "release_group" ? report.target.id : report.target?.type === "recording" ? albumId : null;
-
-  async function run(target: "artist" | "release_group", id: string) {
-    setRunning(true);
-    setResult(null);
-    setErrorCode(null);
-    try {
-      setResult(await refreshCatalog({ target, id, reportId: report.id }));
-    } catch (error) {
-      setErrorCode(codeOf(error));
-    } finally {
-      setRunning(false);
-    }
-  }
 
   if (report.kind === "missing_artist") {
     return (
@@ -356,67 +347,9 @@ function RefreshActions({ report }: { report: CurationReport }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t border-ink-border pt-3">
-      {report.target?.type === "recording" && report.releaseGroups.length > 0 && (
-        <label className={labelClass}>
-          {t("disc")}
-          <select className={fieldClass} value={albumId} onChange={(e) => setAlbumId(e.target.value)} disabled={running}>
-            {report.releaseGroups.map((disc) => (
-              <option key={disc.id} value={disc.id}>
-                {disc.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {album ? (
-          <Button type="button" variant="secondary" disabled={running} onClick={() => void run("release_group", album)}>
-            {t("refreshAlbum")}
-          </Button>
-        ) : null}
-        {artist ? (
-          <Button type="button" variant="secondary" disabled={running} onClick={() => void run("artist", artist.id)}>
-            {t("refreshArtist", { name: artist.name })}
-          </Button>
-        ) : null}
-      </div>
-      {running && (
-        <p role="status" className="font-data text-xs text-paper-muted">
-          {t("refreshing")}
-        </p>
-      )}
-      {result && <RefreshSummary result={result} />}
-      {errorCode && (
-        <p role="alert" className="font-data text-xs text-danger">
-          {tErrors(`${errorCode}.description`)}
-        </p>
-      )}
+    <div className="border-t border-ink-border pt-3">
+      <SourceRefresh target={report.target} targetArtist={report.targetArtist} releaseGroups={report.releaseGroups} reportId={report.id} />
     </div>
-  );
-}
-
-function RefreshSummary({ result }: { result: RefreshCatalogResponse }) {
-  const t = useTranslations("common.curationConsole.result");
-  const lines =
-    result.target === "artist"
-      ? [
-          t("profile", { step: result.profile }),
-          t("discography", { step: result.discography }),
-          t("wikimedia", { step: result.wikimedia }),
-          t("discs", { added: result.added, unlisted: result.unlisted, relisted: result.relisted }),
-        ]
-      : [
-          result.titleChanged ? t("titleChanged") : t("titleSame"),
-          t("editions", { editions: result.editions, tracklists: result.tracklists }),
-          t("tracks", { added: result.tracksAdded, removed: result.tracksRemoved }),
-        ];
-  return (
-    <ul role="status" className="flex flex-col gap-0.5 font-data text-xs text-paper">
-      {lines.map((line) => (
-        <li key={line}>{line}</li>
-      ))}
-    </ul>
   );
 }
 

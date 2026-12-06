@@ -38,6 +38,35 @@ título, tipo, año o día, fuente y la lista, que se puede pegar una canción p
 el equipo y enlaza la fuente; quien cura tiene «Editar o vincular» (`/curation/releases/{id}`): editar, ocultar o borrar, y
 vincular con MusicBrainz viendo antes qué canciones se emparejan. `/curation` muestra las posibles coincidencias.
 
+## Correcciones locales (Fase 4, `add-protected-catalog-corrections`, ADR 0072)
+
+| Dónde (quien cura) | Acción |
+|---|---|
+| Cabecera de artista, álbum o canción | «Corregir datos» |
+| Reporte «Dato equivocado» o «Dato que falta» sobre un dato corregible | «Corregir aquí» (cierra el reporte al guardar) |
+| `/curation`, «Correcciones» | Revisar las vigentes, primero las que piden decisión; mantener, quitar o corregir de nuevo |
+
+En `/curation/corrections/{type}/{id}` cada dato tiene su formulario, con la fuente obligatoria. La ficha pública muestra
+«Corregido por el equipo» con el enlace.
+
+### Cuándo corregir aquí
+
+1. Primero «Actualizar desde la fuente»: puede que ya esté arreglado.
+2. Si no, corregirlo en MusicBrainz y actualizar. Mejora para todo el mundo.
+3. Corregir aquí solo lo que no se pueda o no pueda esperar, con una fuente fiable.
+
+Revisar de vez en cuando las correcciones que piden decisión: «La fuente ya coincide» se puede quitar sin que la ficha
+cambie.
+
+### Límites conocidos
+
+- Solo datos de ficha: no listas de canciones, créditos, tipo ni desambiguación de artista.
+- Lo visto en la fuente es lo último que se pidió; «Actualizar desde la fuente» lo renueva.
+- El calendario de lanzamientos de Inicio y la lista de ediciones muestran sus propios textos.
+- Si MusicBrainz fusiona la ficha en otra, la corrección no se traslada.
+- Una fecha de disco escrita por la fuente solo como año puede verse en «La fuente dice ahora» mezclada con el día
+  anterior; actualizar el álbum la deja completa.
+
 ## Sugerencias de foto de artista (Fase 3a, `add-artist-photo-suggestions`, ADR 0070)
 
 | Dónde | Acción |
@@ -56,7 +85,6 @@ mirar la página del archivo en Commons (enlace en la tarjeta).
 | Fase | Qué |
 |---|---|
 | 3b | Subir una foto propia (exige licencia en los Términos con revisión legal, almacenamiento y moderación) |
-| 4 | Correcciones locales que las sincronizaciones respeten |
 | Sin fecha | Artistas que no están en MusicBrainz |
 
 Las fotos subidas por las personas (fase 3b) necesitarán una cláusula de licencia propia en los Términos (revisión legal);

@@ -55,6 +55,8 @@ const SOME_AWARDS = {
   inductions: 1,
 };
 
+// La línea de correcciones lee la base; tiene sus propios tests.
+vi.mock("@/components/catalog-reports/correction-notice", () => ({ correctionNotice: async () => null }));
 // Compartir (add-share-foundation): carga datos de la base; acá no se prueba.
 vi.mock("@/components/share/ShareAction", () => ({ ShareAction: () => null }));
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: async () => ({}), buildProfileShareMetadata: async () => ({}) }));
@@ -135,6 +137,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     id: VALID_UUID,
     mbid: "83d91898-7763-47d7-b03b-b92132375c47",
     searchText: null,
+    correctedFields: [],
     type: "group",
     name: "Pink Floyd",
     disambiguation: "UK rock band",

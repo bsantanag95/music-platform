@@ -288,7 +288,7 @@
         "id": "delete",
         "title": "Deleting your account",
         "paragraphs": [
-          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, lists, favorites, diary, collection, follows, blocks, reports you made (about content and about catalog data), sessions and the account security log. What was updated in the catalog from the source is kept. Other people's data is not affected.",
+          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, lists, favorites, diary, collection, follows, blocks, reports you made (about content and about catalog data), sessions and the account security log. What was updated or corrected in the catalog is kept. Other people's data is not affected.",
           "Deleting is immediate and irreversible: today there is no grace period. To confirm it we ask you to type your username and confirm your identity. If you only want a break, deactivate the account."
         ]
       },

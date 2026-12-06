@@ -19,7 +19,9 @@ import type {
   RefreshCatalogResponse,
   UpdateCurationReportInput,
 } from "@/lib/api/schemas/catalog-reports";
+import { CATALOG_CORRECTION_REPORT_KINDS, correctionFieldsForReport, type CatalogCorrectionTarget } from "@/lib/catalog-corrections";
 import {
+  CATALOG_REPORT_CLOSABLE_RESOLVED_CODES,
   CATALOG_REPORT_OPEN_STATUSES,
   type CatalogReportKind,
   type CatalogReportStatus,
@@ -28,6 +30,7 @@ import { requirePermissionForUser } from "@/services/auth/authorization";
 import { resolvePrimaryArtists } from "@/services/catalog/primary-artists";
 import { refreshAlbumFromSource, refreshArtistFromSource } from "@/services/catalog/refresh-from-source";
 import { emitNotifications } from "@/services/notifications/emit";
+import { isCorrectableEntity } from "./corrections";
 
 // Curación de los reportes de datos (openspec: add-catalog-data-reports, capability `catalog-report-review`). Todo exige
 // el permiso `catalog.curate`, comprobado aquí además de en la ruta, y todo cambio queda en `catalog_curation_action`.
@@ -44,6 +47,11 @@ type Row = typeof catalogReport.$inferSelect & {
   releaseGroupTitle: string | null;
   recordingTitle: string | null;
   artistPhoto: ArtistPhotoColumns | null;
+  artistMbid: string | null;
+  artistType: string | null;
+  releaseGroupMbid: string | null;
+  releaseGroupOrigin: string | null;
+  recordingMbid: string | null;
 };
 
 type ArtistPhotoColumns = Pick<
@@ -134,6 +142,17 @@ async function openCountsByTarget(rows: Row[]): Promise<Map<string, number>> {
   }));
 }
 
+/** Un "dato equivocado" o "dato que falta" sobre un campo corregible de una ficha que admite correcciones. */
+function isCorrectableReport(type: CatalogCorrectionTarget, row: Row): boolean {
+  if (!(CATALOG_CORRECTION_REPORT_KINDS as readonly string[]).includes(row.kind)) return false;
+  if (correctionFieldsForReport(type, row.field).length === 0) return false;
+  if (type === "artist") return isCorrectableEntity(type, { mbid: row.artistMbid, type: row.artistType ?? undefined });
+  if (type === "release_group") {
+    return isCorrectableEntity(type, { mbid: row.releaseGroupMbid, origin: row.releaseGroupOrigin ?? undefined });
+  }
+  return isCorrectableEntity(type, { mbid: row.recordingMbid });
+}
+
 /** Cola paginada. Los abiertos van del más antiguo al más nuevo; los cerrados, del último cierre al primero. */
 export async function listCatalogReports(
   actorId: string,
@@ -156,6 +175,11 @@ export async function listCatalogReports(
         artistName: artist.name,
         releaseGroupTitle: releaseGroup.title,
         recordingTitle: recording.title,
+        artistMbid: artist.mbid,
+        artistType: artist.type,
+        releaseGroupMbid: releaseGroup.mbid,
+        releaseGroupOrigin: releaseGroup.origin,
+        recordingMbid: recording.mbid,
         artistPhoto: {
           photoUrl: artist.photoUrl,
           photoAuthor: artist.photoAuthor,
@@ -228,6 +252,7 @@ export async function listCatalogReports(
       otherOpen: Math.max(0, others),
       proposedPhoto: row.kind === "photo_suggestion" ? proposedPhotoOf(row.proposedPhoto) : null,
       currentPhoto: row.kind === "photo_suggestion" ? currentPhotoOf(row.artistPhoto) : null,
+      correctable: target !== null && isOpen(row.status) && isCorrectableReport(target.type, row),
     };
   });
 
@@ -260,6 +285,11 @@ export async function updateCatalogReport(
     // Una sugerencia de foto no se "corrige desde la fuente": se publica (`photo-curation.ts`) o se descarta.
     if (report.kind === "photo_suggestion" && input.status === "resolved" && input.code === "corrected") {
       throw new ApiError("VALIDATION_ERROR", 400, "Una sugerencia de foto no se cierra como corregida");
+    }
+
+    // `photo_applied` y `corrected_here` los pone solo la operación que hace el cambio, no el cierre genérico.
+    if (input.status === "resolved" && !(CATALOG_REPORT_CLOSABLE_RESOLVED_CODES as readonly string[]).includes(input.code)) {
+      throw new ApiError("VALIDATION_ERROR", 400, "Ese resultado no se elige al cerrar un reporte");
     }
 
     if (input.status === "duplicate") {

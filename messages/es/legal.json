@@ -288,7 +288,7 @@
         "id": "delete",
         "title": "Eliminar tu cuenta",
         "paragraphs": [
-          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste (de contenido y de datos del catálogo), sesiones y el registro de seguridad de la cuenta. Lo que se actualizó en el catálogo desde la fuente se conserva. Los datos de otras personas no se ven afectados.",
+          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste (de contenido y de datos del catálogo), sesiones y el registro de seguridad de la cuenta. Lo que se actualizó o corrigió en el catálogo se conserva. Los datos de otras personas no se ven afectados.",
           "Eliminar es inmediato e irreversible: hoy no hay período de gracia. Para confirmarlo te pedimos escribir tu usuario y confirmar tu identidad. Si solo quieres una pausa, desactiva la cuenta."
         ]
       },

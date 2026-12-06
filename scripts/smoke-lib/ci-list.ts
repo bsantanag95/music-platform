@@ -25,6 +25,7 @@ export const CI_SMOKES: readonly string[] = [
   "catalog-reports",
   "manual-releases",
   "artist-photo-suggestions",
+  "catalog-corrections",
   // Cuentas y sesión
   "account-settings",
   "email-verification",

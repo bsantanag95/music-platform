@@ -328,7 +328,8 @@
       "pending": "Back to pending",
       "duplicate": "Duplicate of another report",
       "resolved:added_manually": "Resolved: added by hand",
-      "resolved:photo_applied": "Resolved: photo published"
+      "resolved:photo_applied": "Resolved: photo published",
+      "resolved:corrected_here": "Resolved: corrected here"
     },
     "duplicateOf": "Original report id",
     "noteRequired": "Note to the reporter (required)",
@@ -415,6 +416,56 @@
       "publish": "Publish photo",
       "publishing": "Checking on Commons…",
       "unreadable": "The proposed photo's details couldn't be read."
+    },
+    "correctHere": "Correct here",
+    "corrections": {
+      "title": "Corrections",
+      "attentionTotal": "{count, plural, =0 {none need a decision} one {# needs a decision} other {# need a decision}}",
+      "description": "Details corrected here. Updates do not overwrite them; if the source changes or now agrees, decide whether to keep or remove the correction.",
+      "attentionOnly": "Only those that need a decision",
+      "empty": "No corrections match this filter.",
+      "states": {
+        "active": "In place",
+        "source_matches": "The source now agrees",
+        "source_changed": "The source says something else"
+      },
+      "value": "Corrected",
+      "replaced": "The source said",
+      "seen": "The source now says",
+      "support": "Backed by",
+      "note": "Internal note",
+      "edit": "Correct again",
+      "keep": "Keep",
+      "remove": "Remove",
+      "removeTitle": "Remove the correction",
+      "removeMessage": "The detail goes back to “{value}”, the latest known from the source, and updates from there.",
+      "cancel": "Cancel",
+      "working": "Saving…"
+    },
+    "editor": {
+      "title": "Correct details",
+      "seeEntry": "See the page",
+      "sourceFirst": "The best fix is in MusicBrainz, followed by an update from there: everyone benefits. Correct here what cannot wait; updates will not overwrite it.",
+      "unavailable": "The details on this page are not corrected here: it does not come from MusicBrainz or it is a release added by hand.",
+      "report": "Report you are handling",
+      "closeReport": "Close the report as corrected here",
+      "newValue": "Correct value",
+      "endDate": "End date",
+      "ended": "Ended",
+      "noCountry": "No country",
+      "hints": {
+        "partialDate": "YYYY, YYYY-MM or YYYY-MM-DD. Leave empty if unknown.",
+        "date": "Year or day (YYYY or YYYY-MM-DD). Leave empty if unknown.",
+        "duration": "Minutes and seconds (3:45). Leave empty if unknown.",
+        "optional": "Leave empty if unknown."
+      },
+      "source": "Link to the source",
+      "sourceHelp": "Shown on the page.",
+      "note": "Internal note (optional)",
+      "save": "Save correction",
+      "saving": "Saving…",
+      "saved": "Correction saved.",
+      "savedAndClosed": "Correction saved and report closed."
     }
   }
 }

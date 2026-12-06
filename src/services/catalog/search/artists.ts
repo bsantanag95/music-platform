@@ -80,7 +80,11 @@ function toResult(entry: Entry, query: string, { discCounts, members, spans }: E
   const span = spans?.get(entry.row.id);
   // La ficha local manda; un stub sin ficha toma lo que trae la búsqueda (openspec: refine-advanced-search-phase3).
   const life = entry.remote?.["life-span"];
-  const ended = entry.row.lifeEnded ?? life?.ended ?? null;
+  // Un dato corregido manda aunque esté vacío: la búsqueda no lo rellena con lo que dice la fuente (ADR 0071).
+  const corrected = (field: string) => entry.row.correctedFields.includes(field);
+  const lifeBegin = corrected("life_begin") ? entry.row.lifeBegin : (entry.row.lifeBegin ?? life?.begin);
+  const lifeEnd = corrected("life_end") ? entry.row.lifeEnd : (entry.row.lifeEnd ?? life?.end);
+  const ended = corrected("life_end") ? entry.row.lifeEnded : (entry.row.lifeEnded ?? life?.ended ?? null);
   return {
     kind: "artist",
     id: entry.row.id,
@@ -88,14 +92,16 @@ function toResult(entry: Entry, query: string, { discCounts, members, spans }: E
     name: entry.row.name,
     disambiguation: entry.disambiguation,
     artistType: isArtistType(entry.row.type) ? entry.row.type : "unknown",
-    country: entry.country,
+    country: corrected("country") ? entry.row.country : entry.country,
     cached: entry.row.discographySyncedAt !== null,
     exact: isExactMatch(entry.row.name, query),
     photoUrl: entry.row.photoBlockedAt ? null : (entry.row.photoUrl ?? null),
-    beginYear: yearOf(entry.row.lifeBegin ?? life?.begin),
-    endYear: ended ? yearOf(entry.row.lifeEnd ?? life?.end) : null,
+    beginYear: yearOf(lifeBegin),
+    endYear: ended ? yearOf(lifeEnd) : null,
     discCount: entry.row.discographySyncedAt ? (discCounts.get(entry.row.id) ?? 0) : null,
-    beginArea: entry.row.beginAreaName ?? entry.remote?.["begin-area"]?.name ?? null,
+    beginArea: corrected("begin_area")
+      ? entry.row.beginAreaName
+      : (entry.row.beginAreaName ?? entry.remote?.["begin-area"]?.name ?? null),
     ...(spans ? { activeFrom: span?.from ?? null, activeTo: span ? span.to : null } : {}),
     memberOf: members.get(entry.row.id) ?? null,
   };

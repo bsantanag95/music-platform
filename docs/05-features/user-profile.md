@@ -1174,7 +1174,7 @@ espacios de los bordes). El diálogo lista lo que se borra, avisa que no se desh
 "Desactivá la cuenta" como alternativa. Una cuenta con historial de moderación o editorial (las filas de
 auditoría referencian a la persona con `RESTRICT`) **no se puede eliminar**: la base rechaza el borrado
 (`23001`, o `23503` con `NO ACTION`), la API responde `ACCOUNT_DELETION_BLOCKED` sin cambiar nada y el
-diálogo sugiere desactivar. Tras borrar, la página recarga hacia el inicio.
+diálogo sugiere desactivar. Haber resuelto un reporte o revocado una restricción, por sí solo, no lo impide: ese registro (`resolved_by`, `revoked_by`) pasa a `NULL` y se conserva sin autor (migración `0109`); lo que bloquea es la auditoría con `RESTRICT` (`moderation_action`, `user_role_action`). Tras borrar, la página recarga hacia el inicio.
 
 **Descargar mis datos** (`GET /api/me/export`, una por minuto): archivo JSON
 `music-platform-<usuario>-<fecha>.json` con la cuenta (sin hash de contraseña), el perfil (enlaces,

@@ -149,6 +149,8 @@ descartes de reportes y suspensiones/revocaciones sociales con su actor, objetiv
 reseña, lista, restricción o usuario), motivo y fecha; el `CHECK` de `action` admite `hide`,
 `restore`, `report_resolve`, `report_dismiss`, `suspend_social` y `revoke_social` (migración `0023`). Los FK del objetivo son `ON DELETE SET NULL` para conservar la auditoría cuando el objetivo desaparece (p. ej. al eliminar una cuenta con restricciones), por eso el `CHECK` admite **como máximo** un objetivo (`num_nonnulls(...) <= 1`, migración `0046`); antes exigía exactamente uno y el `SET NULL` violaba `23514`.
 
+Lo mismo vale para el actor que cierra: `content_report.resolved_by` y `user_restriction.revoked_by` son `ON DELETE SET NULL`, y sus `CHECK` de la `0022` exigían fecha y actor a la par (`(resolved_at IS NULL) = (resolved_by IS NULL)`), así que borrar la cuenta de quien resolvió un reporte o revocó una restricción dejaba la fecha sin actor y fallaba con `23514` (un 500; además saltaba antes que el `RESTRICT` de `moderation_action.actor_id`, que debía dar el 409). La migración `0109` los reemplaza por `chk_content_report_resolved` y `chk_user_restriction_revoked`: *si hay actor, hay fecha* (`resolved_by IS NULL OR resolved_at IS NOT NULL`), y el registro se conserva sin autor, igual que en `catalog_report`. Quien además tiene filas en `moderation_action` sigue sin poder borrarse (`RESTRICT`, `409 ACCOUNT_DELETION_BLOCKED`).
+
 Comentarios, reseñas y listas tienen `moderation_status` (`visible`/`hidden`) para separar la
 moderación reversible del borrado físico del autor. `user_list` agrega además `is_official`,
 `official_published_by`, `official_published_at` y `official_withdrawn_at` (migración `0023`) para
@@ -1484,6 +1486,26 @@ Registro de eventos sensibles de una cuenta, para detectar e investigar un acces
   autor, licencia y enlaces leídos al enviar; se valida con Zod al leer). El código `photo_applied` es solo suyo y no
   admite `corrected`. `uq_catalog_report_open` suma el archivo.
 - `catalog_curation_action`: `apply_artist_photo` y `revert_artist_photo`.
+
+## Correcciones locales del catálogo (migración `0108`, openspec `add-protected-catalog-corrections`, ADR 0072)
+
+- `artist`, `release_group` y `recording`: `corrected_fields` (`text[]`, vacío por defecto), los campos con una corrección
+  vigente. La mantiene el trigger de `catalog_correction`; la aplicación solo la lee.
+- `catalog_correction`: una corrección sobre una ficha (`artist_id`, `release_group_id` o `recording_id`, `RESTRICT`) y un
+  `field`. `value` (lo corregido), `replaced_value` (lo que decía la fuente, o lo último dado por visto) y `source_value` con
+  `source_seen_at` (lo último que la fuente intentó escribir) llevan las columnas del campo en `jsonb`. `source_url` es
+  obligatorio (`http`/`https`, hasta 500); `note` (1 a 500) es interna; `report_id`, `created_by`, `removed_at`/`removed_by`.
+  Retirar es marcar. Únicos parciales por ficha y campo sobre las vigentes. Los `CHECK` fijan qué campos admite cada ficha.
+- Campos y columnas: artista `name`, `country`, `begin_area` (`begin_area_name`), `end_area` (`end_area_name`), `life_begin`,
+  `life_end` (`life_end`, `life_ended`); disco `title`, `type` (`category`, `primary_type`, `secondary_types`), `date`
+  (`first_release_date`, `first_release_year`); canción `title`, `duration` (`duration_sec`). Se repiten en
+  `src/lib/catalog-corrections.ts` (un test los compara).
+- **Protección**: un trigger `BEFORE UPDATE OF <columnas>` por campo, con `WHEN` sobre `corrected_fields`, llama a
+  `fn_keep_corrected_field`: la fila conserva sus columnas y lo intentado queda en `source_value`. Vale para cualquier
+  `UPDATE` e `INSERT … ON CONFLICT DO UPDATE`. Para cambiar un dato corregido hay que retirar antes la corrección.
+- `catalog_report`: código de cierre `corrected_here`, solo en `wrong_data` y `missing_info`.
+- `catalog_curation_action`: columna `recording_id` (`SET NULL`) y acciones `apply_correction`, `keep_correction` y
+  `remove_correction`.
 
 ## Límites compartidos entre instancias (migración `0105`, ADR 0067)
 

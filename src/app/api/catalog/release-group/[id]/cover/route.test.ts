@@ -28,6 +28,7 @@ function makeRg(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGroupRow {
     id: "rg-1",
     mbid: "mbid-rg-1",
     searchText: null,
+    correctedFields: [],
     title: "The Dark Side of the Moon",
     category: "studio",
     coverThumbUrl: null,

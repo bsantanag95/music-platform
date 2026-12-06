@@ -279,7 +279,9 @@ describe("findOrIngestTracklist", () => {
     await findOrIngestTracklist("rg-1", "mbid-rg-1");
 
     const setArg = updateChain.set.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(setArg).not.toHaveProperty("firstReleaseDate");
+    // Se nombra con una expresión que deja el día guardado (vacía si la fecha está corregida, ADR 0071), nunca `null`.
+    expect(setArg.firstReleaseDate).not.toBeNull();
+    expect(typeof setArg.firstReleaseDate).toBe("object");
     expect(setArg.firstReleaseYear).toBe(1985);
   });
 

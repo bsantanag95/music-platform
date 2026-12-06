@@ -38,6 +38,7 @@ import {
   releaseGroupsByArtistsAndTitle,
   releaseGroupsWithContent,
 } from "./local-match";
+import { correctedArtistNames, withCorrectedNames } from "./corrected";
 import { releaseGroupFieldQuery, releaseGroupQuery, type ReleaseGroupQueryOptions } from "./mb-query";
 import { isExactMatch, splitExplicit, tokenize, withoutSeparator } from "./normalize";
 import { localOnlyIndex, sortByRank, topArtistNames, type RankKey } from "./rank";
@@ -250,6 +251,11 @@ export async function searchAlbums(
     primaryArtistsByReleaseGroup(localIds),
     releaseGroupsWithContent(localIds),
   ]);
+  // Un nombre corregido aquí manda sobre el que trae el crédito de MusicBrainz (ADR 0071).
+  const names = await correctedArtistNames(
+    remote.flatMap((item) => (item["artist-credit"] ?? []).flatMap((entry) => entry.artist?.id ?? [])),
+  );
+  const creditsOf = (item: MBReleaseGroupSearchItem | undefined) => withCorrectedNames(item?.["artist-credit"] ?? [], names);
   const remoteByMbid = new Map(remote.map((item) => [item.id, item]));
   const remoteIndex = new Map(remote.map((item, index) => [item.id, index]));
 
@@ -263,9 +269,11 @@ export async function searchAlbums(
         id: row.id,
         mbid: row.mbid,
         title: row.title,
-        artistName: artists.length ? artists.join(", ") : joinArtistCredit(remoteItem?.["artist-credit"]),
+        artistName: artists.length ? artists.join(", ") : joinArtistCredit(creditsOf(remoteItem)),
         category: row.category as ReleaseGroupCategoryValue,
-        year: row.firstReleaseYear ?? yearFromMbDate(remoteItem?.["first-release-date"]),
+        year: row.correctedFields.includes("date")
+          ? row.firstReleaseYear
+          : (row.firstReleaseYear ?? yearFromMbDate(remoteItem?.["first-release-date"])),
         cached,
         ...coverFields(row),
       },
@@ -283,7 +291,7 @@ export async function searchAlbums(
     if (knownMbids.has(item.id)) return;
     const row = stubByMbid.get(item.id);
     if (!row) return;
-    const credits = item["artist-credit"] ?? [];
+    const credits = creditsOf(item);
     entries.push({
       result: {
         kind: "release-group",
@@ -292,7 +300,7 @@ export async function searchAlbums(
         title: row.title,
         artistName: joinArtistCredit(credits),
         category: row.category as ReleaseGroupCategoryValue,
-        year: yearFromMbDate(item["first-release-date"]),
+        year: row.correctedFields.includes("date") ? row.firstReleaseYear : yearFromMbDate(item["first-release-date"]),
         cached: false,
         ...coverFields(row),
       },

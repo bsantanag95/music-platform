@@ -186,6 +186,12 @@ Un Álbum puede tener origen **MusicBrainz** o **manual**. El manual lo agrega q
 un enlace de procedencia, una lista de canciones propia y ningún identificador externo. Puede vincularse más tarde con la
 fuente, conservando su identidad y todo lo que las personas hicieron sobre él.
 
+## Corrección de un dato
+
+Valor que quien cura fija en un dato de ficha de un Artista, un Álbum o una Canción de MusicBrainz, con el enlace que lo
+respalda. Mientras está vigente la fuente no lo cambia; guarda lo que reemplazó y lo último que dijo la fuente. Retirarla
+no la borra: queda en el historial.
+
 ## Entidades sociales (a definir en detalle en `05-features/`, cuando se llegue a su entrega)
 
 - **Diario de escucha**: registro histórico de escuchas sobre Artista, Álbum o Canción.

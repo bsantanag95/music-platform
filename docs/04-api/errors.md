@@ -127,6 +127,8 @@ desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o un
 | `ARTIST_PHOTO_BLOCKED` | 409 | La foto del artista se retiró a pedido: no se aceptan ni publican sugerencias. |
 | `PHOTO_NO_LONGER_VALID` | 409 | Al publicar, el archivo dejó de existir o de cumplir; la sugerencia sigue abierta. |
 | `PHOTO_NOT_CURATED` | 409 | Volver a la foto automática: el artista no tiene una elegida. |
+| `CATALOG_CORRECTION_UNAVAILABLE` | 409 | Correcciones: la ficha no tiene identificador de MusicBrainz, es un disco cargado a mano o es «Various Artists». |
+| `CATALOG_CORRECTION_NOT_FOUND` | 404 | Correcciones: no existe o ya se quitó. |
 | `CATALOG_REFRESH_UNAVAILABLE` | 409 | Curación: la ficha no tiene identificador de MusicBrainz, es «Various Artists», o la fuente ya no la tiene o la fusionó en otra. No se escribe nada. |
 | `MANUAL_RELEASE_NOT_MANUAL` | 409 | Curación: la operación solo vale en un disco cargado a mano. |
 | `MANUAL_RELEASE_HAS_CONTENT` | 409 | Borrar un disco manual: él o sus canciones tienen contenido de personas. |

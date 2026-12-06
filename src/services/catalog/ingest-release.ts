@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { credit, release, recording, track, releaseGroup, type ReleaseRow } from "@/db/schema";
 import { musicbrainz } from "../musicbrainz/client";
@@ -31,7 +31,11 @@ export async function persistCanonicalReleaseDate(
   await db
     .update(releaseGroup)
     .set({
-      ...(date !== null ? { firstReleaseDate: date } : {}),
+      // Sin día en la fuente, el guardado se queda. Con la fecha corregida (migración 0108) se nombra vacío: lo que el
+      // trigger guarda como "visto en la fuente" no puede ser el día corregido.
+      firstReleaseDate:
+        date ??
+        sql`CASE WHEN 'date' = ANY(${releaseGroup.correctedFields}) THEN NULL ELSE ${releaseGroup.firstReleaseDate} END`,
       ...(year !== null ? { firstReleaseYear: year } : {}),
     })
     .where(eq(releaseGroup.id, releaseGroupId));

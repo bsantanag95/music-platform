@@ -490,7 +490,8 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 
 ## Reportes de datos del catálogo
 
-- Un reporte se resuelve primero en la fuente (ADR 0064). La única edición a mano son los discos de la sección siguiente.
+- Un reporte se resuelve primero en la fuente (ADR 0064). A mano solo se cambian los discos cargados a mano y las
+  correcciones locales (secciones siguientes).
 - Reportan personas con sesión, email confirmado y sin suspensión social, hasta **10 en 24 horas**. No hay dos reportes
   abiertos iguales (persona, tipo, ficha, campo y nombre propuesto normalizado).
 - Los **géneros no se reportan**: se corrigen con sus votos.
@@ -513,6 +514,22 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Vincular con MusicBrainz lo confirma siempre quien cura, exige que sea del mismo artista y conserva la ficha manual y lo
   de las personas. Otra ficha del mismo disco desaparece solo si no tiene contenido; si lo tiene, no se unen.
 - Un "Falta un disco" puede cerrarse como agregado a mano; el aviso lleva al disco.
+
+## Correcciones locales del catálogo
+
+- Con `catalog.curate` se corrigen, en fichas que vienen de MusicBrainz (ADR 0072): nombre, país, lugares y fechas de un
+  artista; título, tipo y fecha de un disco; título y duración de una canción. No en discos cargados a mano, fichas sin
+  identificador ni "Various Artists". Listas de canciones, créditos y el tipo de artista no se corrigen aquí.
+- Toda corrección exige un enlace de fuente; la nota interna es opcional. El nombre, el título y el tipo no pueden quedar
+  vacíos; los demás datos sí, para quitar uno erróneo.
+- Un dato corregido no lo pisa ninguna sincronización ni la actualización forzada. Lo que la fuente intenta escribir
+  queda guardado como lo último que dice, con su fecha. Hay una sola corrección vigente por ficha y dato.
+- Nada cambia solo: si la fuente dice otra cosa o ya coincide, quien cura decide. **Mantener** da por visto lo nuevo;
+  **quitar** devuelve el dato a lo último visto en la fuente.
+- La ficha dice qué datos corrigió el equipo y enlaza la fuente de cada uno; no dice quién, ni la nota, ni el valor
+  anterior. Las correcciones no se envían a MusicBrainz.
+- Aplicar una corrección desde un reporte "Dato equivocado" o "Dato que falta" sobre ese dato lo cierra como corregido
+  aquí (`corrected_here`, solo desde la corrección) y avisa a quien reportó. Cada acción queda registrada.
 
 ## Sugerencias de foto de artista
 

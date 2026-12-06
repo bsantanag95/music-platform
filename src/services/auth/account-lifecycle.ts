@@ -78,7 +78,8 @@ export function ownShareEvents(userId: string) {
  * Una cuenta con historial de moderación o editorial no se puede borrar: sus filas
  * de auditoría referencian a la persona con `RESTRICT`. La violación de clave
  * foránea (`23001`/`23503`) se traduce a `ACCOUNT_DELETION_BLOCKED` y, al ser una sola
- * transacción, no cambia nada: se ofrece desactivar en su lugar.
+ * transacción, no cambia nada: se ofrece desactivar en su lugar. Haber resuelto un reporte o revocado una restricción
+ * no bloquea por sí solo: esas columnas son `SET NULL` y sus CHECK lo toleran (migración 0109).
  */
 export async function deleteAccount(
   current: ResolvedSession,

@@ -32,6 +32,12 @@ vi.mock("../ingest-recording", async (importOriginal) => {
     localRecordingArtistName: vi.fn(async () => null),
   };
 });
+// Lo corregido sobre la respuesta de MusicBrainz se prueba aparte (`corrected.test.ts`); aquí no suma consultas.
+vi.mock("./corrected", () => ({
+  applyRecordingCorrections: async (items: unknown) => items,
+  correctedArtistNames: async () => new Map(),
+  withCorrectedNames: (credits: unknown) => credits,
+}));
 vi.mock("./local-match", () => ({
   findArtistsByKeys: vi.fn(async () => []),
   matchLocalRecordings: vi.fn(async () => []),

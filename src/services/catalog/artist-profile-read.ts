@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { artistLink, artistLocalizedText, type ArtistLocalizedTextRow, type ArtistRow } from "@/db/schema";
+import { countryName } from "@/lib/personal-info";
 import { ARTIST_LINK_KINDS, type ArtistLinkKind } from "../musicbrainz/artist-profile-mappers";
 
 // Lectura del perfil de artista para la página (openspec: enrich-artist-profile). Solo lee
@@ -32,6 +33,16 @@ function otherLocale(locale: ProfileLocale): ProfileLocale {
   return locale === "es" ? "en" : "es";
 }
 
+/**
+ * El lugar traducido de Wikidata incluye ciudad y país: con cualquiera de los dos corregido aquí manda lo guardado
+ * (openspec: add-protected-catalog-corrections, ADR 0072).
+ */
+function correctedPlace(row: ArtistRow, locale: ProfileLocale): string | null | undefined {
+  if (!row.correctedFields.some((field) => field === "begin_area" || field === "country")) return undefined;
+  const country = row.country ? countryName(row.country, locale) : null;
+  return [row.beginAreaName, country].filter(Boolean).join(", ") || null;
+}
+
 /** Arma el perfil desde filas ya leídas (función pura, testeable sin base). */
 export function buildArtistProfile(
   row: ArtistRow,
@@ -41,6 +52,7 @@ export function buildArtistProfile(
 ): ArtistProfile {
   const own = texts.find((t) => t.locale === locale);
   const other = texts.find((t) => t.locale === otherLocale(locale));
+  const corrected = correctedPlace(row, locale);
   const summarySource = own?.summary && own.summaryUrl ? own : other?.summary && other.summaryUrl ? other : null;
 
   return {
@@ -63,7 +75,7 @@ export function buildArtistProfile(
           language: summarySource.locale as ProfileLocale,
         }
       : null,
-    placeLabel: own?.placeLabel ?? other?.placeLabel ?? row.beginAreaName,
+    placeLabel: corrected !== undefined ? corrected : (own?.placeLabel ?? other?.placeLabel ?? row.beginAreaName),
     photo:
       row.photoUrl && row.photoLicense && row.photoSourceUrl && !row.photoBlockedAt
         ? {
