@@ -7,6 +7,8 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
 
 - **Setup:** `cp .env.example .env` (completar `DATABASE_URL` y
   `MUSICBRAINZ_USER_AGENT`), `pnpm install`, `pnpm run db:migrate`, `pnpm run dev`.
+- `pnpm run dev` corre Turbopack (`pnpm run dev:webpack` para comparar); el build, el CI y los E2E siguen con webpack. Tailwind solo
+  busca clases en `src/` (ADR 0075, `docs/06-operations/dev-server.md`).
 - `pnpm run typecheck` — `tsc --noEmit` sobre el proyecto completo, no solo el
   archivo tocado: valida contra `.next/types/` y es lo único que detecta firmas
   viejas de rutas dinámicas de Next 15.
