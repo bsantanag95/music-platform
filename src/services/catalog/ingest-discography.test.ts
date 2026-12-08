@@ -83,7 +83,7 @@ const { state, db } = vi.hoisted(() => {
 const mocks = vi.hoisted(() => ({
   browse: vi.fn(),
   after: vi.fn(),
-  upsertArtistStub: vi.fn(async (mbid: string) => ({ id: `artist-${mbid}` })),
+  upsertArtistStubs: vi.fn(async (stubs: { mbid: string }[]) => new Map(stubs.map((s) => [s.mbid, `artist-${s.mbid}`]))),
   hasStaleAlbumGenres: vi.fn(async () => true),
   syncAlbumGenreSeeds: vi.fn(async () => ({})),
 }));
@@ -94,7 +94,7 @@ vi.mock("../musicbrainz/client", () => ({
   musicbrainz: { browseReleaseGroupsByArtist: mocks.browse },
   RELEASE_BROWSE_PAGE_SIZE: 100,
 }));
-vi.mock("./ingest-artist", () => ({ upsertArtistStub: mocks.upsertArtistStub }));
+vi.mock("./ingest-artist", () => ({ upsertArtistStubs: mocks.upsertArtistStubs }));
 vi.mock("./ingest-release-group", () => ({ canonicalDateValues: () => ({}) }));
 vi.mock("../genres/album-seeds", () => ({
   hasStaleAlbumGenres: mocks.hasStaleAlbumGenres,
@@ -103,6 +103,7 @@ vi.mock("../genres/album-seeds", () => ({
 
 const {
   fetchDiscographyPages,
+  ingestCreditsBatch,
   ingestReleaseGroupCreditsBatch,
   findOrIngestDiscography,
   needsDiscographyRefresh,
@@ -374,7 +375,7 @@ describe("syncArtistDiscography", () => {
     expect(releaseGroupInserts()).toHaveLength(18);
     expect(state.globalInTx).toEqual([]);
     // Los artistas acreditados se crean con el ejecutor de la transacción.
-    expect(mocks.upsertArtistStub).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.anything());
+    expect(mocks.upsertArtistStubs).toHaveBeenCalledWith(expect.any(Array), expect.anything());
   });
 
   it("dos llamadas simultáneas comparten una sola sincronización", async () => {
@@ -768,5 +769,44 @@ describe("ingestReleaseGroupCreditsBatch (openspec: speed-up-search)", () => {
 
     expect(state.inserts).toHaveLength(0);
     expect(state.selects).toHaveLength(0);
+  });
+});
+
+describe("ingestCreditsBatch (créditos de las pistas de una edición)", () => {
+  const creditOf = (mbid: string, name: string, joinphrase?: string) => ({
+    name,
+    joinphrase,
+    artist: { id: mbid, name },
+  });
+
+  it("un lote de stubs y un solo INSERT de créditos para todas las pistas", async () => {
+    await ingestCreditsBatch([
+      { credits: [creditOf("band", "Banda")], target: { recordingId: "rec-1" } },
+      { credits: [creditOf("band", "Banda", " feat. "), creditOf("guest", "Invitada")], target: { recordingId: "rec-2" } },
+    ]);
+
+    expect(mocks.upsertArtistStubs).toHaveBeenCalledTimes(1);
+    expect(mocks.upsertArtistStubs.mock.calls[0]![0]).toEqual([
+      { mbid: "band", name: "Banda" },
+      { mbid: "band", name: "Banda" },
+      { mbid: "guest", name: "Invitada" },
+    ]);
+    expect(state.inserts).toHaveLength(1);
+    const [creditInsert] = state.inserts;
+    expect(creditInsert![0]).toEqual(["table", [credit]]);
+    expect(creditInsert!.find(([name]) => name === "values")![1][0]).toEqual([
+      { artistId: "artist-band", releaseGroupId: null, recordingId: "rec-1", position: 0, role: "primary", joinPhrase: null },
+      { artistId: "artist-band", releaseGroupId: null, recordingId: "rec-2", position: 0, role: "primary", joinPhrase: " feat. " },
+      { artistId: "artist-guest", releaseGroupId: null, recordingId: "rec-2", position: 1, role: "featured", joinPhrase: null },
+    ]);
+    // Idempotente: los índices únicos parciales de `credit` resuelven la repetición (ADR 0011).
+    expect(creditInsert!.some(([name]) => name === "onConflictDoNothing")).toBe(true);
+  });
+
+  it("sin créditos no consulta la base", async () => {
+    await ingestCreditsBatch([{ credits: [], target: { recordingId: "rec-1" } }]);
+
+    expect(mocks.upsertArtistStubs).not.toHaveBeenCalled();
+    expect(state.inserts).toHaveLength(0);
   });
 });

@@ -7,14 +7,14 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   transaction: vi.fn(),
   getRelease: vi.fn(),
-  upsertArtistStub: vi.fn(),
+  upsertArtistStubs: vi.fn(),
   ensureArtistMemberships: vi.fn(),
   saveWorkCredits: vi.fn(),
 }));
 vi.mock("@/db", () => ({ db: { select: mocks.select, update: mocks.update, transaction: mocks.transaction } }));
 vi.mock("../musicbrainz/client", () => ({ musicbrainz: { getRelease: mocks.getRelease } }));
 vi.mock("./ingest-artist", () => ({
-  upsertArtistStub: mocks.upsertArtistStub,
+  upsertArtistStubs: mocks.upsertArtistStubs,
   ensureArtistMemberships: mocks.ensureArtistMemberships,
 }));
 vi.mock("./work-credits", async (importOriginal) => ({
@@ -47,7 +47,7 @@ function queryChain(result: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.upsertArtistStub.mockImplementation(async (mbid: string) => ({ id: `artist-${mbid}` }));
+  mocks.upsertArtistStubs.mockImplementation(async (stubs: { mbid: string }[]) => new Map(stubs.map((s) => [s.mbid, `artist-${s.mbid}`])));
 });
 
 describe("mapPersonnelRelations con la edición real de DSOTM", () => {
@@ -117,7 +117,7 @@ describe("savePersonnelCredits", () => {
     return { ops, inserted: () => inserted };
   }
 
-  it("crea stubs de artistas una vez por artista y reemplaza los créditos en una transacción", async () => {
+  it("crea los stubs de artistas en un solo lote y reemplaza los créditos en una transacción", async () => {
     const recordingMbids = RELEASE.media!.flatMap((m) => (m.tracks ?? []).map((t) => t.recording.id));
     const queue = [
       recordingMbids.map((mbid, i) => ({ id: `rec-${i}`, mbid })),
@@ -133,7 +133,10 @@ describe("savePersonnelCredits", () => {
         .filter((r) => r["target-type"] === "artist")
         .map((r) => r.artist!.id),
     );
-    expect(mocks.upsertArtistStub).toHaveBeenCalledTimes(distinctArtists.size);
+    // Un solo lote para todos los artistas, no una consulta por crédito (N+1 de la primera visita a un álbum).
+    expect(mocks.upsertArtistStubs).toHaveBeenCalledTimes(1);
+    const stubs = mocks.upsertArtistStubs.mock.calls[0]![0] as { mbid: string }[];
+    expect(new Set(stubs.map((s) => s.mbid))).toEqual(distinctArtists);
     expect(ops).toEqual(["delete", "insert"]);
     const rows = inserted() as { releaseId: string | null; recordingId: string | null }[];
     expect(rows.filter((r) => r.releaseId === "release-1")).toHaveLength(3);
@@ -236,7 +239,7 @@ describe("syncPersonnelCredits", () => {
 
     await expect(syncPersonnelCredits("rg-1")).resolves.toEqual({ status: "skipped" });
     expect(mocks.getRelease).toHaveBeenCalledTimes(1);
-    expect(mocks.upsertArtistStub).not.toHaveBeenCalled();
+    expect(mocks.upsertArtistStubs).not.toHaveBeenCalled();
     expect(mocks.saveWorkCredits).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
@@ -249,7 +252,7 @@ describe("syncPersonnelCredits", () => {
 
     expect(result).toMatchObject({ status: "synced" });
     expect((result as { creditCount: number }).creditCount).toBeGreaterThan(100);
-    expect(mocks.upsertArtistStub).not.toHaveBeenCalled();
+    expect(mocks.upsertArtistStubs).not.toHaveBeenCalled();
     expect(mocks.saveWorkCredits).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });

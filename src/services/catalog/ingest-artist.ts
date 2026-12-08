@@ -1,4 +1,4 @@
-import { and, eq, ilike, inArray } from "drizzle-orm";
+import { and, eq, ilike, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, membership, type ArtistRow } from "@/db/schema";
 import { musicbrainz } from "../musicbrainz/client";
@@ -154,6 +154,48 @@ export async function upsertArtistStub(
   const row = rows[0];
   if (!row) throw new Error(`No se pudo hacer upsert del artista stub ${mbid}`);
   return row;
+}
+
+/**
+ * `upsertArtistStub` en lote, para los créditos de una edición entera (pistas, personal, autoría): una consulta lee
+ * los que ya existen y, si falta alguno, otra los crea todos (`INSERT … ON CONFLICT (mbid) DO UPDATE … RETURNING`,
+ * ADR 0011). Misma semántica que la versión de a uno: un artista existente no se toca; uno que otra petición crea
+ * entre la lectura y la escritura recibe el nombre de esta, como antes. Las filas van ordenadas por mbid para que dos
+ * lotes concurrentes tomen los candados en el mismo orden. Devuelve el id de cada mbid pedido.
+ */
+export async function upsertArtistStubs(
+  stubs: readonly { mbid: string; name: string }[],
+  // Dentro de una transacción, su ejecutor: el cliente global pediría otra conexión del pool (ADR 0063).
+  executor: Pick<typeof db, "select" | "insert"> = db,
+): Promise<Map<string, string>> {
+  // Un mbid repetido en un mismo INSERT … ON CONFLICT DO UPDATE es un error de Postgres: se deja el primero.
+  const nameByMbid = new Map<string, string>();
+  for (const stub of stubs) if (!nameByMbid.has(stub.mbid)) nameByMbid.set(stub.mbid, stub.name);
+  const idByMbid = new Map<string, string>();
+  if (nameByMbid.size === 0) return idByMbid;
+
+  const existing = await executor
+    .select({ id: artist.id, mbid: artist.mbid })
+    .from(artist)
+    .where(inArray(artist.mbid, [...nameByMbid.keys()]));
+  for (const row of existing) if (row.mbid) idByMbid.set(row.mbid, row.id);
+
+  const missing = [...nameByMbid]
+    .filter(([mbid]) => !idByMbid.has(mbid))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  if (missing.length === 0) return idByMbid;
+
+  const inserted = await executor
+    .insert(artist)
+    .values(missing.map(([mbid, name]) => ({ mbid, name, type: "unknown" as const })))
+    .onConflictDoUpdate({ target: artist.mbid, set: { name: sql`excluded.name` } })
+    .returning({ id: artist.id, mbid: artist.mbid });
+  for (const row of inserted) if (row.mbid) idByMbid.set(row.mbid, row.id);
+
+  for (const mbid of nameByMbid.keys()) {
+    if (!idByMbid.has(mbid)) throw new Error(`No se pudo hacer upsert del artista stub ${mbid}`);
+  }
+  return idByMbid;
 }
 
 export interface ArtistSearchStubInput {
