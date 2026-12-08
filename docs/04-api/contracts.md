@@ -1348,6 +1348,11 @@ desde 3; igual para todos, autor incluido) y `likedByMe` (si el visitante autent
 sin sesión). El `GET` es público: la sesión es opcional y solo sirve para `likedByMe`. Nunca hay
 identidades de quienes likearon. El `POST` devuelve `likeCount: null, likedByMe: false`.
 
+**Autor (cambio `redesign-comment-box-phase1`):** cada comentario trae `user: { id, username, displayName,
+deactivated, avatarUrl }`. `avatarUrl` es la dirección de la foto de perfil o `null` (sin foto, o cuenta
+desactivada); se resuelve con una consulta por página, nunca una por comentario. Vale igual para el hilo de
+respuestas, `GET /api/catalog/comments/{commentId}` y las respuestas de `POST` y `PATCH`.
+
 ### `GET/POST /api/catalog/comments/{commentId}/replies` (cambio `add-comment-replies`)
 
 Respuestas de **un solo nivel** a comentarios **de artista**. Responder a una respuesta crea una respuesta

@@ -1,57 +1,54 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SubmitEventHandler } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
-import { createReply, deleteComment, getReplies, updateComment } from "@/lib/api/social";
-import type { CommentsResponse } from "@/lib/api/schemas";
-import { UserHoverCard } from "@/components/profiles/UserHoverCard";
-import { ContentActions } from "./ContentActions";
-import { CommentLikeButton } from "./CommentLikeButton";
-
-type Reply = CommentsResponse["comments"][number];
+import { createReply, getReplies } from "@/lib/api/social";
+import { CommentRow, type CommentItem } from "./CommentRow";
 
 interface CommentThreadProps {
   /** El comentario raíz de artista cuyo hilo se muestra. */
   rootId: string;
-  initialReplyCount: number;
+  /** Id del contenedor del hilo: lo referencia `aria-controls` en la acción «Responder» de la raíz. */
+  regionId: string;
+  /** Lo controla la acción «Responder» de la raíz (openspec: redesign-comment-box-phase1). */
+  open: boolean;
+  count: number;
+  onCountChange: (count: number) => void;
   authenticated: boolean;
   userId?: string;
   canModerate?: boolean;
+  /** Cambia cada vez que la persona despliega el hilo: con sesión, el foco va al campo de respuesta. */
+  focusRequest?: number;
   /**
-   * Abre el hilo al montarse (openspec: add-notifications-core): lo pide el enlace de una notificación
-   * de respuesta (`?thread=<rootId>`) para llegar directo a la conversación.
+   * Se llama cuando el hilo abierto ya cargó sus respuestas, para llevarlo a la vista recién entonces (enlace
+   * `?thread=<rootId>`, add-notifications-core): antes, la hidratación y el contenido que llega después lo moverían.
    */
-  initialOpen?: boolean;
-  /**
-   * Se llama cuando el hilo abierto por `initialOpen` ya cargó sus respuestas, para llevarlo a la
-   * vista recién entonces: antes, la hidratación y el contenido que llega después lo moverían.
-   */
-  onInitialOpen?: () => void;
+  onLoaded?: () => void;
 }
 
 /**
- * Hilo de un comentario raíz de artista (openspec: add-comment-replies): respuestas de un solo
- * nivel, de la más antigua a la más reciente, cargadas al desplegarlo. Un solo formulario al final
- * responde a la raíz (no hay anidamiento ni menciones).
+ * Hilo de un comentario raíz de artista (openspec: add-comment-replies): respuestas de un solo nivel, de la más antigua a
+ * la más reciente, cargadas al desplegarlo, con la fila compacta de `CommentRow`. Un solo formulario al final responde a
+ * la raíz (no hay anidamiento ni menciones).
  */
-export function CommentThread({ rootId, initialReplyCount, authenticated, userId, canModerate = false, initialOpen = false, onInitialOpen }: CommentThreadProps) {
+export function CommentThread({ rootId, regionId, open, count, onCountChange, authenticated, userId, canModerate = false, focusRequest = 0, onLoaded }: CommentThreadProps) {
   const t = useTranslations("catalog.social");
   const tErrors = useTranslations("errors");
-  const regionId = useId();
-  const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(initialReplyCount);
-  const [replies, setReplies] = useState<Reply[]>([]);
+  const [replies, setReplies] = useState<CommentItem[]>([]);
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [body, setBody] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingBody, setEditingBody] = useState("");
   const [pending, setPending] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  });
 
   async function run(action: () => Promise<void>) {
     setPending(true);
@@ -65,29 +62,38 @@ export function CommentThread({ rootId, initialReplyCount, authenticated, userId
     }
   }
 
-  async function toggle() {
-    const next = !open;
-    setOpen(next);
-    if (next && !loaded && count > 0) {
-      await run(async () => {
-        const first = await getReplies(rootId, 1);
-        setReplies(first.comments);
-        setPage(first.page);
-        setHasNext(first.hasNext);
-        setLoaded(true);
-      });
-    }
-  }
-
-  // Una sola vez por montaje: si el visitante cierra el hilo, no se vuelve a abrir solo.
-  const openedOnMount = useRef(false);
+  // Primera apertura: trae la primera página (si hay respuestas) y avisa cuando el hilo ya está a la vista.
   useEffect(() => {
-    if (!initialOpen || openedOnMount.current) return;
-    openedOnMount.current = true;
-    void toggle().then(() => onInitialOpen?.());
-    // `toggle` cambia en cada render; solo importa el primer montaje con `initialOpen`.
+    if (!open || loaded) return;
+    let cancelled = false;
+    const finish = () => {
+      if (cancelled) return;
+      setLoaded(true);
+      onLoadedRef.current?.();
+    };
+    if (count === 0) {
+      finish();
+      return;
+    }
+    void run(async () => {
+      const first = await getReplies(rootId, 1);
+      if (cancelled) return;
+      setReplies(first.comments);
+      setPage(first.page);
+      setHasNext(first.hasNext);
+      finish();
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Solo la primera apertura carga; `count` cambia al responder y no debe volver a pedir la página.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialOpen]);
+  }, [open, loaded, rootId]);
+
+  // Desplegado por la persona (no por `?thread=`): con sesión, el foco va al campo de respuesta.
+  useEffect(() => {
+    if (focusRequest > 0 && open && loaded) composerRef.current?.focus();
+  }, [focusRequest, open, loaded]);
 
   const handleCreate: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
@@ -95,28 +101,10 @@ export function CommentThread({ rootId, initialReplyCount, authenticated, userId
     await run(async () => {
       const created = await createReply(rootId, body);
       setReplies((current) => [...current, created]);
-      setCount((current) => current + 1);
+      onCountChange(count + 1);
       setBody("");
     });
   };
-
-  const handleUpdate = (id: string) =>
-    editingBody.trim()
-      ? run(async () => {
-          const updated = await updateComment(id, editingBody);
-          setReplies((current) => current.map((reply) => (reply.id === id ? updated : reply)));
-          setEditingId(null);
-        })
-      : Promise.resolve();
-
-  async function handleDelete(id: string) {
-    if (!window.confirm(t("deleteCommentConfirm"))) return;
-    await run(async () => {
-      await deleteComment(id);
-      setReplies((current) => current.filter((reply) => reply.id !== id));
-      setCount((current) => Math.max(0, current - 1));
-    });
-  }
 
   const handleLoadMore = () =>
     run(async () => {
@@ -126,71 +114,59 @@ export function CommentThread({ rootId, initialReplyCount, authenticated, userId
       setHasNext(next.hasNext);
     });
 
-  // Sin respuestas y sin sesión no hay nada que abrir.
-  if (count === 0 && !authenticated) return null;
-
-  const toggleLabel = open ? t("hideReplies") : count > 0 ? t("showReplies", { count }) : t("reply");
+  if (!open) return null;
 
   return (
-    <div className="mt-3">
-      <button type="button" aria-expanded={open} aria-controls={regionId} disabled={pending} onClick={() => void toggle()} className="font-data text-xs text-amber underline disabled:opacity-50">
-        {toggleLabel}
-      </button>
-      {open && (
-        <div id={regionId} role="region" aria-label={t("repliesRegionLabel")} className="mt-3 flex flex-col gap-3 border-l-2 border-ink-border pl-4">
+    <div id={regionId} role="region" aria-label={t("repliesRegionLabel")} className="mt-3 flex flex-col gap-2 border-l border-ink-border pl-4">
+      {replies.length > 0 ? (
+        <ul className="flex flex-col">
           {replies.map((reply) => (
-            <div key={reply.id} className="flex flex-col gap-1">
-              <div className="font-data text-xs text-paper-muted">
-                {reply.user.deactivated ? (
-                  <span>{t("deactivatedAccount")}</span>
-                ) : (
-                  <UserHoverCard username={reply.user.username}>
-                    <Link href={`/users/${reply.user.username}`} className="hover:text-paper hover:underline">{reply.user.displayName ?? reply.user.username}</Link>
-                  </UserHoverCard>
-                )}
-              </div>
-              {editingId === reply.id ? (
-                <div className="flex flex-col gap-2">
-                  <textarea aria-label={t("editCommentLabel")} value={editingBody} onChange={(event) => setEditingBody(event.target.value)} maxLength={5000} rows={3} className="rounded border border-ink-border bg-ink px-3 py-2" />
-                  <div className="flex gap-2">
-                    <button type="button" disabled={pending} onClick={() => void handleUpdate(reply.id)} className="rounded bg-amber px-3 py-1 font-data text-xs text-ink">{t("save")}</button>
-                    <button type="button" onClick={() => setEditingId(null)} className="rounded border border-ink-border px-3 py-1 font-data text-xs text-paper">{t("cancel")}</button>
-                  </div>
-                </div>
-              ) : (
-                <p className="whitespace-pre-wrap font-body text-paper">{reply.body}</p>
-              )}
-              {editingId !== reply.id && (reply.likeCount != null || (authenticated && userId !== reply.user.id)) && (
-                <CommentLikeButton commentId={reply.id} initialLiked={reply.likedByMe} initialCount={reply.likeCount} interactive={authenticated && userId !== reply.user.id} />
-              )}
-              {userId === reply.user.id && editingId !== reply.id && (
-                <div className="flex gap-3">
-                  <button type="button" onClick={() => { setEditingId(reply.id); setEditingBody(reply.body); }} className="font-data text-xs text-amber underline">{t("edit")}</button>
-                  <button type="button" disabled={pending} onClick={() => void handleDelete(reply.id)} className="font-data text-xs text-danger underline">{t("delete")}</button>
-                </div>
-              )}
-              {authenticated && userId !== reply.user.id && editingId !== reply.id ? (
-                <ContentActions targetType="comment" targetId={reply.id} authorUsername={reply.user.username} authorId={reply.user.id} authorDeactivated={reply.user.deactivated === true} canModerate={canModerate} onBlocked={() => setReplies((current) => current.filter((item) => item.user.id !== reply.user.id))} />
-              ) : null}
-            </div>
+            <CommentRow
+              key={reply.id}
+              comment={reply}
+              variant="reply"
+              authenticated={authenticated}
+              userId={userId}
+              canModerate={canModerate}
+              fallbackFocusId={`comment-${rootId}`}
+              onUpdated={(updated) => setReplies((current) => current.map((item) => (item.id === updated.id ? updated : item)))}
+              onDeleted={(id) => {
+                setReplies((current) => current.filter((item) => item.id !== id));
+                onCountChange(Math.max(0, count - 1));
+              }}
+              onBlocked={(authorId) => {
+                const removed = replies.filter((item) => item.user.id === authorId).length;
+                setReplies((current) => current.filter((item) => item.user.id !== authorId));
+                onCountChange(Math.max(0, count - removed));
+              }}
+            />
           ))}
-          {hasNext && (
-            <button type="button" disabled={pending} onClick={() => void handleLoadMore()} className="self-start rounded border border-ink-border px-3 py-1 font-data text-xs text-paper disabled:opacity-50">
-              {pending ? t("loadingMore") : t("loadMoreReplies")}
-            </button>
-          )}
-          {authenticated ? (
-            <form onSubmit={handleCreate} className="flex flex-col gap-2" aria-label={t("replyFormLabel")}>
-              <label htmlFor={`reply-${rootId}`} className="font-data text-xs text-paper">{t("replyLabel")}</label>
-              <textarea id={`reply-${rootId}`} value={body} onChange={(event) => setBody(event.target.value)} maxLength={5000} rows={3} className="rounded border border-ink-border bg-ink-surface px-3 py-2" />
-              <button type="submit" disabled={pending || !body.trim()} className="self-start rounded bg-amber px-3 py-1 font-data text-xs text-ink disabled:opacity-50">{pending ? t("saving") : t("replySubmit")}</button>
-            </form>
-          ) : (
-            <p className="font-body text-sm text-paper-muted"><Link href="/auth/login" className="text-amber underline">{t("loginToReply")}</Link></p>
-          )}
-          {errorCode && <p role="alert" className="font-data text-xs text-danger">{tErrors(`${errorCode}.description`)}</p>}
-        </div>
+        </ul>
+      ) : null}
+      {hasNext && (
+        <button type="button" disabled={pending} onClick={() => void handleLoadMore()} className="self-start rounded border border-ink-border px-3 py-1 font-data text-xs text-paper disabled:opacity-50 [@media(pointer:coarse)]:min-h-11">
+          {pending ? t("loadingMore") : t("loadMoreReplies")}
+        </button>
       )}
+      {authenticated ? (
+        <form onSubmit={handleCreate} className="flex flex-col gap-2" aria-label={t("replyFormLabel")}>
+          <label htmlFor={`reply-${rootId}`} className="sr-only">{t("replyLabel")}</label>
+          <textarea
+            ref={composerRef}
+            id={`reply-${rootId}`}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder={t("replyLabel")}
+            maxLength={5000}
+            rows={2}
+            className="rounded border border-ink-border bg-ink-surface px-3 py-2 font-body text-paper"
+          />
+          <button type="submit" disabled={pending || !body.trim()} className="self-start rounded bg-amber px-3 py-1 font-data text-xs text-ink disabled:opacity-50 [@media(pointer:coarse)]:min-h-11">{pending ? t("saving") : t("replySubmit")}</button>
+        </form>
+      ) : (
+        <p className="font-body text-sm text-paper-muted"><Link href="/auth/login" className="text-amber underline">{t("loginToReply")}</Link></p>
+      )}
+      {errorCode && <p role="alert" className="font-data text-xs text-danger">{tErrors(`${errorCode}.description`)}</p>}
     </div>
   );
 }

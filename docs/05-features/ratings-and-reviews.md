@@ -148,6 +148,29 @@ reemplazo ni límite de cantidad.
 Los comentarios publicados pueden editarse o borrarse únicamente por su autor. El borrado es
 físico e irreversible, y las mutaciones requieren una sesión válida.
 
+### Presentación (cambios `redesign-comment-box-phase1..3`)
+
+La sección de comentarios es la misma en artista, álbum y canción (`Comments`), dentro del ancho de lectura
+(`max-w-3xl`). Se rediseña en tres fases a partir de la auditoría del 2026-12-08 (mockups en
+`mockups/comments-2026-12/`, dirección **A · Conversación**).
+
+- **Fila del comentario (Fase 1, implementada).** Cada comentario es una fila sin tarjeta (`CommentRow`),
+  separada por una línea fina: avatar (foto o iniciales; neutro para una cuenta desactivada), línea de autoría
+  con el nombre enlazado, «Tú» en lo propio, el tema en artista y la fecha relativa en un `<time>`, el texto y
+  **una sola fila de acciones**: like, «Responder»/«N respuestas» (raíces de artista; sin sesión, solo si hay
+  respuestas), «Compartir» (raíces) y **«⋯»** con lo poco frecuente — Editar y Borrar en lo propio; Reportar y
+  Bloquear en lo ajeno, más Suspender para moderadores. Sin sesión no hay «⋯». Borrar y bloquear confirman con
+  el diálogo del sitio (`ConfirmDialog`), nunca con `window.confirm`; al borrar, el foco pasa a la fila
+  siguiente o al encabezado. Los errores de editar, borrar, reportar, bloquear y suspender se muestran en la
+  fila afectada. Las respuestas usan la misma fila en tamaño compacto, sin Compartir ni Responder. Con puntero
+  grueso cada acción mide 44 px de alto. No hay marca «editado»: la tabla `comment` no guarda `updated_at`.
+- **Formulario, invitación y estado vacío (Fase 2, pendiente).** Campo plegado con una pregunta según la
+  página, temas como pastillas, contador, enlace a las Directrices; «Únete a la conversación» con «Iniciar
+  sesión» y «Crear cuenta» para quien no tiene sesión; estado vacío con la descripción de cada tema.
+- **Datos (Fase 3, pendiente).** Total y conteo por tema en el listado («Comentarios · N», cifras en los
+  chips), orden «Más apreciados», el bloque «Comunidad» de álbum y canción contando los comentarios, y la
+  valoración del autor junto a su nombre solo cuando quien mira ya puede verla.
+
 ## Valoraciones (antes «Mis valoraciones») (cambio `add-my-ratings-library`)
 
 Página propia `/me/ratings` con las valoraciones de álbumes y canciones del usuario en sesión.

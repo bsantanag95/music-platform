@@ -32,14 +32,13 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("@/components/profiles/UserHoverCard", () => ({ UserHoverCard: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("./ContentActions", () => ({ ContentActions: () => null }));
 vi.mock("./CommentLikeButton", () => ({ CommentLikeButton: () => null }));
 
 type Topic = "start" | "albums" | "songs" | "general";
 
 const comment = (id: string, topic: Topic | null, body = `texto ${id}`, replyCount = 0) => ({
   id,
-  user: { id: `u-${id}`, username: `ana${id}`, displayName: null },
+  user: { id: `u-${id}`, username: `ana${id}`, displayName: null, avatarUrl: null },
   body,
   topic,
   parentId: null,
@@ -207,7 +206,7 @@ describe("Comments con temas (artista)", () => {
   it("cada comentario raíz ofrece su hilo: conteo de respuestas o Responder", () => {
     renderWithIntl(<Comments {...artistProps} topics initial={page([comment("1", "start", "con hilo", 3), comment("2", "start", "sin hilo", 0)])} />);
 
-    expect(screen.getByRole("button", { name: "Ver 3 respuestas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3 respuestas" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Responder" })).toBeInTheDocument();
   });
 

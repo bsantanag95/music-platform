@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { appUser, artist, comment, COMMENT_TOPICS, DEFAULT_COMMENT_TOPIC, rating, ratingHighlight, recording, releaseGroup } from "@/db/schema";
 import type { CommentTopic } from "@/db/schema";
 import { maskAuthor } from "@/services/auth/account-status";
+import { resolveImageUrls } from "@/services/storage/avatar-urls";
 import { ApiError } from "@/lib/api/errors";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
@@ -133,14 +134,28 @@ function parseTopic(target: SocialTarget, topic: string | null | undefined): Com
   return topic as CommentTopic;
 }
 
+/** Autor de un comentario: lo que pide `maskAuthor` más la foto de perfil (openspec: redesign-comment-box-phase1). */
+const COMMENT_AUTHOR_COLUMNS = { id: appUser.id, username: appUser.username, displayName: appUser.displayName, deactivatedAt: appUser.deactivatedAt, avatarImageId: appUser.avatarImageId };
+type CommentAuthorRow = { id: string; username: string | null; displayName: string | null; deactivatedAt: Date | null; avatarImageId: string | null };
+
+/**
+ * Direcciones de las fotos de perfil de una página de comentarios, con una sola consulta (`resolveImageUrls`):
+ * nunca una por comentario. Una cuenta desactivada no aporta foto.
+ */
+function resolveCommentAvatars(rows: ReadonlyArray<{ user: CommentAuthorRow }>) {
+  return resolveImageUrls(rows.map((row) => (row.user.deactivatedAt == null ? row.user.avatarImageId : null)));
+}
+
 /**
  * `viewerId`: quien mira (opcional), para `likedByMe`; la cifra de likes sale umbralizada.
  * `topic`: filtro por tema, solo para artistas (add-artist-comment-topics); sin él, todos los temas.
  */
 export async function listComments(target: SocialTarget, page = 1, pageSize = 20, viewerId: string | null = null, topic?: string | null) {
   const topicFilter = parseTopic(target, topic);
-  const rows = await db.select({ id: comment.id, body: comment.body, topic: comment.topic, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, user: { id: appUser.id, username: appUser.username, displayName: appUser.displayName, deactivatedAt: appUser.deactivatedAt } }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(rootCommentsOnly(), commentTargetWhere(target), eq(comment.moderationStatus, "visible"), topicFilter ? eq(comment.topic, topicFilter) : undefined)).orderBy(desc(comment.createdAt), desc(comment.id)).limit(pageSize + 1).offset((page - 1) * pageSize);
-  return { comments: rows.slice(0, pageSize).map((row) => serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe })), page, pageSize, hasNext: rows.length > pageSize };
+  const rows = await db.select({ id: comment.id, body: comment.body, topic: comment.topic, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(rootCommentsOnly(), commentTargetWhere(target), eq(comment.moderationStatus, "visible"), topicFilter ? eq(comment.topic, topicFilter) : undefined)).orderBy(desc(comment.createdAt), desc(comment.id)).limit(pageSize + 1).offset((page - 1) * pageSize);
+  const pageRows = rows.slice(0, pageSize);
+  const avatars = await resolveCommentAvatars(pageRows);
+  return { comments: pageRows.map((row) => serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe }, avatars)), page, pageSize, hasNext: rows.length > pageSize };
 }
 
 function commentTargetWhere(target: SocialTarget) {
@@ -158,9 +173,9 @@ export async function createComment(target: SocialTarget, userId: string, body: 
 }
 
 async function getComment(id: string) {
-  const [row] = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, user: { id: appUser.id, username: appUser.username, displayName: appUser.displayName, deactivatedAt: appUser.deactivatedAt } }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.id, id), eq(comment.moderationStatus, "visible"))).limit(1);
+  const [row] = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.id, id), eq(comment.moderationStatus, "visible"))).limit(1);
   if (!row) throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
-  return serializeComment(row);
+  return serializeComment(row, undefined, await resolveCommentAvatars([row]));
 }
 
 /**
@@ -197,8 +212,10 @@ export async function createReply(commentId: string, userId: string, body: strin
  */
 export async function listReplies(rootId: string, page = 1, pageSize = 20, viewerId: string | null = null) {
   const root = await findVisibleRoot(rootId, { strict: true });
-  const rows = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, user: { id: appUser.id, username: appUser.username, displayName: appUser.displayName, deactivatedAt: appUser.deactivatedAt } }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.parentId, root.id), eq(comment.moderationStatus, "visible"))).orderBy(asc(comment.createdAt), asc(comment.id)).limit(pageSize + 1).offset((page - 1) * pageSize);
-  return { comments: rows.slice(0, pageSize).map((row) => serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe })), page, pageSize, hasNext: rows.length > pageSize };
+  const rows = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.parentId, root.id), eq(comment.moderationStatus, "visible"))).orderBy(asc(comment.createdAt), asc(comment.id)).limit(pageSize + 1).offset((page - 1) * pageSize);
+  const pageRows = rows.slice(0, pageSize);
+  const avatars = await resolveCommentAvatars(pageRows);
+  return { comments: pageRows.map((row) => serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe }, avatars)), page, pageSize, hasNext: rows.length > pageSize };
 }
 
 /**
@@ -208,9 +225,9 @@ export async function listReplies(rootId: string, page = 1, pageSize = 20, viewe
  */
 export async function getRootComment(commentId: string, viewerId: string | null = null) {
   const root = await findVisibleRoot(commentId, { strict: true });
-  const [row] = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, user: { id: appUser.id, username: appUser.username, displayName: appUser.displayName, deactivatedAt: appUser.deactivatedAt } }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(eq(comment.id, root.id)).limit(1);
+  const [row] = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(eq(comment.id, root.id)).limit(1);
   if (!row) throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
-  return serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe });
+  return serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe }, await resolveCommentAvatars([row]));
 }
 
 /** Lo que necesita la dirección propia de un comentario (spec comment-permalink). */
@@ -322,7 +339,8 @@ export async function deleteComment(id: string, userId: string) {
 function serializeRating(row: typeof rating.$inferSelect) {
   return { ...row, stars: Number(row.stars), detailedScore: row.detailedScore, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
-function serializeComment(row: { id: string; body: string; topic: CommentTopic | null; parentId?: string | null; replyCount?: number; createdAt: Date; user: { id: string; username: string | null; displayName: string | null; deactivatedAt: Date | null } }, likes: { likes: number; likedByMe: boolean } = { likes: 0, likedByMe: false }) {
-  // Una cuenta desactivada conserva sus comentarios, pero sin nombre ni usuario reales.
-  return { id: row.id, body: row.body, topic: row.topic, parentId: row.parentId ?? null, replyCount: row.replyCount ?? 0, user: maskAuthor(row.user), createdAt: row.createdAt.toISOString(), likeCount: thresholdedLikeCount(likes.likes), likedByMe: likes.likedByMe };
+function serializeComment(row: { id: string; body: string; topic: CommentTopic | null; parentId?: string | null; replyCount?: number; createdAt: Date; user: CommentAuthorRow }, likes: { likes: number; likedByMe: boolean } = { likes: 0, likedByMe: false }, avatars: ReadonlyMap<string, string> = new Map()) {
+  // Una cuenta desactivada conserva sus comentarios, pero sin nombre ni usuario reales ni foto.
+  const avatarUrl = row.user.deactivatedAt == null && row.user.avatarImageId ? (avatars.get(row.user.avatarImageId) ?? null) : null;
+  return { id: row.id, body: row.body, topic: row.topic, parentId: row.parentId ?? null, replyCount: row.replyCount ?? 0, user: { ...maskAuthor(row.user), avatarUrl }, createdAt: row.createdAt.toISOString(), likeCount: thresholdedLikeCount(likes.likes), likedByMe: likes.likedByMe };
 }
