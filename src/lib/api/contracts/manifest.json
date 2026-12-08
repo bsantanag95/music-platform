@@ -2774,7 +2774,7 @@
       ],
       "callers": [
         "src/components/profiles/ProfileModerationActions.tsx:43",
-        "src/components/social/ContentActions.tsx:47"
+        "src/components/social/ContentActions.tsx:61"
       ]
     },
     {
@@ -2816,7 +2816,7 @@
       "callers": [
         "src/components/moderation/ModerationConsole.tsx:186",
         "src/components/profiles/ProfileModerationActions.tsx:69",
-        "src/components/social/ContentActions.tsx:73"
+        "src/components/social/ContentActions.tsx:86"
       ]
     },
     {
@@ -2923,7 +2923,7 @@
       ],
       "callers": [
         "src/components/social/BlockButton.tsx:45",
-        "src/components/social/ContentActions.tsx:93",
+        "src/components/social/ContentActions.tsx:110",
         "src/components/social/FollowRequestList.tsx:102"
       ]
     },

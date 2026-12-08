@@ -159,7 +159,7 @@ export function Comments({
 
   return (
     <section aria-labelledby={headingId} className="flex w-full flex-col gap-4 border-t border-ink-border pt-6">
-      <h2 id={headingId} tabIndex={-1} className={`${headingClassName} focus:outline-none`}>{t("commentsHeading")}</h2>
+      <h2 id={headingId} tabIndex={-1} className={headingClassName}>{t("commentsHeading")}</h2>
       {topics && (
         <div role="group" aria-label={t("topicFilterLabel")} className="flex flex-wrap gap-2">
           {[null, ...TOPICS].map((topic) => (
