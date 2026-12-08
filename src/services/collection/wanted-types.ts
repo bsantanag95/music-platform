@@ -1,5 +1,5 @@
 // Tipos de la wishlist de colección (Fase 5, cambio add-collection-wishlist).
-// El contrato API (src/lib/api/schemas.ts) los refleja con Zod.
+// El contrato API (src/lib/api/schemas/) los refleja con Zod.
 
 import type { Audience } from "@/services/social/types";
 import type { CollectionFormat, EditionAttribute } from "./vocabulary";

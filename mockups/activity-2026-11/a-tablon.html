@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comunidad · A Tablón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  /* A · Tablón: lectura primero. Las valoraciones sueltas se vuelven una tira de carátulas ("Marcador") y lo escrito
+     —reseñas y comentarios— ocupa el tablón en tarjetas de tres columnas, como un corcho de disquería. */
+  .head { padding: 28px 0 32px; }
+  .head h1 { margin-top: 14px; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 76px); letter-spacing: -.035em; line-height: .95; }
+  .head .row { margin-top: 14px; display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+  .head p { color: var(--muted); font-size: 18px; max-width: 54ch; }
+  .sec { margin-top: 40px; }
+  .sec-head h2 { font-size: clamp(22px, 2vw, 28px); }
+
+  /* Marcador: todas las valoraciones recientes (también las de un grupo), en orden, con quién y cuánto. */
+  .score { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 10px; scroll-snap-type: x mandatory; }
+  .score li { flex: none; width: 148px; scroll-snap-align: start; }
+  .score .cv { border-radius: 6px; }
+  .score .t { margin-top: 8px; font: 500 14px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score .a { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score .by { margin-top: 6px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .score .by > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: 400 12.5px var(--data); color: var(--muted); }
+  .score .by span em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Tablón */
+  .board { columns: 3 340px; column-gap: 20px; }
+  .card { break-inside: avoid; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--ink-2); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .card.review { background: var(--surface); border-color: var(--border-2); }
+  .card .who-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .card .who-row > span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .card time { font: 400 12.5px var(--data); color: var(--muted-2); white-space: nowrap; }
+  .card .obj { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .card.review .obj { grid-template-columns: 104px minmax(0, 1fr); align-items: end; }
+  .card .obj b { display: block; font: 500 17px/1.2 var(--display); }
+  .card .obj small { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .card .obj .rt { margin-top: 8px; }
+  .card h3 { font: 700 22px/1.15 var(--display); letter-spacing: -.015em; }
+  .card .body { font-size: 16.5px; line-height: 1.55; }
+  .card.review .body { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .card.comment .body { font-size: 18px; font-style: italic; }
+  .card .foot { display: flex; justify-content: space-between; align-items: center; font: 400 12.5px var(--data); color: var(--muted); }
+  .art { width: 64px; height: 64px; border-radius: 999px; background: var(--surface-2); display: grid; place-items: center; font: 600 24px var(--display); color: var(--muted); }
+  .card.join { background: var(--amber); color: var(--amber-ink); border: 0; }
+  .card.join h3 { font-size: 26px; }
+  .card.join p { font-size: 16px; }
+  .card.join .btn { background: var(--amber-ink); color: var(--amber); border-color: var(--amber-ink); align-self: start; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
+  @media (max-width: 640px) {
+    .head .chips { width: calc(100% + 2 * var(--pad)); margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
+    .score li { width: 124px; }
+    .board { columns: 1; }
+    .card.review .obj { grid-template-columns: 80px minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header class="site-header"></header>
+<main class="wrap">
+  <div class="head">
+    <p class="crumbs">Inicio / <b>Comunidad</b></p>
+    <h1>Comunidad</h1>
+    <div class="row">
+      <p>Reseñas, comentarios y valoraciones de quienes llevan su diario aquí, en orden de llegada.</p>
+      <div class="chips" role="group" aria-label="Tipo de actividad">
+        <button class="chip" aria-pressed="true">Todo</button><button class="chip" aria-pressed="false">Reseñas</button><button class="chip" aria-pressed="false">Comentarios</button><button class="chip" aria-pressed="false">Valoraciones</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="sec" aria-labelledby="h-score">
+    <div class="sec-head"><div><h2 id="h-score">Marcador</h2><p>Las últimas valoraciones, de la más reciente a la más antigua.</p></div><a class="see" href="#">Solo valoraciones →</a></div>
+    <ol class="score" id="score"></ol>
+  </section>
+
+  <section class="sec" aria-labelledby="h-board">
+    <div class="sec-head"><div><h2 id="h-board">Lo que se escribe</h2><p>Reseñas y comentarios recientes.</p></div></div>
+    <div class="board" id="board"></div>
+    <div class="more"><a class="btn" href="#">Cargar más</a></div>
+  </section>
+</main>
+<footer class="site-foot"><div class="wrap">© 2026 music-platform · pie del sitio (sin cambios)</div></footer>
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>
+  paintHeader();
+  mockBar("a-tablon.html");
+  var U = UI, A = ALBUMS;
+
+  // Marcador: valoraciones sueltas y las de cada grupo, aplanadas en el orden del feed.
+  var scores = [];
+  FEED.forEach(function (e) {
+    if (e.k === "rating") scores.push({ u: e.u, al: e.al, r: U.ratingOf(e), d: e.d });
+    if (e.k === "group") e.items.forEach(function (it) { scores.push({ u: e.u, al: it[0], r: it[1], d: e.d }); });
+  });
+  document.getElementById("score").innerHTML = scores.map(function (s) {
+    var a = A[s.al];
+    return '<li><a href="#">' + U.cover(s.al) + '<p class="t">' + U.esc(a.t) + '</p><p class="a">' + U.esc(a.a) + "</p></a>" +
+      '<div class="by"><span>' + U.avatar(s.u, 18) + "<em>@" + U.esc(U.person(s.u).h) + "</em></span>" + U.rating(s.r, true) + "</div></li>";
+  }).join("");
+
+  function who(e) {
+    return '<div class="who-row"><span>' + U.avatar(e.u, 24) + U.handle(e.u) + "</span><time>" + e.d + "</time></div>";
+  }
+  var cards = FEED.filter(function (e) { return e.k === "review" || e.k === "comment"; }).map(function (e) {
+    if (e.k === "review") {
+      var a = A[e.al];
+      return '<article class="card review">' + who(e) +
+        '<div class="obj"><a href="#">' + U.cover(e.al) + "</a><div><b>" + U.esc(a.t) + "</b><small>" + U.esc(a.a) + " · " + a.y + "</small>" + U.rating(U.ratingOf(e)) + "</div></div>" +
+        (e.ti ? "<h3>" + U.esc(e.ti) + "</h3>" : "") + '<p class="body">' + U.esc(e.b) + "</p>" +
+        '<div class="foot"><span class="kind">' + ICON.review + "Reseña</span><a class=\"readmore\" href=\"#\">Leer reseña</a></div></article>";
+    }
+    var obj = e.artist
+      ? '<div class="obj"><span class="art" aria-hidden="true">' + e.artist.charAt(0) + "</span><div><b>" + U.esc(e.artist) + "</b><small>Artista</small></div></div>"
+      : '<div class="obj"><a href="#">' + U.cover(e.al) + "</a><div><b>" + U.esc(A[e.al].t) + "</b><small>" + U.esc(A[e.al].a) + "</small></div></div>";
+    return '<article class="card comment">' + who(e) + obj + '<p class="body">' + U.esc(e.b) + '</p>' +
+      '<div class="foot"><span class="kind">' + ICON.comment + "Comentario" + (e.topic ? ' <span class="topic">' + U.esc(e.topic) + "</span>" : "") + "</span></div></article>";
+  });
+  cards.splice(4, 0, '<article class="card join"><h3>Tu voz también cuenta</h3><p>Crea tu cuenta para valorar lo que escuchas, escribir reseñas y seguir a quien escucha como tú.</p><a class="btn" href="#">Crear cuenta</a></article>');
+  document.getElementById("board").innerHTML = cards.join("");
+</script>
+</body>
+</html>

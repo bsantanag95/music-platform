@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import { QuickActionsDialog } from "@/components/quick-actions/QuickActionsDialog";
+import { QuickActionsDialog } from "@/components/quick-actions/LazyQuickActionsDialog";
 
 // «Anotar escucha» del diario propio (openspec: redesign-diary-page, D5): abre
 // el mismo registro global que «+ Añadir» del Header, que ya arranca en Escucha

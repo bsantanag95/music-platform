@@ -31,6 +31,7 @@ describe("GET /api/catalog/artist/[id]", () => {
       id: "11111111-1111-4111-8111-111111111111",
       mbid: null,
       searchText: null,
+      correctedFields: [],
       type: "group" as const,
       name: "Pink Floyd",
       disambiguation: null,
@@ -59,6 +60,7 @@ describe("GET /api/catalog/artist/[id]", () => {
       photoLicenseUrl: null,
       photoSourceUrl: null,
       photoBlockedAt: null,
+      photoOrigin: "wikidata" as const,
     };
     const memberships = [{
       artistId: "22222222-2222-4222-8222-222222222222",

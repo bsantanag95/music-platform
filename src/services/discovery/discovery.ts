@@ -4,17 +4,16 @@ import {
   artist,
   credit,
   genre,
-  genreFamilyMember,
   rating,
   releaseGroup,
-  releaseGroupEffectiveGenre,
   userList,
   userListFeatured,
   userListItem,
   type GenreRow,
 } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas";
+import { createTtlCache } from "@/lib/ttl-cache";
+import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
 import { COLLECTION_FAMILIES, type CollectionFamily } from "./collections/families";
 import { escapeLike } from "@/services/catalog/search/normalize";
@@ -539,22 +538,48 @@ export async function listDecadeYears(decade: number): Promise<number[]> {
   return rows.flatMap((row) => (row.year === null ? [] : [row.year]));
 }
 
+/** Cuánto vale en memoria el número de álbumes por familia: contarlo recorre la vista de géneros entera. */
+export const FAMILY_COUNTS_TTL_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Álbumes por familia (géneros efectivos de estilo, con herencia). Recorre la vista entera, así que deduplica por hash
+ * (`DISTINCT` y luego `count(*)`) en vez de `count(DISTINCT …)`, que ordenaba en disco: 642 → 360 ms en scratch
+ * (openspec: fix-db-high-priority, D2).
+ */
+async function queryFamilyCounts(): Promise<Map<string, number>> {
+  const rows = await db.execute<{ key: string; count: number }>(sql`
+    SELECT family_key AS key, count(*)::int AS count
+    FROM (
+      SELECT DISTINCT m.family_key, e.release_group_id
+      FROM release_group_effective_genre e
+      JOIN genre_family_member m ON m.genre_id = e.genre_id
+      JOIN genre g ON g.id = e.genre_id AND g.kind = 'style'
+    ) albums
+    GROUP BY family_key
+  `);
+  return new Map(rows.map((row) => [row.key, Number(row.count)]));
+}
+
+// El número solo ordena y oculta familias vacías: unas horas de retraso no se notan (como los géneros y las carátulas de
+// familia, `family-genres.ts` y `family-covers.ts`).
+const familyCountsCache = createTtlCache<Map<string, number>>({
+  ttlMs: FAMILY_COUNTS_TTL_MS,
+  load: queryFamilyCounts,
+  onError: () => new Map(),
+  errorLabel: "No se pudo contar los álbumes de las familias de géneros",
+});
+
+/** Solo para pruebas: vacía la caché del conteo por familia. */
+export function resetGenreFamiliesCache(): void {
+  familyCountsCache.reset();
+}
+
 /**
  * Familias de géneros con su número de álbumes (géneros efectivos de estilo, con herencia), en
  * el orden de la interfaz. Las familias sin álbumes se omiten.
  */
-export async function listGenreFamilies(): Promise<FamilyBucket[]> {
-  const rows = await db
-    .select({
-      key: genreFamilyMember.familyKey,
-      count: sql<number>`count(distinct ${releaseGroupEffectiveGenre.releaseGroupId})::int`,
-    })
-    .from(releaseGroupEffectiveGenre)
-    .innerJoin(genreFamilyMember, eq(genreFamilyMember.genreId, releaseGroupEffectiveGenre.genreId))
-    .innerJoin(genre, and(eq(genre.id, releaseGroupEffectiveGenre.genreId), eq(genre.kind, "style")))
-    .groupBy(genreFamilyMember.familyKey);
-  const counts = new Map(rows.map((r) => [r.key, Number(r.count)]));
-  const covers = await listFamilyCovers();
+export async function listGenreFamilies(now: number = Date.now()): Promise<FamilyBucket[]> {
+  const [counts, covers] = await Promise.all([familyCountsCache.get(now), listFamilyCovers()]);
   return GENRE_FAMILIES.map((f) => ({ key: f.key, tier: f.tier, count: counts.get(f.key) ?? 0, covers: covers.get(f.key) ?? [] })).filter(
     (f) => f.count > 0,
   );

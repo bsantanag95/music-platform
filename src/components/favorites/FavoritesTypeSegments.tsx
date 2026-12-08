@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { FavoriteCounts, SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
+import type { FavoriteCounts } from "@/lib/api/schemas/favorites";
 
 interface FavoritesTypeSegmentsProps {
   /** Tipo activo o `""` para todos. */

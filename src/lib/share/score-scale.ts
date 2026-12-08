@@ -1,30 +1,35 @@
-import { BRAND_COLORS } from "./brand-tokens";
+import { SCORE_LEVELS } from "@/lib/ratings/score-levels";
 
 // Escala de la casa (docs/05-features/sharing.md §5.3, spec share-images): una sola escala de color para la
-// nota 1–100 en todas las imágenes. Los tramos siguen los rangos de 10 puntos de las estrellas, así que una
-// valoración solo con estrellas cae en su tramo sin inventar un número. Solo 91–100 usa el dorado de la
-// marca (The Rarity Rule, DESIGN.md). El contraste número/fondo de cada tramo es ≥ 4.5:1
+// nota 1–100 en todas las imágenes y las Láminas. Es una vista de la escala de niveles de la biblioteca
+// (`score-levels.ts`, openspec: redesign-ratings-score-phase4): los mismos siete tramos, en el mismo orden y con los
+// mismos colores, sin los nombres de nivel (las imágenes muestran rangos, nunca adjetivos). Los tramos siguen los
+// rangos de 10 puntos de las estrellas, así que una valoración solo con estrellas cae en su tramo sin inventar un
+// número. Ningún tramo es dorado: el ámbar es solo de las estrellas. El contraste número/fondo de cada tramo es ≥ 4.5:1
 // (score-scale.test.ts).
+
+/**
+ * Versión de la escala: entra en la versión de la URL de las imágenes (`shareTargetVersion`) para que ninguna imagen
+ * cacheada como inmutable siga con tramos o colores viejos. Subirla al cambiar tramos o colores.
+ */
+export const SCORE_SCALE_VERSION = 3;
 
 export interface ScoreBand {
   /** Nota mínima del tramo (1–100), inclusive. */
   min: number;
   /** Nota máxima del tramo, inclusive. */
   max: number;
-  /** Estrellas equivalentes al tramo, para la leyenda. */
-  stars: string;
   background: string;
   foreground: string;
 }
 
-export const SCORE_BANDS: readonly ScoreBand[] = [
-  { min: 91, max: 100, stars: "5★", background: BRAND_COLORS.amber, foreground: BRAND_COLORS.ink },
-  { min: 81, max: 90, stars: "4.5★", background: "#b8955a", foreground: BRAND_COLORS.ink },
-  { min: 71, max: 80, stars: "4★", background: "#8a7f6c", foreground: BRAND_COLORS.ink },
-  { min: 61, max: 70, stars: "3.5★", background: "#3f6d6d", foreground: BRAND_COLORS.paper },
-  { min: 41, max: 60, stars: "2.5–3★", background: "#2f4f51", foreground: BRAND_COLORS.paper },
-  { min: 1, max: 40, stars: "≤2★", background: "#8f4a42", foreground: BRAND_COLORS.paper },
-];
+/** De 91–100 a 1–20. */
+export const SCORE_BANDS: readonly ScoreBand[] = SCORE_LEVELS.map(({ min, max, background, foreground }) => ({
+  min,
+  max,
+  background,
+  foreground,
+}));
 
 /** Valoración tal como la dio la persona: estrellas siempre, nota detallada opcional. */
 export interface ScoreValue {

@@ -10,7 +10,8 @@ import { UserHoverCard } from "@/components/profiles/UserHoverCard";
 import { ApiError } from "@/lib/api/client";
 import { createListenEntry, deleteListenEntry } from "@/lib/api/diary";
 import { setListTracking } from "@/lib/api/camino";
-import type { CaminoDetail, ListenEntry } from "@/lib/api/schemas";
+import type { CaminoDetail } from "@/lib/api/schemas/camino";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 import { CaminoAlbumList } from "./CaminoAlbumList";
 
 interface CaminoReadViewProps {

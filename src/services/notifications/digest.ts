@@ -83,7 +83,8 @@ async function sectionFor(
         reachedWindowStart = true;
         break;
       }
-      if (!group.unread || lastAt > windowEnd.getTime()) continue;
+      // La respuesta a un reporte de datos no va al resumen semanal (add-catalog-data-reports).
+      if (!group.unread || lastAt > windowEnd.getTime() || group.kind === "catalog_report") continue;
       collected.push(group);
     }
 

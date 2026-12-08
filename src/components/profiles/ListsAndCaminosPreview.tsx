@@ -2,7 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ProfileListCard } from "@/components/lists/ProfileListCard";
 import { CaminoProfileCard } from "@/components/camino/CaminoProfileCard";
-import type { CaminoProfileSummary, UserListSummary } from "@/lib/api/schemas";
+import type { CaminoProfileSummary } from "@/lib/api/schemas/camino";
+import type { UserListSummary } from "@/lib/api/schemas/lists";
 
 /** Tarjetas que caben en la vista previa (2 × 2 en escritorio). */
 export const LISTS_AND_CAMINOS_PREVIEW = 4;

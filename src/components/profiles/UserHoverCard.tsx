@@ -9,7 +9,7 @@ import { FollowButton } from "@/components/social/FollowButton";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { apiFetch } from "@/lib/api/client";
 import { targetHref } from "@/components/feed/feed-target";
-import { IdentityCardPreviewResponseSchema, type IdentityCardPreviewDto } from "@/lib/api/schemas";
+import { IdentityCardPreviewResponseSchema, type IdentityCardPreviewDto } from "@/lib/api/schemas/profiles";
 
 const OPEN_DELAY_MS = 300;
 const CLOSE_DELAY_MS = 150;

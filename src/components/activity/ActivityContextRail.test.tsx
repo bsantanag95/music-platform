@@ -20,6 +20,10 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@/components/catalog/CoverThumb", () => ({ CoverThumb: () => <span data-testid="cover" /> }));
+vi.mock("@/components/feed/FeedActivityList", () => ({ AuthorAvatar: () => <span data-testid="avatar" /> }));
+vi.mock("./JoinInvite", () => ({
+  JoinInvite: ({ variant }: { variant: string }) => <div data-testid="join-invite">{variant}</div>,
+}));
 
 const album = {
   releaseGroupId: "rg1",
@@ -64,9 +68,59 @@ describe("ActivityContextRail", () => {
     expect(screen.getByRole("link", { name: "community.empty.discoverAction" })).toHaveAttribute("href", "/users");
   });
 
-  it("sin sesión invita a crear una cuenta", async () => {
+  it("sin sesión invita a crear una cuenta con la tarjeta de beneficios", async () => {
     await renderRail({ conversations: [], followingCount: null });
 
-    expect(screen.getByRole("link", { name: "community.rail.joinAction" })).toHaveAttribute("href", "/auth/register");
+    expect(screen.getByTestId("join-invite")).toHaveTextContent("rail");
+  });
+
+  describe("por debajo de lg (redesign-activity-phase3)", () => {
+    it("con inlineBelowLg, la conversación y la invitación sin sesión se ocultan hasta lg", async () => {
+      await renderRail({ conversations: [album], followingCount: null, inlineBelowLg: true });
+
+      expect(screen.getByRole("heading", { name: "community.rail.conversationTitle" }).closest("section")).toHaveClass(
+        "hidden",
+        "lg:block",
+      );
+      expect(screen.getByTestId("join-invite").parentElement).toHaveClass("hidden", "lg:block");
+    });
+
+    it("«Sigue a más gente» sigue visible en el teléfono", async () => {
+      await renderRail({ conversations: [], followingCount: 1, inlineBelowLg: true });
+
+      expect(screen.getByRole("heading", { name: "community.rail.followTitle" }).closest("section")).not.toHaveClass(
+        "hidden",
+      );
+    });
+  });
+
+  describe("«Gente que sigues» (balance-activity-layout)", () => {
+    const people = Array.from({ length: 10 }, (_, i) => ({
+      id: `u${i}`,
+      username: `persona${i}`,
+      displayName: i === 0 ? "Ana" : null,
+      avatarUrl: null,
+    }));
+
+    it("con 3 o más seguidos y sin conversación, el riel no queda vacío", async () => {
+      await renderRail({ conversations: [], followingCount: 10, following: people });
+
+      expect(screen.getByRole("heading", { name: "community.rail.followingTitle" })).toBeInTheDocument();
+      expect(screen.getAllByTestId("avatar")).toHaveLength(6);
+      expect(screen.getByRole("link", { name: "Ana" })).toHaveAttribute("href", "/users/persona0");
+      expect(screen.getByRole("link", { name: "@persona1" })).toBeInTheDocument();
+      expect(screen.getByText('community.rail.followingCount({"count":10})')).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "community.rail.followingAction" })).toHaveAttribute(
+        "href",
+        "/activity?tab=following",
+      );
+    });
+
+    it("con menos de 3 seguidos queda «Sigue a más gente» y no la lista", async () => {
+      await renderRail({ conversations: [], followingCount: 2, following: people.slice(0, 2) });
+
+      expect(screen.getByRole("heading", { name: "community.rail.followTitle" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "community.rail.followingTitle" })).not.toBeInTheDocument();
+    });
   });
 });

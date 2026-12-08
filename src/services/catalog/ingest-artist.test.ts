@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtistRow } from "@/db/schema";
 import type { MBArtistRelation } from "../musicbrainz/types";
-import { ensureArtistMemberships, mergeMembershipDates, upsertArtistStubsFromSearch } from "./ingest-artist";
+import { ensureArtistMemberships, mergeMembershipDates, upsertArtistStubs, upsertArtistStubsFromSearch } from "./ingest-artist";
 
 vi.mock("@/db", () => ({
   db: {
@@ -23,6 +23,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     id: "person-local",
     mbid: "person-mb",
     searchText: null,
+    correctedFields: [],
     type: "person",
     name: "Persona",
     disambiguation: null,
@@ -51,11 +52,15 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     photoLicenseUrl: null,
     photoSourceUrl: null,
     photoBlockedAt: null,
+    photoOrigin: "wikidata",
     ...overrides,
   };
 }
 
-function setup(current: ArtistRow) {
+const txState = { open: false };
+
+/** `before`: lo que ve la lectura previa sin transacción; `current`: la relectura bajo el candado. */
+function setup(current: ArtistRow, before: ArtistRow = current) {
   const inserts: unknown[] = [];
   const updates: unknown[] = [];
   const deletes: unknown[] = [];
@@ -89,7 +94,17 @@ function setup(current: ArtistRow) {
     delete: vi.fn(() => ({ where: vi.fn(async (condition: unknown) => { deletes.push(condition); }) })),
     update: vi.fn(() => ({ set: vi.fn((values: unknown) => ({ where: vi.fn(async () => { updates.push(values); }) })) })),
   };
-  vi.mocked(db.transaction).mockImplementation(async (callback) => callback(tx as never));
+  vi.mocked(db.transaction).mockImplementation(async (callback) => {
+    txState.open = true;
+    try {
+      return await callback(tx as never);
+    } finally {
+      txState.open = false;
+    }
+  });
+  vi.mocked(db.select).mockImplementation((() => ({
+    from: () => ({ where: () => ({ limit: async () => [before] }) }),
+  })) as never);
   return { tx, inserts, updates, deletes };
 }
 
@@ -206,6 +221,41 @@ describe("ensureArtistMemberships", () => {
       joinedOn: "1975-01-01",
       leftOn: "1980-01-01",
     });
+  });
+
+  it("pide a MusicBrainz sin transacción abierta (ADR 0063)", async () => {
+    setup(makeArtist());
+    const openDuringRequest: boolean[] = [];
+    vi.mocked(musicbrainz.getArtistWithRelations).mockImplementation(async () => {
+      openDuringRequest.push(txState.open);
+      return detail();
+    });
+
+    await ensureArtistMemberships(makeArtist());
+
+    expect(openDuringRequest).toEqual([false]);
+  });
+
+  it("si otro proceso marcó el flag mientras se esperaba a MusicBrainz, la relectura bajo el candado no escribe", async () => {
+    const { inserts, deletes, updates, tx } = setup(makeArtist({ membershipsSyncedAt: new Date() }), makeArtist());
+    vi.mocked(musicbrainz.getArtistWithRelations).mockResolvedValue(detail());
+
+    await ensureArtistMemberships(makeArtist());
+
+    expect(musicbrainz.getArtistWithRelations).toHaveBeenCalledTimes(1);
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+    expect(inserts).toHaveLength(0);
+    expect(deletes).toHaveLength(0);
+    expect(updates).toHaveLength(0);
+  });
+
+  it("dos visitas simultáneas hacen una sola request", async () => {
+    setup(makeArtist());
+    vi.mocked(musicbrainz.getArtistWithRelations).mockResolvedValue(detail());
+
+    await Promise.all([ensureArtistMemberships(makeArtist()), ensureArtistMemberships(makeArtist())]);
+
+    expect(musicbrainz.getArtistWithRelations).toHaveBeenCalledTimes(1);
   });
 
   it("es idempotente cuando la segunda lectura observa el flag ya marcado", async () => {
@@ -336,5 +386,105 @@ describe("upsertArtistStubsFromSearch", () => {
     ]);
 
     expect(rows).toEqual([enriched]);
+  });
+});
+
+describe("upsertArtistStubs (créditos de una edición en lote)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  /** `existing`: lo que devuelve la lectura; `returned`: lo que devuelve el INSERT … RETURNING. */
+  function mockStubDb(existing: { id: string; mbid: string }[], returned: { id: string; mbid: string }[] = []) {
+    const captured: { values?: unknown; conflict?: { target: unknown; set: Record<string, unknown> } } = {};
+    vi.mocked(db.select).mockImplementation(() => ({
+      from: vi.fn(() => ({ where: vi.fn(async () => existing) })),
+    }) as never);
+    vi.mocked(db.insert).mockImplementation(() => ({
+      values: vi.fn((values: unknown) => {
+        captured.values = values;
+        return {
+          onConflictDoUpdate: vi.fn((conflict: { target: unknown; set: Record<string, unknown> }) => {
+            captured.conflict = conflict;
+            return { returning: vi.fn(async () => returned) };
+          }),
+        };
+      }),
+    }) as never);
+    return captured;
+  }
+
+  it("no toca la base sin artistas", async () => {
+    await expect(upsertArtistStubs([])).resolves.toEqual(new Map());
+    expect(db.select).not.toHaveBeenCalled();
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it("con todos los artistas ya guardados hace una sola lectura y no escribe (no los pisa)", async () => {
+    mockStubDb([
+      { id: "id-a", mbid: "a" },
+      { id: "id-b", mbid: "b" },
+    ]);
+
+    const ids = await upsertArtistStubs([
+      { mbid: "a", name: "Otro nombre" },
+      { mbid: "b", name: "B" },
+      { mbid: "a", name: "A" },
+    ]);
+
+    expect(ids).toEqual(new Map([["a", "id-a"], ["b", "id-b"]]));
+    expect(db.select).toHaveBeenCalledTimes(1);
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it("crea los que faltan en un solo INSERT, sin repetidos, ordenados por mbid y como 'unknown'", async () => {
+    const captured = mockStubDb(
+      [{ id: "id-b", mbid: "b" }],
+      [
+        { id: "id-a", mbid: "a" },
+        { id: "id-c", mbid: "c" },
+      ],
+    );
+
+    const ids = await upsertArtistStubs([
+      { mbid: "c", name: "C" },
+      { mbid: "b", name: "B" },
+      { mbid: "a", name: "A" },
+      { mbid: "c", name: "C repetido" },
+    ]);
+
+    expect(ids).toEqual(new Map([["b", "id-b"], ["a", "id-a"], ["c", "id-c"]]));
+    expect(db.select).toHaveBeenCalledTimes(1);
+    expect(db.insert).toHaveBeenCalledTimes(1);
+    // Un mbid repetido en el mismo INSERT … ON CONFLICT DO UPDATE haría fallar a Postgres.
+    expect(captured.values).toEqual([
+      { mbid: "a", name: "A", type: "unknown" },
+      { mbid: "c", name: "C", type: "unknown" },
+    ]);
+    // Si otra petición lo creó entre la lectura y la escritura, el upsert lo devuelve igual (RETURNING con DO UPDATE).
+    expect(Object.keys(captured.conflict!.set)).toEqual(["name"]);
+  });
+
+  it("falla si el upsert no devuelve algún artista", async () => {
+    mockStubDb([], [{ id: "id-a", mbid: "a" }]);
+
+    await expect(
+      upsertArtistStubs([
+        { mbid: "a", name: "A" },
+        { mbid: "b", name: "B" },
+      ]),
+    ).rejects.toThrow("artista stub b");
+  });
+
+  it("usa el ejecutor recibido (la transacción de quien llama, ADR 0063)", async () => {
+    const executor = {
+      select: vi.fn(() => ({ from: () => ({ where: async () => [{ id: "id-a", mbid: "a" }] }) })),
+      insert: vi.fn(),
+    };
+
+    await upsertArtistStubs([{ mbid: "a", name: "A" }], executor as never);
+
+    expect(executor.select).toHaveBeenCalledTimes(1);
+    expect(db.select).not.toHaveBeenCalled();
   });
 });

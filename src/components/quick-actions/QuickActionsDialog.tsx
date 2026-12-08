@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import type { ListEntityType } from "@/lib/api/schemas";
+import type { ListEntityType } from "@/lib/api/schemas/lists";
 import { ActionChips } from "./ActionChips";
 import { TargetPicker } from "./TargetPicker";
 import { AddToListStep } from "./panels/AddToListStep";

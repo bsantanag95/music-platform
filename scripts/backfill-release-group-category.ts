@@ -67,10 +67,19 @@ async function fetchReleaseGroupTypes(mbid: string): Promise<FetchedTypes | null
 async function loadStored(mbids: string[]): Promise<StoredCategory[]> {
   if (mbids.length === 0) return [];
   const rows = await db
-    .select({ id: releaseGroup.id, mbid: releaseGroup.mbid, title: releaseGroup.title, category: releaseGroup.category })
+    .select({
+      id: releaseGroup.id,
+      mbid: releaseGroup.mbid,
+      title: releaseGroup.title,
+      category: releaseGroup.category,
+      correctedFields: releaseGroup.correctedFields,
+    })
     .from(releaseGroup)
     .where(inArray(releaseGroup.mbid, mbids));
-  return rows.flatMap((row) => (row.mbid ? [{ ...row, mbid: row.mbid }] : []));
+  // Un tipo corregido a mano (ADR 0072) no se recalcula.
+  return rows.flatMap(({ correctedFields, ...row }) =>
+    row.mbid && !correctedFields.includes("type") ? [{ ...row, mbid: row.mbid }] : [],
+  );
 }
 
 async function apply(updates: CategoryUpdate[], dryRun: boolean): Promise<void> {

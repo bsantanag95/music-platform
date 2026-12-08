@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MY_RATING_STAR_VALUES, type MyRatingEntry, type MyRatingsFacets, type RatingsResponse } from "@/lib/api/schemas";
+import { MY_RATING_STAR_VALUES, type MyRatingEntry, type MyRatingsFacets } from "@/lib/api/schemas/my-ratings";
+import { type RatingsResponse } from "@/lib/api/schemas/social";
 import {
   adjustFacets,
   applyRatingsResponse,
-  averageStars,
   displayForGroup,
   groupRatingsByArtist,
   groupRatingsByType,
@@ -192,26 +192,13 @@ function facetsWith(counts: Record<number, number>, types = { "release-group": 0
     years: [],
     stars: MY_RATING_STAR_VALUES.map((value) => ({ value, count: counts[value] ?? 0 })),
     types,
+    scale: { scores: [], levels: { ...EMPTY_LEVELS }, untuned: 0 },
   };
 }
 
+const EMPTY_LEVELS = { veryHigh: 0, high: 0, upperMid: 0, mid: 0, lowerMid: 0, low: 0, veryLow: 0 };
+
 const bucketCount = (facets: MyRatingsFacets, value: number) => facets.stars.find((b) => b.value === value)!.count;
-
-describe("averageStars", () => {
-  it("sin valoraciones es null", () => {
-    expect(averageStars(facetsWith({}).stars)).toBeNull();
-  });
-
-  it("sin filtro es la media ponderada de los cubos", () => {
-    expect(averageStars(facetsWith({ 5: 3, 4.5: 2 }).stars)).toBeCloseTo(4.8, 5);
-  });
-
-  it("con filtro de estrellas es el valor del filtro si hay valoraciones de ese valor", () => {
-    const { stars } = facetsWith({ 5: 3, 4.5: 2 });
-    expect(averageStars(stars, 4.5)).toBe(4.5);
-    expect(averageStars(stars, 2)).toBeNull();
-  });
-});
 
 describe("adjustFacets", () => {
   const album = (stars: number) => entry(1, "release-group", { stars });
@@ -249,6 +236,21 @@ describe("adjustFacets", () => {
   it("si las estrellas no cambian devuelve las mismas facetas", () => {
     const facets = facetsWith({ 5: 3 });
     expect(adjustFacets(facets, undefined, album(5), album(5))).toBe(facets);
+  });
+
+  it("afinar mueve la valoración de sin afinar a su puntaje y deja el nivel igual", () => {
+    const facets = facetsWith({ 4: 1 });
+    const seeded = { ...facets, scale: { scores: [], levels: { ...EMPTY_LEVELS, upperMid: 1 }, untuned: 1 } };
+    const tuned = entry(1, "release-group", { stars: 4, detailedScore: 77 });
+    const next = adjustFacets(seeded, undefined, entry(1, "release-group", { stars: 4, detailedScore: null }), tuned);
+    expect(next.scale).toEqual({ scores: [{ value: 77, count: 1 }], levels: { ...EMPTY_LEVELS, upperMid: 1 }, untuned: 0 });
+    expect(next.stars).toBe(seeded.stars);
+  });
+
+  it("con filtro de estrellas, la escala deja de contar lo que sale del filtro", () => {
+    const facets = { ...facetsWith({ 5: 1 }), scale: { scores: [{ value: 95, count: 1 }], levels: { ...EMPTY_LEVELS, veryHigh: 1 }, untuned: 0 } };
+    const next = adjustFacets(facets, 5, entry(1, "release-group", { stars: 5, detailedScore: 95 }), entry(1, "release-group", { stars: 4, detailedScore: 75 }));
+    expect(next.scale).toEqual({ scores: [], levels: EMPTY_LEVELS, untuned: 0 });
   });
 
   it("nunca baja de cero", () => {

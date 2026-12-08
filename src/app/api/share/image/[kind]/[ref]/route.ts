@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { isShareFormat, isShareLocale, isShareTargetKind, type ShareFormat, type ShareTargetKind } from "@/lib/share/kinds";
 import { withErrorHandling } from "@/lib/with-error-handling";
-import { consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { resolveSession } from "@/services/auth/sessions";
 import { isOwnShareKind, loadOwnTarget } from "@/services/share/own";
 import { renderShareImage } from "@/services/share/render";
@@ -57,8 +57,8 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Pa
     throw new ApiError("VALIDATION_ERROR", 400, "Imagen para compartir inválida");
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  if (!consumeAuthAttempt([`share-image:ip:${ip}`], Date.now(), { max: IMAGES_PER_WINDOW, windowMs: IMAGES_WINDOW_MS })) {
+  const ip = getAuthClientIp(request.headers);
+  if (!(await consumeAuthAttempt(ipAttemptKeys("share-image", ip), { max: IMAGES_PER_WINDOW, windowMs: IMAGES_WINDOW_MS }))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiadas imágenes pedidas. Probá en un minuto");
   }
 

@@ -1,9 +1,10 @@
 import { inArray } from "drizzle-orm";
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { db } from "@/db";
 import { artist } from "@/db/schema";
 import { needsFactsRefresh, syncArtistProfileFacts } from "./artist-profile";
 import { lineupSyncOrder } from "./artist-lineup";
+import { log } from "@/lib/log";
 
 // Sincronización en segundo plano de los integrantes y músicos de apoyo de un artista (openspec:
 // add-artist-lineup-data, design D6): la ficha y la alineación de cada persona, en una request,
@@ -55,7 +56,7 @@ export async function syncLineupMembers(
         if ((await syncArtistProfileFacts(personId)).status === "synced") synced += 1;
       } catch (error) {
         failed += 1;
-        console.error(`[artist-lineup] no se pudo sincronizar a ${personId} (alineación de ${artistId})`, error);
+        log.error(`[artist-lineup] no se pudo sincronizar a ${personId} (alineación de ${artistId})`, { error });
       }
     }
     return { status: "synced", synced, failed };
@@ -70,8 +71,8 @@ export async function syncLineupMembers(
  */
 export function scheduleLineupMembersSync(artistId: string): void {
   try {
-    after(() => syncLineupMembers(artistId).then(() => undefined));
+    scheduleBackground("artist-lineup", () => syncLineupMembers(artistId));
   } catch {
-    console.warn(`[artist-lineup] sincronización de integrantes de ${artistId} omitida: fuera de una request`);
+    log.warn(`[artist-lineup] sincronización de integrantes de ${artistId} omitida: fuera de una request`);
   }
 }

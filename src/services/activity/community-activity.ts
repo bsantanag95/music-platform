@@ -3,17 +3,15 @@
 // perfil público, sin requerir relación de seguimiento. Alimenta la sección
 // "Recientes" de `/activity` y el preview de tamaño fijo de Inicio.
 //
-// Composición heterogénea (tres fuentes) paginada por fusión en memoria: mismo
-// patrón que `listFeed` en `src/services/feed/feed.ts` — cada fuente se
-// consulta con `LIMIT pageSize + 1` sin offset propio, se fusionan, se ordenan
-// por fecha y se recorta la página pedida. Se degrada con volumen alto en
-// páginas profundas; aceptado igual que en `listFeed` (ver su comentario).
+// Composición heterogénea (tres fuentes) paginada por cursor, como `listFeed`
+// (openspec: fix-db-high-priority, D1): cada fuente lee `pageSize + 1` filas
+// anteriores al cursor y la fusión usa la misma clave `(fecha, id)`.
 
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, artist, comment, rating, recording, releaseGroup, review } from "@/db/schema";
 import { rootCommentsOnly } from "@/services/social/comment-roots";
-import { ApiError } from "@/lib/api/errors";
+import { assertPageSize, beforeCursor, decodeFeedCursor, pageByCursor, sortKeySql, withKeys } from "@/services/feed/cursor";
 import {
   PRIMARY_ARTIST_ID_SQL,
   PRIMARY_ARTIST_SQL,
@@ -23,7 +21,7 @@ import {
   type FeedReview,
 } from "@/services/feed/feed";
 import { activeUserCondition } from "@/services/auth/account-status";
-import type { CommunityActivityKind } from "@/lib/api/schemas";
+import type { CommunityActivityKind } from "@/lib/api/schemas/feed";
 
 // Perfil público Y cuenta activa: una cuenta desactivada no aparece en la actividad de la comunidad.
 const PUBLIC_PROFILE = and(eq(appUser.profileVisibility, "public"), activeUserCondition());
@@ -48,8 +46,9 @@ function targetType(
 
 export interface CommunityActivityPage {
   entries: (FeedRating | FeedComment | FeedReview)[];
-  page: number;
   pageSize: number;
+  /** Cursor de la página siguiente (opaco), o `null` en la última. */
+  nextCursor: string | null;
   hasNext: boolean;
 }
 
@@ -65,13 +64,12 @@ export interface CommunityActivityFilters {
 
 export async function listCommunityActivity(
   viewerId: string | null,
-  page = 1,
+  cursorParam: string | null = null,
   pageSize = 10,
   filters: CommunityActivityFilters = {},
 ): Promise<CommunityActivityPage> {
-  if (page < 1 || pageSize < 1 || pageSize > 50) {
-    throw new ApiError("VALIDATION_ERROR", 400, "La paginación no es válida");
-  }
+  assertPageSize(pageSize);
+  const cursor = decodeFeedCursor(cursorParam);
 
   const visibility = (authorColumn: unknown) =>
     viewerId
@@ -92,6 +90,7 @@ export async function listCommunityActivity(
         stars: rating.stars,
         detailedScore: rating.detailedScore,
         updatedAt: rating.updatedAt,
+        sortAt: sortKeySql(rating.updatedAt),
         artistId: rating.artistId,
         releaseGroupId: rating.releaseGroupId,
         recordingId: rating.recordingId,
@@ -112,7 +111,7 @@ export async function listCommunityActivity(
       .leftJoin(artist, eq(rating.artistId, artist.id))
       .leftJoin(releaseGroup, eq(rating.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(rating.recordingId, recording.id))
-      .where(visibility(rating.userId))
+      .where(and(visibility(rating.userId), beforeCursor(rating.updatedAt, rating.id, cursor)))
       .orderBy(desc(rating.updatedAt), desc(rating.id))
       .limit(perSource),
 
@@ -122,6 +121,7 @@ export async function listCommunityActivity(
         body: comment.body,
         topic: comment.topic,
         createdAt: comment.createdAt,
+        sortAt: sortKeySql(comment.createdAt),
         artistId: comment.artistId,
         releaseGroupId: comment.releaseGroupId,
         recordingId: comment.recordingId,
@@ -143,7 +143,14 @@ export async function listCommunityActivity(
       .leftJoin(releaseGroup, eq(comment.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(comment.recordingId, recording.id))
       // Sin el contenido oculto por moderación, que deja de aparecer en listados públicos (content-moderation).
-      .where(and(rootCommentsOnly(), eq(comment.moderationStatus, "visible"), visibility(comment.userId)))
+      .where(
+        and(
+          rootCommentsOnly(),
+          eq(comment.moderationStatus, "visible"),
+          visibility(comment.userId),
+          beforeCursor(comment.createdAt, comment.id, cursor),
+        ),
+      )
       .orderBy(desc(comment.createdAt), desc(comment.id))
       .limit(perSource),
 
@@ -153,6 +160,7 @@ export async function listCommunityActivity(
         title: review.title,
         body: review.body,
         updatedAt: review.updatedAt,
+        sortAt: sortKeySql(review.updatedAt),
         artistId: review.artistId,
         releaseGroupId: review.releaseGroupId,
         recordingId: review.recordingId,
@@ -173,12 +181,12 @@ export async function listCommunityActivity(
       .leftJoin(artist, eq(review.artistId, artist.id))
       .leftJoin(releaseGroup, eq(review.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(review.recordingId, recording.id))
-      .where(and(eq(review.moderationStatus, "visible"), visibility(review.userId)))
+      .where(and(eq(review.moderationStatus, "visible"), visibility(review.userId), beforeCursor(review.updatedAt, review.id, cursor)))
       .orderBy(desc(review.updatedAt), desc(review.id))
       .limit(perSource),
   ]);
 
-  const ratingEntries: FeedRating[] = ratings.map((row) => ({
+  const ratingEntries = withKeys(ratings, (row): FeedRating => ({
     kind: "rating" as const,
     id: row.id,
     stars: row.stars,
@@ -199,7 +207,7 @@ export async function listCommunityActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const commentEntries: FeedComment[] = comments.map((row) => ({
+  const commentEntries = withKeys(comments, (row): FeedComment => ({
     kind: "comment" as const,
     id: row.id,
     body: row.body,
@@ -216,7 +224,7 @@ export async function listCommunityActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const reviewEntries: FeedReview[] = reviews.map((row) => ({
+  const reviewEntries = withKeys(reviews, (row): FeedReview => ({
     kind: "review" as const,
     id: row.id,
     title: row.title,
@@ -233,15 +241,6 @@ export async function listCommunityActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const extra = 1;
-  const merged = [...ratingEntries, ...commentEntries, ...reviewEntries]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice((page - 1) * pageSize, page * pageSize + extra);
-
-  return {
-    entries: merged.slice(0, pageSize),
-    page,
-    pageSize,
-    hasNext: merged.length > pageSize,
-  };
+  const page = pageByCursor<FeedRating | FeedComment | FeedReview>([ratingEntries, commentEntries, reviewEntries], pageSize);
+  return { entries: page.entries, pageSize, nextCursor: page.nextCursor, hasNext: page.hasNext };
 }

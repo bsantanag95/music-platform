@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ResetPasswordRequestSchema } from "@/lib/api/schemas";
+import { ResetPasswordRequestSchema } from "@/lib/api/schemas/auth";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { resetPassword } from "@/services/auth/password-reset";
-import { clearAuthAttempts, consumeAuthAttempt, getAuthClientIp } from "@/services/auth/rate-limit";
+import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = ResetPasswordRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = ResetPasswordRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json(
       { error: "Los datos no son válidos", code: "VALIDATION_ERROR" },
@@ -13,9 +14,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
-  const key = `password-reset:ip:${ip}`;
-  if (!consumeAuthAttempt([key])) {
+  const ip = getAuthClientIp(request.headers);
+  if (!(await consumeAuthAttempt(ipAttemptKeys("password-reset", ip)))) {
     return NextResponse.json(
       { error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" },
       { status: 429 },
@@ -36,6 +36,6 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  clearAuthAttempts([key]);
+  // El contador por IP no se borra con un éxito (un token propio válido no debe reiniciar los intentos de adivinar otros).
   return NextResponse.json({ ok: true }, { status: 200 });
 });

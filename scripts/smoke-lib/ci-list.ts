@@ -22,12 +22,18 @@ export const CI_SMOKES: readonly string[] = [
   "artist-lineup",
   "artist-discography",
   "membership-sync",
+  "catalog-reports",
+  "manual-releases",
+  "artist-photo-suggestions",
+  "catalog-corrections",
   // Cuentas y sesión
   "account-settings",
   "email-verification",
   "google-oauth",
   "keep-signed-in",
   "password-reset",
+  "security-events",
+  "shared-limits",
   // Social
   "social",
   "comment-likes",
@@ -45,4 +51,8 @@ export const CI_SMOKES: readonly string[] = [
   "music-awards",
   "explore-collections",
   "phase4",
+  // Tolerancia a fallos (ADR 0074): MusicBrainz/Wikimedia caídos, colgados o saturados; pool agotado, bloqueos, timeouts y
+  // conexiones terminadas. Crean sus propios fixtures y no dependen del orden.
+  "chaos-external",
+  "chaos-db",
 ];

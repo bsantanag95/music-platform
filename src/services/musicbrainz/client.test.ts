@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+// El turno compartido se reserva en Postgres; aquí, sin base, siempre libre.
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { musicbrainz, clearMusicBrainzSearchCacheForTests } from "./client";
 
 // El cliente real (cola de rate limit + caché de búsquedas) contra un fetch
@@ -251,7 +253,9 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
         }),
     );
     fetchMock.mockResolvedValue(jsonResponse(body));
-    return () => {
+    // La cola reserva su turno compartido (ADR 0067) antes de emitir: se espera a que la request esté en vuelo.
+    return async () => {
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
       tickPastQueue();
       release();
     };
@@ -270,7 +274,7 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
 
     controller.abort();
     await expect(abandoned).rejects.toMatchObject({ name: "AbortError" });
-    release();
+    await release();
     await Promise.all([first, next]);
 
     expect(requestedQueries()).toEqual(["megadeth", "megadeth rust in peace"]);
@@ -285,7 +289,7 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
     controller.abort();
     // La primera sigue en vuelo: el rechazo no depende de ella.
     await expect(abandoned).rejects.toMatchObject({ name: "AbortError" });
-    release();
+    await release();
     await first;
   });
 
@@ -298,7 +302,7 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
 
     leaving.abort();
     await expect(abandoned).rejects.toMatchObject({ name: "AbortError" });
-    release();
+    await release();
     await expect(staying).resolves.toEqual({ "release-groups": [] });
     await first;
 
@@ -314,7 +318,7 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
 
     leaving.abort();
     await expect(abandoned).rejects.toMatchObject({ name: "AbortError" });
-    release();
+    await release();
     await expect(pinned).resolves.toEqual({ recordings: [] });
     await first;
 
@@ -331,7 +335,7 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
     await expect(abandoned).rejects.toMatchObject({ name: "AbortError" });
     // Pedida otra vez mientras la descartada seguiría en la cola: no hereda la cancelación.
     const again = musicbrainz.searchArtist("pantera");
-    release();
+    await release();
     await first;
     await expect(again).resolves.toEqual({ artists: [] });
 
@@ -359,7 +363,7 @@ describe("cancelación de búsquedas abandonadas (openspec: speed-up-quick-actio
 
     controller.abort();
     await expect(abandoned).rejects.toMatchObject({ name: "AbortError" });
-    release();
+    await release();
     await first;
 
     expect(fetchMock).toHaveBeenCalledTimes(1);

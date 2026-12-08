@@ -9,6 +9,7 @@ import { CountryPicker } from "@/components/profiles/CountryPicker";
 import { useTargetSearch } from "@/components/quick-actions/use-target-search";
 import { ApiError } from "@/lib/api/client";
 import { createConcert, updateConcert } from "@/lib/api/concerts";
+import { type DiaryAudience } from "@/lib/api/schemas/common";
 import {
   CONCERT_MIN_YEAR,
   CONCERT_NOTE_MAX,
@@ -17,8 +18,7 @@ import {
   SETLISTFM_SETLIST_URL_PATTERN,
   isValidConcertDate,
   type ConcertEntryDto,
-  type DiaryAudience,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/concerts";
 import { concertDateParts } from "./concert-format";
 import { CONCERT_DIALOG_FOOTER, CONCERT_FIELD, CONCERT_LABEL, CONCERT_PICKER_LABEL } from "./concert-ui";
 

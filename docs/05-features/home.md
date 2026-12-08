@@ -134,12 +134,15 @@ entró) seguido de los mismos bloques de descubrimiento. Este cambio cierra su j
 4. **Lo último que escuchaste** (`RecentListensShelf`, `redesign-signed-in-home-phase2`): estante
    con los últimos objetivos **distintos** anotados como escucha (hasta 8; `listMyRecentListens`
    lee las 60 escuchas más recientes y deduplica por objetivo), cada uno con tu valoración en
-   forma compacta o el contexto de la escucha, y la fecha. No filtra por audiencia (contenido
-   propio). Rejilla de 8 desde `lg`, riel horizontal por debajo. Se oculta sin escuchas.
+   forma compacta o el contexto de la escucha, y la fecha. El título enlaza a la entidad y el
+   artista acreditado a su página (`artistId`, `PRIMARY_ARTIST_ID_SQL`). No filtra por audiencia
+   (contenido propio). Rejilla de 8 desde `lg`, riel horizontal por debajo. Se oculta sin escuchas.
 5. **De quienes sigues** (`FeedPreview`): `listFeed` con `pageSize = 30` y
    `selectHomeFeedCards` (`home-feed-cards.ts`) eligen hasta 7 tarjetas (`ActivityCard`, la
    primera ancha): escucha, valoración, reseña, comentario y favorito de álbum; las escuchas
-   seguidas de una persona se unen en una tarjeta de racha (mosaico 2×2 y títulos). Los eventos
+   seguidas de una persona se unen en una tarjeta de racha (mosaico 2×2 y títulos). En cada
+   tarjeta el título enlaza a la entidad, el artista acreditado a su página (si la entrada trae
+   `artistId`) y una reseña lleva «Leer reseña» a su página, como en el feed completo. Los eventos
    de poco valor del mismo tramo (listas, listas para completar, colección, búsqueda,
    seguimientos, favoritos de canción o artista) van en una línea por persona («Luis armó 6
    listas para completar»). «Ver más actividad» lleva a `/me/feed`. **Sin seguidos**, ese lugar
@@ -203,6 +206,10 @@ scroll interno, eventos de poco valor agrupados). Tres fases:
   Inicio y dos enlaces en prosa —buscar gente y, si el onboarding está pendiente, completar el
   perfil musical— en lugar del antiguo `WelcomeLink` suelto; a la derecha, una cuadrícula decorativa
   de 8 carátulas del mosaico.
+- **Con actividad y la bienvenida pendiente** (cambio `redesign-welcome-phase1`): bajo la ayuda del campo, una
+  línea en prosa «Tu bienvenida quedó a medias: puedes completar tu perfil musical» con el enlace a `/welcome`. El
+  paso 3 de la bienvenida registra escuchas, así que quien salía a mitad del flujo dejaba de ser «cuenta sin
+  actividad» y perdía la vuelta.
 
 ### Nota técnica — "lista con actividad más reciente"
 
@@ -263,7 +270,7 @@ landing anónimo lo refleja en dos piezas:
 - **Bloque editorial de álbumes** en `AnonymousHome`, **debajo del hero y encima de los
   bloques de la comunidad** — la obra primero, la prueba social después. Desde
   `redesign-anon-home-phase2` (ver "Cuerpo de la portada sin sesión"):
-  - `CollectionMosaic` (solo Inicio) con `listFeaturedCollections()` — **solo si
+  - `CollectionMosaic` (lo comparte la portada de Explorar desde `redesign-explore-phase2`, con sello de familia) con `listFeaturedCollections()` — **solo si
     `isExploreEnabled()`** (con el flag apagado, sus listas enlazarían a rutas que redirigen a
     Inicio).
   - `AlbumRail layout="scroll"` de `/explore` con `listTopRated()` ("Mejor valorados por la
@@ -279,7 +286,7 @@ física, seguir, catálogo preciso, privacidad) se ven **todas a la vez**. Hasta
 `redesign-anon-home-phase3` eran un carrusel (`FeatureCarousel`, eliminado) que a 1440 px
 dejaba a la vista 3 de 9 y explicaba el doble puntaje solo con texto.
 
-- `HowItWorks` (server) arma `feature{1..9}{Title,Body}` bajo `HomeSectionHeading`
+- `HowItWorks` (server) arma `feature{1..9}{Title,Body}` bajo `SectionHeading` (`src/components/ui/SectionHeading.tsx`, antes `HomeSectionHeading`)
   (`featuresTitle`, `featuresDescription`).
 - **Tres paneles con demostración** (`DEMO_FEATURES = [1, 2, 6]`): diario (tres filas con
   carátulas del mosaico del hero y los contextos de escucha de `diary.context`), doble puntaje
@@ -297,7 +304,7 @@ Fase 2 de la dirección «C · Disquería» (plan en el `design.md` de
 sesión no cambian.
 
 - **Contenedor ancho:** el cuerpo usa el mismo `max-w-[88rem]` del hero, con `gap-16 lg:gap-24`
-  entre secciones. Cada sección lleva `HomeSectionHeading` (`h2` de 32–40 px, descripción de una
+  entre secciones. Cada sección lleva `SectionHeading` (`src/components/ui/SectionHeading.tsx`, antes `HomeSectionHeading`) (`h2` de 32–40 px, descripción de una
   línea y enlace «Ver …»), propio de Inicio porque `SectionHeader` lo comparte `/explore`.
 - **Colecciones:** `CollectionMosaic` muestra hasta 6 (`mosaicTiles`): con 6 o más, destacada 2×2
   (cuadrícula 4×2 de carátulas) + cuatro medianas (`SleeveStack`) + la sexta a lo ancho; con 5,
@@ -449,7 +456,7 @@ todavía sin salir (futuro). La distinción es limpia y no se solapa. El recorri
 ### Portada sin sesión: horario (`redesign-anon-home-phase3`)
 
 Sin sesión, `HomeReleases layout="timetable"` presenta la selección anónima (la misma, con los
-mismos filtros y topes) como `ReleaseTimetable`: dos partes, «Recientes» (fecha descendente) y
+mismos filtros y topes) como `ReleaseTimetable` (en `components/discovery/` desde `redesign-explore-phase3`, que lo comparte con la sección Lanzamientos de Explorar): dos partes, «Recientes» (fecha descendente) y
 «Próximos» (ascendente), lado a lado desde `lg`; cada fila es fecha corta (`formatReleaseDate`,
 compartida con el riel en `release-dates.ts`), miniatura, título, artista y estado
 («Publicado» / «Próximo»), enlazada a `albumHref`. Seis filas por parte y el resto dentro de un

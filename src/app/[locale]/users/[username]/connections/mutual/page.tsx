@@ -4,7 +4,7 @@ import { listMutualFollowers, listMutualFollowing } from "@/services/profiles/af
 import { relationsFor } from "@/services/social/relations";
 import { ProfileConnectionsHeader } from "@/components/profiles/ProfileConnectionsHeader";
 import { ConnectionsSection, ConnectionsUserList } from "@/components/profiles/ConnectionsUserList";
-import type { UserSummary } from "@/lib/api/schemas";
+import type { UserSummary } from "@/lib/api/schemas/profiles";
 import { getConnectionsSummary } from "@/services/social/following";
 import {
   connectionsMetadata,

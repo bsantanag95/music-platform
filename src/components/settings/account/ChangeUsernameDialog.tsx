@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { ChangeUsernameResponseSchema, UsernameAvailabilityResponseSchema } from "@/lib/api/schemas";
+import { ChangeUsernameResponseSchema, UsernameAvailabilityResponseSchema } from "@/lib/api/schemas/account";
 import { validateUsernameFormat } from "@/services/auth/account-rules";
 import { useRouter } from "@/i18n/navigation";
 import { DialogError, DialogFooter, DialogSuccess, NoteList } from "./parts";

@@ -14,7 +14,7 @@ import { NetworkConvergence } from "@/components/feed/NetworkConvergence";
 import { FeedContextRail } from "@/components/feed/FeedContextRail";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
-import { FEED_KINDS, type FeedKind } from "@/lib/api/schemas";
+import { FEED_KINDS, type FeedKind } from "@/lib/api/schemas/feed";
 import { withClientMessages } from "@/i18n/client-messages";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -44,7 +44,7 @@ async function FeedPage({ searchParams }: { searchParams: SearchParams }) {
 
   // Sin visita anterior no hay novedades que marcar (redesign-feed-people, D3).
   const [initial, convergence, authorsWithNews, mostActive] = await Promise.all([
-    listFeed(user.id, 1, 20, { kind, authorId: author?.id, q: q || undefined }),
+    listFeed(user.id, null, 20, { kind, authorId: author?.id, q: q || undefined }),
     getNetworkConvergenceWithFallback(user.id),
     lastVisitAt ? listAuthorsWithNewActivity(user.id, lastVisitAt) : Promise.resolve([]),
     listMostActiveAuthors(user.id),

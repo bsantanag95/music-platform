@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Favorite } from "@/lib/api/schemas";
+import type { Favorite } from "@/lib/api/schemas/favorites";
 import { adjustFavoriteFacets } from "./favorites-shared";
 
 // openspec: redesign-favorites-summary-toolbar

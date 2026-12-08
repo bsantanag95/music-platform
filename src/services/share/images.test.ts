@@ -66,6 +66,49 @@ describe("imágenes dentro de las imágenes de compartir", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  const redirect = (location: string) => new Response(null, { status: 302, headers: { location } });
+
+  it("sigue las redirecciones de CAA entre hosts permitidos", async () => {
+    const bytes = new Uint8Array(await webp(250, 250));
+    fetchMock
+      .mockResolvedValueOnce(redirect("https://archive.org/download/mbid-x/x-250.jpg"))
+      .mockResolvedValueOnce(redirect("https://ia800.us.archive.org/0/items/mbid-x/x-250.jpg"))
+      .mockResolvedValueOnce(new Response(bytes));
+    expect(await fetchImageBytes("https://coverartarchive.org/release-group/x/front-250")).toEqual(Buffer.from(bytes));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls.every(([, init]) => init?.redirect === "manual")).toBe(true);
+  });
+
+  it.each([
+    ["un host interno", "http://169.254.169.254/latest/meta-data/"],
+    ["otro sitio", "https://evil.example.com/x.png"],
+    ["http sin TLS en un host permitido", "http://archive.org/x.png"],
+  ])("no sigue una redirección hacia %s (SSRF)", async (_label, location) => {
+    fetchMock.mockResolvedValueOnce(redirect(location));
+    expect(await fetchImageBytes("https://coverartarchive.org/release-group/x/front-250")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("corta una cadena de redirecciones demasiado larga", async () => {
+    fetchMock.mockImplementation(async () => redirect("https://archive.org/otra-vez"));
+    expect(await fetchImageBytes("https://archive.org/x")).toBeNull();
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(5);
+  });
+
+  it("corta la lectura de una fuente que supera 5 MB aunque no declare Content-Length", async () => {
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        if (pulled > 100) return controller.close();
+        controller.enqueue(new Uint8Array(1024 * 1024));
+      },
+    });
+    fetchMock.mockResolvedValueOnce(new Response(body));
+    expect(await fetchImageBytes("https://coverartarchive.org/release-group/x/front-250")).toBeNull();
+    expect(pulled).toBeLessThan(10);
+  });
+
   it("reutiliza una carátula ya convertida", async () => {
     const url = "https://coverartarchive.org/release-group/y/front-250";
     fetchMock.mockResolvedValueOnce(new Response(new Uint8Array(await webp(250, 250))));

@@ -3,16 +3,13 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import {
-  EditorialListsResponseSchema,
-  EditorialListMutationResponseSchema,
-  ListMutationResponseSchema,
-  NoContentResponseSchema,
-} from "@/lib/api/schemas";
-import type { EditorialListSchema } from "@/lib/api/schemas";
+import { NoContentResponseSchema } from "@/lib/api/schemas/common";
+import { EditorialListsResponseSchema, EditorialListMutationResponseSchema } from "@/lib/api/schemas/editorial";
+import { ListMutationResponseSchema } from "@/lib/api/schemas/lists";
+import type { EditorialListSchema } from "@/lib/api/schemas/editorial";
 import type { Permission } from "@/services/auth/authorization";
 import type { z } from "zod";
-import type { FeaturedAdminResponse, TemplatesAdminResponse } from "@/lib/api/schemas";
+import type { FeaturedAdminResponse, TemplatesAdminResponse } from "@/lib/api/schemas/editorial";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FeaturedPanel } from "./FeaturedPanel";
 import { TemplatesPanel } from "./TemplatesPanel";

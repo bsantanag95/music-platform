@@ -4,7 +4,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FilteredAlbumList } from "./FilteredAlbumList";
 import { parseExploreListParams } from "@/services/discovery/explore-params";
 import type { AlbumPage } from "@/services/discovery/discovery";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; scroll?: boolean }) => {

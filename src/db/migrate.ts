@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- script de línea de comandos (`pnpm run db:migrate`): escribe para quien lo corre */
 // Aplica, en orden, los archivos .sql de /drizzle que todavía no fueron
 // ejecutados contra la base. Cada migración corre dentro de su propia
 // transacción. Ver docs/02-architecture/adr/0005-orm-drizzle-migraciones-sql.md

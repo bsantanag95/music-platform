@@ -5,7 +5,7 @@ import {
   type MyRatingGroup,
   type MyRatingSort,
   type MyRatingTargetType,
-} from "./schemas";
+} from "./schemas/my-ratings";
 
 export interface MyRatingsFiltersParams {
   sort?: MyRatingSort;
@@ -15,6 +15,8 @@ export interface MyRatingsFiltersParams {
   decade?: number;
   q?: string;
   group?: MyRatingGroup;
+  /** Solo valoraciones sin puntaje (bandeja «Por afinar»). */
+  untuned?: boolean;
 }
 
 function ratingsFiltersQuery(filters: MyRatingsFiltersParams = {}): string {
@@ -26,6 +28,7 @@ function ratingsFiltersQuery(filters: MyRatingsFiltersParams = {}): string {
   if (filters.decade !== undefined) params.set("decade", String(filters.decade));
   if (filters.q) params.set("q", filters.q);
   if (filters.group) params.set("group", filters.group);
+  if (filters.untuned) params.set("untuned", "true");
   const query = params.toString();
   return query ? `&${query}` : "";
 }

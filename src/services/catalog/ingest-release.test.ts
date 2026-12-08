@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
-import { findOrIngestTracklist } from "./ingest-release";
+import { findOrIngestTracklist, writeTracks } from "./ingest-release";
 import * as schema from "@/db/schema";
 import type { MBReleaseSummary } from "@/services/musicbrainz/types";
 
@@ -30,11 +30,12 @@ vi.mock("./release-editions", () => ({
 
 vi.mock("./ingest-discography", () => ({
   ingestCredits: vi.fn(),
+  ingestCreditsBatch: vi.fn(),
 }));
 
 const { db } = await import("@/db");
 const { musicbrainz } = await import("@/services/musicbrainz/client");
-const { ingestCredits } = await import("./ingest-discography");
+const { ingestCredits, ingestCreditsBatch } = await import("./ingest-discography");
 const { fetchReleaseEditions, saveReleaseEditions } = await import("./release-editions");
 
 /** Ediciones que devolvería el browse paginado de MusicBrainz para el release-group. */
@@ -279,7 +280,9 @@ describe("findOrIngestTracklist", () => {
     await findOrIngestTracklist("rg-1", "mbid-rg-1");
 
     const setArg = updateChain.set.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(setArg).not.toHaveProperty("firstReleaseDate");
+    // Se nombra con una expresión que deja el día guardado (vacía si la fecha está corregida, ADR 0071), nunca `null`.
+    expect(setArg.firstReleaseDate).not.toBeNull();
+    expect(typeof setArg.firstReleaseDate).toBe("object");
     expect(setArg.firstReleaseYear).toBe(1985);
   });
 
@@ -343,5 +346,113 @@ describe("findOrIngestTracklist", () => {
     expect(ingestCredits).not.toHaveBeenCalled();
     expect(db.update).not.toHaveBeenCalled();
     expect(db.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("writeTracks (en lote, no por pista)", () => {
+  type Op = { kind: "insert" | "delete"; table: unknown; values?: unknown; set?: Record<string, unknown> };
+
+  /** Ejecutor falso: registra cada escritura; el upsert de grabaciones devuelve un id por mbid. */
+  function fakeExecutor() {
+    const ops: Op[] = [];
+    const executor = {
+      select: vi.fn(),
+      insert: vi.fn((table: unknown) => ({
+        values: (values: unknown) => {
+          const op: Op = { kind: "insert", table, values };
+          ops.push(op);
+          const rows = (values as { mbid?: string }[]).map((v) => ({ id: `id-${v.mbid}`, mbid: v.mbid }));
+          return {
+            onConflictDoUpdate: (args: { set: Record<string, unknown> }) => {
+              op.set = args.set;
+              return { returning: async () => rows };
+            },
+            onConflictDoNothing: async () => undefined,
+          };
+        },
+      })),
+      delete: vi.fn((table: unknown) => {
+        ops.push({ kind: "delete", table });
+        return { where: async () => undefined };
+      }),
+    };
+    return { ops, executor };
+  }
+
+  const band = [{ name: "Banda", joinphrase: "", artist: { id: "band", name: "Banda" } }];
+  const trackOf = (position: number, recordingMbid: string, withCredit = true) => ({
+    position,
+    recording: { id: recordingMbid, title: `Canción ${recordingMbid}`, length: 200_400 },
+    ...(withCredit ? { "artist-credit": band } : {}),
+  });
+  const FULL = {
+    id: "mbid-r-1",
+    title: "Album",
+    media: [
+      { position: 1, tracks: [trackOf(1, "rec-b"), trackOf(2, "rec-a"), trackOf(3, "rec-c", false)] },
+      // La misma grabación en el segundo disco: una sola fila en el upsert.
+      { position: 2, tracks: [trackOf(1, "rec-b")] },
+    ],
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("una escritura por tabla para toda la edición, con las grabaciones sin repetir y ordenadas por mbid", async () => {
+    const { ops, executor } = fakeExecutor();
+
+    const ids = await writeTracks("release-1", FULL as never, { executor: executor as never });
+
+    expect(ids).toEqual(["id-rec-b", "id-rec-a", "id-rec-c", "id-rec-b"]);
+    expect(ops.map((op) => [op.kind, op.table])).toEqual([
+      ["insert", schema.recording],
+      ["insert", schema.track],
+    ]);
+    expect(ops[0]!.values).toEqual([
+      { mbid: "rec-a", title: "Canción rec-a", durationSec: 200 },
+      { mbid: "rec-b", title: "Canción rec-b", durationSec: 200 },
+      { mbid: "rec-c", title: "Canción rec-c", durationSec: 200 },
+    ]);
+    // En la primera ingesta la duración guardada no se pisa.
+    expect(Object.keys(ops[0]!.set!)).toEqual(["title"]);
+    expect(ops[1]!.values).toEqual([
+      { releaseId: "release-1", recordingId: "id-rec-b", discNumber: 1, position: 1 },
+      { releaseId: "release-1", recordingId: "id-rec-a", discNumber: 1, position: 2 },
+      { releaseId: "release-1", recordingId: "id-rec-c", discNumber: 1, position: 3 },
+      { releaseId: "release-1", recordingId: "id-rec-b", discNumber: 2, position: 1 },
+    ]);
+    // Los créditos de todas las pistas acreditadas, en un solo lote y por el mismo ejecutor.
+    expect(ingestCreditsBatch).toHaveBeenCalledTimes(1);
+    expect(ingestCreditsBatch).toHaveBeenCalledWith(
+      [
+        { credits: band, target: { recordingId: "id-rec-b" } },
+        { credits: band, target: { recordingId: "id-rec-a" } },
+        { credits: band, target: { recordingId: "id-rec-b" } },
+      ],
+      executor,
+    );
+    expect(ingestCredits).not.toHaveBeenCalled();
+  });
+
+  it("con replace renueva la duración y borra los créditos de las grabaciones acreditadas en una sola sentencia", async () => {
+    const { ops, executor } = fakeExecutor();
+
+    await writeTracks("release-1", FULL as never, { executor: executor as never, replace: true });
+
+    expect(Object.keys(ops[0]!.set!)).toEqual(["title", "durationSec"]);
+    expect(ops.map((op) => [op.kind, op.table])).toEqual([
+      ["insert", schema.recording],
+      ["insert", schema.track],
+      ["delete", schema.credit],
+    ]);
+    expect(ingestCreditsBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("una edición sin pistas no escribe nada", async () => {
+    const { ops, executor } = fakeExecutor();
+
+    await expect(writeTracks("release-1", { id: "x", title: "X", media: [{ position: 1 }] } as never, { executor: executor as never })).resolves.toEqual([]);
+
+    expect(ops).toEqual([]);
+    expect(ingestCreditsBatch).not.toHaveBeenCalled();
   });
 });

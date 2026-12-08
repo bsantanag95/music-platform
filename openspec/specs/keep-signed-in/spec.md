@@ -41,7 +41,7 @@ teclado y estar asociada a su etiqueta.
 
 Una sesión mantenida SHALL durar 30 días desde su última actividad: mientras la persona la use, el
 sistema SHALL extender `expires_at` a 30 días desde ese momento, escribiendo como mucho una vez cada
-10 minutos por sesión (la misma escritura que registra la última actividad). Su cookie `music_session`
+10 minutos por sesión (la misma escritura que registra la última actividad). Su cookie `__Host-music_session`
 SHALL ser `httpOnly`, `secure`, `sameSite=lax` y llevar `maxAge` de 400 días; la validez de la sesión
 SHALL decidirla siempre el servidor mediante `expires_at`, de modo que una cookie sin sesión vigente
 no autentica. La renovación SHALL NOT modificar `created_at`.
@@ -80,7 +80,7 @@ servidor 24 horas después de iniciada, sin renovarse con el uso.
 #### Scenario: Cookie de sesión
 
 - **WHEN** la persona inicia sesión sin la casilla
-- **THEN** la cookie `music_session` se establece sin `maxAge` ni `expires`
+- **THEN** la cookie `__Host-music_session` se establece sin `maxAge` ni `expires`
 
 #### Scenario: Navegador que restaura la cookie
 

@@ -21,7 +21,7 @@ import { FollowedArtistModeSwitcher } from "./FollowedArtistModeSwitcher";
 import { useFollowedArtistViewMode } from "./use-followed-artist-view-mode";
 import { FollowedArtistRow } from "./FollowedArtistRow";
 import { followArtist, unfollowArtist } from "@/lib/api/catalog";
-import type { FollowedArtistDto } from "@/lib/api/schemas";
+import type { FollowedArtistDto } from "@/lib/api/schemas/profiles";
 
 interface FollowedArtistListProps {
   initial: FollowedArtistDto[];

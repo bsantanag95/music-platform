@@ -1,4 +1,4 @@
-import type { NotificationGroupValue } from "@/lib/api/schemas";
+import type { NotificationGroupValue } from "@/lib/api/schemas/notifications";
 
 // Texto de una entrada de la bandeja (openspec: add-notifications-core, D8;
 // add-notification-digest-and-awards, D3). Vive fuera del componente para que el
@@ -114,6 +114,20 @@ export function notificationText(
           ? "row.releaseEp"
           : "row.releaseAlbum";
     return t(key, { artist: target.artistName, title: target.title });
+  }
+
+  if (group.kind === "catalog_report") {
+    if (target?.type !== "catalog_report") return t("row.catalogReportFallback");
+    // En un disco o artista que faltaba, el asunto es el nombre propuesto, no la ficha desde donde se pidió.
+    const subject = target.proposedName ?? target.entity?.name;
+    if (!subject) return t("row.catalogReportFallback");
+    const key =
+      target.status === "resolved"
+        ? "row.catalogReportResolved"
+        : target.status === "rejected"
+          ? "row.catalogReportRejected"
+          : "row.catalogReportDuplicate";
+    return t(key, { subject });
   }
 
   if (group.kind === "year_in_discs") {

@@ -1,0 +1,124 @@
+# Reglas de alerta de Prometheus para music-platform (ADR 0071, docs/06-operations/observability.md).
+#
+# Plantilla para el despliegue: se carga tal cual en Prometheus (`rule_files`) o en Grafana Cloud / Mimir. Supone que el
+# trabajo de scraping se llama `music-platform` y lee `/api/metrics` de cada instancia. Los umbrales son un punto de partida
+# para tráfico bajo; ajustarlos con datos reales tras las primeras semanas. Un test (`observability-alerts.test.ts`) exige que
+# toda métrica propia que se nombra aquí exista en el código.
+#
+# Severidad: `page` = hay que mirar ya (la app no responde o falla para muchos); `ticket` = degradación a revisar en horario.
+
+groups:
+  - name: music-platform-disponibilidad
+    rules:
+      - alert: AppInstanceDown
+        expr: up{job="music-platform"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "La instancia {{ $labels.instance }} no responde a /api/metrics"
+          description: "Prometheus no puede leer las métricas desde hace 2 minutos: el proceso cayó o no acepta conexiones."
+
+      - alert: AppRestarting
+        expr: changes(process_start_time_seconds{job="music-platform"}[30m]) > 2
+        labels: { severity: ticket }
+        annotations:
+          summary: "{{ $labels.instance }} se reinició más de 2 veces en 30 minutos"
+          description: "Reinicios repetidos: falta de memoria (OOM), un fallo al arrancar o el orquestador matándola por liveness."
+
+  - name: music-platform-errores
+    rules:
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_server_requests_total{job="music-platform", status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_server_requests_total{job="music-platform"}[5m])), 0.001) > 0.05
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Más del 5 % de las peticiones a la API responde 5xx"
+          description: "Buscar en los logs `level=error` con el `requestId` de las respuestas 500."
+
+      - alert: ServerRenderErrors
+        expr: sum(increase(app_server_errors_total{job="music-platform"}[10m])) > 5
+        labels: { severity: ticket }
+        annotations:
+          summary: "Más de 5 errores de render o de server actions en 10 minutos"
+          description: "Errores capturados por onRequestError; el `digest` de cada línea es el código que ve la persona en la pantalla de error."
+
+      - alert: ErrorLogBurst
+        expr: sum(increase(app_log_events_total{job="music-platform", level="error"}[10m])) > 20
+        labels: { severity: ticket }
+        annotations:
+          summary: "Más de 20 líneas de error en 10 minutos"
+          description: "Incluye fallos en segundo plano (ingesta, sincronizaciones) que no llegan a una respuesta 500."
+
+  - name: music-platform-rendimiento
+    rules:
+      - alert: ApiLatencyP95High
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_request_duration_seconds_bucket{job="music-platform", route!~"/api/health.*"}[5m]))
+          ) > 2
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "El p95 de la API supera 2 s desde hace 10 minutos"
+          description: "Ver qué ruta: histogram_quantile(0.95, sum by (le, route) (rate(http_server_request_duration_seconds_bucket[5m])))."
+
+      - alert: EventLoopBlocked
+        expr: max(nodejs_eventloop_delay_seconds{job="music-platform", quantile="0.99"}) > 0.5
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "El event loop se retrasa más de 500 ms (p99)"
+          description: "CPU saturada o trabajo síncrono largo (sharp, JSON grandes): todas las peticiones de la instancia esperan."
+
+      - alert: MemoryHigh
+        # Ajustar al límite de memoria del contenedor (aquí, el 85 % de 1 GiB).
+        expr: max(process_resident_memory_bytes{job="music-platform"}) > 0.85 * 1073741824
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "La memoria residente se acerca al límite del contenedor"
+          description: "Si sigue subiendo sin bajar, sospechar una fuga; si llega al límite, el orquestador la mata (OOM)."
+
+  - name: music-platform-dependencias
+    rules:
+      - alert: ExternalApiQueueSaturated
+        expr: sum by (service) (increase(external_api_queue_rejections_total{job="music-platform", reason="foreground_wait"}[10m])) > 10
+        labels: { severity: ticket }
+        annotations:
+          summary: "La cola hacia {{ $labels.service }} rechaza peticiones de personas"
+          description: "Riesgo #10 (dogpile): la espera estimada superó el tope y las páginas en frío se comportan como con la API caída."
+
+      - alert: ExternalApiBacklog
+        expr: max by (service) (external_api_queue_tasks{job="music-platform", lane="background"}) > 150
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "La cola de segundo plano hacia {{ $labels.service }} lleva 15 minutos casi llena"
+          description: "El tope es 200: lo que llegue se descarta. Revisar si una sincronización masiva o un bot dispara refrescos."
+
+      - alert: BackgroundWorkDropped
+        expr: sum(increase(background_tasks_dropped_total{job="music-platform", reason="saturated"}[15m])) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: "Se descartaron tareas de segundo plano por saturación"
+          description: "Seguro (la próxima visita las reprograma), pero si es sostenido el catálogo tarda en refrescarse."
+
+  # Requiere postgres_exporter (https://github.com/prometheus-community/postgres_exporter) con el trabajo `postgres`.
+  - name: music-platform-base-de-datos
+    rules:
+      - alert: PostgresDown
+        expr: pg_up{job="postgres"} == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "postgres_exporter no llega a Postgres"
+
+      - alert: PostgresConnectionsHigh
+        expr: sum(pg_stat_activity_count{job="postgres"}) / max(pg_settings_max_connections{job="postgres"}) > 0.8
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Más del 80 % de max_connections en uso"
+          description: "Riesgo #10 (pool): DATABASE_POOL_MAX × instancias debe quedar bajo max_connections."

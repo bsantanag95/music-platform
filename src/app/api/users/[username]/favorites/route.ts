@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
-import { FavoritesFiltersSchema } from "@/lib/api/schemas";
+import { FavoritesFiltersSchema } from "@/lib/api/schemas/favorites";
 import { resolveSession } from "@/services/auth/sessions";
 import { listUserFavorites } from "@/services/favorites/favorites";
 

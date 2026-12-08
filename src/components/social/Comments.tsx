@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
 import { createComment, getComments, getRootComment } from "@/lib/api/social";
-import type { CommentTopic, CommentsResponse } from "@/lib/api/schemas";
+import type { CommentTopic, CommentsResponse } from "@/lib/api/schemas/social";
 import { CommentRow, type CommentItem } from "./CommentRow";
 import { CommentThread } from "./CommentThread";
 import { SECONDARY_LINK } from "@/components/ui/segmented";
@@ -29,6 +29,8 @@ interface CommentsProps {
   topics?: boolean;
   /** El visitante tiene `moderation.suspend_social`. */
   canModerate?: boolean;
+  /** Clase del título; la canción usa la de sus secciones (openspec: modernize-song-page-phase3). Álbum y artista no la pasan. */
+  headingClassName?: string;
 }
 
 export function Comments({
@@ -39,6 +41,7 @@ export function Comments({
   userId,
   topics = false,
   canModerate = false,
+  headingClassName = "font-display text-xl text-paper",
 }: CommentsProps) {
   const t = useTranslations("catalog.social");
   const tErrors = useTranslations("errors");
@@ -156,7 +159,7 @@ export function Comments({
 
   return (
     <section aria-labelledby={headingId} className="flex w-full flex-col gap-4 border-t border-ink-border pt-6">
-      <h2 id={headingId} tabIndex={-1} className="font-display text-xl text-paper focus:outline-none">{t("commentsHeading")}</h2>
+      <h2 id={headingId} tabIndex={-1} className={`${headingClassName} focus:outline-none`}>{t("commentsHeading")}</h2>
       {topics && (
         <div role="group" aria-label={t("topicFilterLabel")} className="flex flex-wrap gap-2">
           {[null, ...TOPICS].map((topic) => (
@@ -178,11 +181,17 @@ export function Comments({
           )}
           <button type="submit" disabled={pending || !body.trim()} className="self-start rounded bg-amber px-4 py-2 font-display text-sm text-ink disabled:opacity-50">{pending ? t("saving") : t("commentSubmit")}</button>
         </form>
+      ) : comments.length === 0 ? (
+        // Sin sesión y sin comentarios, una sola frase con la invitación (openspec: modernize-album-page-phase3).
+        <p data-comments-empty className="font-body text-paper-muted">
+          {topics && activeTopic ? t(`topicEmpty.${activeTopic}`) : t("noComments")}{" "}
+          <Link href="/auth/login" className={SECONDARY_LINK}>{t("loginToComment")}</Link>
+        </p>
       ) : (
         <p className="font-body text-paper-muted"><Link href="/auth/login" className={SECONDARY_LINK}>{t("loginToComment")}</Link></p>
       )}
       {errorCode && <p role="alert" className="font-data text-sm text-danger">{tErrors(`${errorCode}.description`)}</p>}
-      {comments.length === 0 ? (
+      {comments.length === 0 && !authenticated ? null : comments.length === 0 ? (
         <p className="font-body text-paper-muted">{topics && activeTopic ? t(`topicEmpty.${activeTopic}`) : t("noComments")}</p>
       ) : (
         <ul className="flex flex-col">

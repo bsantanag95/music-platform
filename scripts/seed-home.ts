@@ -29,7 +29,7 @@ import { findOrIngestDiscography } from "../src/services/catalog/ingest-discogra
 import { getAlbumDetail } from "../src/services/catalog/album-detail";
 import { resolveSocialTarget, upsertRating, createComment } from "../src/services/social";
 import { createList, addItemToList } from "../src/services/lists/lists";
-import type { SocialTargetType } from "../src/lib/api/schemas";
+import type { SocialTargetType } from "../src/lib/api/schemas/common";
 
 assertSeedAllowed();
 
@@ -221,7 +221,7 @@ async function main() {
     const pool = byType[entityType];
     if (pool.length >= 2) {
       const items = pick(pool, Math.min(4, pool.length));
-      const list = await createList({ ownerId: userId, entityType, title: randomOf(LIST_TITLES[entityType]), audience: "public" });
+      const list = await createList({ theme: "recommendations", ownerId: userId, entityType, title: randomOf(LIST_TITLES[entityType]), audience: "public" });
       for (const item of items) {
         await addItemToList(list.id, userId, { type: item.type, id: item.id });
       }

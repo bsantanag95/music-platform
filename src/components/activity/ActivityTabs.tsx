@@ -1,11 +1,13 @@
 "use client";
 
-import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useId } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CommunityActivitySection, activityQueryOptions, type ActivityEmpty } from "./CommunityActivitySection";
 import { TAB_PARAM, tabFromParam, type ActivitySource } from "./activity-tab-param";
-import type { FeedKind, FeedResponse } from "@/lib/api/schemas";
+import type { FeedKind, FeedResponse } from "@/lib/api/schemas/feed";
+import type { FeedInterlude } from "@/components/feed/FeedActivityList";
+import { OVERFLOW_FADE_CLASS, useOverflowFade } from "@/components/ui/use-overflow-fade";
 
 interface ActivityTabDef {
   key: ActivitySource;
@@ -19,6 +21,8 @@ interface ActivityTabDef {
 interface ActivityTabsProps {
   tabs: ActivityTabDef[];
   tablistLabel: string;
+  // Mismos bloques intercalados en todas las pestañas: son contexto de la comunidad, no de la pestaña (redesign-activity-phase3).
+  interludes?: FeedInterlude[];
 }
 
 // Pestañas de `/activity` para usuarios con sesión: Recientes, Siguiendo y Tú. Apiladas como tres secciones la página
@@ -28,7 +32,7 @@ interface ActivityTabsProps {
 // `history.replaceState`, que Next sincroniza sin volver a renderizar el server component ni apilar historial. Solo
 // se monta la pestaña activa; el caché de React Query hace que volver a una pestaña ya visitada no vuelva a pedir la
 // página 1.
-export function ActivityTabs({ tabs, tablistLabel }: ActivityTabsProps) {
+export function ActivityTabs({ tabs, tablistLabel, interludes }: ActivityTabsProps) {
   const baseId = useId();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -76,7 +80,7 @@ export function ActivityTabs({ tabs, tablistLabel }: ActivityTabsProps) {
         // Desvanecido del borde derecho solo cuando la barra desborda y no se llegó al final: con las etiquetas cortas
         // las tres caben en 375px, pero una traducción futura más larga quedaría cortada sin ninguna pista.
         className={`flex w-full gap-6 overflow-x-auto overflow-y-hidden border-b border-ink-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-          fadeEnd ? "[mask-image:linear-gradient(to_right,black_80%,transparent)]" : ""
+          fadeEnd ? OVERFLOW_FADE_CLASS : ""
         }`}
       >
         {tabs.map((tab) => {
@@ -117,35 +121,9 @@ export function ActivityTabs({ tabs, tablistLabel }: ActivityTabsProps) {
           initial={activeTab.initial}
           initialKind={activeTab.initialKind}
           empty={activeTab.empty}
+          interludes={interludes}
         />
       </div>
     </div>
   );
-}
-
-// `true` mientras el contenedor desborda en horizontal y quedan elementos fuera a la derecha.
-function useOverflowFade<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [fadeEnd, setFadeEnd] = useState(false);
-
-  const update = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    setFadeEnd(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-  }, []);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    observer?.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      observer?.disconnect();
-    };
-  }, [update]);
-
-  return { ref, fadeEnd };
 }

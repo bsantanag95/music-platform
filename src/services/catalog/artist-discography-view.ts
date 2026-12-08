@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, credit, favorite, listenEntry, rating, userList, userListItem, wantToListenEntry } from "@/db/schema";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { COMMUNITY_MIN_COUNT } from "./album-community-shared";
 import { isCoverResolved } from "./cover-resolution";
 import { DISCOGRAPHY_SECTIONS, discographySection, type DiscographySection } from "./discography-sections";

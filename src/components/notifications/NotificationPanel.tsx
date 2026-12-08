@@ -4,10 +4,7 @@ import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTimeZone, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type {
-  NotificationTabValue,
-  NotificationsResponse,
-} from "@/lib/api/schemas";
+import type { NotificationTabValue, NotificationsResponse } from "@/lib/api/schemas/notifications";
 import { fetchNotificationPage, markNotificationsRead, markNotificationsSeen } from "./api";
 import { NotificationRow } from "./NotificationRow";
 import { NotificationTabs } from "./NotificationTabs";

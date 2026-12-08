@@ -14,7 +14,7 @@ export const VARIOUS_ARTISTS_MBID = "89ad4ac3-39f7-470e-963a-56509c546377";
 export async function upsertArtistFromMb(
   mbid: string,
   name: string,
-  mbType: string | undefined,
+  mbType: string | null | undefined,
   disambiguation: string | null = null,
   executor: Pick<typeof db, "insert"> = db,
 ): Promise<ArtistRow> {

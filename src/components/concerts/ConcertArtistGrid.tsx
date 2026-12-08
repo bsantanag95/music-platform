@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type { ConcertEntryDto } from "@/lib/api/schemas";
+import type { ConcertEntryDto } from "@/lib/api/schemas/concerts";
 import { concertsByArtist } from "./concert-format";
 import { ConcertArtistPhoto } from "./concert-ui";
 

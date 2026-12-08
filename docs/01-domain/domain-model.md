@@ -165,12 +165,41 @@ contenido o su cuenta, un **hito** de su comentario o de su lista, un **lanzamie
   propio correo.
 - La notificación de moderación no identifica al moderador: describe la acción, el objeto y el motivo.
 
+## Reporte de datos
+
+Aviso de una persona sobre el catálogo: un dato equivocado o que falta en un Artista, un Álbum o una Canción, un disco o un
+artista que no está, o un duplicado o una atribución errónea. Pertenece a quien lo envió, apunta a lo sumo a una ficha y
+tiene un estado (pendiente, en espera, resuelto, rechazado, duplicado) y una respuesta. No es contenido público ni social, y
+es distinto del reporte de moderación. Lo atiende quien cura el catálogo, y cada acción suya queda registrada.
+
+Una **sugerencia de foto** es un Reporte de datos sobre un Artista que propone un archivo de Wikimedia Commons.
+
+## Foto de artista
+
+Un Artista tiene a lo sumo una foto, siempre un archivo de Wikimedia Commons con licencia libre y crédito. Su origen es
+**automático** (la imagen de su entidad de Wikidata) o **elegido** (la publicada por quien cura desde una sugerencia),
+que tiene prioridad. Puede retirarse a pedido, y entonces no admite ninguna.
+
+## Disco cargado a mano
+
+Un Álbum puede tener origen **MusicBrainz** o **manual**. El manual lo agrega quien cura cuando la fuente no lo tiene: lleva
+un enlace de procedencia, una lista de canciones propia y ningún identificador externo. Puede vincularse más tarde con la
+fuente, conservando su identidad y todo lo que las personas hicieron sobre él.
+
+## Corrección de un dato
+
+Valor que quien cura fija en un dato de ficha de un Artista, un Álbum o una Canción de MusicBrainz, con el enlace que lo
+respalda. Mientras está vigente la fuente no lo cambia; guarda lo que reemplazó y lo último que dijo la fuente. Retirarla
+no la borra: queda en el historial.
+
 ## Entidades sociales (a definir en detalle en `05-features/`, cuando se llegue a su entrega)
 
 - **Diario de escucha**: registro histórico de escuchas sobre Artista, Álbum o Canción.
 - **Lista**: colección curada armada por un Usuario, de **un solo tipo de entidad** (solo
   Álbumes, solo Canciones o solo Artistas), con orden manual y audiencia propia. En la primera
-  versión cada lista es propiedad de un único usuario (no colaborativa).
+  versión cada lista es propiedad de un único usuario (no colaborativa). Declara un **tema** (para qué existe:
+  Por dónde empezar, Recomendaciones, Ranking personal, Joyas ocultas, Para un momento, Historia y contexto,
+  Conexiones, Balance del año, Curiosidades u Otro) y, opcionalmente, **de qué trata** (un Artista o un Género).
 - **Favorito**: marca simple de un Usuario sobre un Artista, Álbum o Canción. Es un toggle
   idempotente (un usuario tiene a lo sumo un favorito por objetivo), con audiencia propia e
   independiente de escucha, valoración y comentario.
@@ -201,7 +230,7 @@ contenido o su cuenta, un **hito** de su comentario o de su lista, un **lanzamie
 
 Gráfico del gusto de una persona pensado para compartir (`docs/05-features/sharing.md` §4). La Lámina Top N es de autor: un ranking armado a mano de álbumes o canciones, con formato, audiencia y notas opcionales. Se guarda como una `user_list` con `kind = 'top'`, sin ser una Lista: no aparece en sus superficies.
 
-La tier list también es de autor: discos repartidos en seis niveles (S a E, con etiquetas editables y el color de su tramo de la escala de la casa) y una bandeja "Sin escuchar / sin valorar" que solo ve su dueño. Se guarda como una `user_list` con `kind = 'tier'`; el nivel es un dato del ítem. Puede nacer de las valoraciones de una discografía, pero es una foto: no escribe valoraciones ni se mueve con ellas.
+La tier list también es de autor: discos repartidos en siete niveles (S a F, con etiquetas editables y el color de su tramo de la escala de la casa) y una bandeja "Sin escuchar / sin valorar" que solo ve su dueño. Se guarda como una `user_list` con `kind = 'tier'`; el nivel es un dato del ítem. Puede nacer de las valoraciones de una discografía, pero es una foto: no escribe valoraciones ni se mueve con ellas.
 
 "Tu año en discos" también es derivado: se calcula de las escuchas del diario de una persona en un año. Lo único persistente es la marca `YearShare`, por persona y año, que lo abre a quien pueda ver el perfil y guarda la zona horaria con la que se cuentan sus meses, y la curaduría del dueño: su Top 5 elegido (`YearTop`) y los discos que ocultó (`YearHidden`).
 

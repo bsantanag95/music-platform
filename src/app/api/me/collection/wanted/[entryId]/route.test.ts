@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { DELETE, PATCH } from "./route";
 import { ApiError } from "@/lib/api/errors";
+import { WantedEntrySchema } from "@/lib/api/schemas/collection";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
@@ -29,7 +31,7 @@ describe("PATCH /api/me/collection/wanted/[entryId]", () => {
 
   it("edita una entrada propia", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.updateWantedEntry.mockResolvedValue({ id: entryId, format: "cd" });
+    mocks.updateWantedEntry.mockResolvedValue(sampleOf(WantedEntrySchema, { id: entryId, format: "cd" }));
     const res = await PATCH(
       req({
         method: "PATCH",
@@ -48,7 +50,7 @@ describe("PATCH /api/me/collection/wanted/[entryId]", () => {
 
   it("acepta format: null para volver a 'cualquier formato'", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.updateWantedEntry.mockResolvedValue({ id: entryId, format: null });
+    mocks.updateWantedEntry.mockResolvedValue(sampleOf(WantedEntrySchema, { id: entryId, format: null }));
     const res = await PATCH(
       req({
         method: "PATCH",

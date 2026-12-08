@@ -10,14 +10,13 @@ import { SUSPENSION_PRESETS, expiresAtFromPreset } from "@/lib/moderation-preset
 import { concertHref } from "@/lib/catalog-links";
 import {
   ModerationActionResponseSchema,
+  ModerationMergeResponseSchema,
   ModerationReportSchema,
   ModerationReportsResponseSchema,
   SocialRestrictionMutationResponseSchema,
   SocialRestrictionsResponseSchema,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/moderation";
 import { z } from "zod";
-
-const ModerationMergeResponseSchema = z.object({ ok: z.literal(true), moved: z.number(), unlinked: z.number() });
 
 type Report = z.infer<typeof ModerationReportSchema>;
 type ReportData = z.infer<typeof ModerationReportsResponseSchema>;

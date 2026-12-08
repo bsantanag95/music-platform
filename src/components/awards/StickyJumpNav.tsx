@@ -29,11 +29,22 @@ export function StickyJumpNav({ label, items }: { label: string; items: StickyJu
       setActive(current);
     };
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    // Un cálculo por cuadro como mucho: `scroll` llega muchas veces por cuadro y cada cálculo lee la posición de todas las
+    // anclas (fuerza el diseño); sin agrupar, el desplazamiento se trababa en móviles lentos (INP).
+    let frame = 0;
+    const schedule = () => {
+      if (frame !== 0) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        update();
+      });
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, [items]);
 

@@ -8,6 +8,12 @@ vi.mock("@/services/musicbrainz/client", () => ({
 }));
 vi.mock("../ingest-release-group", () => ({ upsertReleaseGroupStubs: vi.fn() }));
 vi.mock("../ingest-discography", () => ({ ingestReleaseGroupCreditsBatch: vi.fn() }));
+// Lo corregido sobre la respuesta de MusicBrainz se prueba aparte (`corrected.test.ts`); aquí no suma consultas.
+vi.mock("./corrected", () => ({
+  applyRecordingCorrections: async (items: unknown) => items,
+  correctedArtistNames: async () => new Map(),
+  withCorrectedNames: (credits: unknown) => credits,
+}));
 vi.mock("./local-match", () => ({
   matchLocalReleaseGroups: vi.fn(async () => []),
   findArtistsByKeys: vi.fn(async () => []),
@@ -49,6 +55,7 @@ function rgRow(overrides: Partial<ReleaseGroupRow>): ReleaseGroupRow {
     id: `rg-${overrides.mbid ?? overrides.title}`,
     mbid: null,
     searchText: null,
+    correctedFields: [],
     title: "X",
     category: "studio",
     coverThumbUrl: null,
@@ -63,6 +70,8 @@ function rgRow(overrides: Partial<ReleaseGroupRow>): ReleaseGroupRow {
     secondaryTypes: null,
     wikidataId: null,
     genresSyncedAt: null,
+    origin: "musicbrainz" as const,
+    sourceUrl: null,
     createdAt: new Date("2026-01-01"),
     ...overrides,
   };
@@ -362,9 +371,25 @@ describe("searchAlbums", () => {
     expect(localMatch.releaseGroupsByArtistsAndTitle).toHaveBeenCalledWith(
       ["dokken"],
       "back for the attack",
-      expect.objectContaining({ mode: "fuzzy" }),
+      expect.objectContaining({ mode: "fuzzy", perArtist: true }),
     );
     expect(response.results[0]).toMatchObject({ title: "Back for the Attack", artistName: "Dokken", year: 1987 });
+  });
+
+  it("los homónimos de un extremo comparten una consulta por resto, no una por artista (N+1)", async () => {
+    const pinks = Array.from({ length: 6 }, (_, index) => ({ id: `pink-${index}`, name: "Pink" }));
+    const floyd = { id: "floyd", name: "Floyd" };
+    // La consulta completa no es un artista; los extremos sí: seis «Pink» y un «Floyd».
+    vi.mocked(localMatch.findArtistsByKeys).mockResolvedValueOnce([]).mockResolvedValueOnce([...pinks, floyd] as never);
+    vi.mocked(localMatch.releaseGroupsByArtistsAndTitle).mockResolvedValue([]);
+    vi.mocked(musicbrainz.searchReleaseGroup).mockResolvedValue({ count: 0, "release-groups": [] });
+
+    await searchAlbums("pink floyd");
+
+    expect(vi.mocked(localMatch.releaseGroupsByArtistsAndTitle).mock.calls.map(([ids, rest]) => [ids, rest])).toEqual([
+      [pinks.map((artist) => artist.id), "floyd"],
+      [["floyd"], "pink"],
+    ]);
   });
 
   it("MusicBrainz caído con datos locales: remoteFailed sin paginación", async () => {

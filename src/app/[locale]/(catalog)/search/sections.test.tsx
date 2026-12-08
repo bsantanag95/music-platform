@@ -42,6 +42,13 @@ vi.mock("@/services/social/profiles", () => ({
   getProfileByUsername: mocks.getProfileByUsername,
 }));
 vi.mock("@/services/auth/authorization", () => ({ getCurrentUser: mocks.getCurrentUser }));
+// Lecturas locales de la fase 2 (redesign-search-phase2): sin BD en estos tests.
+vi.mock("@/services/catalog/search/tracklist-preview", () => ({ getStoredTracklistPreview: vi.fn(async () => null) }));
+vi.mock("@/components/catalog/search-results/OtherTypePanel", () => ({ OtherTypePanel: () => null }));
+vi.mock("@/services/catalog/search/other-type", () => ({
+  findInAllOtherTypes: vi.fn(async () => []),
+  findInOtherType: vi.fn(async () => null),
+}));
 
 const { ArtistSection, AlbumSection, UserSection } = await import("./sections");
 
@@ -164,19 +171,26 @@ describe("estado vacío (refine-search-results-phase1)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   const emptyAlbums = { type: "album", results: [], remoteFailed: false, total: 0, nextOffset: null, refine: null };
+  // Recorre también el resumen y la columna lateral de `ResultsLayout` (redesign-search-phase1), y los componentes
+  // locales sin estado (`Layout`) que solo reparten sus props.
   const flatten = (node: unknown): ReactElement[] => {
     if (!isValidElement(node)) return Array.isArray(node) ? node.flatMap(flatten) : [];
-    const children = (node.props as { children?: unknown }).children;
-    return [node, ...flatten(children)];
+    const props = node.props as { children?: unknown; summary?: unknown; aside?: unknown };
+    return [node, ...flatten(props.summary), ...flatten(props.aside), ...flatten(props.children)];
   };
+  const named = (tree: ReactElement[], name: string) => tree.filter((el) => (el.type as { name?: string }).name === name);
 
-  it("sin filtro: sugiere desde el catálogo y oculta las pastillas", async () => {
+  it("sin filtro: el nuevo estado vacío sugiere desde el catálogo y oculta las pastillas (redesign-search-phase3)", async () => {
     mocks.searchAlbums.mockResolvedValue(emptyAlbums);
     mocks.suggestSpelling.mockResolvedValue("Pink Floyd");
 
-    const tree = flatten(await streamed(await AlbumSection({ query: "pink floid" })));
-    const empty = tree.find((el) => (el.type as { name?: string }).name === "SearchEmpty");
-    expect(empty?.props).toMatchObject({ suggestion: "Pink Floyd", clearFiltersHref: null });
+    const section = (await streamed(await AlbumSection({ query: "pink floid" }))) as ReactElement<{ asideAfter: unknown }>;
+    const tree = flatten(section);
+    expect(named(tree, "SearchEmpty")).toHaveLength(0);
+    expect(named(tree, "SearchNoResults")[0]?.props).toMatchObject({ suggestion: "Pink Floyd", type: "album", query: "pink floid" });
+    // La lateral lleva las búsquedas recientes y no el panel de otros tipos (ya va en el estado vacío).
+    expect(named(tree, "RecentSearches")).toHaveLength(1);
+    expect(section.props.asideAfter).toBeNull();
     expect(tree.some((el) => (el.type as { name?: string }).name === "FilterPills")).toBe(false);
     expect(mocks.suggestSpelling).toHaveBeenCalledWith("album", "pink floid");
   });
@@ -201,6 +215,87 @@ describe("estado vacío (refine-search-results-phase1)", () => {
 
     await streamed(await AlbumSection({ query: "the wall" }));
     expect(mocks.suggestSpelling).not.toHaveBeenCalled();
+  });
+
+  it("rápida: filtros y «Acotar» van a la columna lateral; avanzada: sin lateral (redesign-search-phase1)", async () => {
+    const album = { kind: "release-group", id: "w", mbid: null, title: "The Wall", artistName: "Pink Floyd", category: "studio", year: 1979, cached: true };
+    mocks.searchAlbums.mockResolvedValue({
+      ...emptyAlbums,
+      total: 883675,
+      results: [album],
+      refine: { total: 883675, artists: ["Pink Floyd", "ARTY"] },
+    });
+
+    const quick = (await streamed(await AlbumSection({ query: "the wall" }))) as ReactElement<{
+      advanced: boolean;
+      aside: unknown;
+      children: unknown;
+    }>;
+    expect(quick.props.advanced).toBe(false);
+    const aside = flatten(quick.props.aside);
+    expect(named(aside, "FilterPills")).toHaveLength(2);
+    expect(named(aside, "RefineHint")).toHaveLength(1);
+    expect(named(flatten(quick.props.children), "RefineHint")).toHaveLength(0);
+
+    const advanced = (await streamed(await AlbumSection({ query: "the wall", advanced: true }))) as ReactElement<{
+      advanced: boolean;
+      aside: unknown;
+    }>;
+    expect(advanced.props).toMatchObject({ advanced: true, aside: null });
+    expect(named(flatten(advanced), "FilterPills")).toHaveLength(0);
+    expect(named(flatten(advanced), "RefineHint")).toHaveLength(1);
+  });
+
+  it("rápida: la respuesta de Artistas sale de pickArtistAnswer y la lateral lleva «x en otros tipos» (redesign-search-phase2)", async () => {
+    mocks.searchArtists.mockResolvedValue(
+      response([
+        artist({ id: "pink-jp", name: "PINK", exact: true }),
+        // Dos homónimos: con uno solo, la página redirigiría a su perfil.
+        artist({ id: "pink-de", name: "Pink", exact: true }),
+        artist({ id: "pf", name: "Pink Floyd", discCount: 233, cached: true }),
+        artist({ id: "lpd", name: "The Legendary Pink Dots", discCount: 175, cached: true }),
+      ]),
+    );
+
+    const quick = (await streamed(await ArtistSection({ query: "pink", all: false }))) as ReactElement<{
+      asideAfter: unknown;
+    }>;
+    expect(quick.props.asideAfter).toBeTruthy();
+    const results = named(flatten(quick), "ArtistAnswerResults")[0];
+    expect((results?.props as { answer: { kind: string; candidates: { artist: { id: string } }[] } }).answer).toMatchObject({
+      kind: "choice",
+      candidates: [{ artist: { id: "pf" } }, { artist: { id: "lpd" } }, { artist: { id: "pink-jp" } }],
+    });
+
+    const advanced = flatten(await streamed(await ArtistSection({ query: "pink", all: false, advanced: true })));
+    expect(named(advanced, "ArtistAnswerResults")).toHaveLength(0);
+  });
+
+  it("rápida: ficha del disco buscado con sus «También» fuera de la lista (redesign-search-phase2)", async () => {
+    const album = (id: string, artistName: string, year: number) => ({
+      kind: "release-group", id, mbid: null, title: "The Wall", artistName, category: "studio", year, cached: false,
+    });
+    mocks.searchAlbums.mockResolvedValue({
+      ...emptyAlbums,
+      results: [album("pf", "Pink Floyd", 1979), album("arty", "ARTY", 2011), album("pf-single", "Pink Floyd", 2023)],
+    });
+
+    const tree = flatten(await streamed(await AlbumSection({ query: "the wall" })));
+    const answer = named(tree, "AlbumAnswer")[0]?.props as { album: { id: string }; siblings: { id: string }[] };
+    expect(answer.album.id).toBe("pf");
+    expect(answer.siblings.map((album) => album.id)).toEqual(["pf-single"]);
+    const lists = named(tree, "AlbumList").map((el) => (el.props as { albums: { id: string }[] }).albums.map((a) => a.id));
+    expect(lists).toContainEqual(["arty"]);
+  });
+
+  it("la cifra no es menor que la lista: total 0 con resultados locales (redesign-search-phase1)", async () => {
+    mocks.searchArtists.mockResolvedValue({
+      ...response([artist({ id: "a", name: "Radiohead" }), artist({ id: "b", name: "Radiohead Tribute" })]),
+      total: 0,
+    });
+
+    const tree = flatten(await streamed(await ArtistSection({ query: "radiohed", all: false })));
+    expect(named(tree, "SearchSummary")[0]?.props).toMatchObject({ count: 2 });
   });
 
   it("con filtro: ofrece quitarlo y no busca sugerencias", async () => {

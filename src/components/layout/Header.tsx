@@ -4,11 +4,11 @@ import { useTranslations, useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Link, usePathname, useSearchParams, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import type { AuthUser } from "@/lib/api/schemas";
+import type { AuthUser } from "@/lib/api/schemas/auth";
 import type { Permission } from "@/services/auth/authorization";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { isFocusRoute } from "@/lib/focus-routes";
-import { LogoutResponseSchema } from "@/lib/api/schemas";
+import { useWelcomeClosed } from "@/lib/welcome-exit";
 import { HeaderSearch } from "./HeaderSearch";
 import { Logo } from "./Logo";
 import { UserMenu, UserMenuList } from "./UserMenu";
@@ -41,6 +41,7 @@ export function Header({
   platformPermissions = [],
 }: HeaderProps) {
   const t = useTranslations("common");
+  const welcomeClosed = useWelcomeClosed();
   const tExplore = useTranslations("catalog.explore");
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -58,6 +59,9 @@ export function Header({
   // header-search). Menú y búsqueda son mutuamente excluyentes.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchToggleRef = useRef<HTMLButtonElement>(null);
+  // En /search el buscador es el de la página, con la consulta en curso: el campo central del Header se oculta
+  // desde `lg` sin desmontarse, así la fila no salta (openspec: redesign-search-phase1, design D2).
+  const onSearchPage = pathname === "/search";
 
   useEffect(() => {
     setCurrentUser(user);
@@ -123,7 +127,9 @@ export function Header({
       // `offsetParent` es null cuando el contenedor está oculto (debajo de `lg`).
       if (desktopField && desktopField.offsetParent !== null) {
         event.preventDefault();
-        desktopField.focus();
+        // En /search el campo del Header está oculto: el atajo lleva al de la página.
+        const pageField = onSearchPage ? document.querySelector<HTMLInputElement>("[data-search-page-field]") : null;
+        (pageField ?? desktopField).focus();
         return;
       }
       event.preventDefault();
@@ -132,7 +138,7 @@ export function Header({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [onSearchPage]);
 
   const handleLocaleChange = (newLocale: string) => {
     // Preserva el query string (ej. `?q=` en /search): `usePathname` de next-intl
@@ -147,6 +153,9 @@ export function Header({
     setLogoutError(null);
     setLogoutPending(true);
     try {
+      // El esquema (y zod) se pide al cerrar sesión: el Header está en todas las páginas
+      // (docs/06-operations/frontend-performance.md).
+      const { LogoutResponseSchema } = await import("@/lib/api/schemas/auth");
       await apiFetch("/api/auth/logout", LogoutResponseSchema, { method: "DELETE" });
       setCurrentUser(null);
       router.refresh();
@@ -191,13 +200,25 @@ export function Header({
     </>
   );
 
-  // Pantalla de foco (onboarding): sin buscador, navegación ni menú de usuario; solo el logo (la
-  // salida a Inicio) y el idioma. Va después de todos los hooks para respetar su orden.
+  // Pantalla de foco (onboarding): sin buscador, navegación ni menú de usuario; solo el logo, la salida
+  // «Terminar más tarde» y el idioma. Las dos salidas llevan a Inicio sin cerrar el onboarding: lo elegido ya
+  // está guardado e Inicio ofrece retomarlo (redesign-welcome-phase2). Va después de todos los hooks para
+  // respetar su orden.
   if (isFocusRoute(pathname)) {
     return (
       <header className="border-b border-ink-border">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3">
           <Logo withName />
+          <span className="flex-1" />
+          {/* Solo mientras el onboarding sigue abierto: en el resumen ya está cerrado (hide-welcome-exit-after-closing). */}
+          {!welcomeClosed && (
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-1 font-data text-xs text-paper-muted underline underline-offset-4 transition-colors hover:text-paper sm:text-sm"
+            >
+              {t("finishLater")}
+            </Link>
+          )}
           <LocaleSwitcher t={t} currentLocale={currentLocale} onChange={handleLocaleChange} />
         </div>
       </header>
@@ -221,7 +242,12 @@ export function Header({
           </nav>
         </div>
 
-        <div id="header-desktop-search" className="hidden w-full max-w-[30rem] justify-self-center lg:block">
+        <div
+          id="header-desktop-search"
+          aria-hidden={onSearchPage || undefined}
+          inert={onSearchPage || undefined}
+          className={`hidden w-full max-w-[30rem] justify-self-center lg:block ${onSearchPage ? "invisible" : ""}`}
+        >
           <HeaderSearch wide />
         </div>
 

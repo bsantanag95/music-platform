@@ -13,6 +13,8 @@ implementación.
 |---|---|---|
 | [`phase-5-design.md`](./phase-5-design.md) | 5 | 🟢 Diseño maestro: pasos 1–6 implementados, scrobbling pendiente |
 | [`catalog-browsing.md`](./catalog-browsing.md) | 3 | ✅ Especificado, backend listo |
+| [`catalog-reports.md`](./catalog-reports.md) | add-catalog-data-reports | 🟢 Fase 1: reportar datos, cola de curación y actualización desde la fuente (ADR 0064); Fase 2: discos cargados a mano y vinculación con MusicBrainz (ADR 0066); Fase 3a: sugerencias de foto por enlace a Commons (ADR 0070); fotos propias y correcciones locales pendientes |
+| [`error-reporting.md`](./error-reporting.md) | add-error-report-link | 🟢 Fase 1: la pantalla de error muestra el código de referencia y permite copiar el aviso o enviarlo por correo; captura automática pendiente |
 | [`ratings-and-reviews.md`](./ratings-and-reviews.md) | 4 | ✅ Implementado y validado |
 | [`listening-diary-and-ratings.md`](./listening-diary-and-ratings.md) | 4-5 (redefine-content-hierarchy Fase 3) | ✅ Implementado (`deepen-listening-diary`: audiencia por intención, "Registrar escucha", cronología por mes) |
 | [`genres.md`](./genres.md) | add-genre-taxonomy + show-genres | ✅ Implementado (chips en artista/álbum/canción, página `/genre/<slug>`, selector de géneros del perfil, declarado frente a real) |

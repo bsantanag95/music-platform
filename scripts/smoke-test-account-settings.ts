@@ -22,9 +22,11 @@ import {
   appUser,
   authIdentity,
   comment,
+  contentReport,
   favorite,
   genre,
   listenEntry,
+  moderationAction,
   rating,
   releaseGroup,
   review,
@@ -32,17 +34,18 @@ import {
   userFollow,
   userList,
   userProfilePrompt,
+  userRestriction,
   userRoleAction,
   usernameAlias,
   emailChangeToken,
 } from "../src/db/schema";
 import { clearAuthAttempts } from "../src/services/auth/rate-limit";
+import { pgErrorCode } from "../src/db/errors";
 
 assertSmokeAllowed();
 
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
 delete process.env.EMAIL_TRANSPORT;
-clearAuthAttempts();
 
 const suffix = randomUUID().slice(0, 8);
 const cookieJar = new Map<string, string>();
@@ -75,7 +78,8 @@ async function codeOf(action: () => Promise<unknown>): Promise<string | null> {
     await action();
     return null;
   } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error) return String((error as { code: unknown }).code);
+    const code = pgErrorCode(error) ?? (typeof error === "object" && error !== null && "code" in error ? String((error as { code: unknown }).code) : undefined);
+    if (code !== undefined) return code;
     return error instanceof Error ? error.message : String(error);
   }
 }
@@ -144,6 +148,7 @@ async function loadServices() {
 }
 
 async function main() {
+  await clearAuthAttempts();
   const s = await loadServices();
   const password = "smoke-password-123";
 
@@ -238,7 +243,7 @@ async function main() {
     const targetEmail = `smoke-acct-${suffix}-new@example.test`;
     check((await codeOf(() => s.emailChange.requestEmailChange(current, { newEmail: b.email, password, locale: "es" }))) === "EMAIL_TAKEN", "un email de otra cuenta se rechaza");
     check((await codeOf(() => s.emailChange.requestEmailChange(current, { newEmail: targetEmail, password: "mala", locale: "es" }))) === "INVALID_CREDENTIALS", "una contraseña incorrecta se rechaza");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     const token = await captureChangeToken(() => s.emailChange.requestEmailChange(current, { newEmail: targetEmail, password, locale: "es" }));
     const [stillOld] = await db.select({ email: appUser.email }).from(appUser).where(eq(appUser.id, a.id));
     check(stillOld?.email === a.email, "el email NO cambia al pedirlo");
@@ -257,7 +262,7 @@ async function main() {
     const spare = await sessionOf(a.id);
     check((await s.sessionList.listMySessions(a.id, fresh.resolved.sessionId)).length >= 2, "hay varias sesiones antes de cambiar la contraseña");
     check((await codeOf(() => s.passwordChange.changePassword(fresh.resolved, { currentPassword: "mala", newPassword: "nueva-clave-456", revokeOtherSessions: false, locale: "es" }))) === "INVALID_CREDENTIALS", "una contraseña actual incorrecta se rechaza");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     check((await codeOf(() => s.passwordChange.changePassword(fresh.resolved, { currentPassword: password, newPassword: password, revokeOtherSessions: false, locale: "es" }))) === "PASSWORD_REUSED", "no se acepta la misma contraseña");
     await s.passwordChange.changePassword(fresh.resolved, { currentPassword: password, newPassword: "nueva-clave-456", revokeOtherSessions: true, locale: "es" });
     const remaining = await db.select().from(session).where(eq(session.userId, a.id));
@@ -384,7 +389,7 @@ async function main() {
     const t = await newUser("t");
     await s.following.followUser(v.id, t.username);
     await s.following.followUser(t.id, v.username);
-    const list = await s.listsSvc.createList({ ownerId: t.id, entityType: "release-group", title: "Lista ZZ smoke", audience: "public" });
+    const list = await s.listsSvc.createList({ theme: "recommendations", ownerId: t.id, entityType: "release-group", title: "Lista ZZ smoke", audience: "public" });
     // Con un ítem: una lista vacía no se descubre (spec list-discovery), y sin él los checks de descubrimiento no prueban nada.
     await s.listsSvc.addItemToList(list.id, t.id, { type: "release-group", id: album.id });
     await s.savedLists.saveList(v.id, list.id);
@@ -413,7 +418,7 @@ async function main() {
     console.log("  · desactivar");
     const tSession = (await sessionOf(t.id)).resolved;
     check((await codeOf(() => s.lifecycle.deactivateAccount(tSession, "mala"))) === "INVALID_CREDENTIALS", "desactivar exige la contraseña");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     await s.lifecycle.deactivateAccount(tSession, password);
     const [deact] = await db.select({ at: appUser.deactivatedAt }).from(appUser).where(eq(appUser.id, t.id));
     check(deact?.at !== null, "queda registrada la fecha de desactivación");
@@ -470,7 +475,7 @@ async function main() {
     const d = await newUser("d");
     await s.following.followUser(d.id, v.username);
     await s.following.followUser(v.id, d.username);
-    await s.listsSvc.createList({ ownerId: d.id, entityType: "release-group", title: "Lista D", audience: "public" });
+    await s.listsSvc.createList({ theme: "recommendations", ownerId: d.id, entityType: "release-group", title: "Lista D", audience: "public" });
     await s.socialSvc.upsertRating(target, d.id, 3, 60);
     await s.reviewsSvc.createOrReplaceReview(target, d.id, { title: null, body: "reseña de D" } as never);
     await s.socialSvc.createComment(target, d.id, "comentario de D");
@@ -493,7 +498,7 @@ async function main() {
 
     check((await codeOf(() => s.lifecycle.deleteAccount(dSession, { username: "otro", password }))) === "VALIDATION_ERROR", "eliminar exige el usuario de confirmación exacto");
     check((await codeOf(() => s.lifecycle.deleteAccount(dSession, { username: d.username, password: "mala" }))) === "INVALID_CREDENTIALS", "eliminar exige la contraseña");
-    clearAuthAttempts();
+    await clearAuthAttempts();
     check((await db.select().from(appUser).where(eq(appUser.id, d.id))).length === 1, "los rechazos no borran nada");
 
     await s.lifecycle.deleteAccount(dSession, { username: d.username, password });
@@ -526,6 +531,47 @@ async function main() {
     await s.lifecycle.deactivateAccount(m2Session, password);
     const [m2Row] = await db.select({ at: appUser.deactivatedAt }).from(appUser).where(eq(appUser.id, m2.id));
     check(m2Row?.at !== null, "en su lugar sí se puede desactivar");
+
+    // Reportes resueltos y restricciones revocadas: `resolved_by` / `revoked_by` son SET NULL y sus CHECK de la 0022 exigían
+    // fecha y actor a la par, así que borrar a quien actuó fallaba con 23514 (un 500), incluso con filas de auditoría que
+    // debían dar 409. La 0109 los relaja: el registro queda sin autor.
+    console.log("  · cuenta que resolvió reportes y revocó restricciones (migración 0109)");
+    const resolver = await newUser("rsv");
+    const quietResolver = await newUser("rsq");
+    const reporter = await newUser("rpt");
+    const reported = await newUser("rpd");
+    const [auditedReport] = await db
+      .insert(contentReport)
+      .values({ reporterId: reporter.id, userId: reported.id, reason: "r", status: "resolved", resolvedBy: resolver.id, resolvedAt: new Date() })
+      .returning({ id: contentReport.id });
+    await db.insert(moderationAction).values({ actorId: resolver.id, action: "report_resolve", userId: reported.id, reason: "Resolución de reporte" });
+    const resolverSession = (await sessionOf(resolver.id)).resolved;
+    check(
+      (await codeOf(() => s.lifecycle.deleteAccount(resolverSession, { username: resolver.username, password }))) === "ACCOUNT_DELETION_BLOCKED",
+      "quien resolvió un reporte y dejó auditoría: 409 ACCOUNT_DELETION_BLOCKED (no un 23514)",
+    );
+    const [auditedAfter] = await db.select().from(contentReport).where(eq(contentReport.id, auditedReport!.id));
+    check(auditedAfter?.resolvedBy === resolver.id, "y el reporte conserva a quien lo resolvió");
+
+    const [quietReport] = await db
+      .insert(contentReport)
+      .values({ reporterId: reporter.id, userId: reported.id, reason: "r2", status: "dismissed", resolvedBy: quietResolver.id, resolvedAt: new Date() })
+      .returning({ id: contentReport.id });
+    const [quietRestriction] = await db
+      .insert(userRestriction)
+      .values({ userId: reported.id, scope: "social_activity", reason: "r", createdBy: quietResolver.id, revokedBy: quietResolver.id, revokedAt: new Date() })
+      .returning({ id: userRestriction.id });
+    const quietSession = (await sessionOf(quietResolver.id)).resolved;
+    await s.lifecycle.deleteAccount(quietSession, { username: quietResolver.username, password });
+    check((await db.select().from(appUser).where(eq(appUser.id, quietResolver.id))).length === 0, "quien resolvió un reporte o revocó una restricción sin auditoría sí se elimina");
+    const [quietAfter] = await db.select().from(contentReport).where(eq(contentReport.id, quietReport!.id));
+    check(quietAfter?.status === "dismissed" && quietAfter.resolvedBy === null && quietAfter.resolvedAt !== null, "el reporte se conserva con su estado y su fecha, sin autor");
+    const [restrictionAfter] = await db.select().from(userRestriction).where(eq(userRestriction.id, quietRestriction!.id));
+    check(restrictionAfter?.revokedBy === null && restrictionAfter.revokedAt !== null && restrictionAfter.createdBy === null, "la restricción se conserva con su fecha de revocación, sin autor");
+    check(
+      (await codeOf(() => db.update(contentReport).set({ resolvedAt: null }).where(eq(contentReport.id, auditedReport!.id)))) === "23514",
+      "el CHECK sigue exigiendo la fecha cuando hay quien resolvió",
+    );
 
 
     console.log("\n10) Datos personales opcionales: país, ciudad y pronombres (change profile-personal-info)");
@@ -622,6 +668,7 @@ async function main() {
     // Las filas de auditoría referencian al actor con RESTRICT: hay que soltarlas antes.
     for (const id of createdUserIds) {
       await db.delete(userRoleAction).where(eq(userRoleAction.actorId, id)).catch(() => undefined);
+      await db.delete(moderationAction).where(eq(moderationAction.actorId, id)).catch(() => undefined);
     }
     for (const id of createdUserIds) {
       await db.delete(appUser).where(eq(appUser.id, id)).catch(() => undefined);

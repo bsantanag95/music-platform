@@ -5,9 +5,12 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import { songHref } from "@/lib/catalog-links";
 import catalogEs from "../../../../messages/es/catalog.json";
 import type { ArtistSearchResult, SongGroupResult } from "@/services/catalog/search/types";
-import { ArtistResults } from "./ArtistResults";
+import { ArtistAnswerResults, ArtistResults } from "./ArtistResults";
+import { albumAnswerOf, albumSiblingsOf } from "./AlbumAnswer";
+import { pickArtistAnswer } from "@/services/catalog/search/artist-answer";
 import { BroadQueryHint, CatalogOnlyNotice, RefineHint, SearchEmpty, SearchSummary, SearchTypeSwitch } from "./SearchChrome";
-import { SongInterpretation, SongResults } from "./SongResults";
+import { SongInterpretation, SongList, SongResults } from "./SongResults";
+import { AlbumGrid } from "./AlbumGrid";
 import { SearchOriginNotice } from "./SearchOriginNotice";
 import { FiltersDisclosure } from "./FiltersDisclosure";
 
@@ -152,6 +155,24 @@ describe("ArtistResults", () => {
     expect(screen.getByRole("link", { name: "Kiss Kiss" })).toBeInTheDocument();
   });
 
+  it("encabezados de grupo: h3 de sección con la cantidad en la rápida, compactos en la avanzada (redesign-search-phase1)", () => {
+    const results = [
+      artist({ id: "us", name: "KISS", exact: true }),
+      artist({ id: "kr", name: "KISS", exact: true }),
+      artist({ id: "kk", name: "Kiss Kiss" }),
+    ];
+    const homonyms = labels.results.artists.homonyms.replace("{query}", "KISS");
+    const { unmount } = renderWithIntl(<ArtistResults query="KISS" results={results} />);
+    const heading = screen.getByRole("heading", { level: 3, name: new RegExp(homonyms) });
+    expect(heading).toHaveClass("font-bold");
+    expect(within(heading).getByText("1")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: labels.results.artists.more })).toBeInTheDocument();
+    unmount();
+
+    renderWithIntl(<ArtistResults query="KISS" results={results} compactHeadings />);
+    expect(screen.getByRole("heading", { level: 3, name: homonyms })).toHaveClass("text-sm");
+  });
+
   it("sin coincidencias exactas no muestra tarjeta de mejor coincidencia", () => {
     renderWithIntl(<ArtistResults query="icon" results={[artist({ id: "d", name: "Despised Icon" })]} />);
 
@@ -172,6 +193,8 @@ describe("Canciones", () => {
       id: `album-${index}`,
       mbid: null,
       title: `Álbum ${index}`,
+      coverThumbUrl: null,
+      coverResolved: false,
       category: "studio" as const,
       year: 1987 + index,
     })),
@@ -211,7 +234,7 @@ describe("Canciones", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("la canción resuelta lista sus álbumes; las demás abren su propia búsqueda", () => {
+  it("la canción resuelta tiene su ficha con sus discos; las demás abren su propia búsqueda (redesign-search-phase2)", () => {
     renderWithIntl(
       <SongResults
         response={{
@@ -227,9 +250,12 @@ describe("Canciones", () => {
       />,
     );
 
+    // Ficha de la canción: sin el panel «Álbumes que contienen…» de la búsqueda anterior.
     expect(
-      screen.getByRole("heading", { name: labels.results.songContext.title.replace("{song}", "Kiss of Death") }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", { name: labels.results.songContext.title.replace("{song}", "Kiss of Death") }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Kiss of Death" })).toBeInTheDocument();
+    expect(screen.getByText("Aparece en 7 discos")).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
         name: labels.results.songContext.viewSongAria.replace("{song}", "Kiss of Death"),
@@ -298,16 +324,25 @@ describe("SearchOriginNotice", () => {
   });
 });
 
-describe("encabezado compacto (refine-search-results-phase2)", () => {
-  it("pestañas de tipo con el actual marcado y la misma consulta en cada una", () => {
+describe("encabezado compacto (refine-search-results-phase2, redesign-search-phase1)", () => {
+  it("pestañas de tipo con el actual marcado, su cifra y la misma consulta en cada una", () => {
     renderWithIntl(<SearchSummary query="the wall" type="album" count={12} />);
     const tabs = screen.getByRole("navigation", { name: labels.results.tabsLabel });
-    expect(within(tabs).getByRole("link", { name: labels.types.album })).toHaveAttribute("aria-current", "page");
+    const current = within(tabs).getByRole("link", { name: new RegExp(`^${labels.types.album}`) });
+    expect(current).toHaveAttribute("aria-current", "page");
+    // La cifra va en la pestaña activa; el resumen queda para lectores de pantalla.
+    expect(within(current).getByText("12 resultados")).toBeInTheDocument();
     expect(within(tabs).getByRole("link", { name: labels.types.song })).toHaveAttribute(
       "href",
       "/search?type=song&q=the+wall",
     );
-    expect(screen.getByText("12 resultados")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toHaveClass("sr-only");
+  });
+
+  it("sin cifra todavía (streaming), la pestaña activa solo lleva su nombre", () => {
+    renderWithIntl(<SearchSummary query="the wall" type="album" count={null} />);
+    const tabs = screen.getByRole("navigation", { name: labels.results.tabsLabel });
+    expect(within(tabs).getByRole("link", { name: labels.types.album })).toHaveAttribute("aria-current", "page");
   });
 
   it("más de 1.000 resultados se dicen 'más de 1.000'", () => {
@@ -322,7 +357,7 @@ describe("encabezado compacto (refine-search-results-phase2)", () => {
 });
 
 describe("FiltersDisclosure (refine-search-results-phase2)", () => {
-  it("en móvil se pliega tras 'Filtros' con la cuenta de activos", () => {
+  it("por debajo de lg se pliega tras 'Filtros' con la cuenta de activos", () => {
     renderWithIntl(
       <FiltersDisclosure active={1}>
         <span>pastillas</span>
@@ -330,7 +365,8 @@ describe("FiltersDisclosure (refine-search-results-phase2)", () => {
     );
     const toggle = screen.getByRole("button", { name: /Filtros · 1/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("pastillas").parentElement).toHaveClass("hidden", "sm:flex");
+    expect(screen.getByText("pastillas").parentElement).toHaveClass("hidden", "lg:flex");
+    expect(toggle).toHaveClass("lg:hidden");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("pastillas").parentElement).not.toHaveClass("hidden");
@@ -399,5 +435,68 @@ describe("campos del catálogo (openspec: add-catalog-search-fields)", () => {
 
     expect(screen.getByText(/Integrante de Foo Fighters y 2 más/)).toBeInTheDocument();
     expect(screen.getByText(/Activo desde 2006/)).toBeInTheDocument();
+  });
+});
+
+describe("respuesta de la rápida (redesign-search-phase2)", () => {
+  it("«¿Cuál «x» buscas?» con sus motivos y los homónimos plegados", () => {
+    const results = [
+      artist({ id: "pink-jp", name: "PINK", exact: true }),
+      ...["de", "it", "fi", "pp"].map((id) => artist({ id: `pink-${id}`, name: "Pink", exact: true, disambiguation: id })),
+      artist({ id: "pf", name: "Pink Floyd", discCount: 233, cached: true }),
+      artist({ id: "lpd", name: "The Legendary Pink Dots", discCount: 175, cached: true }),
+    ];
+    renderWithIntl(<ArtistAnswerResults query="pink" results={results} answer={pickArtistAnswer("pink", results)} />);
+
+    expect(screen.getByRole("heading", { name: "¿Cuál «pink» buscas?" })).toBeInTheDocument();
+    expect(screen.getByText("233 discos en el catálogo")).toBeInTheDocument();
+    expect(screen.getByText("Nombre idéntico a «pink»")).toBeInTheDocument();
+    // Cuatro homónimos debajo (PINK ya está arriba): tres visibles y el resto tras «Ver los 4».
+    expect(screen.queryByRole("link", { name: /pp/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Ver los 4/ }));
+    expect(screen.getByRole("link", { name: /pp/ })).toBeInTheDocument();
+  });
+
+  it("ficha de Álbumes solo si el primero cubre la consulta; «También» del mismo artista y título", () => {
+    const album = (id: string, title: string, artistName: string) =>
+      ({ kind: "release-group", id, mbid: null, title, artistName, category: "studio", year: 1979, cached: false, coverThumbUrl: null, coverResolved: false }) as const;
+    const list = [album("pf", "The Wall", "Pink Floyd"), album("arty", "The Wall", "ARTY"), album("pf2", "The Wall", "Pink Floyd")];
+    const answer = albumAnswerOf("the wall", list);
+    expect(answer?.id).toBe("pf");
+    expect(albumSiblingsOf(answer!, list).map((a) => a.id)).toEqual(["pf2"]);
+    expect(albumAnswerOf("pink floid", [album("x", "Pink", "Four Tet")])).toBeNull();
+    // Solo el nombre del artista: no hay disco buscado (redesign-search-phase3).
+    expect(albumAnswerOf("paranoid android", [album("b", "Beyond and Back", "Paranoid Android")])).toBeNull();
+    // Artista + título sí.
+    expect(albumAnswerOf("pink floyd the wall", list)?.id).toBe("pf");
+  });
+});
+
+describe("títulos repetidos (redesign-search-phase3)", () => {
+  const song = (key: string, title: string, artistName: string): SongGroupResult => ({
+    kind: "song", key, title, artistName, recordingId: null, mbid: null, albums: [], query: `${artistName} - ${title}`, durationSec: 218,
+  });
+
+  it("en la rápida, una canción con el mismo título lleva al artista de titular", () => {
+    renderWithIntl(<SongList groups={[song("a", "Creep", "Lena Hall"), song("b", "Creep (Live)", "TLC")]} query="creep" />);
+    const [same, other] = screen.getAllByRole("link");
+    expect(same!.querySelector("span.font-display")).toHaveTextContent("Lena Hall");
+    expect(other!.querySelector("span.font-display")).toHaveTextContent("Creep (Live)");
+  });
+
+  it("sin consulta (avanzada), el título sigue de titular", () => {
+    renderWithIntl(<SongList groups={[song("a", "Creep", "Lena Hall")]} />);
+    expect(screen.getByRole("link").querySelector("span.font-display")).toHaveTextContent("Creep");
+  });
+
+  it("la rejilla pone al artista de titular y el título solo si difiere", () => {
+    const album = (id: string, title: string, artistName: string) => ({
+      kind: "release-group" as const, id, mbid: null, title, artistName, category: "single_ep" as const, year: 2011, cached: false,
+      coverThumbUrl: null, coverResolved: false,
+    });
+    renderWithIntl(<AlbumGrid albums={[album("a", "The Wall", "ARTY"), album("b", "The Wall (Remix)", "Yuck")]} query="the wall" authenticated={false} />);
+    const arty = screen.getByRole("link", { name: /ARTY/ });
+    expect(arty).not.toHaveTextContent("The Wall");
+    expect(screen.getByRole("link", { name: /Yuck/ })).toHaveTextContent("The Wall (Remix)");
   });
 });

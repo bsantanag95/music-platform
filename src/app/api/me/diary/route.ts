@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { parsePagination } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
-import { CreateListenEntryRequestSchema } from "@/lib/api/schemas";
+import { CreateListenEntryRequestSchema } from "@/lib/api/schemas/diary";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createListenEntry, listMyDiary, resolveDiaryTarget, type DiaryFilters } from "@/services/diary/diary";
 import { DIARY_AUDIENCES, DIARY_TARGET_TYPES, LISTEN_CONTEXTS, LISTEN_REACTIONS } from "@/services/diary/types";
 import { parseTimeZoneParam } from "@/lib/api/time-zone-param";
+import { readJsonBody } from "@/lib/http/request-body";
 
 const REACTION_FILTER_VALUES = [...LISTEN_REACTIONS, "none"] as const;
 
@@ -66,7 +67,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CreateListenEntryRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "La escucha no es válida");

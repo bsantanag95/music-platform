@@ -1,5 +1,10 @@
 import { apiFetch } from "./client";
-import { OnboardingResponseSchema, type OnboardingResponse } from "./schemas";
+import {
+  OnboardingResponseSchema,
+  SuggestedArtistsResponseSchema,
+  type OnboardingResponse,
+  type SuggestedArtistsResponse,
+} from "./schemas/profiles";
 
 /**
  * Cierra el onboarding de dos puertas: crea los favoritos de álbum de la
@@ -14,4 +19,12 @@ export function completeOnboarding(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ albumReleaseGroupIds }),
   });
+}
+
+/**
+ * «De tu estantería» (redesign-welcome-phase3): artistas principales de los álbumes favoritos que la persona
+ * aún no sigue. Solo lecturas locales en el servidor.
+ */
+export function getSuggestedArtists(): Promise<SuggestedArtistsResponse> {
+  return apiFetch("/api/me/onboarding/suggested-artists", SuggestedArtistsResponseSchema);
 }

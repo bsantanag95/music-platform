@@ -1,4 +1,4 @@
-// Tier list (openspec: add-tier-list-lamina-phase1, docs/05-features/sharing.md §4.3): discos repartidos en seis niveles, S a E,
+// Tier list (openspec: add-tier-list-lamina-phase1, docs/05-features/sharing.md §4.3): discos repartidos en siete niveles, S a F,
 // sobre user_list / user_list_item con kind = 'tier' (migración 0086), como el Top N. El nivel es un dato del ítem: 0 = S … 5 = E y
 // NULL = bandeja "Sin escuchar / sin valorar", que solo ve el dueño. Este servicio es el único que escribe `user_list_item.tier`.
 //
@@ -21,6 +21,7 @@ import {
   type LaminaScore,
 } from "@/services/laminas/laminas";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
+import { applyItemPlacements } from "@/services/lists/reorder";
 import type { Audience } from "@/services/social/types";
 
 /** Discos o canciones (0086 admite los dos; la Fase 2 suma canciones). */
@@ -36,9 +37,9 @@ export interface TierListDetail {
   audience: Audience;
   updatedAt: string;
   showScores: boolean;
-  /** Las seis etiquetas, de S a E. */
+  /** Las siete etiquetas, de S a F. */
   labels: string[];
-  /** Seis niveles, de S a E, cada uno en su orden. */
+  /** Siete niveles, de S a F, cada uno en su orden. */
   tiers: TierListItem[][];
   /** Bandeja "Sin escuchar / sin valorar": solo para el dueño; vacía para cualquier otra persona. */
   tray: TierListItem[];
@@ -99,9 +100,9 @@ async function buildTierDetail(row: LaminaRow, { forOwner }: { forOwner: boolean
   };
 }
 
-/** Normaliza y valida las seis etiquetas; la base repite la regla con `fn_tier_labels_valid`. */
+/** Normaliza y valida las siete etiquetas; la base repite la regla con `fn_tier_labels_valid`. */
 export function normalizeTierLabels(labels: readonly string[]): string[] {
-  if (labels.length !== TIER_COUNT) throw new ApiError("VALIDATION_ERROR", 400, "Una tier list tiene seis niveles");
+  if (labels.length !== TIER_COUNT) throw new ApiError("VALIDATION_ERROR", 400, "Una tier list tiene siete niveles");
   return labels.map((label) => {
     const trimmed = label.trim();
     if (trimmed.length === 0 || [...trimmed].length > TIER_LABEL_MAX) {
@@ -256,7 +257,7 @@ export async function createTierList(
   const title = normalizeTitle(params.title);
   // Fuera de la transacción: puede sincronizar la discografía con MusicBrainz.
   const placements = orderedPlacements(await placementsFor(ownerId, params.entityType, params.source));
-  // Copiar las etiquetas de la otra persona es una elección de quien la arma; sin ella, S a E. Ya leída arriba con las reglas públicas.
+  // Copiar las etiquetas de la otra persona es una elección de quien la arma; sin ella, S a F. Ya leída arriba con las reglas públicas.
   const labels =
     params.source.type === "lamina" && params.source.copyLabels
       ? (await readInspiringTierList(ownerId, params.source.id)).labels
@@ -265,7 +266,7 @@ export async function createTierList(
     // Armada desde una fuente: nace privada, como un Top N desde una fuente. Publicarla es un gesto aparte.
     const [row] = await tx
       .insert(userList)
-      .values({ ownerId, entityType: params.entityType, title, audience: "private", kind: "tier", tierLabels: labels })
+      .values({ ownerId, entityType: params.entityType, title, audience: "private", kind: "tier", tierLabels: labels, theme: "personal_ranking" })
       .returning();
     if (!row) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear la tier list");
     await tx
@@ -310,7 +311,7 @@ export async function updateTierList(
 }
 
 /**
- * Guarda la disposición completa: seis niveles y la bandeja, como ids de ítem. Debe traer exactamente los ítems de la tier list;
+ * Guarda la disposición completa: siete niveles y la bandeja, como ids de ítem. Debe traer exactamente los ítems de la tier list;
  * si no (otra pestaña quitó uno, por ejemplo), `VALIDATION_ERROR` sin cambiar nada. No toca ninguna valoración.
  */
 export async function arrangeTierList(
@@ -318,7 +319,7 @@ export async function arrangeTierList(
   ownerId: string,
   arrangement: { tiers: string[][]; tray: string[] },
 ): Promise<TierListDetail> {
-  if (arrangement.tiers.length !== TIER_COUNT) throw new ApiError("VALIDATION_ERROR", 400, "Una tier list tiene seis niveles");
+  if (arrangement.tiers.length !== TIER_COUNT) throw new ApiError("VALIDATION_ERROR", 400, "Una tier list tiene siete niveles");
   const placed = [...arrangement.tiers.flatMap((ids, tier) => ids.map((itemId) => ({ itemId, tier }))), ...arrangement.tray.map((itemId) => ({ itemId, tier: null }))];
 
   await db.transaction(async (tx) => {
@@ -335,12 +336,11 @@ export async function arrangeTierList(
     if (placed.length !== known.size || sent.size !== known.size || placed.some((p) => !known.has(p.itemId))) {
       throw new ApiError("VALIDATION_ERROR", 400, "La disposición no coincide con los discos de la tier list");
     }
-    for (const [index, p] of placed.entries()) {
-      await tx
-        .update(userListItem)
-        .set({ position: index + 1, tier: p.tier })
-        .where(and(eq(userListItem.listId, id), eq(userListItem.id, p.itemId)));
-    }
+    await applyItemPlacements(
+      tx,
+      id,
+      placed.map((p, index) => ({ itemId: p.itemId, position: index + 1, tier: p.tier })),
+    );
     // Toca `updated_at` por el trigger: versiona la imagen y ordena el listado.
     await tx.update(userList).set({ title: row.title }).where(eq(userList.id, id));
   });

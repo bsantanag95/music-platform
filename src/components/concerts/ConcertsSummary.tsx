@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
-import type { ConcertEntryDto, ConcertTotals } from "@/lib/api/schemas";
+import type { ConcertEntryDto, ConcertTotals } from "@/lib/api/schemas/concerts";
 import {
   earliestConcertDate,
   formatConcertDate,

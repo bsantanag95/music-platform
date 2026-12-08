@@ -5,11 +5,11 @@ Reunir en el panel "Tu relación" las acciones personales sobre un artista (segu
 ## Requirements
 ### Requirement: Panel "Tu relación" del artista
 
-La cabecera del artista SHALL incluir un panel "Tu relación" que reúna todas las acciones
-personales sobre el artista, en este orden: Siguiendo, Favorito, Pendiente, Escuchas,
-Colección, En vivo, Listas y Recorrido. La página SHALL NOT mostrar estas acciones fuera del panel. El
-panel SHALL NOT ofrecer valoración con estrellas ni reseña del artista. Las filas SHALL
-rotularse sin posesivo, como en el panel del álbum.
+La página del artista SHALL incluir, para un usuario autenticado, un panel "Tu relación" en una franja a todo el ancho del contenido
+justo debajo de la portada, que reúna todas las acciones personales sobre el artista, en este orden: Siguiendo, Favorito,
+Pendiente, Escuchas, Colección, En vivo, Listas y Recorrido. En escritorio los tres conmutadores SHALL ir a un lado y las demás filas
+en columnas. La página SHALL NOT mostrar estas acciones fuera del panel. El panel SHALL NOT ofrecer valoración con estrellas ni
+reseña del artista. Las filas SHALL rotularse sin posesivo, como en el panel del álbum.
 
 #### Scenario: Acciones reunidas
 
@@ -22,17 +22,27 @@ rotularse sin posesivo, como en el panel del álbum.
 - **WHEN** un usuario autenticado mira el panel
 - **THEN** no encuentra estrellas ni una acción de reseña
 
+#### Scenario: Franja en escritorio
+
+- **WHEN** un usuario autenticado abre un artista en 1440 px
+- **THEN** ve el panel bajo la portada con Siguiendo, Favorito y Pendiente a la izquierda y las demás filas en columnas
+
 ### Requirement: Estados del panel del artista
 
-El panel SHALL tener los mismos tres estados que el del álbum: anónimo (invitación a iniciar
-sesión, sin controles de escritura), sin interacción (todas las filas con su acción mínima) y
-con interacción (el estado de cada fila). El panel SHALL NOT esconder filas detrás de un
-menú `···` ni de "Más acciones".
+El panel SHALL tener dos estados con sesión, como el del álbum: sin interacción (todas las filas con su acción mínima) y con
+interacción (el estado de cada fila). Sin sesión, la página SHALL NOT mostrar el panel: en su lugar, la portada SHALL mostrar el
+botón «Seguir a {artista}», que lleva al inicio de sesión como la invitación actual del panel, y una frase que explica para qué
+sirve una cuenta, sin ningún control de escritura. El panel SHALL NOT esconder filas detrás de un menú `···` ni de "Más acciones".
 
 #### Scenario: Visitante anónimo
 
 - **WHEN** una persona sin sesión abre un artista
-- **THEN** el panel muestra la invitación a iniciar sesión y ningún control de escritura
+- **THEN** la portada muestra «Seguir a {artista}» y la frase, sin el panel ni ningún control de escritura
+
+#### Scenario: Seguir sin sesión
+
+- **WHEN** una persona sin sesión pulsa «Seguir a {artista}»
+- **THEN** llega a la página de inicio de sesión
 
 #### Scenario: Primera visita autenticada
 
@@ -111,14 +121,13 @@ archivado ni borrado, y SHALL NOT usar la palabra "Recorrido" en su rótulo ni e
 
 ### Requirement: Panel del artista en móvil
 
-En móvil el panel SHALL mostrarse entre el resumen de la biografía y el bloque de comunidad,
-con las mismas filas que en escritorio, en una sola columna y con conmutadores de al menos
-40 px de alto.
+En móvil el panel SHALL mostrarse después de la portada y antes de la barra de pestañas, con las mismas filas que en
+escritorio, en una sola columna y con conmutadores de al menos 40 px de alto.
 
 #### Scenario: Panel compacto
 
 - **WHEN** un usuario autenticado abre un artista en móvil
-- **THEN** ve las siete filas sin abrir ningún menú
+- **THEN** ve las ocho filas sin abrir ningún menú, entre la portada y las pestañas
 
 ### Requirement: Discos del modal de inicio bajo demanda
 

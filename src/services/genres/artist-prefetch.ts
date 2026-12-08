@@ -1,6 +1,7 @@
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { runDiscographySync } from "@/services/catalog/ingest-discography";
 import { GENRE_DISCOGRAPHY_PREFETCH } from "./constants";
+import { log } from "@/lib/log";
 
 // Completar discografías al mostrar artistas (openspec: add-genre-artist-discovery, capability
 // `genre-artist-discovery`). El debut y el tamaño de la discografía solo existen cuando esta se recorrió
@@ -29,11 +30,11 @@ export function scheduleGenreArtistsDiscographySync(artists: readonly PrefetchCa
   const ids = discographyPrefetchCandidates(artists);
   if (ids.length === 0) return;
   try {
-    after(async () => {
+    scheduleBackground("genre-artists-discography", async () => {
       for (const id of ids) await runDiscographySync(id);
     });
   } catch {
     // Fuera de una request (scripts): `after()` no está disponible; el relleno operativo cubre ese caso.
-    console.warn("[genre-artists] completado de discografías omitido: fuera de una request");
+    log.warn("[genre-artists] completado de discografías omitido: fuera de una request");
   }
 }

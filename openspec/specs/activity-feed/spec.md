@@ -20,8 +20,11 @@ las actividades visibles de los usuarios a los que sigue con relación aceptada:
 (`listen_entry`), favoritos, eventos de listas (creación o actualización de metadatos),
 ratings vigentes, comentarios, **reseñas de álbum vigentes**, **Caminos creados y
 completados**, **altas en la colección física** y **altas en "En tu búsqueda"** (wishlist). El feed SHALL ordenar las
-actividades de la más reciente a la más antigua con paginación
-(`{ entries, page, pageSize, hasNext }`) y SHALL aplicar la misma regla de visibilidad de
+actividades de la más reciente a la más antigua con paginación por cursor
+(`{ entries, pageSize, nextCursor, hasNext }`): la primera página se pide sin cursor y cada página siguiente con el
+`nextCursor` de la anterior, que es opaco para el cliente. Recorrer las páginas siguiendo `nextCursor` SHALL devolver cada
+entrada visible exactamente una vez, en orden, sin importar cuántas fuentes la compongan ni cómo se repartan entre ellas,
+y `nextCursor` SHALL ser `null` cuando no hay más entradas. El sistema SHALL aplicar la misma regla de visibilidad de
 actividades ajenas que el perfil: cada actividad solo aparece si es visible para el lector
 según audiencia, visibilidad del perfil del autor y bloqueos. Sin sesión, la petición SHALL
 responder `401` con código `AUTH_REQUIRED`.
@@ -61,8 +64,13 @@ código `VALIDATION_ERROR`.
 - **THEN** recibe una lista vacía con paginación válida, sin error técnico
 
 #### Scenario: Paginación inválida
-- **WHEN** se envía una paginación fuera de rango
+- **WHEN** se envía un tamaño de página fuera de rango o un cursor que no es uno emitido por el sistema
 - **THEN** la API responde `400` con código `VALIDATION_ERROR` y no ejecuta la lectura
+
+#### Scenario: Recorrer todas las páginas
+- **WHEN** el lector carga la primera página y sigue pidiendo la siguiente con `nextCursor` hasta que es `null`
+- **THEN** recibe todas las entradas visibles del feed exactamente una vez, de la más reciente a la más antigua, también
+  cuando todas pertenecen a una sola fuente o cuando se filtra por un único tipo
 
 #### Scenario: Filtro por tipo de actividad
 - **WHEN** el lector consulta su feed con `kind=rating`

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { RatingMutationSchema, SocialTargetTypeSchema } from "@/lib/api/schemas";
+import { SocialTargetTypeSchema } from "@/lib/api/schemas/common";
+import { RatingMutationSchema } from "@/lib/api/schemas/social";
 import { requireSocialActivityAllowed, requireUser, getCurrentUser } from "@/services/auth/authorization";
 import { deleteRating, getRatings, resolveSocialTarget, upsertRating } from "@/services/social";
 import { z } from "zod";
+import { readJsonBody } from "@/lib/http/request-body";
 
 async function target(params: Promise<{ target: string; id: string }>) {
   const { target: rawTarget, id } = await params;
@@ -22,7 +24,7 @@ export const PUT = withErrorHandling(async (request: NextRequest, context: { par
   const resolved = await target(context.params);
   const user = await requireUser();
   await requireSocialActivityAllowed(user.id);
-  const parsed = RatingMutationSchema.safeParse(await request.json().catch(() => null));
+  const parsed = RatingMutationSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "El rating no es válido");
   return NextResponse.json({ rating: await upsertRating(resolved, user.id, parsed.data.stars, parsed.data.detailedScore) });
 });

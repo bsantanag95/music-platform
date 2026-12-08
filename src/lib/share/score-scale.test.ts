@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { levelForScore, SCORE_LEVELS } from "@/lib/ratings/score-levels";
 import { BRAND_COLORS } from "./brand-tokens";
 import { SCORE_BANDS, bandForDetailed, bandForStars, bandRangeLabel, scaleScore } from "./score-scale";
 
@@ -31,10 +32,28 @@ describe("escala de la casa", () => {
     },
   );
 
-  it("solo el tramo 91–100 usa el dorado de la marca", () => {
-    expect(SCORE_BANDS.filter((b) => b.background === BRAND_COLORS.amber).map(bandRangeLabel)).toEqual(["91–100"]);
-    expect(bandForDetailed(95).background).toBe(BRAND_COLORS.amber);
-    expect(bandForDetailed(88).background).not.toBe(BRAND_COLORS.amber);
+  it("tiene los siete tramos de la escala de niveles, de 91–100 a 1–20", () => {
+    expect(SCORE_BANDS.map(bandRangeLabel)).toEqual(["91–100", "81–90", "71–80", "61–70", "41–60", "21–40", "1–20"]);
+    expect(SCORE_BANDS).toHaveLength(SCORE_LEVELS.length);
+  });
+
+  it("cada nota tiene el mismo color que en la biblioteca", () => {
+    for (let score = 1; score <= 100; score++) {
+      const band = bandForDetailed(score);
+      const level = levelForScore(score);
+      expect([band.background, band.foreground]).toEqual([level.background, level.foreground]);
+    }
+  });
+
+  it("ningún tramo usa el ámbar de la marca, que es de las estrellas", () => {
+    expect(SCORE_BANDS.some((b) => b.background === BRAND_COLORS.amber)).toBe(false);
+    expect(bandForDetailed(95).background).not.toBe(bandForDetailed(88).background);
+  });
+
+  it("las notas bajas quedan en tramos distintos", () => {
+    expect(bandRangeLabel(bandForDetailed(35))).toBe("21–40");
+    expect(bandRangeLabel(bandForDetailed(15))).toBe("1–20");
+    expect(bandForDetailed(35).background).not.toBe(bandForDetailed(15).background);
   });
 
   it("una nota detallada muestra su número en su tramo", () => {
@@ -51,8 +70,10 @@ describe("escala de la casa", () => {
   });
 
   it.each([
-    [0.5, "1–40"],
-    [2, "1–40"],
+    [0.5, "1–20"],
+    [1, "1–20"],
+    [1.5, "21–40"],
+    [2, "21–40"],
     [2.5, "41–60"],
     [3, "41–60"],
     [3.5, "61–70"],

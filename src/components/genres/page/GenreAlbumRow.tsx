@@ -7,7 +7,7 @@ import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { LazyCoverImage } from "@/components/catalog/LazyCoverImage";
 import { Link } from "@/i18n/navigation";
 import { albumHref, artistHref } from "@/lib/catalog-links";
-import type { ReleaseGroup } from "@/lib/api/schemas";
+import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 
 // Fila de álbum de la vista lista de la pestaña Álbumes (openspec: redesign-genre-page, capability
 // `genre-page-catalog`): carátula pequeña, título, artista principal, año, tipo y el mismo menú de

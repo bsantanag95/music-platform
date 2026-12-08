@@ -36,6 +36,8 @@ export const loadCanModerate = cache(async (userId: string) =>
   (await getUserPermissions(userId)).includes("moderation.suspend_social"),
 );
 
+export const loadCanCurate = cache(async (userId: string) => (await getUserPermissions(userId)).includes("catalog.curate"));
+
 /** Edición representativa ingerida del disco principal, o `null`. */
 export const loadPrincipalRelease = cache((releaseGroupId: string) => loadRepresentativeRelease(releaseGroupId));
 

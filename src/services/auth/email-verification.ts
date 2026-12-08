@@ -5,6 +5,7 @@ import { appUser, emailVerificationToken } from "@/db/schema";
 import { getEmailTransport } from "@/services/email";
 import { buildEmailVerificationEmail } from "@/services/email/templates/email-verification";
 import type { EmailTransport } from "@/services/email";
+import { log } from "@/lib/log";
 
 /** El link de verificación vence a las 24 horas (ver ADR 0015). */
 export const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
@@ -72,7 +73,7 @@ export async function requestEmailVerification(userId: string, locale: string): 
   try {
     transport = getEmailTransport();
   } catch (error) {
-    console.error("No se pudo enviar la verificación de email (transporte no configurado):", error);
+    log.error("No se pudo enviar la verificación de email (transporte no configurado)", { error });
     return;
   }
 

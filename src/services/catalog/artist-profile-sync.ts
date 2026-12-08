@@ -1,7 +1,8 @@
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import type { ArtistRow } from "@/db/schema";
 import { needsProfileRefresh, syncArtistProfileFacts } from "./artist-profile";
 import { enrichArtistFromWikimedia } from "./artist-wikimedia";
+import { log } from "@/lib/log";
 
 // Orquestación del perfil de artista en segundo plano (openspec: enrich-artist-profile): la
 // ficha de MusicBrainz primero (trae el `wikidata_id`), después Wikimedia. Nunca bloquea la
@@ -25,13 +26,13 @@ export async function refreshArtistProfile(
     facts = result.status;
     if (options.dryRun && result.status === "synced") wikidataId = result.facts.wikidataId;
   } catch (error) {
-    console.error(`[artist-profile] no se pudo sincronizar la ficha de ${artistId}`, error);
+    log.error(`[artist-profile] no se pudo sincronizar la ficha de ${artistId}`, { error });
   }
   let wikimedia: ArtistProfileRefreshResult["wikimedia"] = "error";
   try {
     wikimedia = (await enrichArtistFromWikimedia(artistId, { ...options, wikidataId })).status;
   } catch (error) {
-    console.error(`[artist-profile] no se pudo enriquecer ${artistId} desde Wikimedia`, error);
+    log.error(`[artist-profile] no se pudo enriquecer ${artistId} desde Wikimedia`, { error });
   }
   return { facts, wikimedia };
 }
@@ -46,8 +47,8 @@ export function scheduleArtistProfileRefresh(
 ): void {
   if (!needsProfileRefresh(target)) return;
   try {
-    after(() => refreshArtistProfile(target.id).then(() => undefined));
+    scheduleBackground("artist-profile", () => refreshArtistProfile(target.id));
   } catch {
-    console.warn(`[artist-profile] actualización de ${target.id} omitida: fuera de una request`);
+    log.warn(`[artist-profile] actualización de ${target.id} omitida: fuera de una request`);
   }
 }

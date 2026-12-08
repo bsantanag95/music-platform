@@ -16,7 +16,7 @@
     "tablistLabel": "Secciones de actividad",
     "emptyTitle": "Todavía no hay actividad para mostrar",
     "emptyDescription": "Cuando la comunidad valore, comente o reseñe algo, aparecerá aquí.",
-    "subtitle": "Lo que la gente está valorando, comentando y reseñando ahora.",
+    "subtitle": "Lo que la gente está valorando, comentando y reseñando ahora, en orden de llegada.",
     "empty": {
       "recentTitle": "Todavía no hay actividad pública",
       "recentDescription": "Cuando alguien valore, comente o reseñe un disco, aparecerá aquí.",
@@ -61,9 +61,17 @@
       "people": "{count, plural, one {# persona} other {# personas}}",
       "followTitle": "Sigue a más gente",
       "followDescription": "Sigue a personas con tus gustos y verás aquí lo que valoran y reseñan.",
-      "joinTitle": "Únete a la comunidad",
+      "followingTitle": "Gente que sigues",
+      "followingCount": "{count, plural, one {# persona} other {# personas}}",
+      "followingAction": "Ver su actividad",
+      "joinTitle": "Súmate a la conversación",
       "joinDescription": "Crea tu cuenta para valorar, reseñar y seguir a otras personas.",
-      "joinAction": "Crear cuenta"
+      "joinAction": "Crear cuenta",
+      "joinBenefits": {
+        "rate": "Valora con estrellas o con un puntaje de 1 a 100",
+        "review": "Escribe reseñas y comenta discos",
+        "follow": "Sigue a otras personas y mira lo que escuchan"
+      }
     }
   },
   "favoriteLabel": "Marcó como favorito",

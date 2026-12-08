@@ -1,5 +1,6 @@
+import { jitteredTtl } from "@/lib/ttl-jitter";
 import { and, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { db } from "@/db";
 import {
   artist,
@@ -13,9 +14,11 @@ import { hasStaleAlbumGenres, syncAlbumGenreSeeds } from "../genres/album-seeds"
 import { musicbrainz, RELEASE_BROWSE_PAGE_SIZE } from "../musicbrainz/client";
 import { wikidataIdOf } from "../musicbrainz/artist-profile-mappers";
 import { mapReleaseGroupCategory } from "../musicbrainz/mappers";
-import { upsertArtistStub } from "./ingest-artist";
+import { upsertArtistStubs } from "./ingest-artist";
 import { canonicalDateValues } from "./ingest-release-group";
+import { singleFlight, withEntityLock, type Tx } from "@/db/entity-sync";
 import type { MBArtistCreditItem, MBReleaseGroup, MBReleaseGroupBrowseResponse } from "../musicbrainz/types";
+import { log } from "@/lib/log";
 
 // Discografía de un artista (openspec: fix-artist-discography-ingestion, capability
 // `artist-discography`): browse paginado sin bootlegs, tipos crudos de MusicBrainz,
@@ -103,7 +106,10 @@ export async function readArtistDiscography(artistId: string): Promise<Discograp
 type DiscographyFreshness = Pick<
   ArtistRow,
   "discographyCompleteAt" | "discographyCheckedAt" | "discographyRefreshRequestedAt" | "discographyMbTotal"
->;
+> & {
+  /** Con el id, el TTL lleva jitter determinista por artista (`@/lib/ttl-jitter`). */
+  id?: string;
+};
 
 /** Última vez que la discografía se dio por vigente: recorrido completo o verificación barata. */
 function lastVerifiedAt(target: Pick<DiscographyFreshness, "discographyCompleteAt" | "discographyCheckedAt">): Date | null {
@@ -127,7 +133,7 @@ function hasPendingRefreshRequest(target: DiscographyFreshness): boolean {
 export function needsDiscographyRefresh(target: DiscographyFreshness, now = Date.now()): boolean {
   const verified = lastVerifiedAt(target);
   if (target.discographyCompleteAt === null || verified === null) return true;
-  return now - verified.getTime() > DISCOGRAPHY_REFRESH_MS || hasPendingRefreshRequest(target);
+  return now - verified.getTime() > jitteredTtl(DISCOGRAPHY_REFRESH_MS, target.id) || hasPendingRefreshRequest(target);
 }
 
 /**
@@ -139,7 +145,7 @@ export function needsFullWalk(target: DiscographyFreshness, now = Date.now()): b
     target.discographyMbTotal === null ||
     target.discographyCompleteAt === null ||
     hasPendingRefreshRequest(target) ||
-    now - target.discographyCompleteAt.getTime() > DISCOGRAPHY_FULL_WALK_MS
+    now - target.discographyCompleteAt.getTime() > jitteredTtl(DISCOGRAPHY_FULL_WALK_MS, target.id)
   );
 }
 
@@ -150,9 +156,9 @@ export function needsFullWalk(target: DiscographyFreshness, now = Date.now()): b
  */
 function scheduleDiscographySync(artistId: string): void {
   try {
-    after(() => runDiscographySync(artistId));
+    scheduleBackground("discography", () => runDiscographySync(artistId));
   } catch {
-    console.warn(`[discography] sincronización de ${artistId} omitida: fuera de una request`);
+    log.warn(`[discography] sincronización de ${artistId} omitida: fuera de una request`);
   }
 }
 
@@ -166,7 +172,7 @@ export async function runDiscographySync(artistId: string): Promise<void> {
   try {
     await syncArtistDiscography(artistId, { mode: "full" });
   } catch (error) {
-    console.error(`[discography] no se pudo sincronizar la discografía de ${artistId}`, error);
+    log.error(`[discography] no se pudo sincronizar la discografía de ${artistId}`, { error });
   }
   await runAlbumGenreSync(artistId);
 }
@@ -174,7 +180,7 @@ export async function runDiscographySync(artistId: string): Promise<void> {
 /** Géneros semilla de los álbumes vencidos del artista, en segundo plano (Wikidata P136). */
 function scheduleAlbumGenreSync(artistId: string): void {
   try {
-    after(() => runAlbumGenreSync(artistId));
+    scheduleBackground("album-genres", () => runAlbumGenreSync(artistId));
   } catch {
     // Fuera de una request (scripts): el backfill de semillas cubre ese caso.
   }
@@ -184,7 +190,7 @@ async function runAlbumGenreSync(artistId: string): Promise<void> {
   try {
     if (await hasStaleAlbumGenres(artistId)) await syncAlbumGenreSeeds(artistId);
   } catch (error) {
-    console.error(`[genres] no se pudieron sincronizar los géneros de los álbumes de ${artistId}`, error);
+    log.error(`[genres] no se pudieron sincronizar los géneros de los álbumes de ${artistId}`, { error });
   }
 }
 
@@ -223,7 +229,7 @@ export async function fetchDiscographyPages(
   const complete = releaseGroups.length >= total;
   const truncated = !complete && pages >= DISCOGRAPHY_MAX_PAGES;
   if (truncated) {
-    console.warn(`[discography] ${artistMbid}: tope de ${DISCOGRAPHY_MAX_PAGES} páginas (${releaseGroups.length} de ${total})`);
+    log.warn(`[discography] ${artistMbid}: tope de ${DISCOGRAPHY_MAX_PAGES} páginas (${releaseGroups.length} de ${total})`);
   }
   return { releaseGroups, total, complete, truncated };
 }
@@ -232,14 +238,14 @@ export async function fetchDiscographyPages(
  * Upsert de los release-groups del browse con sus tipos crudos, sus créditos y la entidad de
  * Wikidata que declara MusicBrainz (NULL si dejó de declararla; openspec: add-genre-taxonomy).
  */
-async function saveDiscographyReleaseGroups(groups: MBReleaseGroup[]): Promise<void> {
+async function saveDiscographyReleaseGroups(tx: Tx, groups: MBReleaseGroup[]): Promise<void> {
   for (const rg of groups) {
     const category = mapReleaseGroupCategory(rg["primary-type"], rg["secondary-types"]);
     const canonicalDate = canonicalDateValues({ firstReleaseDate: rg["first-release-date"] });
     const types = { primaryType: rg["primary-type"] ?? null, secondaryTypes: rg["secondary-types"] ?? [] };
     const wikidataId = wikidataIdOf(rg);
 
-    const inserted = await db
+    const inserted = await tx
       .insert(releaseGroup)
       // La fecha canónica solo se escribe al crear el stub: un release_group
       // ya enriquecido conserva la que resolvió `findOrIngestTracklist`.
@@ -260,7 +266,7 @@ async function saveDiscographyReleaseGroups(groups: MBReleaseGroup[]): Promise<v
 
     const row = inserted[0];
     if (row && rg["artist-credit"]?.length) {
-      await ingestCredits(rg["artist-credit"], { releaseGroupId: row.id });
+      await ingestCredits(rg["artist-credit"], { releaseGroupId: row.id }, tx);
     }
   }
 }
@@ -315,8 +321,9 @@ export interface DiscographySyncOptions {
 }
 
 /**
- * Sincroniza la discografía de un artista bajo un candado por artista: dos visitas
- * simultáneas hacen una sola sincronización (la segunda relee el artista y la omite).
+ * Sincroniza la discografía de un artista. Las páginas se piden a MusicBrainz FUERA de toda transacción y se
+ * guardan en una transacción corta con el candado por artista, que relee el artista y no escribe si otro proceso
+ * ya la sincronizó mientras tanto (ADR 0063). Dos visitas simultáneas en el proceso comparten la misma ejecución.
  * Solo una sincronización que recorrió todas las páginas marca y desmarca los
  * release-groups fuera de la discografía y fija `discography_complete_at`.
  *
@@ -325,52 +332,79 @@ export interface DiscographySyncOptions {
  * queda verificada (openspec: refresh-discography-on-new-releases). El total no dice qué discos
  * cambiaron (el orden del browse no está documentado), así que el atajo no marca nada.
  */
-export async function syncArtistDiscography(
+export function syncArtistDiscography(artistId: string, options: DiscographySyncOptions): Promise<DiscographySyncResult> {
+  const { mode, dryRun = false, forceFullWalk = false, ignoreFreshness = false } = options;
+  const key = `discography:${artistId}:${mode}:${dryRun}:${forceFullWalk}:${ignoreFreshness}`;
+  return singleFlight(key, () => syncDiscographyOnce(artistId, { mode, dryRun, forceFullWalk, ignoreFreshness }));
+}
+
+/** ¿Hay algo que sincronizar? La misma condición antes de pedir y al releer bajo el candado. */
+function discographyPending(current: ArtistRow, mode: DiscographySyncOptions["mode"], ignoreFreshness: boolean): boolean {
+  if (!current.mbid) return false;
+  if (mode === "initial") return current.discographySyncedAt === null;
+  return ignoreFreshness || needsDiscographyRefresh(current);
+}
+
+async function syncDiscographyOnce(
   artistId: string,
-  { mode, dryRun = false, forceFullWalk = false, ignoreFreshness = false }: DiscographySyncOptions,
+  { mode, dryRun, forceFullWalk, ignoreFreshness }: Required<DiscographySyncOptions>,
 ): Promise<DiscographySyncResult> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`discography:${artistId}`}, 0))`);
-    const [current] = await tx.select().from(artist).where(eq(artist.id, artistId)).limit(1);
-    if (!current?.mbid) return { status: "skipped" };
-    if (mode === "initial" && current.discographySyncedAt) return { status: "skipped" };
-    if (mode === "full" && !ignoreFreshness && !needsDiscographyRefresh(current)) return { status: "skipped" };
+  const [before] = await db.select().from(artist).where(eq(artist.id, artistId)).limit(1);
+  if (!before?.mbid || !discographyPending(before, mode, ignoreFreshness)) return { status: "skipped" };
+  const mbid = before.mbid;
 
-    let firstPage: MBReleaseGroupBrowseResponse | undefined;
-    if (mode === "full" && !forceFullWalk && !needsFullWalk(current)) {
-      firstPage = await musicbrainz.browseReleaseGroupsByArtist(current.mbid, 0);
-      const total = firstPage["release-group-count"];
-      if (total > RELEASE_BROWSE_PAGE_SIZE && total === current.discographyMbTotal) {
-        if (!dryRun) {
-          await saveDiscographyReleaseGroups(firstPage["release-groups"]);
-          await tx.update(artist).set({ discographyCheckedAt: new Date() }).where(eq(artist.id, artistId));
-        }
-        return { status: "verified", saved: firstPage["release-groups"].length, total };
-      }
-    }
+  /** Escribe bajo el candado solo si el artista sigue pendiente (y con el mismo mbid). */
+  const writeIfPending = (write: (tx: Tx) => Promise<void>): Promise<boolean> =>
+    withEntityLock(`discography:${artistId}`, async (tx) => {
+      const [current] = await tx.select().from(artist).where(eq(artist.id, artistId)).limit(1);
+      if (!current || current.mbid !== mbid || !discographyPending(current, mode, ignoreFreshness)) return false;
+      await write(tx);
+      return true;
+    });
 
-    const pages = await fetchDiscographyPages(
-      current.mbid,
-      mode === "initial" ? DISCOGRAPHY_INITIAL_PAGES : DISCOGRAPHY_MAX_PAGES,
-      firstPage,
-    );
-    const saved = pages.releaseGroups.length;
-    const now = new Date();
-
-    if (!pages.complete && !pages.truncated) {
+  let firstPage: MBReleaseGroupBrowseResponse | undefined;
+  if (mode === "full" && !forceFullWalk && !needsFullWalk(before)) {
+    firstPage = await musicbrainz.browseReleaseGroupsByArtist(mbid, 0);
+    const total = firstPage["release-group-count"];
+    if (total > RELEASE_BROWSE_PAGE_SIZE && total === before.discographyMbTotal) {
+      const groups = firstPage["release-groups"];
       if (!dryRun) {
-        await saveDiscographyReleaseGroups(pages.releaseGroups);
-        await tx.update(artist).set({ discographySyncedAt: now }).where(eq(artist.id, artistId));
+        const written = await writeIfPending(async (tx) => {
+          await saveDiscographyReleaseGroups(tx, groups);
+          await tx.update(artist).set({ discographyCheckedAt: new Date() }).where(eq(artist.id, artistId));
+        });
+        if (!written) return { status: "skipped" };
       }
-      return { status: "partial", saved, total: pages.total };
+      return { status: "verified", saved: groups.length, total };
     }
+  }
 
-    // Con el tope alcanzado no se sabe qué hay más allá: no se marca nada.
-    let marks = { unlisted: 0, relisted: 0 };
-    if (dryRun) {
-      if (!pages.truncated) marks = await countUnlistedChanges(tx, artistId, pages.releaseGroups);
-    } else {
-      await saveDiscographyReleaseGroups(pages.releaseGroups);
+  const pages = await fetchDiscographyPages(
+    mbid,
+    mode === "initial" ? DISCOGRAPHY_INITIAL_PAGES : DISCOGRAPHY_MAX_PAGES,
+    firstPage,
+  );
+  const saved = pages.releaseGroups.length;
+
+  if (!pages.complete && !pages.truncated) {
+    if (!dryRun) {
+      const written = await writeIfPending(async (tx) => {
+        await saveDiscographyReleaseGroups(tx, pages.releaseGroups);
+        await tx.update(artist).set({ discographySyncedAt: new Date() }).where(eq(artist.id, artistId));
+      });
+      if (!written) return { status: "skipped" };
+    }
+    return { status: "partial", saved, total: pages.total };
+  }
+
+  // Con el tope alcanzado no se sabe qué hay más allá: no se marca nada.
+  let marks = { unlisted: 0, relisted: 0 };
+  if (dryRun) {
+    if (!pages.truncated) marks = await countUnlistedChanges(db, artistId, pages.releaseGroups);
+  } else {
+    const written = await writeIfPending(async (tx) => {
+      const now = new Date();
+      await saveDiscographyReleaseGroups(tx, pages.releaseGroups);
       if (!pages.truncated) marks = await applyUnlistedMarks(tx, artistId, pages.releaseGroups, now);
       await tx
         .update(artist)
@@ -382,15 +416,14 @@ export async function syncArtistDiscography(
           discographyMbTotal: pages.truncated ? null : pages.total,
         })
         .where(eq(artist.id, artistId));
-    }
-    return { status: "complete", saved, total: pages.total, ...marks, truncated: pages.truncated };
-  });
+    });
+    if (!written) return { status: "skipped" };
+  }
+  return { status: "complete", saved, total: pages.total, ...marks, truncated: pages.truncated };
 }
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 /** Release-groups acreditados al artista, con MBID (los únicos que MusicBrainz puede devolver). */
-function creditedReleaseGroupIds(tx: Tx, artistId: string) {
+function creditedReleaseGroupIds(tx: Pick<Tx, "select">, artistId: string) {
   return tx
     .select({ id: credit.releaseGroupId })
     .from(credit)
@@ -431,7 +464,7 @@ async function applyUnlistedMarks(tx: Tx, artistId: string, groups: MBReleaseGro
 }
 
 /** Lo que `applyUnlistedMarks` cambiaría, sin escribir (simulación del backfill). */
-async function countUnlistedChanges(tx: Tx, artistId: string, groups: MBReleaseGroup[]) {
+async function countUnlistedChanges(tx: Pick<Tx, "select">, artistId: string, groups: MBReleaseGroup[]) {
   const returned = new Set(groups.map((rg) => rg.id));
   const rows = await tx
     .select({ mbid: releaseGroup.mbid, unlistedAt: releaseGroup.discographyUnlistedAt })
@@ -467,7 +500,7 @@ export async function ingestReleaseGroupCreditsBatch(
   const pending = withCredits.filter((item) => !alreadyCredited.has(item.releaseGroupId));
   if (pending.length === 0) return;
 
-  // Stubs de los artistas acreditados: sin tipo confirmado, como `upsertArtistStub`.
+  // Stubs de los artistas acreditados: sin tipo confirmado, como `upsertArtistStubs`.
   const names = new Map<string, string>();
   for (const item of pending) {
     for (const entry of item.credits) names.set(entry.artist.id, entry.artist.name);
@@ -510,22 +543,34 @@ export async function ingestReleaseGroupCreditsBatch(
 export async function ingestCredits(
   mbCredits: MBArtistCreditItem[],
   target: { releaseGroupId?: string; recordingId?: string },
+  // Dentro de una transacción, su ejecutor: el cliente global pediría otra conexión del pool (ADR 0063).
+  executor: Pick<typeof db, "select" | "insert"> = db,
 ) {
-  for (let position = 0; position < mbCredits.length; position++) {
-    const item = mbCredits[position];
-    if (!item) continue;
-    const creditedArtist = await upsertArtistStub(item.artist.id, item.artist.name);
+  await ingestCreditsBatch([{ credits: mbCredits, target }], executor);
+}
 
-    await db
-      .insert(credit)
-      .values({
-        artistId: creditedArtist.id,
-        releaseGroupId: target.releaseGroupId ?? null,
-        recordingId: target.recordingId ?? null,
-        position,
-        role: position === 0 ? "primary" : "featured",
-        joinPhrase: item.joinphrase ?? null,
-      })
-      .onConflictDoNothing();
-  }
+/**
+ * `ingestCredits` para varios targets a la vez (las pistas de una edición): los artistas acreditados como stubs en un
+ * lote (`upsertArtistStubs`) y todos los créditos en un solo INSERT — a lo sumo tres consultas, no dos por crédito.
+ * Mismo mapeo y misma idempotencia (`ON CONFLICT DO NOTHING` sobre los índices únicos parciales, ADR 0011).
+ */
+export async function ingestCreditsBatch(
+  items: readonly { credits: readonly MBArtistCreditItem[]; target: { releaseGroupId?: string; recordingId?: string } }[],
+  executor: Pick<typeof db, "select" | "insert"> = db,
+): Promise<void> {
+  const stubs = items.flatMap((item) => item.credits.map((entry) => ({ mbid: entry.artist.id, name: entry.artist.name })));
+  if (stubs.length === 0) return;
+  const artistIdByMbid = await upsertArtistStubs(stubs, executor);
+
+  const rows = items.flatMap(({ credits, target }) =>
+    credits.map((entry, position) => ({
+      artistId: artistIdByMbid.get(entry.artist.id)!,
+      releaseGroupId: target.releaseGroupId ?? null,
+      recordingId: target.recordingId ?? null,
+      position,
+      role: position === 0 ? ("primary" as const) : ("featured" as const),
+      joinPhrase: entry.joinphrase ?? null,
+    })),
+  );
+  await executor.insert(credit).values(rows).onConflictDoNothing();
 }

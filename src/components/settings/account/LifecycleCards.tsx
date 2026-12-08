@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { z } from "zod";
+import { AccountExportResponseSchema } from "@/lib/api/schemas/account";
 import { Button } from "@/components/ui/Button";
 import { SettingsCard } from "@/components/settings/SettingsSection";
 import { apiFetch, ApiError } from "@/lib/api/client";
@@ -35,7 +35,7 @@ export function LifecycleCards({ username, hasPassword }: LifecycleCardsProps) {
     setExported(false);
     setExportError(null);
     try {
-      const data = await apiFetch("/api/me/export", z.record(z.string(), z.unknown()));
+      const data = await apiFetch("/api/me/export", AccountExportResponseSchema);
       const stamp = String(data.exportedAt ?? new Date().toISOString()).slice(0, 10);
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       const link = document.createElement("a");

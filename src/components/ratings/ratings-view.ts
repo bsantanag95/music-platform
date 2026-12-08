@@ -1,7 +1,7 @@
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
 // Acciones sobre las valoraciones de una sección, resueltas por `MyRatingsList`.
-// Compartidas por los tres modos de visualización.
+// Compartidas por los dos modos de visualización (Muro y Lista).
 export interface RatingsRowActions {
   /** Actualiza la entrada en el lugar (cambio de estrellas inline). */
   onUpdate: (id: string, entry: MyRatingEntry) => void;
@@ -23,4 +23,6 @@ export interface RatingsRendererProps {
   display: RatingsDisplay;
   /** Ids de las valoraciones cuya carátula se carga con prioridad (las de arriba, sin scroll). */
   priorityIds?: ReadonlySet<string>;
+  /** El orden vigente es un ranking («Mejor nota»): la Lista numera las filas. El Muro lo ignora. */
+  showRank?: boolean;
 }

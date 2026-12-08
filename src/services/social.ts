@@ -12,7 +12,7 @@ import { COMMENT_EFFECTIVE_TOPIC_SQL, COMMENT_REPLY_COUNT_SQL, rootCommentsOnly 
 import { isBlockedBetween } from "@/services/social/relations";
 import { emitReplyNotifications } from "@/services/notifications/emit";
 import { isScoreCoherent, starsFromScore } from "@/lib/rating-range";
-import type { SocialTargetType } from "@/lib/api/schemas";
+import type { SocialTargetType } from "@/lib/api/schemas/common";
 
 type TargetColumn = "artistId" | "releaseGroupId" | "recordingId";
 const targetColumns: Record<SocialTargetType, TargetColumn> = {

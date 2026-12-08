@@ -28,8 +28,7 @@ describe("rastro reciente API (GET /api/me/recent-activity)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it.each([
-    ["page", "NaN"],
-    ["page", "0"],
+    ["pageSize", "NaN"],
     ["pageSize", "0"],
     ["pageSize", "101"],
   ])("rechaza %s=%s con VALIDATION_ERROR", async (parameter, value) => {
@@ -42,22 +41,22 @@ describe("rastro reciente API (GET /api/me/recent-activity)", () => {
 
   it("devuelve el rastro propio paginado", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.listMyRecentActivity.mockResolvedValue({ entries: [listenEntry], page: 1, pageSize: 10, hasNext: true });
+    mocks.listMyRecentActivity.mockResolvedValue({ entries: [listenEntry], nextCursor: null, pageSize: 10, hasNext: true });
 
     const response = await GET(new NextRequest("http://localhost/api/me/recent-activity"));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ entries: [listenEntry], hasNext: true });
-    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith(user.id, 1, 20);
+    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith(user.id, null, 20);
   });
 
-  it("pasa page y pageSize del query string", async () => {
+  it("pasa cursor y pageSize del query string (paginación por cursor)", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.listMyRecentActivity.mockResolvedValue({ entries: [], page: 2, pageSize: 10, hasNext: false });
+    mocks.listMyRecentActivity.mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false });
 
-    await GET(new NextRequest("http://localhost/api/me/recent-activity?page=2&pageSize=10"));
+    await GET(new NextRequest("http://localhost/api/me/recent-activity?cursor=abc&pageSize=10"));
 
-    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith(user.id, 2, 10);
+    expect(mocks.listMyRecentActivity).toHaveBeenCalledWith(user.id, "abc", 10);
   });
 
   it("devuelve 401 AUTH_REQUIRED sin sesión", async () => {

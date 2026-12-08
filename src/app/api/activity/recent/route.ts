@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
-import { parsePagination } from "@/lib/api/pagination";
+import { parseCursorPagination } from "@/lib/api/pagination";
 import { getCurrentUser } from "@/services/auth/authorization";
 import { ApiError } from "@/lib/api/errors";
-import { COMMUNITY_ACTIVITY_KINDS, type CommunityActivityKind } from "@/lib/api/schemas";
+import { COMMUNITY_ACTIVITY_KINDS, type CommunityActivityKind } from "@/lib/api/schemas/feed";
 import { listCommunityActivity } from "@/services/activity/community-activity";
 
 // Mismo criterio que `parseKind` de `/api/me/feed`: 400 en vez de dejar pasar un valor que silenciosamente no
@@ -25,8 +25,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   // Default 10, no 20: mismo tamaño de página que `listCommunityActivity` y el
   // cliente `getCommunityActivity` (la fusión de tres fuentes ya es más cara
   // que una sola tabla).
-  const { page, pageSize } = parsePagination(searchParams, 10);
+  const { cursor, pageSize } = parseCursorPagination(searchParams, 10);
   const kind = parseKind(searchParams);
   const user = await getCurrentUser();
-  return NextResponse.json(await listCommunityActivity(user?.id ?? null, page, pageSize, { kind }));
+  return NextResponse.json(await listCommunityActivity(user?.id ?? null, cursor, pageSize, { kind }));
 });

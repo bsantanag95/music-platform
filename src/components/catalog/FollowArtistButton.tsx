@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { QuickActionsDialog } from "@/components/quick-actions/QuickActionsDialog";
+import { QuickActionsDialog } from "@/components/quick-actions/LazyQuickActionsDialog";
 
 // "+ Seguir artista" de la cabecera de `/me/artists` (openspec: redesign-artists-toolbar, D1): abre el diálogo de
 // acciones rápidas en la acción "Seguir artista". Al seguir, el diálogo emite el aviso de cambios y la lista se

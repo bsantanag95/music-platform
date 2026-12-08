@@ -19,6 +19,21 @@ describe("apiFetch", () => {
     expect(result).toEqual({ name: "Pink Floyd" });
   });
 
+  it("declara JSON en un cuerpo de texto sin Content-Type (la API rechaza text/plain) y respeta el que ya venga", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ name: "x" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiFetch("/api/x", schema, { method: "POST", body: JSON.stringify({ a: 1 }) });
+    await apiFetch("/api/x", schema, { method: "POST", body: "{}", headers: { "Content-Type": "application/merge-patch+json" } });
+    await apiFetch("/api/x", schema, { method: "DELETE" });
+
+    const typeOf = (call: number) =>
+      new Headers((fetchMock.mock.calls[call]?.[1] as RequestInit | undefined)?.headers).get("content-type");
+    expect(typeOf(0)).toBe("application/json");
+    expect(typeOf(1)).toBe("application/merge-patch+json");
+    expect(typeOf(2)).toBeNull();
+  });
+
   it("devuelve null cuando una respuesta 204 no tiene body y el schema acepta respuestas vacías", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
 

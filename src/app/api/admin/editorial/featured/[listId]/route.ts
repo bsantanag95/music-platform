@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateFeaturedScheduleRequestSchema } from "@/lib/api/schemas";
+import { UpdateFeaturedScheduleRequestSchema } from "@/lib/api/schemas/editorial";
 import { isValidUuid } from "@/lib/validation";
 import { requirePermission } from "@/services/auth/authorization";
 import { unfeatureList, updateFeaturedSchedule } from "@/services/discovery/featured";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const PATCH = withErrorHandling(async (
   request: NextRequest,
@@ -12,7 +13,7 @@ export const PATCH = withErrorHandling(async (
 ) => {
   const { listId } = await params;
   if (!isValidUuid(listId)) throw new ApiError("FEATURED_NOT_FOUND", 404, "La colección no está destacada");
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = UpdateFeaturedScheduleRequestSchema.safeParse(body);
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "La vigencia de la colección no es válida");
   const actor = await requirePermission("editorial.publish");

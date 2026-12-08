@@ -18,7 +18,7 @@ import {
   SHARED_CONCERT_NAME_MAX,
   isValidConcertDate,
   type ConcertCandidate,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/concerts";
 import { AttendButton } from "./AttendButton";
 import { formatConcertDate } from "./concert-format";
 import { CONCERT_DIALOG_FOOTER, CONCERT_FIELD, CONCERT_LABEL, CONCERT_PICKER_LABEL, CloseIcon } from "./concert-ui";

@@ -139,7 +139,7 @@ async function seedDiscography(ownerId: string) {
     [7, 4.5, null], // A por estrellas
     [8, 4, 78], // B
     [9, 2.5, 45], // D
-    [10, 1, 20], // E
+    [10, 1, 20], // F
   ];
   await db.insert(rating).values([
     ...notes.map(([n, stars, detailedScore]) => ({ userId: ownerId, releaseGroupId: main[n]!.id, stars: String(stars), detailedScore })),
@@ -149,20 +149,21 @@ async function seedDiscography(ownerId: string) {
 }
 
 async function checkMigration(ownerId: string, listItemOf: (listId: string) => Promise<string>) {
-  console.log("Migración 0086");
+  console.log("Migraciones 0086 y 0107");
   const base = { ownerId, entityType: "release-group", title: "x" };
-  const labels = ["S", "A", "B", "C", "D", "E"];
+  const labels = ["S", "A", "B", "C", "D", "E", "F"];
   check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier" }))) === "23514", "una tier list exige etiquetas");
   check((await codeOf(() => db.insert(userList).values({ ...base, tierLabels: labels }))) === "23514", "una lista común no las lleva");
-  check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: labels.slice(0, 5) }))) === "23514", "son seis");
+  check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: labels.slice(0, 6) }))) === "23514", "son siete: seis se rechazan");
   check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: ["Trece letras!", ...labels.slice(1)] }))) === "23514", "hasta 12 caracteres");
   check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: [" S", ...labels.slice(1)] }))) === "23514", "sin espacios a los costados");
   check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: ["", ...labels.slice(1)] }))) === "23514", "ni vacías");
   check((await codeOf(() => db.insert(userList).values({ ...base, entityType: "artist", kind: "tier", tierLabels: labels }))) === "23514", "una tier list no es de artistas");
   const [ok] = await db.insert(userList).values({ ...base, kind: "tier", tierLabels: ["Dios", ...labels.slice(1)] }).returning();
-  check(ok !== undefined, "seis etiquetas válidas entran");
+  check(ok !== undefined, "siete etiquetas válidas entran");
   const itemId = await listItemOf(ok!.id);
-  check((await codeOf(() => db.update(userListItem).set({ tier: 6 }).where(eq(userListItem.id, itemId)))) === "23514", "un nivel 6 no existe");
+  check((await codeOf(() => db.update(userListItem).set({ tier: 6 }).where(eq(userListItem.id, itemId)))) === null, "el nivel 6 (F) existe");
+  check((await codeOf(() => db.update(userListItem).set({ tier: 7 }).where(eq(userListItem.id, itemId)))) === "23514", "un nivel 7 no existe");
   await db.delete(userList).where(eq(userList.id, ok!.id));
 }
 
@@ -204,13 +205,15 @@ async function checkPhase3(s: Services, owner: { id: string; username: string },
   await db.insert(rating).values({ userId: follower.id, releaseGroupId: rated, stars: "4", detailedScore: 72 });
   const built = await s.tiers.createTierList(follower.id, { title: "La mía", entityType: "release-group", source: source(false) });
   check(JSON.stringify(ids(built.tiers[2]!)) === JSON.stringify([rated]), "un disco que valoró con 72 queda en B, por su nota");
+  const [themed] = await db.select({ theme: userList.theme }).from(userList).where(eq(userList.id, built.id));
+  check(themed?.theme === "personal_ranking", "nace con el tema Ranking personal (add-list-themes-phase1)");
   check(JSON.stringify(ids(built.tray)) === JSON.stringify(visible.filter((id) => id !== rated)), "los demás, en su bandeja, en el orden de la otra");
   check(hiddenInTray.every((id) => !JSON.stringify(built).includes(id)), "no hereda la bandeja ajena");
   check(built.audience === "private" && built.showScores === false, "nace privada y sin notas");
-  check(JSON.stringify(built.labels) === JSON.stringify(["S", "A", "B", "C", "D", "E"]), "sin copiar, nace con S a E");
+  check(JSON.stringify(built.labels) === JSON.stringify(["S", "A", "B", "C", "D", "E", "F"]), "sin copiar, nace con S a F");
   const copied = await s.tiers.createTierList(follower.id, { title: "Con etiquetas", entityType: "release-group", source: source(true) });
   check(JSON.stringify(copied.labels) === JSON.stringify(inspiring.labels), "copiando, trae sus etiquetas");
-  await s.tiers.updateTierList(copied.id, follower.id, { tierLabels: ["Mía", "A", "B", "C", "D", "E"] });
+  await s.tiers.updateTierList(copied.id, follower.id, { tierLabels: ["Mía", "A", "B", "C", "D", "E", "F"] });
   check((await s.tiers.getOwnedTierList(inspiringId, owner.id)).labels[0] === inspiring.labels[0], "cambiar las copiadas no toca las de la otra");
   check(JSON.stringify((await s.tiers.getOwnedTierList(inspiringId, owner.id)).tiers.map(ids)) === JSON.stringify(inspiring.tiers.map(ids)), "y la otra no cambia");
 
@@ -367,14 +370,15 @@ async function main() {
       [main[1]!.id, main[8]!.id],
       [main[5]!.id],
       [main[4]!.id, main[9]!.id],
-      [main[3]!.id, main[10]!.id],
+      [main[3]!.id],
+      [main[10]!.id],
     ];
     check(JSON.stringify(created.tiers.map(ids)) === JSON.stringify(expected), "cada disco cae en el nivel del tramo de su nota, por año");
     check(JSON.stringify(ids(created.tray)) === JSON.stringify([main[11]!.id]), "el sin valorar queda en la bandeja");
     const all = JSON.stringify(created);
     check(!all.includes(live.id) && !all.includes(guest.id), "sin el disco en vivo ni donde es invitado");
     check(created.audience === "private" && created.showScores === false, "nace privada y con las notas apagadas");
-    check(JSON.stringify(created.labels) === JSON.stringify(["S", "A", "B", "C", "D", "E"]), "con las etiquetas por defecto");
+    check(JSON.stringify(created.labels) === JSON.stringify(["S", "A", "B", "C", "D", "E", "F"]), "con las etiquetas por defecto");
     const otherLists = await db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM user_list_item i JOIN user_list l ON l.id = i.list_id WHERE l.kind <> 'tier' AND i.tier IS NOT NULL`);
     check(otherLists[0]?.n === 0, "ninguna lista de otro tipo tiene niveles");
@@ -389,7 +393,7 @@ async function main() {
     const current = { tiers: created.tiers.map((items) => items.map((item) => item.id)), tray: created.tray.map((item) => item.id) };
     // Disco 2 de B a S, adelante; el de la bandeja, al final de C.
     const next = {
-      tiers: [[itemOf(main[1]!.id), ...current.tiers[0]!], current.tiers[1]!, current.tiers[2]!.filter((id) => id !== itemOf(main[1]!.id)), [...current.tiers[3]!, itemOf(main[11]!.id)], current.tiers[4]!, current.tiers[5]!],
+      tiers: [[itemOf(main[1]!.id), ...current.tiers[0]!], current.tiers[1]!, current.tiers[2]!.filter((id) => id !== itemOf(main[1]!.id)), [...current.tiers[3]!, itemOf(main[11]!.id)], current.tiers[4]!, current.tiers[5]!, current.tiers[6]!],
       tray: [],
     };
     const arranged = await s.tiers.arrangeTierList(created.id, owner.id, next);
@@ -415,9 +419,9 @@ async function main() {
     check(ids((await s.tiers.getOwnedTierList(created.id, owner.id)).tiers[1]!).includes(main[2]!.id), "cambiar una nota después no mueve el disco");
 
     console.log("Etiquetas");
-    const renamed = await s.tiers.updateTierList(created.id, owner.id, { tierLabels: [" Dios ", "A", "B", "C", "D", "E"] });
+    const renamed = await s.tiers.updateTierList(created.id, owner.id, { tierLabels: [" Dios ", "A", "B", "C", "D", "E", "F"] });
     check(renamed.labels[0] === "Dios", "renombra un nivel, sin espacios a los costados");
-    check((await codeOf(() => s.tiers.updateTierList(created.id, owner.id, { tierLabels: ["", "A", "B", "C", "D", "E"] }))) === "VALIDATION_ERROR", "una vacía se rechaza");
+    check((await codeOf(() => s.tiers.updateTierList(created.id, owner.id, { tierLabels: ["", "A", "B", "C", "D", "E", "F"] }))) === "VALIDATION_ERROR", "una vacía se rechaza");
 
     console.log("Fuera de las superficies de listas y del Top N");
     check(!JSON.stringify(await s.lists.listMyLists(owner.id)).includes(created.id), "no aparece en Mis listas");
@@ -464,7 +468,7 @@ async function main() {
     check(await feedHas(created.id), "una tier list con discos en niveles entra al feed");
     const trayOnly = await s.tiers.createTierList(owner.id, { title: "Solo bandeja", entityType: "release-group", source: { type: "discography", artistId: band.id } });
     const everything = [...trayOnly.tiers.flat(), ...trayOnly.tray].map((item) => item.id);
-    await s.tiers.arrangeTierList(trayOnly.id, owner.id, { tiers: [[], [], [], [], [], []], tray: everything });
+    await s.tiers.arrangeTierList(trayOnly.id, owner.id, { tiers: [[], [], [], [], [], [], []], tray: everything });
     await s.tiers.updateTierList(trayOnly.id, owner.id, { audience: "public" });
     check(!(await feedHas(trayOnly.id)), "una con todo en la bandeja no");
 

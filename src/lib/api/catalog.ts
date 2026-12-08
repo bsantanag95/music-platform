@@ -2,29 +2,34 @@ import { criteriaToParams, type SearchCriteria } from "@/services/catalog/search
 import type { ArtistTypeFilter } from "@/services/catalog/search/mb-query";
 import { apiFetch } from "./client";
 import {
-  ReleaseGroupMarksSchema,
-  type ReleaseGroupMarks,
-  AlbumSearchResponseSchema,
-  ArtistFollowResponseSchema,
-  ArtistSearchResponseSchema,
   ArtistWithDiscographySchema,
   ArtistJourneyAlbumsResponseSchema,
   CoverSchema,
   ExtraTracksResponseSchema,
   ReleaseWithTracksSchema,
-  SearchSuggestionsResponseSchema,
-  SongSearchResponseSchema,
-  type AlbumSearchResponse,
-  type ArtistFollowResponse,
-  type ArtistSearchResponse,
   type ArtistWithDiscography,
   type ReleaseGroup,
   type Cover,
   type ExtraTracksResponse,
   type ReleaseWithTracks,
+  type ReleaseGroupCategory,
+} from "./schemas/catalog";
+import {
+  ReleaseGroupMarksSchema,
+  type ReleaseGroupMarks,
+  ArtistFollowResponseSchema,
+  type ArtistFollowResponse,
+} from "./schemas/profiles";
+import {
+  AlbumSearchResponseSchema,
+  ArtistSearchResponseSchema,
+  SearchSuggestionsResponseSchema,
+  SongSearchResponseSchema,
+  type AlbumSearchResponse,
+  type ArtistSearchResponse,
   type SearchSuggestionsResponse,
   type SongSearchResponse,
-} from "./schemas";
+} from "./schemas/search";
 
 /** Filtros opcionales de la búsqueda por tipo (openspec: redesign-scoped-search). */
 export interface CatalogSearchFilters {
@@ -76,8 +81,11 @@ export function getSearchSuggestions(
   type: "artist" | "album" | "song" | "user",
   query: string,
   signal?: AbortSignal,
+  /** Solo con Álbumes: limita las sugerencias a una categoría. */
+  category?: ReleaseGroupCategory,
 ): Promise<SearchSuggestionsResponse> {
   const params = new URLSearchParams({ type, q: query });
+  if (category) params.set("category", category);
   return apiFetch(`/api/search/suggest?${params}`, SearchSuggestionsResponseSchema, { signal });
 }
 

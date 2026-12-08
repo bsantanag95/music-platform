@@ -1,6 +1,6 @@
 // Flujo 4 — Añadir un álbum a una lista (feature-map.md, F4). Usa la sesión del usuario de prueba.
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lib/test";
 import { ALBUM_TITLE, LIST_TITLE, USER } from "./lib/fixtures";
 import { waitForHydration } from "./lib/hydration";
 import { es, seedPaths } from "./lib/paths";

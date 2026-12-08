@@ -18,8 +18,9 @@ Cada usuario SHALL tener una marca `onboarded_at` (fecha, o nula si está pendie
 Mientras `onboarded_at` sea nula, la redirección posterior al alta SHALL llevar a
 `/welcome`, salvo que la persona llegue con una intención de Lámina o de discografía (ver `top-laminas` y
 `discography-laminas`): en ese caso SHALL ir a su destino y `onboarded_at` SHALL seguir nula, de modo que Inicio siga ofreciendo la
-bienvenida. Una vez fijada, `/welcome` SHALL redirigir a Inicio y el alta ya no SHALL
-desviar hacia el onboarding. Los usuarios que ya existían cuando se introduce esta
+bienvenida. Solo el **alta** desvía a `/welcome`: un inicio de sesión posterior (formulario local o Google) SHALL llevar al destino habitual
+aunque `onboarded_at` sea nula, e Inicio SHALL ofrecer retomar la bienvenida. Una vez fijada, `/welcome` SHALL redirigir a Inicio y el alta
+ya no SHALL desviar hacia el onboarding. Los usuarios que ya existían cuando se introduce esta
 capacidad SHALL considerarse onboardeados (no ven `/welcome`).
 
 #### Scenario: Segunda visita a la bienvenida
@@ -31,6 +32,11 @@ capacidad SHALL considerarse onboardeados (no ven `/welcome`).
 
 - **WHEN** un usuario se registra (formulario local o Google) sin intención de Lámina y su `onboarded_at` es nula
 - **THEN** aterriza en `/welcome`, no en Inicio
+
+#### Scenario: Iniciar sesión con Google con la bienvenida pendiente
+
+- **WHEN** un usuario que ya tenía cuenta, con `onboarded_at` nula, inicia sesión con Google sin intención de Lámina
+- **THEN** aterriza en Inicio, no en `/welcome`, y la cabecera de Inicio le ofrece completar su perfil musical
 
 #### Scenario: Registro desde una Lámina
 
@@ -90,7 +96,8 @@ sola entrada.
 
 El onboarding SHALL cerrarse mediante una única operación `POST /api/me/onboarding` que
 recibe los ids de álbum de la Puerta 1 (posiblemente vacíos), crea los favoritos de álbum que
-falten y fija `onboarded_at`. La respuesta SHALL informar `onboardedAt`. La operación SHALL ser
+falten y fija `onboarded_at`. Como la Puerta 1 crea los favoritos al elegirlos, en el cierre esa creación
+SHALL actuar solo como red de seguridad para los que aún falten. La respuesta SHALL informar `onboardedAt`. La operación SHALL ser
 idempotente: invocarla cuando el usuario ya está onboardeado SHALL responder `200` sin volver a
 crear favoritos ni re-marcar. Tras un cierre exitoso, la interfaz SHALL mostrar el resumen del
 onboarding antes de llevar al usuario a Inicio.
@@ -98,7 +105,7 @@ onboarding antes de llevar al usuario a Inicio.
 #### Scenario: Terminar el onboarding
 
 - **WHEN** el usuario termina el flujo tras elegir álbumes
-- **THEN** se crean esos favoritos de álbum, se fija `onboarded_at`, y el usuario ve el resumen
+- **THEN** esos álbumes son favoritos de álbum, se fija `onboarded_at`, y el usuario ve el resumen
   desde el que puede ir a Inicio
 
 #### Scenario: Llamada repetida
@@ -106,11 +113,17 @@ onboarding antes de llevar al usuario a Inicio.
 - **WHEN** el cliente reintenta `POST /api/me/onboarding` para un usuario ya onboardeado
 - **THEN** la API responde `200` sin efectos adicionales
 
+#### Scenario: Elección pendiente de crear
+
+- **WHEN** el cierre recibe el id de un álbum elegido que todavía no es favorito
+- **THEN** se crea ese favorito con la audiencia por defecto y el onboarding queda cerrado
+
 ### Requirement: Acceso pasivo al onboarding pendiente desde Inicio
 
 Mientras el onboarding de un usuario esté pendiente (`onboarded_at` nula), Inicio SHALL
 ofrecer un enlace a `/welcome` ("completá tu perfil musical"), diferenciado del bloque de
-onboarding social (buscar gente / listas públicas), que se conserva. Una vez onboardeado,
+onboarding social (buscar gente / listas públicas), que se conserva. El enlace SHALL ofrecerse
+tanto a una cuenta sin actividad como a una que ya registró escuchas u otra actividad. Una vez onboardeado,
 el enlace SHALL desaparecer.
 
 #### Scenario: Enlace visible mientras está pendiente
@@ -118,6 +131,11 @@ el enlace SHALL desaparecer.
 - **WHEN** un usuario con onboarding pendiente abre Inicio
 - **THEN** ve un enlace a `/welcome`, además del bloque de onboarding social si no sigue a
   nadie
+
+#### Scenario: Pendiente con actividad
+
+- **WHEN** un usuario registra una escucha en el paso 3 de la bienvenida, sale a Inicio sin terminar y abre Inicio
+- **THEN** la cabecera de Inicio le ofrece completar su perfil musical con un enlace a `/welcome`
 
 #### Scenario: Enlace ausente tras onboardear
 
@@ -127,22 +145,41 @@ el enlace SHALL desaparecer.
 ### Requirement: Puerta 1 — los álbumes elegidos se guardan como favoritos
 
 En la Puerta 1 (paso 1) el usuario SHALL buscar álbumes y seleccionar hasta **6** (la UI SHALL
-sugerir entre 3 y 5). Al guardar, cada álbum seleccionado SHALL convertirse en un **favorito de
-álbum** del usuario: el sistema SHALL crear el `favorite` de álbum correspondiente (si no
-existe) con la audiencia que resuelve la regla de audiencia por defecto (la preferencia del usuario o,
-sin ella, la del tipo favorito), la misma de un favorito creado después por el usuario. La Puerta 1 SHALL NOT fijar ni
+sugerir entre 3 y 5). Cada álbum SHALL convertirse en un **favorito de álbum** del usuario **en el
+momento de elegirlo**, no al cerrar el onboarding: el sistema SHALL crear el `favorite` de álbum
+correspondiente (si no existe) con la audiencia que resuelve la regla de audiencia por defecto (la
+preferencia del usuario o, sin ella, la del tipo favorito), la misma de un favorito creado después por
+el usuario. Quitar un álbum de la selección SHALL borrar su favorito solo si lo creó la bienvenida; si
+el álbum ya era favorito antes, SHALL salir de la selección sin borrar el favorito. Elegir el mismo
+resultado varias veces seguidas SHALL crear un solo favorito, y un fallo al crearlo SHALL comunicarse
+como error sin listar la elección. La Puerta 1 SHALL NOT fijar ni
 ordenar los álbumes, y SHALL NOT crear ninguna valoración ("esto me representa" no es "5
 estrellas") ni ninguna entrada de diario. Guardar con cero álbumes SHALL ser válido
 (equivale a saltar la puerta). Intentar guardar más de 6, o un álbum inexistente, SHALL
-responder `400` con código `VALIDATION_ERROR`. La búsqueda completa de la Puerta 1 SHALL
-acotarse a álbumes de estudio, y cada resultado SHALL mostrar su artista y año, y su tipo
-cuando no sea de estudio, para distinguir álbumes homónimos.
+responder `400` con código `VALIDATION_ERROR`. La búsqueda de la Puerta 1 SHALL
+acotarse a álbumes de estudio, **tanto en las coincidencias locales como en la búsqueda completa**, y cada resultado SHALL mostrar su
+artista y año, y su tipo cuando no sea de estudio, para distinguir álbumes homónimos.
 
 #### Scenario: Elegir álbumes que te definen
 
-- **WHEN** el usuario selecciona cuatro álbumes en la Puerta 1 y guarda
-- **THEN** esos cuatro son favoritos de álbum del usuario y aparecen en su sección Favoritos
+- **WHEN** el usuario selecciona cuatro álbumes en la Puerta 1
+- **THEN** esos cuatro son favoritos de álbum del usuario desde ese momento y aparecen en su sección Favoritos
   del perfil, sin valoración ni entrada de diario asociada
+
+#### Scenario: Cerrar la pestaña sin terminar
+
+- **WHEN** el usuario elige tres álbumes en la Puerta 1 y cierra la pestaña sin terminar el onboarding
+- **THEN** los tres siguen siendo favoritos de álbum del usuario
+
+#### Scenario: Quitar un álbum elegido
+
+- **WHEN** el usuario quita de la selección un álbum que eligió en la Puerta 1
+- **THEN** ese favorito se borra y el álbum vuelve a poder elegirse
+
+#### Scenario: Quitar un favorito que ya existía
+
+- **WHEN** el usuario elige en la Puerta 1 un álbum que ya era favorito suyo y luego lo quita de la selección
+- **THEN** el álbum sale de la selección y sigue siendo favorito
 
 #### Scenario: Saltar la Puerta 1
 
@@ -159,6 +196,11 @@ cuando no sea de estudio, para distinguir álbumes homónimos.
 - **WHEN** la búsqueda devuelve dos álbumes con el mismo título y artista
 - **THEN** cada fila muestra su año (y su tipo si no es de estudio) para poder distinguirlos
 
+#### Scenario: Solo álbumes de estudio también en lo local
+
+- **WHEN** el usuario escribe el nombre de un artista con recopilaciones en la base local
+- **THEN** las coincidencias locales no incluyen esas recopilaciones ni sus sencillos
+
 #### Scenario: Seguir eligiendo tras elegir uno
 
 - **WHEN** el usuario elige un álbum de la lista de resultados
@@ -166,17 +208,17 @@ cuando no sea de estudio, para distinguir álbumes homónimos.
 
 #### Scenario: Audiencia de los favoritos sembrados
 
-- **WHEN** un usuario sin audiencia por defecto guarda álbumes en la Puerta 1
+- **WHEN** un usuario sin audiencia por defecto elige álbumes en la Puerta 1
 - **THEN** sus favoritos nacen con audiencia pública, la misma que un favorito creado después desde el catálogo
 
 #### Scenario: Audiencia por defecto del usuario
 
-- **WHEN** un usuario con audiencia por defecto «privado» guarda álbumes en la Puerta 1
+- **WHEN** un usuario con audiencia por defecto «privado» elige álbumes en la Puerta 1
 - **THEN** sus favoritos nacen privados
 
 ### Requirement: Aviso no bloqueante de verificación en la bienvenida
 
-La ruta `/[locale]/welcome` SHALL mostrar, antes de los pasos, un aviso discreto cuando el email de la persona autenticada no esté verificado. El aviso SHALL explicar que puede continuar usando la cuenta, SHALL ofrecer el reenvío existente con un botón secundario y SHALL NOT impedir completar o saltar ningún paso ni empujar el primer campo de búsqueda fuera de la pantalla en móvil.
+La ruta `/[locale]/welcome` SHALL mostrar, antes de los pasos, un aviso discreto cuando el email de la persona autenticada no esté verificado, presentado como una **franja de una línea** bajo la cabecera y no como una caja entre el título y los pasos. El aviso SHALL explicar que puede continuar usando la cuenta, SHALL ofrecer el reenvío existente con una acción secundaria y SHALL NOT impedir completar o saltar ningún paso ni empujar el primer campo de búsqueda fuera de la pantalla en móvil.
 
 #### Scenario: Usuario nuevo sin verificar llega a bienvenida
 
@@ -188,9 +230,14 @@ La ruta `/[locale]/welcome` SHALL mostrar, antes de los pasos, un aviso discreto
 - **WHEN** una persona sin verificar completa o salta el onboarding sin verificar el email
 - **THEN** el onboarding termina con normalidad y la persona llega a Inicio
 
+#### Scenario: Aviso en franja
+
+- **WHEN** una persona sin verificar abre `/welcome`
+- **THEN** el aviso ocupa una sola franja bajo la cabecera, con «Reenviar enlace», y el título de la bienvenida va después
+
 ### Requirement: Los buscadores del onboarding comparten el motor del diálogo Añadir
 
-Los buscadores de las dos puertas SHALL buscar con el mismo motor que el selector del diálogo «Añadir»: coincidencias locales primero y búsqueda completa después, cancelando la solicitud anterior al cambiar el texto o el tipo. Un fallo de búsqueda SHALL comunicarse como error y SHALL NOT mostrarse como «Sin resultados». El estado de la búsqueda («Buscando…», sin resultados, error) SHALL anunciarse a los lectores de pantalla.
+Los buscadores de las dos puertas SHALL buscar con el mismo motor que el selector del diálogo «Añadir»: coincidencias locales primero y búsqueda completa después, cancelando la solicitud anterior al cambiar el texto o el tipo. Un filtro de categoría del buscador SHALL aplicarse a ambas fases. Un fallo de búsqueda SHALL comunicarse como error y SHALL NOT mostrarse como «Sin resultados». El estado de la búsqueda («Buscando…», sin resultados, error) SHALL anunciarse a los lectores de pantalla. Tras seguir, guardar o registrar un resultado, el campo SHALL vaciarse solo si su texto no cambió mientras se completaba la acción. Cada buscador SHALL funcionar como **combobox**: las flechas arriba y abajo recorren los resultados (el activo se resalta y se anuncia), Enter ejecuta la acción del resultado activo y Escape vacía el campo; sin un resultado activo, Enter no hace nada. Cada canción cuyas apariciones ya conoce el catálogo propio SHALL mostrar el álbum donde aparece y su año (prefiriendo un álbum de estudio), con su carátula, para distinguir versiones; obtener ese contexto SHALL NOT sumar solicitudes a MusicBrainz.
 
 #### Scenario: Fallo de búsqueda
 
@@ -202,14 +249,34 @@ Los buscadores de las dos puertas SHALL buscar con el mismo motor que el selecto
 - **WHEN** el usuario sigue escribiendo mientras una búsqueda completa está en curso
 - **THEN** la solicitud anterior se aborta y solo cuenta el resultado de la consulta vigente
 
+#### Scenario: Escribir mientras se guarda
+
+- **WHEN** el usuario elige un artista para seguirlo y, antes de que el seguimiento se confirme, escribe otra búsqueda
+- **THEN** al confirmarse el seguimiento, el campo conserva lo que escribió y sus resultados
+
+#### Scenario: Elegir con el teclado
+
+- **WHEN** el usuario escribe «in rainbows» en el paso 1, pulsa flecha abajo y Enter
+- **THEN** el primer resultado se añade a su estantería sin usar el ratón
+
+#### Scenario: Escape vacía el campo
+
+- **WHEN** el campo tiene texto y el usuario pulsa Escape
+- **THEN** el campo queda vacío y vuelven las sugerencias del paso
+
+#### Scenario: Canción con su álbum
+
+- **WHEN** la búsqueda de canciones devuelve «Bohemian Rhapsody» de Queen y el catálogo ya sabe que aparece en A Night at the Opera
+- **THEN** la fila muestra «de A Night at the Opera · 1975» y la carátula de ese álbum
+
 ### Requirement: Uso táctil del onboarding
 
-Los controles de `/welcome` SHALL tener un área táctil de al menos 44 px de alto en móvil y los campos de texto SHALL usar 16 px en móvil para no provocar el zoom automático de iOS. Las carátulas decorativas de las listas de resultados SHALL ocultarse a las tecnologías de asistencia, y cada botón «Quitar» o «Deshacer» SHALL nombrar el elemento al que se refiere.
+Los controles de `/welcome` SHALL tener un área táctil de al menos 44 px de alto en móvil y los campos de texto SHALL usar 16 px en móvil para no provocar el zoom automático de iOS. Las carátulas decorativas de las listas de resultados SHALL ocultarse a las tecnologías de asistencia, y cada botón «Quitar», «Deshacer» o de acción de un resultado («Añadir», «Seguir», «Registrar», «Guardar») SHALL nombrar el elemento al que se refiere.
 
 #### Scenario: Botones del flujo en móvil
 
 - **WHEN** la bienvenida se muestra en un viewport de 375 px
-- **THEN** «Saltar por ahora», el botón principal, el conmutador Álbum/Canción, «Quitar» y «Deshacer» miden al menos 44 px de alto y los campos de búsqueda usan 16 px
+- **THEN** «Terminar más tarde», el botón principal de la barra, los pasos del indicador, el conmutador Álbum/Canción, los botones de acción de los resultados, «Quitar» y «Deshacer» miden al menos 44 px de alto y los campos de búsqueda usan 16 px
 
 ### Requirement: Paso de artistas a seguir
 
@@ -246,41 +313,46 @@ Los pasos de álbumes y de escucha SHALL decir con quién se comparte lo que el 
 
 ### Requirement: Resumen al terminar el onboarding
 
-Al cerrar el onboarding con éxito, el sistema SHALL mostrar un resumen de lo hecho en el flujo (favoritos guardados, artistas seguidos, escuchas registradas, elementos en Pendientes; solo los conteos mayores que cero) y los siguientes pasos, en lugar de redirigir de inmediato a Inicio. El resumen SHALL tener una **única acción principal**, «Ir a Inicio», y SHALL presentar el resto de las salidas como enlaces secundarios en una lista «También puedes»: primero, solo entre las cosas que la persona aún no hizo, elegir sus géneros en el perfil y valorar un disco; después explorar cuando esté activo y buscar gente. El botón de salida SHALL decir «Saltar por ahora» si el usuario no hizo nada y «Terminar ahora» si ya hay algo, y en ambos casos SHALL guardar los álbumes elegidos.
+Al cerrar el onboarding con éxito, el sistema SHALL mostrar un resumen de lo hecho en el flujo, en lugar de redirigir de inmediato a Inicio: la **estantería** (las carátulas de los álbumes elegidos, como decoración) y las cifras de lo hecho (favoritos, artistas seguidos, escuchas registradas, elementos en Pendientes; solo las mayores que cero). El resumen SHALL tener una **única acción principal**, «Ir a Inicio», y una secundaria, «Ver mi perfil», y SHALL presentar el resto de las salidas como enlaces en una lista «También puedes»: primero elegir sus géneros en el perfil y valorar un disco, siempre; después explorar cuando esté activo y buscar gente. El onboarding SHALL cerrarse con «Terminar» en el último paso; la bienvenida SHALL NOT ofrecer otro botón que lo cierre antes («Terminar más tarde» sale sin cerrarlo).
 
 #### Scenario: Resumen con lo hecho
 
 - **WHEN** el usuario eligió 3 álbumes, siguió a 2 artistas, registró 1 escucha y guardó 2 elementos en Pendientes, y termina
-- **THEN** ve «Todo listo» con 3 favoritos, 2 artistas seguidos, 1 escucha y 2 en Pendientes, y los siguientes pasos
+- **THEN** ve «Todo listo» con las 3 carátulas de su estantería y las cifras 3 favoritos, 2 artistas seguidos, 1 escucha y 2 en Pendientes
 
 #### Scenario: Terminar sin haber hecho nada
 
-- **WHEN** el usuario salta el onboarding sin elegir, seguir, registrar ni guardar nada
-- **THEN** el onboarding queda cerrado y el resumen no menciona conteos
+- **WHEN** el usuario salta los cuatro pasos sin elegir, seguir, registrar ni guardar nada y toca «Terminar»
+- **THEN** el onboarding queda cerrado y el resumen no muestra estantería ni cifras
 
 #### Scenario: Terminar antes del último paso
 
-- **WHEN** el usuario eligió dos álbumes en el paso 1 y toca «Terminar ahora» en el paso 2
-- **THEN** los dos álbumes se guardan como favoritos y el onboarding queda cerrado
+- **WHEN** el usuario eligió dos álbumes en el paso 1 y, en el paso 2, sale con «Terminar más tarde»
+- **THEN** los dos álbumes siguen siendo favoritos y el onboarding sigue pendiente: solo «Terminar» en el último paso lo cierra
+
+#### Scenario: Sin cierre antes del último paso
+
+- **WHEN** el usuario está en el paso 2
+- **THEN** no ve «Saltar por ahora» ni «Terminar ahora»; puede avanzar, volver, ir a otro paso o salir con «Terminar más tarde»
 
 #### Scenario: Sugerencias de lo que falta
 
-- **WHEN** el usuario terminó sin registrar ninguna escucha
-- **THEN** el resumen sugiere valorar un disco, y si sí registró una escucha no lo sugiere
+- **WHEN** el usuario terminó, haya registrado escuchas o no
+- **THEN** el resumen sugiere elegir sus géneros y valorar un disco
 
 #### Scenario: Una sola acción principal
 
 - **WHEN** se muestra el resumen
-- **THEN** «Ir a Inicio» es el único botón y las demás salidas son enlaces dentro de la lista «También puedes», con las sugerencias personales antes que Explorar y Buscar gente
+- **THEN** «Ir a Inicio» es el único botón principal, «Ver mi perfil» lleva a su perfil y las demás salidas son enlaces dentro de la lista «También puedes», con las sugerencias personales antes que Explorar y Buscar gente
 
 ### Requirement: Ruta de bienvenida con onboarding guiado
 
-El sistema SHALL exponer una ruta `/[locale]/welcome` que presente el onboarding como **cuatro pasos** con un indicador de progreso («Paso N de 4»): (1) «Álbumes que te definen» (identidad), (2) «Artistas que quieres seguir», (3) «¿Qué estás escuchando ahora?» (presente) y (4) «Para escuchar después» (Pendientes). Un solo paso SHALL estar visible a la vez; el usuario SHALL poder avanzar, retroceder y saltar cualquier paso, y lo elegido en un paso SHALL conservarse al ir y volver y al recargar la pestaña (el paso actual, los álbumes elegidos, los artistas seguidos, las escuchas registradas y lo guardado en Pendientes, por persona). Lo conservado SHALL descartarse al cerrar el onboarding. Ningún paso SHALL ser obligatorio. La ruta SHALL requerir sesión: un visitante sin sesión SHALL ser redirigido al login.
+El sistema SHALL exponer una ruta `/[locale]/welcome` que presente el onboarding como **cuatro pasos** con un indicador de progreso («Paso N de 4»): (1) «Discos que te definen» (identidad), (2) «Artistas a seguir», (3) «Qué suena ahora» (presente) y (4) «Para después» (Pendientes). Un solo paso SHALL estar visible a la vez. El indicador SHALL ser **navegable**: cada paso SHALL poder abrirse desde él y SHALL mostrar cuánto se hizo en él. Una **barra de acciones fija** al pie SHALL ofrecer volver, el estado del paso y avanzar («Siguiente: <paso>», o «Saltar este paso» mientras el paso está vacío, o «Terminar» en el último). El usuario SHALL poder avanzar, retroceder y saltar cualquier paso, y lo elegido en un paso SHALL conservarse al ir y volver y al recargar la pestaña (el paso actual, los álbumes elegidos, los artistas seguidos, las escuchas registradas y lo guardado en Pendientes, por persona). Al recargar, el flujo SHALL NOT mostrar un paso distinto del guardado mientras lee lo conservado: hasta entonces SHALL mostrar un marcador de posición. Lo conservado SHALL descartarse al cerrar el onboarding. Ningún paso SHALL ser obligatorio. La ruta SHALL requerir sesión: un visitante sin sesión SHALL ser redirigido al login.
 
 #### Scenario: Usuario nuevo abre la bienvenida
 
 - **WHEN** un usuario autenticado que no completó el onboarding abre `/welcome`
-- **THEN** ve el paso 1 de 4 con su indicador de progreso, un botón para avanzar y la opción de saltar
+- **THEN** ve el paso 1 de 4 con su indicador de progreso y la barra de acciones con «Saltar este paso»
 
 #### Scenario: Visitante sin sesión
 
@@ -297,10 +369,25 @@ El sistema SHALL exponer una ruta `/[locale]/welcome` que presente el onboarding
 - **WHEN** el usuario toca «Saltar este paso» en el paso 2 sin haber seguido a nadie
 - **THEN** pasa al paso 3 sin seguir a ningún artista
 
+#### Scenario: Ir a un paso desde el indicador
+
+- **WHEN** el usuario, en el paso 1, toca «Para después» en el indicador
+- **THEN** se muestra el paso 4 y el foco va a su título
+
+#### Scenario: Conteos en el indicador
+
+- **WHEN** el usuario eligió 3 álbumes y siguió a 2 artistas
+- **THEN** el indicador muestra «3 elegidos» en el paso 1 y «Sigues a 2» en el paso 2
+
 #### Scenario: Recargar la pestaña
 
 - **WHEN** el usuario elige un álbum, sigue a un artista, registra una escucha, guarda un disco en Pendientes, llega al paso 4 y recarga la pestaña
 - **THEN** vuelve al paso 4, el álbum sigue elegido, el artista figura como seguido, la escucha figura como registrada (con su acción Deshacer) y el disco figura en Pendientes (con su acción Quitar), sin poder repetir ninguna de esas acciones
+
+#### Scenario: Sin salto de paso al recargar
+
+- **WHEN** el usuario está en el paso 4 y recarga la pestaña
+- **THEN** no ve el paso 1 en ningún momento: ve un marcador de posición y después el paso 4
 
 #### Scenario: Otra cuenta en la misma pestaña
 
@@ -309,7 +396,7 @@ El sistema SHALL exponer una ruta `/[locale]/welcome` que presente el onboarding
 
 ### Requirement: Paso de Pendientes
 
-En el paso 4 el usuario SHALL poder buscar álbumes o artistas (un tipo por búsqueda) y, al elegir uno, el sistema SHALL guardarlo en sus Pendientes con el flujo existente de Want to Listen. Lo guardado SHALL salir de los resultados y mostrarse aparte con una acción «Quitar». Elegir el mismo resultado varias veces seguidas SHALL guardarlo una sola vez, y guardar SHALL NOT quitar un objetivo que ya estaba en Pendientes. El paso SHALL decir que Pendientes es una lista propia, SHALL NOT exigir una cantidad mínima ni máxima y SHALL NOT cerrar el onboarding.
+En el paso 4 el usuario SHALL poder buscar álbumes o artistas (un tipo por búsqueda) y, al elegir uno, el sistema SHALL guardarlo en sus Pendientes con el flujo existente de Want to Listen. Lo guardado SHALL salir de los resultados y mostrarse aparte con una acción «Quitar». Elegir el mismo resultado varias veces seguidas SHALL guardarlo una sola vez, y guardar SHALL NOT quitar un objetivo que ya estaba en Pendientes. Un álbum elegido en el paso 1 SHALL mostrarse en los resultados como ya favorito, sin acción para guardarlo. El paso SHALL decir que Pendientes es una lista propia, SHALL NOT exigir una cantidad mínima ni máxima y SHALL NOT cerrar el onboarding.
 
 #### Scenario: Guardar un disco para después
 
@@ -326,19 +413,34 @@ En el paso 4 el usuario SHALL poder buscar álbumes o artistas (un tipo por bús
 - **WHEN** el usuario elige un objetivo que ya estaba en sus Pendientes
 - **THEN** sigue en sus Pendientes y se lista como guardado
 
+#### Scenario: Álbum elegido como favorito
+
+- **WHEN** el usuario eligió In Rainbows en el paso 1 y lo busca en el paso 4
+- **THEN** el resultado indica que ya es favorito y no ofrece guardarlo en Pendientes
+
 ### Requirement: La bienvenida se muestra con navegación reducida
 
-La ruta `/[locale]/welcome` SHALL mostrarse como pantalla de foco: el Header SHALL reducirse al logo (enlazado a Inicio) y al selector de idioma, y el pie SHALL reducirse a la atribución de fuentes de datos y a los enlaces legales. La bienvenida SHALL NOT mostrar el buscador, la navegación general, las acciones rápidas, el menú de usuario ni los grupos de navegación, cuenta, recursos y redes del pie.
+La ruta `/[locale]/welcome` SHALL mostrarse como pantalla de foco: el Header SHALL reducirse al logo (enlazado a Inicio), a una salida **«Terminar más tarde»** que lleva a Inicio sin cerrar el onboarding y al selector de idioma, y el pie SHALL reducirse a la atribución de fuentes de datos y a los enlaces legales. «Terminar más tarde» SHALL ofrecerse solo mientras el onboarding siga abierto: una vez cerrado, en el resumen, el Header SHALL quedar en el logo y el selector de idioma. La bienvenida SHALL NOT mostrar el buscador, la navegación general, las acciones rápidas, el menú de usuario ni los grupos de navegación, cuenta, recursos y redes del pie.
 
 #### Scenario: Navegación reducida
 
 - **WHEN** una persona abre `/welcome`
-- **THEN** el Header solo tiene el logo y el selector de idioma, y el pie solo tiene la atribución de fuentes y los enlaces legales
+- **THEN** el Header solo tiene el logo, «Terminar más tarde» y el selector de idioma, y el pie solo tiene la atribución de fuentes y los enlaces legales
 
 #### Scenario: Salida a Inicio
 
 - **WHEN** la persona toca el logo desde la bienvenida
 - **THEN** va a Inicio, el onboarding sigue pendiente y Inicio ofrece el enlace para retomarlo
+
+#### Scenario: Terminar más tarde
+
+- **WHEN** la persona eligió dos álbumes y toca «Terminar más tarde»
+- **THEN** va a Inicio, los dos álbumes siguen siendo favoritos, el onboarding sigue pendiente e Inicio ofrece retomarlo
+
+#### Scenario: Sin «Terminar más tarde» en el resumen
+
+- **WHEN** la persona toca «Terminar» en el último paso y ve el resumen «Todo listo»
+- **THEN** el Header ya no ofrece «Terminar más tarde»: solo el logo y el selector de idioma
 
 #### Scenario: Idioma
 
@@ -349,4 +451,107 @@ La ruta `/[locale]/welcome` SHALL mostrarse como pantalla de foco: el Header SHA
 
 - **WHEN** la persona cierra el onboarding y va a Inicio
 - **THEN** el Header y el pie completos vuelven a mostrarse
+
+### Requirement: Foco del teclado en la bienvenida
+
+El foco del teclado SHALL NOT quedar en el cuerpo de la página tras una acción del flujo. Tras elegir, seguir, registrar o guardar un
+resultado, el foco SHALL volver al campo de búsqueda de ese paso. Al alcanzar el máximo de álbumes, el campo desaparece y el foco SHALL ir al
+aviso del máximo; al quitar un álbum desde el máximo, el foco SHALL volver al campo. Al cambiar de paso, el foco SHALL ir al título del paso
+nuevo.
+
+#### Scenario: Registrar una escucha con teclado
+
+- **WHEN** el usuario registra una escucha en el paso 3 con el teclado
+- **THEN** el foco vuelve al campo de búsqueda del paso 3
+
+#### Scenario: Llegar al máximo de álbumes
+
+- **WHEN** el usuario elige el sexto álbum
+- **THEN** el foco pasa al aviso de que llegó al máximo
+
+#### Scenario: Quitar desde el máximo
+
+- **WHEN** el usuario tiene seis álbumes y quita uno
+- **THEN** el campo de búsqueda reaparece y recibe el foco
+
+#### Scenario: Cambiar de paso
+
+- **WHEN** el usuario avanza del paso 1 al paso 2
+- **THEN** el foco está en el título del paso 2
+
+### Requirement: Cada paso muestra lo construido junto a la tarea
+
+Cada paso de la bienvenida SHALL presentar la tarea (búsqueda y resultados) junto a un **panel de lo construido** en ese paso: en el paso 1, «Tu estantería», con seis huecos que se llenan con la carátula de cada álbum elegido (cada uno con su acción «Quitar») y un medidor hacia la sugerencia de 3–5; en el paso 2, los artistas seguidos; en el 3, las escuchas registradas; en el 4, lo guardado en Pendientes, cada lista con su acción para deshacer y un estado vacío explícito. En pantallas angostas el panel SHALL mostrarse antes que la tarea.
+
+#### Scenario: Estantería del paso 1
+
+- **WHEN** el usuario eligió tres álbumes
+- **THEN** el panel muestra tres huecos con carátula, tres huecos vacíos numerados y el medidor en 3 de 5
+
+#### Scenario: Panel vacío
+
+- **WHEN** el usuario abre el paso 2 sin seguir a nadie
+- **THEN** el panel dice que aún no sigue a nadie
+
+#### Scenario: Móvil
+
+- **WHEN** la bienvenida se muestra a 375 px
+- **THEN** el panel del paso aparece antes que el buscador
+
+### Requirement: Sugerencias para empezar en el paso 1
+
+Mientras el campo de búsqueda del paso 1 esté vacío, el paso SHALL ofrecer una cuadrícula de álbumes de estudio con carátula para elegir sin escribir: primero los mejor valorados de la comunidad y, si no alcanzan, una lista curada del sitio, solo con álbumes ya presentes en el catálogo propio. Obtenerlos SHALL NOT realizar solicitudes a MusicBrainz. Elegir uno SHALL equivaler a elegirlo desde los resultados (se crea el favorito en el momento). Si no hay ninguno disponible, el bloque SHALL omitirse.
+
+#### Scenario: Elegir sin escribir
+
+- **WHEN** el usuario abre el paso 1 y toca «Añadir» en una sugerencia
+- **THEN** ese álbum es favorito suyo, aparece en su estantería y la sugerencia se marca como elegida
+
+#### Scenario: Comunidad pequeña
+
+- **WHEN** hay menos álbumes valorados por la comunidad que lugares en la cuadrícula
+- **THEN** la cuadrícula se completa con la lista curada, sin repetir álbumes
+
+#### Scenario: Al escribir
+
+- **WHEN** el usuario escribe en el campo del paso 1
+- **THEN** las sugerencias dejan su lugar a los resultados de la búsqueda
+
+### Requirement: Acciones explícitas en los resultados
+
+Cada resultado de los buscadores de la bienvenida SHALL mostrar su acción como un botón con verbo —«Añadir» (paso 1), «Seguir» (paso 2), «Registrar» (paso 3) y «Guardar» (paso 4)— y SHALL NOT escribir en la cuenta al tocar el resto de la fila. Mientras la acción está en curso, el botón SHALL indicarlo y SHALL NOT poder repetirse.
+
+#### Scenario: Tocar el título no escribe
+
+- **WHEN** el usuario toca el título de un resultado en el paso 3
+- **THEN** no se registra ninguna escucha
+
+#### Scenario: Registrar con el verbo
+
+- **WHEN** el usuario toca «Registrar» en un resultado del paso 3
+- **THEN** se crea la entrada de diario y el resultado pasa al panel «Hoy en tu diario»
+
+### Requirement: Cada paso aprovecha lo hecho en los anteriores
+
+Los pasos SHALL ofrecer, antes de que la persona escriba, lo que se deduce de los pasos anteriores: el paso 2 SHALL proponer los artistas principales de sus álbumes favoritos que aún no sigue («De tu estantería»), obtenidos solo de la base propia; el paso 3, con el tipo Álbum y el campo vacío, SHALL ofrecer registrar los álbumes de su estantería que no registró; y el paso 4, con el tipo Álbum y el campo vacío, SHALL ofrecer guardar las sugerencias «Para empezar» que no están en su estantería ni en Pendientes.
+
+#### Scenario: Artistas de la estantería
+
+- **WHEN** el usuario eligió In Rainbows y EL MAL QUERER en el paso 1 y abre el paso 2
+- **THEN** ve a Radiohead y ROSALÍA en «De tu estantería», cada uno con «Seguir»
+
+#### Scenario: Artista ya seguido
+
+- **WHEN** el usuario sigue a Radiohead desde «De tu estantería»
+- **THEN** Radiohead pasa a «Tu radar» y sale de «De tu estantería»
+
+#### Scenario: Registrar uno de la estantería
+
+- **WHEN** el usuario abre el paso 3 con tres álbumes en su estantería y toca «Registrar» en uno
+- **THEN** se crea la entrada de diario de ese álbum y deja de ofrecerse
+
+#### Scenario: Populares en el paso 4
+
+- **WHEN** el usuario abre el paso 4 sin escribir
+- **THEN** ve sugerencias con «Guardar» que no incluyen los álbumes de su estantería
 

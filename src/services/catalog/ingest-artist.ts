@@ -7,6 +7,7 @@ import { mapArtistProfileFacts } from "../musicbrainz/artist-profile-mappers";
 import { saveArtistProfileFacts } from "./artist-profile";
 import { mergeMembershipDates, saveArtistLineup } from "./artist-lineup-save";
 import { upsertArtistFromMb, VARIOUS_ARTISTS_MBID } from "./artist-upsert";
+import { singleFlight, withEntityLock } from "@/db/entity-sync";
 
 export { mergeMembershipDates, upsertArtistFromMb };
 
@@ -36,16 +37,28 @@ export async function getArtistMemberships(target: ArtistRow): Promise<ArtistMem
   return rows;
 }
 
-/** Ingesta memberships de una sola llamada externa; la lectura permanece en getArtistMemberships. */
-export async function ensureArtistMemberships(target: ArtistRow): Promise<void> {
-  await db.transaction(async (tx) => {
-    // El lock cubre también la llamada externa: la relectura del flag decide
-    // dentro de la misma transacción quién es el único proceso que ingiere.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${target.id}, 0))`);
-    const [current] = await tx.select().from(artist).where(eq(artist.id, target.id)).limit(1);
-    if (!current || current.membershipsSyncedAt) return;
+/**
+ * Ingesta memberships de una sola llamada externa; la lectura permanece en getArtistMemberships. La request sale
+ * fuera de toda transacción (ADR 0063): dos visitas simultáneas en el proceso comparten la misma ejecución y,
+ * entre procesos, la relectura del flag bajo el candado decide quién escribe.
+ */
+export function ensureArtistMemberships(target: ArtistRow): Promise<void> {
+  if (target.membershipsSyncedAt) return Promise.resolve();
+  return singleFlight(`memberships:${target.id}`, () => syncArtistMemberships(target.id));
+}
 
-    const detail = current.mbid ? await musicbrainz.getArtistWithRelations(current.mbid) : null;
+async function syncArtistMemberships(artistId: string): Promise<void> {
+  const [before] = await db.select().from(artist).where(eq(artist.id, artistId)).limit(1);
+  if (!before || before.membershipsSyncedAt) return;
+
+  const detail = before.mbid ? await musicbrainz.getArtistWithRelations(before.mbid) : null;
+
+  // La clave del candado es el id pelado (la de siempre), compartida con procesos que corran una versión anterior.
+  await withEntityLock(artistId, async (tx) => {
+    const [current] = await tx.select().from(artist).where(eq(artist.id, artistId)).limit(1);
+    // Otro proceso la completó mientras se esperaba a MusicBrainz, o cambió el mbid: no se escribe.
+    if (!current || current.membershipsSyncedAt || current.mbid !== before.mbid) return;
+
     if (detail) {
       // Pertenencias con sus períodos y músicos de apoyo (openspec: add-artist-lineup-data) y la
       // ficha (país, áreas, fechas, enlaces; openspec: enrich-artist-profile), todo de la misma
@@ -123,11 +136,16 @@ export async function findOrIngestArtist(name: string): Promise<ArtistRow | null
  * MusicBrainz solo para conocer el tipo — se enriquece cuando alguien
  * visita el perfil de ese artista directamente.
  */
-export async function upsertArtistStub(mbid: string, name: string): Promise<ArtistRow> {
-  const [existing] = await db.select().from(artist).where(eq(artist.mbid, mbid)).limit(1);
+export async function upsertArtistStub(
+  mbid: string,
+  name: string,
+  // Dentro de una transacción, su ejecutor: el cliente global pediría otra conexión del pool (ADR 0063).
+  executor: Pick<typeof db, "select" | "insert"> = db,
+): Promise<ArtistRow> {
+  const [existing] = await executor.select().from(artist).where(eq(artist.mbid, mbid)).limit(1);
   if (existing) return existing;
 
-  const rows = await db
+  const rows = await executor
     .insert(artist)
     .values({ mbid, name, type: "unknown" })
     .onConflictDoUpdate({ target: artist.mbid, set: { name } })
@@ -138,11 +156,53 @@ export async function upsertArtistStub(mbid: string, name: string): Promise<Arti
   return row;
 }
 
+/**
+ * `upsertArtistStub` en lote, para los créditos de una edición entera (pistas, personal, autoría): una consulta lee
+ * los que ya existen y, si falta alguno, otra los crea todos (`INSERT … ON CONFLICT (mbid) DO UPDATE … RETURNING`,
+ * ADR 0011). Misma semántica que la versión de a uno: un artista existente no se toca; uno que otra petición crea
+ * entre la lectura y la escritura recibe el nombre de esta, como antes. Las filas van ordenadas por mbid para que dos
+ * lotes concurrentes tomen los candados en el mismo orden. Devuelve el id de cada mbid pedido.
+ */
+export async function upsertArtistStubs(
+  stubs: readonly { mbid: string; name: string }[],
+  // Dentro de una transacción, su ejecutor: el cliente global pediría otra conexión del pool (ADR 0063).
+  executor: Pick<typeof db, "select" | "insert"> = db,
+): Promise<Map<string, string>> {
+  // Un mbid repetido en un mismo INSERT … ON CONFLICT DO UPDATE es un error de Postgres: se deja el primero.
+  const nameByMbid = new Map<string, string>();
+  for (const stub of stubs) if (!nameByMbid.has(stub.mbid)) nameByMbid.set(stub.mbid, stub.name);
+  const idByMbid = new Map<string, string>();
+  if (nameByMbid.size === 0) return idByMbid;
+
+  const existing = await executor
+    .select({ id: artist.id, mbid: artist.mbid })
+    .from(artist)
+    .where(inArray(artist.mbid, [...nameByMbid.keys()]));
+  for (const row of existing) if (row.mbid) idByMbid.set(row.mbid, row.id);
+
+  const missing = [...nameByMbid]
+    .filter(([mbid]) => !idByMbid.has(mbid))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  if (missing.length === 0) return idByMbid;
+
+  const inserted = await executor
+    .insert(artist)
+    .values(missing.map(([mbid, name]) => ({ mbid, name, type: "unknown" as const })))
+    .onConflictDoUpdate({ target: artist.mbid, set: { name: sql`excluded.name` } })
+    .returning({ id: artist.id, mbid: artist.mbid });
+  for (const row of inserted) if (row.mbid) idByMbid.set(row.mbid, row.id);
+
+  for (const mbid of nameByMbid.keys()) {
+    if (!idByMbid.has(mbid)) throw new Error(`No se pudo hacer upsert del artista stub ${mbid}`);
+  }
+  return idByMbid;
+}
+
 export interface ArtistSearchStubInput {
   mbid: string;
   name: string;
   /** `type` crudo de MusicBrainz ('Person' | 'Group' | ...); ya viene en la respuesta de búsqueda. */
-  mbType: string | undefined;
+  mbType: string | null | undefined;
   /** `disambiguation` de MusicBrainz — va a `artist.disambiguation`, mismo criterio que `upsertArtistFromMb`. */
   disambiguation: string | null;
 }

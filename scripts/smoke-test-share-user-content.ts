@@ -19,6 +19,7 @@ import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { db } from "../src/db";
 import { appUser, artist, comment, credit, favorite, listenEntry, release, releaseGroup, review, shareEvent, userBlock, userList } from "../src/db/schema";
 import type { ShareTargetKind } from "../src/lib/share/kinds";
+import { pgErrorCode } from "../src/db/errors";
 
 assertSmokeAllowed();
 
@@ -37,7 +38,7 @@ async function codeOf(fn: () => Promise<unknown>): Promise<string | null> {
     await fn();
     return null;
   } catch (error) {
-    return (error as { code?: string }).code ?? "SIN_CODIGO";
+    return pgErrorCode(error) ?? (error as { code?: string }).code ?? "SIN_CODIGO";
   }
 }
 
@@ -130,14 +131,14 @@ async function main() {
     check((await s.social.getCommentPermalink(randomUUID(), null)) === null, "un comentario inexistente no da error");
 
     console.log("Lista");
-    const list = await s.lists.createList({ ownerId: author.id, entityType: "release-group", title: "Mis discos", audience: "public" });
+    const list = await s.lists.createList({ theme: "recommendations", ownerId: author.id, entityType: "release-group", title: "Mis discos", audience: "public" });
     await s.lists.addItemToList(list.id, author.id, { type: "release-group", id: album.id });
     const listTarget = await load("list", list.id, "es");
     check(listTarget?.card.meta[0] === "1 disco" && listTarget.card.subtitle === `@${author.username}`, "título, dueño y cantidad");
     check(listTarget?.canonicalPath.startsWith(`/es/users/${author.username}/lists/`), "apunta a la vista pública");
-    const followersList = await s.lists.createList({ ownerId: author.id, entityType: "release-group", title: "Para seguidores", audience: "followers" });
+    const followersList = await s.lists.createList({ theme: "recommendations", ownerId: author.id, entityType: "release-group", title: "Para seguidores", audience: "followers" });
     check((await load("list", followersList.id, "es")) === null, "una lista para seguidores no tiene objetivo");
-    const artistList = await s.lists.createList({ ownerId: author.id, entityType: "artist", title: "Bandas", audience: "public" });
+    const artistList = await s.lists.createList({ theme: "recommendations", ownerId: author.id, entityType: "artist", title: "Bandas", audience: "public" });
     await s.lists.addItemToList(artistList.id, author.id, { type: "artist", id: art.id });
     check((await load("list", artistList.id, "es"))?.card.media.type === "typographic", "una lista de artistas es tipográfica");
 

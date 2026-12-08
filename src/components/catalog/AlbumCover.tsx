@@ -10,6 +10,11 @@ interface AlbumCoverProps {
   coverPlaceholderAlt: string;
   coverFailed?: string;
   className?: string;
+  /**
+   * Portada principal de la página (álbum, canción): es el LCP, así que se pide de inmediato y sin `loading="lazy"`; si no,
+   * el navegador espera al diseño para pedirla (medido: +1,5 s de LCP en móvil).
+   */
+  priority?: boolean;
 }
 
 const MAX_IMAGE_RETRIES = 2;
@@ -26,6 +31,7 @@ export function AlbumCover({
   coverPlaceholderAlt,
   coverFailed,
   className = "",
+  priority = false,
 }: AlbumCoverProps) {
   const [imageRetries, setImageRetries] = useState(0);
 
@@ -60,6 +66,7 @@ export function AlbumCover({
         fill
         sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
         className="object-cover"
+        priority={priority}
         onError={handleImageError}
       />
     </div>

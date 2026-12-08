@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateLaminaRequestSchema, UpdateTierListRequestSchema } from "@/lib/api/schemas";
+import { UpdateLaminaRequestSchema, UpdateTierListRequestSchema } from "@/lib/api/schemas/laminas";
 import { isValidUuid } from "@/lib/validation";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { deleteLamina, getOwnedLamina, ownedLaminaKind, updateLamina } from "@/services/laminas/laminas";
 import { getOwnedTierList, updateTierList } from "@/services/laminas/tiers";
+import { readJsonBody } from "@/lib/http/request-body";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -24,7 +25,7 @@ export const GET = withErrorHandling(async (_request: NextRequest, context: Para
 
 export const PATCH = withErrorHandling(async (request: NextRequest, context: Params) => {
   const id = await readId(context);
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const user = await requireUser();
   if ((await ownedLaminaKind(id, user.id)) === "tier") {
     const tier = UpdateTierListRequestSchema.safeParse(body);

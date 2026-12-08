@@ -4,6 +4,7 @@ import {
   appUser,
   artist,
   artistFollow,
+  catalogReport,
   collectionEntry,
   concertEntry,
   comment,
@@ -47,7 +48,8 @@ import { resolveImageUrl } from "@/services/storage/avatar-urls";
 // moderación —quién moderó— se dejan fuera). Los identificadores del catálogo se
 // acompañan de un diccionario con sus nombres para que el archivo se pueda leer.
 
-export const DATA_EXPORT_VERSION = 1;
+// 2: se suman los reportes de datos del catálogo (openspec: add-catalog-data-reports).
+export const DATA_EXPORT_VERSION = 2;
 
 type CatalogRefs = { artistId?: string | null; releaseGroupId?: string | null; recordingId?: string | null };
 
@@ -74,6 +76,8 @@ export interface DataExport {
   activity: { ratings: unknown[]; reviews: unknown[]; comments: unknown[] };
   lists: { owned: unknown[]; saved: unknown[]; pinned: unknown[] };
   highlights: { ratings: unknown[]; diaryEntries: unknown[] };
+  /** Reportes de datos que la persona envió, con su estado y la nota recibida (sin quién los cerró). */
+  catalogReports: unknown[];
   /** Valoraciones que la persona hizo públicas al compartirlas. */
   sharedRatings: unknown[];
   sharedDiscographies: unknown[];
@@ -147,6 +151,7 @@ export async function buildDataExport(userId: string, now: Date = new Date()): P
     yearTops,
     yearHiddenRows,
     diaryHighlights,
+    catalogReports,
     followers,
     following,
     blocked,
@@ -231,6 +236,32 @@ export async function buildDataExport(userId: string, now: Date = new Date()): P
     own(db.select().from(yearTop).where(eq(yearTop.userId, userId))),
     own(db.select().from(yearHidden).where(eq(yearHidden.userId, userId))),
     own(db.select().from(listenEntryHighlight).where(eq(listenEntryHighlight.userId, userId))),
+    // Reportes de datos propios, sin las columnas de curación que nombran a otras personas.
+    own(
+      db
+        .select({
+          kind: catalogReport.kind,
+          artistId: catalogReport.artistId,
+          releaseGroupId: catalogReport.releaseGroupId,
+          recordingId: catalogReport.recordingId,
+          field: catalogReport.field,
+          details: catalogReport.details,
+          sourceUrl: catalogReport.sourceUrl,
+          proposedName: catalogReport.proposedName,
+          proposedReleaseType: catalogReport.proposedReleaseType,
+          proposedYear: catalogReport.proposedYear,
+          proposedPhotoFile: catalogReport.proposedPhotoFile,
+          proposedPhoto: catalogReport.proposedPhoto,
+          status: catalogReport.status,
+          resolutionCode: catalogReport.resolutionCode,
+          curatorNote: catalogReport.curatorNote,
+          createdAt: catalogReport.createdAt,
+          resolvedAt: catalogReport.resolvedAt,
+        })
+        .from(catalogReport)
+        .where(eq(catalogReport.reporterId, userId))
+        .orderBy(asc(catalogReport.createdAt)),
+    ),
     // Seguidores, seguidos y bloqueados: solo el usuario público de la otra persona.
     db
       .select({ username: appUser.username, deactivatedAt: appUser.deactivatedAt, status: userFollow.status })
@@ -270,7 +301,7 @@ export async function buildDataExport(userId: string, now: Date = new Date()): P
 
   // Diccionario de nombres del catálogo para todo lo referenciado.
   const refs = { artists: new Set<string>(), releaseGroups: new Set<string>(), recordings: new Set<string>() };
-  for (const rows of [diary, favorites, wantToListen, collection, concerts, wanted, ratings, reviews, comments, items, pinned]) {
+  for (const rows of [diary, favorites, wantToListen, collection, concerts, wanted, ratings, reviews, comments, items, pinned, catalogReports]) {
     collectRefs(rows as CatalogRefs[], refs);
   }
   collectRefs(followedArtists.map((row) => ({ artistId: row.artistId })), refs);
@@ -325,6 +356,7 @@ export async function buildDataExport(userId: string, now: Date = new Date()): P
       pinned: pinnedLists,
     },
     highlights: { ratings: ratingHighlights, diaryEntries: diaryHighlights },
+    catalogReports,
     sharedRatings,
     sharedDiscographies,
     discographyPreferences,

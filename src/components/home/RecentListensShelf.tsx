@@ -4,8 +4,8 @@ import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { targetHref } from "@/components/feed/feed-target";
 import { relativeFeedDate } from "@/components/feed/feed-dates";
-import { HomeSectionHeading } from "./HomeSectionHeading";
-import { compactRatingValue } from "./compact-rating";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { CompactRatingValue } from "./compact-rating";
 import type { HomeRecentListen } from "@/services/home/home";
 
 // «Lo último que escuchaste» (openspec: redesign-signed-in-home-phase2): los últimos objetivos distintos que
@@ -27,7 +27,7 @@ export async function RecentListensShelf({
 
   return (
     <section aria-labelledby="home-recent-listens" className="flex flex-col gap-6">
-      <HomeSectionHeading
+      <SectionHeading
         id="home-recent-listens"
         title={t("recentListensTitle")}
         description={t("recentListensDescription")}
@@ -50,7 +50,18 @@ export async function RecentListensShelf({
                 </span>
               </Link>
               {target.artistName ? (
-                <p className="truncate font-body text-sm text-paper-muted">{target.artistName}</p>
+                <p className="truncate font-body text-sm text-paper-muted">
+                  {target.artistId ? (
+                    <Link
+                      href={targetHref("artist", target.artistId, target.artistName)}
+                      className="transition-colors hover:text-paper"
+                    >
+                      {target.artistName}
+                    </Link>
+                  ) : (
+                    target.artistName
+                  )}
+                </p>
               ) : null}
               <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 font-data text-xs text-paper-muted">
                 {listen.rating ? (
@@ -58,9 +69,11 @@ export async function RecentListensShelf({
                     <span aria-hidden="true" className="text-amber">
                       ★
                     </span>{" "}
-                    <span className="font-medium text-paper">
-                      {compactRatingValue(listen.rating.stars, listen.rating.detailedScore, locale)}
-                    </span>
+                    <CompactRatingValue
+                      stars={listen.rating.stars}
+                      detailedScore={listen.rating.detailedScore}
+                      locale={locale}
+                    />
                   </span>
                 ) : (
                   <span>{tFeed(`context.${listen.listenContext}`)}</span>

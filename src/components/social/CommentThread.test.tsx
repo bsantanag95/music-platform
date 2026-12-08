@@ -3,7 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { Comments } from "./Comments";
-import type { CommentsResponse } from "@/lib/api/schemas";
+import type { CommentsResponse } from "@/lib/api/schemas/social";
 
 // El hilo lo despliega la acción «Responder» de la fila raíz (openspec: redesign-comment-box-phase1), así que se prueba
 // a través de `Comments` con temas (página de artista), con una sola raíz.

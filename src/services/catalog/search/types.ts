@@ -1,6 +1,6 @@
 // Contrato de la búsqueda por tipo (openspec: redesign-scoped-search). Lo
 // consumen la página /search (directo del servicio) y GET
-// /api/catalog/search, cuyo espejo Zod vive en src/lib/api/schemas.ts.
+// /api/catalog/search, cuyo espejo Zod vive en src/lib/api/schemas/.
 
 import type { ReleaseGroupCategoryValue } from "../ingest-release-group";
 
@@ -68,6 +68,10 @@ export interface AlbumSearchResult {
   year: number | null;
   /** Tracklist ya ingerida en la base local. */
   cached: boolean;
+  /** Carátula conocida (nula si no hay o fue retirada). */
+  coverThumbUrl: string | null;
+  /** La carátula ya tiene respuesta: el cliente no la pide aparte (`isCoverResolved`). */
+  coverResolved: boolean;
   /**
    * Media de la comunidad con su cantidad (openspec: refine-search-results-phase3); `average` es `null` con menos
    * de 5 valoraciones (umbral del álbum).
@@ -108,6 +112,15 @@ export interface SongAlbum {
   title: string;
   category: ReleaseGroupCategoryValue;
   year: number | null;
+  /** Carátula conocida (nula si no hay o fue retirada). */
+  coverThumbUrl: string | null;
+  /** La carátula ya tiene respuesta: el cliente no la pide aparte (`isCoverResolved`). */
+  coverResolved: boolean;
+}
+
+export interface SongReleaseContext {
+  title: string;
+  year: number | null;
 }
 
 /** Una canción (título, artista) con los álbumes que la contienen. */
@@ -121,6 +134,11 @@ export interface SongGroupResult {
   mbid: string | null;
   /** Álbumes que la contienen; vacío en los grupos no expandidos. */
   albums: SongAlbum[];
+  /**
+   * Solo en `purpose=pick`, sin `albums`: álbum de la grabación tomado de la búsqueda de MusicBrainz que aún no está en
+   * el catálogo — solo texto, sin enlace ni carátula (openspec: add-pick-song-release-context).
+   */
+  releaseContext?: SongReleaseContext | null;
   /** Consulta que resuelve este grupo en primer lugar ("artista - título"). */
   query: string;
   /** Duración en segundos de la grabación principal del grupo, si se conoce (openspec: refine-advanced-search-phase3). */

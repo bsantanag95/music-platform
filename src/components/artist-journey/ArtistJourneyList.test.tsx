@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { ProgressSectionTestProvider } from "@/components/progress/progress-section-test-utils";
 import { ArtistJourneyList } from "./ArtistJourneyList";
-import type { ArtistJourneySummary } from "@/lib/api/schemas";
+import type { ArtistJourneySummary } from "@/lib/api/schemas/journeys";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),

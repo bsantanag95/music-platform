@@ -1,11 +1,11 @@
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { Link } from "@/i18n/navigation";
-import type { TierListDetail } from "@/lib/api/schemas";
+import type { TierListDetail } from "@/lib/api/schemas/laminas";
 import { albumHref, songHref } from "@/lib/catalog-links";
 import { tierBand } from "@/lib/laminas/tiers";
 import { ScoreBadge } from "./ScoreBadge";
 
-// Vista pública de una tier list (spec tier-laminas): los seis niveles, vacíos incluidos, con el color de su tramo. Nunca la bandeja.
+// Vista pública de una tier list (spec tier-laminas): los siete niveles, vacíos incluidos, con el color de su tramo. Nunca la bandeja.
 // Con las notas encendidas, cada disco lleva la suya como una insignia chica: tocarlo lleva a su página, así que la nota no depende de
 // tocarlo.
 

@@ -52,7 +52,7 @@ describe("PATCH comentarios", () => {
     mocks.updateComment.mockResolvedValue(updated);
 
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ body: "Editado" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Editado" }) }),
       { params: Promise.resolve({ commentId: "00000000-0000-4000-8000-000000000001" }) },
     );
 

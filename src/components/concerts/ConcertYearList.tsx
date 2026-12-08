@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { artistHref } from "@/lib/catalog-links";
-import type { ConcertEntryDto } from "@/lib/api/schemas";
+import type { ConcertEntryDto } from "@/lib/api/schemas/concerts";
 import { concertDateBlock, formatConcertDate, formatConcertPlace, groupConcertsByYear } from "./concert-format";
 import { CONCERT_BADGE, CONCERT_SECTION_HEADING, ConcertArtistPhoto, ConcertAudienceIcon } from "./concert-ui";
 

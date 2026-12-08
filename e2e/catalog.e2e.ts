@@ -1,16 +1,16 @@
 // Flujo 2 — Buscar y abrir un álbum (feature-map.md, F2).
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lib/test";
 import { ALBUM_TITLE, ARTIST_NAME, TRACK_TITLES } from "./lib/fixtures";
-import { waitForHydration } from "./lib/hydration";
+import { fillWhenHydrated } from "./lib/hydration";
 
 test("busca un álbum por título, lo abre y ve su ficha con la lista de canciones", async ({ page }) => {
   await page.goto("/es/search?type=album");
   // El cuadro del encabezado tiene el mismo nombre accesible: se acota al contenido principal.
   const main = page.getByRole("main");
-  await waitForHydration(main.getByRole("combobox", { name: "Texto a buscar" }));
-
-  await main.getByRole("combobox", { name: "Texto a buscar" }).fill("Álbum E2E");
+  const field = main.getByRole("combobox", { name: "Texto a buscar" });
+  // El desplegable solo se abre cuando React tiene el texto.
+  await fillWhenHydrated(field, "Álbum E2E", () => expect(field).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 }));
   await main.getByRole("button", { name: "Buscar", exact: true }).click();
 
   const result = page.getByRole("link", { name: new RegExp(ALBUM_TITLE) });

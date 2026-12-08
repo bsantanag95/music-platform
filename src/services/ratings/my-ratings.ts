@@ -4,6 +4,7 @@ import { rating, recording, releaseGroup } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { PRIMARY_ARTIST_SQL, PRIMARY_ARTIST_ID_SQL, RECORDING_COVER_SQL } from "@/services/feed/feed";
 import { escapeLike } from "@/services/catalog/search/normalize";
+import { SCORE_LEVELS, levelForRating } from "@/lib/ratings/score-levels";
 import {
   MY_RATING_GROUPS,
   MY_RATING_SEARCH_MAX_LENGTH,
@@ -11,10 +12,11 @@ import {
   type MyRatingGroup,
   type MyRatingTargetType,
   type MyRatingsFacets,
+  type MyRatingsScaleFacet,
   type MyRatingEntry,
   type MyRatingsFilters,
   type MyRatingsListResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/my-ratings";
 
 export const MY_RATING_SORTS = ["best", "worst", "recent", "title"] as const;
 export type MyRatingSort = (typeof MY_RATING_SORTS)[number];
@@ -71,6 +73,7 @@ function normalizeFilters(filters?: MyRatingsFilters) {
     type: filters?.type,
     year: filters?.year !== undefined ? Number(filters.year) : undefined,
     decade: filters?.decade !== undefined ? Number(filters.decade) : undefined,
+    untuned: filters?.untuned === true,
   };
 }
 
@@ -130,10 +133,13 @@ function sortOrder(sort: MyRatingSort): SQL[] {
   }
 }
 
-// Fila de la consulta agrupada de facetas: cuántas valoraciones hay con cada (estrellas, tipo).
+// Fila de la consulta agrupada de facetas: cuántas valoraciones hay con cada (estrellas, tipo) y, para la faceta de
+// la escala, con cada puntaje (`null` sin puntaje). `score` es opcional para que `deriveRatingFacets` acepte filas
+// agrupadas solo por estrellas y tipo.
 export interface RatingDistributionRow {
   stars: number;
   type: MyRatingTargetType;
+  score?: number | null;
   n: number;
 }
 
@@ -155,6 +161,32 @@ export function deriveRatingFacets(
   const countOf = (type: MyRatingTargetType) =>
     inStars.filter((row) => row.type === type).reduce((sum, row) => sum + row.n, 0);
   return { stars, types: { "release-group": countOf("release-group"), recording: countOf("recording") } };
+}
+
+// Faceta de «Tu escala» (openspec: redesign-ratings-score-phase2) a partir de la misma consulta agrupada: toma solo
+// las filas que cumplen el filtro de estrellas y el de tipo vigentes, así respeta todos los filtros como `items`. Los
+// puntajes salen de menor a mayor y solo con cantidad > 0; una valoración sin puntaje suma en `untuned` y en el nivel
+// de su banda de estrellas. Siempre se cumple: suma de `levels` = suma de `scores` + `untuned` = total.
+export function deriveScaleFacet(
+  rows: RatingDistributionRow[],
+  active: { stars?: number; type?: MyRatingTargetType },
+): MyRatingsScaleFacet {
+  const levels = Object.fromEntries(SCORE_LEVELS.map((level) => [level.id, 0])) as MyRatingsScaleFacet["levels"];
+  const byScore = new Map<number, number>();
+  let untuned = 0;
+  for (const row of rows) {
+    if (active.stars !== undefined && row.stars !== active.stars) continue;
+    if (active.type !== undefined && row.type !== active.type) continue;
+    const score = row.score ?? null;
+    levels[levelForRating({ stars: row.stars, detailedScore: score }).id] += row.n;
+    if (score === null) untuned += row.n;
+    else byScore.set(score, (byScore.get(score) ?? 0) + row.n);
+  }
+  const scores = [...byScore.entries()]
+    .filter(([, count]) => count > 0)
+    .sort(([a], [b]) => a - b)
+    .map(([value, count]) => ({ value, count }));
+  return { scores, levels, untuned };
 }
 
 function buildYearExpr(): SQL {
@@ -194,6 +226,10 @@ export async function listMyRatings(
   if (normalized.q) {
     baseConditions.push(textMatch(normalized.q));
     facetConditions.push(textMatch(normalized.q));
+  }
+  if (normalized.untuned) {
+    baseConditions.push(isNull(rating.detailedScore));
+    facetConditions.push(isNull(rating.detailedScore));
   }
 
   const yearExpr = buildYearExpr();
@@ -261,28 +297,35 @@ export async function listMyRatings(
     .where(and(eq(rating.userId, userId), isNull(rating.artistId), isNotNull(buildYearExpr())))
     .orderBy(desc(sql`1`));
 
-  // Una sola consulta agrupada alimenta las facetas de estrellas y de tipo (como mucho 20 filas).
+  // Una sola consulta agrupada alimenta las facetas de estrellas, de tipo y de la escala. Con el puntaje en la
+  // agrupación son como mucho ~220 filas: el puntaje siempre cae en la banda de sus estrellas.
   const distributionRows = await db
     .select({
       stars: sql<number>`(${rating.stars})::float`,
       type: sql<MyRatingTargetType>`CASE WHEN ${rating.releaseGroupId} IS NOT NULL THEN 'release-group' ELSE 'recording' END`,
+      score: rating.detailedScore,
       n: sql<number>`count(*)::int`,
     })
     .from(rating)
     .leftJoin(releaseGroup, eq(rating.releaseGroupId, releaseGroup.id))
     .leftJoin(recording, eq(rating.recordingId, recording.id))
     .where(and(...facetConditions))
-    .groupBy(sql`1`, sql`2`);
-  const { stars: starsFacet, types: typesFacet } = deriveRatingFacets(
-    distributionRows.map((row) => ({ stars: Number(row.stars), type: row.type, n: Number(row.n) })),
-    { stars: normalized.stars, type: normalized.type },
-  );
+    .groupBy(sql`1`, sql`2`, sql`3`);
+  const distribution = distributionRows.map((row) => ({
+    stars: Number(row.stars),
+    type: row.type,
+    score: row.score == null ? null : Number(row.score),
+    n: Number(row.n),
+  }));
+  const active = { stars: normalized.stars, type: normalized.type };
+  const { stars: starsFacet, types: typesFacet } = deriveRatingFacets(distribution, active);
+  const scaleFacet = deriveScaleFacet(distribution, active);
 
   const items = rows.slice(0, pageSize).map(serializeMyRating);
   const hasNext = rows.length > pageSize;
   const years = yearRows.map((row) => row.year).filter((year): year is number => year !== null);
 
-  return { items, page, pageSize, hasNext, total, counts, facets: { years, stars: starsFacet, types: typesFacet } };
+  return { items, page, pageSize, hasNext, total, counts, facets: { years, stars: starsFacet, types: typesFacet, scale: scaleFacet } };
 }
 
 function serializeMyRating(row: {

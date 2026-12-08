@@ -24,7 +24,8 @@ import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { compatibleAttributes } from "@/services/collection/vocabulary";
-import type { CollectionEntry, CollectionListResponse, DiaryAudience } from "@/lib/api/schemas";
+import type { CollectionEntry, CollectionListResponse } from "@/lib/api/schemas/collection";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 import { useCollectionViewMode } from "./use-collection-view-mode";
 import { CollectionModeSwitcher } from "./CollectionModeSwitcher";
 import {

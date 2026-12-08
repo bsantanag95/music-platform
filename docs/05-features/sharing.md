@@ -255,8 +255,11 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 ### 4.3 Tier list — *de autor*
 
 - **Niveles por defecto alineados con la escala de la casa** (§5.3): S = 91–100, A = 81–90, B = 71–80,
-  C = 61–70, D = 41–60, E = 1–40. Etiquetas editables (texto corto), cantidad fija de 6 en la primera
-  versión.
+  C = 61–70, D = 41–60, E = 21–40, F = 1–20. Etiquetas editables (texto corto), cantidad fija de 7. Hasta
+  la fase 4 del rediseño de la nota (`redesign-ratings-score-phase4`, 2026-12-05) eran seis, con E = 1–40: las
+  tier lists guardadas sumaron un F vacío al final y nada ya ubicado cambió de nivel (la ubicación es decisión de
+  la persona, no se reinterpreta por nota). Un editor abierto con la versión de seis niveles no puede guardar
+  (`400`): no se completa F en su nombre para no vaciar lo que otra pestaña ya puso ahí.
 - **Se puede prellenar desde tus valoraciones** — es la innovación respecto de las tier lists genéricas:
   eliges "Discografía de Metallica" y los discos caen solos en su nivel según tu nota; los no valorados
   quedan en la bandeja **"Sin escuchar / sin valorar"**. Después se arrastra a gusto.
@@ -343,25 +346,38 @@ Una sola escala de color para la nota 1–100 en **todas** las láminas: la celd
 discografía, el nivel de la tier list y el sello de nota del Top N usan los mismos tramos y colores.
 Es lo que hace que los tres formatos parezcan uno.
 
-| Tramo | Estrellas | Nivel de tier list | Color (propuesta) |
-|---|---|---|---|
-| 91–100 | 5★ | S | **VU Gold** (`--color-amber`) — único tramo dorado |
-| 81–90 | 4.5★ | A | tono cálido derivado del oro, apagado |
-| 71–80 | 4★ | B | neutro cálido |
-| 61–70 | 3.5★ | C | `--color-petrol` |
-| 41–60 | 2.5–3★ | D | petróleo oscuro |
-| 1–40 | ≤2★ | E | `--color-danger` atenuado |
+Desde la fase 4 del rediseño de la nota (`redesign-ratings-score-phase4`) es la **misma escala de siete niveles** que
+colorea la nota en «Mis valoraciones» (`src/lib/ratings/score-levels.ts`, spec `score-levels`): `score-scale.ts` la
+deriva de ahí, así que una nota tiene el mismo tramo y el mismo color en la biblioteca, la lámina y la imagen. Los
+nombres de nivel («Alto», «Muy bajo») siguen siendo solo de la biblioteca propia: las imágenes muestran rangos. Desde
+`color-scores-sitewide` (2026-12-06) la paleta es «semáforo» (verdes → amarillo → rojos) y colorea el puntaje en toda
+la plataforma (`docs/05-features/ratings-and-reviews.md`).
 
-- **The Rarity Rule** de [`DESIGN.md`](../../DESIGN.md) se cumple por construcción: el dorado queda
-  reservado a lo excepcional (91–100), que en una discografía real son pocas celdas — "lo único que
-  brilla en la oscuridad" es lo que la persona más quiere.
+| Tramo | Estrellas | Nivel de tier list | Color |
+|---|---|---|---|
+| 91–100 | 5★ | S | `#2fae5a` (verde intenso) |
+| 81–90 | 4.5★ | A | `#86c96a` (verde claro) |
+| 71–80 | 4★ | B | `#b3cd4c` (verde-amarillo) |
+| 61–70 | 3.5★ | C | `#e6d94f` (amarillo limón) |
+| 41–60 | 2.5–3★ | D | `#ec9a45` (amarillo-rojo) |
+| 21–40 | 1.5–2★ | E | `#e0614f` (rojo) |
+| 1–20 | 0.5–1★ | F | `#b2352f` (rojo profundo) |
+
+El número (y la letra del nivel de la tier list) va en tinta (`#14120f`) en seis tramos y en papel (`#f2ede4`) sobre
+el rojo profundo de 1–20, donde la tinta no llega a 4,5:1. Cambiar tramos o colores sube `SCORE_SCALE_VERSION`
+(`score-scale.ts`), que entra en la versión de la URL de las imágenes: ninguna imagen cacheada como inmutable queda con
+la paleta anterior.
+
+- **Ningún tramo es dorado.** El ámbar de [`DESIGN.md`](../../DESIGN.md) queda para la marca (monograma) y las
+  estrellas; ningún tramo está a menos de 10° de tono de él (test de `score-levels`), así que la ficha de una nota no
+  se confunde con la estrella que la acompaña. The Rarity Rule ya no aplica a las notas.
 - Los tramos coinciden con los rangos de 10 puntos de las estrellas (business-rules "Valoraciones"):
   una valoración solo con estrellas cae en su tramo sin inventar un número.
 - **Leyenda con rangos numéricos**, no adjetivos ("Basura", "Malo"): calificar en nombre de la persona
   contradice el rating como identidad (principio 5.2). Etiquetas con nombre propio de la marca son
   opcionales (§8 D11).
-- Los colores exactos se validan en la implementación con el validador de paleta (contraste del número
-  dentro de la celda ≥ 4.5:1, distinguibles con daltonismo). El número siempre va escrito: el color
+- El contraste del número dentro de la celda es ≥ 4.5:1 en cada tramo (`score-levels.test.ts`,
+  `score-scale.test.ts`). El número siempre va escrito: el color
   refuerza, nunca es el único portador del dato.
 
 ### 5.4 Componentes compartidos
@@ -477,7 +493,7 @@ hasta tener datos reales.
 | D10 | Grilla 3×3 sin números | Incluir · solo Top 5/10 | ✅ **Incluir como formato del Cuadrado** (es el que la gente ya conoce) |
 | D11 | Etiquetas de la escala | Solo rangos numéricos · nombres de marca | **Rangos numéricos** por defecto |
 | D12 | El editor de lámina como valoración en lote | Sí · no | ✅ **Sí, para la discografía** (`add-discography-lamina-phase3`): `?valorar=1` lista los discos sin nota con sus estrellas, y la Lámina de cada álbum, sus canciones. Guarda al tocar, con la API de siempre. No desde las celdas de la grilla: a 375 px son chicas |
-| D13 | Métricas de compartir | Contador propio (`share_event`) · solo `?via=` en logs · nada | ✅ **`share_event` (migración 0079, sin datos personales) + `?via=<canal>`** en los enlaces (`add-share-foundation`) |
+| D13 | Métricas de compartir | Contador propio (`share_event`) · solo `?via=` en logs · nada | ✅ **`share_event` (migración 0079, sin datos personales) + `?via=<canal>`** en los enlaces (`add-share-foundation`); retención de 12 meses (`fix-db-medium-priority`) |
 | D14 | ¿Las láminas de autor generan entrada en el feed? | Sí · no | **Sí**, como una lista nueva, con la audiencia de la lámina |
 | D15 | Cómo se hace pública una valoración (`rating` no tiene audiencia: la ven dueño y seguidores, salvo destacadas y la que acompaña a una reseña) | Marca por valoración · columna `audience` · reutilizar destacadas | ✅ **Marca por valoración en tabla aparte**, como `rating_highlight`: sin tope, reversible y sin tocar `rating.updated_at`. Las destacadas no sirven: tope de 6 y cambian la vitrina del perfil |
 | D17 | ¿Una valoración compartida muestra el puntaje detallado? | Sí, como las destacadas · solo estrellas | ✅ **Sí**: compartir es una decisión explícita del dueño. La marca sigue al editar (muestra la nota vigente) y se borra con la valoración |

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { TrackedCaminosList } from "./TrackedCaminosList";
-import type { TrackedListSummary } from "@/lib/api/schemas";
+import type { TrackedListSummary } from "@/lib/api/schemas/camino";
 
 const mocks = vi.hoisted(() => ({ setListTracking: vi.fn(), push: vi.fn() }));
 

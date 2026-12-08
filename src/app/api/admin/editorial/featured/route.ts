@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { FeatureListRequestSchema } from "@/lib/api/schemas";
+import { FeatureListRequestSchema } from "@/lib/api/schemas/editorial";
 import { requirePermission } from "@/services/auth/authorization";
 import { featureList, listEligibleForFeature, listFeaturedAdmin } from "@/services/discovery/featured";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async () => {
   await requirePermission("editorial.author");
@@ -12,7 +13,7 @@ export const GET = withErrorHandling(async () => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = FeatureListRequestSchema.safeParse(body);
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "La colección destacada no es válida");
   const actor = await requirePermission("editorial.publish");

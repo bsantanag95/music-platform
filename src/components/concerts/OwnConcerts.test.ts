@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ConcertEntryDto } from "@/lib/api/schemas";
+import type { ConcertEntryDto } from "@/lib/api/schemas/concerts";
 
 // "Compartir este concierto" (openspec: add-shared-concerts-phase2): solo un recuerdo sin enlazar, con el día exacto,
 // ciudad y país.

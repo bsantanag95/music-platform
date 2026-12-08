@@ -1,9 +1,11 @@
 import { resolveImageUrl } from "@/services/storage/avatar-urls";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { appOrigin } from "@/lib/share/app-url";
+import { routing } from "@/i18n/routing";
 import { Space_Grotesk, Source_Serif_4, IBM_Plex_Mono } from "next/font/google";
 import { getMessages, getTimeZone } from "next-intl/server";
-import { ClientMessages } from "@/i18n/client-messages";
+import { ClientMessages } from "@/i18n/layout-client-messages";
 import { Providers } from "./providers";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -32,6 +34,12 @@ const data = IBM_Plex_Mono({
   weight: ["400", "500"],
   variable: "--font-data-raw",
   display: "swap",
+  // Respaldo monoespaciado real en vez del Arial ajustado que calcula next/font: casi todas las monoespaciadas del sistema
+  // (Courier New, Menlo, DejaVu/Droid Sans Mono) avanzan 0,6 em por carácter, igual que IBM Plex Mono, así que las fichas en
+  // `font-data` cortan las líneas en el mismo punto antes y después de que llegue la fuente. Con Arial ajustado la ficha
+  // del artista perdía una línea al cargar la fuente y movía la portada (CLS 0,12 en móvil). Consolas (0,55 em) no va.
+  adjustFontFallback: false,
+  fallback: ["Courier New", "monospace"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -61,6 +69,10 @@ export default async function RootLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  // El middleware no pasa por `/favicon.ico`, `/uploads/…`, `/hero/…` ni `/api/…`: si no existe un archivo o una
+  // ruta, la petición llegaba acá con ese primer segmento como idioma y se renderizaba la página entera (sesión,
+  // consultas, `<html lang="favicon.ico">`) con un 200. Un idioma desconocido responde 404 sin tocar la base.
+  if (!(routing.locales as readonly string[]).includes(locale)) notFound();
   const session = await resolveSession();
   const exploreEnabled = isExploreEnabled();
   const publicUser = session?.user

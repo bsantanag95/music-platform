@@ -1,20 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { LoginRequestSchema } from "@/lib/api/schemas";
+import { LoginRequestSchema } from "@/lib/api/schemas/auth";
 import { withErrorHandling } from "@/lib/with-error-handling";
-import { getAuthClientIp, consumeAuthAttempt, clearAuthAttempts } from "@/services/auth/rate-limit";
+import { getAuthClientIp, consumeAuthAttempt, clearAuthAttempts, ipAttemptKeys } from "@/services/auth/rate-limit";
 import { authenticateUser } from "@/services/auth/users";
 import { reactivateAccount } from "@/services/auth/account-lifecycle";
 import { rotateCurrentSession, setSessionCookie } from "@/services/auth/sessions";
+import { readJsonBody } from "@/lib/http/request-body";
+import { recordSecurityEvent } from "@/services/auth/security-events";
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body = LoginRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = LoginRequestSchema.safeParse(await readJsonBody(request));
   if (!body.success) {
     return NextResponse.json({ error: "Las credenciales no son válidas", code: "VALIDATION_ERROR" }, { status: 400 });
   }
 
-  const ip = getAuthClientIp(request.headers, (request as NextRequest & { ip?: string }).ip);
+  const ip = getAuthClientIp(request.headers);
   const identifier = body.data.identifier.toLowerCase();
-  if (!consumeAuthAttempt([`login:ip:${ip}`, `login:identifier:${identifier}`])) {
+  const identifierKey = `login:identifier:${identifier}`;
+  if (!(await consumeAuthAttempt([...ipAttemptKeys("login", ip), identifierKey]))) {
     return NextResponse.json({ error: "Demasiados intentos. Probá más tarde", code: "RATE_LIMITED" }, { status: 429 });
   }
 
@@ -23,10 +26,13 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     return NextResponse.json({ error: "Email, usuario o contraseña incorrectos", code: "INVALID_CREDENTIALS" }, { status: 401 });
   }
 
-  clearAuthAttempts([`login:ip:${ip}`, `login:identifier:${identifier}`]);
+  // Solo el contador del identificador: el de la IP no se borra con un éxito, o quien prueba contraseñas contra otras
+  // cuentas lo reiniciaría iniciando sesión en la suya entre intento e intento.
+  await clearAuthAttempts([identifierKey]);
   // Iniciar sesión en una cuenta desactivada la reactiva (spec account-lifecycle).
   if (user.deactivatedAt) await reactivateAccount(user.id);
   const session = await rotateCurrentSession(user.id, { remember: body.data.remember ?? true });
+  await recordSecurityEvent(user.id, "login_succeeded");
   const response = NextResponse.json({ user: publicUser(user) });
   setSessionCookie(response, session.token, session.remember);
   return response;

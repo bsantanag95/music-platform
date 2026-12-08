@@ -5,13 +5,13 @@ import { FeedPreview } from "@/components/home/FeedPreview";
 import { SignedInHero } from "@/components/home/SignedInHero";
 import type { OwnRating } from "@/components/home/LastTouchCard";
 import { RecentListensShelf } from "@/components/home/RecentListensShelf";
-import { HomeSectionHeading } from "@/components/home/HomeSectionHeading";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { selectHomeFeedCards } from "@/components/home/home-feed-cards";
 import { ResumeList } from "@/components/home/ResumeList";
 import { HomeReleases } from "@/components/home/HomeReleases";
 import { PopularComments } from "@/components/home/PopularComments";
 import { PeopleCard } from "@/components/home/PeopleCard";
-import { CollectionMosaic } from "@/components/home/CollectionMosaic";
+import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { albumCategoryLabels, topRatedStats } from "@/components/home/top-rated";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
 import { albumArtistNames, listFeaturedCollections, listTopRated } from "@/services/discovery/discovery";
@@ -70,13 +70,13 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
   const [following, recentActivity, recentListens, backdropAlbums, resumeList, communityActivity, publicLists, popularComments, homeReleases, personalReleases, featuredCollections, , yearInvitation] =
     await Promise.all([
       listFollowing(user.id, 1, 1),
-      listMyRecentActivity(user.id, 1, LAST_TOUCH_SCAN),
+      listMyRecentActivity(user.id, null, LAST_TOUCH_SCAN),
       listMyRecentListens(user.id),
       // Fondo de la cabecera con tus álbumes (personalize-signed-in-hero-backdrop).
       listMyBackdropAlbums(user.id),
       getMostRecentEditedList(user.id),
       // Sin la actividad propia: Inicio ya la muestra en sus bloques (redesign-signed-in-home-phase3).
-      listCommunityActivity(user.id, 1, COMMUNITY_CARD_LIMIT, { excludeViewer: true }).then((page) => page.entries),
+      listCommunityActivity(user.id, null, COMMUNITY_CARD_LIMIT, { excludeViewer: true }).then((page) => page.entries),
       listPublicLists(user.id, PUBLIC_LIST_LIMIT),
       listPopularComments(undefined, user.id),
       listHomeReleases(),
@@ -90,7 +90,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
 
   const hasFollows = following.users.length > 0;
   const feedSelection = hasFollows
-    ? selectHomeFeedCards((await listFeed(user.id, 1, FEED_CARDS_SCAN)).entries)
+    ? selectHomeFeedCards((await listFeed(user.id, null, FEED_CARDS_SCAN)).entries)
     : null;
 
   // "Última vez" necesita un objetivo de catálogo enlazable (carátula +
@@ -152,7 +152,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
           // Sin seguidos: lo que se escucha en la comunidad en el lugar del feed, con la invitación a
           // seguir gente; no se repite más abajo.
           <section aria-labelledby="home-community-first" className="flex flex-col gap-6">
-            <HomeSectionHeading
+            <SectionHeading
               id="home-community-first"
               title={tHome("communityFirstTitle")}
               description={tHome("communityFirstDescription")}
@@ -164,7 +164,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
 
         {topRated.length > 0 ? (
           <section aria-labelledby="home-top-rated" className="flex flex-col gap-6">
-            <HomeSectionHeading
+            <SectionHeading
               id="home-top-rated"
               title={tHome("communityTopRatedHeading")}
               description={tHome("topRatedDescription")}
@@ -187,7 +187,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
 
         {featuredCollections.length > 0 ? (
           <section aria-labelledby="home-collections" className="flex flex-col gap-6">
-            <HomeSectionHeading
+            <SectionHeading
               id="home-collections"
               title={tHome("collectionsSignedInTitle")}
               description={tHome("featuredAlbumsDescription")}
@@ -205,7 +205,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
         {/* La comunidad como en la portada: con seguidos, la actividad en tarjetas (2/3) y los paneles al
             costado; sin seguidos las tarjetas ya están arriba y quedan solo los paneles. */}
         <section aria-labelledby="home-community" className="flex flex-col gap-6">
-          <HomeSectionHeading
+          <SectionHeading
             id="home-community"
             title={tHome("communityActivityTitle")}
             description={tHome("communityActivitySubtitle")}

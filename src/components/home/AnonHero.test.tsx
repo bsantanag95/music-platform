@@ -76,7 +76,7 @@ describe("HeroSampleEntry", () => {
     expect(find(element, (el) => typeof el.props?.href === "string")).toHaveLength(0);
   });
 
-  it("muestra la nota con la forma de rating-display: estrellas y 92/100, sin escala de color", async () => {
+  it("muestra la nota con la forma de rating-display: estrellas y 92/100 en su ficha de nivel", async () => {
     const element = await HeroSampleEntry();
 
     const values = find(element, (el) => el.type === StarRatingValue);

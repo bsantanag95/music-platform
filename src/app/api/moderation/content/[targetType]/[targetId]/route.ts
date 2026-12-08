@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { ModerationActionRequestSchema, ModerationTargetTypeSchema } from "@/lib/api/schemas";
+import { ModerationActionRequestSchema, ModerationTargetTypeSchema } from "@/lib/api/schemas/moderation";
 import { isValidUuid } from "@/lib/validation";
 import { requirePermission } from "@/services/auth/authorization";
 import {
@@ -13,12 +13,13 @@ import {
   restoreReview,
 } from "@/services/moderation";
 import { hideConcert, restoreConcert } from "@/services/concerts/community";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const PATCH = withErrorHandling(async (
   request: NextRequest,
   { params }: { params: Promise<{ targetType: string; targetId: string }> },
 ) => {
-  const parsed = ModerationActionRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = ModerationActionRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "La acción no es válida");
   const { targetType, targetId } = await params;
   const targetTypeParsed = ModerationTargetTypeSchema.safeParse(targetType);

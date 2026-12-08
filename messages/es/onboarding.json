@@ -3,14 +3,12 @@
   "heading": "Cuéntanos quién eres musicalmente",
   "intro": "Cuatro pasos cortos para empezar. Ninguno es obligatorio y puedes saltar cualquiera.",
   "door1": {
-    "heading": "Álbumes que te definen",
-    "intro": "Elige entre 3 y 5 álbumes que te representan. Quedan guardados entre tus favoritos.",
+    "heading": "Discos que te definen",
+    "intro": "Los álbumes que te representan: de 3 a 5 (máximo 6). Cada uno queda entre tus favoritos en cuanto lo añades.",
     "searchLabel": "Buscar álbumes",
     "searchPlaceholder": "Ej: In Rainbows",
     "searching": "Buscando...",
     "noResults": "Sin resultados.",
-    "selected": "Elegiste {count, plural, one {# álbum} other {# álbumes}}",
-    "suggestion": "Sugerimos entre 3 y 5.",
     "remove": "Quitar",
     "max": "Llegaste al máximo de 6.",
     "removeLabel": "Quitar {title}"
@@ -27,11 +25,14 @@
     "searchPlaceholderSong": "Ej: Espresso",
     "undo": "Deshacer",
     "undoLabel": "Deshacer el registro de {title}",
-    "undone": "Registro deshecho: {title}"
+    "undone": "Registro deshecho: {title}",
+    "panelHeading": "Hoy en tu diario",
+    "panelCount": "{count}",
+    "panelEmpty": "Nada registrado todavía.",
+    "fromShelf": "¿Uno de tu estantería?",
+    "songFrom": "de {album}"
   },
   "finish": {
-    "skip": "Saltar por ahora",
-    "now": "Terminar ahora",
     "saving": "Guardando..."
   },
   "error": "No pudimos completar el paso. Prueba de nuevo.",
@@ -44,30 +45,33 @@
   "steps": {
     "progress": "Paso {current} de {total}",
     "nav": "Pasos del onboarding",
-    "album": "Álbumes",
-    "artists": "Artistas",
-    "listening": "Escucha",
-    "wanted": "Después"
+    "album": "Discos que te definen",
+    "artists": "Artistas a seguir",
+    "listening": "Qué suena ahora",
+    "wanted": "Para después"
   },
   "nav": {
-    "next": "Siguiente",
     "back": "Atrás",
     "skipStep": "Saltar este paso",
-    "finish": "Terminar"
+    "finish": "Terminar",
+    "nextTo": "Siguiente: {step}"
   },
   "artists": {
-    "heading": "Artistas que quieres seguir",
-    "intro": "Seguirlos arma tu radar: sus lanzamientos aparecerán en Inicio.",
+    "heading": "Artistas a seguir",
+    "intro": "Sus lanzamientos aparecerán en tu Inicio.",
     "searchLabel": "Buscar artistas",
     "searchPlaceholder": "Ej: Radiohead",
     "searching": "Buscando...",
     "noResults": "Sin resultados.",
-    "count": "{count, plural, =0 {Todavía no sigues a nadie} one {Sigues a # artista} other {Sigues a # artistas}}",
     "followed": "Ahora sigues a {name}",
     "unfollowed": "Dejaste de seguir a {name}",
     "unfollow": "Dejar de seguir",
     "unfollowLabel": "Dejar de seguir a {name}",
-    "note": "Seguir a un artista puede aparecer en tu actividad, según la privacidad de tu perfil."
+    "note": "Seguir a un artista puede aparecer en tu actividad, según la privacidad de tu perfil.",
+    "panelHeading": "Tu radar",
+    "panelCount": "{count, plural, one {# artista} other {# artistas}}",
+    "panelEmpty": "Aún no sigues a nadie.",
+    "fromShelf": "De tu estantería"
   },
   "audience": {
     "favorites": "Visibilidad de tus favoritos: {audience}",
@@ -80,18 +84,19 @@
   "summary": {
     "heading": "Todo listo",
     "intro": "Esto es lo que guardamos:",
-    "favorites": "{count, plural, one {# álbum favorito} other {# álbumes favoritos}}",
-    "following": "{count, plural, one {Sigues a # artista} other {Sigues a # artistas}}",
-    "listens": "{count, plural, one {# escucha en tu diario} other {# escuchas en tu diario}}",
     "empty": "No guardaste nada por ahora. Puedes empezar cuando quieras desde Inicio.",
     "next": "Y ahora",
     "goHome": "Ir a Inicio",
     "explore": "Explorar álbumes",
     "findPeople": "Buscar gente",
-    "wanted": "{count, plural, one {# elemento en tus Pendientes} other {# elementos en tus Pendientes}}",
     "suggestGenres": "Elegir tus géneros",
     "suggestRate": "Valorar un disco",
-    "also": "También puedes"
+    "also": "También puedes",
+    "statFavorites": "{count, plural, one {álbum favorito} other {álbumes favoritos}}",
+    "statFollowing": "{count, plural, one {artista seguido} other {artistas seguidos}}",
+    "statListens": "{count, plural, one {escucha en tu diario} other {escuchas en tu diario}}",
+    "statWanted": "{count, plural, one {en Pendientes} other {en Pendientes}}",
+    "viewProfile": "Ver mi perfil"
   },
   "wanted": {
     "heading": "Para escuchar después",
@@ -102,11 +107,47 @@
     "searchPlaceholderArtist": "Ej: Fiona Apple",
     "searching": "Buscando...",
     "noResults": "Sin resultados.",
-    "count": "{count, plural, =0 {Todavía no guardaste nada} one {Guardaste # elemento} other {Guardaste # elementos}}",
     "saved": "Guardado en Pendientes: {title}",
     "removed": "Quitado de Pendientes: {title}",
     "remove": "Quitar",
     "removeLabel": "Quitar {title} de Pendientes",
-    "note": "Pendientes es una lista solo tuya: nadie más la ve."
+    "note": "Pendientes es una lista solo tuya: nadie más la ve.",
+    "alreadyFavorite": "Ya es favorito",
+    "panelHeading": "Pendientes",
+    "panelCount": "{count}",
+    "panelEmpty": "Nada guardado todavía.",
+    "popular": "Populares que aún no elegiste"
+  },
+  "stepCount": {
+    "album": "{count, plural, one {# elegido} other {# elegidos}}",
+    "artists": "Sigues a {count}",
+    "listening": "{count} en tu diario",
+    "wanted": "{count, plural, one {# guardado} other {# guardados}}"
+  },
+  "bar": {
+    "album": "{count, plural, =0 {Elige de 3 a 5 discos, o salta este paso.} one {# disco en tu estantería} other {# discos en tu estantería}}",
+    "artists": "{count, plural, =0 {Sigue a quien quieras, o salta este paso.} one {Sigues a # artista} other {Sigues a # artistas}}",
+    "listening": "{count, plural, =0 {Registra lo que suena, o salta este paso.} one {# escucha registrada hoy} other {# escuchas registradas hoy}}",
+    "wanted": "{count, plural, =0 {Guarda lo que quieras escuchar, o termina.} one {# elemento en Pendientes} other {# elementos en Pendientes}}"
+  },
+  "shelf": {
+    "heading": "Tu estantería",
+    "count": "{count} de 3–5"
+  },
+  "starters": {
+    "heading": "Para empezar · toca para añadir",
+    "addLabel": "Añadir {title} de {artist}",
+    "addLabelNoArtist": "Añadir {title}"
+  },
+  "actions": {
+    "add": "Añadir",
+    "addLabel": "Añadir {item}",
+    "follow": "Seguir",
+    "followLabel": "Seguir a {item}",
+    "log": "Registrar",
+    "logLabel": "Registrar {item}",
+    "save": "Guardar",
+    "saveLabel": "Guardar {item} en Pendientes",
+    "saving": "Guardando…"
   }
 }

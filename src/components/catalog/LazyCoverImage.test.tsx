@@ -5,7 +5,7 @@ import { LazyCoverImage } from "./LazyCoverImage";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import * as catalogApi from "@/lib/api/catalog";
 import catalogEs from "../../../messages/es/catalog.json";
-import type { Cover } from "@/lib/api/schemas";
+import type { Cover } from "@/lib/api/schemas/catalog";
 import type { ReactElement } from "react";
 
 vi.mock("@/lib/api/catalog", () => ({

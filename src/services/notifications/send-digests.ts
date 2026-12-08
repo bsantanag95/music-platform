@@ -5,6 +5,7 @@ import { getEmailTransport, type EmailMessage, type EmailTransport } from "@/ser
 import { buildNotificationDigestEmail } from "@/services/email/templates/notification-digest";
 import { buildDigest } from "./digest";
 import { unsubscribeApiUrl, unsubscribePageUrl, unsubscribeToken } from "./unsubscribe";
+import { log } from "@/lib/log";
 
 // Envío programado del resumen semanal (openspec:
 // add-notification-digest-and-awards, D4).
@@ -187,10 +188,7 @@ async function runBatch(
       }
     } catch (error) {
       result.failed += 1;
-      console.error(
-        `No se pudo enviar el resumen a ${person.id}:`,
-        error instanceof Error ? error.message : error,
-      );
+      log.error(`No se pudo enviar el resumen a ${person.id}`, { error });
     }
 
     if (interval > 0 && index < recipients.length - 1) await sleep(interval);

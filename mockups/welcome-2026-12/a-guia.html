@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta A · Guía afinada — bienvenida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  .strip { background: rgba(232,184,75,.07); border-bottom: 1px solid rgba(232,184,75,.18); }
+  .strip .in { max-width: 1180px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; gap: 12px; font: 13px var(--data); color: var(--muted); }
+  .strip b { color: var(--paper); font-weight: 500; }
+  .strip button { margin-left: auto; color: var(--amber); text-decoration: underline; text-underline-offset: 3px; font: 500 13px var(--data); padding: 6px 2px; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 140px; }
+  .head h1 { font: 700 clamp(30px, 3.4vw, 44px)/1.05 var(--display); letter-spacing: -.025em; margin-top: 8px; }
+  .head p { margin-top: 10px; color: var(--muted); max-width: 60ch; }
+
+  /* Stepper navegable con conteos */
+  .stepper { margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stepper button { text-align: left; padding: 10px 2px 0; border-top: 3px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .stepper .n { font: 500 11px var(--data); color: var(--muted); }
+  .stepper .l { font: 600 15px var(--display); color: var(--muted); }
+  .stepper .c { font: 12px var(--data); color: var(--muted); min-height: 18px; }
+  .stepper button[aria-current="step"] { border-color: var(--amber); }
+  .stepper button[aria-current="step"] .l { color: var(--paper); }
+  .stepper button.done { border-color: var(--petrol-2); }
+  .stepper button.done .c { color: var(--petrol-2); }
+
+  .panel { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px; align-items: start; }
+  .card { background: var(--ink-2); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+  .card h2 { font: 600 22px var(--display); letter-spacing: -.01em; }
+  .card h2 + p { margin-top: 4px; color: var(--muted); font-size: 15px; }
+  .card .field { margin-top: 18px; }
+
+  .results { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; max-height: 420px; overflow: auto; }
+  .status { margin-top: 10px; font: 12px var(--data); color: var(--muted); min-height: 18px; }
+
+  .sugg { margin-top: 22px; }
+  .sugg .eyebrow { display: flex; justify-content: space-between; }
+  .grid { margin-top: 12px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .tile { position: relative; display: block; min-width: 0; text-align: left; }
+  .row .cv, .chip .cv { width: 44px; }
+  .chip .cv { width: 32px; }
+  .tile .cv { transition: transform .15s; }
+  .tile:hover .cv { transform: translateY(-2px); }
+  .tile .plus { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(20,18,15,.82); display: grid; place-items: center; font: 600 18px/1 var(--display); color: var(--paper); border: 1px solid rgba(255,255,255,.18); }
+  .tile.on .plus { background: var(--petrol-2); color: var(--ink); border-color: transparent; }
+  .tile .t, .tile .s { display: block; }
+  .tile .t { margin-top: 6px; font: 500 13px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .s { font: 11px var(--data); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Estantería con huecos */
+  .shelf h3 { font: 600 17px var(--display); display: flex; justify-content: space-between; align-items: baseline; }
+  .shelf h3 span { font: 12px var(--data); color: var(--muted); }
+  .slots { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .slot { position: relative; aspect-ratio: 1; border-radius: 8px; border: 1px dashed var(--line-2); display: grid; place-items: center; font: 500 13px var(--data); color: var(--line-2); }
+  .slot.opt { border-style: dotted; }
+  .slot .cv { position: absolute; inset: 0; border-radius: 8px; }
+  .slot .x { position: absolute; right: 5px; top: 5px; width: 26px; height: 26px; border-radius: 50%; background: rgba(20,18,15,.85); color: var(--paper); font: 600 14px/1 var(--display); display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); }
+  .slot .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 7px 6px; background: linear-gradient(transparent, rgba(0,0,0,.8)); font: 500 11px var(--display); color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 0 0 8px 8px; }
+  .meter { margin-top: 14px; height: 6px; border-radius: 3px; background: var(--ink-3); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--amber); transition: width .25s; }
+  .shelf .note { margin-top: 12px; }
+
+  .side-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .chip { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--ink); border: 1px solid var(--line); }
+  .chip .avatar { width: 32px; height: 32px; font-size: 12px; }
+  .chip .cv { width: 32px; flex: none; }
+  .chip b { font: 500 14px var(--display); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip button { font: 12px var(--data); color: var(--muted); text-decoration: underline; padding: 6px 2px; }
+  .empty { font: 13px var(--data); color: var(--muted); padding: 18px; border: 1px dashed var(--line-2); border-radius: 10px; text-align: center; }
+
+  .seg { margin-top: 16px; display: inline-flex; padding: 3px; border: 1px solid var(--line-2); border-radius: 10px; }
+  .seg button { padding: 8px 14px; border-radius: 7px; font: 600 14px var(--display); color: var(--muted); min-height: 38px; }
+  .seg button[aria-pressed="true"] { background: var(--ink-3); color: var(--paper); }
+
+  /* Barra de acciones fija */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(20,18,15,.92); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  .bar .in { max-width: 1180px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 12px; }
+  .bar .msg { flex: 1; font: 13px var(--data); color: var(--muted); }
+  .bar .msg b { color: var(--paper); font-weight: 500; }
+
+  @media (max-width: 860px) {
+    main { padding: 24px 16px 150px; }
+    .panel { grid-template-columns: 1fr; }
+    .shelf-wrap { order: -1; }
+    .grid { grid-template-columns: repeat(3, 1fr); }
+    .stepper .c { display: none; }
+    .bar .in { padding: 10px 16px; flex-wrap: wrap; }
+    .bar .msg { flex-basis: 100%; order: -1; }
+    .bar .btn.pri { flex: 1; }
+    .strip .in { padding: 8px 16px; }
+    .focusbar .in { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+<span class="mock-label">Propuesta A · Guía afinada</span>
+
+<header class="focusbar"><div class="in">
+  <a class="brand" href="#"><i>♪</i><span class="nm">music-platform</span></a>
+  <span class="sp"></span>
+  <a class="exit" href="#" title="Guarda lo elegido y te lleva a Inicio">Terminar más tarde</a>
+  <div class="lang"><b>ES</b><span>EN</span></div>
+</div></header>
+<div class="strip"><div class="in">
+  <span><b>Confirma tu email</b> · te ayuda a recuperar la cuenta. Puedes seguir sin hacerlo.</span>
+  <button type="button">Reenviar enlace</button>
+</div></div>
+
+<main>
+  <div class="head">
+    <p class="eyebrow">Bienvenida · cuatro pasos cortos, ninguno obligatorio</p>
+    <h1>Cuéntanos quién eres musicalmente</h1>
+  </div>
+
+  <nav aria-label="Pasos de la bienvenida"><ol class="stepper" id="stepper"></ol></nav>
+
+  <div class="panel" id="panel"></div>
+</main>
+
+<div class="bar"><div class="in">
+  <button class="btn sec" id="back" type="button">Atrás</button>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <button class="btn ghost" id="skip" type="button">Saltar este paso</button>
+  <button class="btn pri" id="next" type="button"></button>
+</div></div>
+
+<script src="data.js"></script>
+<script>
+const S = { step: 0, picks: ["in-rainbows", "el-mal-querer", "the-dark-side-of-the-moon"], follows: [], logs: [], wanted: [], q: "", kind: "album" };
+const STEPS = [
+  { id: "albums", label: "Discos que te definen" },
+  { id: "artists", label: "Artistas a seguir" },
+  { id: "now", label: "Qué suena ahora" },
+  { id: "later", label: "Para después" },
+];
+const MAX = 6;
+const byslug = (s) => ALBUMS.find((a) => a.slug === s);
+const $ = (id) => document.getElementById(id);
+const SEARCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+
+function counts() { return [S.picks.length, S.follows.length, S.logs.length, S.wanted.length]; }
+function countLabel(i, n) {
+  if (!n) return "";
+  return [`${n} elegidos`, `Sigues a ${n}`, `${n} en tu diario`, `${n} guardados`][i];
+}
+
+function renderStepper() {
+  const c = counts();
+  $("stepper").innerHTML = STEPS.map((s, i) => `<li><button type="button" data-step="${i}" ${i === S.step ? 'aria-current="step"' : ""} class="${c[i] && i !== S.step ? "done" : ""}">
+    <span class="n">${i + 1} de 4</span><span class="l">${s.label}</span><span class="c">${countLabel(i, c[i]) || "&nbsp;"}</span></button></li>`).join("");
+}
+
+function field(placeholder) {
+  return `<label class="field">${SEARCH_ICON}<span class="sr">Buscar</span><input id="q" type="search" autocomplete="off" placeholder="${placeholder}" value="${S.q}"><kbd>Esc</kbd></label>`;
+}
+
+function albumRow(a, verb, on, onLabel) {
+  return `<div class="row" role="option"><span class="cv"><img src="${cover(a.slug)}" alt=""></span>
+    <span><span class="t">${a.title}</span><span class="s">${a.artist} · ${a.year}</span></span>
+    <button class="act ${on ? "on" : ""}" data-album="${a.slug}" type="button">${on ? onLabel : verb}</button></div>`;
+}
+
+function stepAlbums() {
+  const res = searchAlbums(S.q);
+  const full = S.picks.length >= MAX;
+  const suggestions = ALBUMS.slice(0, 10);
+  const left = `<section class="card"><h2>Discos que te definen</h2><p>Elige de 3 a 5 (hasta 6). Quedan como favoritos en tu perfil.</p>
+    ${field("Busca un álbum o un artista · Ej: In Rainbows")}
+    ${S.q.trim().length >= 2 ? `<div class="status" role="status">${res.length ? `${res.length} álbumes de estudio · ↑↓ para moverte, Enter para añadir` : "Sin resultados. Prueba con el nombre del artista."}</div>
+      <div class="results" role="listbox">${res.map((a) => albumRow(a, full ? "Estantería llena" : "Añadir", S.picks.includes(a.slug), "En tu estantería ✓")).join("")}</div>`
+    : `<div class="sugg"><p class="eyebrow"><span>Para empezar · lo más valorado en la comunidad</span><span>${S.picks.length}/${MAX}</span></p>
+      <div class="grid">${suggestions.map((a) => `<button type="button" class="tile ${S.picks.includes(a.slug) ? "on" : ""}" data-album="${a.slug}" aria-pressed="${S.picks.includes(a.slug)}">
+        <span class="cv"><img src="${cover(a.slug)}" alt=""></span><span class="plus" aria-hidden="true">${S.picks.includes(a.slug) ? "✓" : "+"}</span>
+        <span class="t">${a.title}</span><span class="s">${a.artist}</span></button>`).join("")}</div></div>`}
+  </section>`;
+  const slots = Array.from({ length: MAX }, (_, i) => {
+    const a = byslug(S.picks[i]);
+    if (a) return `<div class="slot"><span class="cv"><img src="${cover(a.slug)}" alt=""></span><span class="cap">${a.title}</span><button class="x" type="button" data-remove="${a.slug}" aria-label="Quitar ${a.title}">×</button></div>`;
+    return `<div class="slot ${i >= 5 ? "opt" : ""}">${i + 1}</div>`;
+  }).join("");
+  const right = `<aside class="card shelf shelf-wrap"><h3>Tu estantería <span>${S.picks.length} de 3–5</span></h3>
+    <div class="slots">${slots}</div>
+    <div class="meter" aria-hidden="true"><i style="width:${Math.min(100, (S.picks.length / 5) * 100)}%"></i></div>
+    <p class="note">Visibilidad de tus favoritos: <b>Todos</b> · <a href="#">Cambiar</a></p></aside>`;
+  return left + right;
+}
+
+function stepArtists() {
+  const fromPicks = [...new Set(S.picks.map((s) => byslug(s).artist))].map((n) => ARTISTS.find((a) => a.name === n)).filter(Boolean);
+  const res = searchArtists(S.q);
+  const row = (a) => {
+    const on = S.follows.includes(a.name);
+    return `<div class="row"><span class="avatar" style="background:hsl(${a.hue} 45% 62%)">${initials(a.name)}</span>
+      <span><span class="t">${a.name}${a.homonym ? '<span class="tag">homónimo</span>' : ""}</span><span class="s">${a.sub}</span></span>
+      <button class="act ${on ? "on" : ""}" data-artist="${a.name}" type="button">${on ? "Siguiendo ✓" : "Seguir"}</button></div>`;
+  };
+  const left = `<section class="card"><h2>Artistas a seguir</h2><p>Sus lanzamientos aparecerán en tu Inicio.</p>
+    ${fromPicks.length ? `<div class="sugg"><p class="eyebrow"><span>De tu estantería</span></p><div class="results">${fromPicks.map(row).join("")}</div></div>` : ""}
+    ${field("Busca un artista · Ej: Tame Impala")}
+    ${S.q.trim().length >= 2 ? `<div class="status" role="status">${res.length} artistas</div><div class="results">${res.map(row).join("")}</div>` : ""}
+    <p class="note" style="margin-top:14px">Seguir a un artista puede aparecer en tu actividad, según la privacidad de tu perfil.</p></section>`;
+  const right = `<aside class="card shelf shelf-wrap"><h3>Tu radar <span>${S.follows.length} artistas</span></h3>
+    <div class="side-list">${S.follows.length ? S.follows.map((n) => { const a = ARTISTS.find((x) => x.name === n); return `<div class="chip"><span class="avatar" style="background:hsl(${a.hue} 45% 62%)">${initials(n)}</span><b>${n}</b><button type="button" data-artist="${n}">Dejar de seguir</button></div>`; }).join("") : '<p class="empty">Aún no sigues a nadie.</p>'}</div></aside>`;
+  return left + right;
+}
+
+function stepNow() {
+  const res = searchAlbums(S.q);
+  const songs = S.q.trim().length >= 2 ? [
+    { t: "Bohemian Rhapsody", s: "Queen · de A Night at the Opera · 1975" },
+    { t: "Bohemian Rhapsody", s: "Panic! at the Disco · versión · 2016", tag: "versión" },
+  ] : [];
+  const list = S.kind === "album"
+    ? res.map((a) => albumRow(a, "Registrar", S.logs.includes(a.slug), "Registrado ✓")).join("")
+    : songs.map((x, i) => `<div class="row"><span class="cv"><img src="${cover(i ? "melodrama" : "the-dark-side-of-the-moon")}" alt="" style="filter:grayscale(1) brightness(.6)"></span><span><span class="t">${x.t}${x.tag ? `<span class="tag">${x.tag}</span>` : ""}</span><span class="s">${x.s}</span></span><button class="act" type="button">Registrar</button></div>`).join("");
+  const left = `<section class="card"><h2>¿Qué estás escuchando ahora?</h2><p>Queda en tu diario con la fecha de hoy. Puedes añadir tu impresión más tarde.</p>
+    <div class="seg" role="group" aria-label="Qué buscar"><button type="button" data-kind="album" aria-pressed="${S.kind === "album"}">Álbum</button><button type="button" data-kind="song" aria-pressed="${S.kind === "song"}">Canción</button></div>
+    ${field(S.kind === "album" ? "Busca un álbum · Ej: Currents" : "Busca una canción · Ej: Espresso")}
+    ${S.q.trim().length >= 2 ? `<div class="results">${list}</div>` : `<div class="sugg"><p class="eyebrow"><span>¿Uno de tu estantería?</span></p><div class="results">${S.picks.map((s) => albumRow(byslug(s), "Registrar", S.logs.includes(s), "Registrado ✓")).join("")}</div></div>`}
+    <p class="note" style="margin-top:14px">Visibilidad de tu diario: <b>Solo tú</b> · <a href="#">Cambiar</a></p></section>`;
+  const right = `<aside class="card shelf shelf-wrap"><h3>Hoy en tu diario <span>${S.logs.length}</span></h3>
+    <div class="side-list">${S.logs.length ? S.logs.map((s) => { const a = byslug(s); return `<div class="chip"><span class="cv"><img src="${cover(s)}" alt=""></span><b>${a.title}</b><button type="button" data-album="${s}">Deshacer</button></div>`; }).join("") : '<p class="empty">Nada registrado todavía.</p>'}</div></aside>`;
+  return left + right;
+}
+
+function stepLater() {
+  const res = searchAlbums(S.q);
+  const left = `<section class="card"><h2>Para escuchar después</h2><p>Discos y artistas que tienes pendientes. Es una lista solo tuya.</p>
+    ${field("Busca un álbum · Ej: Blonde")}
+    ${S.q.trim().length >= 2 ? `<div class="results">${res.map((a) => {
+      if (S.picks.includes(a.slug)) return `<div class="row"><span class="cv"><img src="${cover(a.slug)}" alt=""></span><span><span class="t">${a.title}</span><span class="s">${a.artist} · ${a.year}</span></span><span class="note">Ya está en tu estantería</span></div>`;
+      return albumRow(a, "Guardar", S.wanted.includes(a.slug), "Guardado ✓");
+    }).join("")}</div>` : `<div class="sugg"><p class="eyebrow"><span>Populares que aún no elegiste</span></p><div class="grid">${ALBUMS.filter((a) => !S.picks.includes(a.slug)).slice(6, 16).map((a) => `<button type="button" class="tile ${S.wanted.includes(a.slug) ? "on" : ""}" data-album="${a.slug}"><span class="cv"><img src="${cover(a.slug)}" alt=""></span><span class="plus" aria-hidden="true">${S.wanted.includes(a.slug) ? "✓" : "+"}</span><span class="t">${a.title}</span><span class="s">${a.artist}</span></button>`).join("")}</div></div>`}
+  </section>`;
+  const right = `<aside class="card shelf shelf-wrap"><h3>Pendientes <span>${S.wanted.length}</span></h3>
+    <div class="side-list">${S.wanted.length ? S.wanted.map((s) => { const a = byslug(s); return `<div class="chip"><span class="cv"><img src="${cover(s)}" alt=""></span><b>${a.title}</b><button type="button" data-album="${s}">Quitar</button></div>`; }).join("") : '<p class="empty">Nada guardado todavía.</p>'}</div></aside>`;
+  return left + right;
+}
+
+function render(keepFocus) {
+  renderStepper();
+  $("panel").innerHTML = [stepAlbums, stepArtists, stepNow, stepLater][S.step]();
+  const c = counts()[S.step];
+  $("back").hidden = S.step === 0;
+  $("skip").hidden = S.step === 3 || c > 0;
+  $("next").textContent = S.step === 3 ? "Terminar" : `Siguiente: ${STEPS[S.step + 1].label}  →`;
+  const msgs = [
+    S.picks.length < 3 ? `<b>${S.picks.length}</b> de 3–5 discos · puedes seguir con menos` : `<b>${S.picks.length}</b> discos en tu estantería`,
+    `<b>${S.follows.length}</b> artistas en tu radar`,
+    `<b>${S.logs.length}</b> escuchas registradas hoy`,
+    `<b>${S.wanted.length}</b> en Pendientes · todo queda guardado al terminar`,
+  ];
+  $("msg").innerHTML = msgs[S.step];
+  const q = $("q");
+  if (q && keepFocus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.step) { S.step = +t.dataset.step; S.q = ""; render(); return; }
+  if (t.dataset.kind) { S.kind = t.dataset.kind; render(true); return; }
+  if (t.dataset.remove) { S.picks = S.picks.filter((s) => s !== t.dataset.remove); render(); return; }
+  if (t.dataset.artist) { const n = t.dataset.artist; S.follows = S.follows.includes(n) ? S.follows.filter((x) => x !== n) : [...S.follows, n]; render(); return; }
+  if (t.dataset.album) {
+    const s = t.dataset.album;
+    const key = ["picks", null, "logs", "wanted"][S.step];
+    if (S.step === 0 && !S.picks.includes(s) && S.picks.length >= MAX) return;
+    S[key] = S[key].includes(s) ? S[key].filter((x) => x !== s) : [...S[key], s];
+    render(true); return;
+  }
+  if (t.id === "next") { if (S.step < 3) { S.step++; S.q = ""; render(); window.scrollTo({ top: 0 }); } }
+  if (t.id === "back") { S.step--; S.q = ""; render(); }
+  if (t.id === "skip") { S.step++; S.q = ""; render(); }
+});
+document.addEventListener("input", (e) => { if (e.target.id === "q") { S.q = e.target.value; render(true); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.id === "q") { S.q = ""; render(true); } });
+const P = new URLSearchParams(location.search); if (P.has('step')) S.step = +P.get('step'); if (P.has('q')) S.q = P.get('q'); if (S.step === 1) S.follows = ['Radiohead']; if (S.step === 2) S.logs = ['motomami'];
+render();
+</script>
+</body>
+</html>

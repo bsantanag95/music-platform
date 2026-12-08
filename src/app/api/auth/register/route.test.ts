@@ -18,6 +18,7 @@ vi.mock("@/services/auth/sessions", () => ({
 vi.mock("@/services/auth/rate-limit", () => ({
   consumeAuthAttempt: mocks.consumeAuthAttempt,
   getAuthClientIp: () => "127.0.0.1",
+  ipAttemptKeys: (scope: string, ip: string | null) => (ip ? [`${scope}:ip:${ip}`] : []),
 }));
 vi.mock("@/services/auth/email-verification", () => ({
   requestEmailVerification: mocks.requestEmailVerification,
@@ -39,7 +40,7 @@ describe("POST /api/auth/register", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.consumeAuthAttempt.mockReturnValue(true);
-    mocks.registerUser.mockResolvedValue({ id: "u1", username: "ana", email: "ana@example.com", displayName: null });
+    mocks.registerUser.mockResolvedValue({ id: "00000000-0000-4000-8000-000000000001", username: "ana", email: "ana@example.com", displayName: null });
     mocks.createSession.mockResolvedValue({ token: "t", remember: true });
     mocks.requestEmailVerification.mockResolvedValue(undefined);
   });

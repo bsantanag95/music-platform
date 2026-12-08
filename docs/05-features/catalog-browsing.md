@@ -40,8 +40,12 @@ score, coincidencia exacta al tope de su grupo). El campo del Header siempre nav
   las demás canciones con ese título abren su propia búsqueda.
 - **Sin coincidencias** — lista vacía (`200`, no error): estado vacío propio, que ofrece el
   mismo texto en los otros tipos.
-- **Carga** — mientras la página resuelve el `q` de la URL, `loading.tsx` muestra el
-  skeleton de la lista y el formulario queda deshabilitado.
+- **Carga** — mientras la página resuelve el `q` de la URL, un `<Suspense>` dentro de la
+  página muestra el skeleton de la lista (`SearchResultsSkeleton`) y el formulario queda
+  deshabilitado. Al refinar una búsqueda ya resuelta, los resultados anteriores siguen
+  visibles hasta que llegan los nuevos. `/search` y `/search/advanced` no llevan
+  `loading.tsx`: con uno, la navegación a la misma ruta con otro query podía quedar colgada
+  (ADR 0068).
 - **Error** — solo si MusicBrainz falla y no hay ninguna coincidencia local
   (`INTERNAL_ERROR`): recuperable, con reintento. Distinto de "sin coincidencias".
 
@@ -70,6 +74,34 @@ de vida y, con la discografía explorada, cuántos discos tiene en el catálogo;
 Álbumes: media de la comunidad (desde 5 valoraciones) y, con sesión, tu nota, también en "Cargar más". Usuarios:
 seguidores de los perfiles públicos y, con sesión, cuántos de los que sigues lo siguen; sin sesión, un solo aviso para
 iniciar sesión en lugar de un botón por fila.
+
+**Rediseño «Respuesta primero» (cambios `redesign-search-phase1` a `phase3`, auditoría y mockups en
+`mockups/search-2026-11/`).** Fase 1: con una consulta, `/search` usa el marco de 88rem del sitio. El campo de la página es
+grande (`ScopedSearchField size="page"`) y es el único buscador visible en escritorio: el campo central del Header se
+oculta en `/search` desde `lg` (invisible e inerte, sin mover la fila) y la tecla `/` enfoca el de la página. Debajo van las
+pestañas en pastillas, con la cifra en la activa; «Resultados para «x»» queda para lectores de pantalla. Desde `lg` los
+resultados ocupan 8 de 12 columnas y una columna lateral fija reúne los filtros (Persona/Grupo, categoría y década, siempre
+abiertos) y «Acotar» por artista. Por debajo de `lg`, una sola columna con ese contenido antes de los resultados (Álbumes
+tras "Filtros · N"). Los grupos («Otros artistas llamados «x»», «Más resultados», «Otras canciones con este título») llevan
+un encabezado de sección (`ResultsGroupHeading`, `h3`). La cifra nunca es menor que lo listado (`displayCount`: con
+«radiohed» MusicBrainz informa 0 y la lista trae artistas del catálogo), y la marca de lo ya guardado dice «en el
+catálogo», no «en tu catálogo». `/search/advanced` comparte las secciones y no cambia. Fase 2 (la respuesta): en Artistas, `pickArtistAnswer`
+elige arriba al homónimo exacto con más discos en el catálogo; si ninguno tiene discos pero hay artistas del catálogo (≥ 2
+discos) cuyo nombre contiene todas las palabras, pregunta «¿Cuál «x» buscas?» con los dos de más discos y el primer homónimo
+(«Nombre idéntico»); sin datos del catálogo, el primer exacto como antes. Los alias no cuentan (P!nk no entra con «pink»).
+Los homónimos se pliegan tras los tres primeros. En Álbumes, si el primero cubre la consulta, una ficha con carátula,
+datos, media, las primeras canciones **solo si la tracklist ya está guardada** (`getStoredTracklistPreview`, sin ingerir)
+y «También» del mismo artista y título; el resto va en «Otros álbumes». En Canciones, la ficha de la canción resuelta
+(duración, tira de discos, «Ver la canción») reemplaza al panel de álbumes. La columna lateral suma «x en otros tipos»
+(Artistas → álbumes, Álbumes → canciones, Canciones → álbumes), solo de la base propia, en su propio `Suspense`; en el
+teléfono va después de los resultados. La avanzada no cambia. Fase 3: bajo la ficha de Álbumes, si hay ≥ 4 discos y la mitad o más se llama como la
+consulta (`albumView`), van en una rejilla «Otros discos llamados «x»» con el artista como titular y el menú «…» sobre la
+carátula (también al «Cargar más»); si no, filas «Otros álbumes». La ficha no aparece si la consulta es solo el nombre del
+artista del primer disco. En «Otras canciones con ese título», las filas con el mismo título llevan al artista de titular.
+Sin resultados ni filtro, `SearchNoResults`: «Nada coincide con «x» en <tipo>», «¿Quisiste decir…?», coincidencias en los
+otros tipos **solo de la base propia** (`findInAllOtherTypes`), consejos, búsqueda avanzada y «O empieza por aquí»
+(Explorar, `/explore#lanzamientos`, Listas); en la lateral, las búsquedas recientes. Con un filtro activo sigue «Nada con
+estos filtros».
 
 **Búsqueda avanzada (cambios `add-advanced-search-phase1` y `redesign-advanced-search`).** Página
 propia `/search/advanced`, al estilo de Metal Archives: pestañas **Artistas · Álbumes · Canciones**
@@ -121,9 +153,9 @@ media (ningún álbum llega a 5 valoraciones), Canciones (necesita apariciones l
 fechas.
 
 **Recorrido de la búsqueda avanzada (cambio `refine-advanced-search-phase1`).** Con una búsqueda en
-curso, el formulario se recoge tras una barra con una pastilla por criterio (un rango es una; cada país
-y cada tipo de lanzamiento, una) que enlaza a la búsqueda sin él, y "Editar búsqueda" lo vuelve a
-abrir; así los resultados quedan arriba también en móvil. El encabezado dice la cifra completa y qué se
+curso, los resultados quedan bajo una barra con una pastilla por criterio (un rango es una; cada país y cada tipo de
+lanzamiento, una) que enlaza a la búsqueda sin él. Desde `redesign-advanced-search-phase3`, por debajo de `lg` la barra
+empieza con «Filtros · N», que abre la hoja de filtros (antes, «Editar búsqueda» desplegaba el formulario en el flujo). El encabezado dice la cifra completa y qué se
 cuenta ("53 grupos", "14.514 álbumes"), sin el tope "más de 1000" de `/search`. Sin coincidencias, la
 página ofrece quitar cada criterio y, con 2 a 4 criterios, la cifra que daría cada alternativa (llega
 por streaming; cada una es una búsqueda más); con nombre, la misma consulta en la búsqueda rápida, que
@@ -150,6 +182,28 @@ deja de repetir el país, y las canciones muestran su duración. En pantallas an
 **Tabla** al estilo de Metal Archives (una columna por dato, las de los criterios marcadas, sin orden
 por columna porque MusicBrainz no ordena); Lista es la vista por defecto, la elección se recuerda en
 el navegador y "Cargar más" la respeta. En el teléfono siempre se ve la lista.
+
+**Rediseño de la búsqueda avanzada (cambios `redesign-advanced-search-phase1` a `phase3`, auditoría y mockups en
+`mockups/advanced-search-2026-11/`, dirección «C · Facetas» con las pastillas de «A · Ficha»).** Fase 1: marco de 88rem
+con el contenido a su ancho de lectura, título de página grande y pestañas en pastillas como en `/search`. Tipo de artista y
+Estado pasan de desplegable a pastillas de radio (Cualquiera = valor vacío, que se omite o el servidor ignora) y Tipo de lanzamiento a casillas
+en pastilla: siguen siendo campos del formulario GET, con los mismos parámetros. El grupo «Del catálogo» lleva la etiqueta
+«solo lo ya cargado» y su ayuda en texto legible; ningún texto del formulario baja de 12 px. Fase 2: desde `lg`, los
+filtros van en una columna izquierda fija bajo la cabecera (4/12; 3/12 desde `xl`) y a la derecha, el campo principal
+(nombre o título, su coincidencia exacta y Buscar), los criterios aplicados con «Quitar todo» y los resultados, o sin
+criterios una introducción con los ejemplos y las recientes. Es un solo formulario GET: el campo principal está fuera del
+`<form>` y se asocia con el atributo `form`, así que sin JavaScript se envía igual. Los grupos (Tipo de artista, Origen,
+Época, Del catálogo; Artista, Lanzamiento; Artista y álbum) son secciones `<details>` con la cifra de sus criterios: se
+abren las que tienen un valor de la URL o, sin búsqueda, las dos primeras; un error de validación o una sugerencia de la
+búsqueda amplia abre la sección de su campo. El pie de la columna cuenta los criterios y ofrece «Quitar todo» y «Aplicar».
+Desde `lg` los filtros ya no se recogen. Fase 3: por debajo de `lg`, «Filtros · N» (N = criterios de la URL sin el campo
+principal) abre los filtros en una hoja modal desde abajo, de hasta el 85 % del alto. La hoja es el mismo panel, sin
+portal, así el formulario sigue en el DOM. Tiene título y cerrar, sus secciones se desplazan por dentro y el pie con «Aplicar»
+queda al final. Atrapa el foco, se cierra con Escape, con el fondo o con cerrar, deja quieta la página y devuelve el foco
+a «Filtros»; al pasar a `lg` se cierra. Sin JavaScript, «Filtros» es un ancla a `#advanced-search-filters` y CSS abre la
+hoja con `:target`. Bajo los rangos de año de nacimiento o formación (Artistas) y de lanzamiento (Álbumes) hay atajos de
+década (60s a 2020s) que llenan desde y hasta, se marcan si el rango coincide y, pulsados de nuevo, lo vacían; solo
+aparecen con JavaScript. Con esta fase el rediseño queda completo.
 
 **Tiempos de respuesta (cambio `speed-up-search`).** En `/search` y `/search/advanced`, los tres
 tipos pintan primero las coincidencias locales y transmiten lo de MusicBrainz cuando llega; en
@@ -182,6 +236,46 @@ como desempate **dentro** del orden determinista actual, en su propio cambio de 
 se revisa antes de una exposición pública o cuando el catálogo tenga volumen real.
 
 ## 2. Perfil de artista
+
+**Portada (cambio `modernize-artist-page-phase1`, 2026-11 — propuesta «D · Mezcla» de la auditoría del 2026-11-21, mockups en
+`mockups/artist-2026-11/`).** La cabecera es una franja a todo el ancho cuyo fondo sale **siempre** de las carátulas de la
+discografía principal (miniaturas de 250 px): con 8 o más, un muro atenuado; con 1 a 7, el color desenfocado del último trabajo y hasta
+5 fundas en abanico (con una sola, el disco asoma; en el teléfono el abanico sube junto al retrato); sin carátulas, un disco
+dibujado. La foto de Commons es un **retrato circular** con su crédito en la esquina de la portada; sin foto, la carátula del disco
+mejor valorado (o del más reciente) en cuadrado y enlazada al disco; sin carátulas, las iniciales. Nombre grande, descripción
+debajo y la ficha en dos líneas: géneros, tipo (ya no es antetítulo), los datos de abajo, alineación, premios y la **comunidad**
+en una línea («312 oyentes · 120 seguidores (34 lo tienen de favorito) · 12 listas», cada cifra en 0 omitida); luego enlaces y
+En vivo. Sin sesión, la acción principal es «Seguir a {artista}» (al inicio de sesión) con una frase, en lugar del panel; con
+sesión, el panel «Tu relación» ocupa la columna derecha de la portada. El resumen de Wikipedia salió de la cabecera: lo muestra
+la pestaña Biografía. La página usa el contenedor de 88rem. Fases siguientes: **2** — «La banda a lo largo del tiempo» sobre la
+alineación estilo Metal Archives y la Biografía con ficha lateral; **3** — barra de la discografía en dos filas (mismo orden,
+agrupación y vista por defecto), carátulas sin choque con la etiqueta de tipo ni icono de imagen rota, escala de títulos.
+
+**Línea de tiempo de la alineación (cambio `modernize-artist-page-phase2`, 2026-11).** La pestaña Integrantes de un grupo
+muestra, encima del filtro de sub-vistas (en Completa, Actual y Antiguos; no en Apoyo), «La banda a lo largo del tiempo»: una fila
+por integrante actual y antiguo con un tramo por período de cada rol (voz en ámbar, instrumentos en papel atenuado) sobre un eje de
+la formación a hoy o a la separación. No inventa fechas: sin año de inicio el tramo arranca en la formación con el inicio
+desvanecido, terminado sin año de fin dura un año con el fin desvanecido, y un período sin años no se dibuja; con menos de dos
+integrantes fechados no aparece. Cada fila lleva para lectores de pantalla el mismo texto de roles y años que la lista estilo Metal
+Archives, que no cambia. La Biografía ya tenía su ficha lateral (`refine-artist-page-phase3`), así que esta fase no la toca.
+
+**Discografía (cambio `modernize-artist-page-phase3`, 2026-11; cierra la propuesta D en tres fases).** La barra fija de la
+discografía tiene dos filas: arriba las secciones (en el teléfono, una línea que se desplaza de lado); debajo el buscador y los
+grupos Filtrar (con sesión y marcas), Agrupar (grilla) y Vista, con su rótulo corto visible desde la tableta. El orden, la
+agrupación y la vista por defecto no cambian. En la grilla, el relleno de un disco sin carátula baja su título cuando la tarjeta
+lleva «★ Mejor valorado» o «EP», y una carátula que falla —también antes de que la página se hidrate— cae a ese relleno (en la tabla,
+al disco dibujado) en lugar del icono de imagen rota. Los títulos de bloque y de grupo de la tabla usan la escala de «Comentarios».
+
+**Ajustes de la portada (cambio `refine-artist-stage`, 2026-11).** Con sesión, el panel «Tu relación» ya no va en la columna
+derecha de la portada (la estiraba y tapaba el abanico): es una franja a todo el ancho bajo la portada, con los tres conmutadores a
+un lado y las demás filas en columnas. Si el retrato es una carátula (artista sin foto), esa carátula no se repite en el abanico.
+La ficha va en tres líneas como mucho —datos; alineación, premios y comunidad; enlaces—, la alineación nombra hasta 3 personas o
+bandas y cuántas más, «Primer disco» y «Fallecimiento» llevan su rótulo a la vista y los enlaces externos van atenuados, sin
+subrayado permanente. Si a Principal le faltan carátulas para llenar la portada, el servidor resuelve hasta 12 de sus discos más
+recientes al cargar (`src/services/catalog/stage-covers.ts`, 1,5 s como mucho; el resto termina después de responder; solo Cover
+Art Archive).
+
+Lo que sigue describe la estructura original; donde contradiga el párrafo anterior, manda la portada.
 
 **Estructura** (cambio `redesign-artist-page`, 2026-09 — la página es un híbrido entre ficha
 de biblioteca y biografía, con la misma estructura que el álbum):
@@ -308,6 +402,33 @@ recién cuando su tarjeta o fila entra en pantalla (o está a 200 px): 200 disco
 disparan 200 requests al abrir la página.
 
 ## 3. Detalle de álbum
+
+**Portada (cambio `modernize-album-page-phase1`, 2026-11 — propuesta «A · Portada» de la auditoría del 2026-11-24, mockups en
+`mockups/album-2026-11/`).** La cabecera es una franja a todo el ancho con la propia carátula desenfocada de fondo (solo color) o,
+sin carátula, el disco dibujado: las mismas capas que la portada del artista (`src/components/catalog/stage-layers.tsx`). La
+carátula sale de su funda con un vinilo asomando detrás, sin pasar de 250 px. Arriba del título, una línea con el tipo de obra y el
+año; el título va grande y los artistas debajo; la ficha es una línea (géneros, fecha, pistas y duración, sello, producción —los
+productores de los créditos— y la edición con «N ediciones →»). La franja de comunidad omite las celdas en 0 y no aparece si no hay
+nada que contar. Sin sesión, la acción principal es «Valorar este disco» (al inicio de sesión) en lugar del panel; con sesión, el
+panel «Tu relación» ocupa la columna derecha. En el teléfono la funda va primero. Contenedor de 88rem. Fases siguientes: **2** —
+compositores bajo cada canción y columna «En este disco» (formación, producción, ediciones por formato); **3** — una sola invitación a
+opinar (Reseñas y Comentarios siguen separados), franja de discografía y estados vacíos.
+
+**Canciones (cambio `modernize-album-page-phase2`, 2026-11).** Cada pista muestra bajo el título sus compositores (la autoría de
+la obra que ya lee Créditos), enlazados; sin autoría no hay línea. Junto a la lista (debajo en pantallas angostas) va la columna «En
+este disco»: la formación (integrantes del artista principal con sus instrumentos, con las traducciones de Créditos), la producción
+(productores primero, hasta 4, con «Todos los créditos →») y las ediciones contadas por familia de formato con el mismo alcance que el
+filtro de Ediciones (solo con más de una edición, «Ver las N ediciones →»). Cada bloque se omite sin datos; sin ninguno, la lista
+ocupa el ancho completo. Las familias de formato viven en `src/components/album/edition-formats.ts`.
+
+**Conversación (cambio `modernize-album-page-phase3`, 2026-11; cierra la propuesta A en tres fases).** Una sola invitación por lugar:
+sin reseñas, la pestaña Reseñas muestra un único bloque «Todavía nadie reseñó este disco» con la acción (sin sesión, «Inicia sesión
+para reseñar»; con sesión, «Escribir reseña», que abre el formulario) en lugar de la caja vacía más la fila de invitación; sin sesión y
+sin comentarios, Comentarios dice en una frase «Todavía no hay comentarios. Inicia sesión para comentar» (la sección es compartida, así
+que también en artista y canción). La pestaña se rotula «Reseñas» sin «0» y el título de la franja de discografía usa la escala de
+Comentarios. Reseñas y Comentarios siguen separados.
+
+Lo que sigue describe la estructura anterior; donde contradiga el párrafo anterior, manda la portada.
 
 **Estructura** (cambio `redesign-album-page`, 2026-09 — la página se lee como ficha de
 biblioteca, con Metal-Archives como referencia y la capa personal de Letterboxd):
@@ -438,6 +559,26 @@ Nació mínima (`rebalance-catalog-detail-pages`); desde `redesign-song-page` (2
 cerca de un tercio del contenido de un álbum). Reutiliza los componentes del álbum. De arriba
 hacia abajo:
 
+> **Modernización (noviembre 2026, `modernize-song-page-phase1..3`).** Tras la auditoría y los mockups de
+> `mockups/song-2026-11/`, el usuario eligió **D · Mezcla**: la cabecera de C (una tarjeta, que se distingue de la portada
+> del álbum) y el cuerpo de A. **Fase 1** (hecha): contenedor de 88rem y una **tarjeta** con la carátula (≤ 250 px, enlaza al
+> disco), la identidad, la **ficha en dos columnas** (duración, disco, escrita por, pista "N de M", género, primera aparición
+> —solo la fecha si es el disco principal—, producción con hasta 2 productores, versión y "N versiones →") y una columna
+> lateral con **«Recorrer el disco»** (pista anterior y siguiente; reemplaza la franja de la tira) y la acción principal:
+> **«Valorar esta canción»** para el visitante (al inicio de sesión, en lugar del panel) o el panel "Tu relación" sin caja.
+> Sin ninguna actividad ni listas, el bloque de comunidad no se dibuja. **Fase 2** (hecha): Composición y Créditos sin caja
+> (filas con filete; Intérpretes y el resto en dos columnas desde `xl`) y, a su lado, la columna **«En el disco»**: las pistas de la
+> edición representativa con número, título y duración, esta marcada y sin enlace, «Disco N» en varios medios y «N pistas ·
+> total» (con «≈» si falta alguna duración); con más de 20 pistas, 5 antes y 5 después y «Ver las N pistas en el disco». Sale de la
+> misma consulta que «Recorrer el disco». Los títulos de sección pasan a 24 px en negrita. **Fase 3** (hecha): «Aparece en» como
+> **franja de carátulas** (la de la discografía del álbum: todos los discos por tipo y fecha, tipo bajo la fecha si no es de estudio,
+> «Primer lanzamiento» y un resumen por tipo junto al título, sin «+N»); en Versiones, un disco con una sola grabación que no agrega
+> nada al título enlaza a esa versión y muestra su duración (nunca «Ver versión»; las demás sin agregado son «Grabación N»), y la
+> columna se llama «Duración y variantes»; el título de los comentarios toma la escala de las secciones (prop `headingClassName`
+> de `Comments`; álbum y artista no cambian). Con esto la modernización de la canción queda completa. Ajuste posterior
+> (`fix-song-card-height`): con sesión, el panel "Tu relación" va fuera de la tarjeta, en la columna derecha del cuerpo encima de
+> «En el disco» (en el teléfono, justo después de la tarjeta), para que su alto no estire la cabecera. Los puntos de abajo describen lo anterior que sigue vigente.
+
 - **Cabecera**: carátula del **disco principal** (el primer disco de estudio que contiene la
   grabación; si no hay, el más temprano), que enlaza a ese disco; antetítulo "Canción" (la posición y
   el disco los nombran la tira y las migas); título, artistas, **ficha técnica** (duración,
@@ -454,111 +595,11 @@ hacia abajo:
   elige en el formulario del diario), Favorita como fila compacta con un conmutador, y Listas (el
   mismo selector del álbum, con listas de canciones y sin Caminos). Sin reseña, Pendiente ni
   colección.
-- **Tira de pistas**: el disco principal con "N de M" en el centro y, a cada lado, "Anterior" /
-  "Siguiente" con el número separado del título ("2 · Tears") y toda el área clicable; en los
+- **Tira de pistas** (desde la Fase 1, «Recorrer el disco» en la tarjeta; la posición "N de M" va en la ficha):
+  "Anterior" / "Siguiente" con el número separado del título ("2 · Tears") y toda el área clicable; en los
   extremos, "Inicio del disco" / "Fin del disco". Cruza discos y no aparece si la grabación no
   está en la lista de la edición representativa (por ejemplo, una pista adicional de otra
   edición).
-- **Composición** (cambio `add-songwriter-credits`, 2026-09): compositores y letristas vienen
-  de las **obras** de MusicBrainz (la autoría cuelga de la obra, que comparten estudio, vivo
-  y covers) y llegan en la **misma** request de edición (`work-rels+work-level-rels`), sin
-  requests extra. La vista por persona muestra una sección **Composición** tras el primer
-  nivel (eje aparte: una autora puede figurar además en Producción), con la misma regla de
-  contracción; la vista por canción pone el grupo **Composición** primero. Roles: `writer` →
-  "composición", `composer` → "música", `lyricist` → "letra". Obras sin autores cargados en
-  MusicBrainz no muestran nada; las editoriales no se guardan. Los álbumes ingeridos antes se
-  completan al visitarlos o con `scripts/backfill-personnel-credits.ts` (marca
-  `release.works_synced_at`).
-- **Pulido de Créditos** (cambio `polish-album-credits`, 2026-09):
-  - Los roles de intérprete se ordenan por peso: voz principal, instrumentos, coros y otras
-    voces, y al final la percusión menor (pandereta, shakers, palmas…). Los demás roles
-    no se mueven, y el "+N" esconde lo de menor peso.
-  - Las pistas se compactan: 3 o más seguidas del mismo disco forman un rango ("pistas
-    2–6, 9", con los extremos enlazados). Si alguien está en todas las pistas menos una o
-    dos, y la edición tiene al menos 5, se lee "todas salvo la pista 1", con la excluida
-    enlazada.
-  - Los niveles contraídos (Composición, Músicos invitados, Producción y sonido, Arte y
-    otros) forman una sola lista con divisores, chevron y fondo al pasar el mouse.
-  - La pestaña tiene un ancho de lectura acotado (`max-w-3xl`), para que los roles no queden
-    lejos del nombre en pantallas anchas.
-  - Cada fila muestra roles y pistas en una sola línea ("batería, coros, percusión · todas las pistas"),
-    con las pistas en tono secundario, y la columna del nombre mide 11rem.
-- **Contexto sin desplegar** (cambio `album-credits-context`, 2026-09):
-  - La autoría de los integrantes no se repite en sus filas (se probó y se retiró: ocupaba
-    demasiado en un bloque de roles); queda en la sección Composición.
-  - Con una banda, el resumen de Composición cuenta a los integrantes aparte y nombra a los
-    autores externos ("5 · 4 integrantes + Donna McDaniel"; "3 · todas integrantes"). Con
-    una solista se usa el resumen general. Al desplegar se lista a todos los autores.
-  - Un nivel contraído de hasta 3 personas nombra a cada una con su primer rol ("Bob Rock
-    (producción) · Chris Taylor (ingeniería)") y sigue contraído.
-  - "Créditos según MusicBrainz" enlaza a la página de la edición representativa en
-    musicbrainz.org, en una pestaña nueva (`AlbumPersonnel.releaseMbid`).
-  - Se tradujeron los roles e instrumentos que llegaban en inglés ("other vocals", "grand
-    piano", "video director"…). Una prueba exige las mismas claves en `es` y `en`.
-- **Al pie**, fuera de las pestañas: franja de discografía del artista principal (mismo
-  tipo de obra, orden cronológico, anterior / siguiente) y **comentarios**.
-- **Móvil**: carátula e identidad, línea resumen de comunidad, panel (mismas filas que en
-  escritorio), ficha técnica colapsable, pestañas.
-
-**Pestaña Canciones:** tracklist de la edición representativa con posición, título completo
-(sin truncar), duración y subtotal por disco. Cada pista muestra su variante (en vivo,
-remix, regrabación, con enlace a la original), el artista cuando no es el del álbum
-(recopilaciones) y la marca de **favorita de la comunidad** junto al título (hasta 3 pistas
-con al menos 5 reacciones `loved`/`obsessed` públicas; no hay media de estrellas de la
-comunidad por pista), explicada con una leyenda sobre la lista. Desde
-`rework-album-tracklist` (2026-09), con sesión cada fila muestra siempre tu relación con la
-canción: tu nota en estrellas chicas, la marca de escuchada y un corazón de favorito que se
-alterna sin abrir el menú. La pestaña no repite lo que ya muestran la barra de pestañas y
-la ficha técnica: el título "Canciones" es solo para lectores de pantalla, la línea de
-edición mostrada solo aparece en móvil y el total al pie solo con varios discos. Las marcas
-son íconos de tamaño fijo (todas las filas miden lo mismo) y la fila se resalta al pasar el
-cursor. El menú "···" ordena las acciones según el Modelo C: registrar escucha y reaccionar
-primero; después valorar, favorito y listas ("Ir a la canción" se quitó: el título ya
-enlaza). Valorar abre estrellas en línea que guardan con un clic, con "Quitar nota" y el
-mismo aviso que el panel si se descarta un puntaje detallado; registrar escucha muestra
-"Escucha registrada · Agregar detalles" en lugar de abrir el formulario.
-
-**Créditos (`feat.`):** cada canción con colaboración muestra el crédito reconstruido
-(ej. "Pink Floyd feat. Roger Waters"), enlazado al perfil del artista credited. Un track
-sin créditos adicionales (el caso normal) no muestra nada extra — el crédito solo aparece
-cuando aporta información sobre-y-encima del artista principal del álbum.
-
-**Álbum sin ediciones ingeribles:** MusicBrainz no tiene ninguna `release` utilizable para
-ese `release_group`. Estado vacío claro, no una pantalla en blanco ni un error genérico
-(`NO_EDITIONS_FOUND`).
-
-**Ediciones alternativas (japonesa, remaster, deluxe):** hoy se ingiere y muestra una sola
-edición por álbum. Decidido en `redesign-album-page`: las ediciones **no** tienen página
-propia ni cambian la tracklist principal; se listan en la pestaña Ediciones y las pistas
-que agregan las ediciones ampliadas se muestran en secciones desplegables de la pestaña
-Canciones. Los datos llegan con `enrich-album-editions-and-credits`.
-
-## 3b. Detalle de canción — ficha compacta
-
-Nació mínima (`rebalance-catalog-detail-pages`); desde `redesign-song-page` (2026-09) es una
-**ficha compacta de biblioteca**, coherente con el álbum y **sin pestañas** (una canción tiene
-cerca de un tercio del contenido de un álbum). Reutiliza los componentes del álbum. De arriba
-hacia abajo:
-
-- **Cabecera**: carátula del **disco principal** (el primer disco de estudio que contiene la
-  grabación; si no hay, el más temprano), que enlaza a ese disco; antetítulo "Canción" (la posición y
-  el disco los nombran la tira y las migas); título, artistas, **ficha técnica** (duración,
-  "Escrita por" solo con nombres, primera aparición —con su tipo, "(single/EP)", cuando no es el
-  disco principal— y, si es una versión, "Versión en vivo de *X*" / "Versión de *X* (*Artista*)"
-  con enlace a la original) y **bloque de comunidad**: valoración media (desde 5 valoraciones),
-  reacción común (desde 5 reacciones públicas del diario), "favorita de" ("<5" por debajo del
-  umbral) y "Aparece en N listas". Las tarjetas siempre muestran la cantidad real y "—" cuando no
-  hay valor; si no hay media, reacción predominante ni favoritas, se reemplazan por una sola
-  línea ("Todavía hay poca actividad de la comunidad · 1 valoración") (`polish-song-header`).
-- **Panel "Tu relación"** al costado: estrellas **siempre visibles** con el puntaje detallado
-  como "88/100" (mismo control y diálogo que el álbum), Escuchas en dos líneas fijas ("Escuchas ·
-  + Registrar escucha" y "3 · última: Obsesión, 12 sep · Ver en tu diario →"; la reacción se
-  elige en el formulario del diario), Favorita como fila compacta con un conmutador, y Listas (el
-  mismo selector del álbum, con listas de canciones y sin Caminos). Sin reseña, Pendiente ni
-  colección.
-- **Tira de pistas**: el disco principal con "pista N de M" y enlaces a la pista anterior y la
-  siguiente de su edición representativa (cruza discos). No aparece si la grabación no está en esa
-  lista (por ejemplo, una pista adicional de otra edición).
 - **Composición** (autores de la obra con sus roles, solo cuando los roles difieren entre
   autores; si no, la ficha ya lo dice) y **Créditos de esta grabación**, apilados a ancho
   completo. Los créditos van **una persona por fila** (nombre | roles, 4 roles y "+N", que
@@ -572,16 +613,16 @@ hacia abajo:
   álbum, la página agenda en segundo plano la sincronización de créditos y autoría del disco
   principal.
 - **"Esta grabación aparece en"**: los discos que contienen esta misma grabación, por tipo
-  (estudio, singles y EP, recopilaciones, en vivo y otros), 3 por grupo más "+N", con mes y año
+  (estudio, singles y EP, recopilaciones, en vivo y otros), en una franja de carátulas (Fase 3), con mes y año
   cuando la fecha los tiene y la marca "Primer lanzamiento" (fecha completa como ayuda) en el más
-  temprano. Con recopilaciones y discos del artista, cada origen va en su columna.
+  temprano.
 - **"Otras versiones de la canción"**: las demás grabaciones de su obra, por grupo —
   Versiones de otros artistas (`cover`), En vivo (`live`) y Otras grabaciones (sin marca) — según
   los atributos de MusicBrainz, sin deducir nada (ADR 0020). Cada grupo es una pestaña (un grupo
   único va como subtítulo) con una tabla de una columna: una fila por disco (Año | Disco |
   Grabaciones, más Artista en los covers) con sus grabaciones como variantes enlazadas —lo que
-  el título agrega al de la canción, "version 1", o "Ver versión"/"Grabación N"— y "+N más"
-  pasados 10 discos (`song-versions-tabs`).
+  el título agrega al de la canción, "version 1", o "Grabación N"; con una sola grabación sin agregado, el
+  disco enlaza a ella y se ve su duración (Fase 3)— y "+N más" pasados 10 discos (`song-versions-tabs`).
 - **Comentarios** al final. Sin reseñas de canción.
 
 ## 4. Navegación por membresías (banda → integrantes) — diferida a Fase 4

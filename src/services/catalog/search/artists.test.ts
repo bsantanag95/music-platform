@@ -40,6 +40,7 @@ function row(overrides: Partial<ArtistRow>): ArtistRow {
     id: `id-${overrides.mbid ?? overrides.name}`,
     mbid: null,
     searchText: null,
+    correctedFields: [],
     type: "group",
     name: "X",
     disambiguation: null,
@@ -68,6 +69,7 @@ function row(overrides: Partial<ArtistRow>): ArtistRow {
     photoLicenseUrl: null,
     photoSourceUrl: null,
     photoBlockedAt: null,
+    photoOrigin: "wikidata",
     ...overrides,
   };
 }

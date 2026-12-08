@@ -170,7 +170,7 @@ describe("GET /api/me/collection/wanted", () => {
 
   it("lista la wishlist propia con búsqueda y orden", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.listOwnWanted.mockResolvedValue({ entries: [entry], page: 1, pageSize: 20, hasNext: false });
+    mocks.listOwnWanted.mockResolvedValue({ entries: [entry], page: 1, pageSize: 20, hasNext: false, total: 1 });
     const res = await GET(req("/api/me/collection/wanted?q=moon&sort=alpha"));
     expect(res.status).toBe(200);
     expect(mocks.listOwnWanted).toHaveBeenCalledWith(user.id, 1, 20, { q: "moon", sort: "alpha" });

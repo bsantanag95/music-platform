@@ -103,6 +103,52 @@ de compatibilidad heredados de v3. El editor los marca vía `suggestCanonicalCla
   evaluar `eslint-plugin-better-tailwindcss` (`no-deprecated-classes`) como decisión aparte.
   Mientras tanto: la pista del editor + corrección oportunista al tocar cada archivo.
 
+## Rendimiento del frontend
+
+Medición, resultados y pendientes en `docs/06-operations/frontend-performance.md` (auditoría del 2026-12-04).
+
+- **Las clases de Tailwind se escriben en archivos de `src/`.** `globals.css` limita la búsqueda de clases a `src/`
+  (`source("../")`, ADR 0075): una clase que solo aparece en `openspec/`, `docs/`, `mockups/` o `scripts/` no se genera.
+- **La imagen principal sobre el pliegue lleva `priority`** (portada del álbum o la canción, foto del héroe): sin él sale con
+  `loading="lazy"` y el navegador no la pide hasta tener el diseño, lo que retrasa el LCP.
+- **Un diálogo o panel pesado que solo se monta al abrirlo se carga con `next/dynamic`** y un envoltorio `Lazy…` junto al
+  componente (ejemplo: `LazyQuickActionsDialog`), sobre todo si su disparador está en el Header o en otro componente de todas las
+  páginas. Los tests mockean el envoltorio, no el módulo real.
+- **Sin anchos en `ch` en bloques cortos sobre el pliegue** (invitaciones, botones con nota): el `ch` cambia con la fuente y el
+  texto cambia de líneas al cargarse la fuente web (CLS). Usar `rem`.
+- **Sin `<Suspense fallback={null}>` alrededor de algo que ocupa espacio sobre el contenido:** llega en un trozo posterior del
+  stream y empuja lo de abajo. En una página dinámica `useSearchParams` no necesita el límite; si hace falta uno, el fallback
+  reserva la misma altura.
+- **Los esquemas zod se importan del módulo de su dominio** (`@/lib/api/schemas/<dominio>`); no hay barril. Lo que comparten
+  varios dominios va en `schemas/common.ts`.
+- **El JavaScript de cliente del layout común no importa zod ni esquemas de forma estática** (Header, campana, buscador y lo
+  que cuelgue de ellos): la llamada que valida con un esquema se pide con `import()` al usarse (`loadApi` en `NotificationBell`,
+  `loadCatalogApi` en `ScopedSearchField`). `apiFetch` lee el cuerpo de error sin zod. Lo comprueba
+  `src/app/[locale]/layout-client-imports.test.ts`.
+- **El armazón de `[locale]` no comparte referencias de cliente con la página de Inicio.** Una referencia de cliente es un
+  módulo "use client" (o un paquete con componentes cliente: `next-intl`, `next-intl/navigation`, `next/link`, `next/image`…)
+  que se renderiza desde código de servidor. Next 15 funde en el manifiesto de cada página los de todas las entradas del grupo
+  `app/[locale]` (layout, `not-found`, `error`, la ruta comodín e Inicio) y, si una está también en Inicio, puede ganar la de
+  Inicio: las páginas que no la usan por su cuenta descargan el JavaScript de Inicio. Esos archivos (y lo que renderizan desde el
+  servidor, como el pie) enlazan con `ShellLink` (`src/components/layout/ShellLink.tsx`) en vez de `Link`, y el layout entrega
+  los textos con `LayoutMessagesProvider`. Lo comprueba `src/app/[locale]/layout-client-imports.test.ts`
+  (docs/06-operations/frontend-performance.md).
+- **Sin cálculos en el nivel superior de un módulo que importan los esquemas** (listas de `Intl`, `Set` grandes): se hacen la
+  primera vez que se piden (`getTimezones` en `src/lib/music-identity.ts`).
+- **Manejadores de `scroll` o `resize` que leen el diseño** (`getBoundingClientRect`) se agrupan con `requestAnimationFrame`.
+
+## Registro y métricas
+
+Detalle en `docs/06-operations/observability.md` (ADR 0071).
+
+- **En el servidor se registra con `log` de `@/lib/log`**, nunca con `console` (ESLint lo exige en `src/`).
+- **Datos en campos, no en el mensaje:** `log.error("no se pudo sincronizar la discografía", { error, artistId })`. Los campos
+  se serializan, se filtran por nombre y se pueden buscar; el mensaje no se filtra.
+- **Niveles:** `error` = algo falló y alguien debería mirarlo; `warn` = degradación esperable (cola saturada, paso omitido);
+  `info` = hechos de operación (petición, fusión); `debug` = diagnóstico local.
+- **Métricas:** nombres `snake_case` con unidad (`_seconds`, `_bytes`, `_total` en contadores) y etiquetas de valores
+  acotados. Nunca un id, un usuario ni una URL como etiqueta: cada valor es una serie nueva.
+
 ## Principio general
 
 Toda convención nueva que surja durante el desarrollo se agrega a este documento en el momento en que se decide, no después — así ninguna herramienta de IA ni colaborador humano tiene que inferir el estilo del proyecto leyendo código existente.

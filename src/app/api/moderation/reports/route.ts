@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { ModerationReportQuerySchema, ReportContentRequestSchema } from "@/lib/api/schemas";
+import { ModerationReportQuerySchema, ReportContentRequestSchema } from "@/lib/api/schemas/moderation";
 import { requirePermission, requireUser } from "@/services/auth/authorization";
 import { reportContent } from "@/services/moderation";
 import { listModerationReports } from "@/services/moderation-queries";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async (request: NextRequest) => {
   await requirePermission("moderation.review_content");
@@ -16,7 +17,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const parsed = ReportContentRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = ReportContentRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "El reporte no es válido");
   const user = await requireUser();
   const target = parsed.data.targetType === "comment"

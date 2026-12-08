@@ -6,7 +6,7 @@ import {
   type WantToListenListResponse,
   type WantToListenEntry,
   type WantToListenTarget,
-} from "./schemas";
+} from "./schemas/want-to-listen";
 import { z } from "zod";
 
 export function getMyWantToListen(

@@ -10,7 +10,8 @@ export interface MBArtistCreditItem {
 export interface MBArtistSummary {
   id: string; // mbid
   name: string;
-  type?: string; // 'Person' | 'Group' | 'Orchestra' | 'Choir' | 'Character' | 'Other'
+  /** MusicBrainz lo manda en `null` en artistas sin tipo (p. ej. en relaciones de Mötley Crüe). */
+  type?: string | null; // 'Person' | 'Group' | 'Orchestra' | 'Choir' | 'Character' | 'Other'
   disambiguation?: string;
 }
 

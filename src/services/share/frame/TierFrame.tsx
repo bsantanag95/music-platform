@@ -5,7 +5,7 @@ import { SHARE_FONT_FAMILIES } from "../fonts";
 import { ScoreChip, clip } from "./LaminaFrame";
 import { TopShell, type TopShellProps } from "./TopFrame";
 
-// Tier list (docs/05-features/sharing.md §4.3, openspec: add-tier-list-lamina-phase1): seis niveles con la etiqueta sobre el color de su
+// Tier list (docs/05-features/sharing.md §4.3, openspec: add-tier-list-lamina-phase1, redesign-ratings-score-phase4): siete niveles con la etiqueta sobre el color de su
 // tramo de la escala de la casa. Las carátulas nunca pasan de 250 px ni se amplían (ADR 0018): la ficha más grande es de 120 px.
 
 const data = SHARE_FONT_FAMILIES.data;
@@ -127,7 +127,7 @@ function Tile({ item, size }: { item: TierTile; size: number }) {
   );
 }
 
-/** Todos los formatos: los seis niveles, vacíos incluidos; en Enlace, los tres primeros con discos. */
+/** Todos los formatos: los siete niveles, vacíos incluidos; en Enlace, los tres primeros con discos. */
 export function TierChart({ rows, ...frame }: TierChartProps) {
   const shown = frame.canvas === "link" ? rows.filter((row) => row.items.length > 0).slice(0, LINK_TIERS) : rows;
   const body = BODY[frame.canvas];

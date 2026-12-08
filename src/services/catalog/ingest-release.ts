@@ -1,14 +1,16 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { release, recording, track, releaseGroup, type ReleaseRow } from "@/db/schema";
+import { credit, release, recording, track, releaseGroup, type ReleaseRow } from "@/db/schema";
 import { musicbrainz } from "../musicbrainz/client";
 import { normalizeReleaseDate, yearFromMbDate } from "../musicbrainz/mappers";
-import { ingestCredits } from "./ingest-discography";
+import { ingestCredits, ingestCreditsBatch } from "./ingest-discography";
 import { pickRepresentativeRelease, deriveEditionLabel } from "./representative-release";
 import { fetchReleaseEditions, saveReleaseEditions } from "./release-editions";
 import { completePersonnelSync, savePersonnelCredits } from "./personnel-credits";
 import { saveWorkCredits } from "./work-credits";
-import type { MBReleaseSummary } from "../musicbrainz/types";
+import type { MBRelease, MBReleaseSummary } from "../musicbrainz/types";
+
+type Executor = Pick<typeof db, "select" | "insert" | "delete">;
 
 /**
  * Persiste la fecha de lanzamiento canónica del release-group
@@ -29,7 +31,11 @@ export async function persistCanonicalReleaseDate(
   await db
     .update(releaseGroup)
     .set({
-      ...(date !== null ? { firstReleaseDate: date } : {}),
+      // Sin día en la fuente, el guardado se queda. Con la fecha corregida (migración 0108) se nombra vacío: lo que el
+      // trigger guarda como "visto en la fuente" no puede ser el día corregido.
+      firstReleaseDate:
+        date ??
+        sql`CASE WHEN 'date' = ANY(${releaseGroup.correctedFields}) THEN NULL ELSE ${releaseGroup.firstReleaseDate} END`,
       ...(year !== null ? { firstReleaseYear: year } : {}),
     })
     .where(eq(releaseGroup.id, releaseGroupId));
@@ -60,6 +66,8 @@ export async function findOrIngestTracklist(
     .limit(1);
 
   if (existing) return existing;
+  // Sin identificador no hay nada que pedir a la fuente (un disco manual siempre trae su edición, ADR 0066).
+  if (!releaseGroupMbid) return null;
 
   const { editions, firstReleaseDate } = await fetchReleaseEditions(releaseGroupMbid);
   await persistCanonicalReleaseDate(releaseGroupId, firstReleaseDate);
@@ -108,38 +116,7 @@ export async function ingestReleaseTracklist(
   const releaseRow = insertedReleases[0];
   if (!releaseRow) throw new Error(`No se pudo hacer upsert de la edición ${full.id}`);
 
-  for (const medium of full.media ?? []) {
-    for (const mbTrack of medium.tracks ?? []) {
-      const insertedRecordings = await db
-        .insert(recording)
-        .values({
-          mbid: mbTrack.recording.id,
-          title: mbTrack.recording.title,
-          durationSec: mbTrack.recording.length
-            ? Math.round(mbTrack.recording.length / 1000)
-            : null,
-        })
-        .onConflictDoUpdate({ target: recording.mbid, set: { title: mbTrack.recording.title } })
-        .returning();
-
-      const recordingRow = insertedRecordings[0];
-      if (!recordingRow) continue;
-
-      await db
-        .insert(track)
-        .values({
-          releaseId: releaseRow.id,
-          recordingId: recordingRow.id,
-          discNumber: medium.position,
-          position: mbTrack.position,
-        })
-        .onConflictDoNothing();
-
-      if (mbTrack["artist-credit"]?.length) {
-        await ingestCredits(mbTrack["artist-credit"], { recordingId: recordingRow.id });
-      }
-    }
-  }
+  await writeTracks(releaseRow.id, full);
 
   // Créditos de personal: vienen en la misma respuesta (`getRelease` pide las relaciones).
   await savePersonnelCredits(releaseRow.id, full);
@@ -148,6 +125,81 @@ export async function ingestReleaseTracklist(
   await saveWorkCredits(releaseRow.id, full);
 
   return releaseRow;
+}
+
+/**
+ * Grabaciones y pistas de una edición, con sus créditos de artista, a partir de la respuesta de `getRelease`.
+ * En la primera ingesta (`replace: false`) solo agrega. La actualización forzada (`replace: true`, openspec:
+ * add-catalog-data-reports) ya borró las pistas de la edición: además renueva la duración y reemplaza los créditos de
+ * artista de cada grabación. Las grabaciones nunca se borran.
+ *
+ * Todo en lote, no por pista: un upsert de las grabaciones, un INSERT de las pistas y los créditos con
+ * `ingestCreditsBatch` (la primera visita a un álbum avisaba N+1, `src/db/query-counter.ts`). Devuelve el id de la
+ * grabación de cada pista, en el orden de la edición.
+ */
+export async function writeTracks(
+  releaseId: string,
+  full: MBRelease,
+  { executor = db, replace = false }: { executor?: Executor; replace?: boolean } = {},
+): Promise<string[]> {
+  const tracks = (full.media ?? []).flatMap((medium) =>
+    (medium.tracks ?? []).map((mbTrack) => ({ discNumber: medium.position, mbTrack })),
+  );
+  if (tracks.length === 0) return [];
+
+  // Una grabación puede repetirse en la edición (misma toma en dos discos): un INSERT … ON CONFLICT DO UPDATE no
+  // admite dos filas con el mismo mbid, así que se deja la primera, como hacía la pasada por pista. Ordenadas por mbid,
+  // dos ingestas concurrentes toman los candados en el mismo orden.
+  const recordingValues = new Map<string, { mbid: string; title: string; durationSec: number | null }>();
+  for (const { mbTrack } of tracks) {
+    const { id: mbid, title, length } = mbTrack.recording;
+    if (!recordingValues.has(mbid)) {
+      recordingValues.set(mbid, { mbid, title, durationSec: length ? Math.round(length / 1000) : null });
+    }
+  }
+  const recordingRows = await executor
+    .insert(recording)
+    .values([...recordingValues.values()].sort((a, b) => (a.mbid < b.mbid ? -1 : a.mbid > b.mbid ? 1 : 0)))
+    .onConflictDoUpdate({
+      target: recording.mbid,
+      set: {
+        title: sql`excluded.title`,
+        ...(replace ? { durationSec: sql`excluded.duration_sec` } : {}),
+      },
+    })
+    .returning({ id: recording.id, mbid: recording.mbid });
+  const recordingIdByMbid = new Map(recordingRows.flatMap((row) => (row.mbid ? [[row.mbid, row.id] as const] : [])));
+
+  const written = tracks.flatMap(({ discNumber, mbTrack }) => {
+    const recordingId = recordingIdByMbid.get(mbTrack.recording.id);
+    return recordingId ? [{ discNumber, mbTrack, recordingId }] : [];
+  });
+  if (written.length === 0) return [];
+
+  await executor
+    .insert(track)
+    .values(
+      written.map(({ discNumber, mbTrack, recordingId }) => ({
+        releaseId,
+        recordingId,
+        discNumber,
+        position: mbTrack.position,
+      })),
+    )
+    .onConflictDoNothing();
+
+  const credited = written.filter(({ mbTrack }) => mbTrack["artist-credit"]?.length);
+  if (credited.length > 0) {
+    if (replace) {
+      const recordingIds = [...new Set(credited.map(({ recordingId }) => recordingId))];
+      await executor.delete(credit).where(inArray(credit.recordingId, recordingIds));
+    }
+    await ingestCreditsBatch(
+      credited.map(({ mbTrack, recordingId }) => ({ credits: mbTrack["artist-credit"]!, target: { recordingId } })),
+      executor,
+    );
+  }
+  return written.map(({ recordingId }) => recordingId);
 }
 
 /**

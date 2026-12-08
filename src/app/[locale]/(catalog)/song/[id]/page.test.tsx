@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   loadRecordingDetail: vi.fn(),
   loadSession: vi.fn(),
   loadCanModerate: vi.fn(),
+  loadCanCurate: vi.fn(),
   loadPrincipalRelease: vi.fn(),
   loadTrackStrip: vi.fn(),
   loadRecordingCredits: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock("./song-data", () => ({
   loadRecordingDetail: mocks.loadRecordingDetail,
   loadSession: mocks.loadSession,
   loadCanModerate: mocks.loadCanModerate,
+  loadCanCurate: mocks.loadCanCurate,
   loadPrincipalRelease: mocks.loadPrincipalRelease,
   loadTrackStrip: mocks.loadTrackStrip,
   loadRecordingCredits: mocks.loadRecordingCredits,
@@ -123,7 +125,7 @@ const disc = (releaseGroupId: string, title: string, category: string, year: num
 function makeDetail(overrides: Partial<RecordingDetail> = {}): RecordingDetail {
   const principal = disc(UYI, "Use Your Illusion I", "studio", 1991);
   return {
-    recording: { id: RID, mbid: null, title: "November Rain", searchText: null, durationSec: 537 },
+    recording: { id: RID, mbid: null, title: "November Rain", searchText: null, correctedFields: [], durationSec: 537 },
     credits: [{ artistId: GNR, name: "Guns N' Roses", role: "primary", joinPhrase: null }],
     containingAlbums: [
       principal,
@@ -183,6 +185,18 @@ const VERSIONS: RecordingVersions = {
   others: [],
 };
 
+/** Lista de un disco de `total` pistas con la grabación de la página en `at` (1-based), para la tira y «En el disco». */
+function discTracks(total: number, at: number, discs = 1) {
+  const perDisc = Math.ceil(total / discs);
+  return Array.from({ length: total }, (_, i) => ({
+    recordingId: i + 1 === at ? RID : i + 1 === at - 1 ? "prev" : i + 1 === at + 1 ? "next" : `t${i + 1}`,
+    discNumber: Math.floor(i / perDisc) + 1,
+    position: (i % perDisc) + 1,
+    title: i + 1 === at ? "November Rain" : i + 1 === at - 1 ? "Double Talkin' Jive" : i + 1 === at + 1 ? "The Garden" : `Pista ${i + 1}`,
+    durationSec: 200,
+  }));
+}
+
 const STATS = {
   ratings: { count: 128, averageStars: 4.3 },
   reactions: { count: 60, top: "obsessed" },
@@ -202,6 +216,7 @@ beforeEach(() => {
     multiDisc: false,
     previous: { recordingId: "prev", discNumber: 1, position: 9, title: "Double Talkin' Jive" },
     next: { recordingId: "next", discNumber: 1, position: 11, title: "The Garden" },
+    tracks: discTracks(16, 10),
   });
   mocks.loadRecordingCredits.mockResolvedValue(CREDITS);
   mocks.loadVersions.mockResolvedValue(VERSIONS);
@@ -232,13 +247,15 @@ describe("página de canción", () => {
     await expect(SongPage({ params: Promise.resolve({ id: RID }) })).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("cabecera: antetítulo con la pista del disco principal, ficha técnica y comunidad", async () => {
+  it("tarjeta: antetítulo, ficha en dos columnas con disco y pista, y comunidad", async () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "November Rain" })).toBeInTheDocument();
-    // El antetítulo ya no repite el disco: lo nombran las migas y la tira.
-    // La posición vive solo en la tira; el antetítulo es "Canción".
+    // El antetítulo es "Canción"; disco y posición los dice la ficha (openspec: modernize-song-page-phase1).
     expect(screen.getByText(song.kicker)).toBeInTheDocument();
-    expect(screen.queryByText(/Pista 10/)).not.toBeInTheDocument();
+    expect(screen.getByText(song.disc, { selector: "dt" }).nextElementSibling).toHaveTextContent("Use Your Illusion I");
+    expect(screen.getByText(song.track, { selector: "dt" }).nextElementSibling).toHaveTextContent("10 de 16");
+    // La primera aparición es el disco principal: solo su fecha (aquí, el año).
+    expect(screen.getByText(song.firstAppearance).nextElementSibling).toHaveTextContent(/^1991$/);
     expect(screen.getByRole("link", { name: "Ir a Use Your Illusion I" })).toHaveAttribute("href", UYI_ALBUM);
     expect(screen.getByText("8:57")).toBeInTheDocument();
     expect(screen.getByText(song.writtenBy)).toBeInTheDocument();
@@ -279,6 +296,37 @@ describe("página de canción", () => {
     expect(within(strip).queryByText("—")).not.toBeInTheDocument();
   });
 
+  it("sin ninguna actividad ni listas, la tarjeta no dibuja el bloque de comunidad", async () => {
+    mocks.loadSongCommunity.mockResolvedValue({
+      ratings: { count: 0, averageStars: null },
+      reactions: { count: 0, top: null },
+      favorites: { kind: "exact", value: 0 },
+      listCount: 0,
+    });
+    await renderPage();
+    expect(screen.queryByRole("region", { name: catalogEs.album.community.heading })).not.toBeInTheDocument();
+    expect(screen.queryByText(/actividad de la comunidad/)).not.toBeInTheDocument();
+  });
+
+  it("producción y versiones en la ficha", async () => {
+    mocks.loadRecordingCredits.mockResolvedValue({
+      ...CREDITS,
+      groups: {
+        ...CREDITS.groups,
+        production: [
+          { artistId: "mike", name: "Mike Clink", creditedAs: null, roles: [{ relationType: "producer", attributes: [] }] },
+          { artistId: "eng", name: "Ingeniera", creditedAs: null, roles: [{ relationType: "engineer", attributes: [] }] },
+        ],
+      },
+    });
+    await renderPage();
+    const production = screen.getByText(song.production, { selector: "dt" }).nextElementSibling!;
+    expect(within(production as HTMLElement).getByRole("link", { name: "Mike Clink" })).toBeInTheDocument();
+    expect(production).not.toHaveTextContent("Ingeniera");
+    // Una cover y una en vivo: dos versiones, con enlace a su sección.
+    expect(screen.getByRole("link", { name: "2 versiones →" })).toHaveAttribute("href", "#song-versions");
+  });
+
   it("primera aparición en un disco distinto del principal: dice su tipo", async () => {
     const single = disc("single", "Manchild", "single_ep", 1985);
     mocks.loadRecordingDetail.mockResolvedValue({
@@ -300,7 +348,7 @@ describe("página de canción", () => {
   it("tira de pistas con la anterior y la siguiente", async () => {
     await renderPage();
     const strip = screen.getByRole("navigation", { name: song.strip.label });
-    expect(within(strip).getByText("· 10 de 16")).toBeInTheDocument();
+    expect(within(strip).getByText(song.strip.heading)).toBeInTheDocument();
     // Chevron SVG común, no flechas tipográficas (refine-song-page-phase1).
     expect(within(strip).getByText(song.strip.previousLabel)).toBeInTheDocument();
     expect(within(strip).getByText(song.strip.nextLabel)).toBeInTheDocument();
@@ -317,6 +365,7 @@ describe("página de canción", () => {
       multiDisc: false,
       previous: null,
       next: { recordingId: "next", discNumber: 1, position: 2, title: "Tears" },
+      tracks: discTracks(16, 1),
     });
     await renderPage();
     const strip = screen.getByRole("navigation", { name: song.strip.label });
@@ -331,7 +380,59 @@ describe("página de canción", () => {
     mocks.loadTrackStrip.mockResolvedValue(null);
     await renderPage();
     expect(screen.queryByRole("navigation", { name: song.strip.label })).not.toBeInTheDocument();
+    expect(screen.queryByText(song.track)).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: /En el disco/ })).not.toBeInTheDocument();
     expect(screen.getByText(song.kicker)).toBeInTheDocument();
+  });
+
+  it("«En el disco»: todas las pistas, la actual marcada sin enlace, y el total", async () => {
+    await renderPage();
+    const column = screen.getByRole("complementary", { name: "En el disco · 1991" });
+    const items = within(column).getAllByRole("listitem");
+    expect(items).toHaveLength(16);
+    const current = within(column).getByText("November Rain").closest("[aria-current]");
+    expect(current).toHaveAttribute("aria-current", "page");
+    expect(current?.closest("a")).toBeNull();
+    expect(within(column).getByRole("link", { name: /The Garden/ })).toHaveAttribute("href", "/song/next");
+    expect(within(column).getByText("16 pistas · 53:20")).toBeInTheDocument();
+    expect(within(column).queryByText(/Ver las/)).not.toBeInTheDocument();
+  });
+
+  it("«En el disco» de un disco largo: ventana de 11 pistas, cortes y enlace al disco", async () => {
+    mocks.loadTrackStrip.mockResolvedValue({
+      current: { recordingId: RID, discNumber: 1, position: 15, title: "November Rain" },
+      index: 15,
+      total: 40,
+      multiDisc: false,
+      previous: null,
+      next: null,
+      tracks: discTracks(40, 15),
+    });
+    await renderPage();
+    const column = screen.getByRole("complementary", { name: "En el disco · 1991" });
+    expect(within(column).getByText("Pista 10")).toBeInTheDocument();
+    expect(within(column).getByText("Pista 20")).toBeInTheDocument();
+    expect(within(column).queryByText("Pista 9")).not.toBeInTheDocument();
+    expect(within(column).queryByText("Pista 21")).not.toBeInTheDocument();
+    expect(within(column).getAllByText("…")).toHaveLength(2);
+    expect(within(column).getByRole("link", { name: "Ver las 40 pistas en el disco →" })).toHaveAttribute("href", UYI_ALBUM);
+  });
+
+  it("«En el disco» de dos medios: un rótulo por disco y numeración disco-pista", async () => {
+    mocks.loadTrackStrip.mockResolvedValue({
+      current: { recordingId: RID, discNumber: 1, position: 2, title: "November Rain" },
+      index: 2,
+      total: 6,
+      multiDisc: true,
+      previous: null,
+      next: null,
+      tracks: discTracks(6, 2, 2),
+    });
+    await renderPage();
+    const column = screen.getByRole("complementary", { name: "En el disco · 1991" });
+    expect(within(column).getByText("Disco 1")).toBeInTheDocument();
+    expect(within(column).getByText("Disco 2")).toBeInTheDocument();
+    expect(within(column).getByText("2-1")).toBeInTheDocument();
   });
 
   it("un solo autor: la ficha lo nombra y no hay bloque Composición", async () => {
@@ -483,16 +584,17 @@ describe("página de canción", () => {
     expect(within(credits).getByText("+2")).toBeInTheDocument();
   });
 
-  it("discos por tipo, con la marca original y el '+N' en recopilaciones", async () => {
+  it("apariciones en franja: todos los discos por tipo, la marca original y el resumen por tipo", async () => {
     await renderPage();
     const section = screen.getByRole("region", { name: song.appearances.heading });
-    expect(within(section).getByText(song.appearances.groups.studio, { exact: false })).toBeInTheDocument();
+    // Sin "+N": los 7 discos a la vista, en el orden de los tipos (estudio, singles, recopilaciones).
+    const titles = within(section).getAllByRole("link").map((link) => link.querySelector(".line-clamp-2")?.textContent);
+    expect(titles).toEqual(["Use Your Illusion I", "November Rain", "Yesterdays", "Use Your Illusion", "Greatest Hits", "Best Ballads", "Roses N' Guns"]);
+    expect(within(section).queryByRole("button")).not.toBeInTheDocument();
     expect(within(section).getByText(song.appearances.original)).toBeInTheDocument();
-    // Un solo disco en el grupo: sin "· 1".
-    expect(within(section).getByText(song.appearances.groups.studio).textContent).toBe(song.appearances.groups.studio);
-    const more = within(section).getByRole("button", { name: "+1 más" });
-    fireEvent.click(more);
-    expect(within(section).getByRole("link", { name: /Roses N' Guns/ })).toBeInTheDocument();
+    expect(within(section).getByText("1 álbum de estudio · 2 singles y EP · 4 recopilaciones")).toBeInTheDocument();
+    // El tipo solo cuando no es de estudio.
+    expect(within(section).getAllByText("recopilación")).toHaveLength(4);
   });
 
   it("apariciones: mes y año cuando la fecha lo tiene y la fecha completa del primer lanzamiento", async () => {
@@ -521,13 +623,15 @@ describe("página de canción", () => {
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     // Otros artistas: año, artista, disco y la versión con sus atributos extra.
     expect(within(section).getByRole("link", { name: "Rockabye Baby!" })).toHaveAttribute("href", "/artist/rockabye");
-    expect(within(section).getByRole("link", { name: "Lullaby Renditions" })).toHaveAttribute("href", "/album/lull");
-    expect(within(section).getByRole("link", { name: song.versions.openVersion })).toHaveAttribute("href", "/song/cover-1");
+    // Una sola grabación sin variante: el disco enlaza a la versión, sin "Ver versión".
+    expect(within(section).getByRole("link", { name: "Lullaby Renditions" })).toHaveAttribute("href", "/song/cover-1");
+    expect(within(section).queryByText("Ver versión")).not.toBeInTheDocument();
+    expect(within(section).getByText("4:47")).toBeInTheDocument();
     expect(within(section).getByText(catalogEs.versionAttributes.instrumental)).toBeInTheDocument();
     fireEvent.click(tabs[1]!);
     expect(tabs[1]).toHaveAttribute("aria-selected", "true");
     expect(within(section).queryByRole("link", { name: "Rockabye Baby!" })).not.toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: "Live Era '87–'93" })).toHaveAttribute("href", "/album/era");
+    expect(within(section).getByRole("link", { name: "Live Era '87–'93" })).toHaveAttribute("href", "/song/live-1");
   });
 
   it("una versión del artista comodín de MusicBrainz dice «Artista desconocido» sin enlace", async () => {
@@ -566,8 +670,9 @@ describe("página de canción", () => {
     expect(within(section).getByRole("link", { name: "Grabación 1" })).toHaveAttribute("href", "/song/plain-a");
     expect(within(section).getByRole("link", { name: "Grabación 2" })).toHaveAttribute("href", "/song/plain-b");
     // Sin disco: su propia fila.
-    expect(within(section).getByText(song.versions.noDisc)).toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: song.versions.openVersion })).toHaveAttribute("href", "/song/loose");
+    expect(within(section).getByRole("link", { name: song.versions.noDisc })).toHaveAttribute("href", "/song/loose");
+    // Varias grabaciones en el disco: el disco enlaza al disco.
+    expect(within(section).getByRole("link", { name: "Live Era '87–'93" })).toHaveAttribute("href", "/album/era");
   });
 
   it("otras versiones: más de 10 discos muestran '+N más'", async () => {
@@ -607,9 +712,19 @@ describe("página de canción", () => {
     expect(screen.queryByText(song.writtenBy)).not.toBeInTheDocument();
   });
 
-  it("anónimo: el panel invita a iniciar sesión y no hay reseñas", async () => {
+  it("el título de los comentarios tiene el estilo de las secciones de la canción", async () => {
     await renderPage();
-    expect(screen.getByText(song.relation.signInPrompt)).toBeInTheDocument();
+    const comments = screen.getByRole("heading", { level: 2, name: catalogEs.social.commentsHeading });
+    const versions = screen.getByRole("heading", { level: 2, name: song.versions.heading });
+    expect(comments.className).toBe(versions.className);
+  });
+
+  it("anónimo: «Valorar esta canción» en lugar del panel, y no hay reseñas", async () => {
+    await renderPage();
+    expect(screen.getByRole("link", { name: song.rateInvite })).toHaveAttribute("href", "/auth/login");
+    expect(screen.getByText(song.rateInviteNote)).toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: catalogEs.album.relation.heading })).not.toBeInTheDocument();
+    expect(screen.queryByText(song.relation.signInPrompt)).not.toBeInTheDocument();
     expect(screen.queryByText(catalogEs.album.relation.writeReview)).not.toBeInTheDocument();
   });
 
@@ -623,6 +738,11 @@ describe("página de canción", () => {
     });
     await renderPage();
     expect(screen.getByRole("button", { name: song.relation.favorite })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("link", { name: song.rateInvite })).not.toBeInTheDocument();
+    // El panel va fuera de la tarjeta, en la columna del cuerpo: su alto no estira la cabecera (fix-song-card-height).
+    const panel = screen.getByRole("complementary", { name: catalogEs.album.relation.heading });
+    expect(panel.closest("header")).toBeNull();
+    expect(screen.getByRole("navigation", { name: song.strip.label }).closest("header")).not.toBeNull();
     expect(mocks.loadSongPersonalState).toHaveBeenCalledWith("u1", RID);
   });
 });

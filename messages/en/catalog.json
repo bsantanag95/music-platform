@@ -3,6 +3,7 @@
     "navLabel": "Explore",
     "pageTitle": "Explore albums",
     "heading": "Explore",
+    "intro": "Browse the catalog by collections, genres and eras, and see what the community is listening to and what just came out.",
     "newReleasesHeading": "New releases",
     "decadesHeading": "Explore by decade",
     "genresHeading": "Explore by genre",
@@ -37,17 +38,14 @@
     "notFoundTitle": "Slice not found",
     "notFoundDescription": "That discovery filter is not valid.",
     "familyResultsHeading": "Albums · {family}",
-    "genresDescription": "Pick a genre family to see its albums.",
-    "moreFamilies": "{count, plural, one {# more family} other {# more families}}",
+    "genresDescription": "The six broadest families up front; the rest in the index.",
     "upcomingHeading": "Upcoming releases",
-    "upcomingDescription": "What comes out in the next {days} days, soonest first.",
     "seeAll": "See all",
     "releasesNavLabel": "Releases",
     "newReleasesResultsHeading": "New releases",
     "upcomingResultsHeading": "Upcoming releases",
     "upcomingCrumb": "Upcoming releases",
-    "newReleasesDescription": "Studio albums, singles and EPs released in the last {days} days.",
-    "decadesDescription": "Pick an era to browse it.",
+    "decadesDescription": "Pick an era and browse it year by year.",
     "decadeAllYears": "Whole decade",
     "yearResultsHeading": "Albums from {year}",
     "topRatedDescription": "By average, among albums with at least {min} ratings.",
@@ -60,21 +58,17 @@
     "clearFilters": "Clear filters",
     "paginationLabel": "Pagination",
     "pageIndicator": "Page {page}",
-    "fewerFamilies": "Show fewer",
-    "earlierDecades": "Earlier decades",
-    "fewerDecades": "Show fewer",
     "countdown": "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
     "jump": {
       "label": "On this page",
       "popular": "Popular",
       "collections": "Collections",
       "genres": "Genres",
-      "newReleases": "New releases",
-      "upcoming": "Upcoming",
       "awards": "Awards",
       "hallOfFame": "{count, plural, one {Hall of Fame} other {Halls of Fame}}",
       "topRated": "Top rated",
-      "decades": "Decades"
+      "decades": "Decades",
+      "releases": "Releases"
     },
     "collectionsHeading": "Collections",
     "collectionsDescription": "Ways through the catalog: anniversaries, awards, rankings and finds.",
@@ -142,7 +136,14 @@
       "popularMonthSummary": "The albums that moved the community most in {month}: listens, ratings, reviews, favorites and lists, counting people.",
       "popularMonthNote": "{count, plural, one {# person} other {# people}}"
     },
-    "albumCount": "{formatted} {count, plural, one {album} other {albums}}"
+    "albumCount": "{formatted} {count, plural, one {album} other {albums}}",
+    "genresIndexLabel": "More families",
+    "beforeDecade": "Before {year}",
+    "releasesHeading": "Releases",
+    "releasesDescription": "What came out in the last {recent} days and what comes out in the next {upcoming} days.",
+    "releasesPublished": "Out",
+    "releasesShowMore": "{count, plural, one {Show # more} other {Show # more}}",
+    "releasesShowLess": "Show less"
   },
   "search": {
     "documentTitle": "“{query}” in {type} · Search",
@@ -181,7 +182,7 @@
       "count": "{count, plural, =0 {No catalog suggestions} one {# suggestion} other {# suggestions}}",
       "seeAll": "Search <q>“{query}”</q> in {type}",
       "otherTypes": "Other type",
-      "fromCatalog": "In your catalog"
+      "fromCatalog": "In the catalog"
     },
     "recent": {
       "heading": "Recent searches",
@@ -194,7 +195,7 @@
       "count": "{count, plural, one {# result} other {# results}}",
       "countOver": "more than {count, number}",
       "tabsLabel": "Result type",
-      "cachedTag": "in your catalog",
+      "cachedTag": "in the catalog",
       "switchLabel": "Search “{query}” in:",
       "emptyTitle": "No matches",
       "emptyTitleType": {
@@ -244,7 +245,12 @@
         "memberOf": "Member of {band}",
         "memberOfMore": "Member of {band} and {count, plural, one {# more} other {# more}}",
         "activeSpan": "Active {from}–{to}",
-        "activeSpanOpen": "Active since {from}"
+        "activeSpanOpen": "Active since {from}",
+        "choiceTitle": "Which “{query}” are you looking for?",
+        "reasonCatalog": "{count, plural, one {# record in the catalog} other {# records in the catalog}}",
+        "reasonIdentical": "Same name as “{query}”",
+        "closestNote": "Closest in the catalog",
+        "showAll": "Show all {count}"
       },
       "albums": {
         "categoryLabel": "Category",
@@ -254,14 +260,23 @@
         "decade": "{decade}s",
         "community": "{average} · {count}",
         "communityTitle": "Average of {count} ratings",
-        "yours": "Your rating {stars}"
+        "yours": "Your rating {stars}",
+        "answerLabel": "Best answer",
+        "viewAlbum": "View the record",
+        "tracksMore": "and {count, plural, one {# more song} other {# more songs}}",
+        "also": "Also:",
+        "others": "Other albums",
+        "othersNamed": "Other records called “{query}”"
       },
       "songs": {
         "interpretation": "Read as the song “{song}” by {artist}",
         "alternative": "Did you mean “{song}” by {artist}?",
         "otherSongs": "Other songs with that title",
         "openSong": "See albums for “{song}”",
-        "noAlbums": "We don't know the albums for this version yet."
+        "noAlbums": "We don't know the albums for this version yet.",
+        "answerLabel": "Best answer",
+        "appearsIn": "Appears on {count, plural, one {# record} other {# records}}",
+        "viewSong": "View the song"
       },
       "songContext": {
         "title": "Albums that contain “{song}”",
@@ -279,6 +294,34 @@
         "inCommon": "{count} in common",
         "private": "Private profile",
         "signInNotice": "<link>Sign in</link> to follow the people you find."
+      },
+      "otherType": {
+        "title": "“{query}” in {type}",
+        "seeAll": "View {type}"
+      },
+      "noResults": {
+        "title": "Nothing matches “{query}” in {type}",
+        "lead": "We searched the catalog and MusicBrainz.",
+        "inOtherTypes": "In other types in the catalog",
+        "inType": "In {type}",
+        "seeType": "View {type}",
+        "tipsHeading": "Try this",
+        "tipFewer": "Use fewer words or check the spelling.",
+        "startHeading": "Or start here",
+        "start": {
+          "explore": {
+            "title": "Explore",
+            "text": "Collections, genres and decades"
+          },
+          "releases": {
+            "title": "Releases",
+            "text": "What just came out and what is coming"
+          },
+          "lists": {
+            "title": "Lists",
+            "text": "Journeys from the community"
+          }
+        }
       }
     },
     "origin": {
@@ -333,10 +376,21 @@
       "durationPlaceholder": "m:ss",
       "durationInvalid": "Write the length as m:ss (for example 7:00)",
       "submit": "Search",
+      "apply": "Apply",
+      "clearAll": "Clear all",
+      "filtersButton": "{count, plural, =0 {Filters} other {Filters · #}}",
+      "filtersTitle": "Filters",
+      "closeFilters": "Close filters",
+      "decade": "The {from}s",
+      "mainPlaceholder": "{field} (optional)",
+      "landingTitle": {
+        "artist": "Pick filters or type a name",
+        "album": "Pick filters or type a title",
+        "song": "Pick filters or type a title"
+      },
+      "landingCatalog": "“From the catalog” filters only look at what's already loaded here.",
       "clear": "Clear",
       "resultsTitle": "Results",
-      "editSearch": "Edit search",
-      "hideForm": "Hide form",
       "criteriaLabel": "Search criteria",
       "removeCriterion": "Remove {criterion}",
       "chips": {
@@ -381,12 +435,15 @@
         "narrow": "To narrow it down, add:"
       },
       "groups": {
-        "identity": "Identity",
+        "type": "Artist type",
+        "artist": "Artist",
+        "artistAlbum": "Artist and album",
         "origin": "Origin",
         "period": "Period",
         "release": "Release",
         "catalog": "From the catalog",
-        "catalogHint": "They only search what's already in the catalog."
+        "catalogHint": "They only search what's already in the catalog.",
+        "catalogTag": "catalog only"
       },
       "criteriaCount": "{count, plural, =0 {No criteria} one {# criterion} other {# criteria}}",
       "errors": {
@@ -552,7 +609,10 @@
       "awards": "Awards",
       "seeAwards": "See",
       "live": "Live",
-      "setlistfm": "Concerts on setlist.fm"
+      "setlistfm": "Concerts on setlist.fm",
+      "type": "Type",
+      "genres": "Genres",
+      "andMore": "and {count} more"
     },
     "summary": {
       "readMore": "Keep reading",
@@ -630,10 +690,10 @@
     },
     "community": {
       "heading": "Community",
-      "listeners": "Listeners",
-      "followers": "Followers",
       "favorites": "<count></count> favorited it",
-      "lists": "In lists"
+      "listenersLine": "<count></count> {n, plural, one {listener} other {listeners}}",
+      "followersLine": "<count></count> {n, plural, one {follower} other {followers}}",
+      "listsLine": "{count, plural, one {# list} other {# lists}}"
     },
     "discography": {
       "heading": "Discography",
@@ -717,7 +777,12 @@
       "fewRatingsLabel": "fewer than 5 ratings",
       "favorite": "Favorite",
       "pendingMark": "On your to-listen list",
-      "actionsColumn": "Actions"
+      "actionsColumn": "Actions",
+      "barLabels": {
+        "filter": "Filter",
+        "grouping": "Group",
+        "view": "View"
+      }
     },
     "lineup": {
       "views": {
@@ -753,8 +818,17 @@
       "moreLabel": "{count, plural, one {Show # more band for {name}} other {Show # more bands for {name}}}",
       "less": "Show less",
       "pending": "We are adding the members’ other bands; they will show up on your next visit.",
-      "mainCount": "{count, plural, one {# main record} other {# main records}}"
-    }
+      "mainCount": "{count, plural, one {# main record} other {# main records}}",
+      "timeline": {
+        "title": "The band through the years",
+        "voice": "Vocals",
+        "instruments": "Instruments",
+        "now": "now"
+      }
+    },
+    "followInvite": "Follow {name}",
+    "followInviteNote": "You need an account to follow artists and log your listens.",
+    "portraitCover": "Cover of {title}"
   },
   "album": {
     "tracklistHeading": "Tracklist",
@@ -785,7 +859,11 @@
       "editionOriginal": "Original",
       "seeEditions": "See editions",
       "label": "Label",
-      "releaseUpcoming": "Out <date></date>"
+      "releaseUpcoming": "Out <date></date>",
+      "genres": "Genres",
+      "producers": "Production",
+      "editionValue": "{name} edition",
+      "editionsCount": "{count, plural, one {# edition} other {# editions}}"
     },
     "community": {
       "heading": "Community",
@@ -843,7 +921,8 @@
       "removeRatingMessage": "Your rating for this song will be deleted.",
       "removeRatingConfirm": "Remove",
       "cancel": "Cancel",
-      "addDetails": "Add details"
+      "addDetails": "Add details",
+      "songwriters": "Songwriting"
     },
     "discography": {
       "heading": "{artist} discography",
@@ -936,7 +1015,6 @@
         "saveError": "We could not save the change. Try again.",
         "done": "Done"
       },
-      "detailScale": "{score}/100",
       "genres": "Genres",
       "voteGenres": "Vote on genres",
       "reviewNone": "No review",
@@ -954,7 +1032,7 @@
         "best": "Highest rated",
         "worst": "Lowest rated"
       },
-      "empty": "No reviews of this album yet.",
+      "empty": "Nobody has reviewed this record yet.",
       "loadMore": "Load more",
       "loadingMore": "Loading...",
       "loadError": "We could not load the reviews. Try again.",
@@ -1229,13 +1307,36 @@
     },
     "upcomingTracksTitle": "Tracklist not available yet",
     "upcomingTracksDescription": "It will be available once the record is released.",
-    "noEditionsUpcomingTitle": "Out {date}"
+    "noEditionsUpcomingTitle": "Out {date}",
+    "rateInvite": "Rate this record",
+    "wantInvite": "I want to listen",
+    "onThisRecord": {
+      "heading": "On this record",
+      "lineup": "Line-up",
+      "production": "Production",
+      "editions": "Editions",
+      "allCredits": "All credits",
+      "allEditions": "{count, plural, one {See the edition} other {See all # editions}}"
+    },
+    "manual": {
+      "addedByTeam": "Added by the catalog team",
+      "source": "Source:",
+      "edit": "Edit or link"
+    }
   },
   "song": {
     "kicker": "Song",
     "duration": "Duration",
     "writtenBy": "Written by",
     "firstAppearance": "First appearance",
+    "disc": "Disc",
+    "track": "Track",
+    "genre": "Genre",
+    "production": "Production",
+    "versionsLabel": "Versions",
+    "versionsCount": "{count, plural, one {# version} other {# versions}}",
+    "rateInvite": "Rate this song",
+    "rateInviteNote": "With an account you can rate it, log your listens and save it to your lists.",
     "version": "Version",
     "versionOfCover": "Cover of <link>{title}</link> ({artist})",
     "versionOfCoverNoArtist": "Cover of <link>{title}</link>",
@@ -1250,10 +1351,10 @@
       "reactionsCount": "{count, plural, =0 {No public reactions} one {# reaction} other {# reactions}}",
       "ratingsCount": "{count, plural, =0 {No ratings} one {# rating} other {# ratings}}",
       "sparse": "Not much community activity yet",
-      "none": "No community activity yet",
       "favoritesLabel": "have it as a favorite"
     },
     "strip": {
+      "heading": "Walk the disc",
       "label": "Tracks on the record",
       "position": "{index} of {total}",
       "previous": "Previous track: {number}. {title}",
@@ -1262,6 +1363,13 @@
       "nextLabel": "Next",
       "discStart": "Start of the record",
       "discEnd": "End of the record"
+    },
+    "onDisc": {
+      "heading": "On the disc",
+      "headingYear": "On the disc · {year}",
+      "disc": "Disc {number}",
+      "count": "{count, plural, one {# track} other {# tracks}}",
+      "seeAll": "See all {count} tracks on the disc"
     },
     "appearances": {
       "heading": "This recording appears on",
@@ -1274,8 +1382,17 @@
       "original": "First release",
       "originalOn": "First release: {date}",
       "unknownYear": "Unknown year",
-      "showMore": "+{count} more",
-      "showLess": "Show less"
+      "counts": {
+        "studio": "{count, plural, one {# studio album} other {# studio albums}}",
+        "single_ep": "{count, plural, one {# single or EP} other {# singles and EPs}}",
+        "compilation": "{count, plural, one {# compilation} other {# compilations}}",
+        "live_other": "{count, plural, one {# live or other} other {# live and other}}"
+      },
+      "types": {
+        "single_ep": "single/EP",
+        "compilation": "compilation",
+        "live_other": "live or other"
+      }
     },
     "versions": {
       "heading": "Other versions of the song",
@@ -1287,14 +1404,13 @@
       "showMore": "+{count} more",
       "showLess": "Show less",
       "tablist": "Version types",
-      "openVersion": "View version",
       "recordingN": "Recording {n}",
       "noDisc": "No release",
       "columns": {
         "year": "Year",
         "artist": "Artist",
         "disc": "Release",
-        "recordings": "Recordings"
+        "recordings": "Duration and variants"
       },
       "unknownArtist": "Unknown artist"
     },
@@ -1643,6 +1759,134 @@
         "deactivated": "Your account is deactivated: reactivate it to vote."
       },
       "limit": "You've already voted on the maximum of 8 genres for this album. Remove one to vote on another."
+    }
+  },
+  "report": {
+    "sent": "Report sent. We'll let you know once we review it.",
+    "alreadyOpen": "That report is already under review.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "verifyEmail": "Confirm your email first in Settings → Account and security.",
+    "sourceOptional": "Link to a source (optional)",
+    "sourceRequired": "Link to a source",
+    "detailsOptional": "Details (optional)",
+    "data": {
+      "open": "Report a data issue",
+      "title": "Report a data issue on {name}",
+      "kindLabel": "What's wrong?",
+      "field": "Field",
+      "kinds": {
+        "wrong_data": "Something is incorrect",
+        "missing_info": "Something is missing",
+        "duplicate_or_misattributed": "It's a duplicate or doesn't belong here"
+      },
+      "details": {
+        "wrong_data": "What's wrong and what it should be",
+        "missing_info": "What's missing",
+        "duplicate_or_misattributed": "What it duplicates or whom it belongs to"
+      }
+    },
+    "fields": {
+      "artist": {
+        "name": "Name",
+        "dates_place": "Dates or place",
+        "members": "Members",
+        "links": "Links",
+        "biography": "Biography",
+        "photo": "Photo",
+        "discography": "Discography",
+        "other": "Other"
+      },
+      "release_group": {
+        "title": "Title",
+        "type": "Release type",
+        "date": "Date",
+        "artist_credit": "Credited artist",
+        "tracklist": "Track list",
+        "credits": "Credits",
+        "editions": "Editions",
+        "cover": "Cover",
+        "other": "Other"
+      },
+      "recording": {
+        "title": "Title",
+        "duration": "Duration",
+        "credits": "Credits",
+        "other": "Other"
+      }
+    },
+    "release": {
+      "open": "A release is missing",
+      "title": "Missing release by {name}",
+      "name": "Release title",
+      "type": "Type",
+      "year": "Year (optional)",
+      "types": {
+        "album": "Album",
+        "ep": "EP",
+        "single": "Single",
+        "compilation": "Compilation",
+        "live": "Live",
+        "other": "Other"
+      }
+    },
+    "artist": {
+      "open": "Can't find an artist?",
+      "title": "Missing artist",
+      "guide": "The catalog comes from MusicBrainz, an open database. Anyone can add an artist there; once it exists, search for it here by name.",
+      "guideLink": "Add the artist on MusicBrainz",
+      "fallback": "If you can't add it there, tell us with this form.",
+      "name": "Artist name"
+    },
+    "photo": {
+      "open": "Suggest a photo",
+      "openAnother": "Suggest another photo",
+      "title": "Photo of {name}",
+      "intro": "Paste the link to a Wikimedia Commons file. The license must be free: public domain, CC0, CC BY or CC BY-SA. If the photo is yours, you can upload it to Commons and paste its link here. A person reviews it before it's published.",
+      "search": "Search Wikimedia Commons",
+      "upload": "Upload your own photo to Commons",
+      "link": "Link to the Wikimedia Commons file",
+      "preview": "Show the photo",
+      "previewing": "Checking Wikimedia Commons…",
+      "previewAlt": "Proposed photo of {name}",
+      "author": "Author: {author}",
+      "noAuthor": "Author not stated",
+      "filePage": "See the file on Commons",
+      "confirm": "I confirm this photo shows {name}",
+      "submit": "Send suggestion",
+      "sent": "Thank you. We'll review the photo before publishing it.",
+      "alreadyOpen": "You already have that photo under review.",
+      "revert": "Go back to the automatic photo",
+      "reverting": "Going back to the automatic photo…",
+      "revertMessage": "The chosen photo will be removed and {name} will show the Wikidata image again, if it has a free one."
+    }
+  },
+  "corrections": {
+    "notice": "Corrected by the team:",
+    "edit": "Correct details",
+    "noValue": "Not set",
+    "stillActive": "Still active",
+    "endedNoDate": "Ended, date unknown",
+    "fields": {
+      "artist": {
+        "name": "Name",
+        "country": "Country",
+        "begin_area": "Starting place",
+        "end_area": "Ending place",
+        "life_begin": "Start date",
+        "life_end": "End date"
+      },
+      "release_group": {
+        "title": "Title",
+        "type": "Type",
+        "date": "Release date"
+      },
+      "recording": {
+        "title": "Title",
+        "duration": "Length"
+      }
     }
   }
 }

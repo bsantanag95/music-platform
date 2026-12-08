@@ -9,7 +9,7 @@ import { AlbumQuickActions } from "./AlbumQuickActions";
 import { CoverThumb } from "./CoverThumb";
 import { LazyCoverImage } from "./LazyCoverImage";
 import { addWantedEntries } from "@/lib/api/wanted";
-import type { ReleaseGroup } from "@/lib/api/schemas";
+import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 
 interface AlbumCardProps {
   releaseGroup: ReleaseGroup;

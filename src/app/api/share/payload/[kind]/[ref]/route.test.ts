@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { clearAuthAttempts } from "@/services/auth/rate-limit";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), payload: vi.fn() }));
@@ -9,18 +10,21 @@ vi.mock("@/services/share/targets", () => ({ loadShareTarget: mocks.load }));
 vi.mock("@/services/share/metadata", () => ({ sharePayloadFor: mocks.payload }));
 
 import { GET } from "./route";
+import { SharePayloadSchema } from "@/lib/api/share";
+import { sampleOf } from "@/test/contract-fixtures";
 
 function call(kind: string, ref: string, query = "", ip = "203.0.113.20") {
-  const req = new NextRequest(`http://localhost/api/share/payload/${kind}/${ref}${query}`);
-  Object.defineProperty(req, "ip", { value: ip });
+  const req = new NextRequest(`http://localhost/api/share/payload/${kind}/${ref}${query}`, { headers: { "x-forwarded-for": ip } });
   return GET(req, { params: Promise.resolve({ kind, ref }) });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  // La IP llega como en producción: por X-Forwarded-For detrás de un proxy de confianza (Next 15 no tiene `request.ip`).
+  vi.stubEnv("AUTH_TRUSTED_PROXY", "1");
   vi.clearAllMocks();
-  clearAuthAttempts();
+  await clearAuthAttempts();
   mocks.load.mockResolvedValue({ kind: "album" });
-  mocks.payload.mockReturnValue({ url: "https://ejemplo.app/es/album/x" });
+  mocks.payload.mockReturnValue(sampleOf(SharePayloadSchema, { url: "https://ejemplo.app/es/album/x" }));
 });
 
 describe("GET /api/share/payload/[kind]/[ref]", () => {

@@ -47,8 +47,10 @@ validarse el impacto antes de cambiar el mecanismo.
 Al loguearse, el servidor genera un token aleatorio, lo hashea, y guarda el hash en una tabla
 `session` nueva (conceptualmente: `id`, `user_id` → `app_user.id`, `token_hash`, `created_at`,
 `expires_at`). El token **en texto plano** se envía al cliente exclusivamente vía cookie
-`httpOnly`, `secure`, `sameSite=lax` — nunca en el body de una respuesta JSON, nunca accesible
-desde JavaScript del cliente.
+`__Host-music_session`, `httpOnly`, `secure`, `sameSite=lax`, `path=/` y sin `domain` — nunca en el body de una respuesta JSON, nunca accesible
+desde JavaScript del cliente. El prefijo `__Host-` (desde 2026-12-03; antes `music_session`) obliga al navegador a
+rechazarla si no es `Secure`, con `Path=/` y sin `Domain`: ni un subdominio ni una respuesta HTTP pueden plantar una
+sesión. Cerrar sesión borra también la cookie con el nombre anterior.
 
 En cada request que necesite sesión, el servidor recibe el token de la cookie, lo hashea, y
 busca ese hash en `session`. Si no hay fila o `expires_at` ya pasó, no hay sesión válida.
@@ -80,7 +82,9 @@ El job periódico se ejecuta en el monolito con `pnpm run db:cleanup-sessions` (
 `DATABASE_URL` en `.env`). El scheduler del entorno de despliegue debe invocarlo con la frecuencia
 operativa elegida, por ejemplo cada hora. El comando es idempotente y comparte
 `cleanupExpiredSessions()` con la limpieza oportunista; esta última conserva su ejecución
-asíncrona y no bloqueante dentro de las requests.
+asíncrona y no bloqueante dentro de las requests. El job general de mantenimiento,
+`pnpm run db:maintenance` (`docs/06-operations/maintenance.md`), hace esta limpieza y además la de los tokens de cambio de
+email y los alias de usuario vencidos: es el que conviene programar.
 
 **Por qué esto y no JWT:** ver ADR 0008. La razón corta es que el proyecto es un monolito de
 un proceso — no hay beneficio de "stateless" que cobrar, y sí hay costo real: un JWT robado
@@ -99,23 +103,54 @@ PATCH, DELETE) originado desde otro sitio no lleva la cookie, así que no hay se
 falsificar. Esto cubre el alcance actual del proyecto (mismo origen siempre, sin necesidad de
 embeds cross-site ni integraciones de terceros que posteen a la API).
 
+`lax` no cubre el **CSRF de login** (el atacante no necesita la cookie de la víctima: la hace iniciar sesión en su
+cuenta) ni un sitio hermano del mismo *site*. Dos capas más, desde la auditoría de 2026-12-03:
+
+- `withErrorHandling` llama a `assertSameOrigin` (`src/lib/http/same-origin.ts`) en toda petición que no sea
+  GET/HEAD/OPTIONS: si trae `Origin` y su host no es el de la petición (`X-Forwarded-Host`, `Host`) ni el de
+  `NEXT_PUBLIC_APP_URL`, responde 403 `CSRF_ORIGIN_MISMATCH`. Compara solo el host, como las server actions de Next.
+  Sin `Origin` (curl, scripts) pasa: los navegadores lo envían siempre en un POST.
+- `readJsonBody` exige `Content-Type: application/json` (o `*+json`), si no 415 `UNSUPPORTED_MEDIA_TYPE`: un formulario
+  HTML solo puede mandar `text/plain`, `urlencoded` o `multipart`, y JSON obliga al preflight de CORS, que la API no
+  concede. `apiFetch` agrega la cabecera a todo cuerpo de texto.
+
 Un token de doble-submit (header custom + cookie, ambos deben coincidir) queda anotado como
 escalón futuro — se agrega solo si aparece una necesidad concreta (por ejemplo, si en Fase 5
 un flujo de scrobbling externo empieza a postear directo a la API desde otro origen), no antes.
 
 ### 4. Rate limiting de login/registro
 
-Un limitador en memoria, por IP y/o por identificador de usuario, con ventana deslizante —
-mismo patrón que ya usa `musicbrainz/client.ts` para las llamadas salientes, aplicado ahora a
-llamadas **entrantes**. Comparte la misma limitación documentada ahí: en un deploy con más de
-una instancia sirviendo tráfico, dos instancias distintas podrían sumar más intentos que el
-límite nominal entre ambas. Para ese escenario hace falta un limitador distribuido (token
-bucket en Redis, mismo camino ya previsto en `architecture.md` para el rate limit de
-MusicBrainz). La IP del runtime se usa cuando está disponible; `X-Forwarded-For` solo se acepta si
-`AUTH_TRUSTED_PROXY=1` está configurado explícitamente. Sin esa configuración la IP se considera
-desconocida, pero el límite por identificador se conserva. El mapa tiene limpieza de entradas
-expiradas y un máximo de cardinalidad. Fuera de alcance mientras el proyecto siga siendo de una
-sola instancia.
+El login tarda lo mismo exista o no la cuenta: `verifyPasswordUniformly` (`src/services/auth/password.ts`) corre Argon2
+contra un hash ficticio cuando no hay usuario o no tiene contraseña, para no revelar por tiempo qué emails están
+registrados. Cada intento fallido contra una cuenta que existe queda en `security_event` (`login_failed`).
+
+Un limitador por IP y/o por identificador de usuario, con ventana deslizante, **compartido entre instancias en
+Postgres** (ADR 0067, migración `0105`): la tabla `UNLOGGED` `auth_rate_limit` y la función atómica
+`consume_rate_limit`, que admite el intento si en la ventana hubo menos del máximo y solo entonces lo anota. La clave
+(`login:ip:…`, `login:identifier:…`, `register:email:…`) se guarda como SHA-256 —retención mínima, no anonimización: una
+IPv4 se recupera probando— y solo mientras dura su ventana: `expires_at` marca el final y la app borra las vencidas
+cada 100 consultas. `consumeAuthAttempt` (`src/services/auth/rate-limit.ts`) mira primero la clave principal (la IP)
+y, si la admite, anota todas; es asíncrona y ESLint exige el `await` (una promesa sin esperar es siempre verdadera).
+Con varias instancias, los intentos se suman en la base y el límite nominal es el real.
+
+**IP del cliente.** Next 15 no expone la IP en los route handlers (`request.ip` ya no existe), así que
+la única fuente es `X-Forwarded-For` y solo detrás de proxies de confianza. `AUTH_TRUSTED_PROXY` es el
+**número** de proxies de confianza delante de la app (`0` si ninguno) y la IP es la entrada de la
+cabecera en esa posición contando desde la derecha: cada proxy añade la IP de quien le habló, así que
+las entradas de la izquierda las escribe el cliente y se pueden falsificar (`getAuthClientIp`).
+
+- **IP desconocida no es una clave** (`ipAttemptKeys`): sin proxy, sin cabecera o con un valor que no es
+  una IP, el endpoint cuenta solo por usuario o identificador. Si la IP desconocida fuera una clave, todos
+  esos clientes compartirían un contador y el intento número 11 de cualquiera bloquearía a todos (pasó
+  hasta 2026-11-28: con `request.ip` siempre vacío, todo el login contaba en `login:ip:unknown`). Los
+  endpoints que solo cuentan por IP (verificar email, restablecer contraseña, OAuth, Compartir) no
+  tienen límite cuando no hay IP.
+- **En producción hay que decidirlo**: sin `AUTH_TRUSTED_PROXY`, `src/instrumentation.ts` hace fallar el
+  arranque del servidor (y `getAuthClientIp` lanza `AuthProxyConfigError`), igual que el email y el
+  almacenamiento. Fuera de producción, sin valor equivale a `0`.
+- **Un éxito nunca borra el contador por IP**: un login correcto borra solo el del identificador, y
+  restablecer la contraseña o completar OAuth no borran nada. Si no, quien prueba contraseñas contra otras
+  cuentas reiniciaría su contador iniciando sesión en la suya entre intento e intento.
 
 ### 5. Autorización en mutaciones
 
@@ -182,8 +217,11 @@ vinculación enlaza por el identificador de la cuenta de Google y no por el emai
 que la cuenta conserve otro método de acceso. La vinculación **implícita** por coincidencia de email
 sigue prohibida.
 
-**Retorno post-autenticación.** El destino tras un login o alta exitosa vía Google es fijo:
-`/<locale>/search`, usando el locale validado y persistido en el estado del flujo. No se acepta un
+**Retorno post-autenticación.** El destino tras un login o alta exitosa vía Google es fijo: tras el
+**alta** (cuenta recién creada, con `onboarded_at` nula), `/<locale>/welcome`; tras un **login**, `/<locale>` (Inicio),
+aunque la bienvenida siga pendiente —Inicio ofrece retomarla— (cambio `redesign-welcome-phase1`:
+`resolveOrCreateOAuthUserOutcome` dice si creó la cuenta). El locale es el de la cuenta o, sin él, el validado y
+persistido en el estado del flujo. No se acepta un
 parámetro `returnTo` dinámico ni ninguna URL de retorno controlada por el cliente, para evitar
 abrir una redirección abierta. Las únicas intenciones que cambian el destino son cerradas: el id validado de una Lámina
 (`lamina=<uuid>`) o de un artista (`discografia=<uuid>`), de "Arma la tuya". Con ellas el código arma
@@ -217,7 +255,7 @@ y no queda un usuario huérfano. Ante una violación de unicidad por carrera (do
 con el mismo username derivado), el flujo reintenta la derivación con el siguiente sufijo numérico
 dentro de la misma operación; si la colisión es de email, responde `EMAIL_TAKEN_BY_LOCAL`.
 
-**Rate limiting del flujo OAuth.** El flujo aplica el mismo limitador en memoria que login/registro
+**Rate limiting del flujo OAuth.** El flujo aplica el mismo limitador compartido que login/registro
 (`src/services/auth/rate-limit.ts`): `GET /api/auth/google/start` limita por IP
 (`oauth:start:ip:...`) y `GET /api/auth/google/callback` limita el intercambio por IP
 (`oauth:callback:ip:...`), limpiando el contador al completar el flujo con éxito. Al superar el

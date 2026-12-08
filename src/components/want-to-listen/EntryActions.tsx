@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type { WantToListenEntry } from "@/lib/api/schemas";
+import type { WantToListenEntry } from "@/lib/api/schemas/want-to-listen";
 import type { WantToListenRowActions } from "./want-to-listen-items-view";
 
 interface EntryActionsProps {

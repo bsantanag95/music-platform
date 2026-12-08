@@ -1,7 +1,7 @@
 // `?tab=` de `/activity` (redesign-activity-page, D2), compartido entre la página (servidor) y `ActivityTabs`
 // (cliente): vive fuera del módulo `"use client"` porque el servidor no puede llamar funciones de un módulo cliente.
 
-import type { FeedKind } from "@/lib/api/schemas";
+import type { FeedKind } from "@/lib/api/schemas/feed";
 
 export type ActivitySource = "recent" | "from-following" | "own";
 

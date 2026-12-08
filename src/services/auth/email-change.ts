@@ -10,6 +10,9 @@ import {
 import { generateVerificationToken, hashVerificationToken } from "./email-verification";
 import { requireRecentAuth } from "./recent-auth";
 import type { ResolvedSession } from "./sessions";
+import { isUniqueViolation } from "@/db/errors";
+import { recordSecurityEvent } from "./security-events";
+import { log } from "@/lib/log";
 
 // Cambio de email con confirmación por correo (spec account-credentials). El
 // email actual NO cambia hasta que la persona confirma el correo nuevo; un
@@ -19,9 +22,6 @@ import type { ResolvedSession } from "./sessions";
 /** El enlace de confirmación vence a las 24 horas. */
 export const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
 
-function isUniqueViolation(error: unknown): error is { code: "23505" } {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 export interface RequestEmailChangeInput {
   newEmail: string;
@@ -111,7 +111,7 @@ export async function findValidEmailChangeToken(token: string): Promise<{ newEma
  * avisa al email anterior (best-effort).
  */
 export async function confirmEmailChange(token: string, locale: string): Promise<{ email: string }> {
-  let result: { previousEmail: string; email: string };
+  let result: { userId: string; previousEmail: string; email: string };
   try {
     result = await db.transaction(async (tx) => {
       const [row] = await tx
@@ -145,12 +145,14 @@ export async function confirmEmailChange(token: string, locale: string): Promise
         .where(eq(appUser.id, row.userId));
       await tx.delete(emailVerificationToken).where(eq(emailVerificationToken.userId, row.userId));
 
-      return { previousEmail: user.email, email: row.newEmail };
+      return { userId: row.userId, previousEmail: user.email, email: row.newEmail };
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw new ApiError("EMAIL_TAKEN", 409, "El email ya está en uso");
     throw error;
   }
+
+  await recordSecurityEvent(result.userId, "email_changed");
 
   // El aviso al email anterior no debe deshacer un cambio ya confirmado.
   try {
@@ -158,7 +160,7 @@ export async function confirmEmailChange(token: string, locale: string): Promise
       buildEmailChangeNoticeEmail({ to: result.previousEmail, locale, newEmail: result.email }),
     );
   } catch (error) {
-    console.error("No se pudo avisar al email anterior del cambio de email:", error);
+    log.error("No se pudo avisar al email anterior del cambio de email", { error });
   }
 
   return { email: result.email };

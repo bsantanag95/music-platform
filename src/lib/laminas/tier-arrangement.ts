@@ -1,6 +1,6 @@
 import { TIER_COUNT } from "./tiers";
 
-// Disposición de una tier list en el editor (spec tier-laminas): seis niveles y la bandeja, como ids de ítem. Funciones puras: el editor
+// Disposición de una tier list en el editor (spec tier-laminas): siete niveles y la bandeja, como ids de ítem. Funciones puras: el editor
 // las aplica al instante y manda el resultado completo a `PUT /api/me/cards/<id>/tiers`.
 
 export interface TierArrangement {
@@ -8,7 +8,7 @@ export interface TierArrangement {
   tray: string[];
 }
 
-/** Grupo de la bandeja: después de los seis niveles. */
+/** Grupo de la bandeja: después de los siete niveles. */
 export const TRAY_GROUP = TIER_COUNT;
 
 function groups(arrangement: TierArrangement): string[][] {

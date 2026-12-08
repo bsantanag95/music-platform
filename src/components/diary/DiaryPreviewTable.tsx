@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { targetHref } from "@/components/feed/feed-target";
-import type { ListenEntry } from "@/lib/api/schemas";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
 import { DiaryCover } from "./diary-row-parts";
 import { AudienceMark } from "@/components/profiles/AudienceMark";
 

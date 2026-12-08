@@ -10,7 +10,7 @@ import { AnonCta } from "./AnonCta";
 import { HomeReleases } from "./HomeReleases";
 import { QuickLinks } from "./QuickLinks";
 import { FeedPreview } from "./FeedPreview";
-import { CollectionMosaic } from "./CollectionMosaic";
+import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { CommunityActivity } from "./CommunityActivity";
 import { PeopleCard } from "./PeopleCard";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
@@ -76,7 +76,7 @@ describe("AnonymousHome", () => {
   it("el muro del hero es estático y no consulta datos de usuario", async () => {
     await AnonymousHome();
 
-    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith(null, 1, 7);
+    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith(null, null, 7);
   });
 
   const album = {

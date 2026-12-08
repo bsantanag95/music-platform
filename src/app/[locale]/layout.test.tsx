@@ -33,6 +33,11 @@ vi.mock("@/components/layout/Footer", () => ({ Footer: mocks.footer }));
 vi.mock("@/components/layout/FooterSlot", () => ({
   FooterSlot: ({ full }: { full: React.ReactNode }) => <>{full}</>,
 }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
 vi.mock("./providers", () => ({ Providers: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
 import RootLayout from "./layout";
@@ -76,5 +81,14 @@ describe("RootLayout", () => {
       undefined,
     );
     expect(screen.getByTestId("footer")).toBeInTheDocument();
+  });
+
+  it("responde 404 sin resolver la sesión cuando el segmento no es un idioma (ej. /favicon.ico)", async () => {
+    mocks.resolveSession.mockClear();
+
+    await expect(
+      RootLayout({ children: <main />, params: Promise.resolve({ locale: "favicon.ico" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mocks.resolveSession).not.toHaveBeenCalled();
   });
 });

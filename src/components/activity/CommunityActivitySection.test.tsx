@@ -39,11 +39,11 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@/lib/api/diary", () => ({
-  getFeed: vi.fn().mockResolvedValue({ entries: [], page: 1, pageSize: 10, hasNext: false }),
-  getCommunityActivity: vi.fn().mockResolvedValue({ entries: [], page: 1, pageSize: 10, hasNext: false }),
+  getFeed: vi.fn().mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false }),
+  getCommunityActivity: vi.fn().mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false }),
 }));
 vi.mock("@/lib/api/home", () => ({
-  getRecentActivity: vi.fn().mockResolvedValue({ entries: [], page: 1, pageSize: 10, hasNext: false }),
+  getRecentActivity: vi.fn().mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false }),
 }));
 
 const feedActivityListMock = vi.fn<(props: unknown) => ReactElement>(() => (
@@ -82,30 +82,30 @@ describe("CommunityActivitySection", () => {
 
   it("'Siguiendo' pasa clamp y variant=feed a FeedActivityList, igual que /me/feed", () => {
     render(
-      <CommunityActivitySection source="from-following" initial={{ entries: [entry], page: 1, pageSize: 20, hasNext: false }} />,
+      <CommunityActivitySection source="from-following" initial={{ entries: [entry], nextCursor: null, pageSize: 20, hasNext: false }} />,
     );
 
     expect(screen.getByTestId("feed-activity-list")).toBeInTheDocument();
     expect(feedActivityListMock).toHaveBeenCalledWith(
-      expect.objectContaining({ clamp: true, variant: "feed" }),
+      expect.objectContaining({ clamp: true, variant: "feed", weighted: true }),
     );
   });
 
   it("'Tú' pasa clamp y variant=own a FeedActivityList: la anatomía con carátula de las otras pestañas, sin autor", () => {
-    render(<CommunityActivitySection source="own" initial={{ entries: [entry], page: 1, pageSize: 10, hasNext: false }} />);
+    render(<CommunityActivitySection source="own" initial={{ entries: [entry], nextCursor: null, pageSize: 10, hasNext: false }} />);
 
     expect(screen.getByTestId("feed-activity-list")).toBeInTheDocument();
     expect(feedActivityListMock).toHaveBeenCalledWith(
-      expect.objectContaining({ clamp: true, variant: "own" }),
+      expect.objectContaining({ clamp: true, variant: "own", weighted: true }),
     );
   });
 
   it("'Recientes' usa la misma presentación del feed que las otras pestañas (variant=feed, clamp)", () => {
-    render(<CommunityActivitySection source="recent" initial={{ entries: [entry], page: 1, pageSize: 10, hasNext: false }} />);
+    render(<CommunityActivitySection source="recent" initial={{ entries: [entry], nextCursor: null, pageSize: 10, hasNext: false }} />);
 
     expect(screen.getByTestId("feed-activity-list")).toBeInTheDocument();
     expect(feedActivityListMock).toHaveBeenCalledWith(
-      expect.objectContaining({ clamp: true, variant: "feed" }),
+      expect.objectContaining({ clamp: true, variant: "feed", weighted: true }),
     );
   });
 
@@ -114,18 +114,38 @@ describe("CommunityActivitySection", () => {
       <CommunityActivitySection
         source="recent"
         headingKey="community.recentHeading"
-        initial={{ entries: [], page: 1, pageSize: 10, hasNext: false }}
+        initial={{ entries: [], nextCursor: null, pageSize: 10, hasNext: false }}
       />,
     );
 
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("sin sesión (headingKey) nombra la sección 'Recientes' sin un encabezado visible que repita el título", () => {
+    render(
+      <CommunityActivitySection
+        source="recent"
+        headingKey="community.recentHeading"
+        initial={{ entries: [entry], nextCursor: null, pageSize: 10, hasNext: false }}
+      />,
+    );
+
+    expect(screen.getByRole("region", { name: "Recientes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Recientes" })).toHaveClass("sr-only");
+  });
+
+  it("los chips van en una franja fija bajo la cabecera global por debajo de lg, con el desvanecido activado", () => {
+    render(<CommunityActivitySection source="recent" initial={{ entries: [entry], nextCursor: null, pageSize: 10, hasNext: false }} />);
+
+    const band = screen.getByRole("group", { name: "Filtrar por tipo" }).parentElement!;
+    expect(band).toHaveClass("sticky", "top-[4.3125rem]", "lg:static");
+  });
+
   it("dentro de pestañas, una fuente sin entradas muestra su estado vacío con la acción", () => {
     render(
       <CommunityActivitySection
         source="from-following"
-        initial={{ entries: [], page: 1, pageSize: 10, hasNext: false }}
+        initial={{ entries: [], nextCursor: null, pageSize: 10, hasNext: false }}
         empty={{
           title: "Aún no sigues a nadie",
           description: "Aquí verás lo que valoran las personas que sigues.",
@@ -142,17 +162,17 @@ describe("CommunityActivitySection", () => {
 
   it("sin página inicial del servidor muestra un esqueleto y luego pide la página 1 a su endpoint", async () => {
     const { getRecentActivity } = await import("@/lib/api/home");
-    vi.mocked(getRecentActivity).mockResolvedValueOnce({ entries: [entry], page: 1, pageSize: 10, hasNext: false });
+    vi.mocked(getRecentActivity).mockResolvedValueOnce({ entries: [entry], nextCursor: null, pageSize: 10, hasNext: false });
 
     render(<CommunityActivitySection source="own" empty={{ title: "Vacío", description: "d" }} />);
 
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(await screen.findByTestId("feed-activity-list")).toBeInTheDocument();
-    expect(getRecentActivity).toHaveBeenCalledWith(1, 10);
+    expect(getRecentActivity).toHaveBeenCalledWith(null, 10);
   });
 
   describe("filtros por tipo (redesign-activity-page, fase 2)", () => {
-    const one = { entries: [entry], page: 1, pageSize: 10, hasNext: false };
+    const one = { entries: [entry], nextCursor: null, pageSize: 10, hasNext: false };
 
     it("'Recientes' ofrece Todo, Reseñas, Comentarios y Valoraciones, con Todo seleccionado", () => {
       render(<CommunityActivitySection source="recent" initial={one} />);
@@ -182,7 +202,7 @@ describe("CommunityActivitySection", () => {
 
       expect(urlStore.get()).toBe("kind=review");
       expect(screen.getByRole("button", { name: "Reseñas" })).toHaveAttribute("aria-pressed", "true");
-      expect(getCommunityActivity).toHaveBeenCalledWith(1, 10, { kind: "review" });
+      expect(getCommunityActivity).toHaveBeenCalledWith(null, 10, { kind: "review" });
     });
 
     it("la página del servidor no se usa para otro filtro", () => {
@@ -200,7 +220,7 @@ describe("CommunityActivitySection", () => {
       render(
         <CommunityActivitySection
           source="recent"
-          initial={{ entries: [], page: 1, pageSize: 10, hasNext: false }}
+          initial={{ entries: [], nextCursor: null, pageSize: 10, hasNext: false }}
           initialKind="comment"
         />,
       );
@@ -211,7 +231,7 @@ describe("CommunityActivitySection", () => {
       // Sin filtro vuelve a pedir la página 1 completa de la fuente.
       expect(urlStore.get()).toBe("");
       const { getCommunityActivity } = await import("@/lib/api/diary");
-      expect(getCommunityActivity).toHaveBeenCalledWith(1, 10, {});
+      expect(getCommunityActivity).toHaveBeenCalledWith(null, 10, {});
     });
 
     it("un kind que no aplica a la pestaña se ignora", () => {

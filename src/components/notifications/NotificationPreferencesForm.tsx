@@ -9,7 +9,7 @@ import {
   type NotificationKindValue,
   type NotificationPreferencesResponse,
   type OptionalNotificationKindValue,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/notifications";
 import { useRouter } from "@/i18n/navigation";
 
 // Tipos que la persona puede apagar y tipos fijos (openspec: add-notifications-core,
@@ -35,7 +35,7 @@ const RELEASE_KINDS = [
   "year_in_discs",
 ] as const satisfies readonly OptionalNotificationKindValue[];
 
-const FIXED_KINDS = ["follow_request", "moderation"] as const satisfies readonly NotificationKindValue[];
+const FIXED_KINDS = ["follow_request", "moderation", "catalog_report"] as const satisfies readonly NotificationKindValue[];
 
 interface NotificationPreferencesFormProps {
   /** Preferencias, opt-in del resumen y si el email está verificado (D8). */

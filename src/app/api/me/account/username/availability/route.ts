@@ -11,7 +11,7 @@ import { ApiError } from "@/lib/api/errors";
 // dice quién lo tiene.
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const user = await requireUser();
-  if (!consumeAuthAttempt([`username-availability:user:${user.id}`], Date.now(), { max: 120 })) {
+  if (!(await consumeAuthAttempt([`username-availability:user:${user.id}`], { max: 120 }))) {
     throw new ApiError("RATE_LIMITED", 429, "Demasiadas consultas. Probá más tarde");
   }
   const candidate = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 64);

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { MyRatingsList } from "./MyRatingsList";
-import type { MyRatingEntry, MyRatingsListResponse } from "@/lib/api/schemas";
+import type { MyRatingEntry, MyRatingsListResponse } from "@/lib/api/schemas/my-ratings";
 
 // openspec: refine-ratings-page-phase1 (D1). Mientras no se conoce el modo guardado el listado es un
 // marcador neutro: nunca se pinta el modo por defecto para saltar después al guardado.
@@ -18,7 +18,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/catalog/CoverThumb", () => ({ CoverThumb: () => <span data-testid="cover" /> }));
 vi.mock("@/lib/api/ratings", () => ({ getMyRatings: vi.fn() }));
 vi.mock("./use-rating-view-mode", () => ({
-  useRatingViewMode: () => ["graphic", vi.fn(), false] as const,
+  useRatingViewMode: () => ["wall", vi.fn(), false] as const,
 }));
 
 const entry: MyRatingEntry = {
@@ -48,6 +48,11 @@ const initial: MyRatingsListResponse = {
     years: [2012],
     stars: [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((value) => ({ value, count: value === 5 ? 1 : 0 })),
     types: { "release-group": 1, recording: 0 },
+    scale: {
+      scores: [],
+      levels: { veryHigh: 1, high: 0, upperMid: 0, mid: 0, lowerMid: 0, low: 0, veryLow: 0 },
+      untuned: 1,
+    },
   },
 };
 
@@ -61,7 +66,7 @@ describe("MyRatingsList · marcador del listado", () => {
     );
     expect(screen.getByTestId("ratings-list-placeholder")).toBeInTheDocument();
     expect(screen.queryAllByTestId("rating-caption")).toHaveLength(0);
-    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(screen.queryAllByTestId("rating-list-row")).toHaveLength(0);
     expect(screen.getByText("1 valoración")).toBeInTheDocument();
     expect(screen.getByLabelText("Buscar en tus valoraciones")).toBeInTheDocument();
   });

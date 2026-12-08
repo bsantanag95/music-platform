@@ -44,6 +44,26 @@ Las llamadas externas de datos del catálogo pasan exclusivamente por el servici
 
 El catálogo no se precarga: crece con el uso real vía el patrón de cacheo bajo demanda. Esto evita tener que replicar de entrada una base de millones de artistas/álbumes/canciones, y mantiene el costo de infraestructura proporcional a la adopción real del producto.
 
+### Cachés y protección contra estampidas
+
+No hay Redis (diferido mientras haya una sola instancia, `scalability-infrastructure.md` C.3): todas las cachés viven en
+Postgres o en la memoria del proceso, detrás de pocas piezas comunes para que el cambio a una caché distribuida sea en un
+solo sitio. Cada una aplica estas estrategias:
+
+| Capa | Pieza | Estrategias |
+|---|---|---|
+| Catálogo (Postgres como caché de MusicBrainz y Wikimedia) | `findOrIngest*`, `entity-sync.ts` | Cache aside; stale-while-revalidate (se sirve lo guardado y se refresca con `after()`); request coalescing (`singleFlight`); cache locking entre procesos (`pg_advisory_xact_lock`); TTL con jitter determinista por entidad (`@/lib/ttl-jitter`). |
+| Lecturas pesadas de páginas públicas (Explorar, popularidad, tendencias) | `createTtlCache` (`@/lib/ttl-cache`) | Cache aside en memoria; stale-while-revalidate; request coalescing; último valor bueno ante errores; TTL con jitter aleatorio (±10 %). |
+| Búsquedas de MusicBrainz | `cachedSearch` (`musicbrainz/client.ts`) | TTL de 10 min; request coalescing con cancelación. |
+| Colas hacia APIs externas | `@/lib/paced-queue` (MusicBrainz, Wikimedia, ListenBrainz) | Backpressure (ADR 0065): primer plano antes que segundo plano, primer plano que falla rápido, segundo plano acotado y con caducidad. El trabajo en segundo plano se programa con `scheduleBackground` (`@/lib/background`), con tope de concurrencia. El turno se reserva además en Postgres (`reserve_rate_slot`, ADR 0067): el límite del servicio se respeta sumando todas las instancias. Al apagarse la instancia (`SIGTERM`, ADR 0069) el segundo plano que no empezó se descarta. |
+| Carátulas bajo demanda | `findOrResolveCover` | Request coalescing por álbum; negativos recordados 7 días. |
+| Dentro de una petición | `cache()` de React | Deduplicación por render. |
+| HTTP | `@/lib/http/cache-control` | Las páginas salen `private, no-store` (dependen de la sesión). Caché solo en APIs: carátulas `public` con `stale-while-revalidate`, búsqueda y sugerencias `private` cortas, estáticos de Next `immutable`; el espejo de carátulas en storage, `immutable`; las imágenes subidas por usuarios, `public, max-age=86400` (clave única por subida, pero un borrado o una moderación deben dejar de verse); `public/hero/`, un día con `stale-while-revalidate` (`next.config.mjs`). |
+
+Un TTL fijo hace que lo que se cargó junto venza junto (todas las cachés de memoria nacen al arrancar; una importación
+trae muchos artistas a la vez): por eso los TTL llevan jitter. Y un vencimiento no debe hacer esperar a nadie: se sirve el
+valor anterior y se recalcula una sola vez en segundo plano.
+
 ## Autenticación
 
 Se define en `auth.md`, ADR 0008 y ADR 0010. La autenticación local y la futura autenticación

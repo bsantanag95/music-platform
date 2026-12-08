@@ -20,6 +20,15 @@ además del `error` legible:
 { "error": "No se encontró ningún artista", "code": "ARTIST_NOT_FOUND" }
 ```
 
+**Código de referencia (ADR 0071).** Toda respuesta de la API lleva la cabecera `x-request-id`: la que trajo la petición
+desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o una generada. Un `INTERNAL_ERROR` de
+`withErrorHandling` la repite en el cuerpo como `requestId`, para encontrar la línea del registro
+(`docs/06-operations/observability.md`). Los demás errores no la llevan en el cuerpo (no hace falta: son esperados):
+
+```json
+{ "error": "Error interno del servidor", "code": "INTERNAL_ERROR", "requestId": "6f1c2b8e-…" }
+```
+
 ### Catálogo de códigos
 
 | `code` | Status HTTP | Dónde ocurre |
@@ -103,12 +112,37 @@ además del `error` legible:
 | `CONCERT_CREATE_LIMIT` | 429 | Conciertos de la comunidad: la persona ya creó 5 conciertos en las últimas 24 horas. |
 | `CONCERT_LINK_INVALID` | 400 | Mis conciertos: el recuerdo no coincide con ese concierto (artista, fecha o lugar) o ya está enlazado a otro. |
 | `CONCERT_LINK_CONFLICT` | 409 | Mis conciertos: la persona ya tiene otro recuerdo enlazado a ese concierto. |
+| `CATALOG_REPORT_LIMIT` | 429 | Reportes de datos: más de 10 en 24 horas. |
+| `CATALOG_REPORT_NOT_FOUND` | 404 | Curación: el reporte (o el original de un duplicado) no existe. |
+| `CATALOG_REPORT_CLOSED` | 409 | Curación: el reporte ya está cerrado. |
+| `PHOTO_LINK_INVALID` | 400 | Sugerencias de foto: el enlace no es de un archivo de Wikimedia Commons. |
+| `PHOTO_FILE_NOT_FOUND` | 400 | El archivo no existe en Commons. |
+| `PHOTO_LICENSE_NOT_FREE` | 400 | La licencia del archivo no es libre o no se declara. |
+| `PHOTO_FORMAT_UNSUPPORTED` | 400 | El archivo no es una imagen JPEG, PNG o WebP. |
+| `PHOTO_TOO_SMALL` | 400 | La imagen original mide menos de 250 px por lado. |
+| `PHOTO_SOURCE_UNAVAILABLE` | 503 | Commons no respondió o la cola está saturada; no se escribe nada. |
+| `PHOTO_PREVIEW_LIMIT` | 429 | Más de 30 vistas previas, o 30 envíos de foto, por persona en una hora. |
+| `PHOTO_ALREADY_SET` | 409 | El artista ya muestra ese archivo. |
+| `ARTIST_PHOTO_UNSUPPORTED` | 409 | El artista no viene de MusicBrainz o es «Various Artists». |
+| `ARTIST_PHOTO_BLOCKED` | 409 | La foto del artista se retiró a pedido: no se aceptan ni publican sugerencias. |
+| `PHOTO_NO_LONGER_VALID` | 409 | Al publicar, el archivo dejó de existir o de cumplir; la sugerencia sigue abierta. |
+| `PHOTO_NOT_CURATED` | 409 | Volver a la foto automática: el artista no tiene una elegida. |
+| `CATALOG_CORRECTION_UNAVAILABLE` | 409 | Correcciones: la ficha no tiene identificador de MusicBrainz, es un disco cargado a mano o es «Various Artists». |
+| `CATALOG_CORRECTION_NOT_FOUND` | 404 | Correcciones: no existe o ya se quitó. |
+| `CATALOG_REFRESH_UNAVAILABLE` | 409 | Curación: la ficha no tiene identificador de MusicBrainz, es «Various Artists», o la fuente ya no la tiene o la fusionó en otra. No se escribe nada. |
+| `MANUAL_RELEASE_NOT_MANUAL` | 409 | Curación: la operación solo vale en un disco cargado a mano. |
+| `MANUAL_RELEASE_HAS_CONTENT` | 409 | Borrar un disco manual: él o sus canciones tienen contenido de personas. |
+| `MANUAL_LINK_ARTIST_MISMATCH` | 409 | Vincular: ningún artista acreditado en MusicBrainz es el del disco. |
+| `MANUAL_LINK_HAS_CONTENT` | 409 | Vincular: la otra ficha con ese identificador tiene contenido de personas. |
 | `CONCERT_MERGE_INVALID` | 400 | Moderación de conciertos: fusión consigo mismo, destino oculto, origen ya fusionado, o restaurar uno fusionado. |
 | `CONCERT_NOT_FOUND` | 404 | Mis conciertos: el registro no existe, el id no es un UUID o pertenece a otra persona (404 para no revelar registros ajenos). |
 | `COLLECTION_ENTRY_NOT_FOUND` | 404 | Colección física: la entrada no existe o no pertenece al usuario autenticado (se responde 404 para no revelar existencia de entradas ajenas). |
 | `WANTED_ENTRY_NOT_FOUND` | 404 | Wishlist de colección: la entrada de deseo no existe o no pertenece al usuario autenticado (se responde 404 para no revelar existencia de entradas ajenas). |
 | `IMAGE_UNSUPPORTED_FORMAT` | 400 | `PUT /api/me/profile/avatar`: el formato de la imagen subida no es admitido (solo JPEG, PNG, WebP, GIF). |
 | `IMAGE_TOO_LARGE` | 413 | `PUT /api/me/profile/avatar`: el archivo excede el máximo de 10 MB. |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Cualquier route handler con cuerpo JSON: el cuerpo no vino como `application/json` (o `application/*+json`). Cierra el CSRF por formulario `text/plain` (`docs/02-architecture/auth.md` §3). `apiFetch` lo declara solo. |
+| `CSRF_ORIGIN_MISMATCH` | 403 | Cualquier mutación (no GET/HEAD/OPTIONS) cuyo `Origin` es de otro host o `null` (`assertSameOrigin` en `withErrorHandling`). Sin `Origin` se deja pasar. |
+| `PAYLOAD_TOO_LARGE` | 413 | Cualquier route handler con cuerpo JSON: el cuerpo supera 128 KB (`readJsonBody`, `docs/06-operations/security.md`). Se corta al llegar al tope, también sin `Content-Length`. |
 | `IMAGE_DIMENSIONS_EXCEEDED` | 400 | `PUT /api/me/profile/avatar`: las dimensiones de la imagen superan 8192×8192. |
 | `IMAGE_DIMENSIONS_INSUFFICIENT` | 400 | `PUT /api/me/profile/avatar`: las dimensiones de la imagen son menores a 128×128. |
 
@@ -120,9 +154,11 @@ devuelve `INTERNAL_ERROR` ante cualquier excepción no manejada explícitamente.
 
 ### Implicancia para el frontend
 
-`src/lib/api/schemas.ts` (Etapa 3.0) define `ApiErrorSchema` con `code` como enum de los
-valores de la tabla de arriba. `src/lib/api/client.ts` parsea toda respuesta no-2xx contra
-ese schema y lanza un `ApiError` tipado con `.code`, nunca el string de `error` crudo.
+`src/lib/api/error-codes.ts` tiene el catálogo de los valores de la tabla de arriba (`ERROR_CODES`, sin zod) y
+`src/lib/api/schemas/errors.ts` define a partir de él `ErrorCodeSchema` y `ApiErrorSchema`. `src/lib/api/client.ts` lee
+toda respuesta no-2xx con `readApiErrorBody` (misma forma `{ error, code }`, sin zod porque carga en todas las páginas,
+ver `docs/06-operations/frontend-performance.md`) y lanza un `ApiError` tipado con `.code`, nunca el string de `error`
+crudo; un cuerpo sin esa forma o con un código fuera del catálogo cae a `INTERNAL_ERROR`.
 
 ### Excepción: errores de `GET /api/auth/google/callback`
 
@@ -143,7 +179,7 @@ flujo nunca arranca).
 legible para el usuario ya no vive como un objeto TypeScript local dentro de cada componente
 (como ocurría en la versión inicial de `SearchForm.tsx`, Etapa 3.1). Vive en
 `messages/{locale}/errors.json`, indexado 1:1 por el mismo `ErrorCode` que exporta
-`schemas.ts`:
+`error-codes.ts`:
 
 ```json
 {
@@ -155,4 +191,4 @@ Cualquier componente que consuma `ApiError.code` (`SearchForm` hoy; los componen
 artista y detalle de álbum de las Etapas 3.2/3.3 después) resuelve el texto vía
 `useTranslations()` contra este namespace — nunca duplicando el mapeo localmente. Esto
 centraliza el catálogo de mensajes de error una sola vez, coherente con que el catálogo de
-`code` en sí (`ErrorCodeSchema`) también vive en un único lugar (`schemas.ts`).
+`code` en sí (`ERROR_CODES`) también vive en un único lugar (`error-codes.ts`).

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { replaceLinks, updateIdentity } from "./identity";
-import type { ProfileLinkInput } from "@/lib/api/schemas";
+import type { ProfileLinkInput } from "@/lib/api/schemas/profiles";
 
 const mocks = vi.hoisted(() => ({
   db: { update: vi.fn(), transaction: vi.fn(), insert: vi.fn(), delete: vi.fn(), select: vi.fn() },
@@ -20,13 +20,16 @@ function mockLinkTransaction() {
   const returning = vi.fn().mockResolvedValue([]);
   const insertValues = vi.fn().mockReturnValue({ returning });
   const deleteWhere = vi.fn().mockResolvedValue(undefined);
+  const lock = vi.fn().mockResolvedValue([{ id: "u1" }]);
   mocks.db.transaction.mockImplementation(async (cb: (tx: unknown) => unknown) =>
     cb({
+      // Bloqueo de la fila de la persona antes del reemplazo (fix-db-medium-priority, D3).
+      select: vi.fn().mockReturnValue({ from: () => ({ where: () => ({ for: lock }) }) }),
       delete: vi.fn().mockReturnValue({ where: deleteWhere }),
       insert: vi.fn().mockReturnValue({ values: insertValues }),
     }),
   );
-  return { insertValues, deleteWhere };
+  return { insertValues, deleteWhere, lock };
 }
 
 async function expectCode(promise: Promise<unknown>, code: string) {
@@ -133,11 +136,12 @@ describe("replaceLinks", () => {
   const link = (kind: ProfileLinkInput["kind"], value: string): ProfileLinkInput => ({ kind, value });
 
   it("reemplaza el conjunto y asigna posición por orden", async () => {
-    const { insertValues, deleteWhere } = mockLinkTransaction();
+    const { insertValues, deleteWhere, lock } = mockLinkTransaction();
     await replaceLinks("u1", [
       link("other", "https://ana.example"),
       link("bandcamp", "https://ana.bandcamp.com"),
     ]);
+    expect(lock).toHaveBeenCalledWith("no key update");
     expect(deleteWhere).toHaveBeenCalled();
     expect(insertValues).toHaveBeenCalledWith([
       { userId: "u1", kind: "other", url: "https://ana.example", position: 0 },

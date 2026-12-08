@@ -1,4 +1,4 @@
-import type { WantToListenEntry, WantToListenTargetType } from "@/lib/api/schemas";
+import type { WantToListenEntry, WantToListenTargetType } from "@/lib/api/schemas/want-to-listen";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 
 // Orden fijo de secciones: artistas → álbumes.

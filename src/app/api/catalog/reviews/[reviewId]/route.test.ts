@@ -27,7 +27,7 @@ describe("PATCH reseña", () => {
     const updated = { id: ID, title: "T", body: "Editado", rating: null };
     mocks.updateReview.mockResolvedValue(updated);
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ body: "Editado" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Editado" }) }),
       params,
     );
     expect(response.status).toBe(200);
@@ -36,7 +36,7 @@ describe("PATCH reseña", () => {
 
   it("rechaza un id no-UUID con REVIEW_NOT_FOUND", async () => {
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({ body: "x" }) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "x" }) }),
       { params: Promise.resolve({ reviewId: "no-uuid" }) },
     );
     expect(response.status).toBe(404);
@@ -45,7 +45,7 @@ describe("PATCH reseña", () => {
 
   it("rechaza un PATCH sin ningún campo", async () => {
     const response = await PATCH(
-      new NextRequest("http://localhost", { method: "PATCH", body: JSON.stringify({}) }),
+      new NextRequest("http://localhost", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({}) }),
       params,
     );
     expect(response.status).toBe(400);

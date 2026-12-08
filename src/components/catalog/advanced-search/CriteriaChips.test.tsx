@@ -27,6 +27,16 @@ describe("CriteriaChips (openspec: refine-advanced-search-phase1)", () => {
       "/search/advanced?type=artist&artistType=group&country=AR&beginFrom=1980&beginTo=1989",
     );
     expect(screen.getByText("Inicio 1980–1989")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Quitar todo" })).not.toBeInTheDocument();
+  });
+
+  it("Quitar todo al final lleva a la pestaña sin campos (openspec: redesign-advanced-search-phase2)", () => {
+    renderWithIntl(
+      <CriteriaChips type="artist" query="" criteria={{ country: ["CL"] }} clearHref="/search/advanced?type=artist" />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items.at(-1)).toHaveTextContent("Quitar todo");
+    expect(screen.getByRole("link", { name: "Quitar todo" })).toHaveAttribute("href", "/search/advanced?type=artist");
   });
 
   it("textos, rangos abiertos y duración", () => {

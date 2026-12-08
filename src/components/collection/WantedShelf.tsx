@@ -33,7 +33,8 @@ import { EditionSummary, RemoveError } from "./entry-parts";
 import { GotItButton } from "./GotItButton";
 import { WantedEditSheet } from "./WantedEditSheet";
 import type { WantedVariantFormValue } from "./WantedVariantForm";
-import type { DiaryAudience, WantedEntry, WantedListResponse, WantedSort } from "@/lib/api/schemas";
+import type { WantedEntry, WantedListResponse, WantedSort } from "@/lib/api/schemas/collection";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
 
 const PAGE_SIZE = 20;
 

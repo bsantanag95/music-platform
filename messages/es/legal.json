@@ -153,8 +153,11 @@
             ["Datos opcionales del perfil", "Si los agregas: bio, país, ciudad, pronombres, zona horaria, enlaces y foto.", "Mostrarlos en tu perfil (ver «Datos personales opcionales del perfil»).", "Según la privacidad de tu perfil."],
             ["Aceptación de los Términos", "Al crear la cuenta.", "Saber qué versión de los Términos aceptaste y cómo: con la casilla del registro o con el aviso de Google.", "Tú, en la descarga de tus datos, y quienes operan el servicio."],
             ["Lo que creas", "Cuando lo registras: valoraciones, reseñas, comentarios, escuchas y notas del diario, favoritos, listas, colección, conciertos, seguimientos, bloqueos y reportes.", "Ofrecerte la biblioteca y la comunidad.", "Según la audiencia de cada cosa (ver «Quién ve tus datos»). Las notas del diario son privadas."],
+            ["Reportes de datos del catálogo", "Cuando usas «Reportar un dato», «Falta un disco», «¿No encuentras un artista?» o «Sugerir una foto».", "Revisar lo que señalas y avisarte del resultado: qué reportaste, el detalle y el enlace que escribas; en una sugerencia de foto, el archivo de Wikimedia Commons que propones.", "Tú, en la descarga de tus datos, y quienes curan el catálogo, junto a tu usuario."],
+            ["Aviso de un fallo", "Solo si tú envías, desde tu propio correo, los datos que prepara la pantalla de error.", "Entender y corregir el fallo: el código de referencia, la página, la fecha y la hora, tu navegador y lo que escribas, además de tu dirección de correo, como en cualquier mensaje. La aplicación no lo envía ni lo guarda por su cuenta.", "Quienes operan el servicio."],
             ["Datos de sesión", "Al iniciar sesión.", "Mantenerte identificado y mostrarte tus sesiones activas: un token del que solo guardamos el hash, fechas, última actividad y una etiqueta del dispositivo.", "Tú, en Ajustes, y quienes operan el servicio."],
-            ["Dirección IP", "En cada solicitud.", "Limitar los intentos de inicio de sesión y registro para proteger las cuentas. Se usa en memoria y no se guarda en nuestra base de datos.", "Nadie, salvo los registros técnicos de la infraestructura (ver «Por definir»)."],
+            ["Dirección IP", "En cada solicitud.", "Limitar los intentos de inicio de sesión y registro para proteger las cuentas. Para eso se guarda un hash de la IP (y, al iniciar sesión, del usuario o email con que se intenta) con la hora de cada intento, solo mientras dura el límite —minutos— y después se borra. Aparte, queda en el registro de seguridad de la cuenta (fila siguiente).", "Nadie, salvo quienes operan el servicio y los registros técnicos de la infraestructura (ver «Por definir»)."],
+            ["Registro de seguridad de la cuenta", "Cuando ocurre algo sensible en tu cuenta: un inicio de sesión (también uno fallido con tu usuario), un cambio o restablecimiento de contraseña, un cambio de email, cerrar sesiones, vincular o desvincular Google y desactivar la cuenta.", "Detectar e investigar accesos indebidos: qué pasó, cuándo, desde qué dirección IP y con qué dispositivo (el user agent del navegador).", "Quienes operan el servicio."],
             ["Avisos y preferencias", "Cuando ocurre algo que te concierne y cuando eliges tus ajustes.", "Mostrarte la bandeja de avisos y, si lo activaste, enviarte el resumen semanal.", "Solo tú."],
             ["Medición de compartir", "Cuando usas el botón Compartir.", "Saber qué contenido se comparte y por qué canal. No guarda quién lo compartió ni su IP.", "Solo quienes operan el servicio, y sin datos personales."]
           ]
@@ -180,7 +183,7 @@
         "paragraphs": [
           "Tú controlas la audiencia. Tu perfil es público o privado y, además, tus escuchas, favoritos, listas, colección y conciertos tienen audiencia propia (privada, solo para quienes te siguen, o pública), que puedes cambiar después. En un perfil privado solo tú y quienes te siguen con la solicitud aprobada ven lo que no sea público. Las notas del diario son privadas.",
           "Los comentarios son públicos. Las valoraciones las ven tú y quienes te siguen, salvo las que destacas, las que compartes y las que acompañan una reseña. Tu actividad pública puede aparecer en la actividad de la comunidad; los promedios y rankings se calculan con la actividad de muchas personas y no muestran quién aportó cada dato.",
-          "El equipo de moderación puede ver los contenidos reportados y los datos necesarios para resolver un reporte. Quienes operan el servicio pueden acceder técnicamente a la base de datos, incluidos los datos privados; solo lo hacemos para mantener el servicio, resolver incidentes y moderar."
+          "El equipo de moderación puede ver los contenidos reportados y los datos necesarios para resolver un reporte. Quienes operan el servicio pueden acceder técnicamente a la base de datos, incluidos los datos privados; solo lo hacemos para mantener el servicio, resolver incidentes y moderar. Tus reportes de datos del catálogo no son públicos: los ve quien cura el catálogo, con tu usuario, y la respuesta que recibes no dice quién lo revisó."
         ]
       },
       {
@@ -217,7 +220,9 @@
           "Sesiones: una sesión mantenida caduca a los 30 días sin actividad; una sin mantener, a las 24 horas. Cerrar sesión la elimina al instante.",
           "Enlaces de confirmación de email y de restablecimiento de contraseña: duran 24 horas y 30 minutos, respectivamente, y se usan una sola vez.",
           "Avisos: al abrir tu bandeja se borran los leídos de más de 90 días y cualquiera de más de 180 días.",
-          "Medición de compartir: se conserva sin datos personales.",
+          "Medición de compartir: se conserva 12 meses y después se borra; nunca guarda datos personales.",
+          "Reportes de datos del catálogo: se conservan, también una vez cerrados, hasta que eliminas tu cuenta.",
+          "Registro de seguridad de la cuenta: cada evento se borra a los 90 días, y todos al eliminar la cuenta.",
           "Copias de seguridad y registros técnicos: el plazo todavía no está definido (ver «Por definir»)."
         ]
       },
@@ -225,7 +230,7 @@
         "id": "security",
         "title": "Seguridad",
         "paragraphs": [
-          "Lo que aplicamos hoy: las contraseñas se guardan con un hash Argon2id y nunca en texto plano; la sesión usa una cookie protegida (httpOnly, segura y SameSite) con un token del que solo guardamos el hash; las sesiones se pueden cerrar una a una o todas; limitamos los intentos de inicio de sesión y de registro; y pedimos confirmar tu identidad para acciones sensibles, como desactivar o eliminar la cuenta.",
+          "Lo que aplicamos hoy: las contraseñas se guardan con un hash Argon2id y nunca en texto plano; la sesión usa una cookie protegida (httpOnly, segura y SameSite) con un token del que solo guardamos el hash; las sesiones se pueden cerrar una a una o todas; limitamos los intentos de inicio de sesión y de registro; registramos los eventos sensibles de la cuenta para detectar accesos indebidos; y pedimos confirmar tu identidad para acciones sensibles, como desactivar o eliminar la cuenta.",
           "Ninguna medida es infalible: no podemos garantizar una seguridad absoluta. Usa una contraseña única, mantén tu dispositivo protegido y avísanos si ves algo raro. Todavía no está definido el procedimiento de aviso ante una brecha de seguridad (ver «Por definir»)."
         ]
       },
@@ -283,7 +288,7 @@
         "id": "delete",
         "title": "Eliminar tu cuenta",
         "paragraphs": [
-          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste y sesiones. Los datos de otras personas no se ven afectados.",
+          "También desde Cuenta y seguridad puedes eliminar tu cuenta. Borramos la cuenta y todo lo que creaste: perfil, enlaces y preguntas, valoraciones, reseñas, comentarios, listas, favoritos, diario, colección, seguimientos, bloqueos, reportes que hiciste (de contenido y de datos del catálogo), sesiones y el registro de seguridad de la cuenta. Lo que se actualizó o corrigió en el catálogo se conserva. Los datos de otras personas no se ven afectados.",
           "Eliminar es inmediato e irreversible: hoy no hay período de gracia. Para confirmarlo te pedimos escribir tu usuario y confirmar tu identidad. Si solo quieres una pausa, desactiva la cuenta."
         ]
       },
@@ -291,7 +296,7 @@
         "id": "export",
         "title": "Descargar tus datos",
         "paragraphs": [
-          "En el mismo lugar puedes descargar un archivo JSON con tus datos: cuenta, perfil, biblioteca (incluidas las notas privadas del diario), actividad, listas y red. De quienes te siguen o sigues solo figura el usuario público. El archivo nunca incluye tu contraseña, tokens ni sesiones. Se permite una descarga por minuto."
+          "En el mismo lugar puedes descargar un archivo JSON con tus datos: cuenta, perfil, biblioteca (incluidas las notas privadas del diario), actividad, listas, red y tus reportes de datos del catálogo con la respuesta recibida. De quienes te siguen o sigues solo figura el usuario público. El archivo nunca incluye tu contraseña, tokens ni sesiones. Se permite una descarga por minuto."
         ]
       },
       {
@@ -317,6 +322,7 @@
           "Marco legal y bases legales: qué leyes de protección de datos aplican (por ejemplo, el RGPD o las de América Latina, según dónde opere el servicio y dónde estén sus personas usuarias) y en qué base legal se apoya cada tratamiento.",
           "Proveedores y ubicación de los datos: elegir el alojamiento, la base de datos, el envío de correo y el almacenamiento; definir dónde se alojan los datos, si hay transferencias internacionales y firmar los acuerdos de tratamiento correspondientes.",
           "Registros técnicos de los proveedores (por ejemplo, direcciones IP en los registros del servidor): qué se registra y por cuánto tiempo.",
+          "Correos que nos escribes (avisos de fallos y otras consultas): definir qué proveedor aloja la casilla y cuánto tiempo se conservan.",
           "Brechas de seguridad: procedimiento y plazos para avisar a las personas afectadas y a las autoridades.",
           "Derechos y solicitudes: canal definitivo y plazos de respuesta para ejercerlos.",
           "Edad mínima: fijar en los Términos del servicio la edad mínima para usar la plataforma. Hoy no se pregunta ni se verifica la edad."
@@ -342,7 +348,7 @@
           "caption": "Cookies de la aplicación, para qué sirven, cuánto duran y de qué tipo son",
           "headers": ["Nombre", "Para qué sirve", "Duración", "Tipo"],
           "rows": [
-            ["music_session", "Mantiene tu sesión iniciada; solo se crea al iniciar sesión. No se puede leer desde JavaScript y solo viaja por conexiones seguras.", "Con «Mantener la sesión iniciada»: la sesión dura hasta 30 días desde tu última actividad (la cookie puede quedar hasta 400 días en el navegador, pero deja de valer cuando la sesión caduca). Sin marcarla: la sesión caduca a las 24 horas.", "Estrictamente necesaria."],
+            ["__Host-music_session", "Mantiene tu sesión iniciada; solo se crea al iniciar sesión. No se puede leer desde JavaScript y solo viaja por conexiones seguras.", "Con «Mantener la sesión iniciada»: la sesión dura hasta 30 días desde tu última actividad (la cookie puede quedar hasta 400 días en el navegador, pero deja de valer cuando la sesión caduca). Sin marcarla: la sesión caduca a las 24 horas.", "Estrictamente necesaria."],
             ["oauth_state", "Protege el inicio de sesión con Google contra falsificaciones y recuerda a qué página volver. Se borra al terminar el flujo.", "10 minutos como máximo.", "Estrictamente necesaria."],
             ["tz", "Guarda tu zona horaria para mostrar las fechas y agrupar tu diario según tu hora. Se crea al visitar el sitio.", "1 año.", "Preferencia."],
             ["year_invite_dismissed", "Recuerda que descartaste la invitación a armar tu «año en discos», para no volver a mostrarla.", "1 año.", "Preferencia."],
@@ -354,7 +360,8 @@
         "id": "storage",
         "title": "Almacenamiento local del navegador",
         "paragraphs": [
-          "Guardamos en tu dispositivo algunas preferencias de vista (por ejemplo, lista o cuadrícula, el agrupamiento de una discografía o el modo de vista de las listas para completar) y tus búsquedas recientes. Se quedan en tu dispositivo, nunca se envían al servidor y puedes borrarlas desde los ajustes de tu navegador."
+          "Guardamos en tu dispositivo algunas preferencias de vista (por ejemplo, lista o cuadrícula, el agrupamiento de una discografía o el modo de vista de las listas para completar, o si ocultaste la franja «Tu perfil» de tu propio perfil) y tus búsquedas recientes. Se quedan en tu dispositivo, nunca se envían al servidor y puedes borrarlas desde los ajustes de tu navegador.",
+          "Mientras haces la bienvenida de una cuenta nueva, guardamos en el almacenamiento de esa pestaña (sessionStorage) en qué paso vas y lo que elegiste en cada uno, para que recargar la página no lo pierda. Se borra al terminar la bienvenida o al cerrar la pestaña, y esa copia no se envía al servidor."
         ]
       },
       {

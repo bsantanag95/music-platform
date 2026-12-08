@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { FeedEntry } from "@/lib/api/schemas";
+import type { FeedEntry } from "@/lib/api/schemas/feed";
 
 // Glifos de refuerzo por tipo de entrada (openspec: add-feed-kind-differentiation),
 // misma familia visual que `ReactionIcons.tsx`: SVG inline de 14px,

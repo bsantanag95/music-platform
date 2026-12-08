@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { clearAuthAttempts } from "@/services/auth/rate-limit";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), render: vi.fn(), version: vi.fn(), session: vi.fn(), own: vi.fn() }));
@@ -21,14 +22,15 @@ import { GET } from "./route";
 const target = { kind: "album", ref: "rg1", downloadName: "metallica-master-of-puppets" };
 
 function call(kind: string, ref: string, query = "", ip = "203.0.113.9") {
-  const req = new NextRequest(`http://localhost/api/share/image/${kind}/${ref}${query}`);
-  Object.defineProperty(req, "ip", { value: ip });
+  const req = new NextRequest(`http://localhost/api/share/image/${kind}/${ref}${query}`, { headers: { "x-forwarded-for": ip } });
   return GET(req, { params: Promise.resolve({ kind, ref }) });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  // La IP llega como en producción: por X-Forwarded-For detrás de un proxy de confianza (Next 15 no tiene `request.ip`).
+  vi.stubEnv("AUTH_TRUSTED_PROXY", "1");
   vi.clearAllMocks();
-  clearAuthAttempts();
+  await clearAuthAttempts();
   mocks.load.mockResolvedValue(target);
   mocks.version.mockReturnValue("abc123def456");
   mocks.render.mockImplementation(async (_t: unknown, _l: unknown, options: { headers: Record<string, string> }) =>

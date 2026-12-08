@@ -22,7 +22,8 @@ import {
 } from "@/lib/api/favorites";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { DiaryAudience, Favorite, FavoritesListResponse } from "@/lib/api/schemas";
+import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { Favorite, FavoritesListResponse } from "@/lib/api/schemas/favorites";
 import {
   EMPTY_FAVORITE_FILTERS,
   FavoritesToolbar,

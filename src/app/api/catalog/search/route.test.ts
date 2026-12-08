@@ -178,6 +178,14 @@ describe("GET /api/catalog/search", () => {
     await expect(res.json()).resolves.toEqual({ type: "artist", results: [], remoteFailed: false, total: 0, nextOffset: null });
   });
 
+  it("caché HTTP privada y corta; una respuesta parcial (MusicBrainz caído) no se guarda", async () => {
+    vi.mocked(searchCatalogByType).mockResolvedValueOnce({ type: "artist", results: [], remoteFailed: false, total: 0, nextOffset: null });
+    expect((await GET(request("?type=artist&q=queen"))).headers.get("Cache-Control")).toBe("private, max-age=30");
+
+    vi.mocked(searchCatalogByType).mockResolvedValueOnce({ type: "artist", results: [], remoteFailed: true, total: null, nextOffset: null });
+    expect((await GET(request("?type=artist&q=queen"))).headers.get("Cache-Control")).toBe("no-store");
+  });
+
   it("falta q o type, o type no es de catálogo → 400 VALIDATION_ERROR", async () => {
     for (const query of ["", "?type=artist", "?type=artist&q=%20%20", "?q=Poison", "?type=user&q=ana", "?type=all&q=x"]) {
       const res = await GET(request(query));

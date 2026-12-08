@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas";
+import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { PASSWORD_MIN } from "@/services/auth/account-rules";
 import { DialogError, DialogFooter, DialogSuccess, SensitiveIdentity } from "./parts";
 

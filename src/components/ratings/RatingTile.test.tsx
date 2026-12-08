@@ -1,12 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import ratingsEs from "../../../messages/es/ratings.json";
 import { albumHref, songHref } from "@/lib/catalog-links";
 import { RatingTile } from "./RatingTile";
-import type { MyRatingEntry } from "@/lib/api/schemas";
+import type { MyRatingEntry } from "@/lib/api/schemas/my-ratings";
 
-// openspec: redesign-ratings-views (my-ratings-view-modes, "Modo Gráfico con la nota visible").
+// openspec: redesign-ratings-views (my-ratings-view-modes) y redesign-ratings-score-phase1 (Ficha del puntaje,
+// afinar en el lugar).
+
+const mocks = vi.hoisted(() => ({ saveRating: vi.fn() }));
+vi.mock("@/lib/api/social", () => ({ saveRating: mocks.saveRating }));
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -51,27 +55,50 @@ function renderTile(
   extra: { showArtist?: boolean; showType?: boolean; priority?: boolean } = {},
 ) {
   const onEdit = vi.fn();
+  const onUpdate = vi.fn();
   renderWithIntl(
     <ul>
-      <RatingTile entry={entry} onEdit={onEdit} {...extra} />
+      <RatingTile entry={entry} onEdit={onEdit} onUpdate={onUpdate} {...extra} />
     </ul>,
   );
-  return { onEdit };
+  return { onEdit, onUpdate };
 }
 
 const caption = () => screen.getByTestId("rating-caption");
 
+const EDIT_NAME = "Editar la nota de Bad Animals: 86, Alto";
+const badge = () => screen.getByTestId("rating-level-badge");
+
 describe("RatingTile", () => {
-  it("la leyenda siempre visible muestra título, artista, estrellas y puntaje, sin overlay", () => {
+  beforeEach(() => {
+    mocks.saveRating.mockReset();
+  });
+
+  it("la leyenda siempre visible muestra título, artista, estrellas y el nombre del nivel", () => {
     renderTile();
     expect(caption()).toHaveTextContent("Bad Animals");
     expect(caption()).toHaveTextContent("Heart");
-    expect(caption()).toHaveTextContent("86");
+    expect(screen.getByTestId("rating-level-name")).toHaveTextContent("Alto");
     expect(screen.getByRole("img", { name: "4,5 estrellas" })).toBeInTheDocument();
-    expect(screen.queryByTestId("rating-overlay")).not.toBeInTheDocument();
-    // Nada sobre la imagen salvo la marca de tipo, que no captura el cursor.
+    // El número vive en la Ficha, no se repite en la leyenda.
+    expect(caption()).not.toHaveTextContent("86");
+  });
+
+  it("la Ficha con puntaje lleva el número, /100 y el color de su nivel, y es hermana del enlace", () => {
+    renderTile();
+    const button = screen.getByRole("button", { name: EDIT_NAME });
+    expect(button).toBe(badge());
+    expect(button).toHaveTextContent("86");
+    expect(button).toHaveTextContent("/100");
+    expect(button).toHaveAttribute("data-level", "high");
+    expect(button).toHaveStyle({ backgroundColor: "#86c96a" });
+    expect(screen.getByRole("link").contains(button)).toBe(false);
+  });
+
+  it("cada entrada tiene dos paradas de teclado: la carátula y la Ficha", () => {
+    renderTile();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("link").contains(screen.getByRole("button"))).toBe(false);
   });
 
   it("la línea de detalle junta artista, tipo y año", () => {
@@ -84,7 +111,7 @@ describe("RatingTile", () => {
     expect(caption()).not.toHaveTextContent("Heart");
     expect(caption()).not.toHaveTextContent("Álbum");
     expect(caption()).toHaveTextContent("1987");
-    expect(screen.getByRole("link")).toHaveAttribute("aria-label", "Bad Animals, Heart, Álbum, 4,5 estrellas, 86/100");
+    expect(screen.getByRole("link")).toHaveAttribute("aria-label", "Bad Animals, Heart, Álbum, 4,5 estrellas, 86/100, Alto");
   });
 
   it("con showType=false muestra el artista y el año sin el tipo", () => {
@@ -116,12 +143,12 @@ describe("RatingTile", () => {
     expect(screen.getByTestId("rating-type-badge")).toHaveAttribute("data-type", "recording");
     expect(screen.getByTestId("rating-type-badge").querySelector("path")).not.toBeNull();
     expect(caption()).toHaveTextContent("Heart · Canción · 1976");
-    expect(screen.getByRole("link")).toHaveAttribute("aria-label", "Alone, Heart, Canción, 4,5 estrellas, 86/100");
+    expect(screen.getByRole("link")).toHaveAttribute("aria-label", "Alone, Heart, Canción, 4,5 estrellas, 86/100, Alto");
   });
 
-  it("la carátula enlaza a la ficha y su etiqueta lleva título, artista, tipo, estrellas y puntaje", () => {
+  it("la carátula enlaza a la ficha y su etiqueta lleva título, artista, tipo, estrellas, puntaje y nivel", () => {
     renderTile();
-    const link = screen.getByRole("link", { name: "Bad Animals, Heart, Álbum, 4,5 estrellas, 86/100" });
+    const link = screen.getByRole("link", { name: "Bad Animals, Heart, Álbum, 4,5 estrellas, 86/100, Alto" });
     expect(link).toHaveAttribute("href", albumHref("Heart", "Bad Animals", RG_ID));
     expect(screen.getByTestId("cover")).toHaveAttribute("data-cover", "https://example.com/cover.jpg");
   });
@@ -147,41 +174,83 @@ describe("RatingTile", () => {
 
   it("sin artista la etiqueta omite ese dato", () => {
     renderTile(album({ target: { ...album().target, artistName: null, artistId: null } }));
-    expect(screen.getByRole("link", { name: "Bad Animals, Álbum, 4,5 estrellas, 86/100" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Bad Animals, Álbum, 4,5 estrellas, 86/100, Alto" })).toBeInTheDocument();
   });
 
-  it("el puntaje abre el diálogo con la entrada y no navega", () => {
+  it("la Ficha con puntaje abre el diálogo con la entrada y no navega", () => {
     const entry = album();
     const { onEdit } = renderTile(entry);
-    const button = screen.getByRole("button", { name: "Editar la nota de Bad Animals" });
-    expect(button).toHaveTextContent("86");
-    expect(button).not.toHaveTextContent("/100");
-    // El botón es un hermano del enlace, no un descendiente: activarlo no dispara la navegación.
-    expect(screen.getByRole("link").contains(button)).toBe(false);
-
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: EDIT_NAME }));
     expect(onEdit).toHaveBeenCalledWith(entry);
+    expect(screen.queryByTestId("tune-score-popover")).not.toBeInTheDocument();
   });
 
-  it("sin puntaje muestra un guion con la ayuda 'Sin afinar' como acción que abre el diálogo", () => {
+  it("sin puntaje la Ficha es una marca punteada con «afinar» y la banda, sin cifra derivada ni nivel en la leyenda", () => {
+    renderTile(album({ detailedScore: null, stars: 4 }));
+    expect(screen.getByRole("link", { name: `Bad Animals, Heart, Álbum, 4,0 estrellas, ${t.untuned}` })).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Afinar Bad Animals entre 71 y 80" });
+    expect(button).toHaveTextContent("afinar");
+    expect(button).toHaveTextContent("71–80");
+    expect(button).toHaveAttribute("data-tuned", "false");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button.className).toContain("border-dashed");
+    expect(button).toHaveStyle({ borderColor: "#b3cd4c" });
+    expect(screen.queryByTestId("rating-level-name")).not.toBeInTheDocument();
+  });
+
+  it("afinar en el lugar: la Ficha abre el selector de la banda y elegir guarda y actualiza la entrada", async () => {
+    mocks.saveRating.mockResolvedValue({});
+    const entry = album({ detailedScore: null, stars: 4 });
+    const { onUpdate, onEdit } = renderTile(entry);
+    const button = screen.getByRole("button", { name: "Afinar Bad Animals entre 71 y 80" });
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const dialog = screen.getByRole("dialog", { name: "Tus estrellas dejan el puntaje entre 71 y 80. ¿Cuánto exactamente?" });
+    expect(button).toHaveAttribute("aria-controls", dialog.id);
+
+    fireEvent.click(screen.getByRole("button", { name: "77" }));
+    await waitFor(() =>
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG_ID, { stars: 4, detailedScore: 77 }),
+    );
+    await waitFor(() => expect(onUpdate).toHaveBeenCalled());
+    expect(onUpdate.mock.calls[0]![0]).toBe(ID);
+    expect(onUpdate.mock.calls[0]![1]).toMatchObject({ id: ID, stars: 4, detailedScore: 77 });
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(badge()).toHaveFocus();
+  });
+
+  it("Escape cierra el selector y devuelve el foco a la Ficha", () => {
+    renderTile(album({ detailedScore: null, stars: 4 }));
+    fireEvent.click(badge());
+    expect(screen.getByRole("button", { name: "71" })).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(badge()).toHaveFocus();
+  });
+
+  it("«Más opciones» cierra el selector y abre el diálogo de puntaje", () => {
     const entry = album({ detailedScore: null, stars: 4 });
     const { onEdit } = renderTile(entry);
-    expect(screen.queryByText("86")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: `Bad Animals, Heart, Álbum, 4,0 estrellas, ${t.untuned}` })).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: t.untunedAction });
-    expect(button).toHaveTextContent("—");
-    expect(button).toHaveAttribute("title", t.untuned);
-    expect(caption()).not.toHaveTextContent(t.untuned);
-
-    fireEvent.click(button);
+    fireEvent.click(badge());
+    fireEvent.click(screen.getByRole("button", { name: t.tuneMore }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(onEdit).toHaveBeenCalledWith(entry);
   });
 
-  it("el botón del puntaje llega a 44 px con puntero grueso", () => {
+  it("volver a pulsar la Ficha cierra el selector", () => {
+    renderTile(album({ detailedScore: null, stars: 4 }));
+    fireEvent.pointerDown(badge());
+    fireEvent.click(badge());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.pointerDown(badge());
+    fireEvent.click(badge());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("la Ficha mide al menos 44 px", () => {
     renderTile();
-    expect(screen.getByRole("button", { name: "Editar la nota de Bad Animals" }).className).toContain(
-      "[@media(pointer:coarse)]:min-h-11",
-    );
+    expect(badge().className).toContain("size-11");
   });
 
   it("sin carátula propia entrega null al componente de carátula (disco genérico)", () => {

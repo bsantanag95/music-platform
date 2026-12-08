@@ -342,5 +342,93 @@
   "CONCERT_LINK_CONFLICT": {
     "title": "You already have that concert",
     "description": "Another of your memories is already linked to that concert."
+  },
+  "CATALOG_REPORT_LIMIT": {
+    "title": "Daily limit",
+    "description": "You reached today's report limit. Come back tomorrow."
+  },
+  "CATALOG_REPORT_NOT_FOUND": {
+    "title": "Report not found",
+    "description": "That report doesn't exist."
+  },
+  "CATALOG_REPORT_CLOSED": {
+    "title": "Report closed",
+    "description": "That report is already closed."
+  },
+  "PHOTO_LINK_INVALID": {
+    "title": "Invalid link",
+    "description": "Paste the link to a Wikimedia Commons file: its page (commons.wikimedia.org/wiki/File:…) or the image itself."
+  },
+  "PHOTO_FILE_NOT_FOUND": {
+    "title": "File not found",
+    "description": "That file doesn't exist on Wikimedia Commons."
+  },
+  "PHOTO_LICENSE_NOT_FREE": {
+    "title": "License not accepted",
+    "description": "That file's license isn't free or isn't declared. We only accept public domain, CC0, CC BY and CC BY-SA."
+  },
+  "PHOTO_FORMAT_UNSUPPORTED": {
+    "title": "Format not supported",
+    "description": "That file isn't a JPEG, PNG or WebP photo."
+  },
+  "PHOTO_TOO_SMALL": {
+    "title": "Image too small",
+    "description": "The image must be at least 250 pixels on each side."
+  },
+  "PHOTO_SOURCE_UNAVAILABLE": {
+    "title": "Wikimedia Commons isn't responding",
+    "description": "We couldn't check the file on Wikimedia Commons. Try again in a moment."
+  },
+  "PHOTO_PREVIEW_LIMIT": {
+    "title": "Too many lookups",
+    "description": "You've checked many photos in a short time. Try again later."
+  },
+  "PHOTO_NO_LONGER_VALID": {
+    "title": "The photo can't be published anymore",
+    "description": "The file no longer exists on Wikimedia Commons or stopped meeting the requirements. The suggestion stays open."
+  },
+  "PHOTO_ALREADY_SET": {
+    "title": "That photo is already set",
+    "description": "The artist already shows that photo."
+  },
+  "PHOTO_NOT_CURATED": {
+    "title": "No chosen photo",
+    "description": "This artist already uses the automatic photo."
+  },
+  "ARTIST_PHOTO_BLOCKED": {
+    "title": "Photo removed",
+    "description": "This artist's photo was removed on request: it can't take another one."
+  },
+  "ARTIST_PHOTO_UNSUPPORTED": {
+    "title": "No photo suggestions",
+    "description": "This artist doesn't accept suggested photos."
+  },
+  "CATALOG_REFRESH_UNAVAILABLE": {
+    "title": "Can't refresh",
+    "description": "This page has no MusicBrainz source, no longer exists there, or was merged into another."
+  },
+  "MANUAL_RELEASE_NOT_MANUAL": {
+    "title": "Not a manual release",
+    "description": "This release comes from MusicBrainz and isn't edited by hand."
+  },
+  "MANUAL_RELEASE_HAS_CONTENT": {
+    "title": "It has content",
+    "description": "Someone already did something with this release or its tracks. You can hide it."
+  },
+  "MANUAL_LINK_ARTIST_MISMATCH": {
+    "title": "Different artist",
+    "description": "That MusicBrainz release belongs to another artist."
+  },
+  "MANUAL_LINK_HAS_CONTENT": {
+    "title": "Can't merge",
+    "description": "The other page of this release already has people's content."
+  },
+  "CATALOG_CORRECTION_UNAVAILABLE": {
+    "title": "Not corrected here",
+    "description": "The details on this page are not corrected here."
+  },
+  "CATALOG_CORRECTION_NOT_FOUND": {
+    "title": "Correction not found",
+    "description": "That correction does not exist or was already removed."
   }
 }

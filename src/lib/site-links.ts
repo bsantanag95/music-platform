@@ -8,6 +8,8 @@
 // perfiles que el sitio tendrá, aunque de momento apunten a handles previstos y
 // puedan dar 404. Ver `openspec/changes/add-site-footer/design.md` (decisión 8).
 
+import { parseSupportEmail } from "./error-report";
+
 /**
  * Casilla de rol prevista. TODO: reemplazar por la dirección real cuando exista.
  * También es el contacto que publican las páginas informativas y legales (`src/lib/info-pages.ts`,
@@ -15,6 +17,13 @@
  * mientras sea un marcador de posición, esos textos remiten a un correo que no recibe nada.
  */
 export const CONTACT_EMAIL = "hola@music-platform.app";
+
+/**
+ * Casilla que recibe los avisos de fallo desde la pantalla de error (openspec: add-error-report-link). A diferencia de
+ * `CONTACT_EMAIL`, no tiene marcador de posición: sin `NEXT_PUBLIC_SUPPORT_EMAIL` (o si no parece una dirección) es `null`
+ * y la pantalla solo ofrece copiar los datos. `NEXT_PUBLIC_*` se fija al construir.
+ */
+export const SUPPORT_EMAIL: string | null = parseSupportEmail(process.env.NEXT_PUBLIC_SUPPORT_EMAIL);
 
 export interface SocialLink {
   /** Identificador estable, usado como key y para buscar su etiqueta en i18n (`footer.social.<id>`). */

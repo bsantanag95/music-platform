@@ -4,8 +4,15 @@ import { randomBytes, createHash } from "node:crypto";
 import { db } from "@/db";
 import { appUser, session, type AppUserRow } from "@/db/schema";
 import { deviceLabelFromUserAgent } from "@/lib/device-label";
+import { log } from "@/lib/log";
 
-export const SESSION_COOKIE = "music_session";
+/**
+ * Prefijo `__Host-`: el navegador solo la acepta con `Secure`, `Path=/` y sin `Domain`, así que un subdominio o una
+ * respuesta por HTTP no pueden plantar ni pisar la sesión (fijación de sesión). Antes se llamaba `music_session`.
+ */
+export const SESSION_COOKIE = "__Host-music_session";
+/** Nombre anterior (hasta 2026-12): no autentica; cerrar sesión la borra si quedó en el navegador. */
+export const LEGACY_SESSION_COOKIE = "music_session";
 /** Sesión mantenida: ventana de inactividad, renovada con el uso. */
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Sesión no mantenida: duración fija desde el inicio, sin renovación. */
@@ -102,7 +109,7 @@ export async function resolveSession(): Promise<ResolvedSession | null> {
   if (!row) return null;
   if (row.expiresAt <= new Date()) {
     void deleteExpiredSession(row.sessionId).catch((error) => {
-      console.error("No se pudo limpiar la sesión expirada:", error);
+      log.error("No se pudo limpiar la sesión expirada", { error });
     });
     return null;
   }
@@ -128,7 +135,7 @@ function touchLastSeen(sessionId: string, lastSeenAt: Date | null, remember: boo
     )
     .where(and(eq(session.id, sessionId), or(isNull(session.lastSeenAt), lt(session.lastSeenAt, threshold))))
     .catch((error) => {
-      console.error("No se pudo registrar la última actividad de la sesión:", error);
+      log.error("No se pudo registrar la última actividad de la sesión", { error });
     });
 }
 
@@ -156,7 +163,7 @@ export function scheduleSessionCleanup(): void {
   const timer = setTimeout(() => {
     cleanupScheduled = false;
     void cleanupExpiredSessions().catch((error) => {
-      console.error("No se pudieron limpiar las sesiones expiradas:", error);
+      log.error("No se pudieron limpiar las sesiones expiradas", { error });
     });
   }, 60_000);
   timer.unref?.();
@@ -179,11 +186,10 @@ export function setSessionCookie(response: Response, token: string, remember = t
 }
 
 export function clearSessionCookie(response: Response): void {
-  (response as Response & { cookies: { set: (name: string, value: string, options: object) => void } }).cookies.set(
-    SESSION_COOKIE,
-    "",
-    { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 },
-  );
+  const jar = (response as Response & { cookies: { set: (name: string, value: string, options: object) => void } }).cookies;
+  for (const name of [SESSION_COOKIE, LEGACY_SESSION_COOKIE]) {
+    jar.set(name, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
+  }
 }
 
 // Sin `remember` explícito la nueva sesión hereda la elección de la que reemplaza

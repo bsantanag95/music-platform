@@ -29,13 +29,15 @@ const preferences = {
   artist_release_announced: false,
   artist_single: false,
   artist_award: true,
+  year_in_discs: true,
+  catalog_report: true,
 };
 const settings = { preferences, emailDigest: false, emailVerified: true };
 
 function request(body: unknown) {
   return new NextRequest("http://localhost/api/me/notification-preferences", {
     method: "PUT",
-    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body),
   });
 }
 

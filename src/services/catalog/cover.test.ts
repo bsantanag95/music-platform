@@ -50,6 +50,7 @@ function makeRg(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGroupRow {
     id: "rg-1",
     mbid: "mbid-rg-1",
     searchText: null,
+    correctedFields: [],
     title: "Album",
     category: "studio",
     coverThumbUrl: null,
@@ -62,6 +63,8 @@ function makeRg(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGroupRow {
     secondaryTypes: null,
     wikidataId: null,
     genresSyncedAt: null,
+    origin: "musicbrainz" as const,
+    sourceUrl: null,
     firstReleaseDate: null,
     firstReleaseYear: null,
     createdAt: new Date(),
@@ -131,6 +134,21 @@ describe("findOrResolveCover", () => {
     expect(mirrorCover).not.toHaveBeenCalled();
     expect(result).toBe(COVER_URL);
     expect(chain.setValues[0]).toMatchObject({ coverThumbUrl: COVER_URL });
+  });
+
+  it("las resoluciones simultáneas del mismo disco comparten una descarga y una escritura (request coalescing)", async () => {
+    const chain = makeUpdateChain();
+    vi.mocked(db.update).mockReturnValue(chain as never);
+    vi.mocked(fetchCoverThumb).mockResolvedValue({ status: "found", bytes: Buffer.from([1, 2, 3]) });
+
+    const results = await Promise.all(Array.from({ length: 8 }, () => findOrResolveCover(makeRg())));
+
+    expect(results).toEqual(Array(8).fill(COVER_URL));
+    expect(fetchCoverThumb).toHaveBeenCalledTimes(1);
+    expect(db.update).toHaveBeenCalledTimes(1);
+    // Terminada la resolución, una nueva (con una fila aún sin URL) vuelve a resolver: no es una caché.
+    await findOrResolveCover(makeRg());
+    expect(fetchCoverThumb).toHaveBeenCalledTimes(2);
   });
 
   it("un 404 persiste null y cover_checked_at", async () => {

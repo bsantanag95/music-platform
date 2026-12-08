@@ -3,7 +3,7 @@
 // sin cron; una corrida a la vez por plantilla (fila `running` bajo advisory lock); un fallo
 // conserva lo anterior y no detiene a las demás plantillas.
 
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { exploreCollectionSync } from "@/db/schema";
@@ -11,6 +11,8 @@ import { COLLECTION_REFRESH_DAYS, COLLECTION_RUNNING_STALE_MS } from "../constan
 import { generateCollection } from "./generate";
 import { pausedTemplateKeys } from "./state";
 import { COLLECTION_TEMPLATES, findTemplate, type CollectionTemplate } from "./templates";
+import { safeErrorMessage } from "@/db/errors";
+import { log } from "@/lib/log";
 
 const REFRESH_MS = COLLECTION_REFRESH_DAYS * 24 * 60 * 60 * 1000;
 
@@ -73,7 +75,7 @@ export async function syncTemplate(template: CollectionTemplate, now = new Date(
   try {
     runId = await claimRun(template.key);
   } catch (error) {
-    return { key: template.key, status: "failed", error: error instanceof Error ? error.message : String(error) };
+    return { key: template.key, status: "failed", error: safeErrorMessage(error) };
   }
   if (!runId) return { key: template.key, status: "skipped" };
 
@@ -85,7 +87,7 @@ export async function syncTemplate(template: CollectionTemplate, now = new Date(
       .where(eq(exploreCollectionSync.id, runId));
     return { key: template.key, status: "succeeded", items: result.items, generated: result.status === "generated" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = safeErrorMessage(error);
     await db
       .update(exploreCollectionSync)
       .set({ status: "failed", finishedAt: new Date(), error: message.slice(0, 1000) })
@@ -131,12 +133,12 @@ export async function ensureCollectionsFresh(): Promise<void> {
   try {
     if ((await staleTemplates()).length === 0) return;
   } catch (error) {
-    console.error("[explore-collections] no se pudo leer el estado de la generación", error);
+    log.error("[explore-collections] no se pudo leer el estado de la generación", { error });
     return;
   }
   try {
-    after(() => syncCollections().then(() => undefined));
+    scheduleBackground("collections", () => syncCollections());
   } catch {
-    console.warn("[explore-collections] generación omitida: fuera de una request");
+    log.warn("[explore-collections] generación omitida: fuera de una request");
   }
 }

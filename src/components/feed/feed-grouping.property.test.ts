@@ -4,7 +4,7 @@
 
 import { describe, it } from "vitest";
 import { assertProperty, fc } from "@/test/property";
-import type { FeedEntry } from "@/lib/api/schemas";
+import type { FeedEntry } from "@/lib/api/schemas/feed";
 import { groupFeedRuns, type FeedRow } from "./feed-grouping";
 
 type Listen = Extract<FeedEntry, { kind: "listen" }>;

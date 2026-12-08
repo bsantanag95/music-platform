@@ -7,6 +7,7 @@
 // en qué orden se escriban.
 
 import { ApiError } from "@/lib/api/errors";
+import { coverFields } from "../cover-resolution";
 import type { ReleaseGroupRow } from "@/db/schema";
 import { musicbrainz } from "../../musicbrainz/client";
 import { mapReleaseGroupCategory, yearFromMbDate } from "../../musicbrainz/mappers";
@@ -28,7 +29,7 @@ import {
   type AlbumCatalogFilters,
   type ResolvedCatalogFields,
 } from "./catalog-fields";
-import { coverageLevel, edgeSplits, restAfterEdgeArtist } from "./coverage";
+import { coverageLevel, edgeSplits, groupEdgeArtistsByRest } from "./coverage";
 import {
   findArtistsByKeys,
   matchLocalReleaseGroups,
@@ -37,6 +38,7 @@ import {
   releaseGroupsByArtistsAndTitle,
   releaseGroupsWithContent,
 } from "./local-match";
+import { correctedArtistNames, withCorrectedNames } from "./corrected";
 import { releaseGroupFieldQuery, releaseGroupQuery, type ReleaseGroupQueryOptions } from "./mb-query";
 import { isExactMatch, splitExplicit, tokenize, withoutSeparator } from "./normalize";
 import { localOnlyIndex, sortByRank, topArtistNames, type RankKey } from "./rank";
@@ -111,13 +113,15 @@ async function localCandidates(text: string, filters: ReleaseGroupQueryOptions) 
   );
   const keys = [...new Set(edgeSplits(tokens).map((split) => split.artistTokens.join(" ")))];
   const edgeArtists = await findArtistsByKeys(keys);
+  // Una consulta por resto de título distinto, no una por artista: «pink floyd» encuentra decenas de artistas «Pink»
+  // y «Floyd» que dejan el mismo resto. Cada artista conserva su propio tope (`perArtist`), como cuando se consultaba
+  // uno por uno: los homónimos no se quitan sitio entre sí.
   const byArtist: ReleaseGroupRow[] = [];
-  for (const edgeArtist of edgeArtists) {
-    const rest = restAfterEdgeArtist(tokens, edgeArtist.name);
-    if (!rest) continue;
-    const matches = await releaseGroupsByArtistsAndTitle([edgeArtist.id], rest.join(" "), {
+  for (const [rest, ids] of groupEdgeArtistsByRest(tokens, edgeArtists)) {
+    const matches = await releaseGroupsByArtistsAndTitle(ids, rest, {
       limit: LOCAL_LIMIT,
       mode: "fuzzy",
+      perArtist: true,
       ...filters,
     });
     byArtist.push(...matches.map((match) => match.row));
@@ -247,6 +251,11 @@ export async function searchAlbums(
     primaryArtistsByReleaseGroup(localIds),
     releaseGroupsWithContent(localIds),
   ]);
+  // Un nombre corregido aquí manda sobre el que trae el crédito de MusicBrainz (ADR 0071).
+  const names = await correctedArtistNames(
+    remote.flatMap((item) => (item["artist-credit"] ?? []).flatMap((entry) => entry.artist?.id ?? [])),
+  );
+  const creditsOf = (item: MBReleaseGroupSearchItem | undefined) => withCorrectedNames(item?.["artist-credit"] ?? [], names);
   const remoteByMbid = new Map(remote.map((item) => [item.id, item]));
   const remoteIndex = new Map(remote.map((item, index) => [item.id, index]));
 
@@ -260,10 +269,13 @@ export async function searchAlbums(
         id: row.id,
         mbid: row.mbid,
         title: row.title,
-        artistName: artists.length ? artists.join(", ") : joinArtistCredit(remoteItem?.["artist-credit"]),
+        artistName: artists.length ? artists.join(", ") : joinArtistCredit(creditsOf(remoteItem)),
         category: row.category as ReleaseGroupCategoryValue,
-        year: row.firstReleaseYear ?? yearFromMbDate(remoteItem?.["first-release-date"]),
+        year: row.correctedFields.includes("date")
+          ? row.firstReleaseYear
+          : (row.firstReleaseYear ?? yearFromMbDate(remoteItem?.["first-release-date"])),
         cached,
+        ...coverFields(row),
       },
       artistNames: artists,
       rank: {
@@ -279,7 +291,7 @@ export async function searchAlbums(
     if (knownMbids.has(item.id)) return;
     const row = stubByMbid.get(item.id);
     if (!row) return;
-    const credits = item["artist-credit"] ?? [];
+    const credits = creditsOf(item);
     entries.push({
       result: {
         kind: "release-group",
@@ -288,8 +300,9 @@ export async function searchAlbums(
         title: row.title,
         artistName: joinArtistCredit(credits),
         category: row.category as ReleaseGroupCategoryValue,
-        year: yearFromMbDate(item["first-release-date"]),
+        year: row.correctedFields.includes("date") ? row.firstReleaseYear : yearFromMbDate(item["first-release-date"]),
         cached: false,
+        ...coverFields(row),
       },
       artistNames: credits.map((credit) => credit.name),
       rank: { level: 0, activity: 0, popularity: item.count ?? 0, group: 1, index },
@@ -378,6 +391,7 @@ async function catalogAlbums(
         category: row.category as ReleaseGroupCategoryValue,
         year: row.firstReleaseYear,
         cached: withContent.has(row.id),
+        ...coverFields(row),
         community: community.get(row.id) ?? { average: null, count: 0 },
         genre: genres.get(row.id) ?? null,
         artistCountry: countries.get(row.id) ?? null,

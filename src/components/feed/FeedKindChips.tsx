@@ -1,30 +1,38 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { FeedKind } from "@/lib/api/schemas";
+import type { FeedKind } from "@/lib/api/schemas/feed";
+import { OVERFLOW_FADE_CLASS, useOverflowFade } from "@/components/ui/use-overflow-fade";
 
 // Chips de filtro por tipo: forma de chip (no subrayado) para que se lean como filtro y no como otra fila de pestañas.
 // Una sola fila; en móvil se desplaza en horizontal sin desbordar la página. Compartidos por `/activity` y `/me/feed`
-// (redesign-feed-people, D6).
+// (redesign-feed-people, D6). Con `fadeOverflow` (solo `/activity`, redesign-activity-phase1) el borde derecho se
+// desvanece mientras la fila desborda, como la barra de pestañas; `/me/feed` no lo usa.
 export function FeedKindChips({
   kinds,
   active,
   onChange,
+  fadeOverflow = false,
 }: {
   kinds: readonly FeedKind[];
   active: FeedKind | undefined;
   onChange: (kind: FeedKind | undefined) => void;
+  fadeOverflow?: boolean;
 }) {
   const t = useTranslations("feed");
+  const { ref, fadeEnd } = useOverflowFade<HTMLDivElement>();
   const options: { kind: FeedKind | undefined; label: string }[] = [
     { kind: undefined, label: t("community.chips.all") },
     ...kinds.map((kind) => ({ kind, label: t(`community.chips.${kind}`) })),
   ];
   return (
     <div
+      ref={ref}
       role="group"
       aria-label={t("community.filterLabel")}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
+      className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden${
+        fadeOverflow && fadeEnd ? ` ${OVERFLOW_FADE_CLASS}` : ""
+      }`}
     >
       {options.map((option) => {
         const selected = option.kind === active;

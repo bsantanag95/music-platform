@@ -100,8 +100,15 @@ recinto, la ciudad y el país, la gira, la nota, el enlace al setlist si existe 
 editar, cambiar la audiencia y quitar (con confirmación). La audiencia Seguidores SHALL mostrarse como un ícono con su
 nombre al pasar el cursor y para lectores de pantalla; Privado, con su nombre. Una fila sin recinto, ciudad ni país
 SHALL ofrecer "Agregar lugar", que abre la edición de ese registro. Junto al título SHALL ir un botón "Registrar concierto"
-que abre el formulario con un buscador de artistas, y debajo el total de conciertos, de artistas distintos y de países,
-sin las cifras en cero. La página
+que abre el formulario con un buscador de artistas, y debajo un resumen con el total de conciertos, de artistas distintos,
+de ciudades distintas (ciudad y país) y de países, cada uno con la cifra primero, sin las cifras en cero. Sin filtro y con
+todos los registros leídos, el resumen SHALL decir desde cuándo (la fecha más antigua) y el artista más visto, solo si lo
+vio más de una vez y nadie lo iguala. Los registros a los que les falta ciudad o país y no están enlazados SHALL contarse en
+un aviso que permita ver solo esos. Una barra fija SHALL ofrecer las vistas Por año (por defecto) y Por artista (una
+tarjeta por artista con cuántas veces lo vio y en qué años, que lleva al filtro `?artista=`) y, en Por año, saltos a cada
+año. Cada fila SHALL mostrar la fecha como un bloque (día y mes, o la precisión que tenga), la foto del artista desde
+pantallas medianas (su inicial si no tiene) y, si el registro está enlazado a un concierto compartido, cuántas personas
+estuvieron (con el umbral de 5) y si es un festival. La página
 SHALL aceptar `?artista=<id>` para mostrar solo los de un artista, con forma de quitar el filtro. Sin registros SHALL
 mostrar un estado vacío que explique cómo registrar desde la página de un artista.
 
@@ -134,6 +141,31 @@ mostrar un estado vacío que explique cómo registrar desde la página de un art
 
 - **WHEN** un registro no tiene recinto, ciudad ni país
 - **THEN** su fila muestra "Sin lugar · Agregar lugar" y el enlace abre la edición de ese registro
+
+#### Scenario: Resumen con ciudades
+
+- **WHEN** un usuario tiene conciertos en Santiago (CL) dos veces y en Buenos Aires (AR)
+- **THEN** el resumen muestra 3 conciertos, 2 ciudades y 2 países
+
+#### Scenario: El más visto
+
+- **WHEN** un usuario vio 3 veces a Soda Stereo y una a otros dos artistas
+- **THEN** el resumen dice "el más visto: Soda Stereo, 3 veces"
+
+#### Scenario: Ver solo los que faltan completar
+
+- **WHEN** 2 registros no tienen ciudad o país y el usuario pulsa "Completar" en el aviso
+- **THEN** la lista muestra solo esos 2 y el aviso ofrece "Ver todos"
+
+#### Scenario: Vista por artista
+
+- **WHEN** el usuario elige "Por artista"
+- **THEN** ve una tarjeta por artista, la de Soda Stereo con "3 veces · 2008–2019", que lleva a la página filtrada por él
+
+#### Scenario: Concierto compartido en la fila
+
+- **WHEN** un registro está enlazado a un concierto compartido en el que estuvieron 41 personas
+- **THEN** su fila dice "41 personas estuvieron" en el enlace al concierto
 
 ### Requirement: Conciertos en el perfil
 

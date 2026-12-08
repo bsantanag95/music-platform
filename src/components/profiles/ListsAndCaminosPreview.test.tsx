@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import type { CaminoProfileSummary, UserListSummary } from "@/lib/api/schemas";
+import type { CaminoProfileSummary } from "@/lib/api/schemas/camino";
+import type { UserListSummary } from "@/lib/api/schemas/lists";
 import { ListsAndCaminosPreview } from "./ListsAndCaminosPreview";
 import { ProfileRow } from "./ProfileRow";
 

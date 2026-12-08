@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Spinner } from "@/components/ui/Spinner";
 import { SearchTypeIcon } from "@/components/catalog/SearchTypeIcon";
 import { SearchTypeToggle } from "@/components/catalog/SearchTypeToggle";
-import { QuickActionsDialog } from "@/components/quick-actions/QuickActionsDialog";
+import { QuickActionsDialog } from "@/components/quick-actions/LazyQuickActionsDialog";
 import { useTargetSearch } from "@/components/quick-actions/use-target-search";
 import type { PickTarget } from "@/components/quick-actions/types";
 

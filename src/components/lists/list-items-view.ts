@@ -1,4 +1,4 @@
-import type { ListEntityType, UserListItem } from "@/lib/api/schemas";
+import type { ListEntityType, UserListItem } from "@/lib/api/schemas/lists";
 import type { ListQuickActions } from "./ListItemQuickActions";
 
 // Acciones de gestión por ítem, resueltas por `ListItemsView` a partir de los

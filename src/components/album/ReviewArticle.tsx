@@ -5,6 +5,7 @@ import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
 import { ContentActions } from "@/components/social/ContentActions";
 import { formatStars } from "./album-format";
 import type { ReviewDetail } from "@/services/reviews";
+import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Cuerpo de una reseña de álbum (openspec: redesign-album-page, capability `review-detail`),
 // compartido por la página `/review/{id}` y su modal interceptado desde el álbum.
@@ -70,11 +71,7 @@ export function ReviewArticle({ detail, viewerId, canModerate, showTitle = true 
                   : tReviews("ratingLabel", { stars: formatStars(review.rating.stars, locale) })
               }
             />
-            {showScore && (
-              <span aria-hidden className="font-medium text-paper">
-                {detailedScore}/100
-              </span>
-            )}
+            {showScore && <ScoreChip score={detailedScore} />}
           </>
         )}
         <time dateTime={review.createdAt}>{format.dateTime(new Date(review.createdAt), { dateStyle: "long" })}</time>

@@ -6,7 +6,7 @@ import {
   CreateWantToListenRequestSchema,
   RemoveWantToListenRequestSchema,
   WantToListenFiltersSchema,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/want-to-listen";
 import { requireUser } from "@/services/auth/authorization";
 import {
   listMyWantToListen,
@@ -14,6 +14,7 @@ import {
   toggleWantToListen,
   removeWantToListenEntry,
 } from "@/services/want-to-listen/want-to-listen";
+import { readJsonBody } from "@/lib/http/request-body";
 
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
@@ -32,7 +33,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = CreateWantToListenRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El objetivo no es válido");
@@ -44,7 +45,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const DELETE = withErrorHandling(async (request: NextRequest) => {
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJsonBody(request);
   const parsed = RemoveWantToListenRequestSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "El objetivo no es válido");

@@ -1,22 +1,18 @@
 import { apiFetch } from "./client";
+import { type DiaryAudience, type SocialTargetType } from "./schemas/common";
 import {
   DiaryListResponseSchema,
   DiaryMonthsResponseSchema,
-  FeedResponseSchema,
   ListenEntryResponseSchema,
-  type CommunityActivityKind,
-  type DiaryAudience,
   type DiaryListResponse,
   type DiaryMonthsResponse,
-  type FeedEntry,
-  type FeedResponse,
   type ListenContext,
   type ListenEntry,
   type ListenReaction,
   type ListenTarget,
-  type SocialTargetType,
   type UpdateListenEntryRequest,
-} from "./schemas";
+} from "./schemas/diary";
+import { FeedResponseSchema, FeedSeenResponseSchema, type CommunityActivityKind, type FeedEntry, type FeedResponse } from "./schemas/feed";
 import { z } from "zod";
 
 // Filtros combinables de `getMyDiary` — reflejan `DiaryFilters` del servicio
@@ -77,8 +73,10 @@ export interface FeedFiltersParams {
   q?: string;
 }
 
-export function getFeed(page = 1, pageSize = 20, filters?: FeedFiltersParams): Promise<FeedResponse> {
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+/** Una página del feed; sin `cursor`, la primera (paginación por cursor, openspec: fix-db-high-priority). */
+export function getFeed(cursor: string | null = null, pageSize = 20, filters?: FeedFiltersParams): Promise<FeedResponse> {
+  const params = new URLSearchParams({ pageSize: String(pageSize) });
+  if (cursor) params.set("cursor", cursor);
   if (filters?.kind) params.set("kind", filters.kind);
   if (filters?.authorId) params.set("authorId", filters.authorId);
   if (filters?.q) params.set("q", filters.q);
@@ -87,7 +85,7 @@ export function getFeed(page = 1, pageSize = 20, filters?: FeedFiltersParams): P
 
 // Registra la visita a `/me/feed` (redesign-feed-people, D2): lo posterior será "nuevo" en la próxima visita.
 export function markFeedSeen(): Promise<{ ok: boolean }> {
-  return apiFetch("/api/me/feed/seen", z.object({ ok: z.boolean() }), { method: "PUT" });
+  return apiFetch("/api/me/feed/seen", FeedSeenResponseSchema, { method: "PUT" });
 }
 
 // Sección "Recientes" de `/activity` (cambio add-community-activity-surface):
@@ -97,11 +95,12 @@ export function markFeedSeen(): Promise<{ ok: boolean }> {
 // usa `@/lib/api/home.ts` para "Tu rastro reciente" (actividad propia,
 // `/api/me/recent-activity`) — mismo shape de página, concepto distinto.
 export function getCommunityActivity(
-  page = 1,
+  cursor: string | null = null,
   pageSize = 10,
   filters?: { kind?: CommunityActivityKind },
 ): Promise<FeedResponse> {
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  const params = new URLSearchParams({ pageSize: String(pageSize) });
+  if (cursor) params.set("cursor", cursor);
   if (filters?.kind) params.set("kind", filters.kind);
   return apiFetch(`/api/activity/recent?${params.toString()}`, FeedResponseSchema);
 }

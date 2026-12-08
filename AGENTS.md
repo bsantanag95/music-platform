@@ -7,10 +7,14 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
 
 - **Setup:** `cp .env.example .env` (completar `DATABASE_URL` y
   `MUSICBRAINZ_USER_AGENT`), `pnpm install`, `pnpm run db:migrate`, `pnpm run dev`.
+- `pnpm run dev` corre Turbopack (`pnpm run dev:webpack` para comparar); el build, el CI y los E2E siguen con webpack. Tailwind solo
+  busca clases en `src/` (ADR 0075, `docs/06-operations/dev-server.md`).
 - `pnpm run typecheck` — `tsc --noEmit` sobre el proyecto completo, no solo el
   archivo tocado: valida contra `.next/types/` y es lo único que detecta firmas
   viejas de rutas dinámicas de Next 15.
 - `pnpm run lint`, `pnpm run build`.
+- `pnpm run check:shutdown` — tras `build`: arranca el servidor de producción, le manda `SIGTERM` y comprueba el drenaje
+  (readiness 503, aviso previo, salida antes del plazo; ADR 0069). Lo corre el job `build` del CI.
 - `pnpm run verify` — verificación local de un cambio: aplica `REVIEW.md` al diff y corre `typecheck`, `lint` y los tests relacionados con el diff
   (`-- --full` suma `build`; `-- --smoke a,b` suma smoke tests, solo contra una BD de scratch). Deja constancia en `.verify/`
   para sellar el commit. El skill `verify` (`.claude/skills/verify/`) lo amplía con smoke tests y recorrido en el navegador.
@@ -21,9 +25,16 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
   `docs/06-operations/verification.md`.
 - `pnpm run smoke:ci` — los smoke tests de `scripts/smoke-lib/ci-list.ts` en orden, contra una BD de scratch (la misma lista que corre el job `integration`
   del CI con un Postgres efímero). Los smoke tests nuevos usan `runSmoke` (`scripts/smoke-lib/run.ts`): código de salida fiel, limpieza en `finally`.
+  `chaos-external` y `chaos-db` prueban la tolerancia a fallos (MusicBrainz/Wikimedia caídos o colgados, cola saturada, pool agotado, bloqueos,
+  conexiones terminadas) con `scripts/smoke-lib/chaos.ts`; comparan resultados y orden, nunca milisegundos (ADR 0074, `testing-strategy.md`).
 - `pnpm run test:e2e` — flujos críticos en el navegador (Playwright), contra una BD de scratch y un build de producción sin salida a
   internet; rúbrica en `docs/05-features/feature-map.md`. No forma parte de `pnpm test` ni del hook `Stop`. Si cambias un flujo, actualiza el
   feature map y su test en el mismo cambio.
+- `pnpm run api:contracts` — regenera `src/lib/api/contracts/manifest.json` (qué esquema zod usa el cliente para cada ruta y método, ADR 0073).
+  Correrlo tras añadir o cambiar una llamada a `apiFetch`; `manifest.test.ts` falla si quedó viejo. Cada respuesta de un route handler en los tests y
+  de los E2E se valida contra ese esquema: los mocks de servicios devuelven datos con la forma real (`sampleOf(Schema, overrides)` de
+  `src/test/contract-fixtures.ts`, ids con `testUuid`). Una ruta que el cliente no llama va a `src/lib/api/contracts/uncovered.ts` con su motivo.
+  Detalle y contratos de proveedor (MusicBrainz/Wikimedia/ListenBrainz): `docs/06-operations/contract-testing.md`.
 - `pnpm run i18n:client-messages` — regenera `src/i18n/client-messages.json` (qué textos recibe el
   cliente en cada ruta, ADR 0048). Correrlo tras tocar un componente cliente que use
   `useTranslations` o al crear una página; `src/i18n/client-messages.test.ts` falla si quedó viejo.
@@ -85,6 +96,12 @@ de cuál de las filas con el mismo título haya en la BD.
 - Tablas en singular y `snake_case`; PK siempre `UUID` (ADR 0003); `mbid` de
   MusicBrainz como columna única para upsert idempotente; `updated_at` lo
   mantiene un trigger — nunca actualizarlo a mano desde la app.
+- Los códigos de error de Postgres se leen con `pgErrorCode` / `isUniqueViolation` (`src/db/errors.ts`): drizzle
+  envuelve el error y el `code` queda en `cause` (ESLint lo exige). No loguear `error.message` de una consulta en la base: usar
+  `safeErrorMessage` (el de drizzle trae los parámetros).
+- `src/db/query-counter.ts` cuenta las consultas por petición: en `next dev` avisa en consola (`[db] … posible N+1`) cuando
+  una misma sentencia se repite; un aviso nuevo tras un cambio se corrige (consulta por lote), no se ignora.
+  `countQueries(fn)` mide un flujo desde un script. Detalle en `docs/06-operations/verification.md`.
 - Reglas de negocio críticas (coherencia estrellas↔detallada, unicidad de
   rating por usuario/objetivo) viven como `CHECK`/índices únicos parciales en
   SQL, no solo en la capa de aplicación — no relajarlas "para simplificar".
@@ -98,7 +115,11 @@ de cuál de las filas con el mismo título haya en la BD.
 - `src/services/musicbrainz/client.ts` es el **único** punto de salida a
   MusicBrainz: cola de rate limit (≥1.1s entre requests) y exige
   `MUSICBRAINZ_USER_AGENT` o lanza error. No construir URLs de MusicBrainz en
-  otro lugar.
+  otro lugar. La cola tiene backpressure (ADR 0065): el trabajo en segundo plano de los servicios
+  del catálogo se programa con `scheduleBackground` (`@/lib/background`), no con `after()` directo
+  (ESLint lo exige), y se descarta bajo carga; lo que una persona espera pasa primero y falla rápido.
+  El turno de las tres APIs externas y el rate limiting de entrada se comparten entre instancias en
+  Postgres (ADR 0067, `src/db/shared-limits.ts`); `consumeAuthAttempt` es asíncrona y ESLint exige el `await`.
 - `src/services/wikimedia/client.ts` es el **único** punto de salida a Wikidata,
   Wikipedia y Commons (perfil de artista, ADR 0021): exige `WIKIMEDIA_USER_AGENT` o
   lanza error, y serializa las requests. Solo se llega a Wikidata desde la relación
@@ -118,7 +139,14 @@ de cuál de las filas con el mismo título haya en la BD.
   y `scripts/takedown-cover.ts`.
 - Todo route handler se envuelve con `src/lib/with-error-handling.ts` →
   respuesta uniforme `{ error, code }` ante excepciones no controladas
-  (`docs/04-api/errors.md`).
+  (`docs/04-api/errors.md`). También abre el contexto de la petición (`requestId`, `x-request-id`) y mide latencia.
+- Registro y métricas (ADR 0071, `docs/06-operations/observability.md`): en el servidor se registra con `log` de
+  `@/lib/log` (ESLint prohíbe `console` en `src/`), con campos en vez de datos en el mensaje (`log.error("…", { error })`)
+  y sin datos personales en el texto. Una métrica nueva se define con `@/lib/metrics` y etiquetas de valores acotados (nunca
+  ids ni URLs); si una alerta de `docs/06-operations/observability-alerts.yml` la usa, un test exige que exista.
+- Los route handlers leen el cuerpo con `readJsonBody` / `readBodyText` / `readBodyBytes`
+  (`src/lib/http/request-body.ts`, tope de tamaño; ESLint prohíbe `request.json()`). Headers de seguridad,
+  auditoría de dependencias y pendientes de seguridad: `docs/06-operations/security.md`.
 - En Next 15, `params` de rutas dinámicas es `Promise<{ id: string }>` —
   `await params` obligatorio. Ningún smoke test detecta esto si mockea el
   input a mano; solo `tsc --noEmit`/`next build` lo atrapan (ver

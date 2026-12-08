@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
 import { deleteComment, updateComment } from "@/lib/api/social";
-import type { CommentsResponse } from "@/lib/api/schemas";
+import type { CommentsResponse } from "@/lib/api/schemas/social";
 import { UserHoverCard } from "@/components/profiles/UserHoverCard";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { ShareCommentButton } from "@/components/share/ShareCommentButton";

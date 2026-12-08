@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { lockUserRow } from "./user-lock";
 import { appUser, userFollow, userProfileLink, userProfilePrompt } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { normalizeLinkInput } from "@/lib/profile-links";
@@ -10,11 +11,12 @@ import {
   UpdateProfileIdentityRequestSchema,
   type ProfileLinkInput,
   type UpdateProfileIdentityRequest,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/profiles";
 import type { ProfileLinkKind, ProfileVisibility } from "@/services/social/types";
 import { PROFILE_MAX_LINKS } from "@/services/social/types";
 import { activeUserCondition } from "@/services/auth/account-status";
 import { resolveImageUrl } from "@/services/storage/avatar-urls";
+import { pgErrorCode } from "@/db/errors";
 
 export interface ProfileLinkData {
   id: string;
@@ -244,7 +246,7 @@ export async function updateIdentity(
   } catch (error) {
     // Un CHECK de la base (país, exclusión de pronombres, hora local) que el esquema no
     // atrapó: se traduce a un error de validación en vez de filtrarse como un 500.
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "23514") {
+    if (pgErrorCode(error) === "23514") {
       throw new ApiError("VALIDATION_ERROR", 400, "Los datos de identidad no son válidos");
     }
     throw error;
@@ -281,6 +283,9 @@ export async function replaceLinks(
   }
 
   const inserted = await db.transaction(async (tx) => {
+    // Bloquea la fila de la persona durante el reemplazo (openspec: fix-db-medium-priority, D3);
+    // `uq_user_profile_link_position` lo garantiza en la base.
+    await lockUserRow(tx, userId);
     await tx.delete(userProfileLink).where(eq(userProfileLink.userId, userId));
     if (parsed.data.links.length === 0) return [];
     return tx

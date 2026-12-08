@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, PATCH } from "./route";
 import { ApiError } from "@/lib/api/errors";
+import { FavoriteSchema } from "@/lib/api/schemas/favorites";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
@@ -88,7 +90,7 @@ describe("PATCH /api/me/favorites", () => {
 
   it("cambia la audiencia de un favorito (forma { id })", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    const favorite = { id: favId, audience: "public" };
+    const favorite = sampleOf(FavoriteSchema, { id: favId, audience: "public" });
     mocks.updateFavoriteAudience.mockResolvedValue(favorite);
     const response = await patch({ id: favId, audience: "public" });
     expect(response.status).toBe(200);

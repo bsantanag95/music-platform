@@ -1,3 +1,5 @@
+import { SavedListsResponseSchema, SavedListSummarySchema } from "@/lib/api/schemas/lists";
+import { sampleOf } from "@/test/contract-fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST } from "./route";
@@ -33,7 +35,7 @@ describe("saved-lists API", () => {
 
   it("GET lista las guardadas del usuario", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.listSavedLists.mockResolvedValue({ lists: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listSavedLists.mockResolvedValue(sampleOf(SavedListsResponseSchema));
     const response = await GET(new NextRequest("http://localhost/api/me/saved-lists"));
     expect(response.status).toBe(200);
     expect(mocks.listSavedLists).toHaveBeenCalledWith(user.id, 1, 20, {});
@@ -42,7 +44,7 @@ describe("saved-lists API", () => {
   // openspec: redesign-me-lists-toolbar
   it("GET pasa búsqueda, tipo y orden al servicio", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.listSavedLists.mockResolvedValue({ lists: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listSavedLists.mockResolvedValue(sampleOf(SavedListsResponseSchema));
     await GET(new NextRequest("http://localhost/api/me/saved-lists?q=aor&entityType=recording&sort=alpha"));
     expect(mocks.listSavedLists).toHaveBeenCalledWith(user.id, 1, 20, {
       q: "aor",
@@ -53,7 +55,7 @@ describe("saved-lists API", () => {
 
   it("POST guarda una lista con following y responde 201", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.saveList.mockResolvedValue({ id: listId });
+    mocks.saveList.mockResolvedValue(sampleOf(SavedListSummarySchema, { id: listId }));
     const response = await post({ listId, following: true });
     expect(response.status).toBe(201);
     expect(mocks.saveList).toHaveBeenCalledWith(user.id, listId, true);
@@ -61,7 +63,7 @@ describe("saved-lists API", () => {
 
   it("POST sin following usa false por defecto", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.saveList.mockResolvedValue({ id: listId });
+    mocks.saveList.mockResolvedValue(sampleOf(SavedListSummarySchema, { id: listId }));
     await post({ listId });
     expect(mocks.saveList).toHaveBeenCalledWith(user.id, listId, false);
   });

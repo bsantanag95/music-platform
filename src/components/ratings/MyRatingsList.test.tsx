@@ -6,9 +6,16 @@ import ratingsEs from "../../../messages/es/ratings.json";
 import catalogEs from "../../../messages/es/catalog.json";
 import { MyRatingsList } from "./MyRatingsList";
 import { RATING_VIEW_MODE_STORAGE_KEY } from "./rating-view-mode";
-import { MY_RATING_STAR_VALUES, type MyRatingEntry, type MyRatingsFacets, type MyRatingsListResponse } from "@/lib/api/schemas";
+import {
+  MY_RATING_STAR_VALUES,
+  type MyRatingEntry,
+  type MyRatingsFacets,
+  type MyRatingsListResponse,
+  type MyRatingsScaleFacet,
+} from "@/lib/api/schemas/my-ratings";
+import { adjustScale } from "@/lib/ratings/scale-summary";
 
-// openspec: add-my-ratings-library (design D4–D7).
+// openspec: add-my-ratings-library (design D4–D7) y redesign-ratings-score-phase3 (modos Muro y Lista).
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -39,6 +46,11 @@ vi.mock("@/lib/api/social", () => ({
 }));
 
 const t = ratingsEs;
+const EMPTY_SCALE: MyRatingsScaleFacet = {
+  scores: [],
+  levels: { veryHigh: 0, high: 0, upperMid: 0, mid: 0, lowerMid: 0, low: 0, veryLow: 0 },
+  untuned: 0,
+};
 const detail = catalogEs.album.relation.detail;
 
 function uuid(n: number) {
@@ -74,6 +86,7 @@ function facetsFor(items: MyRatingEntry[], years: number[] = [2012, 1987]): MyRa
     years,
     stars: MY_RATING_STAR_VALUES.map((value) => ({ value, count: items.filter((item) => item.stars === value).length })),
     types: { "release-group": albums, recording: items.length - albums },
+    scale: items.reduce((scale, item) => adjustScale(scale, null, item), EMPTY_SCALE),
   };
 }
 
@@ -109,14 +122,28 @@ function renderList(initial: MyRatingsListResponse, initialFilters?: Parameters<
 const SLOW = { timeout: 4000 };
 const select = (label: string) => screen.getByLabelText(label) as HTMLSelectElement;
 const mode = (name: string) => screen.getByRole("radio", { name });
-// Barra del histograma de estrellas y segmento de tipo (reemplazan a los selectores de estrellas y tipo).
-const bar = (value: string, count: string) => screen.getByRole("button", { name: `${value} estrellas: ${count}` });
+// El panel «Filtros» (Año, Década, Estrellas y Agrupar) y la opción de un valor del selector de Estrellas.
+const openFilters = () => fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+const starsOption = (value: string) =>
+  [...select(t.starsFilterLabel).options].find((option) => option.value === value)?.textContent;
+// Encabezados de las secciones de la lista (fuera de «Tu escala» y de la bandeja).
+const sectionHeadings = () =>
+  screen
+    .queryAllByRole("heading", { level: 2 })
+    .filter((heading) => !heading.closest('[data-testid="ratings-scale"], [data-testid="tune-tray"]'));
+const scaleMean = () => screen.getByTestId("scale-mean");
+const trayHeader = () => screen.getByRole("button", { name: new RegExp(`^${t.trayTitle}`) });
 const segment = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}`) });
-const titles = () => screen.getAllByRole("article").map((row) => row.querySelector("a")?.textContent);
+const listRows = () => screen.queryAllByTestId("rating-list-row");
+// Título de cada fila de la Lista: el enlace visible (la carátula enlaza sin nombre ni parada de tabulación).
+const titles = () => listRows().map((row) => row.querySelector("a:not([aria-hidden])")?.textContent);
+const editBadge = (title: string, score: number, level: string) =>
+  screen.getByRole("button", { name: `Editar la nota de ${title}: ${score}, ${level}` });
+const untunedBadges = () => screen.queryAllByRole("button", { name: /^Afinar / });
 
 // El entorno de test no expone un `localStorage` funcional: se instala uno en memoria. La mayoría de
-// estas pruebas miran las filas de Detallada, así que parten con esa preferencia guardada; el
-// defecto (Gráfico) se prueba aparte con el almacenamiento vacío.
+// estas pruebas miran las filas de la Lista, así que parten con esa preferencia guardada; el
+// defecto (Muro) se prueba aparte con el almacenamiento vacío.
 function installStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
   Object.defineProperty(window, "localStorage", {
@@ -133,7 +160,7 @@ function installStorage(initial: Record<string, string> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   window.history.replaceState(null, "", "/es/me/ratings");
-  installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "detailed" });
+  installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "list" });
 });
 
 describe("MyRatingsList", () => {
@@ -141,8 +168,8 @@ describe("MyRatingsList", () => {
     renderList(page([safe, bad, girl]));
     expect(screen.getByText("3 valoraciones")).toBeInTheDocument();
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
-    expect(screen.getByRole("button", { name: "99/100" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: t.untunedAction })).toHaveTextContent("—");
+    expect(editBadge("Safe and Sound", 99, t.levels.veryHigh)).toHaveTextContent("99");
+    expect(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" })).toHaveAttribute("data-tuned", "false");
     expect(mocks.getMyRatings).not.toHaveBeenCalled();
   });
 
@@ -198,7 +225,8 @@ describe("MyRatingsList", () => {
     mocks.getMyRatings.mockResolvedValue(page([girl]));
     renderList(page([safe, bad, girl]));
 
-    fireEvent.click(bar("3,0", "1 valoración"));
+    openFilters();
+    fireEvent.change(select(t.starsFilterLabel), { target: { value: "3" } });
     fireEvent.click(segment(t.sectionAlbums));
     fireEvent.change(select(t.decadeFilterLabel), { target: { value: "1980" } });
 
@@ -224,7 +252,8 @@ describe("MyRatingsList", () => {
     mocks.getMyRatings.mockResolvedValueOnce(page([], { total: 0 })).mockResolvedValue(page([safe, bad, girl]));
     renderList(page([safe, bad, girl]));
 
-    fireEvent.click(bar("1,0", "sin valoraciones"));
+    openFilters();
+    fireEvent.change(select(t.starsFilterLabel), { target: { value: "4.5" } });
     expect(await screen.findByText(t.noResultsTitle)).toBeInTheDocument();
     expect(screen.queryByText(t.emptyTitle)).not.toBeInTheDocument();
     // Cabecera honesta y un único "Limpiar filtros" (el del estado vacío).
@@ -238,7 +267,7 @@ describe("MyRatingsList", () => {
     fireEvent.click(screen.getByRole("button", { name: t.clearFilters }));
 
     await waitFor(() => expect(titles()).toHaveLength(3));
-    expect(bar("1,0", "sin valoraciones")).toHaveAttribute("aria-pressed", "false");
+    expect(select(t.starsFilterLabel)).toHaveValue("");
     expect(screen.queryByRole("button", { name: t.clearFilters })).not.toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
@@ -269,7 +298,7 @@ describe("MyRatingsList", () => {
     mocks.getRatings.mockResolvedValue({ own: null, aggregate: { count: 0, averageStars: null, averageDetailedScore: null } });
     renderList(page([safe, bad]));
 
-    fireEvent.click(screen.getByRole("button", { name: "86/100" }));
+    fireEvent.click(editBadge("Bad Animals", 86, t.levels.high));
     fireEvent.click(screen.getByRole("button", { name: detail.delete }));
     fireEvent.click(await screen.findByRole("button", { name: detail.deleteConfirm }));
 
@@ -286,14 +315,14 @@ describe("MyRatingsList", () => {
     fireEvent.click(screen.getAllByRole("radio", { name: "5,0 estrellas" })[1]!);
 
     await waitFor(() => expect(mocks.saveRating).toHaveBeenCalled());
-    // La fila editada perdió su puntaje (incoherente con 5★) y ahora es una de las dos "Sin afinar".
-    await waitFor(() => expect(screen.getAllByRole("button", { name: t.untunedAction })).toHaveLength(2));
+    // La fila editada perdió su puntaje (incoherente con 5★) y ahora es una de las dos Fichas punteadas.
+    await waitFor(() => expect(untunedBadges()).toHaveLength(2));
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
   });
 
   it("agrupa por tipo: secciones Álbumes y Canciones con su contador", () => {
     renderList(page([safe, bad, song(4, "Barracuda", 4, 80)]));
-    const headings = screen.getAllByRole("heading", { level: 2 });
+    const headings = sectionHeadings();
     expect(headings.map((heading) => heading.textContent)).toEqual([`${t.sectionAlbums}2`, `${t.sectionSongs}1`]);
     expect(screen.getByText("2 álbumes")).toBeInTheDocument();
     expect(screen.getByText("1 canción")).toBeInTheDocument();
@@ -301,7 +330,7 @@ describe("MyRatingsList", () => {
 
   it("una sección sin valoraciones se omite", () => {
     renderList(page([song(4, "Barracuda", 4, 80)]));
-    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([`${t.sectionSongs}1`]);
+    expect(sectionHeadings().map((heading) => heading.textContent)).toEqual([`${t.sectionSongs}1`]);
   });
 
   it("'Sin agrupar' pide group=none, quita los encabezados y lo refleja en la URL", async () => {
@@ -317,7 +346,7 @@ describe("MyRatingsList", () => {
     // Los encabezados desaparecen apenas cambia la agrupación, con las filas anteriores aún en pantalla:
     // lo que prueba que llegó la respuesta es el orden nuevo, así que se espera eso y no los encabezados.
     await waitFor(() => expect(titles()).toEqual(["Barracuda", "Safe and Sound"]), SLOW);
-    expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+    expect(sectionHeadings()).toHaveLength(0);
     expect(window.location.search).toBe("?group=none");
   });
 
@@ -350,7 +379,7 @@ describe("MyRatingsList", () => {
       { group: "artist" },
     );
 
-    const h2 = screen.getAllByRole("heading", { level: 2 });
+    const h2 = sectionHeadings();
     // Todo está cargado (sin página siguiente): cada artista lleva su contador exacto.
     expect(h2.map((heading) => heading.textContent)).toEqual(["Aimee Mann1", "Heart3"]);
     expect(within(h2[1]!).getByRole("link", { name: "Heart" })).toBeInTheDocument();
@@ -361,7 +390,7 @@ describe("MyRatingsList", () => {
 
   it("agrupado por artista con más páginas por cargar: sin contador de artista y con la nota de orden", () => {
     renderList(page([safe, bad], { hasNext: true, total: 5 }), { group: "artist" });
-    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Heart"]);
+    expect(sectionHeadings().map((heading) => heading.textContent)).toEqual(["Heart"]);
     expect(screen.getByText(t.artistOrderNote)).toBeInTheDocument();
   });
 
@@ -371,14 +400,14 @@ describe("MyRatingsList", () => {
       target: { ...song(4, "Barracuda", 4, 80).target, artistName: null, artistId: null },
     };
     renderList(page([safe, noArtist]), { group: "artist" });
-    const h2 = screen.getAllByRole("heading", { level: 2 });
+    const h2 = sectionHeadings();
     expect(h2.map((heading) => heading.textContent)).toEqual(["Heart1", `${t.sectionNoArtist}1`]);
     expect(within(h2[1]!).queryByRole("link")).toBeNull();
   });
 
   it("por artista: las filas no repiten el artista ni el tipo, y conservan el año", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]), { group: "artist" });
-    const rows = screen.getAllByRole("article");
+    const rows = listRows();
     for (const row of rows) {
       expect(row).not.toHaveTextContent("Heart");
       expect(row).not.toHaveTextContent(t.typeAlbum);
@@ -389,7 +418,7 @@ describe("MyRatingsList", () => {
 
   it("por tipo: las filas muestran el artista pero no el tipo", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]));
-    for (const row of screen.getAllByRole("article")) {
+    for (const row of listRows()) {
       expect(row).toHaveTextContent("Heart");
       expect(row).not.toHaveTextContent(t.typeAlbum);
       expect(row).not.toHaveTextContent(t.typeSong);
@@ -398,30 +427,12 @@ describe("MyRatingsList", () => {
 
   it("sin agrupar: las filas muestran artista y tipo", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]), { group: "none" });
-    const rows = screen.getAllByRole("article");
-    expect(rows[0]).toHaveTextContent(`Heart·${t.typeAlbum}`);
-    expect(rows[1]).toHaveTextContent(`Heart·${t.typeSong}`);
+    const rows = listRows();
+    expect(rows[0]).toHaveTextContent(`Heart · ${t.typeAlbum} · 2012`);
+    expect(rows[1]).toHaveTextContent(`Heart · ${t.typeSong} · 1976`);
   });
 
-  it("modo Índice por artista: sin artista ni tipo en la fila, con el año", () => {
-    renderList(page([safe]), { group: "artist" });
-    fireEvent.click(mode(t.viewMode.index));
-    const row = screen.getByRole("link", { name: /Safe and Sound/ }).closest("tr")!;
-    expect(row).not.toHaveTextContent("Heart");
-    expect(row).not.toHaveTextContent(t.typeAlbum);
-    expect(row).toHaveTextContent("2012");
-  });
-
-  it("modo Índice sin agrupar: artista, tipo y año", () => {
-    renderList(page([safe]), { group: "none" });
-    fireEvent.click(mode(t.viewMode.index));
-    const row = screen.getByRole("link", { name: /Safe and Sound/ }).closest("tr")!;
-    expect(row).toHaveTextContent("Heart");
-    expect(row).toHaveTextContent(t.typeAlbum);
-    expect(row).toHaveTextContent("2012");
-  });
-
-  it("el filtro de tipo ofrece Todo, Álbumes y Canciones, sin artistas, y ya no hay selectores de tipo ni estrellas", () => {
+  it("el filtro de tipo ofrece Todo, Álbumes y Canciones, sin artistas; Estrellas vive en el panel «Filtros»", () => {
     renderList(page([safe, song(4, "Barracuda", 4, 80)]));
     const group = screen.getByRole("group", { name: t.typeFilterLabel });
     expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual([
@@ -430,7 +441,10 @@ describe("MyRatingsList", () => {
       `${t.sectionSongs}1`,
     ]);
     expect(screen.queryByLabelText(t.typeFilterLabel, { selector: "select" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(t.starsFilterLabel, { selector: "select" })).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("ratings-filters-panel")).getByLabelText(t.starsFilterLabel)).toBeInstanceOf(
+      HTMLSelectElement,
+    );
+    expect(screen.queryByRole("group", { name: "Filtrar por estrellas" })).not.toBeInTheDocument();
   });
 
   it("buscar pide q tras una pausa y lo refleja en la URL", async () => {
@@ -451,41 +465,76 @@ describe("MyRatingsList", () => {
     expect(mocks.getMyRatings).not.toHaveBeenCalled();
   });
 
-  it("sin preferencia guardada abre en modo Gráfico (la pared de carátulas)", () => {
+  it("sin preferencia guardada abre en modo Muro (la pared de carátulas)", () => {
     installStorage();
     renderList(page([safe, girl]));
-    expect(mode(t.viewMode.graphic)).toBeChecked();
+    expect(mode(t.viewMode.wall)).toBeChecked();
     expect(screen.getAllByTestId("rating-caption")).toHaveLength(2);
-    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(listRows()).toHaveLength(0);
   });
 
-  it("una preferencia guardada distinta del defecto manda sobre Gráfico", () => {
-    installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "index" });
+  it("el conmutador ofrece dos modos: Muro y Lista", () => {
     renderList(page([safe]));
-    expect(mode(t.viewMode.index)).toBeChecked();
-    expect(screen.queryAllByTestId("rating-caption")).toHaveLength(0);
+    expect(within(screen.getByRole("radiogroup")).getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      t.viewMode.wall,
+      t.viewMode.list,
+    ]);
+  });
+
+  it.each([
+    ["detailed", "list"],
+    ["index", "list"],
+    ["graphic", "wall"],
+  ] as const)("una preferencia vieja «%s» abre en «%s» y queda guardada así", (old, migrated) => {
+    installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: old });
+    renderList(page([safe]));
+    expect(mode(t.viewMode[migrated])).toBeChecked();
+    expect(listRows()).toHaveLength(migrated === "list" ? 1 : 0);
+    expect(window.localStorage.getItem(RATING_VIEW_MODE_STORAGE_KEY)).toBe(migrated);
   });
 
   it("el modo de visualización no viaja en la URL", () => {
     renderList(page([safe]));
-    fireEvent.click(mode(t.viewMode.index));
+    fireEvent.click(mode(t.viewMode.wall));
     expect(window.location.search).toBe("");
   });
 
-  it("modo Índice: filas de texto sin carátula con la nota a la derecha", () => {
-    renderList(page([safe, bad]));
-    fireEvent.click(mode(t.viewMode.index));
-    expect(screen.queryAllByRole("article")).toHaveLength(0);
-    expect(screen.queryAllByTestId("cover")).toHaveLength(0);
-    expect(screen.getByRole("link", { name: /Safe and Sound/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Editar la nota de Safe and Sound" })).toHaveTextContent("99/100");
+  it("modo Lista: lista ordenada con carátula, Ficha, nivel y número de posición con «Mejor nota»", () => {
+    renderList(page([safe, bad, girl]));
+    const list = listRows()[0]!.closest("ol")!;
+    expect(within(list).getAllByTestId("cover")).toHaveLength(3);
+    expect(listRows().map((row) => within(row).getByTestId("rating-rank").textContent)).toEqual(["1", "2", "3"]);
+    expect(editBadge("Bad Animals", 86, t.levels.high)).toHaveAttribute("data-level", "high");
+    expect(within(listRows()[1]!).getByTestId("rating-level-name")).toHaveTextContent(t.levels.high);
+    expect(within(listRows()[2]!).queryByTestId("rating-level-name")).not.toBeInTheDocument();
   });
 
-  it("modo Gráfico: una carátula por valoración con la nota en el overlay", () => {
+  it("modo Lista: sin «Mejor nota» las filas no llevan número", () => {
+    renderList(page([safe, bad]), { sort: "recent" });
+    expect(listRows()).toHaveLength(2);
+    expect(screen.queryAllByTestId("rating-rank")).toHaveLength(0);
+  });
+
+  it("modo Lista agrupado: el número vuelve a empezar en cada sección", () => {
+    renderList(page([safe, bad, song(4, "Barracuda", 4, 80)]));
+    expect(screen.getAllByTestId("rating-rank").map((rank) => rank.textContent)).toEqual(["1", "2", "1"]);
+  });
+
+  it("modo Muro: una carátula por valoración con la Ficha de su nivel", () => {
     renderList(page([safe, girl]));
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
     expect(screen.getAllByTestId("rating-caption")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Safe and Sound, Heart, Álbum, 5,0 estrellas, 99/100" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Safe and Sound, Heart, Álbum, 5,0 estrellas, 99/100, Muy alto" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar la nota de Safe and Sound: 99, Muy alto" })).toHaveAttribute(
+      "data-level",
+      "veryHigh",
+    );
+    expect(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" })).toHaveAttribute(
+      "data-tuned",
+      "false",
+    );
     expect(screen.getByRole("link", { name: `There’s the Girl, Heart, Álbum, 3,0 estrellas, ${t.untuned}` })).toBeInTheDocument();
   });
 
@@ -494,9 +543,9 @@ describe("MyRatingsList", () => {
     const root = container.firstElementChild as HTMLElement;
     const widthOf = () => root.className.split(" ").filter((name) => name.startsWith("max-w-"));
     expect(widthOf()).toEqual([]);
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
     expect(widthOf()).toEqual([]);
-    fireEvent.click(mode(t.viewMode.index));
+    fireEvent.click(mode(t.viewMode.list));
     expect(widthOf()).toEqual([]);
   });
 
@@ -508,7 +557,8 @@ describe("MyRatingsList", () => {
     await waitFor(() => expect(mocks.getMyRatings).toHaveBeenCalled());
     expect(screen.queryByText(/resultado/)).not.toBeInTheDocument();
 
-    fireEvent.click(bar("4,5", "1 valoración"));
+    openFilters();
+    fireEvent.change(select(t.starsFilterLabel), { target: { value: "4.5" } });
     expect(await screen.findByText("1 resultado")).toBeInTheDocument();
     expect(screen.getByText("1 álbum")).toBeInTheDocument();
   });
@@ -520,38 +570,77 @@ describe("MyRatingsList", () => {
     expect(flags).toEqual(["true", "true", "true", "true", "true", "true", "false", "false"]);
   });
 
-  it("modo Índice sin agrupar: el artista va en su propia línea bajo sm y en línea desde sm", () => {
-    renderList(page([safe]), { group: "none" });
-    fireEvent.click(mode(t.viewMode.index));
-    const artist = screen.getByText("Heart");
-    expect(artist.className).toContain("block");
-    expect(artist.className).toContain("sm:inline");
-    expect(screen.getByRole("link", { name: /Safe and Sound/ }).className).toContain("sm:truncate");
-  });
-
   it("el conmutador de modo no aparece sin valoraciones", () => {
     renderList(page([]));
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
-  it("desde la pared, el puntaje abre el diálogo y afinar actualiza la leyenda en su lugar", async () => {
+  it("desde la pared, la Ficha abre el diálogo y afinar actualiza la Ficha en su lugar", async () => {
     mocks.saveRating.mockResolvedValue({});
     mocks.getRatings.mockResolvedValue({
       own: { id: uuid(2), stars: 4.5, detailedScore: 88, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
       aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
     });
     renderList(page([safe, bad]));
-    fireEvent.click(mode(t.viewMode.graphic));
+    fireEvent.click(mode(t.viewMode.wall));
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar la nota de Bad Animals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar la nota de Bad Animals: 86, Alto" }));
     fireEvent.change(await screen.findByRole("slider"), { target: { value: "88" } });
     fireEvent.click(screen.getByRole("button", { name: detail.save }));
 
     await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", uuid(52), { detailedScore: 88 }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Editar la nota de Bad Animals" })).toHaveTextContent("88"),
+      expect(screen.getByRole("button", { name: "Editar la nota de Bad Animals: 88, Alto" })).toHaveTextContent("88"),
     );
     expect(screen.getAllByTestId("rating-caption")).toHaveLength(2);
+  });
+
+  it("desde la pared, afinar en el lugar guarda la cifra de la banda sin reordenar", async () => {
+    mocks.saveRating.mockResolvedValue({});
+    renderList(page([safe, bad, girl]));
+    fireEvent.click(mode(t.viewMode.wall));
+
+    fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "58" }));
+
+    await waitFor(() =>
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+    );
+    const tuned = await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" });
+    expect(tuned).toHaveFocus();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("rating-caption").map((c) => c.querySelector("a")?.textContent)).toEqual([
+      "Safe and Sound",
+      "Bad Animals",
+      "There’s the Girl",
+    ]);
+  });
+
+  it("desde la pared, «Más opciones» abre el diálogo de puntaje completo", async () => {
+    mocks.getRatings.mockResolvedValue({
+      own: { id: girl.id, stars: 3, detailedScore: null, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
+      aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
+    });
+    renderList(page([safe, girl]));
+    fireEvent.click(mode(t.viewMode.wall));
+
+    fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
+    fireEvent.click(screen.getByRole("button", { name: t.tuneMore }));
+    expect(await screen.findByRole("slider")).toBeInTheDocument();
+  });
+
+  it("desde la Lista, afinar en el lugar guarda la cifra de la banda sin reordenar", async () => {
+    mocks.saveRating.mockResolvedValue({});
+    renderList(page([safe, bad, girl]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Afinar There’s the Girl entre 51 y 60" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "58" }));
+
+    await waitFor(() =>
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+    );
+    expect(await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" })).toHaveFocus();
+    expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
   });
 
   it("borrar una canción baja el total y el contador de su tipo", async () => {
@@ -559,7 +648,7 @@ describe("MyRatingsList", () => {
     mocks.getRatings.mockResolvedValue({ own: null, aggregate: { count: 0, averageStars: null, averageDetailedScore: null } });
     renderList(page([safe, song(4, "Barracuda", 4, 80)]));
 
-    fireEvent.click(screen.getByRole("button", { name: "80/100" }));
+    fireEvent.click(editBadge("Barracuda", 80, t.levels.upperMid));
     fireEvent.click(screen.getByRole("button", { name: detail.delete }));
     fireEvent.click(await screen.findByRole("button", { name: detail.deleteConfirm }));
 
@@ -578,41 +667,55 @@ describe("MyRatingsList", () => {
     });
     renderList(page([safe, bad, girl]));
 
-    fireEvent.click(screen.getByRole("button", { name: "86/100" }));
+    fireEvent.click(editBadge("Bad Animals", 86, t.levels.high));
     fireEvent.change(await screen.findByRole("slider"), { target: { value: "88" } });
     fireEvent.click(screen.getByRole("button", { name: detail.save }));
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "88/100" })).toBeInTheDocument());
+    await waitFor(() => expect(editBadge("Bad Animals", 88, t.levels.high)).toHaveTextContent("88"));
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
   });
-  it("el resumen muestra el promedio y diez barras con su cantidad", () => {
+  it("«Tu escala» muestra la media, la mediana, el rango, los niveles y lo sin afinar", () => {
     renderList(page([safe, bad, girl]));
-    // (5 + 4,5 + 3) / 3 = 4,1666… → "4,2"
-    expect(screen.getByText("Promedio 4,2★")).toBeInTheDocument();
-    const group = screen.getByRole("group", { name: t.histogramLabel });
-    expect(within(group).getAllByRole("button")).toHaveLength(10);
-    expect(bar("5,0", "1 valoración")).toHaveAttribute("aria-pressed", "false");
-    expect(bar("2,0", "sin valoraciones")).toBeInTheDocument();
+    // Puntajes 99 y 86: media y mediana 92,5 → 93; la sin puntaje (3★) cuenta en Medio bajo (51–60).
+    expect(within(scaleMean()).getByText("Tu puntaje medio: 93 de 100, Muy alto")).toBeInTheDocument();
+    expect(within(scaleMean()).getByText("mediana 93 · rango 86–99")).toBeInTheDocument();
+    const levels = screen.getByRole("list", { name: t.scaleLevelsLabel });
+    expect(within(levels).getByText("Muy alto, de 91 a 100: 1 valoración")).toBeInTheDocument();
+    expect(within(levels).getByText("Alto, de 81 a 90: 1 valoración")).toBeInTheDocument();
+    expect(within(levels).getByText("Medio bajo, de 41 a 60: 1 valoración")).toBeInTheDocument();
+    expect(within(levels).getByText("Medio, de 61 a 70: ninguna valoración")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 sin afinar" })).toBeInTheDocument();
+    expect(screen.queryByText(t.scaleNarrowed)).not.toBeInTheDocument();
   });
 
-  it("pulsar una barra filtra por esas estrellas y volver a pulsarla quita el filtro", async () => {
-    mocks.getMyRatings.mockResolvedValue(page([bad], { facets: facetsFor([safe, bad, girl]) }));
+  it("Estrellas del panel filtra, «Tu escala» describe los resultados y «Todas» quita el filtro", async () => {
+    mocks.getMyRatings.mockResolvedValue(
+      page([bad], { facets: { ...facetsFor([safe, bad, girl]), scale: facetsFor([bad]).scale } }),
+    );
     renderList(page([safe, bad, girl]));
 
-    fireEvent.click(bar("4,5", "1 valoración"));
+    openFilters();
+    fireEvent.change(select(t.starsFilterLabel), { target: { value: "4.5" } });
 
     await waitFor(() => expect(mocks.getMyRatings).toHaveBeenCalledWith(1, 30, expect.objectContaining({ stars: 4.5 })));
     expect(window.location.search).toBe("?stars=4.5");
-    expect(bar("4,5", "1 valoración")).toHaveAttribute("aria-pressed", "true");
-    // Las demás barras conservan su cantidad (la faceta ignora su propio filtro) y el promedio es el filtrado.
-    expect(bar("5,0", "1 valoración")).toBeInTheDocument();
-    expect(screen.getByText("Promedio 4,5★")).toBeInTheDocument();
+    await waitFor(() => expect(within(scaleMean()).getByText("Tu puntaje medio: 86 de 100, Alto")).toBeInTheDocument());
+    expect(screen.getByText(t.scaleNarrowed)).toBeInTheDocument();
+    // Las demás estrellas conservan su cantidad: la faceta ignora su propio filtro.
+    expect(starsOption("5")).toBe("5,0★ · 1");
+    expect(screen.getByRole("button", { name: "Filtros · 1" })).toBeInTheDocument();
 
     mocks.getMyRatings.mockResolvedValue(page([safe, bad, girl]));
-    fireEvent.click(bar("4,5", "1 valoración"));
+    fireEvent.change(select(t.starsFilterLabel), { target: { value: "" } });
 
     await waitFor(() => expect(window.location.search).toBe(""));
-    expect(bar("4,5", "1 valoración")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("un enlace con filtros del panel lo abre al cargar", () => {
+    renderList(page([bad]), { stars: 4.5 });
+    expect(screen.getByRole("button", { name: "Filtros · 1" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("ratings-filters-panel")).not.toHaveAttribute("hidden");
+    expect(select(t.starsFilterLabel)).toHaveValue("4.5");
   });
 
   it("un segmento de tipo filtra y 'Todo' lo quita; el activo no se desactiva al pulsarlo", async () => {
@@ -635,49 +738,137 @@ describe("MyRatingsList", () => {
     await waitFor(() => expect(window.location.search).toBe(""));
   });
 
-  it("sin valoraciones no hay histograma ni promedio", () => {
+  it("sin valoraciones no hay «Tu escala» ni bandeja", () => {
     renderList(page([], { facets: facetsFor([], []) }));
-    expect(screen.queryByRole("group", { name: t.histogramLabel })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Promedio/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ratings-scale")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("tune-tray")).not.toBeInTheDocument();
   });
 
-  it("con un filtro de estrellas activo y sin resultados el histograma sigue visible para quitarlo", async () => {
+  it("con un filtro de estrellas activo y sin resultados el panel sigue abierto para quitarlo", async () => {
     mocks.getMyRatings.mockResolvedValue(page([], { total: 0, facets: facetsFor([safe, bad, girl]) }));
     renderList(page([safe, bad, girl]));
 
-    fireEvent.click(bar("1,0", "sin valoraciones"));
+    openFilters();
+    fireEvent.change(select(t.starsFilterLabel), { target: { value: "4.5" } });
 
     expect(await screen.findByText(t.noResultsTitle)).toBeInTheDocument();
-    expect(bar("1,0", "sin valoraciones")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("ratings-filters-panel")).not.toHaveAttribute("hidden");
+    expect(select(t.starsFilterLabel)).toHaveValue("4.5");
   });
 
-  it("cambiar las estrellas de una fila ajusta el histograma y el promedio sin reordenar", async () => {
+  it("cambiar las estrellas de una fila ajusta Estrellas y «Tu escala» sin reordenar", async () => {
     mocks.saveRating.mockResolvedValue({});
     renderList(page([safe, bad, girl]));
-    expect(bar("5,0", "1 valoración")).toBeInTheDocument();
+    expect(starsOption("5")).toBe("5,0★ · 1");
 
-    // "Bad Animals" 4,5★ → 5★: el cubo de 5★ pasa a 2 y el de 4,5★ a 0.
+    // "Bad Animals" 4,5★ · 86 → 5★: pierde el puntaje (incoherente), el cubo de 5★ pasa a 2 y el de 4,5★ a 0.
     fireEvent.click(screen.getAllByRole("radio", { name: "5,0 estrellas" })[1]!);
 
-    await waitFor(() => expect(bar("5,0", "2 valoraciones")).toBeInTheDocument());
-    expect(bar("4,5", "sin valoraciones")).toBeInTheDocument();
-    // (5 + 5 + 3) / 3 = 4,333… → "4,3"
-    expect(screen.getByText("Promedio 4,3★")).toBeInTheDocument();
+    await waitFor(() => expect(starsOption("5")).toBe("5,0★ · 2"));
+    expect(starsOption("4.5")).toBe("4,5★ · 0");
+    expect(within(scaleMean()).getByText("Tu puntaje medio: 99 de 100, Muy alto")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "2 sin afinar" })).toBeInTheDocument();
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
   });
 
-  it("borrar una canción baja su barra y el segmento de canciones", async () => {
+  it("borrar una canción baja su cantidad en Estrellas y el segmento de canciones", async () => {
     mocks.deleteRating.mockResolvedValue(null);
     mocks.getRatings.mockResolvedValue({ own: null, aggregate: { count: 0, averageStars: null, averageDetailedScore: null } });
     renderList(page([safe, song(4, "Barracuda", 4, 80)]));
     expect(segment(t.sectionSongs)).toHaveTextContent(`${t.sectionSongs}1`);
 
-    fireEvent.click(screen.getByRole("button", { name: "80/100" }));
+    fireEvent.click(editBadge("Barracuda", 80, t.levels.upperMid));
     fireEvent.click(screen.getByRole("button", { name: detail.delete }));
     fireEvent.click(await screen.findByRole("button", { name: detail.deleteConfirm }));
 
-    await waitFor(() => expect(bar("4,0", "sin valoraciones")).toBeInTheDocument());
+    await waitFor(() => expect(starsOption("4")).toBe("4,0★ · 0"));
     expect(segment(t.sectionSongs)).toHaveTextContent(`${t.sectionSongs}0`);
     expect(segment(t.sectionAlbums)).toHaveTextContent(`${t.sectionAlbums}1`);
+  });
+});
+
+describe("MyRatingsList · bandeja «Por afinar»", () => {
+  const heat = song(5, "Heat", 4, null);
+
+  it("sin pendientes no hay bandeja", () => {
+    renderList(page([safe, bad]));
+    expect(screen.queryByTestId("tune-tray")).not.toBeInTheDocument();
+  });
+
+  it("cerrada por defecto y sin pedido; al abrirla pide las sin afinar con los filtros vigentes", async () => {
+    mocks.getMyRatings.mockResolvedValue(page([girl, heat]));
+    renderList(page([safe, girl, heat]), { type: "release-group", decade: 1980 });
+
+    expect(trayHeader()).toHaveAttribute("aria-expanded", "false");
+    expect(trayHeader()).toHaveTextContent("2");
+    expect(mocks.getMyRatings).not.toHaveBeenCalled();
+
+    fireEvent.click(trayHeader());
+
+    expect(trayHeader()).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() =>
+      expect(mocks.getMyRatings).toHaveBeenCalledWith(
+        1,
+        6,
+        expect.objectContaining({ untuned: true, sort: "best", type: "release-group", decade: 1980 }),
+      ),
+    );
+    const card = await screen.findByRole("group", { name: "Puntaje para There’s the Girl" });
+    expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual(
+      ["51", "52", "53", "54", "55", "56", "57", "58", "59", "60"],
+    );
+  });
+
+  it("el contador «sin afinar» de «Tu escala» abre la bandeja y le pasa el foco", async () => {
+    mocks.getMyRatings.mockResolvedValue(page([girl]));
+    renderList(page([safe, girl]));
+
+    fireEvent.click(screen.getByRole("button", { name: "1 sin afinar" }));
+
+    expect(trayHeader()).toHaveAttribute("aria-expanded", "true");
+    expect(trayHeader()).toHaveFocus();
+    expect(await screen.findByRole("group", { name: "Puntaje para There’s the Girl" })).toBeInTheDocument();
+  });
+
+  it("afinar desde la bandeja actualiza la Ficha del muro y «Tu escala» sin reordenar, y lo anuncia", async () => {
+    installStorage({ [RATING_VIEW_MODE_STORAGE_KEY]: "wall" });
+    mocks.saveRating.mockResolvedValue({});
+    mocks.getMyRatings.mockResolvedValueOnce(page([girl])).mockResolvedValue(page([]));
+    renderList(page([safe, bad, girl]));
+
+    fireEvent.click(trayHeader());
+    const card = await screen.findByRole("group", { name: "Puntaje para There’s the Girl" });
+    fireEvent.click(within(card).getByRole("button", { name: "58" }));
+
+    await waitFor(() =>
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+    );
+    expect(await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Puntaje para There’s the Girl" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Puntaje guardado: 58");
+    // (99 + 86 + 58) / 3 = 81; ya no queda nada sin afinar: la bandeja abierta lo dice y conserva el foco.
+    expect(within(scaleMean()).getByText("Tu puntaje medio: 81 de 100, Alto")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /sin afinar$/ })).not.toBeInTheDocument();
+    expect(screen.getByText(t.trayDone)).toBeInTheDocument();
+    expect(trayHeader()).toHaveFocus();
+    expect(screen.getAllByTestId("rating-caption").map((c) => c.querySelector("a")?.textContent)).toEqual([
+      "Safe and Sound",
+      "Bad Animals",
+      "There’s the Girl",
+    ]);
+  });
+
+  it("si guardar falla, la tarjeta queda con el aviso y nada cambia", async () => {
+    mocks.saveRating.mockRejectedValue(new Error("red"));
+    mocks.getMyRatings.mockResolvedValue(page([girl]));
+    renderList(page([safe, girl]));
+
+    fireEvent.click(trayHeader());
+    const card = await screen.findByRole("group", { name: "Puntaje para There’s the Girl" });
+    fireEvent.click(within(card).getByRole("button", { name: "55" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(t.tuneSaveError);
+    expect(screen.getByRole("group", { name: "Puntaje para There’s the Girl" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 sin afinar" })).toBeInTheDocument();
   });
 });

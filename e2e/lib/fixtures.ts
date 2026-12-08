@@ -34,6 +34,9 @@ export const LIST_TITLE = "Lista E2E de Prueba";
 /** Dónde guarda la sesión del usuario de prueba el setup global. */
 export const STORAGE_STATE = "e2e/.auth/user.json";
 
+/** Respuestas `/api/` que vio el navegador, para validarlas contra el contrato al final (e2e/lib/test.ts). */
+export const CONTRACT_SAMPLES = "e2e/.contracts/samples.jsonl";
+
 /** Rutas canónicas de lo sembrado (las escribe ). */
 export const SEED_FILE = "e2e/.auth/seed.json";
 

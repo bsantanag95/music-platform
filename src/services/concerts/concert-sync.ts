@@ -7,13 +7,15 @@
 // fusiona en el importado (add-shared-concerts-phase2). Fase 3 (add-shared-concerts-phase3, ADR 0059): cada concierto
 // enlaza su gira y, si es un día o un escenario, su festival, que se guarda sin cartel si no existía.
 
-import { after } from "next/server";
+import { jitteredTtl } from "@/lib/ttl-jitter";
+import { scheduleBackground } from "@/lib/background";
 import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, concert, concertPerformer, concertSeries, type ArtistRow } from "@/db/schema";
 import { musicbrainz, RELEASE_BROWSE_PAGE_SIZE } from "@/services/musicbrainz/client";
 import { mapEventToConcert, type ConcertInput, type ConcertParentInput, type ConcertTourInput } from "@/services/musicbrainz/event-mappers";
 import { mergeCommunityDuplicatesInto } from "./merge";
+import { log } from "@/lib/log";
 
 /** Cada cuánto se vuelve a recorrer MusicBrainz. */
 export const CONCERTS_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -173,9 +175,9 @@ export async function syncArtistConcerts(target: SyncTarget, fromOffset = 0): Pr
 
 function schedule(task: () => Promise<unknown>, label: string): void {
   try {
-    after(() => task().then(() => undefined, (error) => console.error(`[concerts] ${label}`, error)));
+    scheduleBackground("concerts", () => task().then(() => undefined, (error) => log.error(`[concerts] ${label}`, { error })));
   } catch {
-    console.warn(`[concerts] ${label} omitida: fuera de una request`);
+    log.warn(`[concerts] ${label} omitida: fuera de una request`);
   }
 }
 
@@ -196,11 +198,12 @@ export async function ensureArtistConcerts(target: SyncTarget, now: Date = new D
         schedule(() => syncArtistConcerts(target, RELEASE_BROWSE_PAGE_SIZE), `resto de los conciertos de ${target.id}`);
       }
     } catch (error) {
-      console.error(`[concerts] no se pudieron traer los conciertos de ${target.id}`, error);
+      log.error(`[concerts] no se pudieron traer los conciertos de ${target.id}`, { error });
     }
     return;
   }
-  if (now.getTime() - target.concertsSyncedAt.getTime() > CONCERTS_REFRESH_MS) {
+  // TTL con jitter determinista por artista (`@/lib/ttl-jitter`): los conciertos ingeridos juntos no vencen juntos.
+  if (now.getTime() - target.concertsSyncedAt.getTime() > jitteredTtl(CONCERTS_REFRESH_MS, target.id)) {
     schedule(() => syncArtistConcerts(target), `refresco de los conciertos de ${target.id}`);
   }
 }

@@ -3,6 +3,7 @@
     "navLabel": "Explorar",
     "pageTitle": "Explorar álbumes",
     "heading": "Explorar",
+    "intro": "Recorre el catálogo por colecciones, géneros y épocas, y mira qué escucha la comunidad y qué acaba de salir.",
     "newReleasesHeading": "Novedades",
     "decadesHeading": "Explorar por década",
     "genresHeading": "Explorar por género",
@@ -37,17 +38,14 @@
     "notFoundTitle": "Filtro de descubrimiento no encontrado",
     "notFoundDescription": "Ese filtro de descubrimiento no es válido.",
     "familyResultsHeading": "Álbumes · {family}",
-    "genresDescription": "Elige una familia de géneros para ver sus álbumes.",
-    "moreFamilies": "{count, plural, one {# familia más} other {# familias más}}",
+    "genresDescription": "Las seis grandes familias al frente; el resto, en el índice.",
     "upcomingHeading": "Próximos lanzamientos",
-    "upcomingDescription": "Lo que sale en los próximos {days} días, del más cercano al más lejano.",
     "seeAll": "Ver todo",
     "releasesNavLabel": "Lanzamientos",
     "newReleasesResultsHeading": "Novedades",
     "upcomingResultsHeading": "Próximos lanzamientos",
     "upcomingCrumb": "Próximos lanzamientos",
-    "newReleasesDescription": "Discos de estudio, singles y EPs lanzados en los últimos {days} días.",
-    "decadesDescription": "Elige una época para recorrerla.",
+    "decadesDescription": "Elige una época y recórrela año por año.",
     "decadeAllYears": "Toda la década",
     "yearResultsHeading": "Álbumes de {year}",
     "topRatedDescription": "Por promedio, entre los discos con al menos {min} valoraciones.",
@@ -60,21 +58,17 @@
     "clearFilters": "Quitar filtros",
     "paginationLabel": "Paginación",
     "pageIndicator": "Página {page}",
-    "fewerFamilies": "Ver menos",
-    "earlierDecades": "Décadas anteriores",
-    "fewerDecades": "Ver menos",
     "countdown": "{days, plural, =0 {Hoy} =1 {Mañana} other {En # días}}",
     "jump": {
       "label": "En esta página",
       "popular": "Popular",
       "collections": "Colecciones",
       "genres": "Géneros",
-      "newReleases": "Novedades",
-      "upcoming": "Próximos",
       "awards": "Premios",
       "hallOfFame": "{count, plural, one {Salón de la Fama} other {Salones de la Fama}}",
       "topRated": "Mejor valorados",
-      "decades": "Décadas"
+      "decades": "Décadas",
+      "releases": "Lanzamientos"
     },
     "collectionsHeading": "Colecciones",
     "collectionsDescription": "Recorridos por el catálogo: efemérides, premios, rankings y hallazgos.",
@@ -142,7 +136,14 @@
       "popularMonthSummary": "Los álbumes que más movieron a la comunidad en {month}: escuchas, valoraciones, reseñas, favoritos y listas, contando personas.",
       "popularMonthNote": "{count, plural, one {# persona} other {# personas}}"
     },
-    "albumCount": "{formatted} {count, plural, one {álbum} other {álbumes}}"
+    "albumCount": "{formatted} {count, plural, one {álbum} other {álbumes}}",
+    "genresIndexLabel": "Más familias",
+    "beforeDecade": "Antes de {year}",
+    "releasesHeading": "Lanzamientos",
+    "releasesDescription": "Lo que salió en los últimos {recent} días y lo que sale en los próximos {upcoming} días.",
+    "releasesPublished": "Publicado",
+    "releasesShowMore": "{count, plural, one {Ver # más} other {Ver # más}}",
+    "releasesShowLess": "Ver menos"
   },
   "search": {
     "documentTitle": "«{query}» en {type} · Buscar",
@@ -181,7 +182,7 @@
       "count": "{count, plural, =0 {Sin sugerencias del catálogo} one {# sugerencia} other {# sugerencias}}",
       "seeAll": "Buscar <q>«{query}»</q> en {type}",
       "otherTypes": "Otro tipo",
-      "fromCatalog": "En tu catálogo"
+      "fromCatalog": "En el catálogo"
     },
     "recent": {
       "heading": "Búsquedas recientes",
@@ -194,7 +195,7 @@
       "count": "{count, plural, one {# resultado} other {# resultados}}",
       "countOver": "más de {count, number}",
       "tabsLabel": "Tipo de resultado",
-      "cachedTag": "en tu catálogo",
+      "cachedTag": "en el catálogo",
       "switchLabel": "Buscar «{query}» en:",
       "emptyTitle": "Sin coincidencias",
       "emptyTitleType": {
@@ -244,7 +245,12 @@
         "memberOf": "Integrante de {band}",
         "memberOfMore": "Integrante de {band} y {count, plural, one {# más} other {# más}}",
         "activeSpan": "Activo {from}–{to}",
-        "activeSpanOpen": "Activo desde {from}"
+        "activeSpanOpen": "Activo desde {from}",
+        "choiceTitle": "¿Cuál «{query}» buscas?",
+        "reasonCatalog": "{count, plural, one {# disco en el catálogo} other {# discos en el catálogo}}",
+        "reasonIdentical": "Nombre idéntico a «{query}»",
+        "closestNote": "Más cercano en el catálogo",
+        "showAll": "Ver los {count}"
       },
       "albums": {
         "categoryLabel": "Categoría",
@@ -254,14 +260,23 @@
         "decade": "{decade}s",
         "community": "{average} · {count}",
         "communityTitle": "Media de {count} valoraciones",
-        "yours": "Tu nota {stars}"
+        "yours": "Tu nota {stars}",
+        "answerLabel": "Mejor respuesta",
+        "viewAlbum": "Ver el disco",
+        "tracksMore": "y {count, plural, one {# canción más} other {# canciones más}}",
+        "also": "También:",
+        "others": "Otros álbumes",
+        "othersNamed": "Otros discos llamados «{query}»"
       },
       "songs": {
         "interpretation": "Interpretado como canción «{song}» de {artist}",
         "alternative": "¿Buscabas «{song}» de {artist}?",
         "otherSongs": "Otras canciones con ese título",
         "openSong": "Ver álbumes de «{song}»",
-        "noAlbums": "Todavía no conocemos los álbumes de esta versión."
+        "noAlbums": "Todavía no conocemos los álbumes de esta versión.",
+        "answerLabel": "Mejor respuesta",
+        "appearsIn": "Aparece en {count, plural, one {# disco} other {# discos}}",
+        "viewSong": "Ver la canción"
       },
       "songContext": {
         "title": "Álbumes que contienen «{song}»",
@@ -279,6 +294,34 @@
         "inCommon": "{count, plural, one {# en común} other {# en común}}",
         "private": "Perfil privado",
         "signInNotice": "<link>Inicia sesión</link> para seguir a quien encuentres."
+      },
+      "otherType": {
+        "title": "«{query}» en {type}",
+        "seeAll": "Ver {type}"
+      },
+      "noResults": {
+        "title": "Nada coincide con «{query}» en {type}",
+        "lead": "Buscamos en el catálogo y en MusicBrainz.",
+        "inOtherTypes": "En otros tipos del catálogo",
+        "inType": "En {type}",
+        "seeType": "Ver {type}",
+        "tipsHeading": "Prueba así",
+        "tipFewer": "Usa menos palabras o revisa la ortografía.",
+        "startHeading": "O empieza por aquí",
+        "start": {
+          "explore": {
+            "title": "Explorar",
+            "text": "Colecciones, géneros y décadas"
+          },
+          "releases": {
+            "title": "Lanzamientos",
+            "text": "Lo que acaba de salir y lo que viene"
+          },
+          "lists": {
+            "title": "Listas",
+            "text": "Recorridos de la comunidad"
+          }
+        }
       }
     },
     "origin": {
@@ -333,10 +376,21 @@
       "durationPlaceholder": "m:ss",
       "durationInvalid": "Escribe la duración como m:ss (por ejemplo 7:00)",
       "submit": "Buscar",
+      "apply": "Aplicar",
+      "clearAll": "Quitar todo",
+      "filtersButton": "{count, plural, =0 {Filtros} other {Filtros · #}}",
+      "filtersTitle": "Filtros",
+      "closeFilters": "Cerrar filtros",
+      "decade": "Década de {from}",
+      "mainPlaceholder": "{field} (opcional)",
+      "landingTitle": {
+        "artist": "Elige filtros o escribe un nombre",
+        "album": "Elige filtros o escribe un título",
+        "song": "Elige filtros o escribe un título"
+      },
+      "landingCatalog": "Los filtros «Del catálogo» miran solo lo que ya está cargado aquí.",
       "clear": "Limpiar",
       "resultsTitle": "Resultados",
-      "editSearch": "Editar búsqueda",
-      "hideForm": "Ocultar formulario",
       "criteriaLabel": "Criterios de la búsqueda",
       "removeCriterion": "Quitar {criterion}",
       "chips": {
@@ -381,12 +435,15 @@
         "narrow": "Para acotar, agrega:"
       },
       "groups": {
-        "identity": "Identidad",
+        "type": "Tipo de artista",
+        "artist": "Artista",
+        "artistAlbum": "Artista y álbum",
         "origin": "Origen",
         "period": "Época",
         "release": "Lanzamiento",
         "catalog": "Del catálogo",
-        "catalogHint": "Solo buscan en lo que ya está en el catálogo."
+        "catalogHint": "Solo buscan en lo que ya está en el catálogo.",
+        "catalogTag": "solo lo ya cargado"
       },
       "criteriaCount": "{count, plural, =0 {Ningún criterio} one {# criterio} other {# criterios}}",
       "errors": {
@@ -552,7 +609,10 @@
       "awards": "Premios",
       "seeAwards": "Ver",
       "live": "En vivo",
-      "setlistfm": "Conciertos en setlist.fm"
+      "setlistfm": "Conciertos en setlist.fm",
+      "type": "Tipo",
+      "genres": "Géneros",
+      "andMore": "y {count} más"
     },
     "summary": {
       "readMore": "Seguir leyendo",
@@ -630,10 +690,10 @@
     },
     "community": {
       "heading": "Comunidad",
-      "listeners": "Oyentes",
-      "followers": "Seguidores",
       "favorites": "<count></count> lo tienen de favorito",
-      "lists": "En listas"
+      "listenersLine": "<count></count> {n, plural, one {oyente} other {oyentes}}",
+      "followersLine": "<count></count> {n, plural, one {seguidor} other {seguidores}}",
+      "listsLine": "{count, plural, one {# lista} other {# listas}}"
     },
     "discography": {
       "heading": "Discografía",
@@ -717,7 +777,12 @@
       "fewRatingsLabel": "menos de 5 valoraciones",
       "favorite": "Favorito",
       "pendingMark": "En Pendiente",
-      "actionsColumn": "Acciones"
+      "actionsColumn": "Acciones",
+      "barLabels": {
+        "filter": "Filtrar",
+        "grouping": "Agrupar",
+        "view": "Vista"
+      }
     },
     "lineup": {
       "views": {
@@ -753,8 +818,17 @@
       "moreLabel": "{count, plural, one {Ver # banda más de {name}} other {Ver # bandas más de {name}}}",
       "less": "Ver menos",
       "pending": "Estamos sumando las otras bandas de los integrantes; van a aparecer en tu próxima visita.",
-      "mainCount": "{count, plural, one {# disco principal} other {# discos principales}}"
-    }
+      "mainCount": "{count, plural, one {# disco principal} other {# discos principales}}",
+      "timeline": {
+        "title": "La banda a lo largo del tiempo",
+        "voice": "Voz",
+        "instruments": "Instrumentos",
+        "now": "hoy"
+      }
+    },
+    "followInvite": "Seguir a {name}",
+    "followInviteNote": "Necesitas una cuenta para seguir artistas y registrar tus escuchas.",
+    "portraitCover": "Carátula de {title}"
   },
   "album": {
     "tracklistHeading": "Tracklist",
@@ -785,7 +859,11 @@
       "editionOriginal": "Original",
       "seeEditions": "Ver ediciones",
       "label": "Sello",
-      "releaseUpcoming": "Se lanza el <date></date>"
+      "releaseUpcoming": "Se lanza el <date></date>",
+      "genres": "Géneros",
+      "producers": "Producción",
+      "editionValue": "Edición {name}",
+      "editionsCount": "{count, plural, one {# edición} other {# ediciones}}"
     },
     "community": {
       "heading": "Comunidad",
@@ -843,7 +921,8 @@
       "removeRatingMessage": "Se borrará tu valoración de esta canción.",
       "removeRatingConfirm": "Quitar",
       "cancel": "Cancelar",
-      "addDetails": "Agregar detalles"
+      "addDetails": "Agregar detalles",
+      "songwriters": "Composición"
     },
     "discography": {
       "heading": "Discografía de {artist}",
@@ -936,7 +1015,6 @@
         "saveError": "No pudimos guardar el cambio. Intenta de nuevo.",
         "done": "Listo"
       },
-      "detailScale": "{score}/100",
       "genres": "Géneros",
       "voteGenres": "Votar géneros",
       "reviewNone": "Sin reseña",
@@ -954,7 +1032,7 @@
         "best": "Mejor nota",
         "worst": "Peor nota"
       },
-      "empty": "Todavía no hay reseñas de este álbum.",
+      "empty": "Todavía nadie reseñó este disco.",
       "loadMore": "Cargar más",
       "loadingMore": "Cargando...",
       "loadError": "No pudimos cargar las reseñas. Intenta de nuevo.",
@@ -1229,13 +1307,36 @@
     },
     "upcomingTracksTitle": "Tracklist aún no disponible",
     "upcomingTracksDescription": "Estará disponible cuando se publique el disco.",
-    "noEditionsUpcomingTitle": "Se lanza el {date}"
+    "noEditionsUpcomingTitle": "Se lanza el {date}",
+    "rateInvite": "Valorar este disco",
+    "wantInvite": "Lo quiero escuchar",
+    "onThisRecord": {
+      "heading": "En este disco",
+      "lineup": "Formación",
+      "production": "Producción",
+      "editions": "Ediciones",
+      "allCredits": "Todos los créditos",
+      "allEditions": "{count, plural, one {Ver la edición} other {Ver las # ediciones}}"
+    },
+    "manual": {
+      "addedByTeam": "Agregado por el equipo del catálogo",
+      "source": "Fuente:",
+      "edit": "Editar o vincular"
+    }
   },
   "song": {
     "kicker": "Canción",
     "duration": "Duración",
     "writtenBy": "Escrita por",
     "firstAppearance": "Primera aparición",
+    "disc": "Disco",
+    "track": "Pista",
+    "genre": "Género",
+    "production": "Producción",
+    "versionsLabel": "Versiones",
+    "versionsCount": "{count, plural, one {# versión} other {# versiones}}",
+    "rateInvite": "Valorar esta canción",
+    "rateInviteNote": "Con una cuenta puedes valorarla, registrar tus escuchas y guardarla en tus listas.",
     "version": "Versión",
     "versionOfCover": "Versión de <link>{title}</link> ({artist})",
     "versionOfCoverNoArtist": "Versión de <link>{title}</link>",
@@ -1250,10 +1351,10 @@
       "reactionsCount": "{count, plural, =0 {Sin reacciones públicas} one {# reacción} other {# reacciones}}",
       "ratingsCount": "{count, plural, =0 {Sin valoraciones} one {# valoración} other {# valoraciones}}",
       "sparse": "Todavía hay poca actividad de la comunidad",
-      "none": "Todavía sin actividad de la comunidad",
       "favoritesLabel": "la tienen de favorita"
     },
     "strip": {
+      "heading": "Recorrer el disco",
       "label": "Pistas del disco",
       "position": "{index} de {total}",
       "previous": "Pista anterior: {number}. {title}",
@@ -1262,6 +1363,13 @@
       "nextLabel": "Siguiente",
       "discStart": "Inicio del disco",
       "discEnd": "Fin del disco"
+    },
+    "onDisc": {
+      "heading": "En el disco",
+      "headingYear": "En el disco · {year}",
+      "disc": "Disco {number}",
+      "count": "{count, plural, one {# pista} other {# pistas}}",
+      "seeAll": "Ver las {count} pistas en el disco"
     },
     "appearances": {
       "heading": "Esta grabación aparece en",
@@ -1274,8 +1382,17 @@
       "original": "Primer lanzamiento",
       "originalOn": "Primer lanzamiento: {date}",
       "unknownYear": "Año desconocido",
-      "showMore": "+{count} más",
-      "showLess": "Mostrar menos"
+      "counts": {
+        "studio": "{count, plural, one {# álbum de estudio} other {# álbumes de estudio}}",
+        "single_ep": "{count, plural, one {# single o EP} other {# singles y EP}}",
+        "compilation": "{count, plural, one {# recopilación} other {# recopilaciones}}",
+        "live_other": "{count, plural, one {# en vivo u otro} other {# en vivo y otros}}"
+      },
+      "types": {
+        "single_ep": "single/EP",
+        "compilation": "recopilación",
+        "live_other": "en vivo u otro"
+      }
     },
     "versions": {
       "heading": "Otras versiones de la canción",
@@ -1287,14 +1404,13 @@
       "showMore": "+{count} más",
       "showLess": "Mostrar menos",
       "tablist": "Tipos de versión",
-      "openVersion": "Ver versión",
       "recordingN": "Grabación {n}",
       "noDisc": "Sin disco",
       "columns": {
         "year": "Año",
         "artist": "Artista",
         "disc": "Disco",
-        "recordings": "Grabaciones"
+        "recordings": "Duración y variantes"
       },
       "unknownArtist": "Artista desconocido"
     },
@@ -1643,6 +1759,134 @@
         "deactivated": "Tu cuenta está desactivada: reactívala para votar."
       },
       "limit": "Ya votaste el máximo de 8 géneros en este álbum. Retira alguno para votar otro."
+    }
+  },
+  "report": {
+    "sent": "Reporte enviado. Te avisaremos cuando lo revisemos.",
+    "alreadyOpen": "Ese reporte ya está en revisión.",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "submit": "Enviar reporte",
+    "sending": "Enviando…",
+    "verifyEmail": "Primero confirma tu email en Ajustes → Cuenta y seguridad.",
+    "sourceOptional": "Enlace a una fuente (opcional)",
+    "sourceRequired": "Enlace a una fuente",
+    "detailsOptional": "Detalles (opcional)",
+    "data": {
+      "open": "Reportar un dato",
+      "title": "Reportar un dato de {name}",
+      "kindLabel": "¿Qué pasa?",
+      "field": "Dato",
+      "kinds": {
+        "wrong_data": "Hay un dato equivocado",
+        "missing_info": "Falta un dato",
+        "duplicate_or_misattributed": "Está duplicado o no corresponde aquí"
+      },
+      "details": {
+        "wrong_data": "Qué está mal y cómo debería ser",
+        "missing_info": "Qué falta",
+        "duplicate_or_misattributed": "Con qué se repite o a quién corresponde"
+      }
+    },
+    "fields": {
+      "artist": {
+        "name": "Nombre",
+        "dates_place": "Fechas o lugar",
+        "members": "Integrantes",
+        "links": "Enlaces",
+        "biography": "Biografía",
+        "photo": "Foto",
+        "discography": "Discografía",
+        "other": "Otro"
+      },
+      "release_group": {
+        "title": "Título",
+        "type": "Tipo de disco",
+        "date": "Fecha",
+        "artist_credit": "Artista acreditado",
+        "tracklist": "Lista de canciones",
+        "credits": "Créditos",
+        "editions": "Ediciones",
+        "cover": "Carátula",
+        "other": "Otro"
+      },
+      "recording": {
+        "title": "Título",
+        "duration": "Duración",
+        "credits": "Créditos",
+        "other": "Otro"
+      }
+    },
+    "release": {
+      "open": "Falta un disco",
+      "title": "Falta un disco de {name}",
+      "name": "Título del disco",
+      "type": "Tipo",
+      "year": "Año (opcional)",
+      "types": {
+        "album": "Álbum",
+        "ep": "EP",
+        "single": "Sencillo",
+        "compilation": "Compilado",
+        "live": "En vivo",
+        "other": "Otro"
+      }
+    },
+    "artist": {
+      "open": "¿No encuentras un artista?",
+      "title": "Falta un artista",
+      "guide": "El catálogo viene de MusicBrainz, una base abierta. Cualquiera puede dar de alta un artista allí; una vez creado, búscalo aquí por su nombre.",
+      "guideLink": "Agregar el artista en MusicBrainz",
+      "fallback": "Si no puedes agregarlo allí, avísanos con este formulario.",
+      "name": "Nombre del artista"
+    },
+    "photo": {
+      "open": "Sugerir una foto",
+      "openAnother": "Sugerir otra foto",
+      "title": "Foto de {name}",
+      "intro": "Pega el enlace de un archivo de Wikimedia Commons. La licencia tiene que ser libre: dominio público, CC0, CC BY o CC BY-SA. Si la foto es tuya, puedes subirla a Commons y pegar aquí su enlace. Una persona la revisa antes de publicarla.",
+      "search": "Buscar en Wikimedia Commons",
+      "upload": "Subir una foto propia a Commons",
+      "link": "Enlace del archivo en Wikimedia Commons",
+      "preview": "Ver la foto",
+      "previewing": "Consultando Wikimedia Commons…",
+      "previewAlt": "Foto propuesta de {name}",
+      "author": "Autoría: {author}",
+      "noAuthor": "Autoría no indicada",
+      "filePage": "Ver el archivo en Commons",
+      "confirm": "Confirmo que esta foto muestra a {name}",
+      "submit": "Enviar sugerencia",
+      "sent": "Gracias. Revisaremos la foto antes de publicarla.",
+      "alreadyOpen": "Ya tienes esa foto en revisión.",
+      "revert": "Volver a la foto automática",
+      "reverting": "Volviendo a la foto automática…",
+      "revertMessage": "Se quitará la foto elegida y {name} volverá a mostrar la imagen de Wikidata, si tiene una libre."
+    }
+  },
+  "corrections": {
+    "notice": "Corregido por el equipo:",
+    "edit": "Corregir datos",
+    "noValue": "Sin dato",
+    "stillActive": "Sigue activo",
+    "endedNoDate": "Terminó, sin fecha",
+    "fields": {
+      "artist": {
+        "name": "Nombre",
+        "country": "País",
+        "begin_area": "Lugar de inicio",
+        "end_area": "Lugar de fin",
+        "life_begin": "Fecha de inicio",
+        "life_end": "Fecha de fin"
+      },
+      "release_group": {
+        "title": "Título",
+        "type": "Tipo",
+        "date": "Fecha de lanzamiento"
+      },
+      "recording": {
+        "title": "Título",
+        "duration": "Duración"
+      }
     }
   }
 }

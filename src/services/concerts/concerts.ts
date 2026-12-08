@@ -7,7 +7,7 @@ import { and, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, concert, concertEntry } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import { isValidConcertDate, type ConcertEntryDto, type ConcertTotals } from "@/lib/api/schemas";
+import { isValidConcertDate, type ConcertEntryDto, type ConcertTotals } from "@/lib/api/schemas/concerts";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
 import { audiencesForProfile } from "@/services/social/visibility";
 import type { Audience } from "@/services/social/types";

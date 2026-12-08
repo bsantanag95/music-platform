@@ -6,7 +6,7 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -21,8 +21,8 @@ import type {
   MyRatingSort,
   MyRatingTargetType,
   MyRatingsListResponse,
-  RatingsResponse,
-} from "@/lib/api/schemas";
+} from "@/lib/api/schemas/my-ratings";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 import {
   EMPTY_RATING_FILTERS,
   RatingsToolbar,
@@ -31,10 +31,10 @@ import {
   type RatingsFiltersState,
 } from "./RatingsToolbar";
 import { RatingsModeSwitcher } from "./RatingsModeSwitcher";
-import { RatingsSummary } from "./RatingsSummary";
-import { RatingsDetailed } from "./RatingsDetailed";
-import { RatingsIndex } from "./RatingsIndex";
-import { RatingsGraphic } from "./RatingsGraphic";
+import { RatingsScale } from "./RatingsScale";
+import { TuneTray } from "./TuneTray";
+import { RatingsList } from "./RatingsList";
+import { RatingsWall } from "./RatingsWall";
 import { useRatingViewMode } from "./use-rating-view-mode";
 import {
   RATINGS_PAGE_SIZE,
@@ -137,6 +137,9 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
   const [facets, setFacets] = useState<MyRatingsFacets>(initial.facets);
   const [editing, setEditing] = useState<MyRatingEntry | null>(null);
   const [announce, setAnnounce] = useState("");
+  const [trayOpen, setTrayOpen] = useState(false);
+  const trayId = useId();
+  const trayHeaderRef = useRef<HTMLButtonElement>(null);
 
   // Debounce del buscador: espera a que la persona deje de tipear.
   useEffect(() => {
@@ -179,9 +182,11 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
   const availableYears = facets.years;
   const starsFilter = filters.stars ? Number(filters.stars) : undefined;
 
+  // `before` llega de quien edita una entrada que puede no estar cargada (la bandeja «Por afinar»): las facetas se
+  // ajustan igual y la lista solo cambia si la tiene.
   const updateLocal = useCallback(
-    (id: string, entry: MyRatingEntry) => {
-      const before = items.find((item) => item.id === id);
+    (id: string, entry: MyRatingEntry, knownBefore?: MyRatingEntry) => {
+      const before = knownBefore ?? items.find((item) => item.id === id);
       if (before) setFacets((current) => adjustFacets(current, starsFilter, before, entry));
       setItems((current) => current.map((item) => (item.id === id ? entry : item)));
     },
@@ -229,7 +234,9 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
   // Con el estado vacío filtrado ya hay un "Limpiar filtros" a la vista: la barra no repite el suyo.
   const emptyOffersClear = items.length === 0 && isFiltered;
   const display = displayForGroup(filters.group);
-  const Renderer = mode === "detailed" ? RatingsDetailed : mode === "index" ? RatingsIndex : RatingsGraphic;
+  const Renderer = mode === "list" ? RatingsList : RatingsWall;
+  // Con «Mejor nota» el orden es un ranking: la Lista numera las filas de cada sección.
+  const showRank = filters.sort === "best";
   const typeGroups = filters.group === "type" ? groupRatingsByType(items) : null;
   const artistGroups = filters.group === "artist" ? groupRatingsByArtist(items) : null;
 
@@ -260,14 +267,27 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
 
   return (
     <div className="flex w-full flex-col gap-5">
-      <RatingsSummary
+      <RatingsScale
         total={total}
         counts={counts}
         narrowed={narrowed}
-        stars={facets.stars}
-        starsFilter={filters.stars}
-        // Pulsar la barra activa quita el filtro de estrellas.
-        onStarsChange={(value) => setFilters((current) => ({ ...current, stars: current.stars === value ? "" : value }))}
+        scale={facets.scale}
+        trayId={trayId}
+        onOpenTray={() => {
+          setTrayOpen(true);
+          trayHeaderRef.current?.focus();
+        }}
+      />
+
+      <TuneTray
+        ref={trayHeaderRef}
+        id={trayId}
+        filters={apiFilters}
+        untuned={facets.scale.untuned}
+        open={trayOpen}
+        onOpenChange={setTrayOpen}
+        onTuned={(before, after) => updateLocal(before.id, after, before)}
+        onAnnounce={setAnnounce}
       />
 
       <RatingsToolbar
@@ -278,16 +298,18 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
         onClear={clearFilters}
         availableYears={availableYears}
         typeCounts={facets.types}
+        starsCounts={facets.stars}
         hideClear={emptyOffersClear}
+        modeSwitcher={
+          items.length > 0 || narrowed ? (
+            // Oculto (sin quitar su espacio) hasta conocer el modo guardado: así no marca el defecto un
+            // instante para saltar después al modo de la persona.
+            <div className={modeReady ? undefined : "invisible"} aria-hidden={modeReady ? undefined : true}>
+              <RatingsModeSwitcher mode={mode} onChange={setMode} />
+            </div>
+          ) : null
+        }
       />
-
-      {items.length > 0 || narrowed ? (
-        // Oculto (sin quitar su espacio) hasta conocer el modo guardado: así no marca el defecto un
-        // instante para saltar después al modo de la persona.
-        <div className={`flex items-center justify-end ${modeReady ? "" : "invisible"}`} aria-hidden={modeReady ? undefined : true}>
-          <RatingsModeSwitcher mode={mode} onChange={setMode} />
-        </div>
-      ) : null}
 
       <span role="status" aria-live="polite" className="sr-only">
         {announce}
@@ -325,7 +347,7 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
                   <h3 className="font-data text-xs uppercase tracking-wide text-paper-muted">
                     {t(sectionTitleKey(sub.type))}
                   </h3>
-                  <Renderer entries={sub.entries} actions={rowActions} display={display} priorityIds={priorityIds} />
+                  <Renderer entries={sub.entries} actions={rowActions} display={display} priorityIds={priorityIds} showRank={showRank} />
                 </div>
               ))}
             </section>
@@ -339,12 +361,12 @@ export function MyRatingsList({ initial, initialFilters }: MyRatingsListProps) {
                 {t(sectionTitleKey(group.type))}
                 <span className="font-data text-xs text-paper-muted">{counts[group.type]}</span>
               </h2>
-              <Renderer entries={group.entries} actions={rowActions} display={display} priorityIds={priorityIds} />
+              <Renderer entries={group.entries} actions={rowActions} display={display} priorityIds={priorityIds} showRank={showRank} />
             </section>
           ))}
         </div>
       ) : (
-        <Renderer entries={items} actions={rowActions} display={display} priorityIds={priorityIds} />
+        <Renderer entries={items} actions={rowActions} display={display} priorityIds={priorityIds} showRank={showRank} />
       )}
 
       {isError ? (

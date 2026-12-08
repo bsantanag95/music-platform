@@ -25,7 +25,7 @@ describe("GET /api/users/[username]/collection", () => {
 
   it("devuelve la colección visible de un perfil", async () => {
     mocks.resolveSession.mockResolvedValue({ user: { id: "viewer" } });
-    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false, counts: { vinyl: 0, cd: 0, cassette: 0, other: 0 } });
     const res = await GET(req("/api/users/nick/collection"), params("nick"));
     expect(res.status).toBe(200);
     expect(mocks.listProfileCollection).toHaveBeenCalledWith("nick", "viewer", 1, 20, {});
@@ -33,7 +33,7 @@ describe("GET /api/users/[username]/collection", () => {
 
   it("visitante anónimo pasa viewerId null", async () => {
     mocks.resolveSession.mockResolvedValue(null);
-    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false, counts: { vinyl: 0, cd: 0, cassette: 0, other: 0 } });
     await GET(req("/api/users/nick/collection"), params("nick"));
     expect(mocks.listProfileCollection).toHaveBeenCalledWith("nick", null, 1, 20, {});
   });
@@ -58,7 +58,7 @@ describe("GET /api/users/[username]/collection", () => {
   it("preview=1 del propio dueño pagina como anónimo (viewerId null)", async () => {
     mocks.resolveSession.mockResolvedValue({ user: { id: "owner" } });
     mocks.getProfileByUsername.mockResolvedValue({ relation: "self" });
-    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false, counts: { vinyl: 0, cd: 0, cassette: 0, other: 0 } });
     await GET(req("/api/users/nick/collection?preview=1"), params("nick"));
     expect(mocks.getProfileByUsername).toHaveBeenCalledWith("nick", "owner");
     expect(mocks.listProfileCollection).toHaveBeenCalledWith("nick", null, 1, 20, {});
@@ -67,7 +67,7 @@ describe("GET /api/users/[username]/collection", () => {
   it("preview=1 de un visitante que no es el dueño se ignora", async () => {
     mocks.resolveSession.mockResolvedValue({ user: { id: "viewer" } });
     mocks.getProfileByUsername.mockResolvedValue({ relation: "following" });
-    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.listProfileCollection.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false, counts: { vinyl: 0, cd: 0, cassette: 0, other: 0 } });
     await GET(req("/api/users/nick/collection?preview=1"), params("nick"));
     expect(mocks.listProfileCollection).toHaveBeenCalledWith("nick", "viewer", 1, 20, {});
   });

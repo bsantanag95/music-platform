@@ -13,7 +13,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
   usePathname: () => "/me/progress",
 }));
-vi.mock("@/components/quick-actions/QuickActionsDialog", () => ({
+vi.mock("@/components/quick-actions/LazyQuickActionsDialog", () => ({
   QuickActionsDialog: ({ initialAction }: { initialAction: string }) => (
     <div role="dialog" aria-label="Añadir" data-action={initialAction} />
   ),

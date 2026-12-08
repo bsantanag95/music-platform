@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull, like } from "drizzle-orm";
-import { after } from "next/server";
+import { scheduleBackground } from "@/lib/background";
 import sharp from "sharp";
 import { db } from "@/db";
 import { releaseGroup, type ReleaseGroupRow } from "@/db/schema";
 import { COVER_MIRROR } from "@/lib/config/cover-mirror";
 import { getStorageProvider, StorageConfigError } from "@/services/storage";
 import { coverThumbUrl, fetchCoverThumb } from "../cover-art";
+import { log } from "@/lib/log";
 
 /** Caché inmutable de un año: la clave cambia cuando cambia el contenido. */
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
@@ -121,7 +122,7 @@ type CoverMirrorFilter = ReturnType<typeof inArray>;
 function scheduleMirror(selector: CoverMirrorFilter): void {
   if (!isCoverMirrorEnabled()) return;
   try {
-    after(async () => {
+    scheduleBackground("cover-mirror", async () => {
       const rows = await db
         .select()
         .from(releaseGroup)
@@ -139,7 +140,7 @@ function scheduleMirror(selector: CoverMirrorFilter): void {
           const fetched = await fetchCoverThumb(rg.mbid);
           if (fetched.status === "found") await mirrorCover(rg, fetched.bytes);
         } catch (error) {
-          console.error(`[cover-mirror] no se pudo espejar la carátula de ${rg.id}`, error);
+          log.error(`[cover-mirror] no se pudo espejar la carátula de ${rg.id}`, { error });
         }
       }
     });

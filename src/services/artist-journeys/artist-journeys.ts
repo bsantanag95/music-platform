@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { lockList } from "@/services/lists/lists";
 import { artist, userList, userListItem, type ReleaseGroupRow } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { findOrIngestDiscography } from "@/services/catalog/ingest-discography";
@@ -11,7 +12,7 @@ import {
   progressDetailsByListId,
   type NextUpAlbum,
 } from "@/services/journeys/progress";
-import type { ReleaseGroupCategory } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import type { ArtistJourneyState } from "./types";
 
 // Reexportados para no romper a los consumidores existentes (incluido
@@ -177,6 +178,9 @@ export async function activateArtistJourney(
       audience: "private",
       kind: "artist_journey",
       journeyArtistId: artistId,
+      // Guía de entrada sobre su artista (openspec: add-list-themes-phase1).
+      theme: "start_here",
+      subjectArtistId: artistId,
     })
     // Condición de carrera de doble activación: el índice único parcial
     // (owner_id, journey_artist_id) arbitra el conflicto.
@@ -235,6 +239,8 @@ export async function setJourneySelection(
 
   if (toRemove.length > 0 || toAdd.length > 0) {
     await db.transaction(async (tx) => {
+      // Bloquea el recorrido mientras se calculan las posiciones (openspec: fix-db-medium-priority, D3).
+      await lockList(tx, listRow.id);
       if (toRemove.length > 0) {
         await tx
           .delete(userListItem)

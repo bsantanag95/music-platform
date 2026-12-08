@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   clearSessionCookie: vi.fn(),
 }));
 
+vi.mock("@/services/auth/security-events", () => ({ recordSecurityEvent: vi.fn() }));
 vi.mock("@/services/auth/authorization", () => ({ requireUser: mocks.requireUser }));
 vi.mock("@/services/auth/sessions", () => ({
   deleteAllSessions: mocks.deleteAllSessions,

@@ -199,7 +199,7 @@ describe("páginas informativas y legales", () => {
     render(await (await importPage("cookies")).default());
     const table = screen.getByRole("table", { name: legalEs.cookies.sections[1]!.table!.caption });
     expect(within(table).getAllByRole("columnheader")).toHaveLength(4);
-    expect(within(table).getByRole("rowheader", { name: "music_session" })).toBeInTheDocument();
+    expect(within(table).getByRole("rowheader", { name: "__Host-music_session" })).toBeInTheDocument();
   });
 });
 

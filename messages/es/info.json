@@ -102,7 +102,7 @@
         ],
         "items": [
           "Crear una cuenta: con tu email, un nombre de usuario y una contraseña, o con tu cuenta de Google. Al registrarte aceptas los [Términos del servicio](/terms): con email, marcando una casilla; con Google, al continuar (hay un aviso junto al botón). No te pedimos nada más.",
-          "Confirmar tu email: te enviamos un enlace. Confirmarlo permite recuperar la cuenta si olvidas la contraseña, y algunas funciones, como crear un concierto en el catálogo compartido, lo exigen.",
+          "Confirmar tu email: te enviamos un enlace. Confirmarlo permite recuperar la cuenta si olvidas la contraseña, y algunas funciones, como crear un concierto en el catálogo compartido o reportar un dato del catálogo, lo exigen.",
           "La guía de bienvenida: la primera vez te proponemos marcar álbumes favoritos y elegir artistas a seguir. Es opcional y puedes saltarla."
         ]
       },
@@ -111,8 +111,9 @@
         "title": "Buscar y encontrar música",
         "items": [
           "Buscar: usa el buscador de la cabecera para artistas, álbumes y canciones. La búsqueda avanzada permite afinar con filtros.",
-          "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, tampoco estará aquí.",
-          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar, y aquí no se edita. Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar."
+          "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, normalmente tampoco estará aquí; a veces el equipo del catálogo agrega un disco a mano, y la ficha lo indica. Con tu sesión puedes avisarnos: «Falta un disco» en la discografía del artista, o «¿No encuentras un artista?» al buscar artistas.",
+          "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar. Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente. Algunos datos (nombre, país, lugares y fechas de un artista; título, tipo y fecha de un disco; título y duración de una canción) el equipo del catálogo puede corregirlos aquí cuando una fuente lo respalda: la ficha lo indica y la enlaza.",
+          "La foto de un artista: viene de Wikidata. Si falta o hay una mejor, con tu sesión y el email confirmado puedes usar «Sugerir una foto» (si ya hay una, desde «Reportar un dato», en el campo «Foto») pegando el enlace de un archivo de Wikimedia Commons con licencia libre; el equipo del catálogo la revisa antes de publicarla. Aquí no se suben archivos."
         ]
       },
       {
@@ -132,7 +133,7 @@
           "Diario: registra cuándo escuchaste algo, con una nota privada opcional.",
           "Favoritos: lo que más te importa, por tipo (artistas, álbumes, canciones).",
           "Pendientes: lo que quieres escuchar, sin presión ni plazos.",
-          "Listas: agrupa artistas, álbumes o canciones; cada lista es de un solo tipo. Las listas para completar son selecciones de álbumes que recorres a tu ritmo.",
+          "Listas: agrupa artistas, álbumes o canciones; cada lista es de un solo tipo y elige un tema (por ejemplo, Recomendaciones o Por dónde empezar) que sirve para encontrarla en Listas. Puedes indicar también de qué artista o género trata. Las listas para completar son selecciones de álbumes que recorres a tu ritmo.",
           "Colección física: los discos que tienes o quieres, con su formato y edición.",
           "Conciertos: los conciertos a los que fuiste. Los que figuran en el catálogo compartido de un artista pueden confirmarse entre varias personas.",
           "Láminas: imágenes de tu gusto (un Top, tu discografía de un artista, una tier list, tu año en discos) para compartir."
@@ -162,7 +163,7 @@
         "id": "notifications",
         "title": "Avisos y correos",
         "paragraphs": [
-          "Los avisos (respuestas, seguidores, lanzamientos y premios de artistas que sigues, hitos de tu contenido) llegan a la campana de la cabecera y se configuran en Ajustes → Notificaciones. Por correo solo recibes los mensajes necesarios de la cuenta (confirmar el email, cambiarlo, restablecer la contraseña) y, únicamente si lo activas, un resumen semanal."
+          "Los avisos (respuestas, seguidores, lanzamientos y premios de artistas que sigues, hitos de tu contenido, resultado de tus reportes de datos) llegan a la campana de la cabecera y se configuran en Ajustes → Notificaciones. Por correo solo recibes los mensajes necesarios de la cuenta (confirmar el email, cambiarlo, restablecer la contraseña) y, únicamente si lo activas, un resumen semanal."
         ]
       },
       {
@@ -178,7 +179,8 @@
         "id": "report",
         "title": "Reportar contenido y problemas",
         "paragraphs": [
-          "Si ves un comentario, una reseña, un perfil o un concierto que incumple las [Directrices de la comunidad](/guidelines), usa «Reportar». El equipo de moderación lo revisa y puede ocultar el contenido o suspender la actividad social de una cuenta. Si lo que encuentras es un error técnico o un dato equivocado, escríbenos."
+          "Si ves un comentario, una reseña, un perfil o un concierto que incumple las [Directrices de la comunidad](/guidelines), usa «Reportar». El equipo de moderación lo revisa y puede ocultar el contenido o suspender la actividad social de una cuenta. Si lo que encuentras es un dato equivocado o que falta en el catálogo, usa «Reportar un dato» (hay un límite diario); cuando lo revisemos te avisamos en la campana, sin un plazo comprometido. Si es un error técnico, escríbenos.",
+          "Cuando una página falla, la pantalla de error te deja ver y copiar los datos del fallo: un código de referencia (cuando lo hay), la página sin lo que va después de «?», la fecha y la hora, y tu navegador. Si el sitio tiene un correo de soporte, también puedes abrir desde tu propio correo un mensaje ya escrito con esos datos. Nada se envía solo."
         ]
       },
       {
@@ -205,7 +207,7 @@
             ["Cover Art Archive", "Carátulas de los discos, en baja resolución.", "Propiedad de sus titulares; se muestran para identificar el disco."],
             ["Wikidata", "Descripción corta y lugar del artista, géneros de artistas y discos, nombres de los géneros.", "CC0."],
             ["Wikipedia", "Resumen del artista y texto introductorio de cada género.", "CC BY-SA 4.0, con atribución junto al texto."],
-            ["Wikimedia Commons", "Foto del artista.", "Licencia libre de cada archivo; autor y licencia bajo la foto."],
+            ["Wikimedia Commons", "Foto del artista, también la que sugiere la comunidad y publica el equipo.", "Licencia libre de cada archivo; autor y licencia bajo la foto."],
             ["ListenBrainz", "Calendario de lanzamientos de Inicio y popularidad de artistas.", "CC0."],
             ["setlist.fm", "Solo enlaces a los conciertos de un artista.", "No usamos sus datos ni su API."],
             ["Premios y salones de la fama", "Nominados, ganadores e incorporaciones, cargados a mano.", "Información pública de cada organización, recopilada por el equipo."],
@@ -219,7 +221,9 @@
         "paragraphs": [
           "El catálogo de artistas, álbumes, ediciones, canciones y créditos viene de [MusicBrainz](https://musicbrainz.org), una base de datos musical abierta que mantiene su comunidad y opera la [MetaBrainz Foundation](https://metabrainz.org). {appName} no está afiliada ni respaldada por ella.",
           "La mayor parte de sus datos es de dominio público (CC0). Una parte menor (anotaciones, etiquetas y valoraciones de MusicBrainz) tiene una licencia no comercial (CC BY-NC-SA 3.0) y hoy no la incorporamos.",
-          "Cómo se obtiene: el catálogo no se carga completo. Cuando alguien busca o abre algo que no estaba, el servidor lo consulta a MusicBrainz, respetando su límite de una consulta por segundo, y guarda el resultado. Por eso el catálogo crece con el uso, y lo que nadie ha visitado todavía puede no estar o estar incompleto. Los datos descriptivos se actualizan desde la fuente; no se editan aquí.",
+          "Cómo se obtiene: el catálogo no se carga completo. Cuando alguien busca o abre algo que no estaba, el servidor lo consulta a MusicBrainz, respetando su límite de una consulta por segundo, y guarda el resultado. Por eso el catálogo crece con el uso, y lo que nadie ha visitado todavía puede no estar o estar incompleto. Los datos descriptivos se actualizan desde la fuente; a mano solo se cambian los de los discos agregados a mano y las correcciones puntuales del equipo.",
+          "Algunos discos que no están en MusicBrainz los agrega a mano el equipo del catálogo, a partir de una fuente que la ficha enlaza. Se muestran sin carátula y, cuando aparecen en MusicBrainz, se vinculan y pasan a actualizarse desde allí.",
+          "Cuando un dato de MusicBrainz está mal y no conviene esperar, el equipo del catálogo puede corregirlo aquí: nombre, país, lugares y fechas de un artista; título, tipo y fecha de un disco; título y duración de una canción. Cada corrección exige una fuente, la ficha dice qué datos se corrigieron y la enlaza, y las actualizaciones desde MusicBrainz no la pisan. Si la fuente cambia o llega a decir lo mismo, el equipo decide si la mantiene o la quita. Estas correcciones no se envían a MusicBrainz.",
           "Para buscar, el texto que escribes puede enviarse a MusicBrainz desde nuestro servidor. No les enviamos tu identidad ni los datos de tu cuenta."
         ]
       },
@@ -242,7 +246,7 @@
         "items": [
           "Wikidata (CC0): descripción corta, lugar de nacimiento o formación, géneros de artistas y discos, y nombres de los géneros en español.",
           "Wikipedia (CC BY-SA 4.0): el resumen de un artista y el texto «Sobre el género». Se muestran sin modificar ni traducir, con «Fuente: Wikipedia» y enlaces al artículo y a la licencia.",
-          "Wikimedia Commons: la foto del artista, solo si su archivo tiene una licencia libre verificada (dominio público, CC0, CC BY o CC BY-SA). Bajo la foto se indican su autor y su licencia. Nunca usamos la miniatura de un resumen de Wikipedia, que podría ser una imagen de uso no libre."
+          "Wikimedia Commons: la foto del artista, solo si su archivo tiene una licencia libre verificada (dominio público, CC0, CC BY o CC BY-SA). Bajo la foto se indican su autor y su licencia. Nunca usamos la miniatura de un resumen de Wikipedia, que podría ser una imagen de uso no libre. La foto es la que indica Wikidata o, si el equipo publicó una sugerencia de la comunidad, otro archivo de Commons con las mismas condiciones; volvemos a comprobarlo periódicamente y lo quitamos si deja de existir o de ser libre."
         ]
       },
       {
@@ -292,7 +296,7 @@
         "id": "corrections",
         "title": "Corregir un dato o pedir un retiro",
         "items": [
-          "Un dato del catálogo (nombre, fecha, créditos, ediciones): corrígelo en [MusicBrainz](https://musicbrainz.org). Aquí se actualizará cuando se vuelva a consultar la fuente.",
+          "Un dato del catálogo (nombre, fecha, créditos, ediciones): corrígelo en [MusicBrainz](https://musicbrainz.org). Aquí se actualizará cuando se vuelva a consultar la fuente. Con tu sesión también puedes avisarnos con «Reportar un dato» en la ficha: quien cura el catálogo puede volver a consultar la fuente y, en algunos datos, corregirlo aquí enlazando una fuente.",
           "Una carátula: escribe a [{takedownContact}](mailto:{takedownContact}).",
           "La foto de un artista o un texto de Wikipedia: corrige el archivo o el artículo en Wikimedia, o escríbenos a [{contactEmail}](mailto:{contactEmail}) para retirarlo de aquí.",
           "Una reseña, un comentario o una lista de una persona: usa «Reportar» y mira las [Directrices de la comunidad](/guidelines).",

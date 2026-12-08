@@ -26,6 +26,11 @@ const listResult = {
     years: [],
     stars: [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((value) => ({ value, count: 0 })),
     types: { "release-group": 0, recording: 0 },
+    scale: {
+      scores: [],
+      levels: { veryHigh: 0, high: 0, upperMid: 0, mid: 0, lowerMid: 0, low: 0, veryLow: 0 },
+      untuned: 0,
+    },
   },
 };
 
@@ -60,6 +65,21 @@ describe("GET /api/me/ratings", () => {
       type: "recording",
       year: 1987,
     });
+  });
+
+  it("parsea untuned=true", async () => {
+    mocks.requireUser.mockResolvedValue(user);
+    mocks.listMyRatings.mockResolvedValue(listResult);
+    await GET(new NextRequest("http://localhost/api/me/ratings?untuned=true&sort=best"));
+    expect(mocks.listMyRatings).toHaveBeenCalledWith(user.id, 1, 20, { untuned: true, sort: "best" });
+  });
+
+  it("rechaza untuned con otro valor", async () => {
+    mocks.requireUser.mockResolvedValue(user);
+    const response = await GET(new NextRequest("http://localhost/api/me/ratings?untuned=yes"));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "VALIDATION_ERROR" });
+    expect(mocks.listMyRatings).not.toHaveBeenCalled();
   });
 
   it("parsea q y group", async () => {

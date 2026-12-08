@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { UpdateNotificationPreferencesRequestSchema } from "@/lib/api/schemas";
+import { UpdateNotificationPreferencesRequestSchema } from "@/lib/api/schemas/notifications";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireUser } from "@/services/auth/authorization";
 import {
   getNotificationSettings,
   updateNotificationSettings,
 } from "@/services/notifications/preferences";
+import { readJsonBody } from "@/lib/http/request-body";
 
 // GET|PUT /api/me/notification-preferences (openspec: add-notifications-core,
 // D9; add-notification-digest-and-awards, D2).
@@ -23,7 +24,7 @@ export const GET = withErrorHandling(async () => {
 
 export const PUT = withErrorHandling(async (request: NextRequest) => {
   const parsed = UpdateNotificationPreferencesRequestSchema.safeParse(
-    await request.json().catch(() => null),
+    await readJsonBody(request),
   );
   if (!parsed.success) {
     throw new ApiError("VALIDATION_ERROR", 400, "Las preferencias no son válidas");

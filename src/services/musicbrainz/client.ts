@@ -5,17 +5,21 @@
 //   - User-Agent identificable (nombre de la app + contacto), o se cae
 //     en el bucket de clientes "anónimos" y recibe throttling agresivo.
 //
-// Nota de escalabilidad: esta cola es en memoria de un solo proceso. En
-// un deploy con más de una instancia sirviendo tráfico, dos instancias
-// distintas seguirían pudiendo sumar más de 1 req/seg entre ambas. Para
-// ese escenario hace falta un limitador distribuido (ej. token bucket en
-// Redis, ya previsto en docs/02-architecture/architecture.md). Para el
-// alcance de la Fase 2 esta cola en memoria es suficiente.
+// Backpressure (ADR 0065): la cola (`@/lib/paced-queue`) atiende primero lo que una persona espera, acota y deja
+// caducar el trabajo en segundo plano y rechaza al momento una petición de primer plano que esperaría demasiado
+// (`QueueBusyError`, para quien llama igual que MusicBrainz caído). Cada intento pide su propio turno.
+//
+// Varias instancias: cada turno se reserva también en Postgres (`@/lib/shared-pacing`, ADR 0067), así que la suma de
+// todas respeta 1 req/seg. Si la base no responde, cada proceso sigue con su ritmo local.
 
+import { assertNoOpenTransaction } from "@/db/transaction-guard";
+import { createPacedQueue, retryAfterMs, sleepUnlessAborted } from "@/lib/paced-queue";
+import { sharedSlotReserver } from "@/lib/shared-pacing";
 import type {
   MBArtistSummary,
   MBArtistDetail,
   MBArtistSearchResponse,
+  MBReleaseGroup,
   MBReleaseGroupBrowseResponse,
   MBReleaseGroupSearchResponse,
   MBRelease,
@@ -33,8 +37,27 @@ export const RELEASE_BROWSE_PAGE_SIZE = 100;
 /** MBID por búsqueda `rgid:(…)`: deja la URL holgada y entra en una página. */
 export const RELEASE_GROUP_MBID_BATCH = 50;
 
-let queueTail: Promise<unknown> = Promise.resolve();
-let lastRequestAt = 0;
+/**
+ * Una persona espera como mucho esto por su turno: con más cola por delante, la petición falla rápido. Una página en frío
+ * pide varias en serie, así que el tope es por petición, no por página.
+ */
+const FOREGROUND_MAX_WAIT_MS = 15_000;
+/** Refrescos en segundo plano en cola como máximo (~4 min de capacidad a 1,1 s). */
+const BACKGROUND_MAX_QUEUED = 200;
+/** Un refresco que esperó más que esto ya no vale el turno: la próxima visita lo vuelve a programar. */
+const BACKGROUND_MAX_WAIT_MS = 5 * 60_000;
+/** Tope de la espera que pide `Retry-After`. */
+const MAX_RETRY_AFTER_MS = 10_000;
+
+const queue = createPacedQueue({
+  name: "musicbrainz",
+  intervalMs: MIN_INTERVAL_MS,
+  // Turno compartido entre instancias (ADR 0067).
+  reserveSlot: sharedSlotReserver("musicbrainz", MIN_INTERVAL_MS),
+  foregroundMaxWaitMs: FOREGROUND_MAX_WAIT_MS,
+  backgroundMaxQueued: BACKGROUND_MAX_QUEUED,
+  backgroundMaxWaitMs: BACKGROUND_MAX_WAIT_MS,
+});
 
 /**
  * `promise`, pero rechazada en cuanto `signal` se aborta, sin esperarla (openspec:
@@ -64,27 +87,6 @@ function abandonable<T>(promise: Promise<T>, signal: AbortSignal, onAbort?: () =
   });
 }
 
-/**
- * Encola `task` respetando el intervalo mínimo. Si `signal` se aborta antes de que llegue su
- * turno, la tarea se descarta sin emitir la request ni consumir el intervalo: una búsqueda
- * abandonada no hace esperar a la siguiente. Una request ya emitida termina igual (cortarla no
- * devuelve el turno ya pagado y perdería una respuesta que la caché aprovecha).
- */
-function schedule<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-  const result = queueTail.then(async () => {
-    signal?.throwIfAborted();
-    const elapsed = Date.now() - lastRequestAt;
-    if (elapsed < MIN_INTERVAL_MS) {
-      await new Promise((resolve) => setTimeout(resolve, MIN_INTERVAL_MS - elapsed));
-    }
-    signal?.throwIfAborted();
-    lastRequestAt = Date.now();
-    return task();
-  });
-  // Nunca dejamos que un error de una tarea rompa la cola para las siguientes.
-  queueTail = result.catch(() => undefined);
-  return signal ? abandonable(result, signal) : result;
-}
 
 function requiredUserAgent(): string {
   const ua = process.env.MUSICBRAINZ_USER_AGENT;
@@ -171,8 +173,6 @@ export function clearMusicBrainzSearchCacheForTests(): void {
   searchCache.clear();
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Página de una búsqueda: MusicBrainz acepta hasta 100 por página; por defecto 25. */
 export interface SearchPage {
   limit?: number;
@@ -201,52 +201,57 @@ async function mbFetch<T>(
   params: Record<string, string> = {},
   signal?: AbortSignal,
 ): Promise<T> {
-  return schedule(async () => {
-    const url = new URL(`${MB_BASE_URL}${path}`);
-    url.searchParams.set("fmt", "json");
-    for (const [key, value] of Object.entries(params)) {
-      url.searchParams.set(key, value);
+  // Nunca con una transacción abierta (ADR 0063): la cola de 1,1 s retendría una conexión del pool.
+  assertNoOpenTransaction("MusicBrainz");
+  const url = new URL(`${MB_BASE_URL}${path}`);
+  url.searchParams.set("fmt", "json");
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+
+  // Cada intento pide su propio turno y la espera entre intentos corre fuera de la cola: un 503 o un timeout no la
+  // bloquea para los demás. Una búsqueda abandonada deja de reintentar.
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const outcome = await queue.run(() => attemptFetch<T>(url), { signal });
+    if (outcome.ok) return outcome.value;
+    lastError = outcome.error;
+    if (!outcome.retryable || attempt >= MAX_ATTEMPTS) break;
+    await sleepUnlessAborted(outcome.retryAfterMs ?? attempt * MIN_INTERVAL_MS, signal);
+  }
+  throw lastError instanceof Error ? lastError : new Error(`MusicBrainz no respondió tras ${MAX_ATTEMPTS} intentos`);
+}
+
+type AttemptOutcome<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: unknown; retryable: boolean; retryAfterMs: number | null };
+
+/** Un intento contra MusicBrainz. No lanza: devuelve si el fallo admite reintento. */
+async function attemptFetch<T>(url: URL): Promise<AttemptOutcome<T>> {
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": requiredUserAgent() },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    // 503 = throttling / servicio temporalmente no disponible: reintentable, respetando `Retry-After` si lo manda.
+    if (res.status === 503) {
+      return {
+        ok: false,
+        error: new Error(`MusicBrainz respondió 503 para ${url.pathname}`),
+        retryable: true,
+        retryAfterMs: retryAfterMs(res.headers.get("retry-after"), MAX_RETRY_AFTER_MS),
+      };
     }
-
-    let lastError: unknown;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      try {
-        const res = await fetch(url, {
-          headers: { "User-Agent": requiredUserAgent() },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-
-        // 503 = throttling / servicio temporalmente no disponible: reintentable.
-        if (res.status === 503 && attempt < MAX_ATTEMPTS) {
-          lastError = new Error(`MusicBrainz respondió 503 para ${url.pathname}`);
-          await sleep(attempt * MIN_INTERVAL_MS);
-          continue;
-        }
-
-        if (!res.ok) {
-          throw new Error(`MusicBrainz respondió ${res.status} para ${url.pathname}`);
-        }
-
-        return (await res.json()) as T;
-      } catch (err) {
-        // fetch lanza TypeError ("fetch failed") ante fallos de red / socket
-        // keep-alive muerto tras un rato de inactividad, y TimeoutError si se
-        // agota el tiempo. Ambos son transitorios: reintentamos con backoff.
-        const retryable =
-          err instanceof TypeError ||
-          (err instanceof DOMException && err.name === "TimeoutError");
-        if (!retryable || attempt >= MAX_ATTEMPTS) {
-          throw err;
-        }
-        lastError = err;
-        await sleep(attempt * MIN_INTERVAL_MS);
-      }
+    if (!res.ok) {
+      return { ok: false, error: new Error(`MusicBrainz respondió ${res.status} para ${url.pathname}`), retryable: false, retryAfterMs: null };
     }
-
-    throw lastError instanceof Error
-      ? lastError
-      : new Error(`MusicBrainz no respondió tras ${MAX_ATTEMPTS} intentos`);
-  }, signal);
+    return { ok: true, value: (await res.json()) as T };
+  } catch (err) {
+    // fetch lanza TypeError ("fetch failed") ante fallos de red / socket keep-alive muerto tras un rato de inactividad,
+    // y TimeoutError si se agota el tiempo. Ambos son transitorios: se reintenta con backoff.
+    const retryable = err instanceof TypeError || (err instanceof DOMException && err.name === "TimeoutError");
+    return { ok: false, error: err, retryable, retryAfterMs: null };
+  }
 }
 
 export const musicbrainz = {
@@ -318,6 +323,14 @@ export const musicbrainz = {
    */
   getArtistWithRelations(mbid: string) {
     return mbFetch<MBArtistDetail>(`/artist/${mbid}`, { inc: "artist-rels+url-rels" });
+  },
+
+  /**
+   * Un release-group con su crédito de artista y sus enlaces. Solo lo usa la actualización forzada de un álbum
+   * (openspec: add-catalog-data-reports). Si MusicBrainz lo fusionó en otro, la respuesta trae otro `id`.
+   */
+  getReleaseGroup(mbid: string) {
+    return mbFetch<MBReleaseGroup>(`/release-group/${mbid}`, { inc: "artist-credits+url-rels" });
   },
 
   /**

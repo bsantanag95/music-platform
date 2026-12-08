@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { WantedShelf } from "./WantedShelf";
-import type { WantedEntry, WantedListResponse } from "@/lib/api/schemas";
+import type { WantedEntry, WantedListResponse } from "@/lib/api/schemas/collection";
 
 const mocks = vi.hoisted(() => ({
   addCollectionEntry: vi.fn(),

@@ -22,6 +22,7 @@ import { and, eq, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { db } from "../src/db";
 import { appUser, artist, comment, releaseGroup, userFollow } from "../src/db/schema";
+import { pgErrorCode } from "../src/db/errors";
 
 assertSmokeAllowed();
 
@@ -39,7 +40,7 @@ async function codeOf(fn: () => Promise<unknown>): Promise<string | null> {
     await fn();
     return null;
   } catch (error) {
-    return (error as { code?: string }).code ?? "SIN_CODIGO";
+    return pgErrorCode(error) ?? (error as { code?: string }).code ?? "SIN_CODIGO";
   }
 }
 
@@ -110,9 +111,11 @@ async function main() {
     );
     check(indexes.length === 1, "el índice parcial idx_comment_artist_topic existe");
     const leftover = await db.execute<{ n: number }>(
-      sql`SELECT count(*)::int AS n FROM comment WHERE artist_id IS NOT NULL AND topic IS NULL`,
+      // Las respuestas no llevan tema (heredan el de su raíz): `chk_comment_artist_topic_required` las exime desde
+      // add-comment-replies, así que el relleno solo alcanza a los comentarios raíz.
+      sql`SELECT count(*)::int AS n FROM comment WHERE artist_id IS NOT NULL AND topic IS NULL AND parent_id IS NULL`,
     );
-    check(Number(leftover[0]!.n) === 0, "ningún comentario de artista quedó sin tema tras el relleno");
+    check(Number(leftover[0]!.n) === 0, "ningún comentario raíz de artista quedó sin tema tras el relleno");
 
     console.log("CHECK directos en la base");
     const insertRaw = (values: Record<string, unknown>) => db.insert(comment).values(values as never);
@@ -149,11 +152,11 @@ async function main() {
 
     console.log("Superficies");
     await db.insert(userFollow).values({ followerId: follower.id, followedId: author.id, status: "accepted" } as never);
-    const feedResult = await feed.listFeed(follower.id, 1, 50);
+    const feedResult = await feed.listFeed(follower.id, null, 50);
     const feedComment = feedResult.entries.find((entry) => entry.kind === "comment" && entry.id === start.id);
     check(feedComment?.kind === "comment" && feedComment.topic === "start", "el feed de quien sigue trae el tema del comentario de artista");
 
-    const community = await activity.listCommunityActivity(follower.id, 1, 50);
+    const community = await activity.listCommunityActivity(follower.id, null, 50);
     const communityComment = community.entries.find((entry) => entry.kind === "comment" && entry.id === start.id);
     check(communityComment?.kind === "comment" && communityComment.topic === "start", "la actividad de la comunidad trae el tema del comentario de artista");
 

@@ -177,6 +177,10 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
 - Una Lista es de un solo tipo de entidad (solo artistas, solo álbumes o solo canciones) y su
   `entityType` no es modificable después de crearla. Un mismo objetivo aparece a lo sumo una
   vez por lista.
+- Una Lista declara **un tema** de un vocabulario cerrado (cambio `add-list-themes-phase1`): obligatorio al crearla,
+  se puede cambiar pero no quitar; las listas anteriores al cambio quedan sin tema hasta que su dueño elija uno (nunca se
+  deduce del título). Caminos y recorridos nacen con "Por dónde empezar"; Top N y tier list, con "Ranking personal".
+- Una Lista puede declarar **de qué trata**: un artista **o** un género, a lo sumo uno, independiente de su contenido.
 - Escucha, favorito y lista tienen audiencia propia (`private`/`followers`/`public`),
   independiente entre sí; el usuario puede cambiar la audiencia después de publicar.
 - Valoraciones y comentarios **no** tienen audiencia propia. Una valoración la ven el dueño y sus
@@ -442,7 +446,7 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   desde 3 canciones valoradas y la abre la misma marca que la discografía.
 - La discografía propia existe siempre para su dueño, también sin valoraciones, para valorar lo que falta disco por disco o canción por canción.
   Cada valoración se guarda como cualquier otra; la discografía no tiene un envío aparte.
-- Una tier list reparte discos en seis niveles fijos, S a E, que son los tramos de la escala de la casa: el color de cada nivel no cambia
+- Una tier list reparte discos en siete niveles fijos, S a F, que son los tramos de la escala de la casa: el color de cada nivel no cambia
   aunque su etiqueta (de 1 a 12 caracteres) sí. Lo que no se ubica queda en la bandeja "Sin escuchar / sin valorar", que solo ve su dueño: no
   sale en la página ni en la imagen. Hasta 50 discos, contando la bandeja.
 - Una tier list es de discos o de canciones, nunca de los dos. Todo lo que entra, venga de donde venga o agregado a mano, cae en el nivel de la
@@ -483,3 +487,60 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   de sus escuchas, que tienen audiencia propia. La de una colección solo cuenta las entradas públicas, y la de una
   huella, lo que un anónimo puede ver.
 - Una lista o un Camino ocultos por moderación solo los ve su dueño, también con la dirección directa.
+
+## Reportes de datos del catálogo
+
+- Un reporte se resuelve primero en la fuente (ADR 0064). A mano solo se cambian los discos cargados a mano y las
+  correcciones locales (secciones siguientes).
+- Reportan personas con sesión, email confirmado y sin suspensión social, hasta **10 en 24 horas**. No hay dos reportes
+  abiertos iguales (persona, tipo, ficha, campo y nombre propuesto normalizado).
+- Los **géneros no se reportan**: se corrigen con sus votos.
+- El enlace de fuente es `http`/`https`; el servidor lo guarda y no lo visita.
+- Estados: pendiente y en espera (abiertos); resuelto, rechazado (con nota) y duplicado (cerrados, no se reabren).
+- Curar exige `catalog.curate` (solo `admin`) y todo queda registrado. Actualizar desde la fuente no cierra el reporte.
+- La actualización forzada **reemplaza** pistas y créditos, y nunca borra álbumes ni grabaciones: valoraciones, diario,
+  listas y comentarios se conservan aunque una canción salga de un disco. Una entidad fusionada en la fuente no se toca.
+- Quien reportó recibe un aviso al cerrarse (no al quedar en espera ni si lo cerró ella misma), sin nombrar a quien lo
+  cerró. Los reportes salen en la descarga de datos y se borran al eliminar la cuenta.
+
+## Discos cargados a mano
+
+- Solo `catalog.curate` agrega discos que no están en MusicBrainz (ADR 0066), a artistas del catálogo que vienen de allí.
+- Exigen fuente (un enlace que la ficha muestra) y al menos una canción. Sin carátula, sin créditos de personal y sin
+  ediciones adicionales. Del enlace solo se copian hechos (título, fecha, canciones), nunca imágenes.
+- Las sincronizaciones no los modifican, ocultan ni borran, y la aplicación no consulta la fuente por ellos.
+- Editar conserva las canciones que mantienen su título. Borrar solo es posible sin contenido de personas (ni en el
+  disco ni en sus canciones); si lo hay, se ocultan.
+- Vincular con MusicBrainz lo confirma siempre quien cura, exige que sea del mismo artista y conserva la ficha manual y lo
+  de las personas. Otra ficha del mismo disco desaparece solo si no tiene contenido; si lo tiene, no se unen.
+- Un "Falta un disco" puede cerrarse como agregado a mano; el aviso lleva al disco.
+
+## Correcciones locales del catálogo
+
+- Con `catalog.curate` se corrigen, en fichas que vienen de MusicBrainz (ADR 0072): nombre, país, lugares y fechas de un
+  artista; título, tipo y fecha de un disco; título y duración de una canción. No en discos cargados a mano, fichas sin
+  identificador ni "Various Artists". Listas de canciones, créditos y el tipo de artista no se corrigen aquí.
+- Toda corrección exige un enlace de fuente; la nota interna es opcional. El nombre, el título y el tipo no pueden quedar
+  vacíos; los demás datos sí, para quitar uno erróneo.
+- Un dato corregido no lo pisa ninguna sincronización ni la actualización forzada. Lo que la fuente intenta escribir
+  queda guardado como lo último que dice, con su fecha. Hay una sola corrección vigente por ficha y dato.
+- Nada cambia solo: si la fuente dice otra cosa o ya coincide, quien cura decide. **Mantener** da por visto lo nuevo;
+  **quitar** devuelve el dato a lo último visto en la fuente.
+- La ficha dice qué datos corrigió el equipo y enlaza la fuente de cada uno; no dice quién, ni la nota, ni el valor
+  anterior. Las correcciones no se envían a MusicBrainz.
+- Aplicar una corrección desde un reporte "Dato equivocado" o "Dato que falta" sobre ese dato lo cierra como corregido
+  aquí (`corrected_here`, solo desde la corrección) y avisa a quien reportó. Cada acción queda registrada.
+
+## Sugerencias de foto de artista
+
+- Quien puede reportar datos puede sugerir la foto de un artista de MusicBrainz (no "Various Artists" ni uno con la
+  foto retirada a pedido) pegando el enlace de un archivo de Wikimedia Commons y confirmando que lo muestra (ADR 0070).
+  El servidor no visita el enlace.
+- Solo se acepta un archivo con licencia libre de la lista permitida, JPEG, PNG o WebP y de al menos 250 px por lado. Se
+  verifica al ver la vista previa, al enviar y al publicar. 30 vistas previas y 30 envíos por persona y hora; las
+  sugerencias cuentan en el tope diario de reportes.
+- Es un reporte de datos: no se repite abierta la misma foto del mismo artista. Se cierra publicándola
+  (`photo_applied`, solo desde la publicación), rechazándola, como ya disponible o duplicada; nunca como corregida.
+- La foto publicada manda sobre la de Wikidata y la actualización de 30 días solo comprueba que su archivo siga
+  existiendo y libre; si no, la quita y vuelve a regir Wikidata. Quien cura puede volver a la automática.
+- El retiro a pedido quita también una foto elegida y, mientras dure, no se aceptan ni publican sugerencias.

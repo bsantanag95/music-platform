@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { MyCaminosList } from "./MyCaminosList";
-import type { CaminoSummary } from "@/lib/api/schemas";
+import type { CaminoSummary } from "@/lib/api/schemas/camino";
 
 const mocks = vi.hoisted(() => ({
   deleteCamino: vi.fn(),

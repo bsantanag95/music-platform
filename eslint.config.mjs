@@ -4,6 +4,18 @@ const compat = new FlatCompat({
   baseDirectory: import.meta.dirname,
 });
 
+const PG_CODE_SELECTOR = {
+  selector: "BinaryExpression[operator=/^[!=]==?$/][right.type='Literal'][right.value=/^[0-9]{2}[0-9A-Z]{3}$/][left.property.name='code']",
+  message: "Leé el código de Postgres con pgErrorCode / isUniqueViolation de src/db/errors.ts: drizzle lo envuelve en `cause`.",
+};
+
+// El rate limiting es asíncrono (contadores en Postgres, ADR 0067): una llamada sin `await` devuelve una promesa, que
+// siempre es verdadera, y el límite dejaría de aplicarse sin que nada falle. `tsc` no lo detecta.
+const RATE_LIMIT_AWAIT_SELECTOR = {
+  selector: "CallExpression[callee.name=/^(consumeAuthAttempt|clearAuthAttempts)$/]:not(AwaitExpression > CallExpression)",
+  message: "consumeAuthAttempt y clearAuthAttempts son asíncronas: van con await (ADR 0067).",
+};
+
 const eslintConfig = [
   ...compat.config({
     extends: ["next/core-web-vitals", "next/typescript"],
@@ -61,6 +73,80 @@ const eslintConfig = [
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // Backpressure (ADR 0065): el trabajo en segundo plano de los servicios que hablan con APIs externas se programa
+    // con `scheduleBackground` (`@/lib/background`), que lo pone en el carril que cede el turno y se descarta bajo
+    // carga, y acota cuántas tareas corren a la vez. Un `after()` directo se saltaría ambas cosas. Repite las
+    // restricciones del bloque general porque `no-restricted-imports` de este bloque las reemplaza.
+    files: [
+      "src/services/catalog/**/*.ts",
+      "src/services/concerts/**/*.ts",
+      "src/services/discovery/**/*.ts",
+      "src/services/genres/**/*.ts",
+      "src/services/home/**/*.ts",
+    ],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react",
+              importNames: ["FormEvent", "FormEventHandler"],
+              message:
+                "FormEvent y FormEventHandler están deprecated en @types/react. Usar SubmitEventHandler, ChangeEventHandler, InputEventHandler o SyntheticEvent según el tipo de evento.",
+            },
+            {
+              name: "next/image",
+              message:
+                "Importá AppImage desde @/components/ui/AppImage: es el único punto que envuelve next/image y decide cuándo saltear el optimizador (openspec: mirror-cover-art).",
+            },
+            {
+              name: "next/server",
+              importNames: ["after"],
+              message:
+                "Programá el trabajo en segundo plano con scheduleBackground de @/lib/background (ADR 0065): carril de segundo plano y tope de concurrencia.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Registro estructurado (ADR 0071): en el servidor todo pasa por `log` de `@/lib/log` (JSON en producción, con el
+    // `requestId` de la petición, sin secretos ni parámetros de consultas). Los componentes cliente no registran: un
+    // fallo del navegador lo muestra la pantalla de error. Los tests pueden espiar la consola.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test/**"],
+    rules: { "no-console": "error" },
+  },
+  {
+    // Los códigos de Postgres se leen con `pgErrorCode` (`src/db/errors.ts`): desde drizzle-orm 0.44 el error llega
+    // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
+    files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
+    ignores: ["src/db/errors.ts", "src/app/**/route.ts"],
+    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR] },
+  },
+  {
+    // Los route handlers leen el cuerpo con tope (`@/lib/http/request-body`, docs/06-operations/security.md):
+    // `request.json()` y compañía cargan en memoria lo que llegue, sin límite. Repite la regla de los códigos de
+    // Postgres porque `no-restricted-syntax` de este bloque reemplaza la del anterior.
+    files: ["src/app/**/route.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.object.name=/^(request|req)$/][callee.property.name=/^(json|text|formData|arrayBuffer|blob)$/]",
+          message:
+            "Leé el cuerpo con readJsonBody / readBodyText / readBodyBytes de @/lib/http/request-body: aplican un tope de tamaño.",
+        },
+        PG_CODE_SELECTOR,
+        RATE_LIMIT_AWAIT_SELECTOR,
       ],
     },
   },

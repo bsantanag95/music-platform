@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
-import { QuickActionsDialog } from "@/components/quick-actions/QuickActionsDialog";
+import { QuickActionsDialog } from "@/components/quick-actions/LazyQuickActionsDialog";
 import {
   DEFAULT_PROGRESS_TAB,
   PROGRESS_TABS,

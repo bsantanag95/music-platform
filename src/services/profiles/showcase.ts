@@ -1,10 +1,12 @@
 import { cache } from "react";
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { lockUserRow } from "./user-lock";
 import { artist, recording, releaseGroup, userPinnedItem, userShowcase } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { PRIMARY_ARTIST_SQL } from "@/services/feed/feed";
 import { PROFILE_IDENTITY_LIMITS, PROFILE_MAX_PINNED } from "@/services/social/types";
+import { pgErrorCode } from "@/db/errors";
 
 export type ShowcaseEntityType = "artist" | "release-group" | "recording";
 
@@ -46,9 +48,7 @@ export interface PinnedInput {
 }
 
 function isForeignKeyViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && "code" in error && error.code === "23503"
-  );
+  return pgErrorCode(error) === "23503";
 }
 
 // Fila cruda de user_pinned_item con las entidades resueltas por LEFT JOIN.
@@ -280,6 +280,9 @@ export async function replacePinned(
 
   try {
     await db.transaction(async (tx) => {
+      // Bloquea la fila de la persona durante el reemplazo: dos guardados simultáneos no dejan las dos tandas
+      // (openspec: fix-db-medium-priority, D3); `uq_user_pinned_item_position` lo garantiza en la base.
+      await lockUserRow(tx, userId);
       await tx.delete(userPinnedItem).where(eq(userPinnedItem.userId, userId));
       if (items.length === 0) return;
       await tx.insert(userPinnedItem).values(

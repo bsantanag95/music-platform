@@ -80,10 +80,11 @@ function findViolations(): string[] {
 }
 
 describe("enlaces del catálogo construidos con los helpers", () => {
+  // El recorrido de `src` se hace al recoger la suite, no dentro del plazo de la prueba: es lectura de disco de todo el
+  // árbol y su duración depende de la carga de la máquina (con la suite completa se pasaba de los 5 s).
+  const violations = findViolations().filter((violation) => !EXCEPTIONS.has(violation.split(":")[0]!));
+
   it("no queda ningún enlace armado a mano fuera de los helpers", () => {
-    const violations = findViolations().filter(
-      (violation) => !EXCEPTIONS.has(violation.split(":")[0]!),
-    );
     expect(violations).toEqual([]);
   });
 });

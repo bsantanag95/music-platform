@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { listAwardOptions } from "@/services/catalog/search/catalog-fields";
@@ -7,13 +8,19 @@ import { Link } from "@/i18n/navigation";
 import {
   advancedSearchHref,
   criteriaForTab,
+  criterionChips,
   fromRecord,
   hasCriteria,
   ignoredParams,
   parseCriteria,
 } from "@/services/catalog/search/filters";
 import { AdvancedSearchForm } from "@/components/catalog/advanced-search/AdvancedSearchForm";
-import { AdvancedSearchDisclosure } from "@/components/catalog/advanced-search/AdvancedSearchDisclosure";
+import {
+  AdvancedFiltersPanel,
+  AdvancedFiltersProvider,
+  FiltersButton,
+} from "@/components/catalog/advanced-search/AdvancedSearchDisclosure";
+import { AdvancedMainField } from "@/components/catalog/advanced-search/AdvancedMainField";
 import { CriteriaChips } from "@/components/catalog/advanced-search/CriteriaChips";
 import { ResultsViewProvider } from "@/components/catalog/advanced-search/ResultsView";
 import {
@@ -27,6 +34,7 @@ import {
 import { parseSearchType } from "@/components/catalog/search-types";
 import { SearchTypeIcon } from "@/components/catalog/SearchTypeIcon";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { SearchResultsSkeleton } from "@/components/catalog/search-results/SearchResultsSkeleton";
 import { withClientMessages } from "@/i18n/client-messages";
 import { AlbumSection, ArtistSection, SongSection } from "../sections";
 
@@ -73,9 +81,12 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
   const genreName = genreRow ? genreDisplayName(genreRow, genreLocaleOf(locale)) : null;
   // Remonta el formulario con otra URL: sus campos no controlados muestran siempre la búsqueda en curso.
   const formKey = JSON.stringify([type, query, criteria]);
+  // «Filtros · N» del teléfono: los criterios de la URL sin el campo principal, que ya se ve (phase3, design D3).
+  const filterCount = criterionChips(type, query, criteria).filter((chip) => chip.id !== "q").length;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-start gap-8 px-4 py-12">
+    // Marco de 88rem del resto del sitio (openspec: redesign-advanced-search-phase1, design D4).
+    <main className="mx-auto flex min-h-screen w-full max-w-[88rem] flex-col items-start gap-8 px-4 pb-16 pt-10 [--site-header-h:3.625rem] sm:px-8 xl:px-12">
       <Breadcrumbs
         items={[
           { label: tCommon("home"), href: "/" },
@@ -83,11 +94,14 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
           { label: t("advanced.breadcrumb") },
         ]}
       />
-      <h1 className="font-display text-2xl text-paper">{t("advanced.pageTitle")}</h1>
+      <h1 className="font-display text-[clamp(1.875rem,3.4vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.025em] text-paper">
+        {t("advanced.pageTitle")}
+      </h1>
 
       <AdvancedSearchPendingProvider>
         <div className="flex w-full flex-col gap-4">
-          <nav aria-label={t("advanced.tabsLabel")} className="flex gap-1 overflow-x-auto border-b border-ink-border [scrollbar-width:none]">
+          {/* Pestañas en pastillas, como las de /search (openspec: redesign-advanced-search-phase1). */}
+          <nav aria-label={t("advanced.tabsLabel")} className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
             {TABS.map((tab) => {
               const active = tab === type;
               return (
@@ -95,10 +109,10 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
                   key={tab}
                   href={advancedSearchHref(tab, "", criteriaForTab(tab, criteria))}
                   aria-current={active ? "page" : undefined}
-                  className={`-mb-px inline-flex shrink-0 items-center gap-2 rounded-t border px-3 py-2 font-display text-sm transition-colors sm:px-4 ${
+                  className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 font-display text-[0.9375rem] transition-colors sm:px-4 ${
                     active
-                      ? "border-ink-border border-b-ink bg-ink text-paper"
-                      : "border-transparent text-paper-muted hover:text-paper"
+                      ? "border-paper bg-paper text-ink"
+                      : "border-transparent text-paper-muted hover:border-ink-border hover:text-paper"
                   }`}
                 >
                   <SearchTypeIcon type={tab} className="size-4" />
@@ -112,32 +126,68 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
               {t("advanced.ignored", { values: ignored.join(", ") })}
             </p>
           ) : null}
-          {/* Con una búsqueda en curso, el formulario se recoge tras la barra de criterios (openspec:
-              refine-advanced-search-phase1); la misma `key` lo vuelve a recoger en cada búsqueda nueva. */}
-          <AdvancedSearchDisclosure
-            key={formKey}
-            searching={searching}
-            bar={<CriteriaChips type={type} query={query} criteria={criteria} genreName={genreName} />}
-          >
-            <AdvancedSearchForm type={type} query={query} criteria={criteria} awards={awards} genreName={genreName} />
-          </AdvancedSearchDisclosure>
         </div>
 
-        {searching ? null : <AdvancedSearchLanding type={type} />}
-        {searching ? <RecordAdvancedSearch href={advancedSearchHref(type, query, criteria)} /> : null}
-        {searching ? (
-          <PendingResults label={t("advanced.resultsTitle")}>
-            <ResultsViewProvider>
-              {type === "artist" ? (
-                <ArtistSection query={query} criteria={criteria} advanced />
-              ) : type === "album" ? (
-                <AlbumSection query={query} criteria={criteria} advanced />
-              ) : (
-                <SongSection query={query} criteria={criteria} advanced />
-              )}
-            </ResultsViewProvider>
-          </PendingResults>
-        ) : null}
+        {/* Facetas (openspec: redesign-advanced-search-phase2, design D2). Desde `lg`, la columna de filtros a la
+            izquierda, fija bajo la cabecera, y a la derecha el campo principal, los criterios y los resultados. Por
+            debajo, una sola columna: campo principal, barra con «Filtros · N» y resultados; los filtros son una hoja
+            (redesign-advanced-search-phase3) que en el DOM va antes de los resultados.
+            La fila final es flexible: así la columna, que abarca todas, no estira las de arriba. */}
+        <AdvancedFiltersProvider searchKey={formKey}>
+          <div
+            className={`grid w-full grid-cols-1 gap-y-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-x-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,9fr)] xl:gap-x-12 ${
+              searching ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"
+            }`}
+          >
+            <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+              <AdvancedMainField key={formKey} type={type} query={query} exact={criteria.exact ?? false} />
+            </div>
+            {/* Por debajo de `lg`, «Filtros · N» abre la hoja (phase3); desde `lg`, solo las pastillas con búsqueda. */}
+            <div
+              className={`flex min-w-0 flex-wrap items-center gap-2 ${
+                searching ? "lg:col-start-2 lg:row-start-2" : "lg:hidden"
+              }`}
+            >
+              <FiltersButton count={filterCount} />
+              {searching ? (
+                <CriteriaChips
+                  type={type}
+                  query={query}
+                  criteria={criteria}
+                  genreName={genreName}
+                  clearHref={advancedSearchHref(type, "")}
+                />
+              ) : null}
+            </div>
+            <AdvancedFiltersPanel
+              className={`min-w-0 lg:sticky lg:top-[calc(var(--site-header-h)+1rem)] lg:col-start-1 lg:row-start-1 lg:self-start ${
+                searching ? "lg:row-span-3" : "lg:row-span-2"
+              }`}
+            >
+              <AdvancedSearchForm key={formKey} type={type} query={query} criteria={criteria} awards={awards} genreName={genreName} />
+            </AdvancedFiltersPanel>
+            <div className={`flex min-w-0 flex-col gap-8 lg:col-start-2 ${searching ? "lg:row-start-3" : "lg:row-start-2"}`}>
+              {searching ? null : <AdvancedSearchLanding type={type} />}
+              {searching ? <RecordAdvancedSearch href={advancedSearchHref(type, query, criteria)} /> : null}
+              {searching ? (
+                <PendingResults label={t("advanced.resultsTitle")}>
+                  <ResultsViewProvider>
+                    {/* Esqueleto dentro de la página y no en un `loading.tsx` de la ruta (ADR 0068). */}
+                    <Suspense fallback={<SearchResultsSkeleton variant="advanced" />}>
+                      {type === "artist" ? (
+                        <ArtistSection query={query} criteria={criteria} advanced />
+                      ) : type === "album" ? (
+                        <AlbumSection query={query} criteria={criteria} advanced />
+                      ) : (
+                        <SongSection query={query} criteria={criteria} advanced />
+                      )}
+                    </Suspense>
+                  </ResultsViewProvider>
+                </PendingResults>
+              ) : null}
+            </div>
+          </div>
+        </AdvancedFiltersProvider>
       </AdvancedSearchPendingProvider>
     </main>
   );

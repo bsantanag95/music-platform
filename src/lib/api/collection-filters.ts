@@ -4,7 +4,7 @@ import {
   CollectionGroupingSchema,
   CollectionSortSchema,
   EditionAttributeSchema,
-} from "./schemas";
+} from "./schemas/collection";
 import type { CollectionFilters } from "@/services/collection/types";
 
 /**

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { albumHref } from "@/lib/catalog-links";
-import type { NextUpAlbum } from "@/lib/api/schemas";
+import type { NextUpAlbum } from "@/lib/api/schemas/journeys";
 
 // Línea de detalle de una fila de /me/progress (openspec: redesign-progress-views, D2): qué disco sigue —un enlace al
 // álbum— y cuándo fue la última escucha de la selección. Reemplaza "Actualizado hace…", que no cambiaba al escuchar. Una

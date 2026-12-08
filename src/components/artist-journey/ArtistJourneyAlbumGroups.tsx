@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas";
+import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { normalizeForSearch } from "./artist-journey-list-shared";
 
 export interface ArtistJourneyGroupableAlbum {

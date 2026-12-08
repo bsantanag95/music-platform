@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// El turno compartido se reserva en Postgres; aquí, sin base, siempre libre.
+vi.mock("@/db/shared-limits", () => import("@/test/fake-shared-limits"));
 import { COMMONS_THUMB_WIDTH, WikimediaConfigError, wikimedia } from "./client";
 
 // Cliente real contra un fetch mockeado: nunca sale a internet. El reloj se adelanta con
@@ -76,7 +78,7 @@ describe("cliente de Wikimedia", () => {
     const url = lastUrl();
     expect(url.hostname).toBe("commons.wikimedia.org");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
-      iiprop: "url|extmetadata",
+      iiprop: "url|extmetadata|mime|size",
       iiurlwidth: String(COMMONS_THUMB_WIDTH),
       titles: "File:Kuervos del Sur.jpg",
     });

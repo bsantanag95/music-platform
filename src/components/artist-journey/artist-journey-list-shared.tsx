@@ -1,5 +1,5 @@
 import type { useTranslations } from "next-intl";
-import type { ArtistJourneySummary } from "@/lib/api/schemas";
+import type { ArtistJourneySummary } from "@/lib/api/schemas/journeys";
 
 export interface ArtistJourneyListActions {
   busyId: string | null;

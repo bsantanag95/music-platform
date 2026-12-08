@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type { FollowRelation, UserSummary } from "@/lib/api/schemas";
+import type { FollowRelation, UserSummary } from "@/lib/api/schemas/profiles";
 import { FollowButton } from "./FollowButton";
 import { UserAvatar } from "./UserAvatar";
 

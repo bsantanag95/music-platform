@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/errors";
 import { GET, POST } from "./route";
+import { SocialRestrictionSchema } from "@/lib/api/schemas/moderation";
+import { sampleOf } from "@/test/contract-fixtures";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -41,13 +43,14 @@ describe("GET restricciones sociales", () => {
 
   it("lista restricciones filtrando por userId cuando es válido", async () => {
     mocks.requirePermission.mockResolvedValue({ id: "moderator" });
-    mocks.listSocialRestrictions.mockResolvedValue([{ id: "r1" }]);
+    const restriction = sampleOf(SocialRestrictionSchema);
+    mocks.listSocialRestrictions.mockResolvedValue([restriction]);
 
     const response = await GET(new NextRequest(`http://localhost/api/moderation/restrictions?userId=${USER_ID}`));
 
     expect(response.status).toBe(200);
     expect(mocks.listSocialRestrictions).toHaveBeenCalledWith(USER_ID);
-    expect(await response.json()).toEqual({ restrictions: [{ id: "r1" }] });
+    expect(await response.json()).toEqual({ restrictions: [restriction] });
   });
 });
 
@@ -62,7 +65,7 @@ describe("POST restricciones sociales", () => {
     mocks.requirePermission.mockRejectedValue(new ApiError("ROLE_REQUIRED", 403, "Sin permiso"));
 
     const response = await POST(
-      new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(validBody) }),
+      new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(validBody) }),
     );
 
     expect(response.status).toBe(403);
@@ -74,7 +77,7 @@ describe("POST restricciones sociales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ ...validBody, expiresAt: "2000-01-01T00:00:00.000Z" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ ...validBody, expiresAt: "2000-01-01T00:00:00.000Z" }),
       }),
     );
 
@@ -87,7 +90,7 @@ describe("POST restricciones sociales", () => {
     mocks.suspendSocialActivity.mockResolvedValue({ id: "restriction-1", userId: USER_ID });
 
     const response = await POST(
-      new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(validBody) }),
+      new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(validBody) }),
     );
 
     expect(response.status).toBe(201);
@@ -99,7 +102,7 @@ describe("POST restricciones sociales", () => {
     mocks.suspendSocialActivity.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "El usuario no existe"));
 
     const response = await POST(
-      new NextRequest("http://localhost", { method: "POST", body: JSON.stringify(validBody) }),
+      new NextRequest("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(validBody) }),
     );
 
     expect(response.status).toBe(404);
@@ -113,7 +116,7 @@ describe("POST restricciones sociales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({
+        headers: { "content-type": "application/json" }, body: JSON.stringify({
           identifier: "ana",
           reason: "Spam",
           expiresAt: "2030-01-01T00:00:00.000Z",
@@ -132,7 +135,7 @@ describe("POST restricciones sociales", () => {
     const response = await POST(
       new NextRequest("http://localhost", {
         method: "POST",
-        body: JSON.stringify({ reason: "Spam", expiresAt: "2030-01-01T00:00:00.000Z" }),
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ reason: "Spam", expiresAt: "2030-01-01T00:00:00.000Z" }),
       }),
     );
 

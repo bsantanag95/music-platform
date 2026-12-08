@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
-import { AddCaminoAlbumRequestSchema } from "@/lib/api/schemas";
+import { AddCaminoAlbumRequestSchema } from "@/lib/api/schemas/camino";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { addAlbumToCamino } from "@/services/camino/camino";
+import { readJsonBody } from "@/lib/http/request-body";
 
 function validId(id: string) {
   if (!z.uuid().safeParse(id).success) {
@@ -17,7 +18,7 @@ export const POST = withErrorHandling(
   async (request: NextRequest, context: { params: Promise<{ caminoId: string }> }) => {
     const { caminoId } = await context.params;
     validId(caminoId);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonBody(request);
     const parsed = AddCaminoAlbumRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ApiError("VALIDATION_ERROR", 400, "El álbum no es válido");

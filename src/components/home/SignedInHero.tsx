@@ -109,6 +109,16 @@ export async function SignedInHero({
               ) : null}
               .
             </p>
+          ) : onboardingPending ? (
+            // Con actividad y la bienvenida a medias (p. ej. registró una escucha en su paso 3 y salió): la vuelta
+            // sigue en la cabecera mientras `onboarded_at` sea nula (redesign-welcome-phase1).
+            <p className="mt-4 font-body text-base text-paper-muted">
+              {t("welcomeResumeLead")}{" "}
+              <Link href="/welcome" className="text-amber underline decoration-amber/30 underline-offset-4 hover:text-amber-hover">
+                {t("welcomeCompleteProfile")}
+              </Link>
+              .
+            </p>
           ) : null}
 
           {!emailVerified ? (

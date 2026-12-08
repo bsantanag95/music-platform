@@ -1,6 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+// La vigencia lleva jitter: lo garantizado fresco es TTL × (1 − jitter) (src/lib/ttl-cache.ts).
+import { DEFAULT_TTL_JITTER } from "@/lib/ttl-cache";
 import {
   listAlbumsByDecade,
   listAlbumsByFamily,
@@ -10,7 +12,9 @@ import {
   listDecadeYears,
   featuredActiveCondition,
   listFeaturedCollections,
+  FAMILY_COUNTS_TTL_MS,
   listGenreFamilies,
+  resetGenreFamiliesCache,
   listNewAlbums,
   listNewReleases,
   listRecentByYear,
@@ -21,7 +25,7 @@ import {
 import { FEATURED_RAIL_LIMIT, FILTERED_PAGE_SIZE, MIN_ALBUMS_FOR_SECTION, NEW_RELEASE_WINDOW_DAYS, RAIL_SIZE, UPCOMING_WINDOW_DAYS } from "./constants";
 
 const mocks = vi.hoisted(() => ({
-  db: { select: vi.fn(), selectDistinct: vi.fn() },
+  db: { select: vi.fn(), selectDistinct: vi.fn(), execute: vi.fn() },
   enrichLists: vi.fn(),
   familyCovers: vi.fn(),
   ranking: vi.fn(),
@@ -310,16 +314,19 @@ describe("listRecentByYear", () => {
 });
 
 describe("listGenreFamilies", () => {
+  beforeEach(() => {
+    resetGenreFamiliesCache();
+    mocks.db.execute.mockReset();
+  });
+
   it("ordena las familias como la interfaz, con su tier y sus carátulas, y omite las que no tienen álbumes", async () => {
     mocks.familyCovers.mockResolvedValue(new Map([["rock", ["r1", "r2"]], ["jazz", ["j1"]]]));
-    mocks.db.select.mockReturnValue(
-      chain([
-        { key: "latin", count: 4 },
-        { key: "rock", count: 12 },
-        { key: "world", count: 1 },
-        { key: "jazz", count: 0 },
-      ]),
-    );
+    mocks.db.execute.mockResolvedValue([
+      { key: "latin", count: 4 },
+      { key: "rock", count: 12 },
+      { key: "world", count: 1 },
+      { key: "jazz", count: 0 },
+    ]);
     await expect(listGenreFamilies()).resolves.toEqual([
       { key: "rock", tier: "main", count: 12, covers: ["r1", "r2"] },
       { key: "latin", tier: "main", count: 4, covers: [] },
@@ -329,9 +336,41 @@ describe("listGenreFamilies", () => {
 
   it("sin carátulas (p. ej. la lectura falló) las familias siguen apareciendo, con la lista vacía", async () => {
     mocks.familyCovers.mockResolvedValue(new Map());
-    mocks.db.select.mockReturnValue(chain([{ key: "rock", count: 12 }]));
+    mocks.db.execute.mockResolvedValue([{ key: "rock", count: 12 }]);
 
     await expect(listGenreFamilies()).resolves.toEqual([{ key: "rock", tier: "main", count: 12, covers: [] }]);
+  });
+
+  it("cuenta una vez y sirve el conteo desde la caché hasta que vence (fix-db-high-priority, D2)", async () => {
+    mocks.familyCovers.mockResolvedValue(new Map());
+    mocks.db.execute.mockResolvedValue([{ key: "rock", count: 12 }]);
+    const start = 1_000_000;
+
+    await listGenreFamilies(start);
+    await listGenreFamilies(start + FAMILY_COUNTS_TTL_MS * (1 - DEFAULT_TTL_JITTER) - 1);
+    expect(mocks.db.execute).toHaveBeenCalledTimes(1);
+
+    await listGenreFamilies(start + FAMILY_COUNTS_TTL_MS);
+    expect(mocks.db.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it("deduplica por hash, sin count(DISTINCT ...)", async () => {
+    mocks.familyCovers.mockResolvedValue(new Map());
+    mocks.db.execute.mockResolvedValue([]);
+    await listGenreFamilies();
+    const query = new PgDialect().sqlToQuery(mocks.db.execute.mock.calls[0]![0] as SQL);
+    expect(query.sql).toMatch(/SELECT DISTINCT m\.family_key, e\.release_group_id/);
+    expect(query.sql).not.toMatch(/count\(distinct/i);
+  });
+
+  it("una lectura fallida no se cachea: devuelve sin familias y la próxima reintenta", async () => {
+    mocks.familyCovers.mockResolvedValue(new Map());
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.db.execute.mockRejectedValueOnce(new Error("caída")).mockResolvedValue([{ key: "rock", count: 3 }]);
+
+    await expect(listGenreFamilies(5)).resolves.toEqual([]);
+    await expect(listGenreFamilies(6)).resolves.toEqual([{ key: "rock", tier: "main", count: 3, covers: [] }]);
+    spy.mockRestore();
   });
 });
 

@@ -22,7 +22,7 @@ const camino = { id: caminoId };
 const ctx = () => ({ params: Promise.resolve({ caminoId }) });
 
 function req(body: unknown) {
-  return new NextRequest("http://localhost/x", { method: "POST", body: JSON.stringify(body) });
+  return new NextRequest("http://localhost/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
 describe("POST /api/me/caminos/[caminoId]/albums", () => {

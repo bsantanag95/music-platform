@@ -18,8 +18,11 @@ import { toggleFavorite } from "@/lib/api/favorites";
 import { deleteRating, getRatings, saveRating } from "@/lib/api/social";
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
 import { isScoreCoherent } from "@/lib/rating-range";
-import type { CollectionEntry, ListenEntry, RatingsResponse, WantedEntry } from "@/lib/api/schemas";
+import type { CollectionEntry, WantedEntry } from "@/lib/api/schemas/collection";
+import type { ListenEntry } from "@/lib/api/schemas/diary";
+import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { formatStars } from "./album-format";
+import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Panel "Tu relación" de la página de álbum (openspec: redesign-album-page, rehecho en
 // rework-album-relation-panel). Reúne todas las acciones personales sobre el álbum y
@@ -312,9 +315,9 @@ function AuthenticatedPanel({
             disabled={ratingBusy}
             aria-label={detailedScore !== null ? t("detailEdit", { score: detailedScore }) : t("detailAdd")}
             onClick={() => setDetailOpen(true)}
-            className="inline-flex h-8 min-w-8 items-center justify-center rounded border border-ink-border px-1.5 font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40"
+            className={`inline-flex h-8 min-w-8 items-center justify-center rounded border border-ink-border font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40 ${detailedScore !== null ? "px-1" : "px-1.5"}`}
           >
-            {detailedScore !== null ? t("detailScale", { score: detailedScore }) : "+"}
+            {detailedScore !== null ? <ScoreChip score={detailedScore} /> : "+"}
           </button>
           {own && (
             <button

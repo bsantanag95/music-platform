@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas";
+import { OkResponseSchema } from "@/lib/api/schemas/common";
 
 const localizedErrorCodes = new Set([
   "INVALID_VERIFICATION_TOKEN",

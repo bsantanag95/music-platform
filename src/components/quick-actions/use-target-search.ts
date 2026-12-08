@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { getSearchSuggestions, searchAlbums, searchArtists, searchSongs } from "@/lib/api/catalog";
-import type { CatalogSearchResponse, ReleaseGroupCategory, SearchSuggestion } from "@/lib/api/schemas";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import type { CatalogSearchResponse, SearchSuggestion, SongAlbum, SongReleaseContext } from "@/lib/api/schemas/search";
 import type { PickerType, PickTarget } from "./types";
 
 /** Coincidencias locales: responden en ~0,1 s y nunca salen a MusicBrainz. */
@@ -20,6 +21,44 @@ const REMOTE_MIN_LENGTH = 3;
 export interface TargetCandidate extends PickTarget {
   year: number | null;
   category: ReleaseGroupCategory | null;
+  /**
+   * Carátula de un álbum tal como llegó (sugerencia o búsqueda completa): con `coverResolved`, quien lo muestra la pinta
+   * sin pedir `/cover` por fila. Fuera de los álbumes, `null` y sin resolver.
+   */
+  coverThumbUrl: string | null;
+  coverResolved: boolean;
+  /**
+   * Solo canciones de la búsqueda completa: el álbum donde aparece (de estudio si lo hay), para distinguir versiones
+   * («de A Night at the Opera · 1975», redesign-welcome-phase3). Las sugerencias locales llegan sin él.
+   */
+  context?: SongContext;
+}
+
+export interface SongContext {
+  /** `null` si el álbum aún no está en el catálogo: solo texto, sin carátula (add-pick-song-release-context). */
+  albumId: string | null;
+  albumTitle: string;
+  year: number | null;
+  coverThumbUrl: string | null;
+  coverResolved: boolean;
+}
+
+const NO_COVER = { coverThumbUrl: null, coverResolved: false } as const;
+
+/**
+ * El álbum que da contexto a una canción: el primero de estudio y, si no hay, el primero; sin álbumes del catálogo, el
+ * contexto de solo texto que el modo de elección toma de MusicBrainz.
+ */
+function songContext(albums: SongAlbum[], release?: SongReleaseContext | null): SongContext | undefined {
+  const album = albums.find((candidate) => candidate.category === "studio") ?? albums[0];
+  if (!album) return release ? { albumId: null, albumTitle: release.title, year: release.year, ...NO_COVER } : undefined;
+  return {
+    albumId: album.id,
+    albumTitle: album.title,
+    year: album.year,
+    coverThumbUrl: album.coverThumbUrl,
+    coverResolved: album.coverResolved,
+  };
 }
 
 /** Resultado de una fase, etiquetado con la consulta que lo produjo. */
@@ -65,7 +104,15 @@ function fromSuggestions(suggestions: SearchSuggestion[], type: PickerType, quer
     .flatMap((suggestion): TargetCandidate[] => {
       if (suggestion.kind === "artist") {
         return [
-          { type: "artist", id: suggestion.id, title: suggestion.name, subtitle: suggestion.disambiguation, year: null, category: null },
+          {
+            type: "artist",
+            id: suggestion.id,
+            title: suggestion.name,
+            subtitle: suggestion.disambiguation,
+            year: null,
+            category: null,
+            ...NO_COVER,
+          },
         ];
       }
       if (suggestion.kind === "album") {
@@ -76,12 +123,24 @@ function fromSuggestions(suggestions: SearchSuggestion[], type: PickerType, quer
             title: suggestion.title,
             subtitle: suggestion.artistName,
             year: suggestion.year,
-            category: null,
+            category: suggestion.category ?? null,
+            coverThumbUrl: suggestion.coverThumbUrl,
+            coverResolved: suggestion.coverResolved,
           },
         ];
       }
       if (suggestion.kind === "song") {
-        return [{ type: "recording", id: suggestion.id, title: suggestion.title, subtitle: suggestion.artistName, year: null, category: null }];
+        return [
+          {
+            type: "recording",
+            id: suggestion.id,
+            title: suggestion.title,
+            subtitle: suggestion.artistName,
+            year: null,
+            category: null,
+            ...NO_COVER,
+          },
+        ];
       }
       return [];
     });
@@ -97,18 +156,39 @@ function fromSearch(response: CatalogSearchResponse): TargetCandidate[] {
         subtitle: r.artistName,
         year: r.year,
         category: r.category,
+        coverThumbUrl: r.coverThumbUrl,
+        coverResolved: r.coverResolved,
       }),
     );
   }
   if (response.type === "artist") {
     return response.results.map(
-      (r): TargetCandidate => ({ type: "artist", id: r.id, title: r.name, subtitle: r.disambiguation, year: null, category: null }),
+      (r): TargetCandidate => ({
+        type: "artist",
+        id: r.id,
+        title: r.name,
+        subtitle: r.disambiguation,
+        year: null,
+        category: null,
+        ...NO_COVER,
+      }),
     );
   }
   // Canciones: solo la canción con grabación identidad es registrable (en modo de elección, todas).
   return response.results.flatMap((group): TargetCandidate[] =>
     group.recordingId
-      ? [{ type: "recording", id: group.recordingId, title: group.title, subtitle: group.artistName, year: null, category: null }]
+      ? [
+          {
+            type: "recording",
+            id: group.recordingId,
+            title: group.title,
+            subtitle: group.artistName,
+            year: null,
+            category: null,
+            ...NO_COVER,
+            context: songContext(group.albums, group.releaseContext),
+          },
+        ]
       : [],
   );
 }
@@ -189,8 +269,13 @@ export function useTargetSearch(type: PickerType, rawQuery: string, options: Tar
   const searchable = query.length >= TARGET_SEARCH_MIN_LENGTH;
   const remoteExpected = query.length >= REMOTE_MIN_LENGTH;
 
+  // La categoría acota también lo local: sin ella, la bienvenida («solo de estudio») mostraba
+  // recopilaciones y sencillos locales sin rótulo (redesign-welcome-phase1).
   const local = usePhase(key, searchable, LOCAL_DEBOUNCE_MS, (signal) =>
-    getSearchSuggestions(type, query, signal).then((res) => fromSuggestions(res.suggestions, type, query)),
+    (type === "album" && category
+      ? getSearchSuggestions(type, query, signal, category)
+      : getSearchSuggestions(type, query, signal)
+    ).then((res) => fromSuggestions(res.suggestions, type, query)),
   );
   const remote = usePhase(key, remoteExpected, REMOTE_DEBOUNCE_MS, (signal) =>
     searchByType(type, query, signal, category).then(fromSearch),
@@ -202,7 +287,15 @@ export function useTargetSearch(type: PickerType, rawQuery: string, options: Tar
   const remoteByKey = new Map((remote?.candidates ?? []).map((c) => [`${c.type}:${c.id}`, c]));
   const localCandidates = (local?.candidates ?? []).map((c) => {
     const twin = remoteByKey.get(`${c.type}:${c.id}`);
-    return twin ? { ...c, subtitle: c.subtitle ?? twin.subtitle, year: c.year ?? twin.year, category: twin.category } : c;
+    return twin
+      ? {
+          ...c,
+          subtitle: c.subtitle ?? twin.subtitle,
+          year: c.year ?? twin.year,
+          category: twin.category ?? c.category,
+          context: c.context ?? twin.context,
+        }
+      : c;
   });
   const seen = new Set(localCandidates.map((c) => `${c.type}:${c.id}`));
   const candidates = [

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { DiscoverListSummary } from "@/lib/api/schemas";
+import type { DiscoverListSummary } from "@/lib/api/schemas/lists";
 import { CommunityListCard } from "./CommunityListCard";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -26,6 +26,8 @@ function summary(overrides: Partial<DiscoverListSummary> = {}): DiscoverListSumm
     title: "Ganadores del Grammy 2025",
     description: null,
     createdAt: "2026-08-01T00:00:00.000Z",
+    theme: null,
+    subject: null,
     updatedAt: "2026-08-01T00:00:00.000Z",
     itemCount: 10,
     coverThumbs: [],

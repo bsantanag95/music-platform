@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -13,8 +14,11 @@ import { SearchLanding } from "@/components/catalog/SearchLanding";
 import { listTrySuggestions } from "@/services/catalog/search/try-suggestions";
 import { parseSearchType } from "@/components/catalog/search-types";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { SearchResultsSkeleton } from "@/components/catalog/search-results/SearchResultsSkeleton";
 import { AlbumSection, ArtistSection, SongSection, UserSection } from "./sections";
 import { withClientMessages } from "@/i18n/client-messages";
+import { MissingArtistButton } from "@/components/catalog-reports/MissingArtistButton";
+import { getCurrentUser } from "@/services/auth/authorization";
 
 type Param = string | string[] | undefined;
 
@@ -67,12 +71,15 @@ async function SearchPage({ searchParams }: SearchPageProps) {
   }
 
   // Sin consulta, la portada (recientes, "Prueba con", consejo); con consulta, encabezado compacto: el título queda
-  // para lectores de pantalla y los resultados suben (openspec: refine-search-results-phase2).
+  // para lectores de pantalla y los resultados suben (openspec: refine-search-results-phase2). Con consulta, el marco
+  // de 88rem del resto del sitio, con pestañas arriba y resultados y columna lateral debajo (redesign-search-phase1).
   const suggestions = query ? null : await listTrySuggestions().catch(() => null);
+  // "¿No encuentras un artista?" solo con sesión y buscando artistas (openspec: add-catalog-data-reports).
+  const canReportArtist = Boolean(query) && type === "artist" && (await getCurrentUser()) !== null;
   return (
     <main
-      className={`mx-auto flex min-h-screen w-full max-w-3xl flex-col items-start px-4 ${
-        query ? "gap-5 py-6 sm:py-8" : "gap-8 py-12"
+      className={`mx-auto flex min-h-screen w-full flex-col items-start px-4 ${
+        query ? "max-w-[88rem] gap-5 py-6 sm:gap-6 sm:px-8 sm:py-8 xl:px-12" : "max-w-3xl gap-8 py-12"
       }`}
     >
       <Breadcrumbs
@@ -85,16 +92,24 @@ async function SearchPage({ searchParams }: SearchPageProps) {
       <SearchForm initialQuery={query} initialType={type} compact={Boolean(query)} />
       {!query ? <SearchLanding suggestions={suggestions} /> : null}
       {query ? (
-        <section className="flex w-full flex-col gap-6">
-          {type === "artist" ? (
-            <ArtistSection query={query} all={all} criteria={criteria} />
-          ) : type === "album" ? (
-            <AlbumSection query={query} decade={decade} criteria={criteria} />
-          ) : type === "song" ? (
-            <SongSection query={query} criteria={criteria} />
-          ) : (
-            <UserSection query={query} all={all} />
-          )}
+        <section className="w-full">
+          {/* Esqueleto de resultados dentro de la página y no en un `loading.tsx` de la ruta (ADR 0068). */}
+          <Suspense fallback={<SearchResultsSkeleton variant="quick" />}>
+            {type === "artist" ? (
+              <ArtistSection query={query} all={all} criteria={criteria} />
+            ) : type === "album" ? (
+              <AlbumSection query={query} decade={decade} criteria={criteria} />
+            ) : type === "song" ? (
+              <SongSection query={query} criteria={criteria} />
+            ) : (
+              <UserSection query={query} all={all} />
+            )}
+          </Suspense>
+          {canReportArtist ? (
+            <div className="mt-4">
+              <MissingArtistButton key={query} initialName={query} />
+            </div>
+          ) : null}
         </section>
       ) : null}
     </main>

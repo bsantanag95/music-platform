@@ -16,6 +16,7 @@ vi.mock("@/services/auth/authorization", () => ({ requireUser: mocks.requireUser
 
 const user = { id: "00000000-0000-4000-8000-000000000001" };
 const feedEntry = {
+  kind: "listen",
   id: "00000000-0000-4000-8000-000000000003",
   listenContext: "first_listen",
   body: null,
@@ -30,8 +31,7 @@ describe("feed API (GET /api/me/feed)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it.each([
-    ["page", "NaN"],
-    ["page", "0"],
+    ["pageSize", "NaN"],
     ["pageSize", "0"],
     ["pageSize", "101"],
   ])("rechaza %s=%s con VALIDATION_ERROR", async (parameter, value) => {
@@ -44,13 +44,13 @@ describe("feed API (GET /api/me/feed)", () => {
 
   it("devuelve el feed paginado", async () => {
     mocks.requireUser.mockResolvedValue(user);
-    mocks.listFeed.mockResolvedValue({ entries: [feedEntry], page: 1, pageSize: 20, hasNext: false });
+    mocks.listFeed.mockResolvedValue({ entries: [feedEntry], nextCursor: null, pageSize: 20, hasNext: false });
 
     const response = await GET(new NextRequest("http://localhost/api/me/feed"));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ entries: [feedEntry] });
-    expect(mocks.listFeed).toHaveBeenCalledWith(user.id, 1, 20, {
+    expect(mocks.listFeed).toHaveBeenCalledWith(user.id, null, 20, {
       kind: undefined,
       authorId: undefined,
       q: undefined,
@@ -76,7 +76,7 @@ describe("feed API (GET /api/me/feed)", () => {
       target: { type: "artist", id: "00000000-0000-4000-8000-000000000001", title: "Pink Floyd", coverThumbUrl: null },
       author: { id: "00000000-0000-4000-8000-000000000002", username: "seguido", displayName: "Seguido" },
     };
-    mocks.listFeed.mockResolvedValue({ entries: [commentEntry, ratingEntry], page: 1, pageSize: 20, hasNext: false });
+    mocks.listFeed.mockResolvedValue({ entries: [commentEntry, ratingEntry], nextCursor: null, pageSize: 20, hasNext: false });
 
     const response = await GET(new NextRequest("http://localhost/api/me/feed"));
 
@@ -104,12 +104,12 @@ describe("feed API (GET /api/me/feed)", () => {
 
     it("acepta cada valor del enum de kind y lo pasa al servicio", async () => {
       mocks.requireUser.mockResolvedValue(user);
-      mocks.listFeed.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+      mocks.listFeed.mockResolvedValue({ entries: [], nextCursor: null, pageSize: 20, hasNext: false });
 
       for (const kind of ["listen", "favorite", "list", "rating", "comment", "review"]) {
         mocks.listFeed.mockClear();
         await GET(new NextRequest(`http://localhost/api/me/feed?kind=${kind}`));
-        expect(mocks.listFeed).toHaveBeenCalledWith(user.id, 1, 20, {
+        expect(mocks.listFeed).toHaveBeenCalledWith(user.id, null, 20, {
           kind,
           authorId: undefined,
           q: undefined,
@@ -119,7 +119,7 @@ describe("feed API (GET /api/me/feed)", () => {
 
     it("pasa authorId y q recortado al servicio", async () => {
       mocks.requireUser.mockResolvedValue(user);
-      mocks.listFeed.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+      mocks.listFeed.mockResolvedValue({ entries: [], nextCursor: null, pageSize: 20, hasNext: false });
 
       await GET(
         new NextRequest(
@@ -127,7 +127,7 @@ describe("feed API (GET /api/me/feed)", () => {
         ),
       );
 
-      expect(mocks.listFeed).toHaveBeenCalledWith(user.id, 1, 20, {
+      expect(mocks.listFeed).toHaveBeenCalledWith(user.id, null, 20, {
         kind: undefined,
         authorId: "u2",
         q: "radiohead",

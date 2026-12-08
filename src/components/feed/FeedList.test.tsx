@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { FeedList } from "./FeedList";
-import type { AuthorSummary, FeedEntry, FeedResponse } from "@/lib/api/schemas";
+import type { AuthorSummary } from "@/lib/api/schemas/diary";
+import type { FeedEntry, FeedResponse } from "@/lib/api/schemas/feed";
 
 const mocks = vi.hoisted(() => ({ getFeed: vi.fn(), markFeedSeen: vi.fn() }));
 
@@ -72,7 +73,7 @@ function chip(name: string) {
 function person(name: string | RegExp) {
   return within(screen.getByRole("group", { name: "Personas" })).getByRole("button", { name });
 }
-const initial: FeedResponse = { entries: [favorite(), comment()], page: 1, pageSize: 20, hasNext: false };
+const initial: FeedResponse = { entries: [favorite(), comment()], nextCursor: null, pageSize: 20, hasNext: false };
 
 describe("FeedList", () => {
   beforeEach(() => {
@@ -90,7 +91,7 @@ describe("FeedList", () => {
   });
 
   it("sin seguidos: dice que no sigue a nadie y ofrece buscar personas, sin barra de filtros", () => {
-    renderWithQuery(<FeedList initial={{ entries: [], page: 1, pageSize: 20, hasNext: false }} authors={[]} />);
+    renderWithQuery(<FeedList initial={{ entries: [], nextCursor: null, pageSize: 20, hasNext: false }} authors={[]} />);
 
     expect(screen.getByText("Todavía no sigues a nadie")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Buscar personas" })).toHaveAttribute("href", "/users");
@@ -98,7 +99,7 @@ describe("FeedList", () => {
   });
 
   it("con seguidos sin actividad: lo dice y ofrece ver la comunidad", () => {
-    renderWithQuery(<FeedList initial={{ entries: [], page: 1, pageSize: 20, hasNext: false }} authors={authors} />);
+    renderWithQuery(<FeedList initial={{ entries: [], nextCursor: null, pageSize: 20, hasNext: false }} authors={authors} />);
 
     expect(screen.getByText("La gente que sigues todavía no publicó nada")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver la comunidad" })).toHaveAttribute("href", "/activity");
@@ -133,7 +134,7 @@ describe("FeedList", () => {
 
   it("elegir otra vez a la persona activa vuelve a «Todas»", async () => {
     const user = userEvent.setup();
-    mocks.getFeed.mockResolvedValue({ entries: [comment()], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [comment()], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.click(person("Fran"));
@@ -178,7 +179,7 @@ describe("FeedList", () => {
   it("escribe los filtros activos en la URL sin crear historial", async () => {
     const user = userEvent.setup();
     const historyLength = window.history.length;
-    mocks.getFeed.mockResolvedValue({ entries: [comment()], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [comment()], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.click(chip("Reseñas"));
@@ -193,39 +194,39 @@ describe("FeedList", () => {
 
   it("buscar texto dispara una nueva query con `q`, tras el debounce", async () => {
     const user = userEvent.setup();
-    mocks.getFeed.mockResolvedValue({ entries: [comment()], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [comment()], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.type(screen.getByPlaceholderText("Buscar por artista, álbum o canción"), "radiohead");
 
     await waitFor(
-      () => expect(mocks.getFeed).toHaveBeenCalledWith(1, 20, { ...NO_FILTERS, q: "radiohead" }),
+      () => expect(mocks.getFeed).toHaveBeenCalledWith(null, 20, { ...NO_FILTERS, q: "radiohead" }),
       { timeout: 1000 },
     );
   });
 
   it("elegir un chip de tipo filtra por ese kind", async () => {
     const user = userEvent.setup();
-    mocks.getFeed.mockResolvedValue({ entries: [comment()], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [comment()], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.click(chip("Comentarios"));
 
     await waitFor(() =>
-      expect(mocks.getFeed).toHaveBeenCalledWith(1, 20, { ...NO_FILTERS, kind: "comment" }),
+      expect(mocks.getFeed).toHaveBeenCalledWith(null, 20, { ...NO_FILTERS, kind: "comment" }),
     );
   });
 
   it("combina el filtro de autor con el de tipo", async () => {
     const user = userEvent.setup();
-    mocks.getFeed.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.click(chip("Favoritos"));
     await user.click(person("Ana"));
 
     await waitFor(() =>
-      expect(mocks.getFeed).toHaveBeenLastCalledWith(1, 20, {
+      expect(mocks.getFeed).toHaveBeenLastCalledWith(null, 20, {
         ...NO_FILTERS,
         kind: "favorite",
         authorId: otherAuthor.id,
@@ -235,7 +236,7 @@ describe("FeedList", () => {
 
   it("sin resultados para los filtros muestra un vacío distinto del feed realmente vacío", async () => {
     const user = userEvent.setup();
-    mocks.getFeed.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.click(chip("Listas"));
@@ -246,7 +247,7 @@ describe("FeedList", () => {
 
   it("limpiar filtros vuelve a traer todo", async () => {
     const user = userEvent.setup();
-    mocks.getFeed.mockResolvedValue({ entries: [], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.click(chip("Listas"));
@@ -260,13 +261,14 @@ describe("FeedList", () => {
 
   it("carga más páginas al pulsar el botón y anuncia la cantidad cargada", async () => {
     const user = userEvent.setup();
-    const initialWithNext = { ...initial, hasNext: true };
-    mocks.getFeed.mockResolvedValue({ entries: [favorite({ id: "a1b2c3d4-0000-4000-8000-000000000012" })], page: 2, pageSize: 20, hasNext: false });
+    const initialWithNext = { ...initial, hasNext: true, nextCursor: "cursor-de-la-pagina-2" };
+    mocks.getFeed.mockResolvedValue({ entries: [favorite({ id: "a1b2c3d4-0000-4000-8000-000000000012" })], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initialWithNext} authors={authors} />);
 
     await user.click(screen.getByRole("button", { name: "Cargar más" }));
 
-    await waitFor(() => expect(mocks.getFeed).toHaveBeenCalledWith(2, 20, NO_FILTERS));
+    // La página siguiente se pide con el cursor que trajo la anterior (paginación por cursor, fix-db-high-priority).
+    await waitFor(() => expect(mocks.getFeed).toHaveBeenCalledWith("cursor-de-la-pagina-2", 20, NO_FILTERS));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Se cargó 1 entrada nueva"));
     expect(screen.getByRole("status").className).toMatch(/sr-only/);
   });
@@ -278,7 +280,7 @@ describe("FeedList", () => {
 
   it("no muestra el mensaje de cierre mientras hay filtros activos", async () => {
     const user = userEvent.setup();
-    mocks.getFeed.mockResolvedValue({ entries: [comment()], page: 1, pageSize: 20, hasNext: false });
+    mocks.getFeed.mockResolvedValue({ entries: [comment()], nextCursor: null, pageSize: 20, hasNext: false });
     renderWithQuery(<FeedList initial={initial} authors={authors} />);
 
     await user.click(chip("Comentarios"));

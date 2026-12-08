@@ -3,7 +3,7 @@
 
 import type { MBArtistDetail, MBArtistRelation, MBArtistSummary } from "./types";
 
-export function mapArtistType(mbType: string | undefined): "person" | "group" | "various" {
+export function mapArtistType(mbType: string | null | undefined): "person" | "group" | "various" {
   if (mbType === "Person") return "person";
   if (mbType === "Group" || mbType === "Orchestra" || mbType === "Choir") return "group";
   // "Character", "Other", o ausente: no es ni claramente persona ni grupo.

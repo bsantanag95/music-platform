@@ -1,9 +1,10 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { recording, recordingWork, release, track, work, workCredit } from "@/db/schema";
 import type { MBRelease } from "../musicbrainz/types";
-import { upsertArtistStub } from "./ingest-artist";
+import { upsertArtistStubs } from "./ingest-artist";
 import { mapRelation, type MappedPersonnelRelation } from "./credit-relations";
+import { inTransaction, type Tx } from "@/db/entity-sync";
 
 // Autoría de obras (openspec: add-songwriter-credits, capability `personnel-credits`): en
 // MusicBrainz compositores y letristas cuelgan de la OBRA, no de la grabación, y la misma
@@ -75,41 +76,44 @@ export function countWorkCredits(full: MBRelease): number {
  * Reemplaza las obras de las grabaciones de una edición y sus autores con los de la
  * respuesta de MusicBrainz, en una transacción: un fallo a mitad conserva los anteriores.
  * Las obras se identifican por MBID (una sola fila aunque la compartan varias grabaciones).
- * Los artistas que no existen se crean como stub antes (idempotente). Marca
- * `works_synced_at` al terminar.
+ * Los artistas que no existen se crean como stub antes, en lote (idempotente); las obras, en un solo upsert. Marca
+ * `works_synced_at` al terminar. Con `tx`, todo va por esa transacción (ADR 0063).
  */
-export async function saveWorkCredits(releaseId: string, full: MBRelease): Promise<void> {
+export async function saveWorkCredits(releaseId: string, full: MBRelease, tx?: Tx): Promise<void> {
+  const executor = tx ?? db;
   const mapped = mapWorkRelations(full);
   const allCredits = [...mapped.works.values()].flatMap((w) => w.credits);
 
-  const artistIdByMbid = new Map<string, string>();
-  for (const credit of allCredits) {
-    if (artistIdByMbid.has(credit.artistMbid)) continue;
-    const row = await upsertArtistStub(credit.artistMbid, credit.artistName);
-    artistIdByMbid.set(credit.artistMbid, row.id);
-  }
+  const artistIdByMbid = await upsertArtistStubs(
+    allCredits.map((credit) => ({ mbid: credit.artistMbid, name: credit.artistName })),
+    executor,
+  );
 
   const recordingMbids = [...mapped.byRecordingMbid.keys()];
   const recordingRows = recordingMbids.length
-    ? await db.select({ id: recording.id, mbid: recording.mbid }).from(recording).where(inArray(recording.mbid, recordingMbids))
+    ? await executor.select({ id: recording.id, mbid: recording.mbid }).from(recording).where(inArray(recording.mbid, recordingMbids))
     : [];
   const recordingIdByMbid = new Map(recordingRows.flatMap((row) => (row.mbid ? [[row.mbid, row.id] as const] : [])));
 
   // Grabaciones de ESTA edición: sus vínculos se reemplazan aunque MusicBrainz ya no traiga obra.
   const releaseRecordingIds = (
-    await db.select({ recordingId: track.recordingId }).from(track).where(eq(track.releaseId, releaseId))
+    await executor.select({ recordingId: track.recordingId }).from(track).where(eq(track.releaseId, releaseId))
   ).map((row) => row.recordingId);
 
-  await db.transaction(async (tx) => {
-    const workIdByMbid = new Map<string, string>();
-    for (const [mbid, mappedWork] of mapped.works) {
-      const [row] = await tx
-        .insert(work)
-        .values({ mbid, title: mappedWork.title })
-        .onConflictDoUpdate({ target: work.mbid, set: { title: mappedWork.title } })
-        .returning({ id: work.id });
-      workIdByMbid.set(mbid, row!.id);
-    }
+  await inTransaction(tx, async (tx) => {
+    // Todas las obras en un upsert (no una consulta por obra), ordenadas por mbid para que dos ingestas concurrentes
+    // tomen los candados en el mismo orden. `mapped.works` ya viene sin mbid repetidos.
+    const workValues = [...mapped.works]
+      .map(([mbid, mappedWork]) => ({ mbid, title: mappedWork.title }))
+      .sort((a, b) => (a.mbid < b.mbid ? -1 : a.mbid > b.mbid ? 1 : 0));
+    const workRows = workValues.length
+      ? await tx
+          .insert(work)
+          .values(workValues)
+          .onConflictDoUpdate({ target: work.mbid, set: { title: sql`excluded.title` } })
+          .returning({ id: work.id, mbid: work.mbid })
+      : [];
+    const workIdByMbid = new Map(workRows.map((row) => [row.mbid, row.id]));
 
     if (releaseRecordingIds.length > 0) {
       await tx.delete(recordingWork).where(inArray(recordingWork.recordingId, releaseRecordingIds));

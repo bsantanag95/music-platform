@@ -276,14 +276,27 @@ El Header separa dos zonas (cambio `regroup-authenticated-header`, spec
   a "Registrarse"; se movió porque escribe datos propios y la barra general queda para lo que el
   sitio ofrece a cualquiera. En el panel móvil encabeza el bloque de usuario. El "+" escribe; el
   menú ve y gestiona.
-- **Menú de usuario** — desplegable anclado al avatar y nombre visible (se abre al posar el
-  cursor en escritorio, con cheurón hacia abajo; clic/teclado como alternativa; un punto ámbar
-  sobre el avatar avisa de solicitudes de seguimiento pendientes). Abre con una cabecera de
-  identidad (avatar, nombre, `@usuario`) y agrupa todo lo que
-  identifica a la persona: mi perfil, diario, favoritos, listas, colección, artistas
-  seguidos, feed de actividad, seguidores, seguidos, solicitudes (con badge de pendientes),
-  herramientas de rol (Moderación y/o Administración, solo con el permiso correspondiente),
-  ajustes y cierre de sesión.
+- **Menú de usuario** — desplegable anclado al avatar y nombre visible, con cheurón hacia
+  abajo. Desde `redesign-user-menu` (2026-12, dirección «B · Dos columnas», mockups en
+  `mockups/user-menu-2026-12/`) es un panel de ~520 × 400 px que cabe sin desplazarse en
+  1366 × 768: cabecera de identidad (avatar, nombre, `@usuario` y la píldora «Ver perfil», que
+  sustituye al antiguo ítem «Perfil»); a la izquierda **Tu música** (Diario, Valoraciones,
+  Favoritos, Pendientes, Colección física, Conciertos, Listas, Láminas, Progreso); a la derecha
+  **Social** (Actividad, Artistas seguidos, Seguidores, Seguidos, Solicitudes), las herramientas
+  de rol (Moderación y/o Administración, solo con el permiso) y, al pie, Ajustes y Cerrar sesión.
+  Cada acceso lleva un ícono de trazo decorativo (`UserMenuIcons.tsx`, el nombre es dato del
+  ítem) y la página actual se marca con `aria-current="page"`, fondo ámbar tenue y una barra de
+  2 px; el panel móvil comparte íconos y marca en una sola columna. Sin contadores: las
+  solicitudes pendientes las avisa la campana.
+
+  Comportamiento: se abre al posar el cursor tras **120 ms** de intención (pasar de largo hacia
+  la campana no lo abre) y, al salir el cursor, se repliega tras un margen de **400 ms** que se
+  cancela si vuelve. Queda **fijado** —solo lo cierran un clic fuera, `Escape`, el control o la
+  navegación— si se abrió con clic o si el usuario lo desplazó (rueda, trackpad) o pulsó dentro:
+  antes se cerraba en el acto y, en pantallas bajas, salirse unos píxeles al desplazar la lista
+  de ~690 px hacía perderlo. El clic sobre un menú abierto por cursor lo fija en vez de cerrarlo.
+  El control sigue el patrón de revelación (`aria-expanded` + `aria-controls`, sin
+  `aria-haspopup`): despliega navegación, no un menú de comandos.
 
 El Header es fijo (`sticky top-0`, fondo translúcido con desenfoque); los elementos que ya
 eran fijos en página (aside del perfil, navegación de ajustes) bajan a `top-20` para no quedar

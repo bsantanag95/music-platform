@@ -6,6 +6,7 @@ import { getEmailTransport } from "@/services/email";
 import { buildPasswordResetEmail } from "@/services/email/templates/password-reset";
 import { hashPassword, verifyPassword } from "./password";
 import { findUserWithPasswordByEmail } from "./users";
+import { recordSecurityEvent } from "./security-events";
 
 /** El link de restablecimiento vence a los 30 minutos (ver ADR 0014). */
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -118,6 +119,7 @@ export async function resetPassword(
     await tx.delete(passwordResetToken).where(eq(passwordResetToken.userId, consumed.userId));
     await tx.delete(session).where(eq(session.userId, consumed.userId));
   });
+  await recordSecurityEvent(consumed.userId, "password_reset");
   return "ok";
 }
 
