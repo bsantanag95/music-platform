@@ -14,7 +14,7 @@ import { hasStaleAlbumGenres, syncAlbumGenreSeeds } from "../genres/album-seeds"
 import { musicbrainz, RELEASE_BROWSE_PAGE_SIZE } from "../musicbrainz/client";
 import { wikidataIdOf } from "../musicbrainz/artist-profile-mappers";
 import { mapReleaseGroupCategory } from "../musicbrainz/mappers";
-import { upsertArtistStub } from "./ingest-artist";
+import { upsertArtistStubs } from "./ingest-artist";
 import { canonicalDateValues } from "./ingest-release-group";
 import { singleFlight, withEntityLock, type Tx } from "@/db/entity-sync";
 import type { MBArtistCreditItem, MBReleaseGroup, MBReleaseGroupBrowseResponse } from "../musicbrainz/types";
@@ -500,7 +500,7 @@ export async function ingestReleaseGroupCreditsBatch(
   const pending = withCredits.filter((item) => !alreadyCredited.has(item.releaseGroupId));
   if (pending.length === 0) return;
 
-  // Stubs de los artistas acreditados: sin tipo confirmado, como `upsertArtistStub`.
+  // Stubs de los artistas acreditados: sin tipo confirmado, como `upsertArtistStubs`.
   const names = new Map<string, string>();
   for (const item of pending) {
     for (const entry of item.credits) names.set(entry.artist.id, entry.artist.name);
@@ -546,21 +546,31 @@ export async function ingestCredits(
   // Dentro de una transacción, su ejecutor: el cliente global pediría otra conexión del pool (ADR 0063).
   executor: Pick<typeof db, "select" | "insert"> = db,
 ) {
-  for (let position = 0; position < mbCredits.length; position++) {
-    const item = mbCredits[position];
-    if (!item) continue;
-    const creditedArtist = await upsertArtistStub(item.artist.id, item.artist.name, executor);
+  await ingestCreditsBatch([{ credits: mbCredits, target }], executor);
+}
 
-    await executor
-      .insert(credit)
-      .values({
-        artistId: creditedArtist.id,
-        releaseGroupId: target.releaseGroupId ?? null,
-        recordingId: target.recordingId ?? null,
-        position,
-        role: position === 0 ? "primary" : "featured",
-        joinPhrase: item.joinphrase ?? null,
-      })
-      .onConflictDoNothing();
-  }
+/**
+ * `ingestCredits` para varios targets a la vez (las pistas de una edición): los artistas acreditados como stubs en un
+ * lote (`upsertArtistStubs`) y todos los créditos en un solo INSERT — a lo sumo tres consultas, no dos por crédito.
+ * Mismo mapeo y misma idempotencia (`ON CONFLICT DO NOTHING` sobre los índices únicos parciales, ADR 0011).
+ */
+export async function ingestCreditsBatch(
+  items: readonly { credits: readonly MBArtistCreditItem[]; target: { releaseGroupId?: string; recordingId?: string } }[],
+  executor: Pick<typeof db, "select" | "insert"> = db,
+): Promise<void> {
+  const stubs = items.flatMap((item) => item.credits.map((entry) => ({ mbid: entry.artist.id, name: entry.artist.name })));
+  if (stubs.length === 0) return;
+  const artistIdByMbid = await upsertArtistStubs(stubs, executor);
+
+  const rows = items.flatMap(({ credits, target }) =>
+    credits.map((entry, position) => ({
+      artistId: artistIdByMbid.get(entry.artist.id)!,
+      releaseGroupId: target.releaseGroupId ?? null,
+      recordingId: target.recordingId ?? null,
+      position,
+      role: position === 0 ? ("primary" as const) : ("featured" as const),
+      joinPhrase: entry.joinphrase ?? null,
+    })),
+  );
+  await executor.insert(credit).values(rows).onConflictDoNothing();
 }

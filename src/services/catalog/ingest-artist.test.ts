@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtistRow } from "@/db/schema";
 import type { MBArtistRelation } from "../musicbrainz/types";
-import { ensureArtistMemberships, mergeMembershipDates, upsertArtistStubsFromSearch } from "./ingest-artist";
+import { ensureArtistMemberships, mergeMembershipDates, upsertArtistStubs, upsertArtistStubsFromSearch } from "./ingest-artist";
 
 vi.mock("@/db", () => ({
   db: {
@@ -386,5 +386,105 @@ describe("upsertArtistStubsFromSearch", () => {
     ]);
 
     expect(rows).toEqual([enriched]);
+  });
+});
+
+describe("upsertArtistStubs (créditos de una edición en lote)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  /** `existing`: lo que devuelve la lectura; `returned`: lo que devuelve el INSERT … RETURNING. */
+  function mockStubDb(existing: { id: string; mbid: string }[], returned: { id: string; mbid: string }[] = []) {
+    const captured: { values?: unknown; conflict?: { target: unknown; set: Record<string, unknown> } } = {};
+    vi.mocked(db.select).mockImplementation(() => ({
+      from: vi.fn(() => ({ where: vi.fn(async () => existing) })),
+    }) as never);
+    vi.mocked(db.insert).mockImplementation(() => ({
+      values: vi.fn((values: unknown) => {
+        captured.values = values;
+        return {
+          onConflictDoUpdate: vi.fn((conflict: { target: unknown; set: Record<string, unknown> }) => {
+            captured.conflict = conflict;
+            return { returning: vi.fn(async () => returned) };
+          }),
+        };
+      }),
+    }) as never);
+    return captured;
+  }
+
+  it("no toca la base sin artistas", async () => {
+    await expect(upsertArtistStubs([])).resolves.toEqual(new Map());
+    expect(db.select).not.toHaveBeenCalled();
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it("con todos los artistas ya guardados hace una sola lectura y no escribe (no los pisa)", async () => {
+    mockStubDb([
+      { id: "id-a", mbid: "a" },
+      { id: "id-b", mbid: "b" },
+    ]);
+
+    const ids = await upsertArtistStubs([
+      { mbid: "a", name: "Otro nombre" },
+      { mbid: "b", name: "B" },
+      { mbid: "a", name: "A" },
+    ]);
+
+    expect(ids).toEqual(new Map([["a", "id-a"], ["b", "id-b"]]));
+    expect(db.select).toHaveBeenCalledTimes(1);
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it("crea los que faltan en un solo INSERT, sin repetidos, ordenados por mbid y como 'unknown'", async () => {
+    const captured = mockStubDb(
+      [{ id: "id-b", mbid: "b" }],
+      [
+        { id: "id-a", mbid: "a" },
+        { id: "id-c", mbid: "c" },
+      ],
+    );
+
+    const ids = await upsertArtistStubs([
+      { mbid: "c", name: "C" },
+      { mbid: "b", name: "B" },
+      { mbid: "a", name: "A" },
+      { mbid: "c", name: "C repetido" },
+    ]);
+
+    expect(ids).toEqual(new Map([["b", "id-b"], ["a", "id-a"], ["c", "id-c"]]));
+    expect(db.select).toHaveBeenCalledTimes(1);
+    expect(db.insert).toHaveBeenCalledTimes(1);
+    // Un mbid repetido en el mismo INSERT … ON CONFLICT DO UPDATE haría fallar a Postgres.
+    expect(captured.values).toEqual([
+      { mbid: "a", name: "A", type: "unknown" },
+      { mbid: "c", name: "C", type: "unknown" },
+    ]);
+    // Si otra petición lo creó entre la lectura y la escritura, el upsert lo devuelve igual (RETURNING con DO UPDATE).
+    expect(Object.keys(captured.conflict!.set)).toEqual(["name"]);
+  });
+
+  it("falla si el upsert no devuelve algún artista", async () => {
+    mockStubDb([], [{ id: "id-a", mbid: "a" }]);
+
+    await expect(
+      upsertArtistStubs([
+        { mbid: "a", name: "A" },
+        { mbid: "b", name: "B" },
+      ]),
+    ).rejects.toThrow("artista stub b");
+  });
+
+  it("usa el ejecutor recibido (la transacción de quien llama, ADR 0063)", async () => {
+    const executor = {
+      select: vi.fn(() => ({ from: () => ({ where: async () => [{ id: "id-a", mbid: "a" }] }) })),
+      insert: vi.fn(),
+    };
+
+    await upsertArtistStubs([{ mbid: "a", name: "A" }], executor as never);
+
+    expect(executor.select).toHaveBeenCalledTimes(1);
+    expect(db.select).not.toHaveBeenCalled();
   });
 });

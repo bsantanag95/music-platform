@@ -4,7 +4,7 @@ import { artist, credit, personnelCredit, recording, release, track } from "@/db
 import { musicbrainz } from "../musicbrainz/client";
 import type { MBRelease } from "../musicbrainz/types";
 import { mapRelation, type MappedPersonnelRelation } from "./credit-relations";
-import { ensureArtistMemberships, upsertArtistStub } from "./ingest-artist";
+import { ensureArtistMemberships, upsertArtistStubs } from "./ingest-artist";
 import { countWorkCredits, saveWorkCredits } from "./work-credits";
 import { inTransaction, singleFlight, withEntityLock, type Tx } from "@/db/entity-sync";
 import { log } from "@/lib/log";
@@ -52,7 +52,7 @@ export function mapPersonnelRelations(full: MBRelease): {
 /**
  * Reemplaza los créditos de personal de una edición y de sus grabaciones con los de la
  * respuesta de MusicBrainz, en una transacción: un fallo a mitad conserva los anteriores.
- * Los artistas que no existen se crean como stub (antes de la transacción: es idempotente).
+ * Los artistas que no existen se crean como stub, en lote (antes de la transacción: es idempotente).
  * Con `tx`, todo va por esa transacción (ADR 0063).
  */
 export async function savePersonnelCredits(releaseId: string, full: MBRelease, tx?: Tx): Promise<void> {
@@ -61,12 +61,10 @@ export async function savePersonnelCredits(releaseId: string, full: MBRelease, t
   const recordingMbids = [...mapped.byRecordingMbid.keys()];
   const allRelations = [...mapped.release, ...[...mapped.byRecordingMbid.values()].flat()];
 
-  const artistIdByMbid = new Map<string, string>();
-  for (const r of allRelations) {
-    if (artistIdByMbid.has(r.artistMbid)) continue;
-    const row = await upsertArtistStub(r.artistMbid, r.artistName, executor);
-    artistIdByMbid.set(r.artistMbid, row.id);
-  }
+  const artistIdByMbid = await upsertArtistStubs(
+    allRelations.map((r) => ({ mbid: r.artistMbid, name: r.artistName })),
+    executor,
+  );
 
   const recordingRows = recordingMbids.length
     ? await executor

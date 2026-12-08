@@ -4,10 +4,10 @@ import type { MBCreditRelation, MBRelease } from "../musicbrainz/types";
 const mocks = vi.hoisted(() => ({
   select: vi.fn(),
   transaction: vi.fn(),
-  upsertArtistStub: vi.fn(),
+  upsertArtistStubs: vi.fn(),
 }));
 vi.mock("@/db", () => ({ db: { select: mocks.select, transaction: mocks.transaction } }));
-vi.mock("./ingest-artist", () => ({ upsertArtistStub: mocks.upsertArtistStub }));
+vi.mock("./ingest-artist", () => ({ upsertArtistStubs: mocks.upsertArtistStubs }));
 
 const { countWorkCredits, mapWorkRelations, saveWorkCredits } = await import("./work-credits");
 
@@ -53,7 +53,7 @@ function queryChain(result: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.upsertArtistStub.mockImplementation(async (mbid: string) => ({ id: `artist-${mbid}` }));
+  mocks.upsertArtistStubs.mockImplementation(async (stubs: { mbid: string }[]) => new Map(stubs.map((s) => [s.mbid, `artist-${s.mbid}`])));
 });
 
 describe("mapWorkRelations", () => {
@@ -124,27 +124,38 @@ describe("mapWorkRelations", () => {
 });
 
 describe("saveWorkCredits", () => {
-  it("crea stubs una vez, hace upsert de obras, reemplaza vínculos y créditos y marca la edición", async () => {
+  it("crea los stubs en un lote, hace un solo upsert de obras, reemplaza vínculos y créditos y marca la edición", async () => {
     const full = releaseWith([
       { recordingMbid: "rec-1", relations: [performance("work-1", "Uno", [writer("a1", "Autora"), writer("a2", "Autor")])] },
       { recordingMbid: "rec-2", relations: [performance("work-1", "Uno", [writer("a1", "Autora")])] },
+      { recordingMbid: "rec-3", relations: [performance("work-0", "Cero", [writer("a1", "Autora")])] },
     ]);
     const selects = [
       [
         { id: "recording-1", mbid: "rec-1" },
         { id: "recording-2", mbid: "rec-2" },
+        { id: "recording-3", mbid: "rec-3" },
       ],
-      [{ recordingId: "recording-1" }, { recordingId: "recording-2" }],
+      [{ recordingId: "recording-1" }, { recordingId: "recording-2" }, { recordingId: "recording-3" }],
     ];
     mocks.select.mockImplementation(() => queryChain(selects.shift()));
     const inserted: unknown[] = [];
     let deletes = 0;
+    let workUpserts = 0;
     const tx = {
       insert: () => ({
         values: (values: unknown) => {
           inserted.push(values);
           return {
-            onConflictDoUpdate: () => ({ returning: async () => [{ id: "work-row-1" }] }),
+            onConflictDoUpdate: () => ({
+              returning: async () => {
+                workUpserts += 1;
+                return [
+                  { id: "work-row-0", mbid: "work-0" },
+                  { id: "work-row-1", mbid: "work-1" },
+                ];
+              },
+            }),
             onConflictDoNothing: async () => undefined,
           };
         },
@@ -159,15 +170,26 @@ describe("saveWorkCredits", () => {
 
     await saveWorkCredits("release-1", full);
 
-    expect(mocks.upsertArtistStub).toHaveBeenCalledTimes(2);
-    expect(inserted[0]).toEqual({ mbid: "work-1", title: "Uno" });
+    // Un lote de stubs (con el artista repetido; `upsertArtistStubs` deduplica) y un solo upsert con todas las obras,
+    // ordenadas por mbid (N+1 de la primera visita a un álbum).
+    expect(mocks.upsertArtistStubs).toHaveBeenCalledTimes(1);
+    expect(new Set((mocks.upsertArtistStubs.mock.calls[0]![0] as { mbid: string }[]).map((s) => s.mbid))).toEqual(
+      new Set(["a1", "a2"]),
+    );
+    expect(workUpserts).toBe(1);
+    expect(inserted[0]).toEqual([
+      { mbid: "work-0", title: "Cero" },
+      { mbid: "work-1", title: "Uno" },
+    ]);
     expect(inserted[1]).toEqual([
       { recordingId: "recording-1", workId: "work-row-1", attributes: [] },
       { recordingId: "recording-2", workId: "work-row-1", attributes: [] },
+      { recordingId: "recording-3", workId: "work-row-0", attributes: [] },
     ]);
     expect(inserted[2]).toEqual([
       { workId: "work-row-1", artistId: "artist-a1", relationType: "writer", attributes: [], creditedAs: null },
       { workId: "work-row-1", artistId: "artist-a2", relationType: "writer", attributes: [], creditedAs: null },
+      { workId: "work-row-0", artistId: "artist-a1", relationType: "writer", attributes: [], creditedAs: null },
     ]);
     expect(inserted[3]).toMatchObject({ worksSyncedAt: expect.any(Date) });
     // Vínculos de las grabaciones de la edición + créditos de las obras tocadas.

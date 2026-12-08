@@ -33,6 +33,7 @@ async function main() {
   const { findOrIngestTracklist } = await import("../src/services/catalog/ingest-release");
   const { syncPersonnelCredits } = await import("../src/services/catalog/personnel-credits");
   const { getAlbumPersonnel, getRecordingSongwriters } = await import("../src/services/catalog/personnel-levels");
+  const { countQueries, isSuspicious } = await import("../src/db/query-counter");
 
   const mb = mockMusicBrainz({
     browse: () => editionsBrowse(),
@@ -58,7 +59,12 @@ async function main() {
     await db.insert(schema.credit).values({ artistId: band.id, releaseGroupId: rg!.id, position: 0, role: "primary" });
 
     console.log("1) Ingesta con créditos en la misma request");
-    const representative = await findOrIngestTracklist(rg!.id, IDS.releaseGroup);
+    const { result: representative, summary } = await countQueries(() => findOrIngestTracklist(rg!.id, IDS.releaseGroup));
+    // Primera visita al álbum: pistas, créditos de personal y autoría van en lote, no una consulta por pista o por
+    // crédito (antes avisaba N+1 en `next dev`: `select … from artist` y `insert into "work"` repetidos).
+    check(!isSuspicious(summary), `la ingesta no repite consultas por crédito (${summary.total} consultas)`);
+    const maxRepeat = summary.repeated[0]?.count ?? 1;
+    check(maxRepeat <= 3, `ninguna sentencia se repite más de 3 veces (máx. ${maxRepeat})`);
     check(mb.calls.filter((c) => c.startsWith("release/")).length === 1, "una sola request de edición");
     const [afterIngest] = await db.select().from(schema.release).where(eq(schema.release.id, representative!.id));
     check(afterIngest?.personnelSyncedAt !== null, "la edición queda con personnel_synced_at");
