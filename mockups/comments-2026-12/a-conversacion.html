@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Conversación — comentarios de artista</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .cm { max-width: 768px; padding-top: 40px; }
+  .cm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .cm-head h2 { font: 500 24px var(--display); letter-spacing: -.01em; }
+  .cm-head h2 .count { font: 500 15px var(--data); color: var(--muted); margin-left: 8px; }
+  .sort { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; font: 500 12px var(--data); }
+  .sort button { padding: 4px 10px; border-radius: 6px; color: var(--muted); }
+  .sort button[aria-pressed="true"] { background: var(--surface-2); color: var(--paper); }
+
+  .chips { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; border: 1px solid var(--border-2); border-radius: 999px; padding: 5px 12px; font: 500 12px var(--data); color: var(--paper); }
+  .chip span { color: var(--faint); margin-left: 4px; }
+  .chip[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+  .chip[aria-pressed="true"] span { color: rgba(20,18,15,.6); }
+  .chip:hover:not([aria-pressed="true"]) { border-color: var(--amber); }
+
+  /* Compositor */
+  .composer { margin-top: 20px; display: flex; gap: 12px; }
+  .composer .box { flex: 1; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); transition: border-color .15s; }
+  .composer .box:focus-within { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+  .composer textarea { display: block; width: 100%; min-height: 96px; resize: vertical; background: none; border: 0; padding: 12px 14px 4px; font: 16px/1.55 var(--body); outline: none; }
+  .composer textarea::placeholder { color: var(--faint); }
+  .composer .bar { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px 14px; flex-wrap: wrap; }
+  .composer .topic-pick { display: flex; gap: 4px; align-items: center; font: 12px var(--data); color: var(--muted); flex-wrap: wrap; }
+  .composer .topic-pick button { border: 1px solid var(--border-2); border-radius: 999px; padding: 2px 9px; font: 500 11px var(--data); color: var(--muted); }
+  .composer .topic-pick button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+  .composer .end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  /* Invitación sin sesión */
+  .join { margin-top: 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px dashed var(--border-2); border-radius: 12px; padding: 16px 18px; }
+  .join p { flex: 1 1 280px; font: 15px/1.5 var(--body); color: var(--muted); }
+  .join p b { display: block; font: 600 15px var(--display); color: var(--paper); margin-bottom: 2px; }
+  .join .acts { display: flex; gap: 8px; }
+
+  /* Lista */
+  .list { list-style: none; margin-top: 8px; }
+  .c { display: flex; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--border); }
+  .c:last-child { border-bottom: 0; }
+  .c .main { flex: 1; min-width: 0; }
+  .c .who { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+  .c .who .you { font: 500 11px var(--data); color: var(--ink); background: var(--paper); border-radius: 4px; padding: 0 5px; }
+  .c .body { margin-top: 4px; font: 16px/1.6 var(--body); white-space: pre-wrap; }
+  .c .acts { display: flex; align-items: center; gap: 2px; margin-top: 6px; margin-left: -8px; }
+  .c .acts .more { margin-left: auto; }
+  .thread { margin-top: 8px; border-left: 2px solid var(--border-2); padding-left: 16px; }
+  .thread .c { padding: 12px 0; border: 0; }
+  .thread .c .body { font-size: 15px; }
+  .reply-box { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  .reply-box .fake { flex: 1; border: 1px solid var(--border-2); border-radius: 999px; padding: 7px 14px; font: 14px var(--body); color: var(--faint); background: var(--surface); }
+  .thread .login { font: 14px var(--body); color: var(--muted); padding: 8px 0; }
+  .thread .login a { color: var(--amber); }
+  .more-btn { margin-top: 16px; }
+  .empty { margin-top: 24px; padding: 32px 0 8px; text-align: left; }
+  .empty h3 { font: 500 18px var(--display); }
+  .empty p { margin-top: 4px; color: var(--muted); font: 15px var(--body); max-width: 52ch; }
+  .guide { margin-top: 10px; font: 12px var(--data); color: var(--faint); }
+  .guide a { color: var(--muted); }
+
+  @media (max-width: 720px) {
+    .cm { padding-top: 28px; }
+    .cm-head h2 { font-size: 21px; }
+    .composer .av { display: none; }
+    .composer .bar .kbd { display: none; }
+    .c .av { width: 32px; height: 32px; font-size: 13px; }
+    .c .acts .label { display: none; }
+    .join .acts { width: 100%; } .join .acts a { flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body data-state="signed">
+<div class="mock-bar"><b>A · Conversación</b><a href="#signed">Con sesión</a><a href="#anon">Sin sesión</a><a href="#empty">Vacío</a><a href="index.html" style="margin-left:auto">← Auditoría</a></div>
+
+<header class="site-head">
+  <span class="logo"><i>♪</i>music-platform</span>
+  <nav><span>Explorar</span><span>Listas</span><span>Comunidad</span></nav>
+  <span class="search">Buscar artistas</span>
+  <span class="acct"><span class="only-signed me-dot">AR</span><span class="only-anon txt">Iniciar sesión</span><a class="only-anon btn-amber" href="#">Crear cuenta</a></span>
+</header>
+
+<main class="page">
+  <div class="ctx">
+    <div class="ctx-row">
+      <div class="ctx-disc"><div class="cv"></div><p>Theatre of Pain</p><small>1985</small></div>
+      <div class="ctx-disc"><div class="cv"></div><p>Girls, Girls, Girls</p><small>1987</small></div>
+      <div class="ctx-disc"><div class="cv"></div><p>Dr. Feelgood</p><small>1989</small></div>
+      <div class="ctx-disc"><div class="cv"></div><p>Mötley Crüe</p><small>1994</small></div>
+      <div class="ctx-disc"><div class="cv"></div><p>Generation Swine</p><small>1997</small></div>
+      <div class="ctx-disc"><div class="cv"></div><p>New Tattoo</p><small>2000</small></div>
+      <div class="ctx-disc"><div class="cv"></div><p>Saints of Los Angeles</p><small>2008</small></div>
+    </div>
+  </div>
+
+  <section class="cm" aria-labelledby="cm-h">
+    <div class="cm-head">
+      <h2 id="cm-h">Comentarios<span class="count only-full">14</span></h2>
+      <div class="sort only-full" role="group" aria-label="Ordenar comentarios"><button aria-pressed="true">Recientes</button><button aria-pressed="false">Más apreciados</button></div>
+    </div>
+
+    <div class="chips only-full" role="group" aria-label="Filtrar por tema">
+      <button class="chip" aria-pressed="true">Todos<span>14</span></button>
+      <button class="chip" aria-pressed="false">Para empezar<span>3</span></button>
+      <button class="chip" aria-pressed="false">Álbumes<span>6</span></button>
+      <button class="chip" aria-pressed="false">Canciones<span>3</span></button>
+      <button class="chip" aria-pressed="false">General<span>2</span></button>
+    </div>
+
+    <!-- Compositor (con sesión) -->
+    <form class="composer only-signed" aria-label="Escribir un comentario" onsubmit="return false">
+      <span class="av c4" aria-hidden="true">AR</span>
+      <div class="box">
+        <label class="sr" for="cm-text">Comentario</label>
+        <textarea id="cm-text" placeholder="¿Qué le dirías a alguien que llega a Mötley Crüe?">Shout at the Devil suena mejor en la remasterización de 2003; la original tiene</textarea>
+        <div class="bar">
+          <div class="topic-pick" role="group" aria-label="Tema"><span>Tema:</span>
+            <button type="button" aria-pressed="false">Para empezar</button><button type="button" aria-pressed="true">Álbumes</button><button type="button" aria-pressed="false">Canciones</button><button type="button" aria-pressed="false">General</button>
+          </div>
+          <div class="end"><span class="kbd">78 / 5000 · Ctrl ↵</span><button type="button" class="btn-text">Cancelar</button><button class="btn-amber">Publicar</button></div>
+        </div>
+      </div>
+    </form>
+
+    <!-- Invitación (sin sesión) -->
+    <div class="join only-anon">
+      <p><b>Únete a la conversación</b>Con una cuenta puedes comentar, responder y marcar los comentarios que te gustan.</p>
+      <div class="acts"><a class="btn-ghost" href="#">Iniciar sesión</a><a class="btn-amber" href="#">Crear cuenta</a></div>
+    </div>
+
+    <div class="empty only-empty">
+      <h3>Todavía no hay comentarios</h3>
+      <p>¿Por qué disco empezarías? ¿Qué canción está infravalorada? El primer comentario marca el tono.</p>
+    </div>
+
+    <ul class="list only-full">
+      <li class="c">
+        <span class="av c1" aria-hidden="true">LV</span>
+        <div class="main">
+          <div class="who"><a class="name" href="#">lucia_vinilos</a><span class="topic-tag">Para empezar</span><time class="meta" datetime="2026-12-05">hace 2 días</time></div>
+          <p class="body">Si llegas de cero, empieza por Dr. Feelgood: es el disco más pulido y el que mejor envejeció. Después retrocede a Shout at the Devil y vas a entender de dónde sale todo.</p>
+          <div class="acts">
+            <button class="btn-text on" aria-pressed="true" aria-label="Quitar mi me gusta">♥ 12</button>
+            <button class="btn-text only-signed" aria-expanded="true">↩ <span class="label">Responder</span></button>
+            <button class="btn-text">⇪ <span class="label">Compartir</span></button>
+            <div class="more only-signed"><button class="btn-text" aria-label="Más acciones" data-toggle="m1" aria-expanded="false">⋯</button>
+              <div class="menu" id="m1"><button>⚑ Reportar comentario</button><button>⊘ Bloquear a lucia_vinilos</button></div></div>
+          </div>
+          <div class="thread" role="region" aria-label="Respuestas">
+            <div class="c"><span class="av sm c3" aria-hidden="true">RT</span><div class="main">
+              <div class="who"><a class="name" href="#">rockero_tardio</a><time class="meta">hace 2 días</time></div>
+              <p class="body">Totalmente. Y Too Fast for Love para entender lo crudo que sonaban al principio.</p>
+              <div class="acts"><button class="btn-text">♡ 4</button><div class="more only-signed"><button class="btn-text" aria-label="Más acciones">⋯</button></div></div>
+            </div></div>
+            <div class="c"><span class="av sm c5" aria-hidden="true">MK</span><div class="main">
+              <div class="who"><a class="name" href="#">marta.k</a><time class="meta">ayer</time></div>
+              <p class="body">Yo pondría Girls, Girls, Girls primero: es más directo para alguien que viene del rock clásico.</p>
+              <div class="acts"><button class="btn-text only-signed">♡</button><div class="more only-signed"><button class="btn-text" aria-label="Más acciones">⋯</button></div></div>
+            </div></div>
+            <button class="btn-text" style="margin-left:-8px">Ver 1 respuesta más</button>
+            <div class="reply-box only-signed"><span class="av sm c4" aria-hidden="true">AR</span><span class="fake">Responder a lucia_vinilos…</span></div>
+            <p class="login only-anon"><a href="#">Inicia sesión</a> para responder.</p>
+          </div>
+        </div>
+      </li>
+
+      <li class="c">
+        <span class="av c2" aria-hidden="true">DH</span>
+        <div class="main">
+          <div class="who"><a class="name" href="#">dani_heavy</a><span class="topic-tag">Álbumes</span><time class="meta">hace 5 días</time></div>
+          <p class="body">Theatre of Pain está infravalorado. «Home Sweet Home» tapa todo lo demás, pero «City Boy Blues» es de lo mejor que grabaron.</p>
+          <div class="acts">
+            <button class="btn-text" aria-pressed="false">♡ 7</button>
+            <button class="btn-text">↩ <span class="label">1 respuesta</span></button>
+            <button class="btn-text">⇪ <span class="label">Compartir</span></button>
+            <div class="more only-signed"><button class="btn-text" aria-label="Más acciones" data-toggle="m2">⋯</button>
+              <div class="menu open" id="m2"><button>⚑ Reportar comentario</button><button>⊘ Bloquear a dani_heavy</button></div></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="c only-signed">
+        <span class="av c4" aria-hidden="true">AR</span>
+        <div class="main">
+          <div class="who"><a class="name" href="#">ana_r</a><span class="you">Tú</span><span class="topic-tag">Canciones</span><time class="meta">hace 1 semana · editado</time></div>
+          <p class="body">«Kickstart My Heart» sigue siendo la mejor canción para abrir un concierto.</p>
+          <div class="acts">
+            <span class="btn-text" style="cursor:default">♡ 3</span>
+            <button class="btn-text">↩ <span class="label">Responder</span></button>
+            <button class="btn-text">⇪ <span class="label">Compartir</span></button>
+            <div class="more"><button class="btn-text" aria-label="Más acciones" data-toggle="m3">⋯</button>
+              <div class="menu" id="m3"><button>✎ Editar</button><hr><button class="danger">🗑 Borrar comentario</button></div></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="c">
+        <span class="av c6" aria-hidden="true">GN</span>
+        <div class="main">
+          <div class="who"><a class="name" href="#">el_gato_negro</a><span class="topic-tag">General</span><time class="meta">hace 3 semanas</time></div>
+          <p class="body">Los vi en Santiago en 2023 y el sonido fue un desastre, pero igual valió la pena por Tommy Lee.</p>
+          <div class="acts">
+            <button class="btn-text only-signed">♡</button>
+            <button class="btn-text only-signed">↩ <span class="label">Responder</span></button>
+            <button class="btn-text">⇪ <span class="label">Compartir</span></button>
+            <div class="more only-signed"><button class="btn-text" aria-label="Más acciones">⋯</button></div>
+          </div>
+        </div>
+      </li>
+    </ul>
+    <button class="btn-ghost more-btn only-full">Cargar más comentarios</button>
+    <p class="guide only-signed">Al publicar aceptas las <a href="#">directrices de la comunidad</a>.</p>
+  </section>
+</main>
+<footer class="site-foot">music-platform · pie del sitio</footer>
+<script src="mock.js"></script>
+</body>
+</html>

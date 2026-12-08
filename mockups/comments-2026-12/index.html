@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja de comentarios · Auditoría y tres direcciones — music-platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f6f5f2; --card: #fff; --tx: #17161a; --tx-2: #4b4a50; --tx-3: #6b6a70; --line: #e2e0da; --ok: #1f7a4d; --no: #b23a2e; --hi: #2433d1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--tx); font: 16px/1.6 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--hi); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+  header.doc { padding: 64px 0 40px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; max-width: 22ch; }
+  .intro { margin-top: 18px; font-size: 19px; color: var(--tx-2); max-width: 66ch; }
+  .meta { margin-top: 20px; font: 500 13px "Geist Mono", monospace; color: var(--tx-3); display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(246,245,242,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; }
+  nav.toc a { white-space: nowrap; color: var(--tx-2); text-decoration: none; font-size: 14px; font-weight: 500; padding: 6px 12px; border-radius: 8px; }
+  nav.toc a:hover { background: #ebe9e3; color: var(--tx); }
+  nav.toc a.cta { background: var(--tx); color: #fff; }
+  section { padding: 72px 0 0; }
+  h2 { font-size: clamp(26px, 2.6vw, 36px); letter-spacing: -.02em; line-height: 1.1; font-weight: 700; }
+  h2 + p { margin-top: 10px; color: var(--tx-2); max-width: 72ch; font-size: 17px; }
+  h3 { font-size: 19px; letter-spacing: -.01em; font-weight: 650; }
+  .shots { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr .55fr; gap: 16px; align-items: start; }
+  figure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: 12px 16px; font-size: 14px; color: var(--tx-3); border-top: 1px solid var(--line); }
+  .issues { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .issue { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .issue h3 { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .sev { font: 500 12px "Geist Mono", monospace; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .sev.alta { background: #fbe4e1; color: var(--no); }
+  .sev.media { background: #fdf0d6; color: #8a5a00; }
+  .sev.baja { background: #e9ece9; color: #4b5a4f; }
+  .issue ul { margin-top: 10px; padding-left: 18px; color: var(--tx-2); font-size: 15px; }
+  .issue li + li { margin-top: 6px; }
+  .issue li b { color: var(--tx); font-weight: 600; }
+  .criteria { margin-top: 28px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+  .criteria li { list-style: none; padding: 16px 0; border-top: 1px solid var(--line); }
+  .criteria h3 { font-size: 17px; }
+  .criteria p { color: var(--tx-2); font-size: 15px; margin-top: 4px; }
+  .props { margin-top: 28px; display: grid; gap: 24px; }
+  .prop { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 1.15fr 1fr; }
+  .prop .img { display: block; border-right: 1px solid var(--line); max-height: 760px; overflow: hidden; background: #14120f; }
+  .prop .img img { display: block; width: 100%; height: auto; }
+  .prop .body { padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+  .prop h3 { font-size: 24px; letter-spacing: -.02em; }
+  .prop .thesis { color: var(--tx-2); }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 14.5px; }
+  .pc h4 { font-size: 13px; font-family: "Geist Mono", monospace; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+  .pc .pro h4 { color: var(--ok); } .pc .con h4 { color: var(--no); }
+  .pc ul { margin-top: 6px; padding-left: 18px; color: var(--tx-2); }
+  .pc li + li { margin-top: 5px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .links a { font-size: 14px; font-weight: 500; text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; color: var(--tx); }
+  .links a:hover { border-color: var(--tx); }
+  .links a.main { background: var(--tx); color: #fff; border-color: var(--tx); }
+  .mobiles { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .mobiles figure { max-height: 900px; overflow: hidden; background: #14120f; }
+  table { margin-top: 28px; width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 500 13px "Geist Mono", monospace; color: var(--tx-3); background: #fafaf8; }
+  td.good { color: var(--ok); font-weight: 600; } td.mid { color: #8a5a00; font-weight: 600; } td.bad { color: var(--no); font-weight: 600; }
+  .reco { margin-top: 28px; background: var(--tx); color: #f2f1ee; border-radius: 16px; padding: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .reco h3 { font-size: 26px; color: #fff; }
+  .reco p, .reco li { color: #cfcdc8; }
+  .reco ol { padding-left: 20px; display: grid; gap: 10px; }
+  .reco b { color: #fff; }
+  .reco .note { font-size: 14px; color: #a9a7a2; margin-top: 12px; }
+  footer { margin: 80px 0 40px; color: var(--tx-3); font-size: 14px; }
+  @media (max-width: 900px) {
+    .shots, .issues, .criteria, .prop, .pc, .mobiles, .reco { grid-template-columns: 1fr; }
+    .prop .img { border-right: 0; border-bottom: 1px solid var(--line); max-height: 520px; }
+  }
+</style>
+</head>
+<body>
+<header class="doc"><div class="wrap">
+  <h1>Caja de comentarios de artista, álbum y canción</h1>
+  <p class="intro">Auditoría de la sección «Comentarios» (componente <code>Comments</code> + <code>CommentThread</code>) que comparten las tres páginas de catálogo, y tres direcciones de modernización en alta fidelidad con los tokens reales del sitio.</p>
+  <div class="meta"><span>Revisado: 8 dic 2026</span><span>Sin sesión en el sitio real · estados con sesión reconstruidos desde el código</span><span>Escritorio 1280 · móvil 375–390</span></div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#actual">Estado actual</a><a href="#problemas">Problemas</a><a href="#criterios">Criterios</a><a href="#propuestas">Propuestas</a><a href="#movil">Móvil</a><a href="#comparacion">Comparación</a><a class="cta" href="#recomendacion">Recomendación</a>
+</div></nav>
+
+<main class="wrap">
+<section id="actual">
+  <h2>Estado actual</h2>
+  <p>Una sola columna de 768 px alineada a la izquierda bajo el contenido de la página. En artista hay chips de tema e hilos de respuestas; álbum y canción muestran la lista plana. Datos reales: Mötley Crüe (con hilo abierto), The Interview y Skies the Limit.</p>
+  <div class="shots">
+    <figure><img src="shots/actual-artista.jpg" alt="Comentarios del artista hoy, sin sesión"><figcaption>Artista sin sesión: chips, enlace suelto «Inicia sesión para comentar», tarjeta con hilo.</figcaption></figure>
+    <figure><img src="shots/actual-album.jpg" alt="Comentarios del álbum hoy"><figcaption>Álbum: dos tarjetas de una línea, cada una con borde y «Compartir» como única acción.</figcaption></figure>
+    <figure><img src="shots/actual-cancion-movil.jpg" alt="Comentarios de canción en móvil"><figcaption>Canción en móvil.</figcaption></figure>
+  </div>
+</section>
+
+<section id="problemas">
+  <h2>Problemas encontrados</h2>
+  <p>Ordenados por impacto. Los marcados «con sesión» salen del código (<code>Comments.tsx</code>, <code>CommentThread.tsx</code>, <code>ContentActions.tsx</code>), porque la auditoría se hizo sin iniciar sesión.</p>
+  <div class="issues">
+    <div class="issue"><h3>Falta contexto en cada comentario <span class="sev alta">Alta</span></h3><ul>
+      <li><b>No hay fecha.</b> La API ya devuelve <code>createdAt</code>, pero no se muestra. Tampoco se indica «editado».</li>
+      <li><b>La autoría es débil:</b> el nombre va en mono de 12 px, en gris, sin avatar. El texto del comentario no tiene a quién anclarse.</li>
+      <li>El encabezado «Comentarios» no dice cuántos hay. En la franja «Comunidad», la canción dice «Todavía sin actividad de la comunidad» aunque tiene un comentario.</li>
+    </ul></div>
+    <div class="issue"><h3>Acciones dispersas en filas apiladas <span class="sev alta">Alta</span></h3><ul>
+      <li>Con sesión, un comentario ajeno apila <b>hasta 4 filas</b>: me gusta/compartir, editar/borrar, reportar/bloquear (y suspender, para moderación) y el hilo. Cada fila suma <code>mt-3</code>.</li>
+      <li><b>Reportar y Bloquear</b> se ven siempre, como enlaces, en cada comentario: la moderación pesa tanto como el contenido.</li>
+      <li>Sin sesión, «Compartir» es la única acción visible. El me gusta solo aparece desde 3 y sin botón.</li>
+      <li>Borrar usa el <code>window.confirm</code> nativo, mientras que el resto del sitio usa <code>ConfirmDialog</code>.</li>
+    </ul></div>
+    <div class="issue"><h3>El compositor parece un formulario de administración <span class="sev media">Media</span></h3><ul>
+      <li>Una etiqueta redundante («Comentario»), un textarea de 4 filas siempre abierto y el botón «Publicar comentario» suelto debajo.</li>
+      <li>El tema (solo en artista) es un <code>&lt;select&gt;</code> nativo bajo el texto. No hay contador para el límite de 5000, ni atajo de envío, ni enlace a las directrices.</li>
+      <li>Los errores aparecen entre el formulario y la lista, lejos del comentario que falló.</li>
+    </ul></div>
+    <div class="issue"><h3>Visitante sin sesión: invitación pobre <span class="sev media">Media</span></h3><ul>
+      <li>Solo se ve un enlace subrayado, «Inicia sesión para comentar», sin explicar qué se gana y sin «Crear cuenta».</li>
+      <li>El estado vacío («Todavía no hay comentarios.») no propone nada. Con temas, cada chip vacío tiene su propio texto, pero los chips no dicen cuántos comentarios hay.</li>
+    </ul></div>
+    <div class="issue"><h3>Ritmo visual y densidad <span class="sev media">Media</span></h3><ul>
+      <li>Cada comentario es una <b>tarjeta con borde</b>, también los de una sola línea. Con 2 o 3 comentarios cortos la sección parece una lista de avisos.</li>
+      <li>Los chips de tema se ven aunque haya 1 comentario. Los 5 chips pesan más que el contenido.</li>
+      <li>Las respuestas no tienen fecha ni avatar. «Responder» y «Ver N respuestas» son enlaces ámbar subrayados, igual que «Editar».</li>
+    </ul></div>
+    <div class="issue"><h3>Orden y descubrimiento <span class="sev baja">Baja</span></h3><ul>
+      <li>Solo hay orden cronológico: no se puede ver lo más apreciado, aunque existen los me gusta.</li>
+      <li>En escritorio, la columna de 768 px deja 384 px vacíos a la derecha. Es coherente con el resto de la página (ancho de lectura), así que no es un error.</li>
+      <li>En móvil las acciones son texto de 12 px con objetivos táctiles por debajo de 40 px.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="criterios">
+  <h2>Criterios de diseño</h2>
+  <ul class="criteria">
+    <li><h3>1 · Cada comentario se entiende solo</h3><p>Quién, cuándo y sobre qué (tema) en una línea, antes del texto.</p></li>
+    <li><h3>2 · El contenido manda, la moderación se guarda</h3><p>Una fila de acciones (me gusta, responder, compartir) y el resto en «⋯».</p></li>
+    <li><h3>3 · Escribir invita</h3><p>Un compositor con una pregunta concreta, el tema en el mismo bloque, contador y directrices.</p></li>
+    <li><h3>4 · Un solo componente para tres páginas</h3><p>Artista (temas + hilos), álbum y canción (lista plana) con la misma pieza que se simplifica sola.</p></li>
+    <li><h3>5 · Sin sesión, un motivo para crear cuenta</h3><p>Una invitación clara con las dos salidas; leer todo sigue siendo libre.</p></li>
+    <li><h3>6 · Funciona con 0, 2 o 200 comentarios</h3><p>El estado vacío propone algo y la densidad se adapta a comentarios cortos.</p></li>
+  </ul>
+</section>
+
+<section id="propuestas">
+  <h2>Tres direcciones</h2>
+  <p>Las tres usan la página de artista con temas e hilo, que es el caso más completo. Cada mockup tiene los estados <b>con sesión</b>, <b>sin sesión</b> y <b>vacío</b> (barra superior). Para álbum y canción basta con quitar los temas y los hilos.</p>
+  <div class="props">
+    <article class="prop">
+      <a class="img" href="a-conversacion.html"><img src="shots/a-conversacion-signed.png" alt="Mockup A, con sesión"></a>
+      <div class="body">
+        <h3>A · Conversación</h3>
+        <p class="thesis">Hilo limpio, como un foro moderno: filas separadas por líneas finas en lugar de tarjetas, avatar con iniciales, línea de autoría con tema y fecha, y una sola fila de acciones con «⋯». El compositor lleva avatar, una pregunta como placeholder, temas como pastillas, contador y «Cancelar/Publicar». Sin sesión hay una invitación con «Iniciar sesión» y «Crear cuenta».</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>Mantiene la columna de lectura actual: encaja en las tres páginas sin tocar su maquetación.</li><li>Resuelve todos los problemas «Alta» solo en el cliente (la fecha ya llega).</li><li>Es el que mejor escala de 2 a 200 comentarios.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>Es el menos distintivo: parece un patrón conocido.</li><li>Los conteos por tema y el orden «Más apreciados» necesitan API.</li></ul></div></div>
+        <div class="links"><a class="main" href="a-conversacion.html#signed">Abrir mockup</a><a href="a-conversacion.html#anon">Sin sesión</a><a href="a-conversacion.html#empty">Vacío</a></div>
+      </div>
+    </article>
+    <article class="prop">
+      <a class="img" href="b-margen.html"><img src="shots/b-margen-signed.png" alt="Mockup B, con sesión"></a>
+      <div class="body">
+        <h3>B · Margen</h3>
+        <p class="thesis">Dos columnas que usan todo el ancho: a la izquierda, un margen fijo con el título, el resumen («14 comentarios · 9 personas»), los temas como índice vertical con descripción y conteo, y el compositor. A la derecha, la conversación con la autoría en su propia columna, como una ficha de archivo. Las respuestas van en un panel hundido.</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>Aprovecha los 384 px vacíos y deja los temas siempre a la vista.</li><li>Las descripciones de los temas enseñan para qué sirve cada uno.</li><li>El compositor fijo está siempre a mano en listas largas.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>Con 1 o 2 comentarios el margen pesa más que la conversación.</li><li>Rompe el ancho de lectura que usan las tres páginas; en álbum y canción, sin temas, el margen queda casi vacío.</li><li>La columna de autoría resta ancho al texto.</li></ul></div></div>
+        <div class="links"><a class="main" href="b-margen.html#signed">Abrir mockup</a><a href="b-margen.html#anon">Sin sesión</a><a href="b-margen.html#empty">Vacío</a></div>
+      </div>
+    </article>
+    <article class="prop">
+      <a class="img" href="c-notas.html"><img src="shots/c-notas-signed.png" alt="Mockup C, con sesión"></a>
+      <div class="body">
+        <h3>C · Notas con contexto</h3>
+        <p class="thesis">Más editorial: un comentario destacado (el más apreciado) en grande junto a un compositor con pregunta, pestañas de tema con conteo y una rejilla de notas en dos columnas. Cada nota lleva la <b>valoración del autor</b> sobre la entidad («★ 4,5», «82/100», «lo tiene en su colección»).</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>Es el más propio de una biblioteca musical: la opinión llega con la valoración de quien la escribe.</li><li>El destacado da una entrada fuerte y premia los me gusta.</li><li>Es el más atractivo para el visitante sin sesión.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>Necesita API nueva: valoración del autor, orden por me gusta y conteos por tema.</li><li>La rejilla de dos columnas desordena la lectura y el orden del lector de pantalla, y los hilos quedan apretados.</li><li>Con pocos comentarios el destacado repite la lista.</li><li>Mostrar la valoración junto al comentario es una decisión de privacidad: hace falta una opción para ocultarla.</li></ul></div></div>
+        <div class="links"><a class="main" href="c-notas.html#signed">Abrir mockup</a><a href="c-notas.html#anon">Sin sesión</a><a href="c-notas.html#empty">Vacío</a></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="movil">
+  <h2>Móvil (390 px, con sesión)</h2>
+  <div class="mobiles">
+    <figure><img src="shots/a-conversacion-movil-raw.png" alt="A en móvil"><figcaption>A: la columna se mantiene. Las acciones quedan como iconos y los temas pasan a carrusel.</figcaption></figure>
+    <figure><img src="shots/b-margen-movil-raw.png" alt="B en móvil"><figcaption>B: el margen se apila arriba y empuja la conversación hacia abajo.</figcaption></figure>
+    <figure><img src="shots/c-notas-movil-raw.png" alt="C en móvil"><figcaption>C: una columna; el destacado y el compositor ocupan la primera pantalla.</figcaption></figure>
+  </div>
+</section>
+
+<section id="comparacion">
+  <h2>Comparación</h2>
+  <table>
+    <thead><tr><th>Criterio</th><th>A · Conversación</th><th>B · Margen</th><th>C · Notas</th></tr></thead>
+    <tbody>
+      <tr><td>Cada comentario se entiende solo</td><td class="good">Sí</td><td class="good">Sí</td><td class="good">Sí, con valoración</td></tr>
+      <tr><td>Contenido sobre moderación</td><td class="good">Sí</td><td class="good">Sí</td><td class="good">Sí</td></tr>
+      <tr><td>Escribir invita</td><td class="good">Alto</td><td class="mid">Medio</td><td class="good">Alto</td></tr>
+      <tr><td>Un componente para 3 páginas</td><td class="good">Natural</td><td class="bad">Margen vacío sin temas</td><td class="mid">Se puede, rejilla rara con 1–2</td></tr>
+      <tr><td>Motivo para crear cuenta</td><td class="good">Claro</td><td class="good">Claro</td><td class="good">El más fuerte</td></tr>
+      <tr><td>0 / 2 / 200 comentarios</td><td class="good">Bien en los tres</td><td class="mid">Flojo con pocos</td><td class="mid">Flojo con pocos</td></tr>
+      <tr><td>Accesibilidad / orden de lectura</td><td class="good">Lineal</td><td class="good">Lineal</td><td class="bad">Columnas CSS</td></tr>
+      <tr><td>Cambios de API</td><td class="good">Opcionales</td><td class="mid">Conteos</td><td class="bad">Valoración, orden y conteos</td></tr>
+      <tr><td>Esfuerzo</td><td class="good">Bajo–medio</td><td class="mid">Medio</td><td class="bad">Alto</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="recomendacion">
+  <h2>Recomendación</h2>
+  <div class="reco">
+    <div>
+      <h3>A · Conversación, con dos piezas de C</h3>
+      <p style="margin-top:12px">A resuelve los problemas de mayor impacto (fecha, autoría, acciones dispersas, compositor e invitación) sin romper la columna de lectura que comparten artista, álbum y canción. En álbum y canción se simplifica sola: sin temas ni hilos queda una lista limpia. Sus mejoras de datos (conteos y «Más apreciados») son opcionales y pueden llegar en una segunda fase.</p>
+      <p style="margin-top:12px">De C conviene traer, más adelante, la <b>valoración del autor junto a su nombre</b>, que es lo que distingue a una biblioteca musical de un foro genérico. También el <b>orden «Más apreciados»</b>. De B, las <b>descripciones de los temas</b> en el estado vacío.</p>
+      <p class="note">B se descarta porque su margen pierde sentido en álbum y canción, que no tienen temas, y con los volúmenes actuales (1 o 2 comentarios por entidad).</p>
+    </div>
+    <div>
+      <h3>Fases sugeridas</h3>
+      <ol style="margin-top:12px">
+        <li><b>Fase 1 · Comentario y acciones (solo cliente).</b> Filas en lugar de tarjetas, avatar con iniciales, fecha relativa con <code>&lt;time&gt;</code>, una fila de acciones, menú «⋯» (reportar, bloquear y suspender; editar y borrar para el autor), <code>ConfirmDialog</code> al borrar y respuestas con el mismo formato.</li>
+        <li><b>Fase 2 · Compositor, invitación y vacío.</b> Compositor con avatar, pregunta por página, tema en pastillas, contador, Ctrl+Enter, directrices y error junto al formulario; invitación con «Crear cuenta»; estados vacíos con sugerencias; chips de tema ocultos con menos de N comentarios.</li>
+        <li><b>Fase 3 · Datos (API).</b> Conteo en el encabezado y por tema, orden «Más apreciados» y que la franja «Comunidad» cuente los comentarios. Si se aprueba, la valoración del autor junto al nombre, con una opción para ocultarla.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>Mockups estáticos: no tocan el sitio ni los datos reales. Los nombres de usuario y los comentarios de los mockups son ficticios.</footer>
+</main>
+</body>
+</html>
