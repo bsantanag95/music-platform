@@ -7,6 +7,8 @@ const isBlockedBetween = vi.hoisted(() => vi.fn().mockResolvedValue(false));
 vi.mock("@/services/social/relations", () => ({ isBlockedBetween }));
 const emitMocks = vi.hoisted(() => ({ emitReplyNotifications: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/services/notifications/emit", () => ({ emitReplyNotifications: emitMocks.emitReplyNotifications }));
+const avatarMocks = vi.hoisted(() => ({ resolveImageUrls: vi.fn().mockResolvedValue(new Map()) }));
+vi.mock("@/services/storage/avatar-urls", () => ({ resolveImageUrls: avatarMocks.resolveImageUrls }));
 
 // La transacción real ejecuta el callback con un `tx` equivalente a `db`; los
 // dobles de `select` / `insert` de cada prueba sirven también dentro de ella.
@@ -134,7 +136,7 @@ describe("servicio social", () => {
       body: "Texto",
       topic: "general",
       createdAt: new Date(),
-      user: { id: userId, username: "ana", displayName: null, deactivatedAt: null },
+      user: { id: userId, username: "ana", displayName: null, deactivatedAt: null, avatarImageId: null as string | null },
     };
 
     /** Prepara `insert` (devuelve la fila creada) y el `select` con el que `createComment` relee el comentario. */
@@ -190,6 +192,24 @@ describe("servicio social", () => {
 
       expect(where).toHaveBeenCalledTimes(1);
       expect(result.comments[0]).toMatchObject({ topic: "start" });
+    });
+
+    it("resuelve las fotos de perfil de toda la página con una sola llamada y oculta la de una cuenta desactivada", async () => {
+      const withPhoto = { ...createdRow, likes: 0, likedByMe: false, user: { ...createdRow.user, avatarImageId: "img-1" } };
+      const withoutPhoto = { ...createdRow, id: "00000000-0000-4000-8000-000000000008", likes: 0, likedByMe: false };
+      const deactivated = { ...createdRow, id: "00000000-0000-4000-8000-000000000009", likes: 0, likedByMe: false, user: { ...createdRow.user, deactivatedAt: new Date(), avatarImageId: "img-2" } };
+      const offset = vi.fn().mockResolvedValue([withPhoto, withoutPhoto, deactivated]);
+      const where = vi.fn().mockReturnValue({ orderBy: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ offset }) }) });
+      mocks.db.select.mockReturnValue({ from: vi.fn().mockReturnValue({ innerJoin: vi.fn().mockReturnValue({ where }) }) });
+      avatarMocks.resolveImageUrls.mockClear();
+      avatarMocks.resolveImageUrls.mockResolvedValueOnce(new Map([["img-1", "https://img.test/a.webp"], ["img-2", "https://img.test/b.webp"]]));
+
+      const result = await listComments(target, 1, 20, null);
+
+      expect(avatarMocks.resolveImageUrls).toHaveBeenCalledTimes(1);
+      expect(avatarMocks.resolveImageUrls).toHaveBeenCalledWith(["img-1", null, null]);
+      expect(result.comments.map((item) => item.user.avatarUrl)).toEqual(["https://img.test/a.webp", null, null]);
+      expect(result.comments[2]?.user).toMatchObject({ deactivated: true, avatarUrl: null });
     });
 
     it("editar un comentario no toca el tema", async () => {

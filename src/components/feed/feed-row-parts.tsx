@@ -187,13 +187,16 @@ export function RelativeDate({
   // `now` explícito: sin él, next-intl cae a `new Date()` en cada render y emite
   // `ENVIRONMENT_FALLBACK`, además de arriesgar desajuste de hidratación.
   const now = useNow();
+  const date = new Date(iso);
   return (
     <time
       dateTime={iso}
-      title={new Date(iso).toLocaleString(locale)}
+      title={date.toLocaleString(locale)}
       className={`shrink-0 font-data ${sizeClass} text-paper-muted ${className}`}
     >
-      {format.relativeTime(new Date(iso), now)}
+      {/* `now` es el de la carga de la página: algo publicado después (un comentario nuevo) diría "dentro de 26
+          segundos". Nunca se muestra una fecha futura: lo recién creado cuenta desde su propio instante. */}
+      {format.relativeTime(date, date > now ? date : now)}
     </time>
   );
 }

@@ -37,13 +37,14 @@ describe("ContentActions", () => {
     expect(await screen.findByText("Reporte enviado. Gracias.")).toBeInTheDocument();
   });
 
-  it("bloquea al autor tras confirmar y avisa al padre", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("bloquea al autor tras confirmar en el diálogo del sitio y avisa al padre", async () => {
     vi.mocked(apiFetch).mockResolvedValue({ blocked: true });
     const onBlocked = vi.fn();
     renderWithIntl(<ContentActions targetType="comment" targetId="c1" authorUsername="ana" authorId="u1" onBlocked={onBlocked} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Bloquear a @ana" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Bloquear" }));
 
     await waitFor(() => {
       expect(apiFetch).toHaveBeenCalledWith(
@@ -55,11 +56,12 @@ describe("ContentActions", () => {
     expect(onBlocked).toHaveBeenCalled();
   });
 
-  it("no bloquea si se cancela la confirmación", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+  it("no bloquea si se cancela la confirmación", async () => {
     renderWithIntl(<ContentActions targetType="comment" targetId="c1" authorUsername="ana" authorId="u1" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Bloquear a @ana" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
 
     expect(apiFetch).not.toHaveBeenCalled();
   });

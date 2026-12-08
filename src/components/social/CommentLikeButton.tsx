@@ -12,12 +12,14 @@ interface CommentLikeButtonProps {
   initialCount: number | null;
   /** Falso para anónimos y para el autor: ven la cifra, sin botón. */
   interactive: boolean;
+  /** Clases extra del botón (área táctil en la fila del comentario). */
+  className?: string;
 }
 
 // Like de un comentario con estado optimista: el botón cambia al instante y se
 // revierte con el código de error si falla. La cifra solo la fija la respuesta
 // del servidor (ya umbralizada), así el número real bajo el umbral no se filtra.
-export function CommentLikeButton({ commentId, initialLiked, initialCount, interactive }: CommentLikeButtonProps) {
+export function CommentLikeButton({ commentId, initialLiked, initialCount, interactive, className = "" }: CommentLikeButtonProps) {
   const t = useTranslations("catalog.social");
   const tErrors = useTranslations("errors");
   const [liked, setLiked] = useState(initialLiked);
@@ -29,7 +31,7 @@ export function CommentLikeButton({ commentId, initialLiked, initialCount, inter
 
   if (!interactive) {
     return figure ? (
-      <span className="font-data text-xs text-paper-muted">
+      <span className={`inline-flex items-center gap-1 font-data text-xs text-paper-muted ${className}`}>
         <span aria-hidden="true">♡</span> {figure}
       </span>
     ) : null;
@@ -60,7 +62,7 @@ export function CommentLikeButton({ commentId, initialLiked, initialCount, inter
         aria-label={liked ? t("unlikeComment") : t("likeComment")}
         disabled={pending}
         onClick={() => void toggle()}
-        className={`font-data text-xs transition-colors disabled:opacity-50 ${liked ? "text-amber" : "text-paper-muted hover:text-paper"}`}
+        className={`inline-flex items-center gap-1 font-data text-xs transition-colors disabled:opacity-50 ${liked ? "text-amber" : "text-paper-muted hover:text-paper"} ${className}`}
       >
         <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
         {figure ? <> {figure}</> : null}

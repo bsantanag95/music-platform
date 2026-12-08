@@ -83,6 +83,8 @@ export const CommentSchema = z.object({
     // Autoría de una cuenta desactivada (spec account-lifecycle): `username` viene vacío
     // y `displayName` nulo; la interfaz muestra «Cuenta desactivada», sin enlace.
     deactivated: z.boolean().optional(),
+    // Foto de perfil del autor (redesign-comment-box-phase1); null sin foto o con la cuenta desactivada.
+    avatarUrl: z.string().nullable().default(null),
   }),
   body: z.string(),
   // Tema del comentario de artista; null en álbum y canción (add-artist-comment-topics).
