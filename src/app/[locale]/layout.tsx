@@ -1,6 +1,8 @@
 import { resolveImageUrl } from "@/services/storage/avatar-urls";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { appOrigin } from "@/lib/share/app-url";
+import { routing } from "@/i18n/routing";
 import { Space_Grotesk, Source_Serif_4, IBM_Plex_Mono } from "next/font/google";
 import { getMessages, getTimeZone } from "next-intl/server";
 import { ClientMessages } from "@/i18n/layout-client-messages";
@@ -67,6 +69,10 @@ export default async function RootLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  // El middleware no pasa por `/favicon.ico`, `/uploads/…`, `/hero/…` ni `/api/…`: si no existe un archivo o una
+  // ruta, la petición llegaba acá con ese primer segmento como idioma y se renderizaba la página entera (sesión,
+  // consultas, `<html lang="favicon.ico">`) con un 200. Un idioma desconocido responde 404 sin tocar la base.
+  if (!(routing.locales as readonly string[]).includes(locale)) notFound();
   const session = await resolveSession();
   const exploreEnabled = isExploreEnabled();
   const publicUser = session?.user

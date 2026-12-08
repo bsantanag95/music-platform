@@ -1,4 +1,8 @@
-@import "tailwindcss";
+/* Tailwind busca clases solo en `src/` (la carpeta padre de este archivo). Sin `source(...)` recorre todo el
+   repositorio, incluidos `openspec/`, `docs/` y `mockups/` (más de 5.000 archivos): cada compilación del CSS
+   tardaba ~25 s en `next dev`, cualquier cambio en esos documentos la volvía a disparar, y sus ejemplos
+   colaban clases que ninguna página usa en el CSS de producción. Ver docs/06-operations/dev-server.md. */
+@import "tailwindcss" source("../");
 
 /* Sistema de tokens propio — ver docs/06-design (cuando exista) para el
    razonamiento de diseño. Deliberadamente NO se usa la paleta por defecto

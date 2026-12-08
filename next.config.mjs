@@ -1,3 +1,5 @@
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import createNextIntlPlugin from "next-intl/plugin";
 import { securityHeaders } from "./src/lib/http/security-headers.mjs";
 
@@ -6,6 +8,10 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Raíz fija del proyecto para Turbopack (`pnpm dev`) y el trazado de archivos del build. Sin esto, en un worktree
+  // de `.claude/worktrees/` Next ve dos `pnpm-lock.yaml` y toma como raíz el repositorio principal: compila y vigila
+  // archivos de otra copia, y sus recompilaciones abortan navegaciones (docs/06-operations/dev-server.md).
+  turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
   serverExternalPackages: ["sharp"],
   // Las imágenes de compartir leen las fuentes de la marca del disco (openspec: add-share-foundation);
   // sin esto el build de producción no las incluye junto al route handler.

@@ -1,0 +1,89 @@
+# Servidor de desarrollo: velocidad de navegación
+
+Diagnóstico del 2026-12-07/08 ("navegar de una página a otra en local es muy lento") y lo que se cambió. Decisión en la
+ADR 0075.
+
+## Cómo se midió
+
+- **Compilación del CSS:** un script con `postcss` + `@tailwindcss/postcss` sobre `src/app/globals.css`, igual que lo procesa
+  Next, cambiando solo el `@import`.
+- **Servidor de desarrollo:** `.next/trace` del servidor en marcha (tramos `postcss-process`, `compile-path`,
+  `client-hmr-latency`) y `curl` contra cada ruta: primera visita (incluye compilar) y dos peticiones RSC (`RSC: 1`, lo que pide
+  el router al hacer clic) con la ruta ya compilada.
+- **En el navegador:** clics reales entre Inicio, Comunidad, Listas, artista, disco y canción, midiendo cuánto tarda en cambiar
+  la URL.
+
+Los números son de una sola máquina Windows con otros procesos corriendo; sirven para comparar, no como objetivo.
+
+## Causas y cambios
+
+### 1. Tailwind recorría todo el repositorio
+
+`@import "tailwindcss";` sin `source(...)` hace que Tailwind busque clases en todo el directorio del proyecto, salvo lo
+ignorado por git. Eso eran 5.236 archivos, 2.204 de ellos de `openspec/`, más `docs/`, `mockups/` y `drizzle/`.
+
+| `globals.css` | Compilación del CSS | Archivos vigilados |
+|---|---|---|
+| `@import "tailwindcss";` | 20–27 s | 5.236 |
+| `@import "tailwindcss" source("../");` (solo `src/`) | 0,6–1,8 s | 2.390 |
+
+En `next dev`, cada recompilación del CSS tardaba unos 25 s (mediana de `postcss-process` y de `client-hmr-latency` en la
+traza). Como esos archivos quedaban vigilados, cualquier cambio en `openspec/` o `docs/` (por ejemplo, un agente escribiendo
+un diseño) volvía a disparar la compilación, y la navegación siguiente la esperaba.
+
+Además, los ejemplos de los documentos colaban en el CSS de producción 36 clases que ninguna página usa, como
+`max-lg:max-h-[85dvh]` o `lg:grid-cols-[7fr_5fr]`. Se comparó el CSS generado con los dos `@import`: al limitar la búsqueda
+a `src/` no falta ninguna clase.
+
+**Regla:** las clases de Tailwind se escriben en archivos bajo `src/` (`conventions.md`, "Rendimiento del frontend"). Una
+clase que solo aparece fuera de `src/` no se genera.
+
+### 2. Webpack compilaba cada ruta al primer acceso
+
+`next dev` usaba webpack. Primera visita a una ruta, ya con el CSS arreglado:
+
+| Ruta | webpack | Turbopack |
+|---|---|---|
+| `/es` (incluye el layout) | 40,9 s | 14–18 s |
+| `/es/activity` | 8,0 s | 4,9–6,2 s |
+| `/es/lists` | 9,0 s | 5,3–5,8 s |
+| `/es/search?q=pink` | 13,6 s | 8,1–9,0 s |
+| `/es/about` | 7,0 s | 2,6–4,4 s |
+| `/es/help` | 5,7 s | 3,8–5,2 s |
+
+Turbopack compila cada ruta en 0,7–3 s, según su propio registro. El resto del tiempo de la primera visita es el render
+y las consultas. Con la ruta ya compilada, los dos rinden igual (0,3–1,2 s por petición RSC en dev).
+
+**Cambio:** `pnpm dev` ahora corre `next dev --turbopack`. `pnpm run dev:webpack` queda para comparar o por si Turbopack
+falla con algo. El build de producción (`pnpm run build`) sigue con webpack, como el CI y los E2E (`E2E_SERVER=dev` también
+usa webpack).
+
+**`turbopack.root` fijo en `next.config.mjs`.** Dentro de un worktree de `.claude/worktrees/`, Next ve dos `pnpm-lock.yaml`
+y toma como raíz el repositorio principal. En una prueba, una recompilación disparada por archivos de la otra copia abortó
+la navegación (`net::ERR_ABORTED` en la petición RSC) y el clic no hizo nada. Con la raíz fija desaparecen el aviso y el
+problema.
+
+### 3. Un primer segmento que no es idioma renderizaba la app entera
+
+El middleware de next-intl no pasa por `/favicon.ico`, `/uploads/…`, `/hero/…` ni `/api/…`. Si no existe un archivo o una
+ruta ahí, la petición caía en `app/[locale]/…` con ese segmento como idioma. Por ejemplo, `/favicon.ico` devolvía **200 con
+la Inicio completa**: `<html lang="favicon.ico">`, sesión, consultas y `Cache-Control: no-store`. Pasaba en cada carga de
+página, porque el sitio no declara un icono y el navegador lo pide por defecto. También pasaba con cada portada que faltaba
+en `public/uploads/`: en un worktree sin esa carpeta, cada una tardaba 3–7 s y competía con la navegación.
+
+**Cambio:** el layout de `[locale]` llama a `notFound()` si el idioma no está en `routing.locales`, antes de resolver la
+sesión (test en `layout.test.tsx`). Ahora esas rutas responden 404 con la página de error de Next, sin tocar la base.
+
+## Pendiente
+
+- **Sin respuesta inmediata al hacer clic.** Las páginas son dinámicas (el layout lee la sesión) y no tienen `loading.tsx`
+  a propósito (ADR 0022 y 0068), así que la página anterior sigue en pantalla hasta que la nueva empieza a transmitirse:
+  1,3–2,3 s por clic en dev con la ruta compilada. No se resuelve agregando `loading.tsx`. Una opción es un indicador de
+  navegación en el Header con `useLinkStatus` (Next ≥ 15.3), sin tocar el router.
+- **Icono del sitio.** Falta un `favicon`/`icon` propio: hoy el navegador recibe un 404 en cada carga.
+
+## Resuelto aparte
+
+- **N+1 al abrir un disco por primera vez** (`ae96a608`, `fix/album-first-visit-n-plus-one`). El contador de consultas avisaba de
+  123 consultas en `/[locale]/album/[id]` al cachear los créditos de MusicBrainz: un `select` y un `insert` de `artist` o
+  `work` por crédito. Ahora se guardan en lote; el disco de los tests bajó de 83 a 30 consultas.

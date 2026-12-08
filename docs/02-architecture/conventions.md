@@ -107,6 +107,8 @@ de compatibilidad heredados de v3. El editor los marca vía `suggestCanonicalCla
 
 Medición, resultados y pendientes en `docs/06-operations/frontend-performance.md` (auditoría del 2026-12-04).
 
+- **Las clases de Tailwind se escriben en archivos de `src/`.** `globals.css` limita la búsqueda de clases a `src/`
+  (`source("../")`, ADR 0075): una clase que solo aparece en `openspec/`, `docs/`, `mockups/` o `scripts/` no se genera.
 - **La imagen principal sobre el pliegue lleva `priority`** (portada del álbum o la canción, foto del héroe): sin él sale con
   `loading="lazy"` y el navegador no la pide hasta tener el diseño, lo que retrasa el LCP.
 - **Un diálogo o panel pesado que solo se monta al abrirlo se carga con `next/dynamic`** y un envoltorio `Lazy…` junto al
