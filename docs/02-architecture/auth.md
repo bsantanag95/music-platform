@@ -226,7 +226,10 @@ parámetro `returnTo` dinámico ni ninguna URL de retorno controlada por el clie
 abrir una redirección abierta. Las únicas intenciones que cambian el destino son cerradas: el id validado de una Lámina
 (`lamina=<uuid>`) o de un artista (`discografia=<uuid>`), de "Arma la tuya". Con ellas el código arma
 `/<locale>/me/cards?desde=<uuid>` o `/<locale>/users/<usuario>/artist/<uuid>?valorar=1`, con el usuario ya
-autenticado, tanto en el alta local y el login como en Google, donde viajan en el estado del flujo (ADR 0052 y 0054).
+autenticado, tanto en el alta local y el login como en Google, donde viajan en el estado del flujo (ADR 0052 y 0054). El año
+(`anio=<año>`, ADR 0055) lleva a `/<locale>/users/<usuario>/year/<año>`, y la intención de comentar (`comentar=<tipo>:<uuid>`, con tipo
+`artist`, `album` o `song`, ADR 0076) vuelve a esa página con `#comentar`, que abre el formulario de comentario. Si llegan varias, manda
+Lámina, después discografía, año y por último comentar.
 
 **Dependencia `jose`.** Se aprueba `jose` como dependencia para la validación de ID tokens y JWKS
 del flujo OIDC, en lugar de implementar esa criptografía manualmente. Ver `package.json` /

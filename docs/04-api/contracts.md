@@ -2567,6 +2567,10 @@ zona horaria del dueño (cookie `tz`; UTC si no hay); repetirlo desde otra zona 
 mandan esas. Las notificaciones suman el tipo `year_in_discs` en la pestaña `releases`, con destino `{ type: "year", year, username }`, y la preferencia
 `year_in_discs` en `GET|PUT /api/me/notification-preferences`.
 
+**Intención de comentar** (`redesign-comment-box-phase2`, ADR 0076): `/auth/register`, `/auth/login` y `GET /api/auth/google/start` aceptan
+`comentar=<tipo>:<uuid>` (`tipo` = `artist`, `album` o `song`; otro valor se descarta) y, al autenticarse, llevan a `/<locale>/<tipo>/<uuid>#comentar`.
+Es la de menor prioridad: con `lamina`, `discografia` o `anio` en el mismo pedido, mandan esas.
+
 - `GET`: `{ state, canUnshare, hasNote, payload }`. `state` es `public`, `needs_gesture` o `private_profile`. `payload` son los
   datos de la hoja; fuera de `public`, su imagen es la personal.
 - `POST`: hace pública solo esa fila y responde lo mismo que `GET`. Idempotente. `PROFILE_PRIVATE` (409) con el perfil privado y

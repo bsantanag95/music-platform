@@ -14,6 +14,7 @@ import { SongRelationPanel } from "@/components/song/SongRelationPanel";
 import { SongTrackStrip } from "@/components/song/SongTrackStrip";
 import { SongVersions } from "@/components/song/SongVersions";
 import { Comments } from "@/components/social/Comments";
+import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
 import { albumHref, artistHref } from "@/lib/catalog-links";
@@ -86,6 +87,7 @@ async function SongPage({ params }: SongPageProps) {
   const primaryArtists = detail.credits.filter((credit) => credit.role === "primary");
   const session = await loadSession();
   const userId = session?.user.id ?? null;
+  const viewer = await loadCommentViewer(session?.user);
   const socialTarget = await resolveSocialTarget("recording", recordingId);
 
   const [strip, credits, versions, versionLine, stats, ratings, personal, canModerate, comments, songGenres] = await Promise.all([
@@ -257,6 +259,8 @@ async function SongPage({ params }: SongPageProps) {
           authenticated={Boolean(userId)}
           userId={userId ?? undefined}
           canModerate={canModerate}
+          targetName={detail.recording.title}
+          viewer={viewer}
           headingClassName="font-display text-2xl font-bold tracking-tight text-paper"
         />
       </div>

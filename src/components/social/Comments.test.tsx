@@ -132,12 +132,29 @@ describe("Comments con temas (artista)", () => {
     expect(screen.getAllByText("Para empezar").length).toBeGreaterThan(1);
   });
 
-  it("el formulario arranca en General y el selector ofrece los cuatro temas", () => {
-    renderWithIntl(<Comments {...artistProps} topics initial={page([])} />);
+  it("el formulario arranca plegado; abierto, el tema empieza en General y ofrece los cuatro", async () => {
+    renderWithIntl(<Comments {...artistProps} topics targetName="Mötley Crüe" initial={page([comment("1", "general")])} />);
 
-    const select = screen.getByLabelText("Tema");
-    expect(select).toHaveValue("general");
-    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["Para empezar", "Álbumes", "Canciones", "General"]);
+    const trigger = screen.getByRole("button", { name: "¿Qué le dirías a alguien que llega a Mötley Crüe?" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(trigger);
+
+    expect(screen.getByLabelText("Comentario")).toHaveFocus();
+    const radios = within(screen.getByRole("radiogroup", { name: "Tema:" })).getAllByRole("radio");
+    expect(radios.map((radio) => radio.textContent)).toEqual(["Para empezar", "Álbumes", "Canciones", "General"]);
+    expect(screen.getByRole("radio", { name: "General" })).toBeChecked();
+  });
+
+  it("las flechas mueven el tema elegido y el foco", async () => {
+    renderWithIntl(<Comments {...artistProps} topics initial={page([comment("1", "general")])} />);
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+
+    screen.getByRole("radio", { name: "General" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: "Para empezar" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Para empezar" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("radio", { name: "General" })).toBeChecked();
   });
 
   it("al activar un chip pide ese tema, reemplaza la lista y preselecciona el tema al escribir", async () => {
@@ -150,7 +167,8 @@ describe("Comments con temas (artista)", () => {
     expect(mocks.getComments).toHaveBeenCalledWith("artist", artistProps.targetId, 1, 20, "start");
     expect(screen.queryByText("texto 1")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Para empezar", pressed: true })).toBeInTheDocument();
-    expect(screen.getByLabelText("Tema")).toHaveValue("start");
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    expect(screen.getByRole("radio", { name: "Para empezar" })).toBeChecked();
   });
 
   it("un tema sin comentarios muestra su propio estado vacío", async () => {
@@ -160,19 +178,26 @@ describe("Comments con temas (artista)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Canciones" }));
 
     expect(await screen.findByText("Todavía no hay comentarios sobre sus canciones.")).toBeInTheDocument();
-    expect(screen.queryByText("Todavía no hay comentarios.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Todavía no hay comentarios")).not.toBeInTheDocument();
+    // Con un filtro activo, los chips siguen a la vista.
+    expect(screen.getByRole("group", { name: "Filtrar comentarios por tema" })).toBeInTheDocument();
   });
 
   it("publica con el tema elegido y lo agrega a la lista", async () => {
     mocks.createComment.mockResolvedValue(comment("5", "albums", "su mejor disco"));
-    renderWithIntl(<Comments {...artistProps} topics initial={page([])} />);
+    renderWithIntl(<Comments {...artistProps} topics initial={page([comment("1", "general")])} />);
 
-    await userEvent.selectOptions(screen.getByLabelText("Tema"), "albums");
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Álbumes" }));
     await userEvent.type(screen.getByLabelText("Comentario"), "su mejor disco");
-    await userEvent.click(screen.getByRole("button", { name: "Publicar comentario" }));
+    await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => expect(mocks.createComment).toHaveBeenCalledWith("artist", artistProps.targetId, "su mejor disco", "albums"));
     expect(await screen.findByText("su mejor disco")).toBeInTheDocument();
+    // Publicado: primero en la lista, con el foco, el formulario plegado y el aviso.
+    await waitFor(() => expect(screen.getAllByRole("listitem")[0]).toHaveFocus());
+    expect(screen.getByRole("status")).toHaveTextContent("Comentario publicado");
+    expect(screen.queryByLabelText("Comentario")).not.toBeInTheDocument();
   });
 
   it("si el comentario cae en otro tema que el filtro activo, pasa a ese tema", async () => {
@@ -180,12 +205,13 @@ describe("Comments con temas (artista)", () => {
       .mockResolvedValueOnce(page([]))
       .mockResolvedValueOnce(page([comment("5", "songs", "su mejor tema")]));
     mocks.createComment.mockResolvedValue(comment("5", "songs", "su mejor tema"));
-    renderWithIntl(<Comments {...artistProps} topics initial={page([])} />);
+    renderWithIntl(<Comments {...artistProps} topics initial={page([comment("1", "general")])} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Álbumes" }));
-    await userEvent.selectOptions(screen.getByLabelText("Tema"), "songs");
+    await userEvent.click(await screen.findByRole("button", { name: "Escribe un comentario" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Canciones" }));
     await userEvent.type(screen.getByLabelText("Comentario"), "su mejor tema");
-    await userEvent.click(screen.getByRole("button", { name: "Publicar comentario" }));
+    await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 1, 20, "songs"));
     expect(await screen.findByRole("button", { name: "Canciones", pressed: true })).toBeInTheDocument();
@@ -195,7 +221,7 @@ describe("Comments con temas (artista)", () => {
     mocks.getComments
       .mockResolvedValueOnce({ ...page([comment("1", "start")], true), page: 1 })
       .mockResolvedValueOnce({ ...page([comment("2", "start")]), page: 2 });
-    renderWithIntl(<Comments {...artistProps} topics initial={page([])} />);
+    renderWithIntl(<Comments {...artistProps} topics initial={page([comment("0", "general")])} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Para empezar" }));
     await userEvent.click(await screen.findByRole("button", { name: "Cargar más comentarios" }));
@@ -212,7 +238,7 @@ describe("Comments con temas (artista)", () => {
 
   it("un error al filtrar muestra el mensaje del código", async () => {
     mocks.getComments.mockRejectedValue(new mocks.ApiError("INVALID_TOPIC", 400, "x"));
-    renderWithIntl(<Comments {...artistProps} topics initial={page([])} />);
+    renderWithIntl(<Comments {...artistProps} topics initial={page([comment("1", "general")])} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Álbumes" }));
 
@@ -221,14 +247,25 @@ describe("Comments con temas (artista)", () => {
 });
 
 describe("Comments sin temas (álbum y canción)", () => {
-  it("sin sesión y sin comentarios: una sola frase con el enlace (modernize-album-page-phase3)", () => {
-    const { container } = renderWithIntl(
-      <Comments target="release-group" targetId="00000000-0000-4000-8000-000000000002" authenticated={false} initial={page([])} />,
-    );
-    const line = container.querySelector("[data-comments-empty]")!;
-    expect(line).toHaveTextContent("Todavía no hay comentarios. Inicia sesión para comentar");
-    expect(within(line as HTMLElement).getByRole("link")).toHaveAttribute("href", "/auth/login");
+  it("sin sesión y sin comentarios: un solo bloque con la invitación y la intención de comentar", () => {
+    const id = "00000000-0000-4000-8000-000000000002";
+    const { container } = renderWithIntl(<Comments target="release-group" targetId={id} authenticated={false} initial={page([])} />);
+    const block = container.querySelector("[data-comments-empty]") as HTMLElement;
+    expect(block).toHaveTextContent("Todavía no hay comentarios");
+    expect(within(block).getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", `/auth/login?comentar=album:${id}`);
+    expect(within(block).getByRole("link", { name: "Crear cuenta" })).toHaveAttribute("href", `/auth/register?comentar=album:${id}`);
     expect(screen.getAllByText(/Todavía no hay comentarios/)).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /comentario/i })).not.toBeInTheDocument();
+  });
+
+  it("sin sesión y con comentarios: la invitación va arriba de la lista", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    const { container } = renderWithIntl(<Comments target="recording" targetId={id} authenticated={false} initial={page([comment("1", null)])} />);
+    const block = container.querySelector("[data-comments-invite]") as HTMLElement;
+    expect(block).toHaveTextContent("Únete a la conversación");
+    expect(block).not.toHaveAttribute("data-comments-empty");
+    expect(within(block).getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", `/auth/login?comentar=song:${id}`);
+    expect(block.compareDocumentPosition(screen.getByRole("list")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   beforeEach(() => vi.clearAllMocks());
@@ -251,11 +288,88 @@ describe("Comments sin temas (álbum y canción)", () => {
 
   it("publica sin tema", async () => {
     mocks.createComment.mockResolvedValue(comment("2", null, "buen disco"));
-    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([])} />);
+    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" targetName="Dr. Feelgood" initial={page([])} />);
 
+    await userEvent.click(screen.getByRole("button", { name: "¿Qué te parece Dr. Feelgood?" }));
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publicar" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Comentario"), "buen disco");
-    await userEvent.click(screen.getByRole("button", { name: "Publicar comentario" }));
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
 
     await waitFor(() => expect(mocks.createComment).toHaveBeenCalledWith("release-group", "rg", "buen disco", undefined));
+  });
+
+  it("con sesión y sin comentarios: estado vacío sin atajos de tema", () => {
+    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([])} />);
+    expect(screen.getByRole("heading", { name: "Todavía no hay comentarios" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Discos, ediciones/ })).not.toBeInTheDocument();
+  });
+
+  it("un error al publicar queda en el formulario y conserva el texto", async () => {
+    mocks.createComment.mockRejectedValue(new mocks.ApiError("SOCIAL_SUSPENDED", 403, "x"));
+    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([])} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    await userEvent.type(screen.getByLabelText("Comentario"), "algo");
+    await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
+
+    const form = screen.getByRole("form", { name: "Escribir un comentario" });
+    expect(await within(form).findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByLabelText("Comentario")).toHaveValue("algo");
+  });
+
+  it("cancelar con texto pide confirmación; sin texto, pliega y devuelve el foco", async () => {
+    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([comment("1", null)])} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByRole("button", { name: "Escribe un comentario" })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    await userEvent.type(screen.getByLabelText("Comentario"), "borrador");
+    await userEvent.keyboard("{Escape}");
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("¿Descartar el comentario?");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Descartar" }));
+    expect(screen.queryByLabelText("Comentario")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    expect(screen.getByLabelText("Comentario")).toHaveValue("");
+  });
+
+  it("#comentar abre y enfoca el formulario y quita el fragmento", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    window.history.replaceState(null, "", "/album/rg#comentar");
+    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([])} />);
+
+    await waitFor(() => expect(screen.getByLabelText("Comentario")).toHaveFocus());
+    expect(window.location.hash).toBe("");
+    window.history.replaceState(null, "", "/");
+  });
+});
+
+describe("Comments: contador y estado vacío de artista", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("el contador se destaca desde 4500 y anuncia lo que queda", async () => {
+    renderWithIntl(<Comments target="recording" targetId="s" authenticated userId="me" initial={page([])} />);
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    const area = screen.getByLabelText("Comentario");
+    expect(screen.getByText(/^0 \/ 5000/)).toBeInTheDocument();
+
+    await userEvent.click(area);
+    await userEvent.paste("a".repeat(4500));
+    expect(screen.getByText(/^4500 \/ 5000/)).toHaveClass("text-amber");
+    expect(screen.getByText("Quedan 500 caracteres")).toBeInTheDocument();
+    expect(area).toHaveAttribute("maxLength", "5000");
+  });
+
+  it("sin comentarios: sin chips, con atajos de tema que abren el formulario con ese tema", async () => {
+    renderWithIntl(<Comments {...artistProps} topics initial={page([])} />);
+
+    expect(screen.queryByRole("group", { name: "Filtrar comentarios por tema" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Álbumes.*Discos, ediciones, comparaciones/ }));
+
+    expect(screen.getByLabelText("Comentario")).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Álbumes" })).toBeChecked();
   });
 });

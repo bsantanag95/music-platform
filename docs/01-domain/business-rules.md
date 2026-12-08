@@ -95,6 +95,10 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
   requiere una sesión autenticada y un flujo OAuth/OIDC válido.
 - Las mutaciones de usuario resuelven el Usuario desde la sesión; nunca aceptan `user_id` desde el
   cliente.
+- El destino tras autenticarse nunca es una URL que aporte el cliente: solo cambian el destino las
+  intenciones cerradas de `BuildIntent` (Lámina, discografía, año y comentar; ADR 0052, 0054, 0055 y
+  0076), con la ruta armada en el servidor. La de comentar vuelve a la página del artista, álbum o
+  canción con el formulario de comentario abierto.
 - Los secretos OAuth solo viven en el servidor y no se persisten tokens del proveedor si no son
   necesarios para consumir su API.
 

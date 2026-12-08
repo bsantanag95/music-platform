@@ -177,9 +177,19 @@ La sección de comentarios es la misma en artista, álbum y canción (`Comments`
   siguiente o al encabezado. Los errores de editar, borrar, reportar, bloquear y suspender se muestran en la
   fila afectada. Las respuestas usan la misma fila en tamaño compacto, sin Compartir ni Responder. Con puntero
   grueso cada acción mide 44 px de alto. No hay marca «editado»: la tabla `comment` no guarda `updated_at`.
-- **Formulario, invitación y estado vacío (Fase 2, pendiente).** Campo plegado con una pregunta según la
-  página, temas como pastillas, contador, enlace a las Directrices; «Únete a la conversación» con «Iniciar
-  sesión» y «Crear cuenta» para quien no tiene sesión; estado vacío con la descripción de cada tema.
+- **Formulario, invitación y estado vacío (Fase 2, implementada).** Con sesión, el formulario (`CommentComposer`)
+  arranca plegado: el avatar de quien mira y un campo con una pregunta según la página («¿Qué le dirías a alguien
+  que llega a {artista}?», «¿Qué te parece {título}?»). Abierto, el texto crece de 3 a 12 líneas; la barra lleva el
+  tema en artista (pastillas como grupo de opciones, navegables con flechas), el contador `n / 5000` (destacado y
+  anunciado desde 4500), «Cancelar» y «Publicar», y debajo un enlace a las Directrices. `Ctrl/⌘+Enter` publica;
+  `Escape` o «Cancelar» pliegan y, con texto escrito, piden confirmación con `ConfirmDialog`. Un error al publicar
+  queda dentro del formulario sin perder el texto. Al publicar, el comentario aparece primero con el foco y se
+  anuncia «Comentario publicado». Sin sesión hay **una sola invitación** (`CommentsInvite`), «Únete a la
+  conversación», con «Iniciar sesión» y «Crear cuenta»: arriba de la lista o, sin comentarios, en el lugar del
+  estado vacío. Ambas acciones llevan la intención `comentar=<tipo>:<uuid>` (ADR 0076): al autenticarse, la
+  persona vuelve a la página con `#comentar`, que abre y enfoca el formulario. Con sesión y sin comentarios, un
+  título y una línea invitan a escribir el primero; en artista, los cuatro temas con su descripción son atajos que
+  abren el formulario con ese tema, y los chips de filtro se ocultan mientras el filtro sea «Todos».
 - **Datos (Fase 3, pendiente).** Total y conteo por tema en el listado («Comentarios · N», cifras en los
   chips), orden «Más apreciados», el bloque «Comunidad» de álbum y canción contando los comentarios, y la
   valoración del autor junto a su nombre solo cuando quien mira ya puede verla.

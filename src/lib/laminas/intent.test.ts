@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   buildIntentAuthHref,
+  buildIntentParamsFrom,
   buildIntentDestination,
   buildIntentQuery,
   laminaBuildHref,
   normalizeBuildIntent,
   parseBuildIntent,
+  parseCommentIntent,
   parseLaminaIntent,
 } from "./intent";
 
@@ -83,5 +85,37 @@ describe("intención de año (ADR 0055)", () => {
     expect(normalizeBuildIntent({ kind: "year", year: 2026 })).toEqual({ kind: "year", year: 2026 });
     expect(normalizeBuildIntent({ kind: "year", year: 1999 })).toBeNull();
     expect(normalizeBuildIntent({ kind: "year", year: "x" })).toBeNull();
+  });
+});
+
+describe("intención de comentar (redesign-comment-box-phase2)", () => {
+  it("lee el tipo de página y el id", () => {
+    expect(parseCommentIntent(`album:${ID.toUpperCase()}`)).toEqual({ target: "album", id: ID });
+    expect(parseBuildIntent({ comentar: `artist:${ARTIST}` })).toEqual({ kind: "comment", target: "artist", id: ARTIST });
+  });
+
+  it.each([["album:../../admin"], [`user:${ID}`], [ID], [`song:${ID}/x`], [`:${ID}`], [""], [null], [42]])("descarta %j", (value) => {
+    expect(parseCommentIntent(value)).toBeNull();
+    expect(parseBuildIntent({ comentar: value })).toBeNull();
+  });
+
+  it("tiene la menor prioridad", () => {
+    expect(parseBuildIntent({ anio: "2024", comentar: `song:${ID}` })).toEqual({ kind: "year", year: 2024 });
+    expect(parseBuildIntent({ lamina: ID, comentar: `song:${ARTIST}` })).toEqual({ kind: "lamina", id: ID });
+  });
+
+  it("vuelve a la página con el formulario abierto", () => {
+    const intent = parseBuildIntent({ comentar: `song:${ID}` });
+    expect(buildIntentDestination(intent!, "ana")).toBe(`/song/${ID}#comentar`);
+    expect(buildIntentQuery(intent)).toBe(`comentar=song:${ID}`);
+    expect(buildIntentAuthHref("/auth/register", intent)).toBe(`/auth/register?comentar=song:${ID}`);
+  });
+
+  it("sobrevive al estado del flujo de Google y lee la URL", () => {
+    expect(normalizeBuildIntent({ kind: "comment", target: "album", id: ID })).toEqual({ kind: "comment", target: "album", id: ID });
+    expect(normalizeBuildIntent({ kind: "comment", target: "user", id: ID })).toBeNull();
+    expect(normalizeBuildIntent({ kind: "comment", target: "album", id: "x" })).toBeNull();
+    const params = buildIntentParamsFrom(new URLSearchParams(`comentar=artist:${ARTIST}`));
+    expect(parseBuildIntent(params)).toEqual({ kind: "comment", target: "artist", id: ARTIST });
   });
 });

@@ -1,19 +1,24 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { SubmitEventHandler } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
+import { COMMENT_INTENT_HASH, type CommentIntentTarget } from "@/lib/laminas/intent";
 import { createComment, getComments, getRootComment } from "@/lib/api/social";
 import type { CommentTopic, CommentsResponse } from "@/lib/api/schemas/social";
 import { CommentRow, type CommentItem } from "./CommentRow";
 import { CommentThread } from "./CommentThread";
-import { SECONDARY_LINK } from "@/components/ui/segmented";
+import { COMMENT_TOPICS as TOPICS, CommentComposer, type ComposerViewer } from "./CommentComposer";
+import { CommentsInvite } from "./CommentsInvite";
 
-/** Mismo catálogo que `COMMENT_TOPICS` (`@/db/schema`), sin arrastrar la base al cliente. */
-const TOPICS: readonly CommentTopic[] = ["start", "albums", "songs", "general"];
 const DEFAULT_TOPIC: CommentTopic = "general";
+
+/** Tipo de página de cada objetivo de comentario: la pregunta del formulario y la intención al autenticarse. */
+const PAGE_OF_TARGET: Record<CommentsProps["target"], CommentIntentTarget> = {
+  artist: "artist",
+  "release-group": "album",
+  recording: "song",
+};
 
 interface CommentsProps {
   target: "artist" | "release-group" | "recording";
@@ -31,6 +36,10 @@ interface CommentsProps {
   canModerate?: boolean;
   /** Clase del título; la canción usa la de sus secciones (openspec: modernize-song-page-phase3). Álbum y artista no la pasan. */
   headingClassName?: string;
+  /** Nombre del artista o título del álbum o canción, para la pregunta del formulario (redesign-comment-box-phase2). */
+  targetName?: string;
+  /** Quien tiene la sesión: avatar del formulario. */
+  viewer?: ComposerViewer;
 }
 
 export function Comments({
@@ -42,7 +51,10 @@ export function Comments({
   topics = false,
   canModerate = false,
   headingClassName = "font-display text-xl text-paper",
+  targetName,
+  viewer,
 }: CommentsProps) {
+  const pageKind = PAGE_OF_TARGET[target];
   const t = useTranslations("catalog.social");
   const tErrors = useTranslations("errors");
   // Destino del foco al borrar el último comentario (spec comment-box).
@@ -56,7 +68,10 @@ export function Comments({
   const filterRequest = useRef(0);
   const [page, setPage] = useState(initial.page);
   const [hasNext, setHasNext] = useState(initial.hasNext);
-  const [body, setBody] = useState("");
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [composerFocus, setComposerFocus] = useState(0);
+  // Fila a enfocar tras publicar, cuando ya está en la lista.
+  const [focusCommentId, setFocusCommentId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   // Comentario pedido por un enlace (`?thread=<rootId>`: notificación de respuesta, add-notifications-core, o
@@ -100,26 +115,43 @@ export function Comments({
     };
   }, [focusThread, initial.comments]);
 
-  const handleCreate: SubmitEventHandler<HTMLFormElement> = async (event) => {
-    event.preventDefault();
-    if (!body.trim()) return;
-    setPending(true);
-    setErrorCode(null);
-    try {
-      const created = await createComment(target, targetId, body, topics ? composeTopic : undefined);
-      if (topics && activeTopic && created.topic !== activeTopic) {
-        // El comentario cae en otro tema que el filtro activo: se pasa a ese tema para que se vea.
-        await applyFilter(created.topic);
-      } else {
-        setComments((current) => [created, ...current]);
-      }
-      setBody("");
-    } catch (error) {
-      setErrorCode(error instanceof ApiError ? error.code : "INTERNAL_ERROR");
-    } finally {
-      setPending(false);
+  // Vuelta tras autenticarse con la intención de comentar (ADR 0076): `#comentar` abre el formulario, lo lleva a la vista y lo
+  // enfoca; el fragmento se quita para que recargar no lo vuelva a abrir.
+  useEffect(() => {
+    if (window.location.hash !== `#${COMMENT_INTENT_HASH}`) return;
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+    if (!authenticated) return;
+    setComposerOpen(true);
+    setComposerFocus((value) => value + 1);
+    document.getElementById(COMMENT_INTENT_HASH)?.scrollIntoView({ block: "start" });
+  }, [authenticated]);
+
+  useEffect(() => {
+    if (!focusCommentId) return;
+    const row = document.getElementById(`comment-${focusCommentId}`);
+    if (!row) return;
+    setFocusCommentId(null);
+    row.focus();
+  }, [focusCommentId, comments]);
+
+  /** Abre el formulario con un tema elegido (atajos del estado vacío). */
+  function openComposer(topic?: CommentTopic) {
+    if (topic) setComposeTopic(topic);
+    setComposerOpen(true);
+    setComposerFocus((value) => value + 1);
+  }
+
+  /** Publica; si falla, lanza para que el formulario muestre el error y conserve el texto. */
+  async function handlePublish(body: string) {
+    const created = await createComment(target, targetId, body, topics ? composeTopic : undefined);
+    if (topics && activeTopic && created.topic !== activeTopic) {
+      // El comentario cae en otro tema que el filtro activo: se pasa a ese tema para que se vea.
+      await applyFilter(created.topic);
+    } else {
+      setComments((current) => [created, ...current.filter((item) => item.id !== created.id)]);
     }
-  };
+    setFocusCommentId(created.id);
+  }
 
   /** Cambia el filtro (`null` = todos) y reemplaza la lista con la primera página de ese tema. */
   async function applyFilter(topic: CommentTopic | null) {
@@ -157,43 +189,38 @@ export function Comments({
     }
   }
 
+  const empty = comments.length === 0;
+  // Sin comentarios y sin filtro, los chips no filtran nada: se ocultan (D7).
+  const showChips = topics && !(activeTopic === null && empty);
+
   return (
-    <section aria-labelledby={headingId} className="flex w-full flex-col gap-4 border-t border-ink-border pt-6">
+    <section id={COMMENT_INTENT_HASH} aria-labelledby={headingId} className="flex w-full scroll-mt-20 flex-col gap-4 border-t border-ink-border pt-6">
       <h2 id={headingId} tabIndex={-1} className={headingClassName}>{t("commentsHeading")}</h2>
-      {topics && (
+      {showChips && (
         <div role="group" aria-label={t("topicFilterLabel")} className="flex flex-wrap gap-2">
           {[null, ...TOPICS].map((topic) => (
-            <button key={topic ?? "all"} type="button" aria-pressed={activeTopic === topic} disabled={pending} onClick={() => void applyFilter(topic)} className={`rounded-full border px-3 py-1 font-data text-xs disabled:opacity-50 ${activeTopic === topic ? "border-amber bg-amber text-ink" : "border-ink-border text-paper hover:border-amber"}`}>{topic ? t(`topics.${topic}`) : t("topicAll")}</button>
+            <button key={topic ?? "all"} type="button" aria-pressed={activeTopic === topic} disabled={pending} onClick={() => void applyFilter(topic)} className={`rounded-full border px-3 py-1 font-data text-xs disabled:opacity-50 [@media(pointer:coarse)]:min-h-11 ${activeTopic === topic ? "border-amber bg-amber text-ink" : "border-ink-border text-paper hover:border-amber"}`}>{topic ? t(`topics.${topic}`) : t("topicAll")}</button>
           ))}
         </div>
       )}
       {authenticated ? (
-        <form onSubmit={handleCreate} className="flex flex-col gap-3" aria-label={t("commentFormLabel")}>
-          <label htmlFor={`comment-${target}-${targetId}`} className="font-data text-sm text-paper">{t("commentLabel")}</label>
-          <textarea id={`comment-${target}-${targetId}`} value={body} onChange={(event) => setBody(event.target.value)} maxLength={5000} rows={4} className="rounded border border-ink-border bg-ink-surface px-3 py-2" />
-          {topics && (
-            <div className="flex items-center gap-2">
-              <label htmlFor={`comment-topic-${target}-${targetId}`} className="font-data text-sm text-paper">{t("topicSelectLabel")}</label>
-              <select id={`comment-topic-${target}-${targetId}`} value={composeTopic} onChange={(event) => setComposeTopic(event.target.value as CommentTopic)} className="rounded border border-ink-border bg-ink-surface px-2 py-1 font-data text-sm text-paper">
-                {TOPICS.map((topic) => <option key={topic} value={topic}>{t(`topics.${topic}`)}</option>)}
-              </select>
-            </div>
-          )}
-          <button type="submit" disabled={pending || !body.trim()} className="self-start rounded bg-amber px-4 py-2 font-display text-sm text-ink disabled:opacity-50">{pending ? t("saving") : t("commentSubmit")}</button>
-        </form>
-      ) : comments.length === 0 ? (
-        // Sin sesión y sin comentarios, una sola frase con la invitación (openspec: modernize-album-page-phase3).
-        <p data-comments-empty className="font-body text-paper-muted">
-          {topics && activeTopic ? t(`topicEmpty.${activeTopic}`) : t("noComments")}{" "}
-          <Link href="/auth/login" className={SECONDARY_LINK}>{t("loginToComment")}</Link>
-        </p>
+        <CommentComposer
+          page={pageKind}
+          targetName={targetName}
+          viewer={viewer}
+          open={composerOpen}
+          onOpenChange={setComposerOpen}
+          focusRequest={composerFocus}
+          topic={topics ? composeTopic : undefined}
+          onTopicChange={topics ? setComposeTopic : undefined}
+          onPublish={handlePublish}
+        />
       ) : (
-        <p className="font-body text-paper-muted"><Link href="/auth/login" className={SECONDARY_LINK}>{t("loginToComment")}</Link></p>
+        // Una sola invitación (D5): sin comentarios y sin filtro, reemplaza al estado vacío.
+        <CommentsInvite page={pageKind} targetId={targetId} empty={empty && activeTopic === null} />
       )}
       {errorCode && <p role="alert" className="font-data text-sm text-danger">{tErrors(`${errorCode}.description`)}</p>}
-      {comments.length === 0 && !authenticated ? null : comments.length === 0 ? (
-        <p className="font-body text-paper-muted">{topics && activeTopic ? t(`topicEmpty.${activeTopic}`) : t("noComments")}</p>
-      ) : (
+      {!empty ? (
         <ul className="flex flex-col">
           {comments.map((comment) => (
             <RootComment
@@ -211,7 +238,11 @@ export function Comments({
             />
           ))}
         </ul>
-      )}
+      ) : topics && activeTopic ? (
+        <p className="font-body text-paper-muted">{t(`topicEmpty.${activeTopic}`)}</p>
+      ) : authenticated && !composerOpen ? (
+        <CommentsEmpty page={pageKind} onPickTopic={topics ? openComposer : undefined} />
+      ) : null}
       {hasNext && <button type="button" disabled={pending} onClick={() => void handleLoadMore()} className="self-start rounded border border-ink-border px-4 py-2 font-display text-sm text-paper disabled:opacity-50">{pending ? t("loadingMore") : t("loadMore")}</button>}
     </section>
   );
@@ -290,5 +321,38 @@ function RootComment({ comment, threads, authenticated, userId, canModerate, hea
         />
       ) : null}
     </CommentRow>
+  );
+}
+
+/** Estado vacío con sesión (D7): título, una línea que invita y, en artista, los temas como atajos que abren el formulario. */
+function CommentsEmpty({ page, onPickTopic }: { page: CommentIntentTarget; onPickTopic?: (topic: CommentTopic) => void }) {
+  const t = useTranslations("catalog.social");
+  const labelId = `comments-empty-topics-${useId().replace(/:/g, "")}`;
+  return (
+    <div data-comments-empty className="flex flex-col gap-3 pt-4">
+      <div>
+        <h3 className="font-display text-lg font-medium text-paper">{t("emptyState.title")}</h3>
+        <p className="mt-1 max-w-[52ch] font-body text-[0.95rem] text-paper-muted">{t(page === "artist" ? "emptyState.artist" : "emptyState.other")}</p>
+      </div>
+      {onPickTopic ? (
+        <div>
+          <p id={labelId} className="sr-only">{t("emptyState.shortcutsLabel")}</p>
+          <ul aria-labelledby={labelId} className="grid gap-2 sm:grid-cols-2">
+            {TOPICS.map((topic) => (
+              <li key={topic}>
+                <button
+                  type="button"
+                  onClick={() => onPickTopic(topic)}
+                  className="flex min-h-11 w-full flex-col items-start rounded-lg border border-ink-border px-3.5 py-2.5 text-left transition-colors hover:border-amber"
+                >
+                  <span className="font-display text-sm text-paper">{t(`topics.${topic}`)}</span>
+                  <span className="font-data text-xs text-paper-muted">{t(`topicDescriptions.${topic}`)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 }

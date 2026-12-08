@@ -56,6 +56,10 @@ const SOME_AWARDS = {
 };
 
 // La línea de correcciones lee la base; tiene sus propios tests.
+// Formulario de comentarios (redesign-comment-box-phase2): la sesión de estas pruebas es parcial y no hay storage.
+vi.mock("@/services/auth/session-avatar", () => ({
+  loadCommentViewer: async (user?: { username?: string }) => (user ? { username: user.username ?? "ana", name: null, avatarUrl: null } : undefined),
+}));
 vi.mock("@/components/catalog-reports/correction-notice", () => ({ correctionNotice: async () => null }));
 // Compartir (add-share-foundation): carga datos de la base; acá no se prueba.
 vi.mock("@/components/share/ShareAction", () => ({ ShareAction: () => null }));

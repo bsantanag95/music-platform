@@ -28,6 +28,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // La línea de correcciones lee la base; tiene sus propios tests.
+// Formulario de comentarios (redesign-comment-box-phase2): la sesión de estas pruebas es parcial y no hay storage.
+vi.mock("@/services/auth/session-avatar", () => ({
+  loadCommentViewer: async (user?: { username?: string }) => (user ? { username: user.username ?? "ana", name: null, avatarUrl: null } : undefined),
+}));
 vi.mock("@/components/catalog-reports/correction-notice", () => ({ correctionNotice: async () => null }));
 // Géneros de la cabecera (openspec: show-genres): sin base en este test; los chips tienen sus propios tests.
 // El panel de votos es cliente (React Query + router): su comportamiento lo cubre su propio test.

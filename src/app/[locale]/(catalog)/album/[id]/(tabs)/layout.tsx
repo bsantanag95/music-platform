@@ -12,6 +12,7 @@ import { AlbumRelationPanel } from "@/components/album/AlbumRelationPanel";
 import { AlbumTabs } from "@/components/album/AlbumTabs";
 import { DiscographyStrip } from "@/components/album/DiscographyStrip";
 import { Comments } from "@/components/social/Comments";
+import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -101,6 +102,7 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
   if (!isCanonicalSegment(id, await loadAlbumSegment(releaseGroupId, detail.releaseGroup.title))) return children;
   const session = await loadSession();
   const userId = session?.user.id ?? null;
+  const viewer = await loadCommentViewer(session?.user);
   const socialTarget = await resolveSocialTarget("release-group", releaseGroupId);
 
   const [stats, ratings, personal, canModerate, comments, strip, editions, personnel, albumGenres, canonicalHref] = await Promise.all([
@@ -246,6 +248,8 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
             authenticated={Boolean(userId)}
             userId={userId ?? undefined}
             canModerate={canModerate}
+            targetName={detail.releaseGroup.title}
+            viewer={viewer}
           />
         </div>
 

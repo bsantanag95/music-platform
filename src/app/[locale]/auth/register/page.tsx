@@ -13,7 +13,7 @@ async function RegisterPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ lamina?: string; discografia?: string; anio?: string }>;
+  searchParams?: Promise<{ lamina?: string; discografia?: string; anio?: string; comentar?: string }>;
 }) {
   const { locale } = await params;
   const intent = parseBuildIntent((await searchParams) ?? {});

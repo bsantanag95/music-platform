@@ -1444,9 +1444,7 @@
     "commentsHeading": "Comments",
     "commentFormLabel": "Write a comment",
     "commentLabel": "Comment",
-    "commentSubmit": "Post comment",
-    "loginToComment": "Log in to comment",
-    "noComments": "No comments yet.",
+    "commentSubmit": "Post",
     "topics": {
       "start": "To start with",
       "albums": "Albums",
@@ -1519,6 +1517,42 @@
       "title": "Comment",
       "about": "Comment on {object}",
       "viewConversation": "View the conversation"
+    },
+    "composerPrompt": {
+      "artist": "What would you tell someone new to {name}?",
+      "album": "What do you think of {name}?",
+      "song": "What do you think of {name}?",
+      "fallback": "Write a comment"
+    },
+    "composerCount": "{count, number} / {max, number}",
+    "composerShortcut": "{key}+Enter posts the comment.",
+    "composerRemaining": "{count, plural, one {# character left} other {# characters left}}",
+    "composerLimit": "You've reached the {max, number}-character limit.",
+    "composerGuidelines": "Before posting, read the <link>Community guidelines</link>.",
+    "discardTitle": "Discard this comment?",
+    "discardMessage": "What you wrote will be lost.",
+    "discardConfirm": "Discard",
+    "keepWriting": "Keep writing",
+    "commentPublished": "Comment posted",
+    "invite": {
+      "title": "Join the conversation",
+      "text": "With an account you can comment, reply and like the comments you enjoy.",
+      "emptyTitle": "No comments yet",
+      "emptyText": "Join the conversation: with an account you can write the first one, reply and like the comments you enjoy.",
+      "login": "Log in",
+      "register": "Create account"
+    },
+    "emptyState": {
+      "title": "No comments yet",
+      "artist": "Which record would you start with? Which song is underrated? The first comment sets the tone.",
+      "other": "Tell whoever comes next what you thought. The first comment sets the tone.",
+      "shortcutsLabel": "Start with a topic"
+    },
+    "topicDescriptions": {
+      "start": "Where to get into their music",
+      "albums": "Records, editions, comparisons",
+      "songs": "Tracks, versions, lyrics",
+      "general": "Concerts, history, everything else"
     }
   },
   "versionAttributes": {

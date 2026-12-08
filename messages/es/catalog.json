@@ -1444,9 +1444,7 @@
     "commentsHeading": "Comentarios",
     "commentFormLabel": "Escribir un comentario",
     "commentLabel": "Comentario",
-    "commentSubmit": "Publicar comentario",
-    "loginToComment": "Inicia sesión para comentar",
-    "noComments": "Todavía no hay comentarios.",
+    "commentSubmit": "Publicar",
     "topics": {
       "start": "Para empezar",
       "albums": "Álbumes",
@@ -1519,6 +1517,42 @@
       "title": "Comentario",
       "about": "Comentario sobre {object}",
       "viewConversation": "Ver la conversación"
+    },
+    "composerPrompt": {
+      "artist": "¿Qué le dirías a alguien que llega a {name}?",
+      "album": "¿Qué te parece {name}?",
+      "song": "¿Qué te parece {name}?",
+      "fallback": "Escribe un comentario"
+    },
+    "composerCount": "{count, number} / {max, number}",
+    "composerShortcut": "{key}+Enter publica el comentario.",
+    "composerRemaining": "{count, plural, one {Queda # carácter} other {Quedan # caracteres}}",
+    "composerLimit": "Llegaste al límite de {max, number} caracteres.",
+    "composerGuidelines": "Antes de publicar, lee las <link>Directrices de la comunidad</link>.",
+    "discardTitle": "¿Descartar el comentario?",
+    "discardMessage": "Se perderá lo que escribiste.",
+    "discardConfirm": "Descartar",
+    "keepWriting": "Seguir escribiendo",
+    "commentPublished": "Comentario publicado",
+    "invite": {
+      "title": "Únete a la conversación",
+      "text": "Con una cuenta puedes comentar, responder y marcar los comentarios que te gustan.",
+      "emptyTitle": "Todavía no hay comentarios",
+      "emptyText": "Únete a la conversación: con una cuenta puedes escribir el primero, responder y marcar los comentarios que te gustan.",
+      "login": "Iniciar sesión",
+      "register": "Crear cuenta"
+    },
+    "emptyState": {
+      "title": "Todavía no hay comentarios",
+      "artist": "¿Por qué disco empezarías? ¿Qué canción está infravalorada? El primer comentario marca el tono.",
+      "other": "Cuenta qué te pareció a quien llegue después. El primer comentario marca el tono.",
+      "shortcutsLabel": "Empieza por un tema"
+    },
+    "topicDescriptions": {
+      "start": "Por dónde entrar a su música",
+      "albums": "Discos, ediciones, comparaciones",
+      "songs": "Temas, versiones, letras",
+      "general": "Conciertos, historia, todo lo demás"
     }
   },
   "versionAttributes": {

@@ -17,6 +17,7 @@ import { ArtistTabs } from "@/components/artist/ArtistTabs";
 import { ARTIST_TABS_ANCHOR, lineupFact, lineupTabOf } from "@/components/artist/lineup-fact";
 import { itemListsHref } from "@/components/lists/lists-shared";
 import { Comments } from "@/components/social/Comments";
+import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { correctionNotice } from "@/components/catalog-reports/correction-notice";
 import { SuggestPhotoButton } from "@/components/catalog-reports/PhotoSuggestion";
 import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
@@ -85,6 +86,7 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
   scheduleArtistProfileRefresh(artist);
   const session = await loadSession();
   const userId = session?.user.id ?? null;
+  const viewer = await loadCommentViewer(session?.user);
   const socialTarget = await resolveSocialTarget("artist", artist.id);
 
   const [discography, profile, stats, personal, lineup, comments, canModerate, artistGenres, awards] = await Promise.all([
@@ -218,6 +220,8 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
             authenticated={Boolean(userId)}
             userId={userId ?? undefined}
             canModerate={canModerate}
+            targetName={artist.name}
+            viewer={viewer}
             topics
           />
         </div>

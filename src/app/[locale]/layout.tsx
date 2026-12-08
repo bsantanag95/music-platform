@@ -1,4 +1,4 @@
-import { resolveImageUrl } from "@/services/storage/avatar-urls";
+import { getSessionAvatarUrl } from "@/services/auth/session-avatar";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { appOrigin } from "@/lib/share/app-url";
@@ -83,7 +83,7 @@ export default async function RootLayout({
       }
     : null;
   // Foto de perfil para el menú de usuario del Header (monograma si no hay).
-  const avatarUrl = session?.user ? await resolveImageUrl(session.user.avatarImageId) : null;
+  const avatarUrl = session?.user ? await getSessionAvatarUrl(session.user.avatarImageId) : null;
   const platformPermissions = session?.user ? await getUserPermissions(session.user.id) : [];
   // Campana del Header: entradas de la bandeja sin ver. El corte de los
   // seguidores por día depende de la zona del usuario, igual que en el

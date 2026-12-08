@@ -4,8 +4,31 @@ import { isValidUuid } from "@/lib/validation";
 // 0055): lo único que aporta el cliente es un identificador, el de una Lámina o el de un artista, o un año. La ruta de destino se arma aquí, con el usuario ya
 // autenticado, así que el retorno después de autenticarse no puede llevar a otro lugar. Es distinta de la intención del flujo de
 // Google (`login`, `link`, `reauth`): esta dice qué quiere armar la persona, aquella qué hace el flujo.
+// La cuarta forma, `comment` (openspec: redesign-comment-box-phase2, ADR 0076), vuelve a comentar en la página de un artista,
+// álbum o canción tras autenticarse; tiene la menor prioridad.
 
-export type BuildIntent = { kind: "lamina"; id: string } | { kind: "discography"; artistId: string } | { kind: "year"; year: number };
+export type CommentIntentTarget = "artist" | "album" | "song";
+
+export type BuildIntent =
+  | { kind: "lamina"; id: string }
+  | { kind: "discography"; artistId: string }
+  | { kind: "year"; year: number }
+  | { kind: "comment"; target: CommentIntentTarget; id: string };
+
+const COMMENT_TARGETS: readonly CommentIntentTarget[] = ["artist", "album", "song"];
+
+/** Fragmento del destino que abre el formulario de comentario (spec comment-box). */
+export const COMMENT_INTENT_HASH = "comentar";
+
+/** `<tipo>:<uuid>` con un tipo de página conocido; cualquier otra cosa se descarta. */
+export function parseCommentIntent(value: unknown): { target: CommentIntentTarget; id: string } | null {
+  if (typeof value !== "string") return null;
+  const separator = value.indexOf(":");
+  if (separator < 0) return null;
+  const target = value.slice(0, separator) as CommentIntentTarget;
+  const id = parseLaminaIntent(value.slice(separator + 1));
+  return COMMENT_TARGETS.includes(target) && id ? { target, id } : null;
+}
 
 /** Años que acepta la intención de año: los mismos de "Tu año en discos". */
 const YEAR_MIN = 2000;
@@ -22,23 +45,44 @@ export function parseLaminaIntent(value: unknown): string | null {
   return typeof value === "string" && isValidUuid(value) ? value.toLowerCase() : null;
 }
 
-/** Intención desde los parámetros `lamina`, `discografia` y `anio`. Si llegan varias, manda la de Lámina y después la de discografía. */
-export function parseBuildIntent(params: { lamina?: unknown; discografia?: unknown; anio?: unknown }): BuildIntent | null {
+/** Parámetros de consulta que pueden llevar una intención. */
+export interface BuildIntentParams {
+  lamina?: unknown;
+  discografia?: unknown;
+  anio?: unknown;
+  comentar?: unknown;
+}
+
+/** Los parámetros de intención de una URL. */
+export function buildIntentParamsFrom(search: URLSearchParams): BuildIntentParams {
+  return { lamina: search.get("lamina"), discografia: search.get("discografia"), anio: search.get("anio"), comentar: search.get("comentar") };
+}
+
+/**
+ * Intención desde los parámetros `lamina`, `discografia`, `anio` y `comentar`. Si llegan varias, manda la de Lámina, después la de
+ * discografía, la de año y por último la de comentar.
+ */
+export function parseBuildIntent(params: BuildIntentParams): BuildIntent | null {
   const lamina = parseLaminaIntent(params.lamina);
   if (lamina) return { kind: "lamina", id: lamina };
   const artistId = parseLaminaIntent(params.discografia);
   if (artistId) return { kind: "discography", artistId };
   const year = parseYearIntent(params.anio);
-  return year !== null ? { kind: "year", year } : null;
+  if (year !== null) return { kind: "year", year };
+  const comment = parseCommentIntent(params.comentar);
+  return comment ? { kind: "comment", ...comment } : null;
 }
 
 /** Revalida una intención guardada (el estado del flujo de Google viaja en una cookie). */
 export function normalizeBuildIntent(value: unknown): BuildIntent | null {
   if (!value || typeof value !== "object") return null;
-  const candidate = value as { kind?: unknown; id?: unknown; artistId?: unknown; year?: unknown };
+  const candidate = value as { kind?: unknown; id?: unknown; artistId?: unknown; year?: unknown; target?: unknown };
   if (candidate.kind === "lamina") return parseBuildIntent({ lamina: candidate.id });
   if (candidate.kind === "discography") return parseBuildIntent({ discografia: candidate.artistId });
   if (candidate.kind === "year") return parseBuildIntent({ anio: candidate.year });
+  if (candidate.kind === "comment" && typeof candidate.target === "string" && typeof candidate.id === "string") {
+    return parseBuildIntent({ comentar: `${candidate.target}:${candidate.id}` });
+  }
   return null;
 }
 
@@ -57,10 +101,16 @@ export function yearBuildHref(username: string, year: number): string {
   return `/users/${encodeURIComponent(username)}/year/${year}`;
 }
 
+/** Destino para comentar: la página del objeto con el formulario abierto. */
+export function commentBuildHref(target: CommentIntentTarget, id: string): string {
+  return `/${target}/${id}#${COMMENT_INTENT_HASH}`;
+}
+
 /** Destino de una intención para el usuario autenticado. */
 export function buildIntentDestination(intent: BuildIntent, username: string): string {
   if (intent.kind === "lamina") return laminaBuildHref(intent.id);
   if (intent.kind === "discography") return discographyBuildHref(username, intent.artistId);
+  if (intent.kind === "comment") return commentBuildHref(intent.target, intent.id);
   return yearBuildHref(username, intent.year);
 }
 
@@ -69,6 +119,7 @@ export function buildIntentQuery(intent: BuildIntent | null): string {
   if (!intent) return "";
   if (intent.kind === "lamina") return `lamina=${intent.id}`;
   if (intent.kind === "discography") return `discografia=${intent.artistId}`;
+  if (intent.kind === "comment") return `comentar=${intent.target}:${intent.id}`;
   return `anio=${intent.year}`;
 }
 

@@ -9,7 +9,7 @@ import {
   resolveLocale,
   setOAuthFlowCookies,
 } from "@/services/auth/oauth-flow";
-import { parseBuildIntent } from "@/lib/laminas/intent";
+import { buildIntentParamsFrom, parseBuildIntent } from "@/lib/laminas/intent";
 import { resolveSession } from "@/services/auth/sessions";
 import { consumeAuthAttempt, getAuthClientIp, ipAttemptKeys } from "@/services/auth/rate-limit";
 
@@ -49,7 +49,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const remember = url.searchParams.get("remember") !== "0";
 
   const adapter = new GoogleOAuthAdapter();
-  const buildIntent = parseBuildIntent({ lamina: url.searchParams.get("lamina"), discografia: url.searchParams.get("discografia"), anio: url.searchParams.get("anio") });
+  const buildIntent = parseBuildIntent(buildIntentParamsFrom(url.searchParams));
   const flowState = generateOAuthFlowState(locale, account, remember, buildIntent);
   await setOAuthFlowCookies(flowState);
 
