@@ -880,7 +880,8 @@
       "histogramMin": "½★",
       "histogramMax": "5★",
       "fewerShort": "<{threshold}",
-      "appearsInLists": "{count, plural, one {Aparece en # lista} other {Aparece en # listas}}"
+      "appearsInLists": "{count, plural, one {Aparece en # lista} other {Aparece en # listas}}",
+      "commentsLink": "{count, plural, one {# comentario} other {# comentarios}}"
     },
     "tabs": {
       "label": "Secciones del álbum",
@@ -1553,7 +1554,15 @@
       "albums": "Discos, ediciones, comparaciones",
       "songs": "Temas, versiones, letras",
       "general": "Conciertos, historia, todo lo demás"
-    }
+    },
+    "commentsHeadingCount": "Comentarios · {count, number}",
+    "sortLabel": "Ordenar comentarios",
+    "sort": {
+      "recent": "Recientes",
+      "liked": "Más apreciados"
+    },
+    "authorRating": "Le puso {stars, number} {stars, plural, one {estrella} other {estrellas}}",
+    "topicChipLabel": "{topic}, {count, plural, one {# comentario} other {# comentarios}}"
   },
   "versionAttributes": {
     "live": "En vivo",

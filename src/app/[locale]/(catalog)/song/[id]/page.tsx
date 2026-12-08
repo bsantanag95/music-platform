@@ -205,7 +205,7 @@ async function SongPage({ params }: SongPageProps) {
             versionLine={versionLine}
           />
           {corrected}
-          <SongCommunity stats={stats} listsHref={itemListsHref({ type: "recording", id: recordingId })} />
+          <SongCommunity stats={stats} listsHref={itemListsHref({ type: "recording", id: recordingId })} commentCount={comments.total} />
         </div>
         {hasCardSide && (
           <div className="col-span-2 flex min-w-0 flex-col gap-4 self-start border-t border-ink-border pt-3 sm:pt-4 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">

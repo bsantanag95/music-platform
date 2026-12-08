@@ -183,10 +183,18 @@ describe("servicio social", () => {
       await expect(listComments(target, 1, 20, null, "foro")).rejects.toMatchObject({ code: "INVALID_TOPIC" });
     });
 
+    /** Dobles de la página (`select…innerJoin…offset`) y del conteo agregado (`select…from…where`), que corren en paralelo. */
+    function mockList(rows: unknown[], counts: Record<string, number> = { total: rows.length, start: 0, albums: 0, songs: 0, general: 0 }) {
+      const offset = vi.fn().mockResolvedValue(rows);
+      const orderBy = vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ offset }) });
+      const where = vi.fn().mockReturnValue({ orderBy });
+      const countWhere = vi.fn().mockResolvedValue([counts]);
+      mocks.db.select.mockReturnValue({ from: vi.fn().mockReturnValue({ innerJoin: vi.fn().mockReturnValue({ where }), where: countWhere }) });
+      return { where, orderBy, countWhere };
+    }
+
     it("lista un artista filtrado por tema y devuelve el tema de cada comentario", async () => {
-      const offset = vi.fn().mockResolvedValue([{ ...createdRow, topic: "start", likes: 0, likedByMe: false }]);
-      const where = vi.fn().mockReturnValue({ orderBy: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ offset }) }) });
-      mocks.db.select.mockReturnValue({ from: vi.fn().mockReturnValue({ innerJoin: vi.fn().mockReturnValue({ where }) }) });
+      const { where } = mockList([{ ...createdRow, topic: "start", likes: 0, likedByMe: false, authorStars: null }]);
 
       const result = await listComments(target, 1, 20, null, "start");
 
@@ -194,13 +202,44 @@ describe("servicio social", () => {
       expect(result.comments[0]).toMatchObject({ topic: "start" });
     });
 
+    it("devuelve el total y, en artista, el conteo por tema, sin depender del filtro (redesign-comment-box-phase3)", async () => {
+      mockList([{ ...createdRow, topic: "albums", likes: 0, likedByMe: false, authorStars: null }], { total: 14, start: 3, albums: 6, songs: 3, general: 2 });
+
+      const result = await listComments(target, 1, 20, null, "albums");
+
+      expect(result.total).toBe(14);
+      expect(result.topicCounts).toEqual({ start: 3, albums: 6, songs: 3, general: 2 });
+    });
+
+    it("en un álbum devuelve el total sin conteo por tema y la nota pública del autor", async () => {
+      mockList([
+        { ...createdRow, topic: null, likes: 0, likedByMe: false, authorStars: "4.5" },
+        { ...createdRow, id: "00000000-0000-4000-8000-000000000008", topic: null, likes: 0, likedByMe: false, authorStars: null },
+      ], { total: 2, start: 0, albums: 0, songs: 0, general: 0 });
+
+      const result = await listComments(album, 1, 20, null);
+
+      expect(result.total).toBe(2);
+      expect(result).not.toHaveProperty("topicCounts");
+      expect(result.comments.map((item) => item.authorRating)).toEqual([{ stars: 4.5 }, null]);
+    });
+
+    it("«Más apreciados» ordena por likes umbralizados y después por fecha", async () => {
+      const { orderBy } = mockList([]);
+
+      await listComments(album, 1, 20, null, undefined, "liked");
+
+      const [first] = orderBy.mock.calls[0] as unknown[];
+      expect(orderBy.mock.calls[0]).toHaveLength(3);
+      // La primera clave usa el umbral de likes (3), no la cifra real.
+      expect(JSON.stringify(first)).toContain("THEN");
+    });
+
     it("resuelve las fotos de perfil de toda la página con una sola llamada y oculta la de una cuenta desactivada", async () => {
       const withPhoto = { ...createdRow, likes: 0, likedByMe: false, user: { ...createdRow.user, avatarImageId: "img-1" } };
       const withoutPhoto = { ...createdRow, id: "00000000-0000-4000-8000-000000000008", likes: 0, likedByMe: false };
       const deactivated = { ...createdRow, id: "00000000-0000-4000-8000-000000000009", likes: 0, likedByMe: false, user: { ...createdRow.user, deactivatedAt: new Date(), avatarImageId: "img-2" } };
-      const offset = vi.fn().mockResolvedValue([withPhoto, withoutPhoto, deactivated]);
-      const where = vi.fn().mockReturnValue({ orderBy: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ offset }) }) });
-      mocks.db.select.mockReturnValue({ from: vi.fn().mockReturnValue({ innerJoin: vi.fn().mockReturnValue({ where }) }) });
+      mockList([withPhoto, withoutPhoto, deactivated]);
       avatarMocks.resolveImageUrls.mockClear();
       avatarMocks.resolveImageUrls.mockResolvedValueOnce(new Map([["img-1", "https://img.test/a.webp"], ["img-2", "https://img.test/b.webp"]]));
 

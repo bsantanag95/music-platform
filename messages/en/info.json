@@ -145,7 +145,7 @@
         "items": [
           "Public or private profile: with a private profile, only people who follow you with an approved request can see your content.",
           "Audience of each entry: listens, favorites, lists, collection and concerts can be private, followers only or public. You choose a default audience and can change it later, in Settings → Privacy and audience.",
-          "Ratings and comments: they have no audience of their own. Comments are public; a rating is visible to you and the people who follow you, except those you feature, those you share and those that accompany a review.",
+          "Ratings and comments: they have no audience of their own. Comments are public; a rating is visible to you and the people who follow you, except those you feature, those you share and those that accompany a review. Those public ratings also appear next to your comments on the same album or song.",
           "Followers and blocks: manage who follows you, requests and blocked accounts in Settings → Network."
         ],
         "paragraphs": [

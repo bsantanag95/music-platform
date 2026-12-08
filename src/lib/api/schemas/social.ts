@@ -97,6 +97,9 @@ export const CommentSchema = z.object({
   // Likes (add-comment-likes): cifra visible (null bajo el umbral de 3) y si el visitante likeó.
   likeCount: z.number().int().nullable().default(null),
   likedByMe: z.boolean().default(false),
+  // Estrellas del autor sobre el mismo álbum o canción, solo si esa valoración ya es pública (redesign-comment-box-phase3, D4);
+  // null en artista, en respuestas y en cualquier otro caso.
+  authorRating: z.object({ stars: z.number() }).nullable().default(null),
 });
 export const CommentLikeResponseSchema = z.object({
   liked: z.boolean(),
@@ -110,7 +113,14 @@ export const CommentsResponseSchema = z.object({
   page: z.number().int(),
   pageSize: z.number().int(),
   hasNext: z.boolean(),
+  // Raíces visibles del objetivo, sin filtro de tema (redesign-comment-box-phase3, D1). Los hilos de respuestas no lo traen.
+  total: z.number().int().default(0),
+  // Solo artista: raíces visibles por tema.
+  topicCounts: z.record(CommentTopicSchema, z.number().int()).optional(),
 });
+export const COMMENT_SORTS = ["recent", "liked"] as const;
+export const CommentSortSchema = z.enum(COMMENT_SORTS);
+export type CommentSort = z.infer<typeof CommentSortSchema>;
 export type CommentsResponse = z.infer<typeof CommentsResponseSchema>;
 
 // Reseña (openspec: add-album-review). `title` opcional: se acepta ausente o

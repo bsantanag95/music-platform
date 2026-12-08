@@ -7,12 +7,13 @@ import { resolveImageUrls } from "@/services/storage/avatar-urls";
 import { ApiError } from "@/lib/api/errors";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
-import { COMMENT_LIKE_COUNT_SQL, likedByViewerSql, thresholdedLikeCount } from "@/services/social/comment-likes";
+import { COMMENT_LIKE_COUNT_SQL, COMMENT_LIKE_DISPLAY_THRESHOLD, likedByViewerSql, thresholdedLikeCount } from "@/services/social/comment-likes";
 import { COMMENT_EFFECTIVE_TOPIC_SQL, COMMENT_REPLY_COUNT_SQL, rootCommentsOnly } from "@/services/social/comment-roots";
 import { isBlockedBetween } from "@/services/social/relations";
 import { emitReplyNotifications } from "@/services/notifications/emit";
 import { isScoreCoherent, starsFromScore } from "@/lib/rating-range";
 import type { SocialTargetType } from "@/lib/api/schemas/common";
+import type { CommentSort } from "@/lib/api/schemas/social";
 
 type TargetColumn = "artistId" | "releaseGroupId" | "recordingId";
 const targetColumns: Record<SocialTargetType, TargetColumn> = {
@@ -146,16 +147,74 @@ function resolveCommentAvatars(rows: ReadonlyArray<{ user: CommentAuthorRow }>) 
   return resolveImageUrls(rows.map((row) => (row.user.deactivatedAt == null ? row.user.avatarImageId : null)));
 }
 
+
+/** Likes que cuentan para «Más apreciados»: por debajo del umbral valen 0, para no revelar cifras que la interfaz oculta. */
+const COMMENT_LIKES_FOR_SORT_SQL = sql<number>`CASE WHEN ${COMMENT_LIKE_COUNT_SQL} >= ${COMMENT_LIKE_DISPLAY_THRESHOLD} THEN ${COMMENT_LIKE_COUNT_SQL} ELSE 0 END`;
+
+/**
+ * Estrellas del autor sobre el mismo álbum o canción, solo si esa valoración ya es pública (D4, decisión del 2026-12-08): acompaña
+ * una reseña visible suya sobre el objeto, o está destacada o compartida y su perfil es público. Igual para cualquier visitante.
+ * Correlacionada con `comment` y `app_user` del listado. Artista: `null` (las valoraciones de artistas no se comparten).
+ */
+function publicAuthorRatingSql(target: SocialTarget) {
+  if (target.type === "artist") return sql<string | null>`NULL::numeric`;
+  const column = target.type === "release-group" ? sql.raw("release_group_id") : sql.raw("recording_id");
+  return sql<string | null>`(
+    SELECT r.stars FROM rating r
+    WHERE r.user_id = ${comment.userId} AND r.${column} = ${target.id} AND ${appUser.deactivatedAt} IS NULL
+      AND (
+        EXISTS (SELECT 1 FROM review rv WHERE rv.user_id = r.user_id AND rv.${column} = r.${column} AND rv.moderation_status = 'visible')
+        OR (${appUser.profileVisibility} = 'public' AND (
+          EXISTS (SELECT 1 FROM rating_highlight h WHERE h.rating_id = r.id) OR EXISTS (SELECT 1 FROM rating_share sh WHERE sh.rating_id = r.id)
+        ))
+      )
+    LIMIT 1
+  )`;
+}
+
+/** Total de raíces visibles del objetivo y, en artista, por tema (D1): una sola consulta, sin filtro de tema. */
+async function countComments(target: SocialTarget) {
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      start: sql<number>`count(*) FILTER (WHERE ${comment.topic} = 'start')::int`,
+      albums: sql<number>`count(*) FILTER (WHERE ${comment.topic} = 'albums')::int`,
+      songs: sql<number>`count(*) FILTER (WHERE ${comment.topic} = 'songs')::int`,
+      general: sql<number>`count(*) FILTER (WHERE ${comment.topic} = 'general')::int`,
+    })
+    .from(comment)
+    .where(and(rootCommentsOnly(), commentTargetWhere(target), eq(comment.moderationStatus, "visible")));
+  const total = row?.total ?? 0;
+  if (target.type !== "artist") return { total };
+  return { total, topicCounts: { start: row?.start ?? 0, albums: row?.albums ?? 0, songs: row?.songs ?? 0, general: row?.general ?? 0 } };
+}
+
 /**
  * `viewerId`: quien mira (opcional), para `likedByMe`; la cifra de likes sale umbralizada.
  * `topic`: filtro por tema, solo para artistas (add-artist-comment-topics); sin él, todos los temas.
+ * `sort`: `recent` (por defecto) o `liked` (redesign-comment-box-phase3). La respuesta trae `total` y, en artista, `topicCounts`.
  */
-export async function listComments(target: SocialTarget, page = 1, pageSize = 20, viewerId: string | null = null, topic?: string | null) {
+export async function listComments(target: SocialTarget, page = 1, pageSize = 20, viewerId: string | null = null, topic?: string | null, sort: CommentSort = "recent") {
   const topicFilter = parseTopic(target, topic);
-  const rows = await db.select({ id: comment.id, body: comment.body, topic: comment.topic, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(rootCommentsOnly(), commentTargetWhere(target), eq(comment.moderationStatus, "visible"), topicFilter ? eq(comment.topic, topicFilter) : undefined)).orderBy(desc(comment.createdAt), desc(comment.id)).limit(pageSize + 1).offset((page - 1) * pageSize);
+  const order = sort === "liked"
+    ? [desc(COMMENT_LIKES_FOR_SORT_SQL), desc(comment.createdAt), desc(comment.id)]
+    : [desc(comment.createdAt), desc(comment.id)];
+  const [rows, counts] = await Promise.all([
+    db.select({ id: comment.id, body: comment.body, topic: comment.topic, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, authorStars: publicAuthorRatingSql(target), user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(rootCommentsOnly(), commentTargetWhere(target), eq(comment.moderationStatus, "visible"), topicFilter ? eq(comment.topic, topicFilter) : undefined)).orderBy(...order).limit(pageSize + 1).offset((page - 1) * pageSize),
+    countComments(target),
+  ]);
   const pageRows = rows.slice(0, pageSize);
   const avatars = await resolveCommentAvatars(pageRows);
-  return { comments: pageRows.map((row) => serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe }, avatars)), page, pageSize, hasNext: rows.length > pageSize };
+  return {
+    comments: pageRows.map((row) => ({
+      ...serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe }, avatars),
+      authorRating: row.authorStars != null ? { stars: Number(row.authorStars) } : null,
+    })),
+    page,
+    pageSize,
+    hasNext: rows.length > pageSize,
+    ...counts,
+  };
 }
 
 function commentTargetWhere(target: SocialTarget) {
@@ -342,5 +401,5 @@ function serializeRating(row: typeof rating.$inferSelect) {
 function serializeComment(row: { id: string; body: string; topic: CommentTopic | null; parentId?: string | null; replyCount?: number; createdAt: Date; user: CommentAuthorRow }, likes: { likes: number; likedByMe: boolean } = { likes: 0, likedByMe: false }, avatars: ReadonlyMap<string, string> = new Map()) {
   // Una cuenta desactivada conserva sus comentarios, pero sin nombre ni usuario reales ni foto.
   const avatarUrl = row.user.deactivatedAt == null && row.user.avatarImageId ? (avatars.get(row.user.avatarImageId) ?? null) : null;
-  return { id: row.id, body: row.body, topic: row.topic, parentId: row.parentId ?? null, replyCount: row.replyCount ?? 0, user: { ...maskAuthor(row.user), avatarUrl }, createdAt: row.createdAt.toISOString(), likeCount: thresholdedLikeCount(likes.likes), likedByMe: likes.likedByMe };
+  return { id: row.id, body: row.body, topic: row.topic, parentId: row.parentId ?? null, replyCount: row.replyCount ?? 0, user: { ...maskAuthor(row.user), avatarUrl }, createdAt: row.createdAt.toISOString(), likeCount: thresholdedLikeCount(likes.likes), likedByMe: likes.likedByMe, authorRating: null as { stars: number } | null };
 }

@@ -190,9 +190,13 @@ La sección de comentarios es la misma en artista, álbum y canción (`Comments`
   persona vuelve a la página con `#comentar`, que abre y enfoca el formulario. Con sesión y sin comentarios, un
   título y una línea invitan a escribir el primero; en artista, los cuatro temas con su descripción son atajos que
   abren el formulario con ese tema, y los chips de filtro se ocultan mientras el filtro sea «Todos».
-- **Datos (Fase 3, pendiente).** Total y conteo por tema en el listado («Comentarios · N», cifras en los
-  chips), orden «Más apreciados», el bloque «Comunidad» de álbum y canción contando los comentarios, y la
-  valoración del autor junto a su nombre solo cuando quien mira ya puede verla.
+- **Datos (Fase 3, implementada).** El listado trae el total de raíces visibles y, en artista, el conteo por
+  tema: el título dice «Comentarios · N» y cada chip su cifra, que se mantienen al publicar, borrar o bloquear.
+  Con 2 o más comentarios, «Recientes · Más apreciados» ordena la lista; «Más apreciados» cuenta likes solo desde
+  3 (el umbral en que se muestran) y deja el resto por fecha, combinado con el tema y «Cargar más». Bajo la franja
+  «Comunidad» de álbum y canción, «N comentarios» enlaza a la sección (`#comentarios`) y basta para que el bloque se
+  dibuje. En álbum y canción, la valoración del autor aparece junto a su nombre solo si ya es pública (reseña visible,
+  o destacada o compartida con perfil público), igual para todo visitante; nunca en artista ni en respuestas.
 
 ## Valoraciones (antes «Mis valoraciones») (cambio `add-my-ratings-library`)
 

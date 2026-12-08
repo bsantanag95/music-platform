@@ -281,6 +281,21 @@ describe("página de canción", () => {
     expect(screen.queryByText(song.community.reaction)).not.toBeInTheDocument();
   });
 
+  it("comunidad con solo un comentario: el enlace a la sección, sin decir que no hay actividad (redesign-comment-box-phase3)", async () => {
+    const { listComments } = await import("@/services/social");
+    vi.mocked(listComments).mockResolvedValueOnce({ comments: [], page: 1, pageSize: 20, hasNext: false, total: 1 });
+    mocks.loadSongCommunity.mockResolvedValue({
+      ratings: { count: 0, averageStars: null },
+      reactions: { count: 0, top: null },
+      favorites: { kind: "exact", value: 0 },
+      listCount: 0,
+    });
+    await renderPage();
+    const block = screen.getByRole("region", { name: catalogEs.album.community.heading });
+    expect(within(block).getByRole("link", { name: "1 comentario →" })).toHaveAttribute("href", "#comentarios");
+    expect(screen.queryByText(/Todavía hay poca actividad/)).not.toBeInTheDocument();
+  });
+
   it("comunidad con algún dato: la franja del álbum, sin celdas vacías ni guiones", async () => {
     mocks.loadSongCommunity.mockResolvedValue({
       ratings: { count: 3, averageStars: null },

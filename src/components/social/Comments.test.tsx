@@ -46,9 +46,10 @@ const comment = (id: string, topic: Topic | null, body = `texto ${id}`, replyCou
   createdAt: "2026-10-01T00:00:00.000Z",
   likeCount: null,
   likedByMe: false,
+  authorRating: null as { stars: number } | null,
 });
 
-const page = (comments: ReturnType<typeof comment>[], hasNext = false): CommentsResponse => ({ comments, page: 1, pageSize: 20, hasNext });
+const page = (comments: ReturnType<typeof comment>[], hasNext = false, total = comments.length): CommentsResponse => ({ comments, page: 1, pageSize: 20, hasNext, total });
 
 const artistProps = {
   target: "artist" as const,
@@ -122,7 +123,7 @@ describe("Comments con temas (artista)", () => {
   it("muestra el título Comentarios, los chips y el tema de cada comentario", () => {
     renderWithIntl(<Comments {...artistProps} topics initial={page([comment("1", "start"), comment("2", "general")])} />);
 
-    expect(screen.getByRole("heading", { name: "Comentarios" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Comentarios · 2" })).toBeInTheDocument();
     const chips = within(screen.getByRole("group", { name: "Filtrar comentarios por tema" }));
     for (const name of ["Todos", "Para empezar", "Álbumes", "Canciones", "General"]) {
       expect(chips.getByRole("button", { name })).toBeInTheDocument();
@@ -164,7 +165,7 @@ describe("Comments con temas (artista)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Para empezar" }));
 
     await waitFor(() => expect(screen.getByText("empezá por el primero")).toBeInTheDocument());
-    expect(mocks.getComments).toHaveBeenCalledWith("artist", artistProps.targetId, 1, 20, "start");
+    expect(mocks.getComments).toHaveBeenCalledWith("artist", artistProps.targetId, 1, 20, "start", "recent");
     expect(screen.queryByText("texto 1")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Para empezar", pressed: true })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
@@ -213,7 +214,7 @@ describe("Comments con temas (artista)", () => {
     await userEvent.type(screen.getByLabelText("Comentario"), "su mejor tema");
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
-    await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 1, 20, "songs"));
+    await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 1, 20, "songs", "recent"));
     expect(await screen.findByRole("button", { name: "Canciones", pressed: true })).toBeInTheDocument();
   });
 
@@ -226,7 +227,7 @@ describe("Comments con temas (artista)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Para empezar" }));
     await userEvent.click(await screen.findByRole("button", { name: "Cargar más comentarios" }));
 
-    await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 2, 20, "start"));
+    await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 2, 20, "start", "recent"));
   });
 
   it("cada comentario raíz ofrece su hilo: conteo de respuestas o Responder", () => {
@@ -273,7 +274,7 @@ describe("Comments sin temas (álbum y canción)", () => {
   it("no muestra chips, selector ni etiqueta de tema", () => {
     renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([comment("1", null)])} />);
 
-    expect(screen.getByRole("heading", { name: "Comentarios" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Comentarios · 1" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Filtrar comentarios por tema" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Tema")).not.toBeInTheDocument();
     expect(screen.queryByText("General")).not.toBeInTheDocument();
@@ -371,5 +372,64 @@ describe("Comments: contador y estado vacío de artista", () => {
 
     expect(screen.getByLabelText("Comentario")).toHaveFocus();
     expect(screen.getByRole("radio", { name: "Álbumes" })).toBeChecked();
+  });
+});
+
+describe("Comments: cifras, orden y nota del autor (redesign-comment-box-phase3)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const counts = { start: 3, albums: 6, songs: 3, general: 2 };
+
+  it("el título y los chips muestran las cifras, que se actualizan al publicar", async () => {
+    mocks.createComment.mockResolvedValue(comment("n", "albums", "uno más"));
+    mocks.deleteComment.mockResolvedValue(null);
+    renderWithIntl(<Comments {...artistProps} topics initial={{ ...page([comment("1", "albums", "mío"), comment("2", "start")], false, 14), topicCounts: counts }} userId="u-1" />);
+
+    expect(screen.getByRole("heading", { name: "Comentarios · 14" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Álbumes, 6 comentarios" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Todos" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Escribe un comentario" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Álbumes" }));
+    await userEvent.type(screen.getByLabelText("Comentario"), "uno más");
+    await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(await screen.findByRole("heading", { name: "Comentarios · 15" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Álbumes, 7 comentarios" })).toBeInTheDocument();
+  });
+
+  it("el control de orden aparece con 2 o más comentarios y combina orden, tema y cargar más", async () => {
+    mocks.getComments
+      .mockResolvedValueOnce({ ...page([comment("3", "albums")], true, 14), topicCounts: counts })
+      .mockResolvedValueOnce({ ...page([comment("4", "albums")], true, 14), topicCounts: counts })
+      .mockResolvedValueOnce({ ...page([comment("5", "albums")], false, 14), page: 2, topicCounts: counts });
+    renderWithIntl(<Comments {...artistProps} topics initial={{ ...page([comment("1", "albums"), comment("2", "start")], false, 14), topicCounts: counts }} />);
+
+    expect(screen.getByRole("button", { name: "Recientes", pressed: true })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Álbumes, 6 comentarios" }));
+    await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 1, 20, "albums", "recent"));
+    await userEvent.click(screen.getByRole("button", { name: "Más apreciados" }));
+    await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 1, 20, "albums", "liked"));
+    expect(screen.getByRole("button", { name: "Más apreciados", pressed: true })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Cargar más comentarios" }));
+    await waitFor(() => expect(mocks.getComments).toHaveBeenLastCalledWith("artist", artistProps.targetId, 2, 20, "albums", "liked"));
+  });
+
+  it("con un solo comentario no hay control de orden", () => {
+    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated={false} initial={page([comment("1", null)])} />);
+    expect(screen.queryByRole("group", { name: "Ordenar comentarios" })).not.toBeInTheDocument();
+  });
+
+  it("muestra la nota pública del autor junto a su nombre", () => {
+    renderWithIntl(
+      <Comments target="release-group" targetId="rg" authenticated={false} initial={page([{ ...comment("1", null), authorRating: { stars: 4.5 } }, comment("2", null)])} />,
+    );
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(within(first!).getByRole("img", { name: "Le puso 4,5 estrellas" })).toBeInTheDocument();
+    expect(within(second!).queryByRole("img", { name: /Le puso/ })).not.toBeInTheDocument();
+  });
+
+  it("el título es el ancla de la sección", () => {
+    renderWithIntl(<Comments target="recording" targetId="s" authenticated={false} initial={page([comment("1", null)])} />);
+    expect(screen.getByRole("heading", { name: "Comentarios · 1" })).toHaveAttribute("id", "comentarios");
   });
 });

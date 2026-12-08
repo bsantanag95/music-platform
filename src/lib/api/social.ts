@@ -8,6 +8,7 @@ import {
   RatingsResponseSchema,
   ReviewMutationResponseSchema,
   ReviewsResponseSchema,
+  type CommentSort,
   type CommentTopic,
   type CommentsResponse,
   type RatingsResponse,
@@ -31,7 +32,7 @@ export function deleteRating(target: Target, id: string) { return apiFetch(`${pa
 // Destacar/quitar una valoración propia del perfil (openspec: rework-user-profile, `rating-highlights`).
 export function highlightRating(ratingId: string): Promise<RatingHighlightsResponse> { return apiFetch(`/api/me/rating-highlights/${ratingId}`, RatingHighlightsResponseSchema, { method: "PUT" }); }
 export function unhighlightRating(ratingId: string): Promise<RatingHighlightsResponse> { return apiFetch(`/api/me/rating-highlights/${ratingId}`, RatingHighlightsResponseSchema, { method: "DELETE" }); }
-export function getComments(target: Target, id: string, page = 1, pageSize = 20, topic?: CommentTopic): Promise<CommentsResponse> { return apiFetch(`${path(target, id)}/comments?page=${page}&pageSize=${pageSize}${topic ? `&topic=${topic}` : ""}`, CommentsResponseSchema); }
+export function getComments(target: Target, id: string, page = 1, pageSize = 20, topic?: CommentTopic, sort: CommentSort = "recent"): Promise<CommentsResponse> { return apiFetch(`${path(target, id)}/comments?page=${page}&pageSize=${pageSize}${topic ? `&topic=${topic}` : ""}${sort === "recent" ? "" : `&sort=${sort}`}`, CommentsResponseSchema); }
 export function createComment(target: Target, id: string, body: string, topic?: CommentTopic) { return apiFetch(`${path(target, id)}/comments`, CommentMutationResponseSchema, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(topic ? { body, topic } : { body }) }).then((response) => response.comment); }
 export function updateComment(id: string, body: string) { return apiFetch(`/api/catalog/comments/${id}`, CommentMutationResponseSchema, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ body }) }).then((response) => response.comment); }
 // Respuestas de un nivel a comentarios de artista (openspec: add-comment-replies).

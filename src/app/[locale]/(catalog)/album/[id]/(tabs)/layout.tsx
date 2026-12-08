@@ -196,7 +196,7 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
                   />
                 ) : null}
                 {corrected}
-                <CommunityStats stats={stats} listsHref={itemListsHref({ type: "release-group", id: releaseGroupId })} />
+                <CommunityStats stats={stats} listsHref={itemListsHref({ type: "release-group", id: releaseGroupId })} commentCount={comments.total} />
               </div>
             </div>
             {/* Sin sesión, «Valorar este disco» y «Lo quiero escuchar» en lugar del panel; con sesión, el panel entero en la columna derecha. */}

@@ -5,13 +5,16 @@ import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api/client";
 import { COMMENT_INTENT_HASH, type CommentIntentTarget } from "@/lib/laminas/intent";
 import { createComment, getComments, getRootComment } from "@/lib/api/social";
-import type { CommentTopic, CommentsResponse } from "@/lib/api/schemas/social";
+import type { CommentSort, CommentTopic, CommentsResponse } from "@/lib/api/schemas/social";
 import { CommentRow, type CommentItem } from "./CommentRow";
 import { CommentThread } from "./CommentThread";
 import { COMMENT_TOPICS as TOPICS, CommentComposer, type ComposerViewer } from "./CommentComposer";
 import { CommentsInvite } from "./CommentsInvite";
 
 const DEFAULT_TOPIC: CommentTopic = "general";
+
+/** Ancla de la sección (título): la usa el enlace «N comentarios» del bloque Comunidad. */
+export const COMMENTS_ANCHOR = "comentarios";
 
 /** Tipo de página de cada objetivo de comentario: la pregunta del formulario y la intención al autenticarse. */
 const PAGE_OF_TARGET: Record<CommentsProps["target"], CommentIntentTarget> = {
@@ -57,9 +60,14 @@ export function Comments({
   const pageKind = PAGE_OF_TARGET[target];
   const t = useTranslations("catalog.social");
   const tErrors = useTranslations("errors");
-  // Destino del foco al borrar el último comentario (spec comment-box).
-  const headingId = `comments-heading-${useId().replace(/:/g, "")}`;
+  // Destino del foco al borrar el último comentario (spec comment-box) y ancla del enlace «N comentarios» de Comunidad
+  // (redesign-comment-box-phase3, D3): hay una sola sección por página.
+  const headingId = COMMENTS_ANCHOR;
   const [comments, setComments] = useState(initial.comments);
+  // Cifras (D1): total de raíces visibles y, en artista, por tema. Se mantienen aquí al publicar, borrar y bloquear.
+  const [total, setTotal] = useState(initial.total);
+  const [topicCounts, setTopicCounts] = useState(initial.topicCounts);
+  const [sort, setSort] = useState<CommentSort>("recent");
   // Filtro activo (`null` = todos) y tema del formulario: arranca en `general`, o en el tema del
   // chip activo (add-artist-comment-topics, D8).
   const [activeTopic, setActiveTopic] = useState<CommentTopic | null>(null);
@@ -144,6 +152,7 @@ export function Comments({
   /** Publica; si falla, lanza para que el formulario muestre el error y conserve el texto. */
   async function handlePublish(body: string) {
     const created = await createComment(target, targetId, body, topics ? composeTopic : undefined);
+    adjustCounts(created.topic, 1);
     if (topics && activeTopic && created.topic !== activeTopic) {
       // El comentario cae en otro tema que el filtro activo: se pasa a ese tema para que se vea.
       await applyFilter(created.topic);
@@ -153,19 +162,36 @@ export function Comments({
     setFocusCommentId(created.id);
   }
 
-  /** Cambia el filtro (`null` = todos) y reemplaza la lista con la primera página de ese tema. */
-  async function applyFilter(topic: CommentTopic | null) {
+  /** Suma o resta comentarios al total y al tema (D1). */
+  function adjustCounts(topic: CommentTopic | null, delta: number) {
+    setTotal((value) => Math.max(0, value + delta));
+    if (topic) setTopicCounts((counts) => (counts ? { ...counts, [topic]: Math.max(0, (counts[topic] ?? 0) + delta) } : counts));
+  }
+
+  /** Quita de la vista y de las cifras los comentarios cargados que cumplen `match`. */
+  function removeComments(match: (item: (typeof comments)[number]) => boolean) {
+    const removed = comments.filter(match);
+    if (removed.length === 0) return;
+    setComments((current) => current.filter((item) => !match(item)));
+    for (const item of removed) adjustCounts(item.topic, -1);
+  }
+
+  /** Cambia el filtro (`null` = todos) o el orden y reemplaza la lista con la primera página. */
+  async function applyFilter(topic: CommentTopic | null, nextSort: CommentSort = sort) {
     const request = ++filterRequest.current;
     setActiveTopic(topic);
+    setSort(nextSort);
     if (topic) setComposeTopic(topic);
     setPending(true);
     setErrorCode(null);
     try {
-      const first = await getComments(target, targetId, 1, initial.pageSize, topic ?? undefined);
+      const first = await getComments(target, targetId, 1, initial.pageSize, topic ?? undefined, nextSort);
       if (request !== filterRequest.current) return;
       setComments(first.comments);
       setPage(first.page);
       setHasNext(first.hasNext);
+      setTotal(first.total);
+      setTopicCounts(first.topicCounts);
     } catch (error) {
       if (request !== filterRequest.current) return;
       setErrorCode(error instanceof ApiError ? error.code : "INTERNAL_ERROR");
@@ -178,7 +204,7 @@ export function Comments({
     setPending(true);
     setErrorCode(null);
     try {
-      const next = await getComments(target, targetId, page + 1, initial.pageSize, activeTopic ?? undefined);
+      const next = await getComments(target, targetId, page + 1, initial.pageSize, activeTopic ?? undefined, sort);
       setComments((current) => [...current, ...next.comments]);
       setPage(next.page);
       setHasNext(next.hasNext);
@@ -195,12 +221,28 @@ export function Comments({
 
   return (
     <section id={COMMENT_INTENT_HASH} aria-labelledby={headingId} className="flex w-full scroll-mt-20 flex-col gap-4 border-t border-ink-border pt-6">
-      <h2 id={headingId} tabIndex={-1} className={headingClassName}>{t("commentsHeading")}</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h2 id={headingId} tabIndex={-1} className={headingClassName} style={{ scrollMarginTop: "5rem" }}>{total > 0 ? t("commentsHeadingCount", { count: total }) : t("commentsHeading")}</h2>
+        {total >= 2 ? (
+          // Orden (D2): con un solo comentario no hay nada que ordenar.
+          <div role="group" aria-label={t("sortLabel")} className="flex gap-1 font-data text-xs">
+            {(["recent", "liked"] as const).map((option) => (
+              <button key={option} type="button" aria-pressed={sort === option} disabled={pending} onClick={() => void applyFilter(activeTopic, option)} className={`rounded-md border px-2.5 py-1 transition-colors disabled:opacity-50 [@media(pointer:coarse)]:min-h-11 ${sort === option ? "border-ink-border text-paper" : "border-transparent text-paper-muted hover:text-paper"}`}>{t(`sort.${option}`)}</button>
+            ))}
+          </div>
+        ) : null}
+      </div>
       {showChips && (
         <div role="group" aria-label={t("topicFilterLabel")} className="flex flex-wrap gap-2">
-          {[null, ...TOPICS].map((topic) => (
-            <button key={topic ?? "all"} type="button" aria-pressed={activeTopic === topic} disabled={pending} onClick={() => void applyFilter(topic)} className={`rounded-full border px-3 py-1 font-data text-xs disabled:opacity-50 [@media(pointer:coarse)]:min-h-11 ${activeTopic === topic ? "border-amber bg-amber text-ink" : "border-ink-border text-paper hover:border-amber"}`}>{topic ? t(`topics.${topic}`) : t("topicAll")}</button>
-          ))}
+          {[null, ...TOPICS].map((topic) => {
+            const count = topic ? topicCounts?.[topic] : undefined;
+            return (
+              <button key={topic ?? "all"} type="button" aria-pressed={activeTopic === topic} aria-label={topic && count !== undefined ? t("topicChipLabel", { topic: t(`topics.${topic}`), count }) : undefined} disabled={pending} onClick={() => void applyFilter(topic)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-data text-xs disabled:opacity-50 [@media(pointer:coarse)]:min-h-11 ${activeTopic === topic ? "border-amber bg-amber text-ink" : "border-ink-border text-paper hover:border-amber"}`}>
+                {topic ? t(`topics.${topic}`) : t("topicAll")}
+                {count ? <span aria-hidden="true" className="tabular-nums opacity-70">{count}</span> : null}
+              </button>
+            );
+          })}
         </div>
       )}
       {authenticated ? (
@@ -233,8 +275,8 @@ export function Comments({
               headingId={headingId}
               openOnLoad={threadReady && comment.id === focusThread}
               onUpdated={(updated) => setComments((current) => current.map((item) => (item.id === updated.id ? updated : item)))}
-              onDeleted={(id) => setComments((current) => current.filter((item) => item.id !== id))}
-              onBlocked={(authorId) => setComments((current) => current.filter((item) => item.user.id !== authorId))}
+              onDeleted={(id) => removeComments((item) => item.id === id)}
+              onBlocked={(authorId) => removeComments((item) => item.user.id === authorId)}
             />
           ))}
         </ul>

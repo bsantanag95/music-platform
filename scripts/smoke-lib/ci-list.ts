@@ -39,6 +39,7 @@ export const CI_SMOKES: readonly string[] = [
   "comment-likes",
   "comment-replies",
   "artist-comment-topics",
+  "comment-box",
   "notifications",
   "diary-social",
   "share-relation",

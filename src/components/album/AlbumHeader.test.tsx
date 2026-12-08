@@ -188,3 +188,29 @@ describe("CommunityStats", () => {
     expect(screen.queryByRole("link", { name: /Aparece en/ })).not.toBeInTheDocument();
   });
 });
+
+describe("comentarios en Comunidad (redesign-comment-box-phase3)", () => {
+  const empty = makeStats({
+    ratings: { count: 0, averageStars: null, averageDetailedScore: null, histogram: null },
+    reviewCount: 0,
+    collectors: { kind: "exact", value: 0 },
+    seekers: { kind: "exact", value: 0 },
+    listCount: 0,
+  });
+
+  it("enlaza «N comentarios» a la sección, junto a las listas", () => {
+    renderWithIntl(<CommunityStats stats={makeStats()} listsHref="/album/rg-1/lists" commentCount={14} />);
+    expect(screen.getByRole("link", { name: "14 comentarios →" })).toHaveAttribute("href", "#comentarios");
+    expect(screen.getByRole("link", { name: /Aparece en 64 listas/ })).toBeInTheDocument();
+  });
+
+  it("con solo comentarios dibuja el bloque con el enlace", () => {
+    renderWithIntl(<CommunityStats stats={empty} listsHref="/album/rg-1/lists" commentCount={2} />);
+    expect(screen.getByRole("link", { name: "2 comentarios →" })).toBeInTheDocument();
+  });
+
+  it("sin comentarios no dice «0 comentarios» ni dibuja un bloque vacío", () => {
+    const { container } = renderWithIntl(<CommunityStats stats={empty} listsHref="/album/rg-1/lists" commentCount={0} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

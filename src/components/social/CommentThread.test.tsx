@@ -49,10 +49,11 @@ const item = (id: string, body: string, authorId: string, parentId: string | nul
   createdAt: "2026-10-01T00:00:00.000Z",
   likeCount: null,
   likedByMe: false,
+  authorRating: null,
 });
 const reply = (id: string, body = `respuesta ${id}`, authorId = `u-${id}`) => item(id, body, authorId, ROOT);
 
-const page = (comments: ReturnType<typeof reply>[], hasNext = false, pageNumber = 1): CommentsResponse => ({ comments, page: pageNumber, pageSize: 20, hasNext });
+const page = (comments: ReturnType<typeof reply>[], hasNext = false, pageNumber = 1): CommentsResponse => ({ comments, page: pageNumber, pageSize: 20, hasNext, total: 0 });
 
 function renderThread(replyCount: number, session: { authenticated: boolean; userId?: string }) {
   return renderWithIntl(

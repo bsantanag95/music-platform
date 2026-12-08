@@ -5,6 +5,7 @@ import { SECONDARY_LINK } from "@/components/ui/segmented";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { ThresholdedTileValue } from "@/components/album/AlbumHeader";
 import { CommunityStrip, type CommunityCell } from "@/components/catalog/CommunityStrip";
+import { CommunityLinks } from "@/components/catalog/CommunityLinks";
 import { formatDuration, formatStars } from "@/components/album/album-format";
 import { SongwriterNames } from "@/components/catalog/SongwriterNames";
 import { discYear, type ContainingAlbum } from "@/services/catalog/recording-detail";
@@ -196,9 +197,11 @@ export function SongFacts({
 interface SongCommunityProps {
   stats: SongCommunityStats;
   listsHref: string;
+  /** Comentarios raíz visibles (redesign-comment-box-phase3, D3): la cifra del listado de la página. */
+  commentCount?: number;
 }
 
-export function SongCommunity({ stats, listsHref }: SongCommunityProps) {
+export function SongCommunity({ stats, listsHref, commentCount = 0 }: SongCommunityProps) {
   const t = useTranslations("catalog.song.community");
   const tAlbum = useTranslations("catalog.album.community");
   const tReaction = useTranslations("diary.reaction");
@@ -208,7 +211,8 @@ export function SongCommunity({ stats, listsHref }: SongCommunityProps) {
 
   const noFavorites = favorites.kind === "exact" && favorites.value === 0;
   // Sin ninguna actividad ni listas, el bloque no se dibuja (openspec: modernize-song-page-phase1).
-  if (ratings.count === 0 && reactions.count === 0 && noFavorites && stats.listCount === 0) return null;
+  const noActivity = ratings.count === 0 && reactions.count === 0 && noFavorites;
+  if (noActivity && stats.listCount === 0 && commentCount === 0) return null;
   // Sin media, reacción predominante ni favoritas, las tarjetas estarían vacías: una línea.
   const sparse = ratings.averageStars === null && reactions.top === null && noFavorites;
   const counts = [
@@ -230,18 +234,15 @@ export function SongCommunity({ stats, listsHref }: SongCommunityProps) {
 
   return (
     <section aria-label={tAlbum("heading")} className="flex flex-col gap-3">
-      {sparse ? (
+      {/* Con solo comentarios no hay cifras que acompañen la línea de poca actividad (redesign-comment-box-phase3, D3). */}
+      {noActivity && stats.listCount === 0 ? null : sparse ? (
         <p className="font-data text-xs text-paper-muted">
           {[t("sparse"), ...counts].join(" · ")}
         </p>
       ) : (
         <CommunityStrip cells={cells} />
       )}
-      {stats.listCount > 0 && (
-        <Link href={listsHref} className={`self-start font-data text-xs ${SECONDARY_LINK}`}>
-          {tAlbum("appearsInLists", { count: stats.listCount })} →
-        </Link>
-      )}
+      <CommunityLinks listCount={stats.listCount} listsHref={listsHref} commentCount={commentCount} />
     </section>
   );
 }

@@ -1418,6 +1418,14 @@ deactivated, avatarUrl }`. `avatarUrl` es la dirección de la foto de perfil o `
 desactivada); se resuelve con una consulta por página, nunca una por comentario. Vale igual para el hilo de
 respuestas, `GET /api/catalog/comments/{commentId}` y las respuestas de `POST` y `PATCH`.
 
+**Cifras, orden y nota del autor (cambio `redesign-comment-box-phase3`):** el listado acepta `sort=recent` (por defecto) o
+`sort=liked` («Más apreciados»: likes contados solo desde 3, el umbral en que se muestran; por debajo, por fecha); otro valor
+responde `VALIDATION_ERROR`. La respuesta suma `total` (raíces visibles del objeto, sin respuestas y sin el filtro de tema) y, solo en
+artista, `topicCounts: { start, albums, songs, general }`. Cada comentario trae `authorRating: { stars } | null`: en álbum y canción,
+las estrellas de su autor sobre ese objeto solo si ya son públicas (acompañan una reseña visible suya, o están destacadas o compartidas y
+su perfil es público); `null` en artista, en respuestas, en `GET /api/catalog/comments/{commentId}` y en `POST`/`PATCH`. Igual para
+cualquier visitante. El hilo de respuestas no trae `total` (vale 0).
+
 ### `GET/POST /api/catalog/comments/{commentId}/replies` (cambio `add-comment-replies`)
 
 Respuestas de **un solo nivel** a comentarios **de artista**. Responder a una respuesta crea una respuesta

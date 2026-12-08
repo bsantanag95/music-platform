@@ -35,7 +35,7 @@ describe("GET comentarios", () => {
     const request = new NextRequest("http://localhost/api/catalog/artist/00000000-0000-4000-8000-000000000001/comments?page=2&pageSize=10");
 
     expect((await GET(request, { params: Promise.resolve({ target: "artist", id: "00000000-0000-4000-8000-000000000001" }) })).status).toBe(200);
-    expect(mocks.listComments).toHaveBeenCalledWith(expect.anything(), 2, 10, null, null);
+    expect(mocks.listComments).toHaveBeenCalledWith(expect.anything(), 2, 10, null, null, "recent");
   });
 
   it("POST devuelve el comentario dentro de comment", async () => {
@@ -61,7 +61,18 @@ describe("temas de los comentarios de artista", () => {
     mocks.resolveSocialTarget.mockResolvedValue({ type: "artist", id: "id", column: "artistId" });
     mocks.listComments.mockResolvedValue({ comments: [], page: 1, pageSize: 20, hasNext: false });
     await GET(new NextRequest("http://localhost/api/catalog/artist/00000000-0000-4000-8000-000000000001/comments?topic=start"), params);
-    expect(mocks.listComments).toHaveBeenLastCalledWith(expect.anything(), 1, 20, null, "start");
+    expect(mocks.listComments).toHaveBeenLastCalledWith(expect.anything(), 1, 20, null, "start", "recent");
+  });
+
+  it("GET pasa el orden y rechaza uno desconocido (redesign-comment-box-phase3)", async () => {
+    mocks.resolveSocialTarget.mockResolvedValue({ type: "artist", id: "id", column: "artistId" });
+    mocks.listComments.mockResolvedValue({ comments: [], page: 1, pageSize: 20, hasNext: false, total: 0 });
+    await GET(new NextRequest("http://localhost/api/catalog/artist/00000000-0000-4000-8000-000000000001/comments?sort=liked&topic=albums"), params);
+    expect(mocks.listComments).toHaveBeenLastCalledWith(expect.anything(), 1, 20, null, "albums", "liked");
+
+    const response = await GET(new NextRequest("http://localhost/api/catalog/artist/00000000-0000-4000-8000-000000000001/comments?sort=popular"), params);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
   it("POST pasa el tema al servicio", async () => {

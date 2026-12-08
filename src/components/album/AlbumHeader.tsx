@@ -11,6 +11,7 @@ import {
 import { formatDuration, formatReleaseDate, formatStars, isUpcomingRelease, summarizeDurations } from "./album-format";
 import { SECONDARY_LINK } from "@/components/ui/segmented";
 import { CommunityStrip } from "@/components/catalog/CommunityStrip";
+import { CommunityLinks } from "@/components/catalog/CommunityLinks";
 
 // Cabecera de la página de álbum (openspec: redesign-album-page): identidad, ficha técnica
 // y bloque de comunidad. Componentes sin estado: se renderizan en el servidor y se testean
@@ -262,6 +263,8 @@ function RatingHistogram({ histogram }: { histogram: number[] }) {
 interface CommunityStatsProps {
   stats: AlbumCommunityStats;
   listsHref: string;
+  /** Comentarios raíz visibles (redesign-comment-box-phase3, D3): la cifra del listado de la página. */
+  commentCount?: number;
 }
 
 /**
@@ -269,7 +272,7 @@ interface CommunityStatsProps {
  * ancho. La Media solo existe con media (umbral de 5) y los detalles en cero se omiten: con poca actividad, tres
  * tarjetas de "—", "Sin reseñas" y "0 lo buscan" eran ruido.
  */
-export function CommunityStats({ stats, listsHref }: CommunityStatsProps) {
+export function CommunityStats({ stats, listsHref, commentCount = 0 }: CommunityStatsProps) {
   const t = useTranslations("catalog.album.community");
   const locale = useLocale();
   const thresholded = useThresholdedValue();
@@ -280,7 +283,7 @@ export function CommunityStats({ stats, listsHref }: CommunityStatsProps) {
   // Sin ceros (openspec: modernize-album-page-phase1): cada celda en 0 se omite y, sin nada que contar, el bloque entero.
   const hasRatings = ratings.count > 0;
   const hasCollectors = !(stats.collectors.kind === "exact" && stats.collectors.value === 0);
-  if (!hasAverage && !hasRatings && !hasCollectors && stats.listCount === 0 && !ratings.histogram) return null;
+  if (!hasAverage && !hasRatings && !hasCollectors && stats.listCount === 0 && commentCount === 0 && !ratings.histogram) return null;
   const cells = [
     ...(hasAverage
       ? [{ key: "average", label: t("average"), value: t("averageValue", { stars: formatStars(ratings.averageStars ?? 0, locale) }) }]
@@ -310,11 +313,7 @@ export function CommunityStats({ stats, listsHref }: CommunityStatsProps) {
   return (
     <section aria-label={t("heading")} className="flex flex-col gap-3">
       {cells.length > 0 && <CommunityStrip cells={cells} />}
-      {stats.listCount > 0 && (
-        <Link href={listsHref} className={`self-start font-data text-xs ${SECONDARY_LINK}`}>
-          {t("appearsInLists", { count: stats.listCount })} →
-        </Link>
-      )}
+      <CommunityLinks listCount={stats.listCount} listsHref={listsHref} commentCount={commentCount} />
       {ratings.histogram && (
         <div className="hidden sm:block">
           <RatingHistogram histogram={ratings.histogram} />

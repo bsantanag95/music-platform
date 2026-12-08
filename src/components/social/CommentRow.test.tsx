@@ -35,6 +35,7 @@ const comment = (overrides: Partial<CommentItem> = {}, user: Partial<CommentItem
   createdAt: "2026-10-01T00:00:00.000Z",
   likeCount: null,
   likedByMe: false,
+  authorRating: null,
   ...overrides,
 });
 

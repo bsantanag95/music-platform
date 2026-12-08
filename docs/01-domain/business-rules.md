@@ -190,6 +190,9 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
 - Valoraciones y comentarios **no** tienen audiencia propia. Una valoración la ven el dueño y sus
   seguidores aceptados, salvo las destacadas, las compartidas (marca del dueño, ADR 0050) y la que
   acompaña a una reseña (sus estrellas). Un comentario es público, salvo oculto por moderación.
+- Junto a un comentario sobre un álbum o una canción se muestra la valoración de su autor sobre ese mismo
+  objeto solo si ya es pública (acompaña una reseña visible suya, o está destacada o compartida y su perfil
+  es público). Es igual para cualquier visitante: nunca muestra una valoración visible solo para seguidores.
 - Un perfil privado no revela contenido no autorizado: las superficies ajenas devuelven lista
   vacía (o `404` en el detalle) sin indicar si el usuario tiene contenido.
 

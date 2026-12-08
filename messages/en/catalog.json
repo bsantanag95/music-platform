@@ -880,7 +880,8 @@
       "histogramMin": "½★",
       "histogramMax": "5★",
       "fewerShort": "<{threshold}",
-      "appearsInLists": "{count, plural, one {Appears in # list} other {Appears in # lists}}"
+      "appearsInLists": "{count, plural, one {Appears in # list} other {Appears in # lists}}",
+      "commentsLink": "{count, plural, one {# comment} other {# comments}}"
     },
     "tabs": {
       "label": "Album sections",
@@ -1553,7 +1554,15 @@
       "albums": "Records, editions, comparisons",
       "songs": "Tracks, versions, lyrics",
       "general": "Concerts, history, everything else"
-    }
+    },
+    "commentsHeadingCount": "Comments · {count, number}",
+    "sortLabel": "Sort comments",
+    "sort": {
+      "recent": "Recent",
+      "liked": "Most appreciated"
+    },
+    "authorRating": "Rated it {stars, number} {stars, plural, one {star} other {stars}}",
+    "topicChipLabel": "{topic}, {count, plural, one {# comment} other {# comments}}"
   },
   "versionAttributes": {
     "live": "Live",

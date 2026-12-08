@@ -3,7 +3,7 @@ import { withErrorHandling } from "@/lib/with-error-handling";
 import { MAX_PAGE } from "@/lib/api/pagination";
 import { ApiError } from "@/lib/api/errors";
 import { SocialTargetTypeSchema } from "@/lib/api/schemas/common";
-import { CommentRequestSchema } from "@/lib/api/schemas/social";
+import { CommentRequestSchema, CommentSortSchema } from "@/lib/api/schemas/social";
 import { getCurrentUser, requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createComment, listComments, resolveSocialTarget } from "@/services/social";
 import { z } from "zod";
@@ -26,9 +26,12 @@ export const GET = withErrorHandling(async (request: NextRequest, context: { par
   const search = request.nextUrl.searchParams;
   const pagination = CommentsPaginationSchema.safeParse({ page: search.get("page") ?? undefined, pageSize: search.get("pageSize") ?? undefined });
   if (!pagination.success) throw new ApiError("VALIDATION_ERROR", 400, "La paginación no es válida");
+  // `sort` (redesign-comment-box-phase3): `recent` por defecto o `liked`.
+  const sort = CommentSortSchema.safeParse(search.get("sort") ?? "recent");
+  if (!sort.success) throw new ApiError("VALIDATION_ERROR", 400, "El orden no es válido");
   const viewer = await getCurrentUser();
   // `topic` (add-artist-comment-topics): filtro opcional, solo artistas; el servicio valida el valor.
-  return NextResponse.json(await listComments(resolved, pagination.data.page, pagination.data.pageSize, viewer?.id ?? null, search.get("topic")));
+  return NextResponse.json(await listComments(resolved, pagination.data.page, pagination.data.pageSize, viewer?.id ?? null, search.get("topic"), sort.data));
 });
 
 export const POST = withErrorHandling(async (request: NextRequest, context: { params: Promise<{ target: string; id: string }> }) => {

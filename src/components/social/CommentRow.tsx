@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RowMenu, RowMenuItem, RowMenuSeparator } from "@/components/ui/RowMenu";
 import { CommentLikeButton } from "./CommentLikeButton";
 import { CommentTopicLabel } from "./CommentTopicLabel";
+import { StarRatingDisplay } from "./StarRatingDisplay";
 import { ContentActionPanel, useContentActions } from "./ContentActions";
 import { UserAvatar } from "./UserAvatar";
 
@@ -137,7 +138,8 @@ export function CommentRow({
     setPending(true);
     setErrorCode(null);
     try {
-      onUpdated(await updateComment(comment.id, draft));
+      // Editar no cambia la nota del autor; la respuesta de la edición no la trae (redesign-comment-box-phase3, D4).
+      onUpdated({ ...(await updateComment(comment.id, draft)), authorRating: comment.authorRating });
       stopEditing();
     } catch (error) {
       fail(error);
@@ -202,6 +204,12 @@ export function CommentRow({
             </UserHoverCard>
           )}
           {own ? <span className="rounded border border-ink-border px-1.5 font-data text-[0.65rem] uppercase tracking-wide text-paper-muted">{t("you")}</span> : null}
+          {comment.authorRating && !deactivated ? (
+            // Nota del autor sobre este álbum o canción, solo cuando ya es pública (redesign-comment-box-phase3, D4).
+            <span className="self-center text-amber">
+              <StarRatingDisplay value={comment.authorRating.stars} label={t("authorRating", { stars: comment.authorRating.stars })} starClassName="size-3" />
+            </span>
+          ) : null}
           {showTopic && comment.topic ? (
             <>
               <span aria-hidden="true" className="font-data text-xs text-paper-muted">·</span>
