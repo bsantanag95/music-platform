@@ -1,39 +1,23 @@
 # notifications Specification
 
 ## Purpose
-Bandeja de notificaciones in-app del usuario (Fase 1): respuestas a un tema propio y en hilos donde se participó, nuevos seguidores, solicitudes y aceptaciones de seguimiento y avisos de moderación; emisión única en la transacción de la acción, retracción por cascada, filtros de privacidad al leer, agrupación, contador visto / leído, campana del Header, página `/me/notifications`, preferencias por tipo, retención y su API.
+Bandeja de notificaciones in-app del usuario (Fase 1): respuestas a un comentario o tema propio (artista, álbum o canción) y en hilos donde se participó, nuevos seguidores, solicitudes y aceptaciones de seguimiento y avisos de moderación; emisión única en la transacción de la acción, retracción por cascada, filtros de privacidad al leer, agrupación, contador visto / leído, campana del Header, página `/me/notifications`, preferencias por tipo, retención y su API.
 ## Requirements
-### Requirement: Notificación por respuesta a un tema propio
-
-Cuando una persona responde a un comentario raíz de artista (directamente o respondiendo a una de sus respuestas),
-el sistema SHALL crear una notificación `comment_reply` para el autor de la raíz, en la misma transacción que la
-respuesta. El sistema SHALL NOT notificar al autor de la raíz por sus propias respuestas.
-
-#### Scenario: Respuesta a un tema ajeno
-
-- **WHEN** Bruno responde al tema que Ana abrió en la página de un artista
-- **THEN** Ana tiene una notificación `comment_reply` con Bruno como actor y la respuesta como objeto
-
-#### Scenario: Respuesta propia
-
-- **WHEN** Ana responde en su propio tema
-- **THEN** no se crea ninguna notificación para Ana
-
-#### Scenario: La respuesta falla
-
-- **WHEN** la creación de la respuesta es rechazada (bloqueo, raíz oculta, validación)
-- **THEN** no se crea ninguna notificación
-
 ### Requirement: Notificación por respuesta en un hilo donde se participó
 
-Cuando una persona responde en un hilo, el sistema SHALL crear una notificación `thread_reply` para cada autor
-distinto de respuestas visibles anteriores del mismo hilo, excepto el autor de la raíz (que recibe `comment_reply`)
-y quien responde. El tipo SHALL estar activado por defecto.
+Cuando una persona responde en un hilo de un artista, un álbum o una canción, el sistema SHALL crear una notificación
+`thread_reply` para cada autor distinto de respuestas visibles anteriores del mismo hilo, excepto el autor de la raíz
+(que recibe `comment_reply`) y quien responde. El tipo SHALL estar activado por defecto.
 
 #### Scenario: Participante previo
 
 - **WHEN** Carla respondió antes en el tema de Ana y luego Bruno responde
 - **THEN** Carla tiene una notificación `thread_reply` y Ana una `comment_reply`, una sola cada una
+
+#### Scenario: Participante previo en una canción
+
+- **WHEN** Carla respondió antes al comentario de Ana en una canción y luego Bruno responde
+- **THEN** Carla tiene una notificación `thread_reply` que enlaza al hilo en la página de la canción
 
 #### Scenario: Autora de la raíz que también respondió
 
@@ -529,4 +513,33 @@ NOT emitirse al pasar a "en espera" ni cuando quien cierra es quien reportó, y 
 
 - **WHEN** una petición intenta desactivar `catalog_report`
 - **THEN** la API responde `400` con código `VALIDATION_ERROR`
+
+### Requirement: Notificación por respuesta a un comentario propio
+
+Cuando una persona responde a un comentario raíz de un artista, un álbum o una canción (directamente o respondiendo a
+una de sus respuestas), el sistema SHALL crear una notificación `comment_reply` para el autor de la raíz, en la misma
+transacción que la respuesta. El sistema SHALL NOT notificar al autor de la raíz por sus propias respuestas. La
+entrada SHALL nombrar el objeto: «a tu tema en *Artista*» en artista y «a tu comentario en *Título*» en álbum y
+canción, y SHALL enlazar al hilo (`?thread=<rootId>`) en la página de ese objeto.
+
+#### Scenario: Respuesta a un tema ajeno
+
+- **WHEN** Bruno responde al tema que Ana abrió en la página de un artista
+- **THEN** Ana tiene una notificación `comment_reply` con Bruno como actor y la respuesta como objeto
+
+#### Scenario: Respuesta a un comentario de álbum
+
+- **WHEN** Bruno responde al comentario que Ana escribió en un álbum
+- **THEN** Ana tiene una notificación `comment_reply` que dice que Bruno respondió a su comentario en ese álbum y
+  enlaza al hilo en la página del álbum
+
+#### Scenario: Respuesta propia
+
+- **WHEN** Ana responde en su propio tema
+- **THEN** no se crea ninguna notificación para Ana
+
+#### Scenario: La respuesta falla
+
+- **WHEN** la creación de la respuesta es rechazada (bloqueo, raíz oculta, validación)
+- **THEN** no se crea ninguna notificación
 

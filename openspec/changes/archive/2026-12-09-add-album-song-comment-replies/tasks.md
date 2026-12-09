@@ -33,4 +33,4 @@
 - [x] 5.1 `scripts/smoke-test-comment-replies.ts`: respuesta en un álbum, `replyCount`, aviso `comment_reply` al autor de la raíz; `smoke-test-notifications.ts`: hito de álbum con hilo; correr contra la BD de scratch
 - [x] 5.2 `pnpm run verify -- --full`
 - [x] 5.3 Recorrido en el navegador: responder en un álbum y en una canción, abrir el aviso y llegar al hilo
-- [ ] 5.4 Tras archivar: actualizar el `## Purpose` de `comment-replies` (hoy dice «de artista»)
+- [x] 5.4 Tras archivar: actualizar el `## Purpose` de `comment-replies` (hoy dice «de artista»)
