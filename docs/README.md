@@ -8,6 +8,7 @@ Este directorio es la fuente de verdad técnica y de producto del proyecto. Se p
 
 | Documento | Responde a | Estado |
 |---|---|---|
+| `00-product/product-overview.md` | Qué es la plataforma y todo lo que hace hoy, en una sola lectura, con enlaces al detalle | ✅ |
 | `00-product/vision.md` | Filosofía, público objetivo, diferenciación, qué NO hará el producto | ✅ |
 | `00-product/product_philosophy.md` | Tesis central (el rating como identidad, no veredicto), pilares y principios de diseño, decisiones de UX resueltas | ✅ |
 | `00-product/content-hierarchy.md` | El álbum como unidad cultural central: Modelo C (el rol se asigna a la acción, no a la entidad), modelo de cuatro capas, separación obra ↔ consumo, decisiones Q1–Q7 | ✅ Implementada (dirección `redefine-content-hierarchy`) |
