@@ -4,8 +4,9 @@
   "version": "0.0.1",
   "packageManager": "pnpm@11.20.0",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "dev:webpack": "next dev",
+    "dev": "tsx scripts/link-worktree-uploads.ts && next dev --turbopack",
+    "dev:webpack": "tsx scripts/link-worktree-uploads.ts && next dev",
+    "uploads:link": "tsx scripts/link-worktree-uploads.ts",
     "build": "next build",
     "db:cleanup-sessions": "tsx --env-file=.env scripts/cleanup-expired-sessions.ts",
     "db:backup": "tsx --env-file=.env scripts/backup-db.ts",

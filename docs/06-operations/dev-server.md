@@ -87,3 +87,15 @@ sesión (test en `layout.test.tsx`). Ahora esas rutas responden 404 con la pági
 - **N+1 al abrir un disco por primera vez** (`ae96a608`, `fix/album-first-visit-n-plus-one`). El contador de consultas avisaba de
   123 consultas en `/[locale]/album/[id]` al cachear los créditos de MusicBrainz: un `select` y un `insert` de `artist` o
   `work` por crédito. Ahora se guardan en lote; el disco de los tests bajó de 83 a 30 consultas.
+- **Carátulas del espejo con 404 según el checkout** (2026-12-08). En desarrollo el driver de storage `local` escribe en
+  `<cwd>/public/uploads/`, y cada worktree corre su propio servidor contra la **misma** base. Una carátula espejada desde
+  un worktree quedaba en su carpeta, pero `release_group.cover_storage_key` la anunciaba a todos: el checkout principal
+  pedía `/uploads/covers/<mbid>/<hash>.webp` y recibía 404 (había 118 archivos repartidos en 8 worktrees, casi todos de
+  un backfill). Ahora `pnpm run dev` y `dev:webpack` empiezan con `scripts/link-worktree-uploads.ts`: en un worktree
+  vuelca `public/uploads/` en la del checkout principal sin sobrescribir nada (un archivo distinto con el mismo nombre
+  se avisa y no se enlaza) y la reemplaza por un enlace (junction en Windows). En el checkout principal no hace nada.
+  `pnpm run uploads:link -- --all` lo aplica a todos los worktrees de una vez. Si se borra un worktree, sus subidas ya
+  no se pierden: viven en el checkout principal. Se comprobó en Windows que `git worktree remove --force`, `fs.rmSync`
+  recursivo y `Remove-Item -Recurse` de PowerShell 5.1 borran el enlace sin entrar en él; `git worktree remove` deja
+  atrás la carpeta del worktree con el enlace dentro, que se puede borrar a mano. En producción no aplica: el driver es
+  S3/R2, un solo bucket.
