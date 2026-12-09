@@ -304,5 +304,26 @@
       "dismiss": "Descartar",
       "dismissLabel": "Descartar la invitación de {year}"
     }
+  },
+  "artistTiers": {
+    "heading": "Tier lists de {artist}",
+    "count": "{count, plural, one {# tier list} other {# tier lists}}",
+    "seeAll": "Ver todas",
+    "empty": "Nadie armó todavía una tier list de {artist}. Puede ser la tuya la primera.",
+    "byOwner": "de {owner}",
+    "placed": "{count, plural, one {# ubicado} other {# ubicados}}",
+    "previewLabel": "Primeros niveles de {title}",
+    "ctaTitle": "¿Cómo la armarías tú?",
+    "ctaDescription": "Los discos de {artist}, cada uno en el nivel de tu nota.",
+    "build": "Arma la tuya",
+    "ownTitle": "Ya armaste la tuya",
+    "ownDescription": "Sigue acomodándola o compártela cuando quieras.",
+    "viewOwn": "Ver la tuya",
+    "pageTitle": "Tier lists de {artist}",
+    "pageDescription": "Las tier lists que la gente armó con los discos o las canciones de {artist}.",
+    "back": "Volver a la discografía",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {page} de {pages}"
   }
 }

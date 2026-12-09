@@ -82,6 +82,11 @@ vi.mock("../artist-data", () => ({
   loadPersonalState: mocks.loadPersonalState,
   loadDiscographyMarks: mocks.loadDiscographyMarks,
   loadLineup: mocks.loadLineup,
+  loadOwnArtistTierList: vi.fn().mockResolvedValue(null),
+}));
+// El estante de tier lists consulta la base y tiene sus propias pruebas (tier-lists/page.test.tsx).
+vi.mock("@/components/laminas/ArtistTierListsShelf", () => ({
+  ArtistTierListsShelf: () => <section aria-label="tier lists del artista">estante</section>,
 }));
 vi.mock("../../artist-data", () => ({ loadArtist: mocks.loadArtist, loadProfile: mocks.loadProfile, loadLineup: mocks.loadLineup }));
 vi.mock("@/services/catalog/artist-lineup-sync", () => ({ scheduleLineupMembersSync: mocks.scheduleLineupMembersSync }));
@@ -384,6 +389,11 @@ describe("pestaña Discografía", () => {
     await renderPage();
     expect(screen.getByRole("link", { name: /Principal/ })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /^Disco dsotm/ })).toBeInTheDocument();
+  });
+
+  it("debajo de la discografía va el estante de tier lists del artista (add-artist-community-tiers)", async () => {
+    await renderPage();
+    expect(await screen.findByRole("region", { name: "tier lists del artista" })).toBeInTheDocument();
   });
 
   it("?section=live muestra En vivo", async () => {

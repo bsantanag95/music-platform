@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (42)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08) |
+| **En el CI (43)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09) |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -273,6 +273,13 @@ mira `performance.now()`/`hrtime`):
   lectura bajo 150 ms con 50 discos de 15 pistas. Necesita la migración `0085`. Desde `add-discography-lamina-phase3` también verifica que la
   discografía del dueño existe sin valoraciones, con sus discos por valorar, que la Lámina de un álbum sin valorar existe solo para él y que una seguidora
   no recibe esa lista.
+- `smoke-test-artist-tier-lists.ts` (`add-artist-community-tiers`) crea tres artistas, discos y una canción sintéticos (MBID
+  `5e0ce000-0000-4000-8000-0000a7e700*`) y usuarios `smoke_atier_*`, y los borra al terminar (también si falla; limpia también antes de empezar). Si se
+  interrumpió, volver a correrlo o limpiar con `DELETE FROM app_user WHERE username LIKE 'smoke_atier_%';` y, por MBID, `release_group`, `recording` y
+  `artist` con `LIKE '5e0ce000-0000-4000-8000-0000a7e700%'`. Verifica la pertenencia de una tier list a un artista (crédito principal en todos los ítems
+  ubicados: mezcla, solo bandeja, colaboración, canciones, disco donde es invitado, ítem ajeno en la bandeja), la visibilidad compartida con el
+  descubrimiento de listas (perfil privado, cuenta desactivada, moderación, seguidores, bloqueo en las dos direcciones), el orden, la cantidad, la
+  paginación, la vista previa y «Ver la tuya». No mide tiempos: entra en el CI.
 - `smoke-test-tier-laminas.ts` crea tres artistas y sus discos sintéticos (MBID `5e0ce000-0000-4000-8000-00000000e0*`, con la discografía ya
   sincronizada: no sale a MusicBrainz) y usuarios `smoke_tier_*`, y los borra al terminar (también si falla). Si se interrumpió, limpiar con
   `DELETE FROM app_user WHERE username LIKE 'smoke_tier_%'; DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000e0%';

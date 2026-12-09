@@ -151,7 +151,7 @@ const LIST_ITEM_PRIMARY_ARTIST = sql<string | null>`(
 // canción, para que el modo Gráfico y el mosaico no queden siempre como
 // siluetas de disco. Determinista por `created_at, id` del release group.
 // NULL si ninguna edición de la grabación tiene arte.
-const LIST_ITEM_SONG_COVER = sql<string | null>`(
+export const LIST_ITEM_SONG_COVER = sql<string | null>`(
   SELECT rg.cover_thumb_url FROM track t
   JOIN release r ON r.id = t.release_id
   JOIN release_group rg ON rg.id = r.release_group_id

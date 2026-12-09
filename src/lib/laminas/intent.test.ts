@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { artistHref } from "@/lib/catalog-links";
 import {
   buildIntentAuthHref,
   buildIntentParamsFrom,
@@ -85,6 +86,31 @@ describe("intención de año (ADR 0055)", () => {
     expect(normalizeBuildIntent({ kind: "year", year: 2026 })).toEqual({ kind: "year", year: 2026 });
     expect(normalizeBuildIntent({ kind: "year", year: 1999 })).toBeNull();
     expect(normalizeBuildIntent({ kind: "year", year: "x" })).toBeNull();
+  });
+});
+
+describe("intención de tier de un artista (add-artist-community-tiers, ADR 0079)", () => {
+  it("lee el artista y vuelve a su estante de tier lists", () => {
+    const intent = parseBuildIntent({ tier: ARTIST.toUpperCase() });
+    expect(intent).toEqual({ kind: "tier", artistId: ARTIST });
+    expect(buildIntentDestination(intent!, "ana")).toBe(`${artistHref("", ARTIST)}#tier-lists`);
+    expect(buildIntentQuery(intent)).toBe(`tier=${ARTIST}`);
+    expect(buildIntentAuthHref("/auth/register", intent)).toBe(`/auth/register?tier=${ARTIST}`);
+  });
+
+  it.each([["https://otro.example"], [`${ARTIST}#x`], ["../me/cards"], [""], [null]])("descarta %j", (tier) => {
+    expect(parseBuildIntent({ tier })).toBeNull();
+  });
+
+  it("va después de la de año y antes de la de comentar", () => {
+    expect(parseBuildIntent({ anio: "2026", tier: ARTIST })).toEqual({ kind: "year", year: 2026 });
+    expect(parseBuildIntent({ tier: ARTIST, comentar: `song:${ID}` })).toEqual({ kind: "tier", artistId: ARTIST });
+  });
+
+  it("sobrevive al estado del flujo de Google y lee la URL", () => {
+    expect(normalizeBuildIntent({ kind: "tier", artistId: ARTIST })).toEqual({ kind: "tier", artistId: ARTIST });
+    expect(normalizeBuildIntent({ kind: "tier", artistId: "//x" })).toBeNull();
+    expect(parseBuildIntent(buildIntentParamsFrom(new URLSearchParams(`tier=${ARTIST}`)))).toEqual({ kind: "tier", artistId: ARTIST });
   });
 });
 

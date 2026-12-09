@@ -328,6 +328,31 @@ de biblioteca y biografía, con la misma estructura que el álbum):
   ofrece **Todo · Sin valorar N · Tuyos N**; el filtro atenúa (no esconde) los demás discos en grilla y tabla, y
   `?filter=unrated` lo abre activo. El panel "Tu relación" suma la fila **Valoraciones** ("5 discos · media 4,3", nunca
   contra el total de la discografía) con "Ver sin valorar →", que activa ese filtro.
+- **Tier de la comunidad** (cambio `add-artist-community-tiers`, spec `artist-community-tier`): una tercera vista,
+  **Tier**, junto a Grilla y Tabla, recordada por sección como las otras.
+  - **Reparto en niveles:** pone los discos de la sección en S–F según la misma media de estrellas que la columna
+    Media, llevada a la escala de la casa (`round(media × 20)`, `communityTierIndex`). Por ejemplo, 4,6★ → 92 → S y
+    4,5★ → 90 → A.
+  - **Orden y aspecto:** los niveles van con sus colores, y los vacíos se muestran como una franja angosta. Dentro de
+    cada nivel, los discos se ordenan por puntaje y luego por año, y en Principal los EP llevan su etiqueta.
+  - **Discos con pocos votos:** los que tienen menos de 5 valoraciones van a la franja plegada **Sin votos
+    suficientes (N)**. Si ningún disco llega, la vista muestra un aviso y «Arma la tuya».
+  - **Se calcula en cada carga:** no se guarda nada, y lleva el encabezado «Tier de la comunidad» con la aclaración
+    de que cambia con las notas, para no confundirse con una tier list de autor.
+  - **Relación con el resto de la barra:** el filtro personal atenúa igual que en grilla y tabla, la búsqueda sigue
+    mostrando tablas y la agrupación por décadas no aplica.
+- **Tier lists de la gente** (mismo cambio, spec `artist-tier-lists`): debajo de la discografía, el estante
+  **Tier lists de <artista>** (ancla `#tier-lists`, en un `Suspense`).
+  - **Contenido:** las 6 actualizadas más recientemente, con su cantidad y «Ver todas». La página completa está en
+    `/artist/[id]/tier-lists`, de a 24 con `?page=`.
+  - **Tarjetas:** cada una muestra el dueño, el título, si es de discos o de canciones, cuántos ítems ubicó y sus
+    tres primeros niveles con ítems.
+  - **Qué cuenta como tier list del artista:** todos sus ítems ubicados tienen al artista como crédito principal (la
+    bandeja no cuenta). Se deriva de los ítems en cada consulta.
+  - **Visibilidad:** la misma que el descubrimiento de listas (`publicListBaseConditions` con `kind = 'tier'`).
+  - **«Arma la tuya»:** con sesión, crea la propia en un toque desde la discografía (`TierFromDiscographyButton`).
+    Si ya hay una, se convierte en «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve al
+    estante (ADR 0079).
 - **Premios** (mismo cambio): pestaña `/artist/[id]/awards` cuando el artista tiene alguna nominación como intérprete
   (a él, a un disco o a una grabación con crédito principal; las categorías de compositores no cuentan), con una tarjeta
   por ceremonia de la más reciente a la más antigua, lo ganado primero, y "Incorporado" en los salones de la fama; la

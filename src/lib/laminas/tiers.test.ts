@@ -1,6 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { SCORE_LEVELS } from "@/lib/ratings/score-levels";
-import { DEFAULT_TIER_LABELS, TIER_COUNT, tierBand, tierForScore } from "./tiers";
+import { communityTierIndex, communityTierScore, DEFAULT_TIER_LABELS, TIER_COUNT, tierBand, tierForScore } from "./tiers";
+
+describe("communityTierIndex", () => {
+  it("lleva la media de estrellas a la escala de la casa", () => {
+    expect(communityTierScore(4.6)).toBe(92);
+    expect(communityTierIndex(4.6)).toBe(0);
+    expect(communityTierScore(4.5)).toBe(90);
+    expect(communityTierIndex(4.5)).toBe(1);
+    expect(communityTierIndex(3.1)).toBe(3);
+    expect(communityTierIndex(0.5)).toBe(6);
+    expect(communityTierIndex(5)).toBe(0);
+  });
+
+  it("sin media (bajo el umbral) no hay nivel", () => {
+    expect(communityTierScore(null)).toBeNull();
+    expect(communityTierIndex(null)).toBeNull();
+    expect(communityTierIndex(Number.NaN)).toBeNull();
+  });
+
+  it("acota el puntaje a 1–100", () => {
+    expect(communityTierScore(0)).toBe(1);
+    expect(communityTierScore(5.2)).toBe(100);
+  });
+});
 
 describe("tierForScore", () => {
   it("pone cada nota detallada en el nivel de su tramo", () => {
