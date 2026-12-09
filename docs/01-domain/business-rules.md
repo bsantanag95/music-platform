@@ -551,3 +551,11 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - La foto publicada manda sobre la de Wikidata y la actualización de 30 días solo comprueba que su archivo siga
   existiendo y libre; si no, la quita y vuelve a regir Wikidata. Quien cura puede volver a la automática.
 - El retiro a pedido quita también una foto elegida y, mientras dure, no se aceptan ni publican sugerencias.
+
+## Videos de concierto y «Dónde verlo» (ADR 0080)
+
+- Un disco es un video de concierto solo con `has_video = true` y tipo secundario `Live`; `NULL` es desconocido y no ofrece enlaces.
+- Un enlace solo se guarda si su dominio es de un proveedor de la lista cerrada (o del sitio oficial del artista) y la URL es https de hasta 500 caracteres.
+- Un mismo enlace no se repite en un disco; uno de MusicBrainz que quien cura quita se oculta, uno propio se borra.
+- Los clics salientes se cuentan por enlace y día, sin datos personales ni `HEAD` ni bots declarados.
+- Sugerir un enlace exige sesión y email confirmado, cuenta en el tope diario de reportes y es un solo reporte abierto por URL; solo `catalog.curate` lo publica o rechaza (`not_an_official_source`).

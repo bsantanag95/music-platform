@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { PhotoPreviewRequest, PhotoPreviewResponse, CreateCatalogReportRequest, CreateCatalogReportResponse, CurationReportsResponse, RefreshCatalogRequest, RefreshCatalogResponse, UpdateCurationReportRequest } from "./schemas/catalog-reports";
+import type { PhotoPreviewRequest, PhotoPreviewResponse, CreateCatalogReportRequest, CreateCatalogReportResponse, CurationReportsResponse, RefreshCatalogRequest, RefreshCatalogResponse, UpdateCurationReportRequest, AddWatchLinkRequest, AddWatchLinkResponse, PublishWatchLinkRequest } from "./schemas/catalog-reports";
 import type { CatalogReportKind, CatalogReportStatus } from "@/lib/catalog-reports";
 import { lazySchemas } from "./lazy-schemas";
 
@@ -45,4 +45,29 @@ export function publishPhotoSuggestion(reportId: string): Promise<unknown> {
 
 export function revertArtistPhoto(artistId: string): Promise<unknown> {
   return apiFetch(`/api/curation/artists/${encodeURIComponent(artistId)}/photo`, catalogReportsSchemas.CurationOkResponseSchema, { method: "DELETE" });
+}
+
+// "Dónde verlo" de los videos de concierto (openspec: add-concert-videos-phase1).
+export function addWatchLink(releaseGroupId: string, input: AddWatchLinkRequest): Promise<AddWatchLinkResponse> {
+  return apiFetch(
+    `/api/curation/releases/${encodeURIComponent(releaseGroupId)}/watch-links`,
+    catalogReportsSchemas.AddWatchLinkResponseSchema,
+    json("POST", input),
+  );
+}
+
+export function removeWatchLink(releaseGroupId: string, linkId: string): Promise<unknown> {
+  return apiFetch(
+    `/api/curation/releases/${encodeURIComponent(releaseGroupId)}/watch-links/${encodeURIComponent(linkId)}`,
+    catalogReportsSchemas.CurationOkResponseSchema,
+    { method: "DELETE" },
+  );
+}
+
+export function publishWatchLinkSuggestion(reportId: string, input: PublishWatchLinkRequest): Promise<unknown> {
+  return apiFetch(
+    `/api/curation/reports/${encodeURIComponent(reportId)}/watch-link`,
+    catalogReportsSchemas.CurationOkResponseSchema,
+    json("POST", input),
+  );
 }

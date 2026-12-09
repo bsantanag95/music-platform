@@ -49,7 +49,8 @@ describe("formatFamily y describeFormats", () => {
     expect(formatFamily("Hybrid SACD (CD layer)")).toBe("cd");
     expect(formatFamily("Digital Media")).toBe("digital");
     expect(formatFamily("Cassette")).toBe("cassette");
-    expect(formatFamily("DVD-Video")).toBe("other");
+    expect(formatFamily("DVD-Video")).toBe("video");
+    expect(formatFamily("DVD-Audio")).toBe("other");
   });
 
   it("compacta formatos repetidos", () => {

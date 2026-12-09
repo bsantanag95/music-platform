@@ -32,6 +32,7 @@ function item(id: string, average: number | null, overrides: Partial<ArtistDisco
     section: "main",
     kinds: ["album"],
     isEp: false,
+    concertVideo: false,
     community: { average, count: average === null ? 2 : 12 },
     primaryArtist: null,
     ...overrides,

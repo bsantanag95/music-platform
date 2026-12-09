@@ -2687,6 +2687,23 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   `{ ok: true }`. `409 PHOTO_NOT_CURATED`.
 - `PATCH /api/curation/reports/{id}` no acepta `photo_applied`, ni `corrected` en una sugerencia (`400`).
 
+### Videos de concierto y «Dónde verlo» (`add-concert-videos-phase1`, ADR 0080)
+
+- `GET /api/out/watch/{id}` (público): redirige `302` a la URL guardada del enlace visible y suma un clic del día. No toma el
+  destino del pedido; no cuenta `HEAD` ni agentes declarados como bots; `Cache-Control: no-store`. `404` si el enlace no
+  existe o está oculto.
+- `POST /api/catalog-reports` admite `{ "kind": "watch_link_suggestion", "releaseGroupId", "url", "details"? }`. El servidor
+  valida el proveedor contra la lista cerrada y no visita la URL. Errores: `WATCH_LINK_PROVIDER_NOT_ALLOWED` (400),
+  `WATCH_LINK_NOT_VIDEO`, `WATCH_LINK_DUPLICATE`, `EMAIL_NOT_VERIFIED` (409).
+- `GET /api/curation/reports` suma por reporte `proposedLink` (`{ provider, offerKind }` o `null`).
+- `POST /api/curation/reports/{id}/watch-link` (`catalog.curate`): `{ offerKind? }`; crea el enlace con origen `community` y
+  cierra como `link_published` (o `already_available` si ya estaba). `409 CATALOG_REPORT_CLOSED`.
+- `POST /api/curation/releases/{releaseGroupId}/watch-links` (`catalog.curate`): `{ url, offerKind? }` → `201 { id }`.
+- `DELETE /api/curation/releases/{releaseGroupId}/watch-links/{linkId}` (`catalog.curate`): oculta uno de MusicBrainz y borra
+  uno propio. `404 WATCH_LINK_NOT_FOUND`.
+- `PATCH /api/curation/reports/{id}` acepta `not_an_official_source` solo en una sugerencia de enlace y no acepta
+  `link_published` ni `corrected` en ella (`400`).
+
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 
 - `POST /api/curation/releases`: `{ artistId, title, releaseType, date?, sourceUrl, tracks: [{ title, durationSec | null }], reportId?, confirmDuplicate? }`.

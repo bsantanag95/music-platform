@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (43)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09) |
+| **En el CI (44)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `concert-videos`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09) |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -81,6 +81,9 @@ mira `performance.now()`/`hrtime`):
   camino de escritura pise un dato corregido, revisar, mantener, quitar, el cierre de un reporte corrigiendo y las búsquedas,
   con MusicBrainz simulado. Si se interrumpió, volver a correrlo (limpia antes de empezar): las filas de
   `catalog_correction` retienen a las fichas (`RESTRICT`) y se borran primero. En el CI.
+- `smoke-test-concert-videos.ts` (migración `0110`, `add-concert-videos-phase1`) crea un artista sintético (MBID
+  `5e0ce000-0000-4000-8000-fb00000000*`), tres discos suyos y usuarios `smoke_video_*`, y los borra al terminar (también si
+  falla). Si se interrumpió, volver a correrlo (limpia antes de empezar).
 - `smoke-test-artist-photo-suggestions.ts` (migración `0106`, `add-artist-photo-suggestions`) crea artistas sintéticos (MBID
   `5e0ce000-0000-4000-8000-fa…`), cuentas `smoke_photo_*` y sus reportes; Commons y Wikidata van mockeados. Al terminar, o
   a mano: borrar las `app_user` `smoke_photo_%` (quita sus reportes), las filas de `catalog_curation_action` cuyo

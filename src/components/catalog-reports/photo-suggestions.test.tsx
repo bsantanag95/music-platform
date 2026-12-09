@@ -159,6 +159,7 @@ const suggestion: CurationReport = {
   proposedPhoto: photo,
   currentPhoto: null,
   correctable: false,
+  proposedLink: null,
 };
 
 const queue = (reports: CurationReport[]): CurationReportsResponse => ({

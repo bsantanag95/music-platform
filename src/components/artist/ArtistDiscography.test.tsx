@@ -41,6 +41,7 @@ function item(id: string, overrides: Partial<ArtistDiscographyItem> = {}): Artis
     section: "main",
     kinds: ["album"],
     isEp: false,
+    concertVideo: false,
     community: { average: null, count: 0 },
     primaryArtist: null,
     ...overrides,
@@ -609,4 +610,26 @@ describe("filtro personal (refine-artist-page-phase3)", () => {
     expect(screen.getByRole("button", { name: new RegExp(`^${d.filter.unrated}\\s*2$`) })).toHaveAttribute("aria-pressed", "true");
   });
 });
+});
+
+describe("videos de concierto (add-concert-videos-phase1)", () => {
+  const discs = [item("a", { year: 1970 }), item("b", { year: 1971, concertVideo: true }), item("c", { year: 1972 })];
+  const card = (title: string) => screen.getByText(title).closest("li")!;
+
+  it("sin videos no ofrece el filtro ni la marca", () => {
+    renderDiscography({ sections: [{ key: "main", items: [item("a"), item("c")] }] });
+    expect(screen.queryByRole("button", { name: new RegExp(`^${d.videoFilter.only}`) })).not.toBeInTheDocument();
+  });
+
+  it("con videos marca el disco y «Solo videos» atenúa el resto sin esconderlo", () => {
+    renderDiscography({ sections: [{ key: "main", items: discs }] });
+    expect(within(card("Disco b")).getByText(new RegExp(d.videoFilter.mark))).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: new RegExp(`^${d.videoFilter.only}\s*1$`) });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(card("Disco a")).toHaveClass("opacity-35");
+    expect(card("Disco b")).not.toHaveClass("opacity-35");
+    expect(screen.getByText("Disco a")).toBeVisible();
+  });
 });

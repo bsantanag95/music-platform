@@ -161,7 +161,7 @@ describe("ediciones y créditos de personal (openspec: enrich-album-editions-and
     expect(url.searchParams.get("release-group")).toBe("rg-mbid-1");
     expect(url.searchParams.get("limit")).toBe("100");
     expect(url.searchParams.get("offset")).toBe("100");
-    expect(url.searchParams.get("inc")).toBe("labels+media+release-groups");
+    expect(url.searchParams.get("inc")).toBe("labels+media+release-groups+url-rels");
   });
 
   it("browseReleasesByReleaseGroup no se cachea: es ingesta", async () => {

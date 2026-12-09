@@ -15,6 +15,7 @@ import { musicbrainz, RELEASE_BROWSE_PAGE_SIZE } from "../musicbrainz/client";
 import { wikidataIdOf } from "../musicbrainz/artist-profile-mappers";
 import { mapReleaseGroupCategory } from "../musicbrainz/mappers";
 import { upsertArtistStubs } from "./ingest-artist";
+import { scheduleArtistVideosSync, videoSyncIsStale } from "./artist-videos";
 import { canonicalDateValues } from "./ingest-release-group";
 import { singleFlight, withEntityLock, type Tx } from "@/db/entity-sync";
 import type { MBArtistCreditItem, MBReleaseGroup, MBReleaseGroupBrowseResponse } from "../musicbrainz/types";
@@ -71,6 +72,8 @@ export async function findOrIngestOwnDiscography(target: ArtistRow): Promise<Dis
   if (target.discographySyncedAt) {
     if (needsDiscographyRefresh(target)) scheduleDiscographySync(target.id);
     else scheduleAlbumGenreSync(target.id);
+    // Videos de concierto (add-concert-videos-phase1): una búsqueda por artista cada 30 días, sin esperarla.
+    if (target.mbid && videoSyncIsStale(target.videosSyncedAt)) scheduleArtistVideosSync(target.id);
     return readArtistDiscography(target.id);
   }
 

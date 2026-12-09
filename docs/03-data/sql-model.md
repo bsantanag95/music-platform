@@ -1524,3 +1524,19 @@ atómicas desde `src/db/shared-limits.ts`.
   llevar una IP o un email: se guarda su SHA-256, nunca en claro. `consume_rate_limit(key_hash, max, window_ms) → BOOLEAN`
   descarta los intentos fuera de la ventana y anota el actual solo si hay lugar; `expires_at` es el final de la ventana del
   último intento y la app borra las filas vencidas cada 100 consultas.
+
+## Videos de concierto y «Dónde verlo» (migración `0110`, openspec `add-concert-videos-phase1`, ADR 0080)
+
+- `release_group.has_video` (`BOOLEAN`, tri-estado): `true` si alguna edición oficial (o la representativa) tiene un medio
+  de video (DVD, DVD-Video, Blu-ray, VHS, …; no DVD-Audio); `false` si hay ediciones sincronizadas y ninguna; `NULL`
+  desconocido (nunca se rellena sin verificar). Un «video de concierto» es `has_video` y el tipo secundario `Live`.
+- `artist.videos_synced_at`: última búsqueda de videos del artista en MusicBrainz (vigencia de 30 días).
+- `watch_link`: enlace de «Dónde verlo» de un disco. `provider` (lista cerrada: `youtube`, `stingray_qello`, `nugs`, `veeps`,
+  `prime_video`, `amazon`, `bandcamp`, `official`), `offer_kind` (`free`, `subscription`, `transactional`, `physical`),
+  `source` (`musicbrainz`, `curator`, `community`), `url` (https, ≤ 500), `hidden_at`. Único `(release_group_id, url)`. No
+  guarda quién lo sugirió. `CASCADE` con el disco.
+- `watch_link_click_daily (watch_link_id, day, clicks)`: clics agregados por enlace y día, sin usuario, IP, agente ni cookie.
+- `catalog_report`: tipo `watch_link_suggestion` (siempre sobre un disco, con `source_url` y sin campo); códigos
+  `link_published` (resuelto) y `not_an_official_source` (rechazado), solo de ese tipo. `uq_catalog_report_open` suma la URL.
+- `catalog_curation_action`: `add_watch_link`, `hide_watch_link`, `remove_watch_link`.
+

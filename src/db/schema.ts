@@ -39,6 +39,7 @@ import type {
   CatalogReportStatus,
 } from "../lib/catalog-reports";
 import type { ReleaseGroupOrigin } from "../lib/manual-releases";
+import type { WatchLinkSource, WatchOfferKind, WatchProvider } from "../lib/watch-links";
 import type { CatalogCorrectionField, CorrectionColumns } from "../lib/catalog-corrections";
 
 /**
@@ -615,6 +616,8 @@ export const artist = pgTable(
     discographySyncedAt: timestamp("discography_synced_at", { withTimezone: true }),
     /** Último recorrido completo de sus eventos en MusicBrainz (migración 0092, add-shared-concerts-phase1). */
     concertsSyncedAt: timestamp("concerts_synced_at", { withTimezone: true }),
+    /** Última búsqueda de sus ediciones de video en MusicBrainz (migración 0110, add-concert-videos-phase1). NULL = nunca. */
+    videosSyncedAt: timestamp("videos_synced_at", { withTimezone: true }),
     // NULL = la discografía nunca se recorrió entera (migración 0053, openspec:
     // fix-artist-discography-ingestion). Base de la resincronización cada 7 días.
     discographyCompleteAt: timestamp("discography_complete_at", { withTimezone: true }),
@@ -855,6 +858,9 @@ export const releaseGroup = pgTable(
     sourceUrl: text("source_url"),
     // Campos corregidos (0108): ver `artist.correctedFields`.
     correctedFields: text("corrected_fields").array().notNull().default(sql`'{}'::text[]`),
+    // Marca de video (0110, add-concert-videos-phase1): true = alguna edición oficial (o la representativa) tiene un
+    // medio de video; false = ediciones sincronizadas sin video; NULL = desconocido (nunca se rellena sin verificar).
+    hasVideo: boolean("has_video"),
   },
   (t) => [
     check("chk_release_group_origin", sql`${t.origin} IN ('musicbrainz', 'manual')`),
@@ -868,6 +874,46 @@ export const releaseGroup = pgTable(
     ),
     index("idx_release_group_search_text_trgm").using("gin", sql`${t.searchText} gin_trgm_ops`),
   ],
+);
+
+/** Enlace de "Dónde verlo" de un video de concierto (migración 0110, add-concert-videos-phase1, ADR 0080). */
+export const watchLink = pgTable(
+  "watch_link",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    releaseGroupId: uuid("release_group_id")
+      .notNull()
+      .references(() => releaseGroup.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<WatchProvider>().notNull(),
+    offerKind: text("offer_kind").$type<WatchOfferKind>().notNull(),
+    url: text("url").notNull(),
+    source: text("source").$type<WatchLinkSource>().notNull(),
+    releaseEditionId: uuid("release_edition_id").references(() => releaseEdition.id, { onDelete: "set null" }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("uq_watch_link_url").on(t.releaseGroupId, t.url),
+    index("idx_watch_link_release_group").on(t.releaseGroupId).where(sql`${t.hiddenAt} IS NULL`),
+    // Las listas cerradas, el `https` y el largo viven en la migración 0110 (`src/lib/watch-links.ts` las comparte).
+  ],
+);
+
+export type WatchLinkRow = typeof watchLink.$inferSelect;
+
+/** Clics salientes por enlace y día, sin datos personales (0110). */
+export const watchLinkClickDaily = pgTable(
+  "watch_link_click_daily",
+  {
+    watchLinkId: uuid("watch_link_id")
+      .notNull()
+      .references(() => watchLink.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    clicks: integer("clicks").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.watchLinkId, t.day] })],
 );
 
 export const release = pgTable(
@@ -2898,7 +2944,10 @@ export type CatalogCurationActionKind =
   | "revert_artist_photo"
   | "apply_correction"
   | "keep_correction"
-  | "remove_correction";
+  | "remove_correction"
+  | "add_watch_link"
+  | "hide_watch_link"
+  | "remove_watch_link";
 
 export const catalogCurationAction = pgTable(
   "catalog_curation_action",

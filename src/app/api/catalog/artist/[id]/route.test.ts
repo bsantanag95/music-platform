@@ -32,6 +32,7 @@ describe("GET /api/catalog/artist/[id]", () => {
       mbid: null,
       searchText: null,
       correctedFields: [],
+      videosSyncedAt: null,
       type: "group" as const,
       name: "Pink Floyd",
       disambiguation: null,

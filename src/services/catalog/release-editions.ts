@@ -7,6 +7,7 @@ import { musicbrainz, RELEASE_BROWSE_PAGE_SIZE } from "../musicbrainz/client";
 import { normalizeReleaseDate, yearFromMbDate } from "../musicbrainz/mappers";
 import type { MBReleaseBrowseByGroupItem } from "../musicbrainz/types";
 import { log } from "@/lib/log";
+import { writeVideoData } from "./watch-links";
 
 // Resumen de TODAS las ediciones de un álbum (openspec: enrich-album-editions-and-credits,
 // capability `album-editions`). El lookup del release-group con `inc=releases` devuelve
@@ -197,6 +198,9 @@ export async function writeReleaseEditions(
     .update(releaseGroup)
     .set({ editionsSyncedAt: new Date() })
     .where(eq(releaseGroup.id, releaseGroupId));
+
+  // Marca de video y enlaces de "Dónde verlo" (add-concert-videos-phase1): salen de las mismas ediciones.
+  await writeVideoData(tx, releaseGroupId, items);
 }
 
 export type EditionsSyncResult =
