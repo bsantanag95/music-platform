@@ -5,6 +5,7 @@ import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { COMMUNITY_MIN_COUNT } from "./album-community-shared";
 import { isCoverResolved } from "./cover-resolution";
 import { DISCOGRAPHY_SECTIONS, discographySection, type DiscographySection } from "./discography-sections";
+import { isConcertVideo } from "@/lib/watch-links";
 import { readArtistDiscography, type DiscographyRow } from "./ingest-discography";
 
 // Discografía de la página de artista (openspec: redesign-artist-page, capability
@@ -25,6 +26,8 @@ export interface ArtistDiscographyItem {
    */
   kinds: string[];
   isEp: boolean;
+  /** Video de concierto: con edición en video y tipo secundario «Live» (openspec: add-concert-videos-phase1). */
+  concertVideo: boolean;
   /** Media de estrellas solo con al menos 5 valoraciones; siempre la cantidad. */
   community: { average: number | null; count: number };
   /** Artista principal del disco, en Apariciones. */
@@ -99,6 +102,7 @@ export function buildDiscographyView(
       section,
       kinds: kindsOf(row),
       isEp: row.primaryType === "EP",
+      concertVideo: isConcertVideo({ hasVideo: row.hasVideo, secondaryTypes: row.secondaryTypes }),
       community: { average: stats && count >= COMMUNITY_MIN_COUNT ? stats.average : null, count },
       primaryArtist: section === "appearances" ? (primaryArtists.get(row.id) ?? null) : null,
     };

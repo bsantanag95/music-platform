@@ -265,6 +265,9 @@ export function ArtistDiscography({
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<DiscographyFilter>("all");
+  // «Solo videos» (openspec: add-concert-videos-phase1): atenúa lo que no es un video de concierto; también llega con `?video=1`.
+  const [videoOnly, setVideoOnly] = useState(false);
+  useEffect(() => setVideoOnly(new URLSearchParams(window.location.search).get("video") === "1"), []);
   // El panel "Tu relación" pide "Sin valorar" con un evento o, desde otra pestaña, con `?filter=` (design D3).
   useEffect(() => {
     if (marks) setFilter(filterFromSearch(window.location.search));
@@ -300,9 +303,13 @@ export function ArtistDiscography({
   // El filtro solo se ofrece con sesión y alguna marca en la discografía: sin datos propios no filtra nada.
   const filterable = marks !== null && sections.some((section) => section.items.some((item) => isYours(item.id)));
   const activeFilter: DiscographyFilter = filterable ? filter : "all";
+  const videoIds = new Set(sections.flatMap((section) => section.items.filter((item) => item.concertVideo).map((item) => item.id)));
+  const hasVideos = videoIds.size > 0;
   const actions: DiscActions = {
     signedIn: marks !== null,
-    isDimmed: (id) => (activeFilter === "unrated" ? isRated(id) : activeFilter === "yours" ? !isYours(id) : false),
+    isDimmed: (id) =>
+      (activeFilter === "unrated" ? isRated(id) : activeFilter === "yours" ? !isYours(id) : false) ||
+      (hasVideos && videoOnly && !videoIds.has(id)),
     marksOf: (id) => (marks ? (discMarks[id] ?? NO_MARKS) : null),
     openId,
     setOpenId,
@@ -451,6 +458,17 @@ export function ArtistDiscography({
               })}
             </div>
             </OptionGroup>
+          )}
+          {!result && hasVideos && (
+            <button
+              type="button"
+              aria-pressed={videoOnly}
+              onClick={() => setVideoOnly((current) => !current)}
+              className={`${SEGMENT_OPTION} rounded border border-ink-border`}
+            >
+              {t("videoFilter.only")}
+              <span className="ml-1 text-paper-muted">{active.items.filter((item) => item.concertVideo).length}</span>
+            </button>
           )}
           {!result && view === "grid" && active.items.length > 1 && (
             <OptionGroup label={t("barLabels.grouping")}>
@@ -742,6 +760,7 @@ function DiscographyGrid({
                 <span className="font-data text-xs text-paper-muted">
                   {[
                     item.year,
+                    item.concertVideo ? t("videoFilter.mark") : null,
                     best && item.community.average !== null ? `★ ${formatStars(item.community.average, locale)}` : null,
                   ]
                     .filter(Boolean)
@@ -996,6 +1015,11 @@ function DiscographyTable({
                       {item.title}
                     </Link>
                     <span className="hidden sm:contents">{kindChip(item)}</span>
+                    {item.concertVideo ? (
+                      <span className="shrink-0 rounded border border-ink-border px-1.5 font-data text-[0.65rem] text-amber">
+                        {t("videoFilter.mark")}
+                      </span>
+                    ) : null}
                   </span>
                   {item.primaryArtist && (
                     <span className="block truncate font-data text-xs text-paper-muted">

@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
   browse: vi.fn(),
   transaction: vi.fn(),
   select: vi.fn(),
+  writeVideoData: vi.fn(),
 }));
+vi.mock("./watch-links", () => ({ writeVideoData: mocks.writeVideoData }));
 vi.mock("@/db", () => ({ db: { transaction: mocks.transaction, select: mocks.select } }));
 vi.mock("../musicbrainz/client", () => ({
   musicbrainz: { browseReleasesByReleaseGroup: mocks.browse },
@@ -163,6 +165,8 @@ describe("saveReleaseEditions", () => {
 
     const edition = calls.find((c) => c.op === "insert-edition")!.values as { releaseGroupId: string; mbid: string }[];
     expect(edition[0]).toMatchObject({ releaseGroupId: "rg-1", mbid: "e1", releaseYear: 1973 });
+    // La marca de video y los enlaces salen de las mismas ediciones, en la misma transacción.
+    expect(mocks.writeVideoData).toHaveBeenCalledWith(expect.anything(), "rg-1", expect.arrayContaining([expect.objectContaining({ id: "e1" })]));
     expect(calls.find((c) => c.op === "insert-label")!.values).toEqual([{ mbid: "label-1", name: "Harvest" }]);
     expect(calls.some((c) => c.op === "delete-links")).toBe(true);
     expect(calls.find((c) => c.op === "insert-link")!.values).toEqual([

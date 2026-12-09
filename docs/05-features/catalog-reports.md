@@ -80,6 +80,13 @@ Quien sugiere pega el enlace del archivo, ve miniatura, autoría y licencia, con
 publicar, quien sugirió recibe un aviso que enlaza al artista. Para rechazar una foto de otra persona o un homónimo,
 mirar la página del archivo en Commons (enlace en la tarjeta).
 
+## Sugerencias de enlace «Dónde verlo» (Etapa 0, `add-concert-videos-phase1`, ADR 0080)
+
+- Con sesión y email confirmado, «Sugerir un enlace» en un video de concierto (`watch_link_suggestion`). El servidor acepta solo
+  proveedores de la lista cerrada y no visita la URL; mismos límites que otros reportes (10 por día, uno abierto por URL).
+- Quien cura ve el proveedor deducido del dominio, elige el tipo de oferta y publica (`link_published`) o rechaza
+  (`not_an_official_source`, con nota). El enlace publicado no guarda quién lo sugirió; quien sugirió recibe el aviso.
+
 ## Pendiente
 
 | Fase | Qué |

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
-import { listCurationReports, publishPhotoSuggestion, updateCurationReport } from "@/lib/api/catalog-reports";
+import { listCurationReports, publishPhotoSuggestion, publishWatchLinkSuggestion, updateCurationReport } from "@/lib/api/catalog-reports";
 import { ApiError } from "@/lib/api/errors";
 import type { CurationReport, CurationReportsResponse, UpdateCurationReportRequest } from "@/lib/api/schemas/catalog-reports";
 import {
@@ -16,6 +16,7 @@ import {
   type CatalogReportStatus,
 } from "@/lib/catalog-reports";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
+import { WATCH_OFFER_KINDS, type WatchOfferKind } from "@/lib/watch-links";
 import { CommonsPhotoFigure } from "./CommonsPhotoFigure";
 import { fieldClass, labelClass } from "./ReportDialog";
 import { SourceRefresh } from "./SourceRefresh";
@@ -31,6 +32,7 @@ const DECISIONS = [
   "rejected:no_evidence",
   "rejected:not_an_error",
   "rejected:not_supported",
+  "rejected:not_an_official_source",
   "on_hold",
   "pending",
   "duplicate",
@@ -43,7 +45,8 @@ function decisionsOf(report: CurationReport): Decision[] {
     (value) =>
       value !== report.status &&
       (value !== "resolved:added_manually" || report.manualReleases.length > 0) &&
-      (value !== "resolved:corrected" || report.kind !== "photo_suggestion"),
+      (value !== "resolved:corrected" || (report.kind !== "photo_suggestion" && report.kind !== "watch_link_suggestion")) &&
+      (value !== "rejected:not_an_official_source" || report.kind === "watch_link_suggestion"),
   );
 }
 
@@ -250,12 +253,14 @@ function ReportCard({ report, onChanged }: { report: CurationReport; onChanged: 
         </div>
       ) : null}
 
+      {report.kind === "watch_link_suggestion" ? <WatchLinkReview report={report} onChanged={onChanged} /> : null}
+
       {report.kind === "photo_suggestion" && report.target ? <PhotoReview report={report} name={report.target.name} onChanged={onChanged} /> : null}
 
       {isOpen(report.status) ? (
         <>
           {report.correctable && report.target ? <CorrectHere report={report} target={report.target} /> : null}
-          {report.kind !== "photo_suggestion" && <RefreshActions report={report} />}
+          {report.kind !== "photo_suggestion" && report.kind !== "watch_link_suggestion" && <RefreshActions report={report} />}
           <CloseForm report={report} onChanged={onChanged} />
         </>
       ) : (
@@ -265,6 +270,69 @@ function ReportCard({ report, onChanged }: { report: CurationReport; onChanged: 
         </p>
       )}
     </article>
+  );
+}
+
+/** El enlace sugerido, su proveedor y su publicación (openspec: add-concert-videos-phase1). */
+function WatchLinkReview({ report, onChanged }: { report: CurationReport; onChanged: () => Promise<void> }) {
+  const t = useTranslations("common.curationConsole.watchLink");
+  const tKinds = useTranslations("catalog.album.watch");
+  const tErrors = useTranslations("errors");
+  const [offerKind, setOfferKind] = useState<WatchOfferKind | "">("");
+  const [publishing, setPublishing] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const proposed = report.proposedLink;
+
+  async function publish() {
+    setPublishing(true);
+    setErrorCode(null);
+    try {
+      await publishWatchLinkSuggestion(report.id, offerKind ? { offerKind } : {});
+      await onChanged();
+    } catch (error) {
+      setErrorCode(codeOf(error));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="font-data text-xs text-paper-muted">
+        {t("provider")}:{" "}
+        <span className={proposed ? "text-paper" : "text-danger"}>
+          {proposed ? tKinds(`providers.${proposed.provider as "youtube"}`) : t("notRecognized")}
+        </span>
+      </p>
+      {report.sourceUrl ? (
+        <a href={report.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="break-all font-data text-xs text-amber underline underline-offset-4">
+          {t("open")} · {hostOf(report.sourceUrl)}
+        </a>
+      ) : null}
+      {isOpen(report.status) && proposed ? (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className={labelClass}>
+            {t("offerKind")}
+            <select className={fieldClass} value={offerKind} onChange={(e) => setOfferKind(e.target.value as WatchOfferKind | "")} disabled={publishing}>
+              <option value="">{tKinds(`offerKinds.${proposed.offerKind}`)}</option>
+              {WATCH_OFFER_KINDS.filter((kind) => kind !== proposed.offerKind).map((kind) => (
+                <option key={kind} value={kind}>
+                  {tKinds(`offerKinds.${kind}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button type="button" disabled={publishing} onClick={() => void publish()}>
+            {publishing ? t("publishing") : t("publish")}
+          </Button>
+        </div>
+      ) : null}
+      {errorCode && (
+        <p role="alert" className="font-data text-xs text-danger">
+          {tErrors(`${errorCode}.description`)}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -365,7 +433,7 @@ function CloseForm({ report, onChanged }: { report: CurationReport; onChanged: (
   const t = useTranslations("common.curationConsole");
   const tErrors = useTranslations("errors");
   const options = decisionsOf(report);
-  const [decision, setDecision] = useState<Decision>(report.kind === "photo_suggestion" ? options[0]! : "resolved:corrected");
+  const [decision, setDecision] = useState<Decision>(report.kind === "photo_suggestion" || report.kind === "watch_link_suggestion" ? options[0]! : "resolved:corrected");
   const [note, setNote] = useState(report.curatorNote ?? "");
   const [duplicateOfId, setDuplicateOfId] = useState("");
   const [resultId, setResultId] = useState(report.manualReleases[0]?.id ?? "");

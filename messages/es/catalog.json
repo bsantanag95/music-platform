@@ -782,6 +782,10 @@
         "filter": "Filtrar",
         "grouping": "Agrupar",
         "view": "Vista"
+      },
+      "videoFilter": {
+        "only": "Solo videos",
+        "mark": "Video"
       }
     },
     "lineup": {
@@ -1292,6 +1296,7 @@
       "families": {
         "vinyl": "Vinilo",
         "cd": "CD",
+        "video": "Video",
         "digital": "Digital",
         "cassette": "Casete",
         "other": "Otros"
@@ -1323,6 +1328,42 @@
       "addedByTeam": "Agregado por el equipo del catálogo",
       "source": "Fuente:",
       "edit": "Editar o vincular"
+    },
+    "watch": {
+      "heading": "Dónde verlo",
+      "liveVideo": "Video en vivo",
+      "offerKinds": {
+        "free": "Gratis",
+        "subscription": "Con suscripción",
+        "transactional": "Alquiler o compra digital",
+        "physical": "Edición física"
+      },
+      "providers": {
+        "youtube": "YouTube",
+        "stingray_qello": "Stingray Qello",
+        "nugs": "nugs.tv",
+        "veeps": "Veeps",
+        "prime_video": "Prime Video",
+        "amazon": "Amazon",
+        "bandcamp": "Bandcamp",
+        "official": "Sitio oficial"
+      },
+      "open": "{provider} (se abre en otra pestaña)",
+      "more": "Ver {count} más",
+      "less": "Ver menos",
+      "availability": "La disponibilidad depende del país.",
+      "empty": "Todavía no conocemos dónde verlo.",
+      "emptyPending": "Guárdalo en Pendiente para saber cuándo aparece.",
+      "manage": {
+        "title": "Gestionar enlaces",
+        "hidden": "oculto",
+        "remove": "Quitar",
+        "add": "Agregar enlace",
+        "url": "Enlace",
+        "offerKind": "Tipo de oferta",
+        "default": "El del proveedor",
+        "adding": "Agregando…"
+      }
     }
   },
   "song": {
@@ -1904,6 +1945,13 @@
       "revert": "Volver a la foto automática",
       "reverting": "Volviendo a la foto automática…",
       "revertMessage": "Se quitará la foto elegida y {name} volverá a mostrar la imagen de Wikidata, si tiene una libre."
+    },
+    "watchLink": {
+      "open": "Sugerir un enlace",
+      "title": "Sugerir dónde ver «{name}»",
+      "intro": "Solo aceptamos enlaces de proveedores oficiales; no los visitamos. Quien cura el catálogo lo revisa antes de publicarlo.",
+      "url": "Enlace",
+      "details": "Nota (opcional)"
     }
   },
   "corrections": {

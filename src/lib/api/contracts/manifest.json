@@ -988,6 +988,32 @@
       ]
     },
     {
+      "method": "POST",
+      "route": "/api/curation/releases/[releaseGroupId]/watch-links",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "AddWatchLinkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:52"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/curation/releases/[releaseGroupId]/watch-links/[linkId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:60"
+      ]
+    },
+    {
       "method": "GET",
       "route": "/api/curation/reports",
       "schemas": [
@@ -1024,6 +1050,19 @@
       ],
       "callers": [
         "src/lib/api/catalog-reports.ts:43"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/curation/reports/[reportId]/watch-link",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/catalog-reports",
+          "name": "CurationOkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/catalog-reports.ts:68"
       ]
     },
     {

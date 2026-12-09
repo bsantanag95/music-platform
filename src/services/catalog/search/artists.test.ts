@@ -41,6 +41,7 @@ function row(overrides: Partial<ArtistRow>): ArtistRow {
     mbid: null,
     searchText: null,
     correctedFields: [],
+    videosSyncedAt: null,
     type: "group",
     name: "X",
     disambiguation: null,

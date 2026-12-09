@@ -17,6 +17,7 @@ export const UNCOVERED_ROUTES: Readonly<Record<string, UncoveredReason>> = {
   "GET /api/health": "no-json",
   "GET /api/health/ready": "no-json",
   "GET /api/metrics": "no-json",
+  "GET /api/out/watch/[id]": "no-json",
   "GET /api/share/image/[kind]/[ref]": "no-json",
 
   "DELETE /api/me/followers/[userId]": "fetch-directo",

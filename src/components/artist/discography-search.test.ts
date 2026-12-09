@@ -12,6 +12,7 @@ function disc(title: string, overrides: Partial<ArtistDiscographyItem> = {}): Ar
     section: "main",
     kinds: ["album"],
     isEp: false,
+    concertVideo: false,
     community: { average: null, count: 0 },
     primaryArtist: null,
     ...overrides,

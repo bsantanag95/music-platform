@@ -1,6 +1,6 @@
 // Listas cerradas de los reportes de datos del catálogo (openspec: add-catalog-data-reports, ADR 0064). Módulo puro:
 // lo usan el esquema de la base, la validación de la API y la interfaz. Deben coincidir con los CHECK de las migraciones
-// 0101, 0104, 0106 y 0108.
+// 0101, 0104, 0106, 0108 y 0110.
 
 export const CATALOG_REPORT_KINDS = [
   "wrong_data",
@@ -9,6 +9,7 @@ export const CATALOG_REPORT_KINDS = [
   "missing_artist",
   "duplicate_or_misattributed",
   "photo_suggestion",
+  "watch_link_suggestion",
 ] as const;
 export type CatalogReportKind = (typeof CATALOG_REPORT_KINDS)[number];
 
@@ -21,12 +22,20 @@ export const CATALOG_REPORT_OPEN_STATUSES = ["pending", "on_hold"] as const;
 export const CATALOG_REPORT_CLOSABLE_RESOLVED_CODES = ["corrected", "already_available", "added_manually"] as const;
 /** `photo_applied` solo se alcanza publicando la foto de una sugerencia (add-artist-photo-suggestions). */
 /** `corrected_here` solo se alcanza aplicando una corrección sobre el dato reportado (add-protected-catalog-corrections). */
+/** `link_published` solo se alcanza publicando el enlace de una sugerencia (add-concert-videos-phase1). */
 export const CATALOG_REPORT_RESOLVED_CODES = [
   ...CATALOG_REPORT_CLOSABLE_RESOLVED_CODES,
   "photo_applied",
   "corrected_here",
+  "link_published",
 ] as const;
-export const CATALOG_REPORT_REJECTED_CODES = ["no_evidence", "not_an_error", "not_supported"] as const;
+/** `not_an_official_source` es solo de una sugerencia de enlace. */
+export const CATALOG_REPORT_REJECTED_CODES = [
+  "no_evidence",
+  "not_an_error",
+  "not_supported",
+  "not_an_official_source",
+] as const;
 export type CatalogReportResolutionCode =
   | (typeof CATALOG_REPORT_RESOLVED_CODES)[number]
   | (typeof CATALOG_REPORT_REJECTED_CODES)[number];

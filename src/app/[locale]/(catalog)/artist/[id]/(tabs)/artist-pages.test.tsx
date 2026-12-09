@@ -142,6 +142,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     mbid: "83d91898-7763-47d7-b03b-b92132375c47",
     searchText: null,
     correctedFields: [],
+    videosSyncedAt: null,
     type: "group",
     name: "Pink Floyd",
     disambiguation: "UK rock band",
@@ -197,6 +198,7 @@ function item(id: string, section: ArtistDiscographyView["sections"][number]["ke
     section,
     kinds: ["album"],
     isEp: false,
+    concertVideo: false,
     community: { average: null, count: 0 },
     primaryArtist: null,
   };

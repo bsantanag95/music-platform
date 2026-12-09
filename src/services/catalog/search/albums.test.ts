@@ -56,6 +56,7 @@ function rgRow(overrides: Partial<ReleaseGroupRow>): ReleaseGroupRow {
     mbid: null,
     searchText: null,
     correctedFields: [],
+    hasVideo: null,
     title: "X",
     category: "studio",
     coverThumbUrl: null,

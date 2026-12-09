@@ -15,6 +15,7 @@
 import { assertNoOpenTransaction } from "@/db/transaction-guard";
 import { createPacedQueue, retryAfterMs, sleepUnlessAborted } from "@/lib/paced-queue";
 import { sharedSlotReserver } from "@/lib/shared-pacing";
+import { VIDEO_SEARCH_FORMATS } from "@/lib/video-formats";
 import type {
   MBArtistSummary,
   MBArtistDetail,
@@ -26,6 +27,7 @@ import type {
   MBRecordingSearchResponse,
   MBReleaseBrowseByGroupResponse,
   MBEventBrowseResponse,
+  MBReleaseSearchResponse,
 } from "./types";
 
 const MB_BASE_URL = "https://musicbrainz.org/ws/2";
@@ -379,7 +381,21 @@ export const musicbrainz = {
       "release-group": releaseGroupMbid,
       limit: String(RELEASE_BROWSE_PAGE_SIZE),
       offset: String(offset),
-      inc: "labels+media+release-groups",
+      inc: "labels+media+release-groups+url-rels",
+    });
+  },
+
+  /**
+   * Ediciones de video de un artista (DVD, Blu-ray, VHS…), de a 100 (add-concert-videos-phase1). Es una búsqueda, no un
+   * browse: no admite `inc`, pero cada resultado trae los formatos de sus medios, el estado y el release-group con sus
+   * tipos. La lista de formatos viene de `VIDEO_SEARCH_FORMATS`.
+   */
+  searchVideoReleasesByArtist(artistMbid: string, offset = 0) {
+    const formats = VIDEO_SEARCH_FORMATS.map((format) => `format:"${format}"`).join(" OR ");
+    return mbFetch<MBReleaseSearchResponse>("/release", {
+      query: `arid:${artistMbid} AND (${formats})`,
+      limit: String(RELEASE_BROWSE_PAGE_SIZE),
+      offset: String(offset),
     });
   },
 

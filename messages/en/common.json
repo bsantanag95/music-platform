@@ -294,7 +294,8 @@
       "missing_release": "Missing release",
       "missing_artist": "Missing artist",
       "duplicate_or_misattributed": "Duplicate or misattributed",
-      "photo_suggestion": "Photo suggestion"
+      "photo_suggestion": "Photo suggestion",
+      "watch_link_suggestion": "Link suggestion"
     },
     "field": "Field",
     "proposed": "Proposed",
@@ -329,7 +330,9 @@
       "duplicate": "Duplicate of another report",
       "resolved:added_manually": "Resolved: added by hand",
       "resolved:photo_applied": "Resolved: photo published",
-      "resolved:corrected_here": "Resolved: corrected here"
+      "resolved:corrected_here": "Resolved: corrected here",
+      "resolved:link_published": "Resolved: link published",
+      "rejected:not_an_official_source": "Rejected: not an official source"
     },
     "duplicateOf": "Original report id",
     "noteRequired": "Note to the reporter (required)",
@@ -466,6 +469,15 @@
       "saving": "Saving…",
       "saved": "Correction saved.",
       "savedAndClosed": "Correction saved and report closed."
+    },
+    "watchLink": {
+      "title": "Suggested link",
+      "provider": "Provider",
+      "notRecognized": "Provider not allowed",
+      "offerKind": "Offer type",
+      "publish": "Publish link",
+      "publishing": "Publishing…",
+      "open": "Open link"
     }
   }
 }

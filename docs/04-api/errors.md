@@ -126,6 +126,10 @@ desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o un
 | `ARTIST_PHOTO_BLOCKED` | 409 | La foto del artista se retiró a pedido: no se aceptan ni publican sugerencias. |
 | `PHOTO_NO_LONGER_VALID` | 409 | Al publicar, el archivo dejó de existir o de cumplir; la sugerencia sigue abierta. |
 | `PHOTO_NOT_CURATED` | 409 | Volver a la foto automática: el artista no tiene una elegida. |
+| `WATCH_LINK_PROVIDER_NOT_ALLOWED` | 400 | «Dónde verlo»: la URL no es `https` de un proveedor de la lista cerrada (YouTube, Stingray Qello, nugs.net, Veeps, Prime Video, Amazon, Bandcamp o el sitio oficial del artista). |
+| `WATCH_LINK_NOT_VIDEO` | 409 | «Dónde verlo»: el disco no es un video de concierto (marca de video y tipo En vivo). |
+| `WATCH_LINK_DUPLICATE` | 409 | «Dónde verlo»: el disco ya muestra ese enlace. |
+| `WATCH_LINK_NOT_FOUND` | 404 | «Dónde verlo»: el enlace no existe en ese disco. |
 | `CATALOG_CORRECTION_UNAVAILABLE` | 409 | Correcciones: la ficha no tiene identificador de MusicBrainz, es un disco cargado a mano o es «Various Artists». |
 | `CATALOG_CORRECTION_NOT_FOUND` | 404 | Correcciones: no existe o ya se quitó. |
 | `CATALOG_REFRESH_UNAVAILABLE` | 409 | Curación: la ficha no tiene identificador de MusicBrainz, es «Various Artists», o la fuente ya no la tiene o la fusionó en otra. No se escribe nada. |

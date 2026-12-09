@@ -782,6 +782,10 @@
         "filter": "Filter",
         "grouping": "Group",
         "view": "View"
+      },
+      "videoFilter": {
+        "only": "Videos only",
+        "mark": "Video"
       }
     },
     "lineup": {
@@ -1292,6 +1296,7 @@
       "families": {
         "vinyl": "Vinyl",
         "cd": "CD",
+        "video": "Video",
         "digital": "Digital",
         "cassette": "Cassette",
         "other": "Other"
@@ -1323,6 +1328,42 @@
       "addedByTeam": "Added by the catalog team",
       "source": "Source:",
       "edit": "Edit or link"
+    },
+    "watch": {
+      "heading": "Where to watch",
+      "liveVideo": "Live video",
+      "offerKinds": {
+        "free": "Free",
+        "subscription": "With a subscription",
+        "transactional": "Digital rental or purchase",
+        "physical": "Physical edition"
+      },
+      "providers": {
+        "youtube": "YouTube",
+        "stingray_qello": "Stingray Qello",
+        "nugs": "nugs.tv",
+        "veeps": "Veeps",
+        "prime_video": "Prime Video",
+        "amazon": "Amazon",
+        "bandcamp": "Bandcamp",
+        "official": "Official site"
+      },
+      "open": "{provider} (opens in a new tab)",
+      "more": "Show {count} more",
+      "less": "Show less",
+      "availability": "Availability depends on your country.",
+      "empty": "We don't know where to watch it yet.",
+      "emptyPending": "Save it to Want to listen to know when it shows up.",
+      "manage": {
+        "title": "Manage links",
+        "hidden": "hidden",
+        "remove": "Remove",
+        "add": "Add link",
+        "url": "Link",
+        "offerKind": "Offer type",
+        "default": "The provider's",
+        "adding": "Adding…"
+      }
     }
   },
   "song": {
@@ -1904,6 +1945,13 @@
       "revert": "Go back to the automatic photo",
       "reverting": "Going back to the automatic photo…",
       "revertMessage": "The chosen photo will be removed and {name} will show the Wikidata image again, if it has a free one."
+    },
+    "watchLink": {
+      "open": "Suggest a link",
+      "title": "Suggest where to watch “{name}”",
+      "intro": "We only accept links from official providers; we don't visit them. A catalog curator reviews it before publishing.",
+      "url": "Link",
+      "details": "Note (optional)"
     }
   },
   "corrections": {
