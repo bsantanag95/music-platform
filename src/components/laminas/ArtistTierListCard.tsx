@@ -23,9 +23,10 @@ export function ArtistTierListCard({ tierList }: { tierList: ArtistTierListSumma
               {tierList.title}
             </Link>
           </h3>
-          <p className="truncate font-data text-xs text-paper-muted">
+          {/* Pasa a dos renglones en vez de cortarse: la cantidad de ubicados va al final y es lo primero que se perdería. */}
+          <p className="font-data text-xs break-words text-paper-muted">
             {t("artistTiers.byOwner", { owner: `@${tierList.owner.username}` })} · {t(`entityTypes.${tierList.entityType}`)} ·{" "}
-            {t("artistTiers.placed", { count: tierList.placedCount })}
+            <span className="whitespace-nowrap">{t("artistTiers.placed", { count: tierList.placedCount })}</span>
           </p>
         </div>
       </header>
