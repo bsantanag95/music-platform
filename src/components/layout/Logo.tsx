@@ -7,7 +7,8 @@ import { BRAND_MONOGRAM } from "@/lib/share/brand-tokens";
 // Placeholder genérico mientras no exista un logo oficial del sitio — un
 // monograma simple. Reemplazar el contenido visual de este componente (no su
 // rol: link a "/") cuando haya un logo real. El glifo lo comparte la firma de
-// las imágenes de compartir (BRAND_MONOGRAM).
+// las imágenes de compartir (BRAND_MONOGRAM); los iconos del sitio (`src/app/{favicon.ico,icon.svg,apple-icon.png}`)
+// lo repiten dibujado con trazos: si cambia, regenerarlos con `scripts/build-site-icons.ts`.
 //
 // `withName` (Header, openspec: redesign-site-header): suma el nombre de la
 // aplicación (`common.appName`) junto al monograma desde `sm`; como el nombre es

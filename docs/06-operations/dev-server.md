@@ -80,10 +80,27 @@ sesión (test en `layout.test.tsx`). Ahora esas rutas responden 404 con la pági
   a propósito (ADR 0022 y 0068), así que la página anterior sigue en pantalla hasta que la nueva empieza a transmitirse:
   1,3–2,3 s por clic en dev con la ruta compilada. No se resuelve agregando `loading.tsx`. Una opción es un indicador de
   navegación en el Header con `useLinkStatus` (Next ≥ 15.3), sin tocar el router.
-- **Icono del sitio.** Falta un `favicon`/`icon` propio: hoy el navegador recibe un 404 en cada carga.
 
 ## Resuelto aparte
 
 - **N+1 al abrir un disco por primera vez** (`ae96a608`, `fix/album-first-visit-n-plus-one`). El contador de consultas avisaba de
   123 consultas en `/[locale]/album/[id]` al cachear los créditos de MusicBrainz: un `select` y un `insert` de `artist` o
   `work` por crédito. Ahora se guardan en lote; el disco de los tests bajó de 83 a 30 consultas.
+- **Icono del sitio** (2026-12-08). El navegador pedía `/favicon.ico` en cada carga y recibía un 404. Ahora `src/app/`
+  tiene `favicon.ico` (16, 32 y 48 px), `icon.svg` y `apple-icon.png` (180 px), que Next sirve en la raíz y declara en
+  el `<head>`: el monograma provisional del Logo (♪ en tinta sobre ámbar) dibujado con trazos. Los genera
+  `scripts/build-site-icons.ts` a partir de `BRAND_COLORS`; si cambia el logo, se actualiza el dibujo y se vuelve a
+  correr. `src/middleware.ts` excluye `icon.svg` y `apple-icon.png`, igual que `favicon.ico`, para que no se redirijan a
+  `/<idioma>/…`.
+- **Carátulas del espejo con 404 según el checkout** (2026-12-08). En desarrollo el driver de storage `local` escribe en
+  `<cwd>/public/uploads/`, y cada worktree corre su propio servidor contra la **misma** base. Una carátula espejada desde
+  un worktree quedaba en su carpeta, pero `release_group.cover_storage_key` la anunciaba a todos: el checkout principal
+  pedía `/uploads/covers/<mbid>/<hash>.webp` y recibía 404 (había 118 archivos repartidos en 8 worktrees, casi todos de
+  un backfill). Ahora `pnpm run dev` y `dev:webpack` empiezan con `scripts/link-worktree-uploads.ts`: en un worktree
+  vuelca `public/uploads/` en la del checkout principal sin sobrescribir nada (un archivo distinto con el mismo nombre
+  se avisa y no se enlaza) y la reemplaza por un enlace (junction en Windows). En el checkout principal no hace nada.
+  `pnpm run uploads:link -- --all` lo aplica a todos los worktrees de una vez. Si se borra un worktree, sus subidas ya
+  no se pierden: viven en el checkout principal. Se comprobó en Windows que `git worktree remove --force`, `fs.rmSync`
+  recursivo y `Remove-Item -Recurse` de PowerShell 5.1 borran el enlace sin entrar en él; `git worktree remove` deja
+  atrás la carpeta del worktree con el enlace dentro, que se puede borrar a mano. En producción no aplica: el driver es
+  S3/R2, un solo bucket.
