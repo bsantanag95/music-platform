@@ -8,7 +8,18 @@ import { createTierList } from "@/lib/api/laminas";
 // "Armar tier list" en la discografía propia (spec tier-laminas, add-tier-list-lamina-phase3): la crea en un toque desde esa discografía, con las notas
 // del dueño, y lleva al editor. Nace privada, como toda tier list armada desde una fuente.
 
-export function TierFromDiscographyButton({ artistId, artistName }: { artistId: string; artistName: string }) {
+export function TierFromDiscographyButton({
+  artistId,
+  artistName,
+  label,
+  className,
+}: {
+  artistId: string;
+  artistName: string;
+  /** Texto del botón; por defecto «Armar tier list». En la página pública del artista, «Arma la tuya» (add-artist-community-tiers). */
+  label?: string;
+  className?: string;
+}) {
   const t = useTranslations("laminas.tier");
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -36,9 +47,12 @@ export function TierFromDiscographyButton({ artistId, artistName }: { artistId: 
         type="button"
         disabled={pending}
         onClick={() => void build()}
-        className="min-h-9 rounded border border-ink-border px-3 py-1.5 font-display text-sm text-paper transition-colors hover:border-amber hover:text-amber disabled:opacity-50"
+        className={
+          className ??
+          "min-h-9 rounded border border-ink-border px-3 py-1.5 font-display text-sm text-paper transition-colors hover:border-amber hover:text-amber disabled:opacity-50"
+        }
       >
-        {pending ? t("create.pending") : t("fromDiscography")}
+        {pending ? t("create.pending") : (label ?? t("fromDiscography"))}
       </button>
       {failed ? (
         <p role="alert" className="font-data text-xs text-danger">

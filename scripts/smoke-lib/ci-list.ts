@@ -44,6 +44,7 @@ export const CI_SMOKES: readonly string[] = [
   "diary-social",
   "share-relation",
   "share-user-content",
+  "artist-tier-lists",
   // Conciertos, géneros y premios
   "concerts",
   "community-concerts",

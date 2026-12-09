@@ -4,8 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { albumHref, artistHref } from "@/lib/catalog-links";
-import { CoverThumb } from "@/components/catalog/CoverThumb";
-import { LazyCoverImage } from "@/components/catalog/LazyCoverImage";
 import { formatStars } from "@/components/album/album-format";
 import { BookmarkIcon, HeartIcon } from "@/components/album/AlbumRelationPanel";
 import type { ArtistDiscographyItem, DiscographyMarks } from "@/services/catalog/artist-discography-view";
@@ -23,7 +21,8 @@ import {
 } from "./discography-filter";
 import { AlbumQuickActions, type DiscMarks } from "@/components/catalog/AlbumQuickActions";
 import { SEGMENT_GROUP, SEGMENT_OPTION } from "@/components/ui/segmented";
-import { TitleTile } from "@/components/catalog/TitleTile";
+import { DiscCover } from "./DiscCover";
+import { ArtistDiscographyTier } from "./ArtistDiscographyTier";
 
 // Discografía de la página de artista (openspec: redesign-artist-page, capability
 // `artist-discography-view`): selector de secciones con su cantidad (la sección vive en la
@@ -67,7 +66,14 @@ export function discographyBlocks(
   ];
 }
 
-type View = "grid" | "table";
+/** Grilla, tabla o tier de la comunidad (openspec: add-artist-community-tiers). */
+const VIEWS = ["grid", "table", "tier"] as const;
+type View = (typeof VIEWS)[number];
+
+/** Vista guardada si es una conocida; cualquier otro valor equivale a no haber elegido. */
+export function parseStoredView(value: string | null): View | null {
+  return VIEWS.find((view) => view === value) ?? null;
+}
 
 /** Vista por defecto: grilla en Principal (se reconoce por la carátula), tabla en el resto. */
 export function defaultView(section: DiscographySection): View {
@@ -79,7 +85,7 @@ const STORAGE_PREFIX = "artist-discography-view:";
 function readStoredView(section: DiscographySection): View | null {
   try {
     const value = window.localStorage.getItem(STORAGE_PREFIX + section);
-    return value === "grid" || value === "table" ? value : null;
+    return parseStoredView(value);
   } catch {
     return null;
   }
@@ -146,6 +152,8 @@ interface ArtistDiscographyProps {
   marks: DiscographyMarks | null;
   /** `false` mientras la discografía se sigue ingiriendo en segundo plano (primera visita). */
   discographyComplete?: boolean;
+  /** «Arma la tuya» para la vista Tier sin votos suficientes, resuelto en el servidor según la sesión. */
+  tierCta?: React.ReactNode;
 }
 
 const NO_MARKS: DiscMarks = {
@@ -250,6 +258,7 @@ export function ArtistDiscography({
   bestRatedId,
   marks,
   discographyComplete = true,
+  tierCta,
 }: ArtistDiscographyProps) {
   const t = useTranslations("catalog.artist.discography");
   const locale = useLocale();
@@ -472,7 +481,7 @@ export function ArtistDiscography({
           {!result && (
             <OptionGroup label={t("barLabels.view")}>
             <div role="group" aria-label={t("viewLabel")} className={SEGMENT_GROUP}>
-              {(["grid", "table"] as const).map((option) => (
+              {VIEWS.map((option) => (
                 <button
                   key={option}
                   type="button"
@@ -480,7 +489,7 @@ export function ArtistDiscography({
                   onClick={() => setView(option)}
                   className={SEGMENT_OPTION}
                 >
-                  {option === "grid" ? t("viewGrid") : t("viewTable")}
+                  {option === "grid" ? t("viewGrid") : option === "table" ? t("viewTable") : t("viewTier")}
                 </button>
               ))}
             </div>
@@ -522,6 +531,15 @@ export function ArtistDiscography({
             />
           )}
         </div>
+      ) : view === "tier" ? (
+        <ArtistDiscographyTier
+          key={activeSection}
+          artistName={artistName}
+          items={active.items}
+          showEpBadge={activeSection === "main"}
+          isDimmed={actions.isDimmed}
+          emptyCta={tierCta}
+        />
       ) : view === "grid" ? (
         <div key={activeSection} className="flex flex-col gap-8">
           {gridBlocks.map((block) => (
@@ -575,29 +593,6 @@ function OptionGroup({ label, children }: { label: string; children: React.React
 
 const groupAnchor = (section: DiscographySection) => `discography-group-${section}`;
 const blockAnchor = (block: string) => `discography-block-${block}`;
-
-function Cover({
-  item,
-  className,
-  titleTile = false,
-  badged = false,
-}: {
-  item: ArtistDiscographyItem;
-  className: string;
-  /** En la grilla, un disco sin carátula (o cuya imagen falla) muestra su título y año en lugar del vinilo vacío. */
-  titleTile?: boolean;
-  /** La tarjeta lleva etiquetas arriba a la izquierda: el título del relleno baja para no quedar debajo. */
-  badged?: boolean;
-}) {
-  const tArtist = useTranslations("catalog.artist");
-  const tile = titleTile ? <TitleTile title={item.title} year={item.year} className={className} insetTop={badged} /> : undefined;
-  if (item.coverResolved) {
-    return <CoverThumb cover={item.coverThumbUrl} label="" className={className} fallback={tile} />;
-  }
-  return (
-    <LazyCoverImage releaseGroupId={item.id} coverLabel={tArtist("albumCoverLabel")} className={className} fallback={tile} />
-  );
-}
 
 /** Tus marcas sobre un disco: tu nota (o ✓ si solo lo escuchaste), favorito y Pendiente. */
 function DiscMarksView({ marks }: { marks: DiscMarks }) {
@@ -715,7 +710,7 @@ function DiscographyGrid({
                 className="group flex flex-col gap-1.5"
               >
                 <span className="relative block">
-                  <Cover item={item} className="aspect-square w-full" titleTile badged={best || (showEpBadge && item.isEp)} />
+                  <DiscCover item={item} className="aspect-square w-full" titleTile badged={best || (showEpBadge && item.isEp)} />
                   {(best || (showEpBadge && item.isEp)) && (
                     <span className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
                       {best && (
@@ -985,7 +980,7 @@ function DiscographyTable({
               >
                 <td className="py-2 pr-2 font-data text-xs text-paper-muted">{item.year ?? "—"}</td>
                 <td className="hidden py-2 pr-2 sm:table-cell">
-                  <Cover item={item} className="aspect-square w-9" />
+                  <DiscCover item={item} className="aspect-square w-9" />
                 </td>
                 <td className="min-w-0 py-2 pr-2">
                   <span className="flex min-w-0 items-center gap-2">

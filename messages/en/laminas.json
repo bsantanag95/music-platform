@@ -304,5 +304,26 @@
       "dismiss": "Dismiss",
       "dismissLabel": "Dismiss the {year} invitation"
     }
+  },
+  "artistTiers": {
+    "heading": "{artist} tier lists",
+    "count": "{count, plural, one {# tier list} other {# tier lists}}",
+    "seeAll": "See all",
+    "empty": "No one has made a tier list of {artist} yet. Yours could be the first.",
+    "byOwner": "by {owner}",
+    "placed": "{count, plural, one {# placed} other {# placed}}",
+    "previewLabel": "Top tiers of {title}",
+    "ctaTitle": "How would you rank them?",
+    "ctaDescription": "The {artist} releases, each in the tier of your rating.",
+    "build": "Make yours",
+    "ownTitle": "You already made yours",
+    "ownDescription": "Keep arranging it or share it whenever you want.",
+    "viewOwn": "See yours",
+    "pageTitle": "{artist} tier lists",
+    "pageDescription": "Tier lists people made with the releases or songs of {artist}.",
+    "back": "Back to the discography",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}"
   }
 }

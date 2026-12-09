@@ -278,6 +278,20 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 - **Editor del Top N** (`refine-laminas-page-phase1`): subir, bajar y quitar en un menú ⋯ por fila; la nota en una sola forma (detallada o estrellas, `ScoreBadge`). Las dos altas comparten «Qué incluye», «Discos»/«Canciones» y segmentos (`form-parts.ts`).
 - **Editor:** arrastrar y soltar con alternativa de teclado y de toque (mover con "Mover a…" desde el
   menú del ítem) — requisito de accesibilidad, no un extra.
+- **En la página del artista** (`add-artist-community-tiers`, 2026-12-09; `catalog-browsing.md` §2):
+  - **Tier de la comunidad:** la discografía suma una vista «Tier». Es una vista de la comunidad, calculada en cada
+    carga a partir de la media de estrellas con el umbral de 5. No es una Lámina: no tiene dueño, título ni imagen, y
+    cambia con las notas, mientras que una tier list de autor es una foto fija. La interfaz las distingue con el
+    encabezado «Tier de la comunidad».
+  - **Estante de tier lists:** muestra las tier lists de la gente sobre ese artista. Una tier list es de un artista
+    cuando todos sus ítems ubicados tienen a ese artista como crédito principal. No se guarda: así cubre todas las
+    fuentes y deja de contar si después se suma otro artista.
+  - **«Arma la tuya» desde el artista:** con sesión, crea la propia en un toque. Si ya hay una (contando la bandeja),
+    pasa a «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve al estante sin crear nada al
+    volver (ADR 0079).
+  - **Pendiente (fase 2):** comparar tiers (la tuya contra la comunidad o contra otra persona, en la línea de «Tú
+    vs. otra persona», §4.4), tiers de la comunidad en géneros, décadas y premios, y tier lists en la actividad y en
+    Inicio.
 
 ### 4.4 Otras láminas propuestas
 
@@ -547,6 +561,8 @@ Cada cambio parte de este documento y abre con el repaso en detalle de las decis
      valorados, no el catálogo.
    - **`add-tier-list-lamina-phase3`** ✅ implementado — "Arma la tuya" desde la tier list de otra persona (los mismos ítems por tu nota, etiquetas a
      elección, registro dirigido con la intención de Lámina de ADR 0052) y "Armar tier list" en un toque en la discografía propia.
+   - **`add-artist-community-tiers`** ✅ implementado (2026-12-09) — vista «Tier» de la comunidad en la discografía del artista, estante y página de
+     tier lists del artista, «Arma la tuya» desde el artista con la intención `tier` (ADR 0079). Comparar tiers queda para una fase 2.
 6. **`add-year-in-discs`** ("Tu año en discos", §4.4.1), dividido en tres fases (2026-11-07). Derivado del diario con curaduría, marca por año como la
    discografía, el año en curso existe siempre ("hasta ahora").
    - **`add-year-in-discs-phase1`** ✅ implementado — página por mes, cifras, marca por año con la zona del dueño (`0087`), imagen Enlace e Historia en

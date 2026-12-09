@@ -10,6 +10,7 @@ import { DISCOGRAPHY_MIN_DISCS } from "@/lib/laminas/discography";
 import { resolveSession } from "@/services/auth/sessions";
 import { getUserPermissions } from "@/services/auth/authorization";
 import { countRatedMainDiscs } from "@/services/laminas/discography";
+import { findOwnArtistTierList } from "@/services/laminas/artist-tier-lists";
 
 // Cargas de la página de artista compartidas entre el layout de pestañas, cada pestaña y
 // `generateMetadata` (openspec: redesign-artist-page, design D1). `cache()` deduplica por
@@ -85,3 +86,6 @@ export const loadLineup = cache(async (id: string) => {
 
 /** ¿Cura el catálogo? Para las acciones de discos cargados a mano (openspec: add-manual-releases). */
 export const loadCanCurate = cache(async (userId: string) => (await getUserPermissions(userId)).includes("catalog.curate"));
+
+/** La tier list propia más reciente del artista, para «Ver la tuya» (openspec: add-artist-community-tiers). */
+export const loadOwnArtistTierList = cache((userId: string, id: string) => findOwnArtistTierList(id, userId));

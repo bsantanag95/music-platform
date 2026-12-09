@@ -1,6 +1,9 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArtistDiscography } from "@/components/artist/ArtistDiscography";
+import { ArtistTierCta } from "@/components/laminas/ArtistTierCta";
+import { ArtistTierListsShelf } from "@/components/laminas/ArtistTierListsShelf";
 import { MissingReleaseButton } from "@/components/catalog-reports/MissingReleaseButton";
 import { Link } from "@/i18n/navigation";
 import { SearchOriginNotice } from "@/components/catalog/search-results/SearchOriginNotice";
@@ -8,7 +11,7 @@ import { artistSegment } from "@/lib/catalog-links";
 import { resolveCatalogRoute } from "@/lib/catalog-route";
 import { parseCatalogSegment } from "@/lib/slug";
 import { DISCOGRAPHY_SECTIONS, type DiscographySection } from "@/services/catalog/discography-sections";
-import { loadArtist, loadCanCurate, loadDiscography, loadDiscographyMarks, loadSession } from "../artist-data";
+import { loadArtist, loadCanCurate, loadDiscography, loadDiscographyMarks, loadOwnArtistTierList, loadSession } from "../artist-data";
 import { withClientMessages } from "@/i18n/client-messages";
 
 // Pestaña Discografía, la activa por defecto (openspec: redesign-artist-page, capability
@@ -44,9 +47,10 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
     searchParams: query,
   });
   const session = await loadSession();
-  const [view, marks] = await Promise.all([
+  const [view, marks, ownTierList] = await Promise.all([
     loadDiscography(artist.id),
     session ? loadDiscographyMarks(session.user.id, artist.id) : Promise.resolve(null),
+    session ? loadOwnArtistTierList(session.user.id, artist.id) : Promise.resolve(null),
   ]);
   // "Agregar disco a mano" solo para quien cura y en un artista que viene de MusicBrainz (add-manual-releases).
   const canCurate = session && artist.mbid ? await loadCanCurate(session.user.id) : false;
@@ -55,6 +59,11 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
   const requested = isSection(query.section) ? query.section : null;
   const activeSection =
     requested && sections.some((s) => s.key === requested) ? requested : (sections[0]?.key ?? "main");
+
+  // «Arma la tuya» (openspec: add-artist-community-tiers): el mismo en la vista Tier sin votos y en el estante de tier lists.
+  const tierCta = (
+    <ArtistTierCta artistId={artist.id} artistName={artist.name} signedIn={session !== null} ownTierListId={ownTierList?.id ?? null} />
+  );
 
   return (
     // `display: contents`: Next hace `scrollIntoView` sobre el primer elemento de la página al navegar (por ejemplo
@@ -69,6 +78,7 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
         bestRatedId={view?.bestRatedId ?? null}
         marks={marks}
         discographyComplete={artist.discographyCompleteAt !== null}
+        tierCta={tierCta}
       />
       {session ? (
         <div className="flex flex-wrap items-center gap-x-4">
@@ -80,6 +90,9 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
           ) : null}
         </div>
       ) : null}
+      <Suspense fallback={null}>
+        <ArtistTierListsShelf artistId={artist.id} artistName={artist.name} readerId={session?.user.id ?? null} cta={tierCta} />
+      </Suspense>
     </div>
   );
 }

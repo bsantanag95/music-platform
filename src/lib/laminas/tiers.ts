@@ -25,3 +25,19 @@ export function tierBand(tier: number): ScoreBand {
 export function tierForScore(value: ScoreValue): number {
   return SCORE_BANDS.indexOf(scaleScore(value).band);
 }
+
+/**
+ * Puntaje de la comunidad en la escala de la casa (openspec: add-artist-community-tiers, spec artist-community-tier): la media de
+ * estrellas que ya muestra la discografía, `round(media × 20)` acotado a 1–100. `null` sin media (bajo el umbral de votos).
+ */
+export function communityTierScore(average: number | null): number | null {
+  if (average === null || !Number.isFinite(average)) return null;
+  return Math.min(100, Math.max(1, Math.round(average * 20)));
+}
+
+/** Nivel de la comunidad (0 = S … 6 = F) de una media de estrellas; `null` sin media. */
+export function communityTierIndex(average: number | null): number | null {
+  const score = communityTierScore(average);
+  if (score === null) return null;
+  return SCORE_BANDS.findIndex((band) => score >= band.min && score <= band.max);
+}

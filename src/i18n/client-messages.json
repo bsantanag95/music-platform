@@ -1129,9 +1129,18 @@
     "catalog.artist.discography.sections.singles",
     "catalog.artist.discography.sectionsLabel",
     "catalog.artist.discography.showMore",
+    "catalog.artist.discography.tier.discLabel",
+    "catalog.artist.discography.tier.discLabelFew",
+    "catalog.artist.discography.tier.empty",
+    "catalog.artist.discography.tier.ep",
+    "catalog.artist.discography.tier.fewVotes",
+    "catalog.artist.discography.tier.heading",
+    "catalog.artist.discography.tier.levelLabel",
+    "catalog.artist.discography.tier.note",
     "catalog.artist.discography.viewGrid",
     "catalog.artist.discography.viewLabel",
     "catalog.artist.discography.viewTable",
+    "catalog.artist.discography.viewTier",
     "catalog.artist.discography.withArtist",
     "catalog.artist.discography.yourStars",
     "catalog.artist.discography.yourStarsScore",
@@ -1146,7 +1155,11 @@
     "catalog.report.release.types.other",
     "catalog.report.release.types.single",
     "catalog.report.release.year",
-    "catalog.report.sourceRequired"
+    "catalog.report.sourceRequired",
+    "laminas.tier.create.failed",
+    "laminas.tier.create.pending",
+    "laminas.tier.fromDiscography",
+    "laminas.tier.titles.discography"
   ],
   "(catalog)/artist/[id]/lists/page": [
     "lists.byOwner",
@@ -1182,6 +1195,12 @@
     "users.showcase.anthemHeading",
     "users.signInToFollow",
     "users.unfollow"
+  ],
+  "(catalog)/artist/[id]/tier-lists/page": [
+    "laminas.tier.create.failed",
+    "laminas.tier.create.pending",
+    "laminas.tier.fromDiscography",
+    "laminas.tier.titles.discography"
   ],
   "(catalog)/awards/[award]/[year]/page": [
     "catalog.artist.coverFailed",

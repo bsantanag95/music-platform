@@ -71,4 +71,5 @@ Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya
 | Colección física y lista de deseos | álbum → «Colección» | Varios formatos y estados. |
 | Ingesta bajo demanda desde MusicBrainz | cualquier artista nuevo | Requiere red real; cubierto por `smoke-test-ingestion.ts` con `fetch` mockeado. |
 | Compartir y Láminas | «Compartir» | Genera imágenes; cubierto por los `smoke-test-*laminas.ts`. |
+| Tier de la comunidad y tier lists del artista | artista → «Vista» → «Tier»; estante «Tier lists de …»; `/es/artist/<id>/tier-lists` | Necesita valoraciones de varias personas y tier lists de otras cuentas; cubierto por tests de componente y de página y por `smoke-test-artist-tier-lists.ts` (pertenencia y visibilidad contra Postgres). |
 | Notificaciones y correos | `/es/notifications` | Dependen de eventos de otros usuarios y de correo. |
