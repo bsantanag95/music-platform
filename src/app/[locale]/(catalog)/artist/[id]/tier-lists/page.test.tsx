@@ -131,7 +131,7 @@ describe("página de tier lists de un artista", () => {
     await renderPage();
     const card = screen.getByRole("article");
     expect(within(card).getByRole("link", { name: "Tier list 1" })).toHaveAttribute("href", `/users/user1/cards/${summary(1).id}`);
-    expect(within(card).getByText("de @user1 · Discos · 9 ubicados")).toBeInTheDocument();
+    expect(within(card).getByText((_, node) => node?.tagName === "P" && node.textContent === "de @user1 · Discos · 9 ubicados")).toBeInTheDocument();
     const preview = within(card).getByRole("list", { name: "Primeros niveles de Tier list 1" });
     expect(within(preview).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["DiosDisco A", "BDisco B"]);
   });
