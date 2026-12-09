@@ -76,6 +76,21 @@ beforeEach(() => {
 });
 
 describe("TierListEditor", () => {
+  it("arriba no hay Ver página ni Compartir; Publicar al final guarda la audiencia (add-lamina-publish-step)", async () => {
+    render();
+    expect(screen.queryByRole("link", { name: "Ver página" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Quién la ve" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pública" }));
+    await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(mocks.update).toHaveBeenCalledWith(ID, { audience: "public" });
+    expect(await screen.findByRole("link", { name: "Ver página" })).toHaveAttribute("href", `/users/ana/cards/${ID}`);
+  });
+
+  it("con todo en la bandeja no se puede publicar", () => {
+    render(tierList({ tiers: [[], [], [], [], [], [], []], tray: [item(4)] }));
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled();
+  });
+
   it("muestra los siete niveles, la bandeja y la nota del dueño solo en el menú", async () => {
     render();
     expect(screen.getAllByRole("list")).toHaveLength(7 + 1);

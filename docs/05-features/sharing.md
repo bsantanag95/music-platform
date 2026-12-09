@@ -275,6 +275,10 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   filtros del Top N: año o década, año de escucha, género, artista), una lista propia, o a mano. Ítems: discos o
   canciones; artistas después. De un género o una década entran tus valorados, no el catálogo: la bandeja no se
   llena de cosas ajenas.
+- **Cierre del editor** (`add-lamina-publish-step`, Top N y tier list): arriba solo «← Láminas» y el aviso de que se guarda sola. Al final,
+  un bloque «¿Lista?» con quién la ve (elegida de inicio la audiencia actual, nunca «Pública» por defecto) y «Publicar» («Terminar» si queda
+  en Solo yo); publicar es guardar esa audiencia, sin campo nuevo. Recién ahí aparecen «Ver página» y «Compartir». Sin nada ubicado (tier list)
+  o sin ítems (Top N) no se puede publicar. Las Láminas de discografía y del año no tienen editor y conservan su «Compartir».
 - **Editor del Top N** (`refine-laminas-page-phase1`): subir, bajar y quitar en un menú ⋯ por fila; la nota en una sola forma (detallada o estrellas, `ScoreBadge`). Las dos altas comparten «Qué incluye», «Discos»/«Canciones» y segmentos (`form-parts.ts`).
 - **Editor:** arrastrar y soltar con alternativa de teclado y de toque (mover con "Mover a…" desde el
   menú del ítem) — requisito de accesibilidad, no un extra.
