@@ -84,9 +84,9 @@ vi.mock("../artist-data", () => ({
   loadLineup: mocks.loadLineup,
   loadOwnArtistTierList: vi.fn().mockResolvedValue(null),
 }));
-// El estante de tier lists consulta la base y tiene sus propias pruebas (tier-lists/page.test.tsx).
-vi.mock("@/components/laminas/ArtistTierListsShelf", () => ({
-  ArtistTierListsShelf: () => <section aria-label="tier lists del artista">estante</section>,
+// La sección Comunidad es asíncrona (consulta la base) y tiene sus propias pruebas (ArtistCommunitySection.test.tsx).
+vi.mock("@/components/artist/ArtistCommunitySection", () => ({
+  ArtistCommunitySection: () => <section aria-label="comunidad del artista">comunidad</section>,
 }));
 vi.mock("../../artist-data", () => ({ loadArtist: mocks.loadArtist, loadProfile: mocks.loadProfile, loadLineup: mocks.loadLineup }));
 vi.mock("@/services/catalog/artist-lineup-sync", () => ({ scheduleLineupMembersSync: mocks.scheduleLineupMembersSync }));
@@ -302,9 +302,12 @@ describe("layout de la página de artista", () => {
     const tabs = screen.getByRole("navigation", { name: artistEs.tabs.label });
     const content = screen.getByText("contenido de la pestaña");
     const notes = screen.getByText("notas de la comunidad");
+    const community = screen.getByRole("region", { name: "comunidad del artista" });
     expect(isBefore(title, tabs)).toBe(true);
     expect(isBefore(tabs, content)).toBe(true);
-    expect(isBefore(content, notes)).toBe(true);
+    // La sección Comunidad (move-artist-tier-to-community) va entre el contenido de la pestaña y los comentarios.
+    expect(isBefore(content, community)).toBe(true);
+    expect(isBefore(community, notes)).toBe(true);
     expect(screen.getByText("Banda")).toBeInTheDocument();
     expect(screen.getByText("banda de rock británica")).toBeInTheDocument();
     expect(screen.queryByText("UK rock band")).not.toBeInTheDocument();
@@ -393,9 +396,9 @@ describe("pestaña Discografía", () => {
     expect(screen.getByRole("link", { name: /^Disco dsotm/ })).toBeInTheDocument();
   });
 
-  it("debajo de la discografía va el estante de tier lists del artista (add-artist-community-tiers)", async () => {
+  it("la pestaña ya no trae el estante de tier lists: está en la sección Comunidad del layout", async () => {
     await renderPage();
-    expect(await screen.findByRole("region", { name: "tier lists del artista" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "comunidad del artista" })).toBeNull();
   });
 
   it("?section=live muestra En vivo", async () => {

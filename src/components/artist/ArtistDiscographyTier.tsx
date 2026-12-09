@@ -9,8 +9,8 @@ import type { ArtistDiscographyItem } from "@/services/catalog/artist-discograph
 import { COMMUNITY_MIN_COUNT } from "@/services/catalog/album-community-shared";
 import { DiscCover } from "./DiscCover";
 
-// Vista «Tier» de la discografía (openspec: add-artist-community-tiers, spec artist-community-tier): los discos de la sección
-// en S–F según la media de estrellas de la comunidad, la misma que muestra la columna Media. Se calcula en cada carga; no es una
+// Tier de la comunidad del artista (openspec: add-artist-community-tiers, move-artist-tier-to-community; spec artist-community-tier), en
+// la sección Comunidad: los discos de Principal en S–F según la media de estrellas de la comunidad, la misma que muestra la columna Media. Se calcula en cada carga; no es una
 // tier list de autor (esas tienen dueño y son una foto), por eso lleva su propio encabezado y aclaración.
 
 interface Placed {
@@ -36,15 +36,12 @@ export function arrangeCommunityTier(items: ArtistDiscographyItem[]): { tiers: A
 export function ArtistDiscographyTier({
   artistName,
   items,
-  showEpBadge,
-  isDimmed,
+  showEpBadge = true,
 }: {
   artistName: string;
   items: ArtistDiscographyItem[];
-  /** En Principal, los EP llevan su etiqueta: la vista mezcla álbumes y EP en los mismos niveles. */
-  showEpBadge: boolean;
-  /** El filtro personal atenúa el disco sin moverlo. */
-  isDimmed: (id: string) => boolean;
+  /** Los EP llevan su etiqueta: el tier mezcla álbumes y EP en los mismos niveles. */
+  showEpBadge?: boolean;
 }) {
   const t = useTranslations("catalog.artist.discography.tier");
   const locale = useLocale();
@@ -59,7 +56,7 @@ export function ArtistDiscographyTier({
   const disc = (item: ArtistDiscographyItem) => {
     const label = discLabel(item);
     return (
-      <li key={item.id} className={`transition-opacity ${isDimmed(item.id) ? "opacity-35 hover:opacity-100 focus-within:opacity-100" : ""}`}>
+      <li key={item.id}>
         <Link
           href={albumHref(item.primaryArtist?.name ?? (artistName || null), item.title, item.id)}
           title={label}
@@ -114,7 +111,7 @@ export function ArtistDiscographyTier({
           })}
         </div>
       ) : (
-        // Sin «Arma la tuya» aquí: el estante de tier lists, justo debajo, ya la ofrece (no se repite la invitación).
+        // Sin «Arma la tuya» aquí: el estante de tier lists, justo debajo en la misma sección, ya la ofrece (no se repite la invitación).
         <p className="rounded border border-ink-border bg-ink-surface p-4 font-body text-sm text-paper">{t("empty")}</p>
       )}
 
