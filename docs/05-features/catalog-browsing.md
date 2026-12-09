@@ -348,7 +348,9 @@ de biblioteca y biografía, con la misma estructura que el álbum):
   - **Tarjetas:** cada una muestra el dueño, el título, si es de discos o de canciones, cuántos ítems ubicó y sus
     tres primeros niveles con ítems.
   - **Qué cuenta como tier list del artista:** todos sus ítems ubicados tienen al artista como crédito principal (la
-    bandeja no cuenta). Se deriva de los ítems en cada consulta.
+    bandeja no cuenta). Se deriva de los ítems en cada consulta, partiendo del artista (créditos → ítems → tier lists candidatas): el costo
+    crece con las tier lists del artista, no con las del sitio. Medido con 10 000 tier lists: ~17 ms para un artista con 100 y ~400 ms para
+    uno con más de 3 000; si eso pasa a ser común, materializar la pertenencia.
   - **Visibilidad:** la misma que el descubrimiento de listas (`publicListBaseConditions` con `kind = 'tier'`).
   - **«Arma la tuya»:** con sesión, crea la propia en un toque desde la discografía (`TierFromDiscographyButton`).
     Si ya hay una, se convierte en «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve al

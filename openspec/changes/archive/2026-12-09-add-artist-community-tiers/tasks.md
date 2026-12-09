@@ -17,9 +17,9 @@
 - [x] 3.2 `src/services/laminas/artist-tier-lists.ts`: condición de pertenencia (`EXISTS` + `NOT EXISTS` sobre `credit` primario, solo ítems con `tier IS NOT NULL`, disco o canción según `entity_type`)
 - [x] 3.3 `countArtistTierLists`, `listArtistTierLists` (orden por `updated_at` desc, paginado, vista previa de los 3 primeros niveles con hasta 4 carátulas por lote vía `cover-art.ts`) y `findOwnArtistTierList`
 - [x] 3.4 Tests del servicio: armada desde la discografía, mezcla de artistas, solo bandeja, colaboración, canciones, perfil privado, bloqueo en ambas direcciones, moderación, audiencia seguidores, cuenta inactiva
-- [ ] 3.5 Medir con `countQueries` (sin consultas repetidas por tier list) y `EXPLAIN` en la BD de scratch con un artista con muchas tier lists; anotar el resultado en el design si cambia algo
-  - Pendiente: por construcción el estante hace 4 consultas fijas (cantidad, página, vista previa por lote, avatares) y el servidor de desarrollo
-    no avisó N+1 en el recorrido; falta el `EXPLAIN` con muchas tier lists sobre la BD de scratch.
+- [x] 3.5 Medir con `countQueries` (sin consultas repetidas por tier list) y `EXPLAIN` en la BD de scratch con un artista con muchas tier lists; anotar el resultado en el design si cambia algo
+  - Hecho 2026-12-09 (`fix/artist-tier-lists-query`): con 10 000 tier lists la condición original revisaba todas las del sitio (conteo ~550 ms,
+    página ~310 ms para un artista con 100). Partir del artista lo bajó a ~17 y ~15 ms; un artista con más de 3 000 queda en ~400 ms.
 
 ## 4. Intención «tier» y Arma la tuya
 
