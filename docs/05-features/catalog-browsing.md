@@ -328,20 +328,25 @@ de biblioteca y biografía, con la misma estructura que el álbum):
   ofrece **Todo · Sin valorar N · Tuyos N**; el filtro atenúa (no esconde) los demás discos en grilla y tabla, y
   `?filter=unrated` lo abre activo. El panel "Tu relación" suma la fila **Valoraciones** ("5 discos · media 4,3", nunca
   contra el total de la discografía) con "Ver sin valorar →", que activa ese filtro.
-- **Tier de la comunidad** (cambio `add-artist-community-tiers`, spec `artist-community-tier`): una tercera vista,
-  **Tier**, junto a Grilla y Tabla, recordada por sección como las otras.
-  - **Reparto en niveles:** pone los discos de la sección en S–F según la misma media de estrellas que la columna
+- **Sección Comunidad** (cambio `move-artist-tier-to-community`, spec `artist-community-section`): en todas las
+  pestañas, entre el contenido de la pestaña y los comentarios, reúne lo que la gente vota y arma sobre el artista: el
+  tier de la comunidad y las tier lists. Los torneos, cuando lleguen, van ahí como otro bloque. Va en un `Suspense` del
+  layout (usa la discografía que la portada ya carga) y no aparece si el artista no tiene discos.
+  - **Por qué salió de la discografía:** como tercera vista junto a Grilla y Tabla quedaba escondida, y al recordarse
+    en el navegador dejaba a la persona frente a «sin votos suficientes» en el próximo artista en vez de su
+    discografía. La discografía vuelve a tener solo Grilla y Tabla; un `tier` guardado se trata como valor desconocido.
+- **Tier de la comunidad** (cambio `add-artist-community-tiers`, spec `artist-community-tier`): en la sección
+  Comunidad, siempre a la vista, con los discos de Principal (o de la primera sección con discos).
+  - **Reparto en niveles:** pone esos discos en S–F según la misma media de estrellas que la columna
     Media, llevada a la escala de la casa (`round(media × 20)`, `communityTierIndex`). Por ejemplo, 4,6★ → 92 → S y
     4,5★ → 90 → A.
   - **Orden y aspecto:** los niveles van con sus colores, y los vacíos se muestran como una franja angosta. Dentro de
-    cada nivel, los discos se ordenan por puntaje y luego por año, y en Principal los EP llevan su etiqueta.
+    cada nivel, los discos se ordenan por puntaje y luego por año, y los EP llevan su etiqueta.
   - **Discos con pocos votos:** los que tienen menos de 5 valoraciones van a la franja plegada **Sin votos
-    suficientes (N)**. Si ningún disco llega, la vista muestra un aviso; «Arma la tuya» no se repite ahí porque la ofrece el estante de abajo.
+    suficientes (N)**. Si ningún disco llega, el tier muestra un aviso; «Arma la tuya» no se repite ahí porque la ofrece el estante de abajo.
   - **Se calcula en cada carga:** no se guarda nada, y lleva el encabezado «Tier de la comunidad» con la aclaración
     de que cambia con las notas, para no confundirse con una tier list de autor.
-  - **Relación con el resto de la barra:** el filtro personal atenúa igual que en grilla y tabla, la búsqueda sigue
-    mostrando tablas y la agrupación por décadas no aplica.
-- **Tier lists de la gente** (mismo cambio, spec `artist-tier-lists`): debajo de la discografía, el estante
+- **Tier lists de la gente** (mismo cambio, spec `artist-tier-lists`): en la sección Comunidad, debajo del tier, el estante
   **Tier lists de <artista>** (ancla `#tier-lists`, en un `Suspense`).
   - **Contenido:** las 6 actualizadas más recientemente, con su cantidad y «Ver todas». La página completa está en
     `/artist/[id]/tier-lists`, de a 24 con `?page=`.

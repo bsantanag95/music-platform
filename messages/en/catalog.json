@@ -783,7 +783,6 @@
         "grouping": "Group",
         "view": "View"
       },
-      "viewTier": "Tier",
       "tier": {
         "heading": "Community tier",
         "note": "Built from the community average rating (from {min} ratings per release) and changes as ratings change.",
@@ -843,7 +842,11 @@
     },
     "followInvite": "Follow {name}",
     "followInviteNote": "You need an account to follow artists and log your listens.",
-    "portraitCover": "Cover of {title}"
+    "portraitCover": "Cover of {title}",
+    "communitySection": {
+      "heading": "Community",
+      "note": "What people vote and build around {artist}."
+    }
   },
   "album": {
     "tracklistHeading": "Tracklist",

@@ -5,7 +5,8 @@ import { ARTIST_TIER_LISTS_ANCHOR } from "@/lib/laminas/intent";
 import { ARTIST_TIER_SHELF_SIZE, countArtistTierLists, listArtistTierLists } from "@/services/laminas/artist-tier-lists";
 import { ArtistTierListCard } from "./ArtistTierListCard";
 
-// Estante «Tier lists de <artista>» bajo la discografía (openspec: add-artist-community-tiers, spec artist-tier-lists, design D5): las
+// Estante «Tier lists de <artista>» en la sección Comunidad, bajo el tier de la comunidad (openspec: add-artist-community-tiers,
+// move-artist-tier-to-community; spec artist-tier-lists): las
 // seis más recientes, la cantidad, «Ver todas» y «Arma la tuya». Va dentro de un `<Suspense>` para no demorar la discografía.
 
 export async function ArtistTierListsShelf({
@@ -31,13 +32,13 @@ export async function ArtistTierListsShelf({
     <section
       id={ARTIST_TIER_LISTS_ANCHOR}
       aria-labelledby="artist-tier-lists-heading"
-      className="flex scroll-mt-[var(--artist-sticky-top)] flex-col gap-4 border-t border-ink-border pt-6"
+      className="flex scroll-mt-[3.625rem] flex-col gap-4"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="artist-tier-lists-heading" className="flex items-baseline gap-2 font-display text-xl text-paper">
+        <h3 id="artist-tier-lists-heading" className="flex items-baseline gap-2 font-display text-lg text-paper sm:text-xl">
           {t("heading", { artist: artistName })}
           {total > 0 && <span className="font-data text-xs text-paper-muted">{t("count", { count: total })}</span>}
-        </h2>
+        </h3>
         {total > ARTIST_TIER_SHELF_SIZE && (
           <Link
             href={`${artistHref(artistName, artistId)}/tier-lists`}
