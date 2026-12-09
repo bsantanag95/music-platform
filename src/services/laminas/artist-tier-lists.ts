@@ -53,12 +53,22 @@ function creditedTo(artistId: string): SQL {
 /**
  * La tier list es de ese artista: al menos un ítem del artista y ninguno de otro. Para las ajenas solo cuentan los ítems ubicados (la
  * bandeja no se publica); para la propia cuenta también la bandeja, porque recién armada desde una discografía sin notas está toda ahí.
+ *
+ * «Al menos un ítem del artista» se resuelve partiendo del artista (sus créditos → los ítems → las tier lists candidatas) y no revisando
+ * cada tier list del sitio: con 10 000 tier lists y un artista con 100, el conteo bajó de ~550 a ~19 ms y la página de ~310 a ~27 ms
+ * (EXPLAIN ANALYZE en la BD de scratch, design de add-artist-community-tiers, tarea 3.5). El `not exists` corre solo sobre las candidatas.
+ * El costo crece con las tier lists del artista, no con las del sitio. Límite conocido: un artista con miles (3 334 de 10 000 en la medición)
+ * tarda ~400 ms en el conteo y en la página, porque se filtran todas antes de ordenar; si llega a pasar, materializar la pertenencia.
  */
 export function tierListOfArtistCondition(artistId: string, { includeTray }: { includeTray: boolean }): SQL {
   const counted = includeTray ? sql`true` : sql`${userListItem.tier} is not null`;
-  return sql`exists (
-      select 1 from ${userListItem}
-      where ${userListItem.listId} = ${userList.id} and ${counted} and ${creditedTo(artistId)}
+  const placedOnly = includeTray ? sql`true` : sql`i.tier is not null`;
+  return sql`${userList.id} in (
+      select i.list_id from ${userListItem} i join ${credit} c on c.release_group_id = i.release_group_id
+      where c.artist_id = ${artistId} and c.role = 'primary' and ${placedOnly}
+      union
+      select i.list_id from ${userListItem} i join ${credit} c on c.recording_id = i.recording_id
+      where c.artist_id = ${artistId} and c.role = 'primary' and ${placedOnly}
     )
     and not exists (
       select 1 from ${userListItem}
