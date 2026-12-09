@@ -238,21 +238,21 @@ async function getComment(id: string) {
 }
 
 /**
- * Responde a un comentario de artista (openspec: add-comment-replies). Un solo nivel: si `commentId`
- * es una respuesta, la nueva se cuelga de su raíz. La respuesta copia el objetivo de la raíz (lo
- * fija el servidor, nunca el cliente) y no guarda tema: hereda el de la raíz.
+ * Responde a un comentario de artista, álbum o canción (openspec: add-comment-replies,
+ * add-album-song-comment-replies). Un solo nivel: si `commentId` es una respuesta, la nueva se cuelga de
+ * su raíz. La respuesta copia el objetivo de la raíz (lo fija el servidor, nunca el cliente) y no guarda
+ * tema: en artista hereda el de la raíz; álbum y canción no tienen temas.
  * El llamador ya verificó sesión y suspensión social.
  */
 export async function createReply(commentId: string, userId: string, body: string) {
   const value = body.trim();
   if (!value || value.length > 5000) throw new ApiError("INVALID_COMMENT", 400, "El comentario no es válido");
   const root = await findVisibleRoot(commentId);
-  if (!root.artistId) throw new ApiError("REPLIES_NOT_ALLOWED", 400, "Este comentario no admite respuestas");
   if (await isBlockedBetween(userId, root.userId)) throw new ApiError("BLOCKED", 403, "No puedes realizar esta acción con esta cuenta");
   // La respuesta y sus avisos van en la misma transacción (D3): si falla el
   // aviso, no queda una respuesta que nadie ve notificada, y viceversa.
   const created = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(comment).values({ userId, artistId: root.artistId, parentId: root.id, body: value, topic: null }).returning();
+    const [row] = await tx.insert(comment).values({ userId, artistId: root.artistId, releaseGroupId: root.releaseGroupId, recordingId: root.recordingId, parentId: root.id, body: value, topic: null }).returning();
     if (!row) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear la respuesta");
     await emitReplyNotifications(tx, {
       commentId: row.id,
@@ -368,11 +368,11 @@ async function commentObject(row: {
  * no existe.
  */
 async function findVisibleRoot(commentId: string, options: { strict?: boolean } = {}) {
-  const [row] = await db.select({ id: comment.id, userId: comment.userId, artistId: comment.artistId, parentId: comment.parentId, moderationStatus: comment.moderationStatus }).from(comment).where(eq(comment.id, commentId)).limit(1);
+  const [row] = await db.select({ id: comment.id, userId: comment.userId, artistId: comment.artistId, releaseGroupId: comment.releaseGroupId, recordingId: comment.recordingId, parentId: comment.parentId, moderationStatus: comment.moderationStatus }).from(comment).where(eq(comment.id, commentId)).limit(1);
   if (!row || row.moderationStatus !== "visible") throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
   if (!row.parentId) return row;
   if (options.strict) throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
-  const [root] = await db.select({ id: comment.id, userId: comment.userId, artistId: comment.artistId, parentId: comment.parentId, moderationStatus: comment.moderationStatus }).from(comment).where(eq(comment.id, row.parentId)).limit(1);
+  const [root] = await db.select({ id: comment.id, userId: comment.userId, artistId: comment.artistId, releaseGroupId: comment.releaseGroupId, recordingId: comment.recordingId, parentId: comment.parentId, moderationStatus: comment.moderationStatus }).from(comment).where(eq(comment.id, row.parentId)).limit(1);
   if (!root || root.moderationStatus !== "visible") throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
   return root;
 }

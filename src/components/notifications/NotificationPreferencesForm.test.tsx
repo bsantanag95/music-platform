@@ -63,7 +63,7 @@ describe("NotificationPreferencesForm", () => {
       "aria-checked",
       "false",
     );
-    expect(screen.getByRole("switch", { name: "Respuestas a tus temas" })).toHaveAttribute(
+    expect(screen.getByRole("switch", { name: "Respuestas a tus comentarios" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
@@ -147,7 +147,7 @@ describe("NotificationPreferencesForm", () => {
     mocks.apiFetch.mockResolvedValue(settings());
     renderForm({ preferences: { ...ALL_ON, comment_reply: false } });
 
-    await userEvent.click(screen.getByRole("switch", { name: "Respuestas a tus temas" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Respuestas a tus comentarios" }));
 
     expect(mocks.apiFetch).toHaveBeenCalledWith(
       "/api/me/notification-preferences",

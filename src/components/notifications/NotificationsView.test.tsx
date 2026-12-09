@@ -56,7 +56,7 @@ function entry(overrides: Partial<NotificationGroupValue> = {}): NotificationGro
     eventCount: 1,
     actorCount: 1,
     actors: [BRUNO],
-    target: { type: "artist", artistId: "a-1", artistName: "Pink Floyd", rootId: "root-1" },
+    target: { type: "thread", subject: "artist", subjectId: "a-1", subjectName: "Pink Floyd", subjectArtistName: null, rootId: "root-1" },
     ...overrides,
   };
 }
@@ -108,7 +108,7 @@ describe("NotificationsView", () => {
 
   it("carga más con el cursor y la zona del usuario, y oculta el botón al agotarse", async () => {
     mocks.fetchNotificationPage.mockResolvedValue(
-      page([entry({ id: "thread:root-2", target: { type: "artist", artistId: "a-2", artistName: "Otra", rootId: "root-2" } })]),
+      page([entry({ id: "thread:root-2", target: { type: "thread", subject: "artist", subjectId: "a-2", subjectName: "Otra", subjectArtistName: null, rootId: "root-2" } })]),
     );
     renderView(<NotificationsView initial={page([entry()], "cursor-1")} />);
 

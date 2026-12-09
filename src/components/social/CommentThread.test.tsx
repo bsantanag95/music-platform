@@ -225,14 +225,14 @@ describe("CommentThread", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
-  it("un error REPLIES_NOT_ALLOWED al publicar se muestra con su texto", async () => {
-    mocks.createReply.mockRejectedValue(new mocks.ApiError("REPLIES_NOT_ALLOWED", 400, "x"));
+  it("un error BLOCKED al publicar se muestra con su texto", async () => {
+    mocks.createReply.mockRejectedValue(new mocks.ApiError("BLOCKED", 403, "x"));
     renderThread(0, { authenticated: true, userId: "me" });
 
     await userEvent.click(screen.getByRole("button", { name: "Responder" }));
     await userEvent.type(screen.getByLabelText("Tu respuesta"), "hola");
     await userEvent.click(screen.getByRole("button", { name: "Publicar respuesta" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Este comentario no admite respuestas.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No puedes realizar esta acción con esta cuenta.");
   });
 });

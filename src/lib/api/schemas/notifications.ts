@@ -60,10 +60,13 @@ export const NotificationActorSchema = z.object({
 
 /** Destino de una entrada: el objeto enlazado y lo necesario para redactarla. */
 export const NotificationTargetSchema = z.discriminatedUnion("type", [
+  // Respuesta en un hilo de artista, álbum o canción (add-album-song-comment-replies).
   z.object({
-    type: z.literal("artist"),
-    artistId: z.uuid(),
-    artistName: z.string(),
+    type: z.literal("thread"),
+    subject: z.enum(["artist", "album", "song"]),
+    subjectId: z.uuid(),
+    subjectName: z.string(),
+    subjectArtistName: z.string().nullable(),
     rootId: z.uuid(),
   }),
   z.object({ type: z.literal("profile"), username: z.string() }),

@@ -812,12 +812,13 @@ el filtro por tema. El tema no se edita después de publicar.
 **Respuestas (`parent_id`, migración `0066`, cambio `add-comment-replies`):** `parent_id UUID NULL REFERENCES
 comment(id) ON DELETE CASCADE`. Una respuesta es una fila de `comment` con padre, y el padre es siempre una
 **raíz** (`parent_id NULL`): un solo nivel, normalizado por el servicio (responder a una respuesta cuelga la
-nueva de la misma raíz). La respuesta copia el `artist_id` de su raíz —lo fija el servicio, nunca el cliente— y
+nueva de la misma raíz). La respuesta copia el objetivo de su raíz (`artist_id`, `release_group_id` o
+`recording_id`) —lo fija el servicio, nunca el cliente— y
 **hereda el tema**: tiene `topic NULL`. Por eso `chk_comment_artist_topic_required` se recreó como
 `artist_id IS NULL OR topic IS NOT NULL OR parent_id IS NOT NULL`, y `chk_comment_reply_no_topic`
 (`parent_id IS NULL OR topic IS NULL`) impide que una respuesta tenga tema propio. Que el padre sea una raíz del
-mismo objetivo cruza filas y no es un `CHECK`: lo impone el servicio, igual que «solo comentarios de artista
-admiten respuestas» (para habilitar álbum/canción sin migración). Borrado físico (ADR 0009): borrar una raíz
+mismo objetivo cruza filas y no es un `CHECK`: lo impone el servicio. Hasta `add-album-song-comment-replies`
+(ADR 0077) el servicio solo admitía respuestas en artista; álbum y canción se habilitaron sin migración. Borrado físico (ADR 0009): borrar una raíz
 borra sus respuestas y, por su propio FK, los likes de unas y otras. Índice parcial `idx_comment_parent
 (parent_id, created_at) WHERE parent_id IS NOT NULL` para leer el hilo. Las lecturas de «comentarios como
 contenido de primer nivel» (listado, feed, actividad, populares) filtran `parent_id IS NULL`.

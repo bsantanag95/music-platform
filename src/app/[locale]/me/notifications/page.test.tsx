@@ -73,7 +73,7 @@ describe("/me/notifications", () => {
           eventCount: 1,
           actorCount: 1,
           actors: [{ id: "u2", username: "bruno", displayName: "Bruno", avatarUrl: null }],
-          target: { type: "artist", artistId: "a-1", artistName: "Pink Floyd", rootId: "root-1" },
+          target: { type: "thread", subject: "artist", subjectId: "a-1", subjectName: "Pink Floyd", subjectArtistName: null, rootId: "root-1" },
         },
       ],
       nextCursor: "2026-10-20T12:00:00.000Z|thread:root-1",

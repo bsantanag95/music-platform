@@ -91,12 +91,23 @@ describe("Comments con temas (artista)", () => {
     expect(items[0]).toHaveTextContent("el tema viejo");
   });
 
-  it("?thread= en un álbum trae el comentario, lo pone primero y lo lleva a la vista, sin hilo", async () => {
+  it("?thread= en un álbum trae el comentario, lo pone primero y abre su hilo (add-album-song-comment-replies)", async () => {
+    window.history.replaceState(null, "", `/?thread=${ROOT}`);
+    mocks.getRootComment.mockResolvedValue(comment(ROOT, null, "lejos en la lista", 1));
+    mocks.getReplies.mockResolvedValue({ comments: [comment("r1", null, "respuesta en el álbum")], page: 1, pageSize: 20, hasNext: false });
+    renderWithIntl(<Comments target="release-group" targetId="00000000-0000-4000-8000-000000000002" authenticated userId="me" initial={page([comment("a", null)])} />);
+
+    expect(await screen.findByText("respuesta en el álbum")).toBeInTheDocument();
+    expect(mocks.getReplies).toHaveBeenCalledWith(ROOT, 1);
+    expect(screen.getAllByRole("listitem")[0]?.textContent).toContain("lejos en la lista");
+  });
+
+  it("?thread= sin hilos trae el comentario, lo pone primero y lo lleva a la vista", async () => {
     window.history.replaceState(null, "", `/?thread=${ROOT}`);
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     mocks.getRootComment.mockResolvedValue(comment(ROOT, null, "lejos en la lista"));
-    renderWithIntl(<Comments target="release-group" targetId="00000000-0000-4000-8000-000000000002" authenticated userId="me" initial={page([comment("a", null)])} />);
+    renderWithIntl(<Comments target="release-group" targetId="00000000-0000-4000-8000-000000000002" authenticated userId="me" threads={false} initial={page([comment("a", null)])} />);
     await waitFor(() => expect(screen.getAllByRole("listitem")[0]?.textContent).toContain("lejos en la lista"));
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
     expect(mocks.getReplies).not.toHaveBeenCalled();
@@ -280,11 +291,20 @@ describe("Comments sin temas (álbum y canción)", () => {
     expect(screen.queryByText("General")).not.toBeInTheDocument();
   });
 
-  it("no muestra controles de respuesta ni conteo, ni siquiera con respuestas", () => {
-    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([comment("1", null, "texto", 4)])} />);
+  it("ofrece el hilo de cada comentario, sin etiqueta de tema (add-album-song-comment-replies)", () => {
+    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([comment("1", null, "texto", 4), comment("2", null, "otro")])} />);
 
-    expect(screen.queryByRole("button", { name: /respuesta/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Responder" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "4 respuestas" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Responder" })).toBeInTheDocument();
+  });
+
+  it("en una canción, responder despliega el hilo con el campo enfocado", async () => {
+    mocks.getReplies.mockResolvedValue({ comments: [], page: 1, pageSize: 20, hasNext: false });
+    renderWithIntl(<Comments target="recording" targetId="rec" authenticated userId="me" initial={page([comment("1", null, "gran canción")])} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Responder" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Tu respuesta")).toHaveFocus());
   });
 
   it("publica sin tema", async () => {

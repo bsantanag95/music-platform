@@ -27,7 +27,7 @@ Todos los avisos se dirigen a la persona, nunca a terceros, y nunca se emiten po
 
 | Tipo | Cuándo | Destinatario | Agrupación | ¿Se puede desactivar? |
 |---|---|---|---|---|
-| `comment_reply` | Alguien responde al tema que abriste (directamente o a una de tus respuestas) | Autor de la raíz | Por hilo (`thread:<rootId>`) | Sí |
+| `comment_reply` | Alguien responde a tu comentario o al tema que abriste, en un artista, un álbum o una canción (directamente o a una de tus respuestas) | Autor de la raíz | Por hilo (`thread:<rootId>`) | Sí |
 | `thread_reply` | Alguien responde en un hilo donde ya habías respondido | Autores previos de respuestas visibles, sin el autor de la raíz ni quien responde | Por hilo | Sí (activado por defecto) |
 | `new_follower` | Alguien empieza a seguirte (perfil público) | El seguido | Por día, en tu zona horaria | Sí |
 | `follow_request` | Alguien pide seguirte (perfil privado) | El dueño del perfil | Nunca | No |
@@ -167,7 +167,8 @@ contenido de la bandeja, sin leer, redactado con los mismos textos de la app.
   últimas 10 entradas de la pestaña activa, "Marcar todas como leídas" y "Ver todas". Se abre con clic o teclado
   (`Escape` cierra y devuelve el foco; también se cierra al navegar). Por debajo de `lg`, la campana va en la fila
   superior junto al botón del panel y es un enlace directo a `/me/notifications`.
-- **Destino de cada entrada**: las respuestas llevan **al hilo** en la página del artista (`?thread=<rootId>`): el
+- **Destino de cada entrada**: las respuestas llevan **al hilo** en la página del artista, del álbum o de la
+  canción (`?thread=<rootId>`): el
   hilo se abre solo y se lleva a la vista; si la raíz no está en la primera página de comentarios se trae aparte
   (`GET /api/catalog/comments/{id}`) y se pone primera. Los seguimientos llevan al perfil de la persona. Un hito de
   comentario lleva a su hilo; uno de lista, a la lista o al Camino del dueño; un lanzamiento, a la página del disco;

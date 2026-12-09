@@ -1426,11 +1426,12 @@ las estrellas de su autor sobre ese objeto solo si ya son públicas (acompañan 
 su perfil es público); `null` en artista, en respuestas, en `GET /api/catalog/comments/{commentId}` y en `POST`/`PATCH`. Igual para
 cualquier visitante. El hilo de respuestas no trae `total` (vale 0).
 
-### `GET/POST /api/catalog/comments/{commentId}/replies` (cambio `add-comment-replies`)
+### `GET/POST /api/catalog/comments/{commentId}/replies` (cambios `add-comment-replies`, `add-album-song-comment-replies`)
 
-Respuestas de **un solo nivel** a comentarios **de artista**. Responder a una respuesta crea una respuesta
-de la **misma raíz** (el servidor sube a la raíz). La respuesta copia el objetivo de su raíz —nunca lo recibe
-del cliente— y no tiene tema propio: la respuesta del servidor trae `topic` con el de la raíz.
+Respuestas de **un solo nivel** a comentarios de **artista, álbum o canción** (ADR 0077). Responder a una respuesta
+crea una respuesta de la **misma raíz** (el servidor sube a la raíz). La respuesta copia el objetivo de su raíz —nunca
+lo recibe del cliente— y no tiene tema propio: en artista la respuesta del servidor trae `topic` con el de la raíz; en
+álbum y canción, `null`.
 
 - `GET` (público, sesión opcional solo para `likedByMe`): acepta `page` y `pageSize` como el listado de
   comentarios (`400 VALIDATION_ERROR` si no son válidos) y devuelve `{ comments, page, pageSize, hasNext }`
@@ -1440,13 +1441,12 @@ del cliente— y no tiene tema propio: la respuesta del servidor trae `topic` co
 - `POST`: requiere sesión (`401 AUTH_REQUIRED`) y actividad social permitida (`403
   SOCIAL_SUSPENSION_ACTIVE`). Recibe `{ body }` y devuelve `201 { comment }`. `400 INVALID_COMMENT` si el
   texto está vacío o supera el máximo de un comentario (o el id no es UUID); `404 COMMENT_NOT_FOUND` si el
-  comentario no existe, está oculto o su raíz está oculta; `400 REPLIES_NOT_ALLOWED` si el comentario no es
-  de artista; `403 BLOCKED` si hay un bloqueo en cualquier dirección con la autora de la raíz.
+  comentario no existe, está oculto o su raíz está oculta; `403 BLOCKED` si hay un bloqueo en cualquier dirección con la autora de la raíz.
 - Las respuestas se editan (`PATCH`, solo el texto), se borran (`DELETE`), se likean y se reportan como
   cualquier comentario (`targetType: "comment"`). Borrar una raíz borra sus respuestas.
 - En `GET/POST /api/catalog/{target}/{id}/comments` cada comentario trae ahora `parentId` (`null` en una
   raíz) y `replyCount` (respuestas visibles, sin las ocultas ni las de cuentas desactivadas; `0` en una
-  respuesta y en álbum/canción). **El listado devuelve solo raíces.** Las respuestas no generan entradas de
+  respuesta). **El listado devuelve solo raíces.** Las respuestas no generan entradas de
   feed ni de actividad de la comunidad y no entran en «Comentarios populares».
 
 ### `GET/PATCH/DELETE /api/catalog/comments/{commentId}`
@@ -2401,14 +2401,16 @@ personas más". Los hitos, los lanzamientos y los premios no tienen actor: `acto
 Los dos tipos de premio comparten una sola entrada por ceremonia (prefiere la victoria). `target` es uno
 de:
 
-- `{ type: "artist", artistId, artistName, rootId }` — respuestas.
+- `{ type: "thread", subject, subjectId, subjectName, subjectArtistName, rootId }` — respuestas
+  (`comment_reply`, `thread_reply`) en un artista, un álbum o una canción; mismos campos que el hito de likes, con
+  `rootId` siempre presente (cambio `add-album-song-comment-replies`).
 - `{ type: "profile", username }` — seguimientos.
 - `{ type: "moderation", action, contentType, reason }` — moderación.
 - `{ type: "comment", subject, subjectId, subjectName, subjectArtistName, rootId, milestone }` — hito de
   likes; `subject` ∈ `artist` · `album` · `song` (página donde vive el comentario), `subjectName` es el
   nombre del artista o el título del disco / la canción, `subjectArtistName` el artista principal del disco
-  o la canción (`null` en un artista), `rootId` la raíz del hilo solo en artistas (`null` en álbum y
-  canción, que no tienen hilos) y `milestone` el más alto del grupo.
+  o la canción (`null` en un artista), `rootId` la raíz del hilo (las tres páginas tienen
+  hilos) y `milestone` el más alto del grupo.
 - `{ type: "list", listId, title, isCamino, milestone }` — hito de guardados; `isCamino` decide entre
   `/me/lists/<id>` y `/me/caminos/<id>`.
 - `{ type: "release", releaseGroupId, title, artistName, category, releaseDate, coverUrl }` —

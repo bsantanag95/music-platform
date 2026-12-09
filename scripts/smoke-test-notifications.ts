@@ -240,7 +240,7 @@ async function main() {
     check(thread?.eventCount === 3, "el grupo reúne las tres respuestas ajenas");
     check(thread?.actorCount === 3, "tres personas distintas en el grupo");
     check(
-      thread?.target?.type === "artist" && thread.target.artistName === art.name && thread.target.rootId === root.id,
+      thread?.target?.type === "thread" && thread.target.subject === "artist" && thread.target.subjectName === art.name && thread.target.rootId === root.id,
       "la entrada enlaza al artista y a la raíz del hilo",
     );
     check(thread?.unread === true, "la entrada nace sin leer");
@@ -492,9 +492,9 @@ async function main() {
       albumEntry?.target?.type === "comment" &&
         albumEntry.target.subject === "album" &&
         albumEntry.target.subjectName === commentAlbum.title &&
-        albumEntry.target.rootId === null &&
+        albumEntry.target.rootId === albumComment.id &&
         albumEntry.target.milestone === 10,
-      "el hito de un comentario de álbum nombra el disco, sin hilo",
+      "el hito de un comentario de álbum nombra el disco y lleva a su hilo (add-album-song-comment-replies)",
     );
     check(
       (await countFor(ana.id, "comment_like_milestone", hitoComment.id)) === 2,

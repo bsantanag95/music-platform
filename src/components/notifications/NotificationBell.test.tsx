@@ -64,7 +64,7 @@ function entry(overrides: Partial<NotificationGroupValue> = {}): NotificationGro
     eventCount: 1,
     actorCount: 1,
     actors: [BRUNO],
-    target: { type: "artist", artistId: "a-1", artistName: "Pink Floyd", rootId: "root-1" },
+    target: { type: "thread", subject: "artist", subjectId: "a-1", subjectName: "Pink Floyd", subjectArtistName: null, rootId: "root-1" },
     ...overrides,
   };
 }

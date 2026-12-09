@@ -239,19 +239,15 @@ function ReleaseCover({ target }: { target: ReleaseTarget }) {
 function targetHref(group: NotificationGroupValue): string | null {
   const target = group.target;
   if (!target) return null;
-  // Al hilo, no solo a la página: `Comments` abre `?thread=` y lo lleva a la vista.
-  if (target.type === "artist") {
-    return `${artistHref(target.artistName, target.artistId)}?thread=${encodeURIComponent(target.rootId)}`;
-  }
-  // Hito de likes: al hilo en un artista; a la página del álbum o de la canción en los demás.
-  if (target.type === "comment") {
-    if (target.subject === "album") {
-      return albumHref(target.subjectArtistName, target.subjectName, target.subjectId);
-    }
-    if (target.subject === "song") {
-      return songHref(target.subjectArtistName, target.subjectName, target.subjectId);
-    }
-    const page = artistHref(target.subjectName, target.subjectId);
+  // Al hilo, no solo a la página: `Comments` abre `?thread=` y lo lleva a la vista en artista, álbum y canción
+  // (add-album-song-comment-replies). Respuestas y hitos de likes de un comentario.
+  if (target.type === "thread" || target.type === "comment") {
+    const page =
+      target.subject === "album"
+        ? albumHref(target.subjectArtistName, target.subjectName, target.subjectId)
+        : target.subject === "song"
+          ? songHref(target.subjectArtistName, target.subjectName, target.subjectId)
+          : artistHref(target.subjectName, target.subjectId);
     return target.rootId ? `${page}?thread=${encodeURIComponent(target.rootId)}` : page;
   }
   if (target.type === "profile") return `/users/${encodeURIComponent(target.username)}`;

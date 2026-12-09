@@ -35,6 +35,11 @@ interface CommentsProps {
    * no lo pasan y no cambian.
    */
   topics?: boolean;
+  /**
+   * Hilo de respuestas bajo cada comentario (openspec: add-comment-replies, add-album-song-comment-replies). Las tres
+   * páginas lo tienen; separado de `topics` porque álbum y canción tienen hilos pero no temas.
+   */
+  threads?: boolean;
   /** El visitante tiene `moderation.suspend_social`. */
   canModerate?: boolean;
   /** Clase del título; la canción usa la de sus secciones (openspec: modernize-song-page-phase3). Álbum y artista no la pasan. */
@@ -52,6 +57,7 @@ export function Comments({
   authenticated,
   userId,
   topics = false,
+  threads = true,
   canModerate = false,
   headingClassName = "font-display text-xl text-paper",
   targetName,
@@ -83,8 +89,8 @@ export function Comments({
   const [pending, setPending] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   // Comentario pedido por un enlace (`?thread=<rootId>`: notificación de respuesta, add-notifications-core, o
-  // "Ver la conversación" de su dirección propia, spec comment-permalink): se lleva a la vista y, con temas (página
-  // de artista, la única con hilos), se abre su hilo. Si la raíz no está en la primera página, se trae aparte y se
+  // "Ver la conversación" de su dirección propia, spec comment-permalink): se lleva a la vista y, con hilos, se abre
+  // el suyo. Si la raíz no está en la primera página, se trae aparte y se
   // pone primera. El parámetro solo cuenta al llegar a la página, así que se lee una vez de la URL y no con un hook.
   const [focusThread, setFocusThread] = useState<string | null>(null);
   const [threadReady, setThreadReady] = useState(false);
@@ -96,9 +102,9 @@ export function Comments({
 
   // Sin hilos no hay `onInitialOpen` que desplace: se lleva a la vista el comentario mismo.
   useEffect(() => {
-    if (!threadReady || topics || !focusThread) return;
+    if (!threadReady || threads || !focusThread) return;
     document.getElementById(`comment-${focusThread}`)?.scrollIntoView({ block: "start" });
-  }, [threadReady, topics, focusThread]);
+  }, [threadReady, threads, focusThread]);
 
   useEffect(() => {
     if (!focusThread) return;
@@ -268,7 +274,8 @@ export function Comments({
             <RootComment
               key={comment.id}
               comment={comment}
-              threads={topics}
+              threads={threads}
+              showTopic={topics}
               authenticated={authenticated}
               userId={userId}
               canModerate={canModerate}
@@ -292,8 +299,10 @@ export function Comments({
 
 interface RootCommentProps {
   comment: CommentItem;
-  /** Página de artista: tema en la autoría y hilo de respuestas. */
+  /** Hilo de respuestas bajo el comentario. */
   threads: boolean;
+  /** Página de artista: tema en la autoría. */
+  showTopic: boolean;
   authenticated: boolean;
   userId?: string;
   canModerate: boolean;
@@ -305,8 +314,8 @@ interface RootCommentProps {
   onBlocked: (authorId: string) => void;
 }
 
-/** Un comentario raíz con su hilo (solo artista): la acción «Responder» de la fila despliega el hilo debajo. */
-function RootComment({ comment, threads, authenticated, userId, canModerate, headingId, openOnLoad, onUpdated, onDeleted, onBlocked }: RootCommentProps) {
+/** Un comentario raíz con su hilo: la acción «Responder» de la fila despliega el hilo debajo. */
+function RootComment({ comment, threads, showTopic, authenticated, userId, canModerate, headingId, openOnLoad, onUpdated, onDeleted, onBlocked }: RootCommentProps) {
   const regionId = `thread-${comment.id}`;
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(comment.replyCount);
@@ -328,7 +337,7 @@ function RootComment({ comment, threads, authenticated, userId, canModerate, hea
       authenticated={authenticated}
       userId={userId}
       canModerate={canModerate}
-      showTopic={threads}
+      showTopic={showTopic}
       fallbackFocusId={headingId}
       thread={threads ? {
         count,

@@ -63,7 +63,7 @@ function group(overrides: Partial<NotificationGroupValue>): NotificationGroupVal
     eventCount: 1,
     actorCount: 1,
     actors: [BRUNO],
-    target: { type: "artist", artistId: "a-1", artistName: "Pink Floyd", rootId: "root-1" },
+    target: { type: "thread", subject: "artist", subjectId: "a-1", subjectName: "Pink Floyd", subjectArtistName: null, rootId: "root-1" },
     ...overrides,
   };
 }
@@ -85,6 +85,36 @@ describe("NotificationRow", () => {
       name: /Ana y Bruno respondieron a tu tema en Pink Floyd/,
     });
     expect(link).toHaveAttribute("href", `${artistHref("Pink Floyd", "a-1")}?thread=root-1`);
+  });
+
+  it("una respuesta en un álbum habla de tu comentario y enlaza a su hilo (add-album-song-comment-replies)", () => {
+    renderRow(
+      <NotificationRow
+        group={group({
+          target: { type: "thread", subject: "album", subjectId: "rg-1", subjectName: "The Wall", subjectArtistName: "Pink Floyd", rootId: "root-1" },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Bruno respondió a tu comentario en The Wall/ })).toHaveAttribute(
+      "href",
+      `${albumHref("Pink Floyd", "The Wall", "rg-1")}?thread=root-1`,
+    );
+  });
+
+  it("una respuesta en un hilo de una canción nombra la conversación y enlaza a su hilo", () => {
+    renderRow(
+      <NotificationRow
+        group={group({
+          kind: "thread_reply",
+          target: { type: "thread", subject: "song", subjectId: "rec-1", subjectName: "Comfortably Numb", subjectArtistName: "Pink Floyd", rootId: "root-1" },
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: /Bruno respondió en una conversación de Comfortably Numb en la que participaste/ }),
+    ).toHaveAttribute("href", `${songHref("Pink Floyd", "Comfortably Numb", "rec-1")}?thread=root-1`);
   });
 
   it("resume los nombres y las personas que faltan cuando hay más de dos", () => {
@@ -304,7 +334,7 @@ describe("NotificationRow", () => {
     ).toHaveAttribute("href", `${artistHref("Pink Floyd", "a-1")}?thread=root-1`);
   });
 
-  it("un hito de me gusta en un álbum nombra el disco y enlaza a su página", () => {
+  it("un hito de me gusta en un álbum nombra el disco y enlaza a su hilo", () => {
     renderRow(
       <NotificationRow
         group={group({
@@ -318,7 +348,7 @@ describe("NotificationRow", () => {
             subjectId: "rg-1",
             subjectName: "The Wall",
             subjectArtistName: "Pink Floyd",
-            rootId: null,
+            rootId: "comment-2",
             milestone: 10,
           },
         })}
@@ -327,7 +357,7 @@ describe("NotificationRow", () => {
 
     expect(
       screen.getByRole("link", { name: /Tu comentario sobre The Wall llegó a 10 me gusta/ }),
-    ).toHaveAttribute("href", albumHref("Pink Floyd", "The Wall", "rg-1"));
+    ).toHaveAttribute("href", `${albumHref("Pink Floyd", "The Wall", "rg-1")}?thread=comment-2`);
   });
 
   it("un hito de me gusta en una canción enlaza a la canción", () => {

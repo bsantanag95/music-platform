@@ -21,7 +21,9 @@
     "twoNames": "{first} y {second}",
     "moreNames": "{names} y {count, plural, one {# persona más} other {# personas más}}",
     "commentReply": "{people} {count, plural, one {respondió} other {respondieron}} a tu tema en {artist}",
+    "commentReplyWork": "{people} {count, plural, one {respondió} other {respondieron}} a tu comentario en {title}",
     "threadReply": "{people} {count, plural, one {respondió} other {respondieron}} en un hilo de {artist} en el que participaste",
+    "threadReplyWork": "{people} {count, plural, one {respondió} other {respondieron}} en una conversación de {title} en la que participaste",
     "newFollower": "{people} {count, plural, one {te empezó} other {te empezaron}} a seguir",
     "followRequest": "{name} quiere seguirte",
     "followAccepted": "{name} aceptó tu solicitud de seguimiento",
@@ -96,7 +98,7 @@
       "verify": "Verificar email"
     },
     "kinds": {
-      "comment_reply": "Respuestas a tus temas",
+      "comment_reply": "Respuestas a tus comentarios",
       "thread_reply": "Respuestas en hilos donde participaste",
       "new_follower": "Nuevos seguidores",
       "follow_accepted": "Solicitudes aceptadas",
@@ -112,7 +114,7 @@
       "catalog_report": "Respuestas a tus reportes de datos"
     },
     "descriptions": {
-      "comment_reply": "Cuando alguien responde al tema que abriste.",
+      "comment_reply": "Cuando alguien responde a un comentario o tema tuyo.",
       "thread_reply": "Cuando alguien responde en un hilo donde ya habías participado.",
       "new_follower": "Cuando alguien empieza a seguirte.",
       "follow_accepted": "Cuando alguien acepta tu solicitud para seguirle.",

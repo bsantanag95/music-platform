@@ -271,7 +271,7 @@ describe("servicio social", () => {
     const rootId = "00000000-0000-4000-8000-000000000010";
     const replyId = "00000000-0000-4000-8000-000000000011";
     const artistId = "00000000-0000-4000-8000-000000000001";
-    const root = { id: rootId, userId: authorId, artistId, parentId: null, moderationStatus: "visible" };
+    const root = { id: rootId, userId: authorId, artistId, releaseGroupId: null, recordingId: null, parentId: null, moderationStatus: "visible" };
     const replyRow = { id: replyId, body: "Texto", topic: "start", parentId: rootId, replyCount: 0, createdAt: new Date(), user: { id: userId, username: "ana", displayName: null, deactivatedAt: null } };
 
     /** Una cola de resultados para `select().from().where().limit()` y para el releído con `innerJoin`. */
@@ -292,7 +292,7 @@ describe("servicio social", () => {
 
       const created = await createReply(rootId, userId, "  Texto  ");
 
-      expect(values).toHaveBeenCalledWith({ userId, artistId, parentId: rootId, body: "Texto", topic: null });
+      expect(values).toHaveBeenCalledWith({ userId, artistId, releaseGroupId: null, recordingId: null, parentId: rootId, body: "Texto", topic: null });
       expect(created).toMatchObject({ parentId: rootId, topic: "start" });
     });
 
@@ -327,11 +327,17 @@ describe("servicio social", () => {
       await expect(createReply(replyId, userId, "Texto")).rejects.toMatchObject({ code: "COMMENT_NOT_FOUND" });
     });
 
-    it("solo los comentarios de artista admiten respuestas", async () => {
-      mockSelects([{ ...root, artistId: null }]);
-      mocks.db.insert.mockClear();
-      await expect(createReply(rootId, userId, "Texto")).rejects.toMatchObject({ code: "REPLIES_NOT_ALLOWED", status: 400 });
-      expect(mocks.db.insert).not.toHaveBeenCalled();
+    it.each([
+      ["un álbum", { artistId: null, releaseGroupId: "00000000-0000-4000-8000-000000000020", recordingId: null }],
+      ["una canción", { artistId: null, releaseGroupId: null, recordingId: "00000000-0000-4000-8000-000000000030" }],
+    ])("responde al comentario de %s copiando su objetivo y sin tema (add-album-song-comment-replies)", async (_caso, target) => {
+      mockSelects([{ ...root, ...target }], [{ ...replyRow, topic: null }]);
+      const values = mockReplyInsert();
+
+      const created = await createReply(rootId, userId, "Texto");
+
+      expect(values).toHaveBeenCalledWith({ userId, ...target, parentId: rootId, body: "Texto", topic: null });
+      expect(created).toMatchObject({ parentId: rootId, topic: null });
     });
 
     it("rechaza responder con un bloqueo en cualquier dirección", async () => {

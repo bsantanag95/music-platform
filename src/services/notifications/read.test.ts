@@ -135,8 +135,6 @@ function groupRow(overrides: Record<string, unknown> = {}) {
     unread: true,
     eventCount: 2,
     actorCount: 2,
-    artistId: "artist-1",
-    artistName: "Banda",
     rootId: "root",
     actorUsername: "bruno",
     moderationAction: null,
@@ -157,9 +155,9 @@ function groupRow(overrides: Record<string, unknown> = {}) {
     awardSlug: null,
     awardYear: null,
     awardKind: null,
-    commentSubject: null,
-    commentSubjectId: null,
-    commentSubjectName: null,
+    commentSubject: "artist",
+    commentSubjectId: "artist-1",
+    commentSubjectName: "Banda",
     commentSubjectArtistName: null,
     ...overrides,
   };
@@ -206,9 +204,37 @@ describe("listNotificationGroups", () => {
         eventCount: 2,
         actorCount: 2,
         actors: [{ id: "u1", username: "bruno", displayName: "Bruno", avatarUrl: null }],
-        target: { type: "artist", artistId: "artist-1", artistName: "Banda", rootId: "root" },
+        target: { type: "thread", subject: "artist", subjectId: "artist-1", subjectName: "Banda", subjectArtistName: null, rootId: "root" },
       },
     ]);
+  });
+
+  it("una respuesta en una canción nombra la canción y su artista (add-album-song-comment-replies)", async () => {
+    mockPage(
+      [
+        groupRow({
+          id: "thread:root-song",
+          kind: "thread_reply",
+          rootId: "root-song",
+          commentSubject: "song",
+          commentSubjectId: "rec-1",
+          commentSubjectName: "Comfortably Numb",
+          commentSubjectArtistName: "Pink Floyd",
+        }),
+      ],
+      [actorRow({ groupId: "thread:root-song" })],
+    );
+
+    const [group] = (await listNotificationGroups("me")).groups;
+
+    expect(group!.target).toEqual({
+      type: "thread",
+      subject: "song",
+      subjectId: "rec-1",
+      subjectName: "Comfortably Numb",
+      subjectArtistName: "Pink Floyd",
+      rootId: "root-song",
+    });
   });
 
   it("una solicitud de seguimiento enlaza al perfil de quien la envió", async () => {
@@ -217,8 +243,6 @@ describe("listNotificationGroups", () => {
         groupRow({
           id: "follow:abc",
           kind: "follow_request",
-          artistId: null,
-          artistName: null,
           rootId: null,
           actorUsername: "carla",
         }),
@@ -238,8 +262,6 @@ describe("listNotificationGroups", () => {
           id: "moderation:abc",
           kind: "moderation",
           actorCount: 0,
-          artistId: null,
-          artistName: null,
           rootId: null,
           actorUsername: null,
           moderationAction: "hide",
@@ -292,7 +314,7 @@ describe("listNotificationGroups", () => {
     });
   });
 
-  it("un hito de me gusta en un álbum nombra el disco y no lleva hilo", async () => {
+  it("un hito de me gusta en un álbum nombra el disco y enlaza a su hilo", async () => {
     mockPage(
       [
         groupRow({
@@ -300,8 +322,6 @@ describe("listNotificationGroups", () => {
           kind: "comment_like_milestone",
           actorCount: 0,
           actorUsername: null,
-          artistId: null,
-          artistName: null,
           rootId: "comment-2",
           milestone: 10,
           commentSubject: "album",
@@ -321,7 +341,7 @@ describe("listNotificationGroups", () => {
       subjectId: "rg-1",
       subjectName: "The Wall",
       subjectArtistName: "Pink Floyd",
-      rootId: null,
+      rootId: "comment-2",
       milestone: 10,
     });
   });
@@ -333,8 +353,6 @@ describe("listNotificationGroups", () => {
           id: "saves:list-1",
           kind: "list_save_milestone",
           actorCount: 0,
-          artistId: null,
-          artistName: null,
           rootId: null,
           actorUsername: null,
           milestone: 5,
@@ -364,8 +382,6 @@ describe("listNotificationGroups", () => {
           id: "release:rg-1",
           kind: "artist_release",
           actorCount: 0,
-          artistId: null,
-          artistName: null,
           rootId: null,
           actorUsername: null,
           releaseGroupId: "rg-1",
@@ -400,8 +416,6 @@ describe("listNotificationGroups", () => {
           id: "announced:rg-2",
           kind: "artist_release_announced",
           actorCount: 0,
-          artistId: null,
-          artistName: null,
           rootId: null,
           actorUsername: null,
           releaseGroupId: "rg-2",
@@ -444,8 +458,6 @@ describe("listNotificationGroups", () => {
           kind: "year_in_discs",
           actorCount: 0,
           actorUsername: null,
-          artistId: null,
-          artistName: null,
           rootId: null,
           year: 2026,
         }),
@@ -468,8 +480,6 @@ describe("listNotificationGroups", () => {
           kind: "artist_award_nomination",
           actorCount: 0,
           actorUsername: null,
-          artistId: null,
-          artistName: null,
           rootId: null,
           ceremonyId: "ceremony-1",
           awardSlug: "grammy",
@@ -521,8 +531,6 @@ describe("listNotificationGroups", () => {
           kind: "artist_award_win",
           actorCount: 0,
           actorUsername: null,
-          artistId: null,
-          artistName: null,
           rootId: null,
           ceremonyId: "ceremony-1",
           awardSlug: "grammy",
@@ -568,8 +576,6 @@ describe("listNotificationGroups", () => {
           kind: "artist_award_win",
           actorCount: 0,
           actorUsername: null,
-          artistId: null,
-          artistName: null,
           rootId: null,
           ceremonyId: "hall-1",
           awardSlug: "grammy-hall-of-fame",
@@ -607,8 +613,6 @@ describe("listNotificationGroups", () => {
           kind: "artist_award_win",
           actorCount: 0,
           actorUsername: null,
-          artistId: null,
-          artistName: null,
           rootId: null,
           ceremonyId: "hall-2",
           awardSlug: "grammy-hall-of-fame",

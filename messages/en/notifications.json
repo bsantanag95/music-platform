@@ -21,7 +21,9 @@
     "twoNames": "{first} and {second}",
     "moreNames": "{names} and {count, plural, one {# more person} other {# more people}}",
     "commentReply": "{people} {count, plural, one {replied} other {replied}} to your thread on {artist}",
+    "commentReplyWork": "{people} {count, plural, one {replied} other {replied}} to your comment on {title}",
     "threadReply": "{people} {count, plural, one {replied} other {replied}} in a thread on {artist} you took part in",
+    "threadReplyWork": "{people} {count, plural, one {replied} other {replied}} in a conversation on {title} you took part in",
     "newFollower": "{people} started following you",
     "followRequest": "{name} wants to follow you",
     "followAccepted": "{name} accepted your follow request",
@@ -96,7 +98,7 @@
       "verify": "Verify email"
     },
     "kinds": {
-      "comment_reply": "Replies to your threads",
+      "comment_reply": "Replies to your comments",
       "thread_reply": "Replies in threads you took part in",
       "new_follower": "New followers",
       "follow_accepted": "Accepted requests",
@@ -112,7 +114,7 @@
       "catalog_report": "Replies to your data reports"
     },
     "descriptions": {
-      "comment_reply": "When someone replies to the thread you opened.",
+      "comment_reply": "When someone replies to a comment or thread of yours.",
       "thread_reply": "When someone replies in a thread you had already taken part in.",
       "new_follower": "When someone starts following you.",
       "follow_accepted": "When someone accepts your request to follow them.",

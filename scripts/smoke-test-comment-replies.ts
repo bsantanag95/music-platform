@@ -20,10 +20,10 @@ export {};
 
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
-import { eq, like, sql } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { db } from "../src/db";
-import { appUser, artist, comment, commentLike, releaseGroup, userBlock, userFollow } from "../src/db/schema";
+import { appUser, artist, comment, commentLike, notification, releaseGroup, userBlock, userFollow } from "../src/db/schema";
 import { pgErrorCode } from "../src/db/errors";
 
 assertSmokeAllowed();
@@ -136,7 +136,14 @@ async function main() {
     check((await codeOf(() => social.createReply(root.id, replier.id, "   "))) === "INVALID_COMMENT", "un texto vacío responde INVALID_COMMENT");
     check((await codeOf(() => social.createReply(randomUUID(), replier.id, "x"))) === "COMMENT_NOT_FOUND", "responder a un id inexistente responde COMMENT_NOT_FOUND");
     const albumComment = await social.createComment(albumTarget, author.id, "buen disco");
-    check((await codeOf(() => social.createReply(albumComment.id, replier.id, "x"))) === "REPLIES_NOT_ALLOWED", "un comentario de álbum no admite respuestas");
+    // add-album-song-comment-replies: álbum y canción también admiten respuestas, sin tema.
+    const albumReply = await social.createReply(albumComment.id, replier.id, "coincido");
+    const [albumReplyRow] = await db.select().from(comment).where(eq(comment.id, albumReply.id));
+    check(albumReply.parentId === albumComment.id && albumReply.topic === null && albumReplyRow?.releaseGroupId === album.id && albumReplyRow.artistId === null, "un comentario de álbum admite respuestas: copia el álbum y no tiene tema");
+    const albumNotices = await db.select({ kind: notification.kind }).from(notification).where(and(eq(notification.recipientId, author.id), eq(notification.commentId, albumReply.id)));
+    check(albumNotices.length === 1 && albumNotices[0]!.kind === "comment_reply", "la autora del comentario de álbum recibe el aviso comment_reply");
+    const albumListed = await social.listComments(albumTarget, 1, 50, null);
+    check(albumListed.total === 1 && albumListed.comments[0]?.replyCount === 1, "en el álbum la respuesta no cuenta como raíz y suma en replyCount");
 
     console.log("Listado: solo raíces, con replyCount");
     const listed = await social.listComments(artistTarget, 1, 50, null);

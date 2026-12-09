@@ -52,10 +52,18 @@ export function notificationText(
   };
 
   if (group.kind === "comment_reply" || group.kind === "thread_reply") {
-    return t(group.kind === "comment_reply" ? "row.commentReply" : "row.threadReply", {
+    // En artista los comentarios son temas; en álbum y canción, comentarios (add-album-song-comment-replies).
+    const target = group.target?.type === "thread" ? group.target : null;
+    const onArtist = !target || target.subject === "artist";
+    // Claves literales: el análisis estático de textos del cliente (ADR 0048) no sigue claves compuestas.
+    const key =
+      group.kind === "comment_reply"
+        ? onArtist ? "row.commentReply" : "row.commentReplyWork"
+        : onArtist ? "row.threadReply" : "row.threadReplyWork";
+    return t(key, {
       people: people(),
       count: Math.max(group.actorCount, 1),
-      artist: group.target?.type === "artist" ? group.target.artistName : "",
+      ...(onArtist ? { artist: target?.subjectName ?? "" } : { title: target.subjectName }),
     });
   }
 

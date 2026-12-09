@@ -306,7 +306,7 @@ mira `performance.now()`/`hrtime`):
   interrumpió, limpiar con `DELETE FROM app_user WHERE username LIKE 'smoke_reply_%'; DELETE FROM
   release_group WHERE mbid::text LIKE '5e0ce000%'; DELETE FROM artist WHERE mbid::text LIKE '5e0ce000%';`.
   Necesita las migraciones `0065` y `0066` aplicadas. Verifica los `CHECK` de respuesta, que la respuesta
-  cuelga de la raíz y hereda el tema, el rechazo en álbum / raíz oculta / bloqueo, `replyCount` (sin ocultas ni
+  cuelga de la raíz y hereda el tema, la respuesta en un álbum (copia el álbum, sin tema, con su aviso `comment_reply`; `add-album-song-comment-replies`), el rechazo con raíz oculta / bloqueo, `replyCount` (sin ocultas ni
   cuentas desactivadas), que el listado solo trae raíces, el hilo en orden cronológico, que el feed, la
   actividad de la comunidad, el rastro propio y "Comentarios populares" no muestran respuestas (aunque una
   tenga más likes que cualquier raíz), los likes sobre respuestas, la exportación y las cascadas.

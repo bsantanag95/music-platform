@@ -170,8 +170,8 @@ La sección de comentarios es la misma en artista, álbum y canción (`Comments`
 - **Fila del comentario (Fase 1, implementada).** Cada comentario es una fila sin tarjeta (`CommentRow`),
   separada por una línea fina: avatar (foto o iniciales; neutro para una cuenta desactivada), línea de autoría
   con el nombre enlazado, «Tú» en lo propio, el tema en artista y la fecha relativa en un `<time>`, el texto y
-  **una sola fila de acciones**: like, «Responder»/«N respuestas» (raíces de artista; sin sesión, solo si hay
-  respuestas), «Compartir» (raíces) y **«⋯»** con lo poco frecuente — Editar y Borrar en lo propio; Reportar y
+  **una sola fila de acciones**: like, «Responder»/«N respuestas» (raíces de artista, álbum y canción desde
+  `add-album-song-comment-replies`; sin sesión, solo si hay respuestas), «Compartir» (raíces) y **«⋯»** con lo poco frecuente — Editar y Borrar en lo propio; Reportar y
   Bloquear en lo ajeno, más Suspender para moderadores. Sin sesión no hay «⋯». Borrar y bloquear confirman con
   el diálogo del sitio (`ConfirmDialog`), nunca con `window.confirm`; al borrar, el foco pasa a la fila
   siguiente o al encabezado. Los errores de editar, borrar, reportar, bloquear y suspender se muestran en la

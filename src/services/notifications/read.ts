@@ -62,7 +62,16 @@ export interface NotificationActor {
  * cada grupo trae lo que necesita para enlazar y para redactar.
  */
 export type NotificationTarget =
-  | { type: "artist"; artistId: string; artistName: string; rootId: string }
+  | {
+      /** Respuesta en un hilo (add-album-song-comment-replies): artista, álbum o canción. */
+      type: "thread";
+      subject: CommentSubject;
+      subjectId: string;
+      subjectName: string;
+      /** Artista principal del álbum o la canción (para su URL); `null` en un artista. */
+      subjectArtistName: string | null;
+      rootId: string;
+    }
   | { type: "profile"; username: string }
   | {
       type: "moderation";
@@ -80,7 +89,7 @@ export type NotificationTarget =
       subjectName: string;
       /** Artista principal del álbum o la canción (para su URL); `null` en un artista. */
       subjectArtistName: string | null;
-      /** Raíz del hilo: solo los comentarios de artista tienen hilo (`?thread=`). */
+      /** Raíz del hilo, para abrirlo con `?thread=` en la página del objeto. */
       rootId: string | null;
       /** Hito más alto del grupo. */
       milestone: number;
@@ -303,8 +312,6 @@ function visibleNotifications(recipientId: string, tab: NotificationTab) {
       // Las columnas de tablas unidas llevan alias explícito: la subconsulta se
       // referencia después por nombre y, sin alias, `user_list.kind`,
       // `user_list.id` o `release_group.title` chocarían con los de otra tabla.
-      artistId: sql<string | null>`${artist.id}`.as("artist_id"),
-      artistName: sql<string | null>`${artist.name}`.as("artist_name"),
       rootId: sql<string | null>`coalesce(${reply.parentId}, ${reply.id})`.as("root_id"),
       commentSubject: sql<CommentSubject | null>`case
         when ${reply.artistId} is not null then 'artist'
@@ -542,8 +549,6 @@ function groupedNotifications(recipientId: string, zone: string, tab: Notificati
       actorUsername: source.actorUsername,
       actorDisplayName: source.actorDisplayName,
       actorAvatarImageId: source.actorAvatarImageId,
-      artistId: source.artistId,
-      artistName: source.artistName,
       commentSubject: source.commentSubject,
       commentSubjectId: source.commentSubjectId,
       commentSubjectName: source.commentSubjectName,
@@ -625,8 +630,6 @@ export async function listNotificationGroups(
       eventCount: sql<number>`count(*)::int`,
       actorCount: sql<number>`count(distinct ${source.actorId})::int`,
       // Campos del destino: se toman del evento más reciente del grupo.
-      artistId: sql<string | null>`(array_agg(${source.artistId} order by ${source.createdAt} desc))[1]`,
-      artistName: sql<string | null>`(array_agg(${source.artistName} order by ${source.createdAt} desc))[1]`,
       commentSubject: sql<string | null>`(array_agg(${source.commentSubject} order by ${source.createdAt} desc))[1]`,
       commentSubjectId: sql<string | null>`(array_agg(${source.commentSubjectId} order by ${source.createdAt} desc))[1]`,
       commentSubjectName: sql<string | null>`(array_agg(${source.commentSubjectName} order by ${source.createdAt} desc))[1]`,
@@ -1054,8 +1057,6 @@ type GroupRow = {
   unread: boolean;
   eventCount: number;
   actorCount: number;
-  artistId: string | null;
-  artistName: string | null;
   commentSubject: string | null;
   commentSubjectId: string | null;
   commentSubjectName: string | null;
@@ -1171,8 +1172,8 @@ function targetFor(
       subjectId: row.commentSubjectId,
       subjectName: row.commentSubjectName,
       subjectArtistName: row.commentSubject === "artist" ? null : row.commentSubjectArtistName,
-      // Solo la página de artista tiene hilos; en álbum y canción se enlaza a la página.
-      rootId: row.commentSubject === "artist" ? row.rootId : null,
+      // Las tres páginas tienen hilos (add-album-song-comment-replies): se enlaza al del comentario.
+      rootId: row.rootId,
       milestone: row.milestone,
     };
   }
@@ -1210,8 +1211,18 @@ function targetFor(
     return { type: "award", ...awardTarget };
   }
 
-  if (row.artistId && row.artistName && row.rootId) {
-    return { type: "artist", artistId: row.artistId, artistName: row.artistName, rootId: row.rootId };
+  if (row.kind === "comment_reply" || row.kind === "thread_reply") {
+    if (!isCommentSubject(row.commentSubject) || !row.commentSubjectId || row.commentSubjectName === null || !row.rootId) {
+      return null;
+    }
+    return {
+      type: "thread",
+      subject: row.commentSubject,
+      subjectId: row.commentSubjectId,
+      subjectName: row.commentSubjectName,
+      subjectArtistName: row.commentSubject === "artist" ? null : row.commentSubjectArtistName,
+      rootId: row.rootId,
+    };
   }
 
   if (row.actorUsername) return { type: "profile", username: row.actorUsername };
