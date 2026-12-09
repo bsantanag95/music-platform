@@ -51,10 +51,10 @@ const choice = (id: string, listens: number, score: YearDiscChoice["score"] = nu
 describe("Top 5 del año", () => {
   const choices = [
     choice("muchas-sin-nota", 30),
-    choice("ochenta", 10, { stars: 4, detailedScore: 80 }),
-    choice("noventa-y-cinco", 1, { stars: 5, detailedScore: 95 }),
+    choice("ochenta", 10, { stars: 3, detailedScore: 80 }),
+    choice("noventa-y-cinco", 1, { stars: 5, detailedScore: 98 }),
     choice("cuatro-y-media", 2, { stars: 4.5, detailedScore: null }),
-    choice("ochenta-mas-escuchado", 12, { stars: 4, detailedScore: 80 }),
+    choice("ochenta-mas-escuchado", 12, { stars: 3, detailedScore: 80 }),
     choice("pocas-sin-nota", 3),
     choice("nada", 1),
   ];

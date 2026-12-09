@@ -39,7 +39,7 @@ describe("servicio social", () => {
           releaseGroupId: null,
           recordingId: null,
           stars: "4.5",
-          detailedScore: 86,
+          detailedScore: 92,
           createdAt: new Date(),
           updatedAt: new Date(),
         }]),
@@ -47,9 +47,9 @@ describe("servicio social", () => {
     });
     mocks.db.insert.mockReturnValue({ values });
 
-    await upsertRating(target, "00000000-0000-4000-8000-000000000002", undefined, 86);
+    await upsertRating(target, "00000000-0000-4000-8000-000000000002", undefined, 92);
 
-    expect(values).toHaveBeenCalledWith(expect.objectContaining({ stars: "4.5", detailedScore: 86 }));
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ stars: "4.5", detailedScore: 92 }));
   });
 
   it("deja el puntaje en nulo cuando solo llegan las estrellas", async () => {
@@ -76,7 +76,7 @@ describe("servicio social", () => {
   });
 
   it("rechaza un puntaje incoherente con las estrellas indicadas", async () => {
-    await expect(upsertRating(target, "00000000-0000-4000-8000-000000000002", 4, 86)).rejects.toMatchObject({ code: "INVALID_RATING", status: 400 });
+    await expect(upsertRating(target, "00000000-0000-4000-8000-000000000002", 4, 80)).rejects.toMatchObject({ code: "INVALID_RATING", status: 400 });
   });
 
   it("no recibe user_id del cliente: la API de servicio exige userId separado", () => {

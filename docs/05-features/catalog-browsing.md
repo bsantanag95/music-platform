@@ -331,8 +331,9 @@ de biblioteca y biografía, con la misma estructura que el álbum):
 - **Tier de la comunidad** (cambio `add-artist-community-tiers`, spec `artist-community-tier`): una tercera vista,
   **Tier**, junto a Grilla y Tabla, recordada por sección como las otras.
   - **Reparto en niveles:** pone los discos de la sección en S–F según la misma media de estrellas que la columna
-    Media, llevada a la escala de la casa (`round(media × 20)`, `communityTierIndex`). Por ejemplo, 4,6★ → 92 → S y
-    4,5★ → 90 → A.
+    Media, llevada a la escala de la casa interpolando entre los puntos medios de las bandas de estrellas
+    (`scoreForAverageStars`, `communityTierIndex`; cambio `rescale-detailed-score-bands`). Por ejemplo, 4,6★ → 94 → S,
+    4,3★ → 91 → S y 4,2★ → 90 → A.
   - **Orden y aspecto:** los niveles van con sus colores, y los vacíos se muestran como una franja angosta. Dentro de
     cada nivel, los discos se ordenan por puntaje y luego por año, y en Principal los EP llevan su etiqueta.
   - **Discos con pocos votos:** los que tienen menos de 5 valoraciones van a la franja plegada **Sin votos

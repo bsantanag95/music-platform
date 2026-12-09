@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { rating, releaseGroup, yearHidden, yearShare, yearTop } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { listMyDiaryMonths } from "@/services/diary/diary";
+import { scoreForStars } from "@/lib/rating-range";
 import { ifVisible } from "@/services/share/targets/shared";
 import { getProfileByUsername } from "@/services/social/profiles";
 import { audiencesForProfile } from "@/services/social/visibility";
@@ -170,9 +171,9 @@ export async function readYearInDiscs(ownerId: string, year: number, timeZone: s
   };
 }
 
-/** Escala común para ordenar: la nota detallada si existe; si no, las estrellas × 20. */
+/** Escala común para ordenar: la nota detallada si existe; si no, el máximo de la banda de sus estrellas. */
 function scoreValue(score: YearDiscChoice["score"]): number {
-  return score ? (score.detailedScore ?? score.stars * 20) : -1;
+  return score ? (score.detailedScore ?? scoreForStars(score.stars)) : -1;
 }
 
 async function withScores(ownerId: string, discs: YearDisc[]): Promise<YearDiscChoice[]> {

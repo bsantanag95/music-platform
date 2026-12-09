@@ -54,9 +54,9 @@ beforeEach(() => {
 describe("RatingDetailDialog", () => {
   it("con estrellas, el deslizador se limita a su tramo y muestra las estrellas vigentes", () => {
     renderDialog();
-    expect(slider()).toHaveAttribute("min", "71");
-    expect(slider()).toHaveAttribute("max", "80");
-    expect(screen.getByText("4,0★ · 71–80")).toBeInTheDocument();
+    expect(slider()).toHaveAttribute("min", "86");
+    expect(slider()).toHaveAttribute("max", "90");
+    expect(screen.getByText("4,0★ · 86–90")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "4,0 estrellas" })).toBeInTheDocument();
     expect(screen.getByText(detail.rangeHint)).toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe("RatingDetailDialog", () => {
     expect(slider()).toHaveClass("opacity-40");
     expect(save()).toBeDisabled();
 
-    fireEvent.change(slider(), { target: { value: "78" } });
+    fireEvent.change(slider(), { target: { value: "89" } });
     expect(slider()).toHaveAttribute("data-chosen", "true");
     expect(slider()).not.toHaveClass("opacity-40");
   });
@@ -77,12 +77,12 @@ describe("RatingDetailDialog", () => {
   it("guarda solo el puntaje elegido dentro del tramo", async () => {
     mocks.saveRating.mockResolvedValue({});
     const { onChange, onClose } = renderDialog();
-    fireEvent.change(slider(), { target: { value: "78" } });
-    expect(screen.getByText(scoreChipText("78/100"))).toBeInTheDocument();
-    expect(slider()).toHaveAttribute("aria-valuetext", "78 de 100, 4,0 estrellas");
+    fireEvent.change(slider(), { target: { value: "89" } });
+    expect(screen.getByText(scoreChipText("89/100"))).toBeInTheDocument();
+    expect(slider()).toHaveAttribute("aria-valuetext", "89 de 100, 4,0 estrellas");
     fireEvent.click(save());
 
-    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { detailedScore: 78 }));
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { detailedScore: 89 }));
     expect(onChange).toHaveBeenCalledWith(empty);
     expect(onClose).toHaveBeenCalled();
   });
@@ -90,16 +90,16 @@ describe("RatingDetailDialog", () => {
   it("tocar el deslizador sin moverlo elige el valor del centro", () => {
     renderDialog();
     fireEvent.click(slider());
-    expect(screen.getByText(scoreChipText("76/100"))).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("88/100"))).toBeInTheDocument();
     expect(save()).toBeEnabled();
   });
 
   it("con el puntaje vigente, guardar se habilita solo al cambiarlo", () => {
-    renderDialog({ detailedScore: 75 });
-    expect(screen.getByText(scoreChipText("75/100"))).toBeInTheDocument();
+    renderDialog({ detailedScore: 87 });
+    expect(screen.getByText(scoreChipText("87/100"))).toBeInTheDocument();
     expect(save()).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: detail.increase }));
-    expect(screen.getByText(scoreChipText("76/100"))).toBeInTheDocument();
+    expect(screen.getByText(scoreChipText("88/100"))).toBeInTheDocument();
     expect(save()).toBeEnabled();
   });
 
@@ -110,19 +110,19 @@ describe("RatingDetailDialog", () => {
     expect(slider()).toHaveAttribute("max", "100");
     expect(screen.getByRole("img", { name: detail.noStarsYet })).toBeInTheDocument();
 
-    fireEvent.change(slider(), { target: { value: "86" } });
+    fireEvent.change(slider(), { target: { value: "92" } });
     expect(screen.getByRole("img", { name: "4,5 estrellas" })).toBeInTheDocument();
     fireEvent.click(save());
-    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { detailedScore: 86 }));
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { detailedScore: 92 }));
   });
 
   it("− y + ajustan de a uno, parten del centro y se detienen en los extremos", () => {
     renderDialog();
     fireEvent.click(screen.getByRole("button", { name: detail.increase }));
-    expect(screen.getByText(scoreChipText("77/100"))).toBeInTheDocument();
-    fireEvent.change(slider(), { target: { value: "80" } });
+    expect(screen.getByText(scoreChipText("89/100"))).toBeInTheDocument();
+    fireEvent.change(slider(), { target: { value: "90" } });
     expect(screen.getByRole("button", { name: detail.increase })).toBeDisabled();
-    fireEvent.change(slider(), { target: { value: "71" } });
+    fireEvent.change(slider(), { target: { value: "86" } });
     expect(screen.getByRole("button", { name: detail.decrease })).toBeDisabled();
   });
 
@@ -150,7 +150,7 @@ describe("RatingDetailDialog", () => {
     expect(screen.getByText(detail.helpIntro)).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(11);
     const current = screen.getAllByRole("row").find((row) => row.getAttribute("aria-current") === "true");
-    expect(current).toHaveTextContent("4,0★71–80");
+    expect(current).toHaveTextContent("4,0★86–90");
     expect(screen.queryByText(detail.helpNoStars)).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
@@ -172,7 +172,7 @@ describe("RatingDetailDialog", () => {
 
   it("borrar la nota pide confirmación y borra estrellas y puntaje", async () => {
     mocks.deleteRating.mockResolvedValue(null);
-    const { onChange } = renderDialog({ detailedScore: 75 });
+    const { onChange } = renderDialog({ detailedScore: 87 });
     fireEvent.click(screen.getByRole("button", { name: detail.delete }));
     fireEvent.click(await screen.findByRole("button", { name: detail.deleteConfirm }));
 

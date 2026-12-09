@@ -1,3 +1,5 @@
+import { scoreForStars } from "@/lib/rating-range";
+
 // Reglas puras de la Lámina de discografía (spec discography-laminas), compartidas por la página y la imagen.
 
 /** Desde cuántos discos valorados existe una discografía. */
@@ -45,7 +47,7 @@ export interface DiscographyScore {
 
 /** Posición en una escala de 100, solo para ubicar un disco: la etiqueta siempre muestra el dato real. */
 export function discographyValue({ stars, detailedScore }: DiscographyScore): number {
-  return detailedScore ?? stars * 20;
+  return detailedScore ?? scoreForStars(stars);
 }
 
 export interface CurvePoint {

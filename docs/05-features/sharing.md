@@ -255,7 +255,7 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 ### 4.3 Tier list — *de autor*
 
 - **Niveles por defecto alineados con la escala de la casa** (§5.3): S = 91–100, A = 81–90, B = 71–80,
-  C = 61–70, D = 41–60, E = 21–40, F = 1–20. Etiquetas editables (texto corto), cantidad fija de 7. Hasta
+  C = 61–70, D = 51–60, E = 21–50, F = 1–20. Etiquetas editables (texto corto), cantidad fija de 7. Hasta
   la fase 4 del rediseño de la nota (`redesign-ratings-score-phase4`, 2026-12-05) eran seis, con E = 1–40: las
   tier lists guardadas sumaron un F vacío al final y nada ya ubicado cambió de nivel (la ubicación es decisión de
   la persona, no se reinterpreta por nota). Un editor abierto con la versión de seis niveles no puede guardar
@@ -373,13 +373,15 @@ la plataforma (`docs/05-features/ratings-and-reviews.md`).
 
 | Tramo | Estrellas | Nivel de tier list | Color |
 |---|---|---|---|
-| 91–100 | 5★ | S | `#2fae5a` (verde intenso) |
-| 81–90 | 4.5★ | A | `#86c96a` (verde claro) |
-| 71–80 | 4★ | B | `#b3cd4c` (verde-amarillo) |
-| 61–70 | 3.5★ | C | `#e6d94f` (amarillo limón) |
-| 41–60 | 2.5–3★ | D | `#ec9a45` (amarillo-rojo) |
-| 21–40 | 1.5–2★ | E | `#e0614f` (rojo) |
-| 1–20 | 0.5–1★ | F | `#b2352f` (rojo profundo) |
+| 91–100 | 4.5–5★ | S | `#2fae5a` (verde intenso) |
+| 81–90 | 3.5–4★ | A | `#86c96a` (verde claro) |
+| 71–80 | 3★ | B | `#b3cd4c` (verde-amarillo) |
+| 61–70 | 2.5★ | C | `#e6d94f` (amarillo limón) |
+| 51–60 | 2★ | D | `#ec9a45` (amarillo-rojo) |
+| 21–50 | 1–1.5★ | E | `#e0614f` (rojo) |
+| 1–20 | 0.5★ | F | `#b2352f` (rojo profundo) |
+
+Las estrellas de cada tramo son las de sus bandas no lineales (`rescale-detailed-score-bands`, ADR 0081).
 
 El número (y la letra del nivel de la tier list) va en tinta (`#14120f`) en seis tramos y en papel (`#f2ede4`) sobre
 el rojo profundo de 1–20, donde la tinta no llega a 4,5:1. Cambiar tramos o colores sube `SCORE_SCALE_VERSION`

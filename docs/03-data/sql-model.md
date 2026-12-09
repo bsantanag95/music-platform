@@ -780,7 +780,7 @@ creados antes del cambio se conservan intactos; solo cambia qué renderiza la UI
 
 - `CHECK (num_nonnulls(artist_id, release_group_id, recording_id) = 1)`: un objetivo exacto por valoración.
 - `CHECK (stars BETWEEN 0.5 AND 5 AND stars = ROUND(stars*2)/2.0)`: pasos de 0.5.
-- `CHECK` de banda: la valoración detallada, si existe, debe caer dentro del rango de 10 puntos que corresponde a las estrellas elegidas — la regla de coherencia definida en `01-domain/business-rules.md`, aplicada matemáticamente, no solo documentada.
+- `CHECK` de banda (`chk_rating_detailed_score_band`, migración 0111): la valoración detallada, si existe, debe caer dentro de la banda que corresponde a las estrellas elegidas, que devuelve `fn_score_band(stars)`. Las bandas no son lineales (½★ 1–20 … 3★ 71–80 … 5★ 96–100; ADR 0081) — la regla de coherencia definida en `01-domain/business-rules.md`, aplicada en la base, no solo documentada. Espejo en TS: `SCORE_BANDS_BY_STARS` (`src/lib/rating-range.ts`). La 0111 reescaló los puntajes existentes dentro de su banda sin tocar `updated_at`.
 - Índices únicos parciales (`uq_rating_user_*`): un usuario solo puede tener una valoración vigente por objetivo.
 - **Trigger `trg_rating_touch`**: mantiene `updated_at` automáticamente en cada edición.
 

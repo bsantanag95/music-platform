@@ -105,8 +105,8 @@ function page(items: MyRatingEntry[], overrides: Partial<MyRatingsListResponse> 
 }
 
 const safe = entry(1, "Safe and Sound", 5, 99, 2012);
-const bad = entry(2, "Bad Animals", 4.5, 86);
-const girl = entry(3, "There’s the Girl", 3, null);
+const bad = entry(2, "Bad Animals", 4, 86);
+const girl = entry(3, "There’s the Girl", 2, null);
 
 function renderList(initial: MyRatingsListResponse, initialFilters?: Parameters<typeof MyRatingsList>[0]["initialFilters"]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -535,7 +535,7 @@ describe("MyRatingsList", () => {
       "data-tuned",
       "false",
     );
-    expect(screen.getByRole("link", { name: `There’s the Girl, Heart, Álbum, 3,0 estrellas, ${t.untuned}` })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: `There’s the Girl, Heart, Álbum, 2,0 estrellas, ${t.untuned}` })).toBeInTheDocument();
   });
 
   it("el contenedor no cambia de ancho al cambiar de modo (el ancho lo fija la página)", () => {
@@ -578,7 +578,7 @@ describe("MyRatingsList", () => {
   it("desde la pared, la Ficha abre el diálogo y afinar actualiza la Ficha en su lugar", async () => {
     mocks.saveRating.mockResolvedValue({});
     mocks.getRatings.mockResolvedValue({
-      own: { id: uuid(2), stars: 4.5, detailedScore: 88, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
+      own: { id: uuid(2), stars: 4, detailedScore: 88, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
       aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
     });
     renderList(page([safe, bad]));
@@ -604,7 +604,7 @@ describe("MyRatingsList", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "58" }));
 
     await waitFor(() =>
-      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 2, detailedScore: 58 }),
     );
     const tuned = await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" });
     expect(tuned).toHaveFocus();
@@ -618,7 +618,7 @@ describe("MyRatingsList", () => {
 
   it("desde la pared, «Más opciones» abre el diálogo de puntaje completo", async () => {
     mocks.getRatings.mockResolvedValue({
-      own: { id: girl.id, stars: 3, detailedScore: null, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
+      own: { id: girl.id, stars: 2, detailedScore: null, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
       aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
     });
     renderList(page([safe, girl]));
@@ -637,7 +637,7 @@ describe("MyRatingsList", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "58" }));
 
     await waitFor(() =>
-      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 2, detailedScore: 58 }),
     );
     expect(await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" })).toHaveFocus();
     expect(titles()).toEqual(["Safe and Sound", "Bad Animals", "There’s the Girl"]);
@@ -662,7 +662,7 @@ describe("MyRatingsList", () => {
   it("afinar desde la fila actualiza el puntaje sin reordenar", async () => {
     mocks.saveRating.mockResolvedValue({});
     mocks.getRatings.mockResolvedValue({
-      own: { id: uuid(2), stars: 4.5, detailedScore: 88, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
+      own: { id: uuid(2), stars: 4, detailedScore: 88, createdAt: "", updatedAt: "2026-10-02T10:00:00.000Z" },
       aggregate: { count: 1, averageStars: null, averageDetailedScore: null },
     });
     renderList(page([safe, bad, girl]));
@@ -682,7 +682,7 @@ describe("MyRatingsList", () => {
     const levels = screen.getByRole("list", { name: t.scaleLevelsLabel });
     expect(within(levels).getByText("Muy alto, de 91 a 100: 1 valoración")).toBeInTheDocument();
     expect(within(levels).getByText("Alto, de 81 a 90: 1 valoración")).toBeInTheDocument();
-    expect(within(levels).getByText("Medio bajo, de 41 a 60: 1 valoración")).toBeInTheDocument();
+    expect(within(levels).getByText("Medio bajo, de 51 a 60: 1 valoración")).toBeInTheDocument();
     expect(within(levels).getByText("Medio, de 61 a 70: ninguna valoración")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "1 sin afinar" })).toBeInTheDocument();
     expect(screen.queryByText(t.scaleNarrowed)).not.toBeInTheDocument();
@@ -712,10 +712,10 @@ describe("MyRatingsList", () => {
   });
 
   it("un enlace con filtros del panel lo abre al cargar", () => {
-    renderList(page([bad]), { stars: 4.5 });
+    renderList(page([bad]), { stars: 4 });
     expect(screen.getByRole("button", { name: "Filtros · 1" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId("ratings-filters-panel")).not.toHaveAttribute("hidden");
-    expect(select(t.starsFilterLabel)).toHaveValue("4.5");
+    expect(select(t.starsFilterLabel)).toHaveValue("4");
   });
 
   it("un segmento de tipo filtra y 'Todo' lo quita; el activo no se desactiva al pulsarlo", async () => {
@@ -841,7 +841,7 @@ describe("MyRatingsList · bandeja «Por afinar»", () => {
     fireEvent.click(within(card).getByRole("button", { name: "58" }));
 
     await waitFor(() =>
-      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 3, detailedScore: 58 }),
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", girl.target.id, { stars: 2, detailedScore: 58 }),
     );
     expect(await screen.findByRole("button", { name: "Editar la nota de There’s the Girl: 58, Medio bajo" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Puntaje para There’s the Girl" })).not.toBeInTheDocument();

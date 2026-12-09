@@ -6,9 +6,9 @@ interface ScoreBandRulerProps {
   className?: string;
 }
 
-// Mini regla de la banda (openspec: redesign-ratings-score-phase3, D3): diez marcas, una por cifra que permiten las
-// estrellas. Con puntaje, las anteriores van en el color del nivel atenuado, la del puntaje en el color pleno y más
-// alta, y las siguientes en gris; sin puntaje, las diez en gris. Decorativa: el puntaje y el nivel ya están en el
+// Mini regla de la banda (openspec: redesign-ratings-score-phase3 D3, rescale-detailed-score-bands): una marca por
+// cifra que permiten las estrellas (de 5 para 3,5★–5★ a 20 para ½★). Con puntaje, las anteriores van en el color del
+// nivel atenuado, la del puntaje en el color pleno y más alta, y las siguientes en gris; sin puntaje, todas en gris. Decorativa: el puntaje y el nivel ya están en el
 // texto visible y en el nombre accesible de la Ficha.
 export function ScoreBandRuler({ entry, className = "" }: ScoreBandRulerProps) {
   const level = levelForRating(entry);

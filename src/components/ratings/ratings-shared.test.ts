@@ -240,16 +240,16 @@ describe("adjustFacets", () => {
 
   it("afinar mueve la valoración de sin afinar a su puntaje y deja el nivel igual", () => {
     const facets = facetsWith({ 4: 1 });
-    const seeded = { ...facets, scale: { scores: [], levels: { ...EMPTY_LEVELS, upperMid: 1 }, untuned: 1 } };
-    const tuned = entry(1, "release-group", { stars: 4, detailedScore: 77 });
+    const seeded = { ...facets, scale: { scores: [], levels: { ...EMPTY_LEVELS, high: 1 }, untuned: 1 } };
+    const tuned = entry(1, "release-group", { stars: 4, detailedScore: 87 });
     const next = adjustFacets(seeded, undefined, entry(1, "release-group", { stars: 4, detailedScore: null }), tuned);
-    expect(next.scale).toEqual({ scores: [{ value: 77, count: 1 }], levels: { ...EMPTY_LEVELS, upperMid: 1 }, untuned: 0 });
+    expect(next.scale).toEqual({ scores: [{ value: 87, count: 1 }], levels: { ...EMPTY_LEVELS, high: 1 }, untuned: 0 });
     expect(next.stars).toBe(seeded.stars);
   });
 
   it("con filtro de estrellas, la escala deja de contar lo que sale del filtro", () => {
     const facets = { ...facetsWith({ 5: 1 }), scale: { scores: [{ value: 95, count: 1 }], levels: { ...EMPTY_LEVELS, veryHigh: 1 }, untuned: 0 } };
-    const next = adjustFacets(facets, 5, entry(1, "release-group", { stars: 5, detailedScore: 95 }), entry(1, "release-group", { stars: 4, detailedScore: 75 }));
+    const next = adjustFacets(facets, 5, entry(1, "release-group", { stars: 5, detailedScore: 95 }), entry(1, "release-group", { stars: 4, detailedScore: 88 }));
     expect(next.scale).toEqual({ scores: [], levels: EMPTY_LEVELS, untuned: 0 });
   });
 

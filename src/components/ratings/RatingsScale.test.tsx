@@ -57,7 +57,7 @@ describe("RatingsScale", () => {
     expect(items.map((item) => item.dataset.level)).toEqual([
       "veryLow", "low", "lowerMid", "mid", "upperMid", "high", "veryHigh",
     ]);
-    expect(items[2]).toHaveTextContent("Medio bajo, de 41 a 60: 2 valoraciones");
+    expect(items[2]).toHaveTextContent("Medio bajo, de 51 a 60: 2 valoraciones");
     expect(items[0]).toHaveTextContent("Muy bajo, de 1 a 20: ninguna valoración");
     expect(items[0]!.className).toContain("opacity-45");
     expect(screen.getByRole("button", { name: "2 sin afinar" })).toBeInTheDocument();

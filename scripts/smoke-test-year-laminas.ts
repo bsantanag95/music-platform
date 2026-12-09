@@ -191,7 +191,7 @@ async function main() {
     check((await codeOf(() => db.insert(yearTop).values({ userId: owner.id, year: 2026, position: 6, releaseGroupId: A.id }))) === "23514", "una posición 6 se rechaza");
     check((await codeOf(() => db.insert(yearHidden).values({ userId: owner.id, year: 1999, releaseGroupId: A.id }))) === "23514", "un oculto de un año fuera de rango también");
     await db.insert(rating).values([
-      { userId: owner.id, releaseGroupId: E.id, stars: "5", detailedScore: 95 },
+      { userId: owner.id, releaseGroupId: E.id, stars: "4.5", detailedScore: 95 },
       { userId: owner.id, releaseGroupId: B.id, stars: "4", detailedScore: null },
     ]);
     const discIds = (discs: { id: string }[]) => discs.map((disc) => disc.id);

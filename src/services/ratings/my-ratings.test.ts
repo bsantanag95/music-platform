@@ -127,13 +127,13 @@ describe("deriveRatingFacets", () => {
 });
 
 describe("deriveScaleFacet", () => {
-  // Spec «Faceta de la escala»: puntajes 99, 86, 86 y 72 y dos valoraciones de 3★ sin puntaje.
+  // Spec «Faceta de la escala»: puntajes 99, 86, 86 y 72 y dos valoraciones de 2★ sin puntaje.
   const rows: RatingDistributionRow[] = [
     { stars: 5, type: "release-group", score: 99, n: 1 },
-    { stars: 4.5, type: "release-group", score: 86, n: 1 },
-    { stars: 4.5, type: "recording", score: 86, n: 1 },
-    { stars: 4, type: "recording", score: 72, n: 1 },
-    { stars: 3, type: "release-group", score: null, n: 2 },
+    { stars: 4, type: "release-group", score: 86, n: 1 },
+    { stars: 4, type: "recording", score: 86, n: 1 },
+    { stars: 3, type: "recording", score: 72, n: 1 },
+    { stars: 2, type: "release-group", score: null, n: 2 },
   ];
 
   it("arma puntajes de menor a mayor, niveles y sin afinar", () => {
@@ -148,7 +148,7 @@ describe("deriveScaleFacet", () => {
   });
 
   it("respeta el filtro de estrellas y el de tipo", () => {
-    expect(deriveScaleFacet(rows, { stars: 4.5 }).scores).toEqual([{ value: 86, count: 2 }]);
+    expect(deriveScaleFacet(rows, { stars: 4 }).scores).toEqual([{ value: 86, count: 2 }]);
     const songs = deriveScaleFacet(rows, { type: "recording" });
     expect(songs.scores).toEqual([
       { value: 72, count: 1 },

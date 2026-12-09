@@ -92,7 +92,7 @@ async function main() {
     const albumTarget = await s.social.resolveSocialTarget("release-group", album.id);
     const artistTarget = await s.social.resolveSocialTarget("artist", art.id);
 
-    await s.social.upsertRating(albumTarget, owner.id, 4.5, 86);
+    await s.social.upsertRating(albumTarget, owner.id, 4, 86);
     const [own] = await db.select().from(rating).where(and(eq(rating.userId, owner.id), eq(rating.releaseGroupId, album.id)));
     if (!own) throw new Error("sin valoración");
     const view = (viewer: string | null, focus?: string) => s.relation.getRelationView(owner.username, "album", album.id, viewer, "es", focus);
@@ -127,7 +127,7 @@ async function main() {
     console.log("Editar y borrar");
     const version = (await import("../src/services/share/targets")).shareTargetVersion;
     const v1 = version(ratingTarget!);
-    await s.social.upsertRating(albumTarget, owner.id, 5, 95);
+    await s.social.upsertRating(albumTarget, owner.id, 4.5, 95);
     const edited = await s.targets.loadRatingTarget(own.id, "es");
     check(edited?.card.detailedScore === 95 && version(edited) !== v1, "editar conserva la marca, muestra la nota nueva y cambia la versión");
     await s.own.stopSharing("rating", own.id, "es", owner.id);

@@ -43,7 +43,7 @@ function entry(n: number, title: string, stars: number, detailedScore: number | 
 
 const dreamboat = entry(1, "Dreamboat Annie", 5, null);
 const little = entry(2, "Little Queen", 5, 92);
-const bad = entry(3, "Bad Animals", 4.5, 86);
+const bad = entry(3, "Bad Animals", 4, 86);
 
 const ALL: RatingsDisplay = { showArtist: true, showType: true };
 
@@ -106,20 +106,20 @@ describe("RatingsList", () => {
     expect(badge).toHaveTextContent("86");
     expect(within(third).getByTestId("rating-level-name")).toHaveTextContent(t.levels.high);
     const ticks = within(third).getByTestId("score-band-ruler").children;
-    expect(ticks[5]).toHaveAttribute("data-state", "current");
+    expect(ticks[0]).toHaveAttribute("data-state", "current");
   });
 
   it("fila sin puntaje: Ficha punteada con la banda, sin nivel y con la regla en gris", () => {
     renderWithIntl(<Harness initial={[dreamboat]} />);
     const first = row("Dreamboat Annie");
-    const badge = within(first).getByRole("button", { name: "Afinar Dreamboat Annie entre 91 y 100" });
+    const badge = within(first).getByRole("button", { name: "Afinar Dreamboat Annie entre 96 y 100" });
     expect(badge).toHaveAttribute("data-tuned", "false");
-    expect(badge).toHaveTextContent("91–100");
+    expect(badge).toHaveTextContent("96–100");
     expect(within(first).queryByTestId("rating-level-name")).not.toBeInTheDocument();
     const states = Array.from(within(first).getByTestId("score-band-ruler").children).map((tick) =>
       tick.getAttribute("data-state"),
     );
-    expect(states).toEqual(Array(10).fill("after"));
+    expect(states).toEqual(Array(5).fill("after"));
   });
 
   it("la carátula enlaza sin ser una parada de tabulación y la primera se pide con prioridad", () => {
@@ -149,10 +149,10 @@ describe("RatingsList", () => {
     fireEvent.click(badgeOf("Dreamboat Annie"));
     // En la Lista el selector se abre debajo de la Ficha y hacia la izquierda (la Ficha está en el borde derecho).
     expect(screen.getByRole("dialog").className).toContain("right-0 top-full");
-    fireEvent.click(screen.getByRole("button", { name: "94" }));
+    fireEvent.click(screen.getByRole("button", { name: "98" }));
 
     await waitFor(() =>
-      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", dreamboat.target.id, { stars: 5, detailedScore: 94 }),
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", dreamboat.target.id, { stars: 5, detailedScore: 98 }),
     );
     await waitFor(() => expect(badgeOf("Dreamboat Annie")).toHaveAttribute("data-tuned", "true"));
     expect(badgeOf("Dreamboat Annie")).toHaveAttribute("data-level", "veryHigh");
@@ -171,7 +171,7 @@ describe("RatingsList", () => {
 
   it("elegir las mismas estrellas no guarda nada", () => {
     renderWithIntl(<Harness initial={[bad]} />);
-    fireEvent.click(screen.getByRole("radio", { name: "4,5 estrellas" }));
+    fireEvent.click(screen.getByRole("radio", { name: "4,0 estrellas" }));
     expect(mocks.saveRating).not.toHaveBeenCalled();
   });
 
@@ -192,11 +192,11 @@ describe("RatingsList", () => {
     renderWithIntl(<Harness initial={[bad]} />);
     fireEvent.click(screen.getByRole("radio", { name: "5,0 estrellas" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(t.saveError);
-    expect(screen.getByRole("radio", { name: "4,5 estrellas" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "4,0 estrellas" })).toBeChecked();
 
-    fireEvent.click(screen.getByRole("radio", { name: "4,0 estrellas" }));
+    fireEvent.click(screen.getByRole("radio", { name: "3,5 estrellas" }));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByRole("radio", { name: "4,0 estrellas" })).toBeChecked());
+    await waitFor(() => expect(screen.getByRole("radio", { name: "3,5 estrellas" })).toBeChecked());
   });
 
   it("las estrellas de la fila llevan su leyenda", () => {

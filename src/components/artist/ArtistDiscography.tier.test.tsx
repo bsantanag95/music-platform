@@ -102,7 +102,7 @@ describe("parseStoredView", () => {
 
 describe("vista Tier", () => {
   it("pone cada disco en su nivel, con encabezado, aclaración y niveles vacíos", () => {
-    renderTier([item("x", 4.8), item("y", 4.2), item("z", 3.1)]);
+    renderTier([item("x", 4.8), item("y", 4.2), item("z", 2.6)]);
     expect(screen.getByRole("heading", { name: d.tier.heading })).toBeInTheDocument();
     expect(screen.getByText(/cambia cuando cambian las notas/)).toBeInTheDocument();
     expect(discsOf("S")).toEqual(["Disco x"]);
@@ -114,10 +114,10 @@ describe("vista Tier", () => {
   });
 
   it("cada disco lleva a su página, con la media y las valoraciones en su etiqueta", () => {
-    renderTier([item("x", 4.5)]);
+    renderTier([item("x", 4.1)]);
     const link = within(document.querySelector('[data-tier="A"]') as HTMLElement).getByRole("link");
     expect(link).toHaveAttribute("href", expect.stringContaining("x"));
-    expect(link).toHaveAttribute("aria-label", "Disco x: ★ 4,5 de media, 12 valoraciones");
+    expect(link).toHaveAttribute("aria-label", "Disco x: ★ 4,1 de media, 12 valoraciones");
     expect(link).toHaveAttribute("title", link.getAttribute("aria-label"));
   });
 

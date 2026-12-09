@@ -1169,10 +1169,10 @@ export const rating = pgTable(
       "chk_rating_single_target",
       sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,
     ),
-    // La coherencia estrellas <-> valoración detallada y el paso de 0.5 en
-    // estrellas se definen como CHECK en la migración SQL cruda: son
-    // expresiones matemáticas que se mantienen ahí como fuente única de
-    // verdad en vez de duplicarlas aquí con riesgo de que se desincronicen.
+    // La coherencia estrellas <-> valoración detallada (`chk_rating_detailed_score_band`, bandas no
+    // lineales de `fn_score_band`, 0111) y el paso de 0.5 en estrellas se definen como CHECK en la
+    // migración SQL cruda, fuente única de verdad; `SCORE_BANDS_BY_STARS` (src/lib/rating-range.ts)
+    // es su espejo para la interfaz y un test compara ambos.
   ],
 );
 

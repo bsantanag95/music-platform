@@ -95,10 +95,10 @@ async function main() {
     const artistTarget = await s.social.resolveSocialTarget("artist", art.id);
 
     console.log("Reseña");
-    await s.social.upsertRating(albumTarget, author.id, 4.5, 86);
+    await s.social.upsertRating(albumTarget, author.id, 4, 86);
     const created = await s.reviews.createOrReplaceReview(albumTarget, author.id, { title: null, body: "Una reseña larga. ".repeat(30) } as never);
     const reviewTarget = await load("review", created.id, "es");
-    check(reviewTarget?.card.stars === 4.5, "la imagen lleva las estrellas del autor");
+    check(reviewTarget?.card.stars === 4, "la imagen lleva las estrellas del autor");
     // Con `includes("86")` fallaba ~1 de cada 3 corridas: los ids (UUID) y las fechas del objeto llevan "86" por azar. Se busca el 86 como
     // número aislado (`\b86\b`), que es como aparecería el puntaje detallado.
     check(!/\b86\b/.test(JSON.stringify(reviewTarget)), "nunca el puntaje detallado, que solo ve su autor");
