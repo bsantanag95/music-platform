@@ -326,5 +326,32 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "pageOf": "Página {page} de {pages}"
+  },
+  "finish": {
+    "heading": "¿Lista?",
+    "audience": "Quién la ve",
+    "audienceHint": {
+      "public": "Cualquiera puede verla, también sin cuenta.",
+      "followers": "Solo quienes te siguen.",
+      "private": "Solo tú. Igual puedes compartirla como imagen."
+    },
+    "publish": "Publicar",
+    "finish": "Terminar",
+    "emptyTier": "Ubica al menos un disco en un nivel para publicarla.",
+    "emptyTop": "Agrega al menos un ítem para publicarla.",
+    "done": {
+      "public": "Publicada",
+      "followers": "Publicada para tus seguidores",
+      "private": "Guardada: solo tú la ves"
+    },
+    "doneHint": {
+      "public": "Compártela o mira cómo la ve el resto. Si la cambias, se actualiza sola.",
+      "followers": "Compártela o mira cómo la ven. Si la cambias, se actualiza sola.",
+      "private": "Puedes compartirla como imagen o publicarla cuando quieras."
+    },
+    "viewPage": "Ver página",
+    "change": "Cambiar quién la ve",
+    "autosave": "Los cambios se guardan solos.",
+    "saving": "Guardando…"
   }
 }

@@ -326,5 +326,32 @@
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {pages}"
+  },
+  "finish": {
+    "heading": "Ready?",
+    "audience": "Who sees it",
+    "audienceHint": {
+      "public": "Anyone can see it, even without an account.",
+      "followers": "Only people who follow you.",
+      "private": "Only you. You can still share it as an image."
+    },
+    "publish": "Publish",
+    "finish": "Done",
+    "emptyTier": "Place at least one item in a tier to publish it.",
+    "emptyTop": "Add at least one item to publish it.",
+    "done": {
+      "public": "Published",
+      "followers": "Published for your followers",
+      "private": "Saved: only you can see it"
+    },
+    "doneHint": {
+      "public": "Share it or see how others see it. If you change it, it updates on its own.",
+      "followers": "Share it or see how they see it. If you change it, it updates on its own.",
+      "private": "You can share it as an image or publish it whenever you want."
+    },
+    "viewPage": "View page",
+    "change": "Change who sees it",
+    "autosave": "Changes save automatically.",
+    "saving": "Saving…"
   }
 }
