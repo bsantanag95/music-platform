@@ -1001,7 +1001,7 @@
         "liveStars": "{stars} estrellas",
         "noStarsYet": "Sin estrellas todavía",
         "helpToggle": "¿Cómo funciona la puntuación detallada?",
-        "helpIntro": "Es opcional: las estrellas son tu nota y este número la afina para desempatar discos con las mismas estrellas. Cada media estrella abarca 10 puntos.",
+        "helpIntro": "Es opcional: las estrellas son tu nota y este número la afina para desempatar discos con las mismas estrellas. Las notas altas tienen tramos más finos: de 3,5★ a 5★ cada media estrella abarca 5 puntos; más abajo, entre 10 y 20 puntos.",
         "helpNoStars": "Si todavía no pusiste estrellas, el número las elige por ti.",
         "helpCaption": "Puntos que corresponden a cada nota en estrellas",
         "helpStars": "Estrellas",

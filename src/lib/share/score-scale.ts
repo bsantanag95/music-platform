@@ -1,10 +1,11 @@
+import { scoreForStars } from "@/lib/rating-range";
 import { SCORE_LEVELS } from "@/lib/ratings/score-levels";
 
 // Escala de la casa (docs/05-features/sharing.md §5.3, spec share-images): una sola escala de color para la
 // nota 1–100 en todas las imágenes y las Láminas. Es una vista de la escala de niveles de la biblioteca
 // (`score-levels.ts`, openspec: redesign-ratings-score-phase4): los mismos siete tramos, en el mismo orden y con los
-// mismos colores, sin los nombres de nivel (las imágenes muestran rangos, nunca adjetivos). Los tramos siguen los
-// rangos de 10 puntos de las estrellas, así que una valoración solo con estrellas cae en su tramo sin inventar un
+// mismos colores, sin los nombres de nivel (las imágenes muestran rangos, nunca adjetivos). Los tramos siguen las
+// bandas de las estrellas (`rating-range.ts`), así que una valoración solo con estrellas cae en su tramo sin inventar un
 // número. Ningún tramo es dorado: el ámbar es solo de las estrellas. El contraste número/fondo de cada tramo es ≥ 4.5:1
 // (score-scale.test.ts).
 
@@ -12,7 +13,7 @@ import { SCORE_LEVELS } from "@/lib/ratings/score-levels";
  * Versión de la escala: entra en la versión de la URL de las imágenes (`shareTargetVersion`) para que ninguna imagen
  * cacheada como inmutable siga con tramos o colores viejos. Subirla al cambiar tramos o colores.
  */
-export const SCORE_SCALE_VERSION = 3;
+export const SCORE_SCALE_VERSION = 4;
 
 export interface ScoreBand {
   /** Nota mínima del tramo (1–100), inclusive. */
@@ -51,11 +52,11 @@ export function bandForDetailed(score: number): ScoreBand {
 }
 
 /**
- * Tramo de una valoración solo con estrellas: el rango de 10 puntos de esas estrellas (4.5★ → 81–90) cae
+ * Tramo de una valoración solo con estrellas: la banda de esas estrellas (4★ → 86–90, dentro de 81–90) cae
  * siempre dentro de un único tramo.
  */
 export function bandForStars(stars: number): ScoreBand {
-  return bandForDetailed(Math.round(stars * 20));
+  return bandForDetailed(scoreForStars(stars));
 }
 
 export function scaleScore(value: ScoreValue): ScaledScore {

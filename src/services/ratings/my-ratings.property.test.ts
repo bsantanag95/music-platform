@@ -10,18 +10,23 @@ import { deriveScaleFacet, type RatingDistributionRow } from "./my-ratings";
 
 vi.mock("@/db", () => ({ db: {} }));
 
-// Filas coherentes: el puntaje, si lo hay, cae en la banda de sus estrellas.
+// Filas coherentes: el puntaje, si lo hay, cae en la banda de sus estrellas (de 5 a 20 cifras según la altura).
+function bandScore(stars: number, offset: number): number {
+  const { min, max } = scoreRange(stars);
+  return min + (offset % (max - min + 1));
+}
+
 const row: fc.Arbitrary<RatingDistributionRow> = fc
   .record({
     stars: fc.constantFrom(...MY_RATING_STAR_VALUES),
     type: fc.constantFrom("release-group" as const, "recording" as const),
-    offset: fc.option(fc.integer({ min: 0, max: 9 }), { nil: null }),
+    offset: fc.option(fc.integer({ min: 0, max: 19 }), { nil: null }),
     n: fc.integer({ min: 1, max: 5 }),
   })
   .map(({ stars, type, offset, n }) => ({
     stars,
     type,
-    score: offset === null ? null : scoreRange(stars).min + offset,
+    score: offset === null ? null : bandScore(stars, offset),
     n,
   }));
 

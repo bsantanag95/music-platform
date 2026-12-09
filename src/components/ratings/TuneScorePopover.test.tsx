@@ -41,15 +41,15 @@ describe("TuneScorePopover", () => {
   });
 
   it.each([
-    [0.5, "1", "10"],
-    [2.5, "41", "50"],
-    [5, "91", "100"],
-  ] as const)("con %s estrellas ofrece las diez cifras de su banda (%s–%s)", (stars, first, last) => {
+    [0.5, "1", "20", 20],
+    [2.5, "61", "70", 10],
+    [5, "96", "100", 5],
+  ] as const)("con %s estrellas ofrece las cifras de su banda (%s–%s)", (stars, first, last, count) => {
     renderPopover(stars);
     const offered = values();
-    expect(offered).toHaveLength(10);
+    expect(offered).toHaveLength(count);
     expect(offered[0]).toBe(first);
-    expect(offered[9]).toBe(last);
+    expect(offered.at(-1)).toBe(last);
   });
 
   it("por defecto se abre encima de la Ficha hacia la derecha; en la Lista, debajo y hacia la izquierda", () => {
@@ -65,28 +65,28 @@ describe("TuneScorePopover", () => {
 
   it("es un diálogo no modal etiquetado por la explicación y enfoca la primera cifra", () => {
     renderPopover();
-    const dialog = screen.getByRole("dialog", { name: "Tus estrellas dejan el puntaje entre 41 y 50. ¿Cuánto exactamente?" });
+    const dialog = screen.getByRole("dialog", { name: "Tus estrellas dejan el puntaje entre 61 y 70. ¿Cuánto exactamente?" });
     expect(dialog).toHaveAttribute("aria-modal", "false");
-    expect(screen.getByRole("button", { name: "41" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "61" })).toHaveFocus();
   });
 
   it("elegir guarda estrellas y puntaje y entrega la entrada actualizada", async () => {
     mocks.saveRating.mockResolvedValue({});
     const { onSaved } = renderPopover();
-    fireEvent.click(screen.getByRole("button", { name: "47" }));
+    fireEvent.click(screen.getByRole("button", { name: "67" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(mocks.saveRating).toHaveBeenCalledWith("recording", RG_ID, { stars: 2.5, detailedScore: 47 });
-    expect(onSaved.mock.calls[0]![0]).toMatchObject({ detailedScore: 47, stars: 2.5 });
+    expect(mocks.saveRating).toHaveBeenCalledWith("recording", RG_ID, { stars: 2.5, detailedScore: 67 });
+    expect(onSaved.mock.calls[0]![0]).toMatchObject({ detailedScore: 67, stars: 2.5 });
   });
 
   it("si guardar falla avisa con role=alert, no entrega nada y queda abierto", async () => {
     mocks.saveRating.mockRejectedValue(new Error("500"));
     const { onSaved, onClose } = renderPopover();
-    fireEvent.click(screen.getByRole("button", { name: "47" }));
+    fireEvent.click(screen.getByRole("button", { name: "67" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(ratingsEs.tuneSaveError);
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "47" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "67" })).toBeEnabled();
   });
 
   it("Escape y un clic fuera lo cierran; un clic dentro no", () => {

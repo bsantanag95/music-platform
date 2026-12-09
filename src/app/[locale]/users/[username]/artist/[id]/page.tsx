@@ -19,6 +19,7 @@ import { discographyBuildHref } from "@/lib/laminas/intent";
 import { scaleScore } from "@/lib/share/score-scale";
 import { isValidUuid } from "@/lib/validation";
 import { resolveSession } from "@/services/auth/sessions";
+import { scoreForStars } from "@/lib/rating-range";
 import { getDiscographyAlbum, getDiscographyLamina, type DiscographyLamina } from "@/services/laminas/discography";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { discographyRef, discographyRefFor } from "@/services/share/targets/discography";
@@ -88,7 +89,7 @@ async function UserDiscographyPage({ params, searchParams }: PageProps) {
         ) : (
           <div aria-hidden="true" className="flex h-40 items-end gap-1">
             {disc.tracks.map((track) => {
-              const value = track.score ? (track.score.detailedScore ?? track.score.stars * 20) : 0;
+              const value = track.score ? (track.score.detailedScore ?? scoreForStars(track.score.stars)) : 0;
               return (
                 <div
                   key={track.number}

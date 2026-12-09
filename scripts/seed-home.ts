@@ -27,6 +27,7 @@ import { updateProfileVisibility } from "../src/services/social/profiles";
 import { findOrIngestArtist } from "../src/services/catalog/ingest-artist";
 import { findOrIngestDiscography } from "../src/services/catalog/ingest-discography";
 import { getAlbumDetail } from "../src/services/catalog/album-detail";
+import { scoreRange } from "../src/lib/rating-range";
 import { resolveSocialTarget, upsertRating, createComment } from "../src/services/social";
 import { createList, addItemToList } from "../src/services/lists/lists";
 import type { SocialTargetType } from "../src/lib/api/schemas/common";
@@ -83,8 +84,8 @@ function randomStars(): number {
 
 function detailedScoreFor(stars: number): number | undefined {
   if (Math.random() < 0.4) return undefined;
-  const step = Math.round(stars * 2);
-  return Math.floor(((step - 1) * 10 + 1 + step * 10) / 2);
+  const { min, max } = scoreRange(stars);
+  return Math.floor((min + max) / 2);
 }
 
 function capitalize(name: string): string {

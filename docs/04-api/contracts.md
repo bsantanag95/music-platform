@@ -1384,9 +1384,10 @@ ninguna superficie lo muestre — ver `define-detailed-score`, D9). `PUT` recibe
 con **al menos uno** de los dos (cambio `define-detailed-score`):
 
 - `{ stars }`: como antes; reemplazar sin `detailedScore` deja el puntaje en `null`.
-- `{ detailedScore }`: las estrellas se derivan del puntaje (`⌈puntaje / 10⌉ / 2`, p. ej. 86 → 4,5).
+- `{ detailedScore }`: las estrellas se derivan de la banda que contiene el puntaje (p. ej. 86 → 4, 92 → 4,5).
 - `{ stars, detailedScore }`: se valida que el puntaje caiga en la banda de las estrellas
-  (`½★ = 1–10 … 5★ = 91–100`).
+  (bandas no lineales, `rescale-detailed-score-bands`: `½★ = 1–20`, `1★ = 21–35`, `1,5★ = 36–50`, `2★ = 51–60`,
+  `2,5★ = 61–70`, `3★ = 71–80`, `3,5★ = 81–85`, `4★ = 86–90`, `4,5★ = 91–95`, `5★ = 96–100`).
 - Sin ninguno, o con `detailedScore` fuera de 1–100 o no entero → `400 { code: "VALIDATION_ERROR" }`.
 - `{ stars, detailedScore }` incoherente → `400 { code: "INVALID_RATING" }`.
 

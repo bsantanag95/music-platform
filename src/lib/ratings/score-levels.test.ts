@@ -39,7 +39,7 @@ describe("escala de niveles del puntaje", () => {
   });
 
   it("respeta los extremos de cada nivel", () => {
-    const ids = [1, 20, 21, 40, 41, 60, 61, 70, 71, 80, 81, 90, 91, 100].map((s) => levelForScore(s).id);
+    const ids = [1, 20, 21, 50, 51, 60, 61, 70, 71, 80, 81, 90, 91, 100].map((s) => levelForScore(s).id);
     expect(ids).toEqual([
       "veryLow", "veryLow", "low", "low", "lowerMid", "lowerMid", "mid", "mid",
       "upperMid", "upperMid", "high", "high", "veryHigh", "veryHigh",
@@ -54,7 +54,9 @@ describe("escala de niveles del puntaje", () => {
   it("una valoración sin puntaje toma el nivel de sus estrellas", () => {
     expect(levelForRating({ stars: 5, detailedScore: null }).id).toBe("veryHigh");
     expect(levelForRating({ stars: 1.5, detailedScore: null }).id).toBe("low");
-    expect(levelForRating({ stars: 4.5, detailedScore: 86 }).id).toBe("high");
+    expect(levelForRating({ stars: 4, detailedScore: 86 }).id).toBe("high");
+    expect(levelForRating({ stars: 4.5, detailedScore: null }).id).toBe("veryHigh");
+    expect(levelForRating({ stars: 2, detailedScore: null }).id).toBe("lowerMid");
   });
 
   it.each(SCORE_LEVELS.map((l) => [l.id, l] as const))("el número del nivel %s contrasta al menos 4,5:1", (_id, level) => {

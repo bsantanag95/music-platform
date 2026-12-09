@@ -122,7 +122,7 @@
         "title": "Valorar y opinar",
         "items": [
           "Estrellas: puedes valorar álbumes, canciones y artistas de 0,5 a 5 estrellas, en pasos de media estrella.",
-          "Puntaje detallado (opcional): afina la nota de 1 a 100. No es una segunda nota: siempre coincide con las estrellas y nunca las contradice.",
+          "Puntaje detallado (opcional): afina la nota de 1 a 100. No es una segunda nota: siempre coincide con las estrellas y nunca las contradice. Los tramos son más finos cuanto más alta es la nota (5 estrellas va de 96 a 100; media estrella, de 1 a 20).",
           "Reseñas y comentarios: puedes escribir una reseña junto a tu valoración y comentar en artistas, álbumes y canciones. Las respuestas tienen un solo nivel de profundidad.",
           "Editar y borrar: puedes editar o eliminar tus valoraciones, reseñas y comentarios cuando quieras. Al borrarlos desaparecen."
         ]

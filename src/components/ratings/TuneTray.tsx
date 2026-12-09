@@ -36,14 +36,16 @@ interface TrayCardProps {
   onSaved: (after: MyRatingEntry) => void;
 }
 
-// Tarjeta de la bandeja: carátula, título y artista enlazados, estrellas y las diez cifras de la banda de sus
-// estrellas (coherentes por construcción; la API valida igual). Si guardar falla, queda con el aviso y sin cambios.
+// Tarjeta de la bandeja: carátula, título y artista enlazados, estrellas y las cifras de la banda de sus estrellas
+// (de 5 a 20; coherentes por construcción, la API valida igual). Las bandas de 10 y 20 van en filas de diez y las de 5
+// y 15 en filas de cinco, para que ninguna fila quede a medias. Si guardar falla, queda con el aviso y sin cambios.
 const TrayCard = forwardRef<HTMLLIElement, TrayCardProps>(function TrayCard({ entry, onSaved }, ref) {
   const t = useTranslations("ratings");
   const locale = useLocale();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const level = levelForRating(entry);
+  const values = bandScores(entry.stars);
   const href = ratingHref(entry);
   const { target } = entry;
 
@@ -84,9 +86,9 @@ const TrayCard = forwardRef<HTMLLIElement, TrayCardProps>(function TrayCard({ en
         role="group"
         aria-label={t("trayGroup", { title: target.title })}
         aria-busy={saving}
-        className="col-span-2 mt-2 grid grid-cols-10 gap-0.5"
+        className={`col-span-2 mt-2 grid ${values.length % 10 === 0 ? "grid-cols-10" : "grid-cols-5"} gap-0.5`}
       >
-        {bandScores(entry.stars).map((value) => (
+        {values.map((value) => (
           <button
             key={value}
             type="button"

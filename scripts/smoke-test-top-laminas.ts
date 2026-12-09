@@ -140,8 +140,8 @@ async function checkSources(s: Services) {
 
   const rate = async (id: string, stars: number, detailed?: number) =>
     s.social.upsertRating(await s.social.resolveSocialTarget("release-group", id), person.id, stars, detailed);
-  await rate(a1.id, 4.5, 86);
-  await rate(a2.id, 4.5, 90);
+  await rate(a1.id, 4.5, 92);
+  await rate(a2.id, 4.5, 95);
   await rate(a3.id, 3);
   await rate(a4.id, 4);
   await rate(a5.id, 4.5);
@@ -154,7 +154,7 @@ async function checkSources(s: Services) {
   console.log("Fuente: valoraciones");
   check(same(await albums(), [a2, a1, a5, a4, a3]), "de mejor a peor, con la detallada como desempate");
   const first = (await albums())[0]!;
-  check(first.score?.detailedScore === 90 && first.target.artistName === mainArtist!.name, "cada candidato trae su nota y su artista");
+  check(first.score?.detailedScore === 95 && first.target.artistName === mainArtist!.name, "cada candidato trae su nota y su artista");
   check(same(await albums({ decade: 1980 }), [a2, a3]), "filtra por década");
   check(same(await albums({ year: 2026 }), [a5, a4]), "filtra por año");
   check(same(await albums({ artist: guest!.id }), [a5]), "un artista coincide con un crédito principal, aunque sea el segundo");
@@ -380,7 +380,7 @@ async function main() {
 
     console.log("Notas por visitante");
     const albumTarget = await s.social.resolveSocialTarget("release-group", ordered.items[0]!.target.id);
-    await s.social.upsertRating(albumTarget, owner.id, 4.5, 86);
+    await s.social.upsertRating(albumTarget, owner.id, 4, 86);
     check((await s.laminas.getUserLamina(owner.username, top.id, null)).items[0]!.score === null, "apagadas, un anónimo no ve la nota");
     check((await s.laminas.getOwnedLamina(top.id, owner.id)).items[0]!.score?.detailedScore === 86, "el dueño la ve para decidir");
     const offTarget = await s.target.loadLaminaTarget(top.id, "es");

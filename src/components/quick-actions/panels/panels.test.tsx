@@ -87,32 +87,32 @@ describe("RatePanel", () => {
   });
 
   it("conserva el puntaje detallado cuando sigue siendo coherente", async () => {
-    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 4, detailedScore: 81 });
+    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 4, detailedScore: 92 });
     mocks.saveRating.mockResolvedValue({});
     renderWithIntl(<RatePanel target={album} onReset={() => {}} onNavigate={() => {}} />);
 
     fireEvent.click(await screen.findByRole("radio", { name: "4,5 estrellas" }));
 
     await waitFor(() =>
-      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", album.id, { stars: 4.5, detailedScore: 81 }),
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", album.id, { stars: 4.5, detailedScore: 92 }),
     );
   });
 
   it("al volverse incoherente suelta el puntaje y avisa", async () => {
-    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 3, detailedScore: 55 });
+    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 3, detailedScore: 75 });
     mocks.saveRating.mockResolvedValue({});
     renderWithIntl(<RatePanel target={album} onReset={() => {}} onNavigate={() => {}} />);
 
     fireEvent.click(await screen.findByRole("radio", { name: "5,0 estrellas" }));
 
     await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", album.id, { stars: 5 }));
-    expect(await screen.findByText(/Se quitó tu puntuación 55/)).toBeInTheDocument();
+    expect(await screen.findByText(/Se quitó tu puntuación 75/)).toBeInTheDocument();
   });
 
   it("puntuar con el deslizador envía solo el puntaje y muestra las estrellas que deriva el servidor", async () => {
     mocks.getTargetMarks
       .mockResolvedValueOnce(noMarks)
-      .mockResolvedValueOnce({ ...noMarks, stars: 4.5, detailedScore: 90 });
+      .mockResolvedValueOnce({ ...noMarks, stars: 4.5, detailedScore: 92 });
     mocks.saveRating.mockResolvedValue({});
     renderWithIntl(<RatePanel target={album} onReset={() => {}} onNavigate={() => {}} />);
 
@@ -120,22 +120,22 @@ describe("RatePanel", () => {
     expect(screen.getByText("—/100")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
 
-    fireEvent.change(slider, { target: { value: "90" } });
-    expect(screen.getByText("90/100")).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: "92" } });
+    expect(screen.getByText("92/100")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", album.id, { detailedScore: 90 }));
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", album.id, { detailedScore: 92 }));
     expect(await screen.findByRole("radio", { name: "4,5 estrellas" })).toBeChecked();
     expect(mocks.saveRating).toHaveBeenCalledTimes(1);
   });
 
   it("precarga la puntuación vigente y limita el deslizador al tramo de las estrellas", async () => {
-    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 4, detailedScore: 75 });
+    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 4, detailedScore: 88 });
     renderWithIntl(<RatePanel target={album} onReset={() => {}} onNavigate={() => {}} />);
     const slider = await screen.findByRole("slider");
-    expect(slider).toHaveValue("75");
-    expect(slider).toHaveAttribute("min", "71");
-    expect(slider).toHaveAttribute("max", "80");
+    expect(slider).toHaveValue("88");
+    expect(slider).toHaveAttribute("min", "86");
+    expect(slider).toHaveAttribute("max", "90");
     expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
   });
 
@@ -148,11 +148,11 @@ describe("RatePanel", () => {
   });
 
   it("los botones − y + ajustan de a 1 y Guardar queda deshabilitado si no cambia", async () => {
-    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 5, detailedScore: 95 });
+    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 5, detailedScore: 98 });
     renderWithIntl(<RatePanel target={album} onReset={() => {}} onNavigate={() => {}} />);
     await screen.findByRole("slider");
     await userEvent.click(screen.getByRole("button", { name: "Restar 1" }));
-    expect(screen.getByText("94/100")).toBeInTheDocument();
+    expect(screen.getByText("97/100")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Sumar 1" }));
     expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
@@ -160,16 +160,16 @@ describe("RatePanel", () => {
   });
 
   it("si guardar el puntaje falla restaura el valor anterior", async () => {
-    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 5, detailedScore: 95 });
+    mocks.getTargetMarks.mockResolvedValue({ ...noMarks, stars: 5, detailedScore: 98 });
     mocks.saveRating.mockRejectedValue(new ApiError("INTERNAL_ERROR", 500, "x"));
     renderWithIntl(<RatePanel target={album} onReset={() => {}} onNavigate={() => {}} />);
     const slider = await screen.findByRole("slider");
 
-    fireEvent.change(slider, { target: { value: "93" } });
+    fireEvent.change(slider, { target: { value: "97" } });
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos guardar");
-    expect(screen.getByText("95/100")).toBeInTheDocument();
+    expect(screen.getByText("98/100")).toBeInTheDocument();
   });
 
   it("si guardar falla restaura las estrellas y muestra el error", async () => {

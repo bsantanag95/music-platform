@@ -122,7 +122,7 @@
         "title": "Rating and giving your opinion",
         "items": [
           "Stars: you can rate albums, songs and artists from 0.5 to 5 stars, in half-star steps.",
-          "Detailed score (optional): refine the rating from 1 to 100. It is not a second rating: it always matches the stars and never contradicts them.",
+          "Detailed score (optional): refine the rating from 1 to 100. It is not a second rating: it always matches the stars and never contradicts them. The higher the rating, the finer the steps (5 stars spans 96 to 100; half a star, 1 to 20).",
           "Reviews and comments: you can write a review along with your rating and comment on artists, albums and songs. Replies have a single level of depth.",
           "Editing and deleting: you can edit or delete your ratings, reviews and comments whenever you like. When you delete them, they are gone."
         ]

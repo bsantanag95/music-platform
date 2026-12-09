@@ -393,7 +393,7 @@ async function main() {
     // Con un ítem: una lista vacía no se descubre (spec list-discovery), y sin él los checks de descubrimiento no prueban nada.
     await s.listsSvc.addItemToList(list.id, t.id, { type: "release-group", id: album.id });
     await s.savedLists.saveList(v.id, list.id);
-    await s.socialSvc.upsertRating(target, t.id, 4, 80);
+    await s.socialSvc.upsertRating(target, t.id, 3, 80);
     await s.reviewsSvc.createOrReplaceReview(target, t.id, { title: "Reseña ZZ", body: "cuerpo zz smoke" } as never);
     await s.socialSvc.createComment(target, t.id, "comentario zz smoke");
     await db.insert(favorite).values({ userId: t.id, releaseGroupId: album.id, audience: "public" });
@@ -476,7 +476,7 @@ async function main() {
     await s.following.followUser(d.id, v.username);
     await s.following.followUser(v.id, d.username);
     await s.listsSvc.createList({ theme: "recommendations", ownerId: d.id, entityType: "release-group", title: "Lista D", audience: "public" });
-    await s.socialSvc.upsertRating(target, d.id, 3, 60);
+    await s.socialSvc.upsertRating(target, d.id, 2, 60);
     await s.reviewsSvc.createOrReplaceReview(target, d.id, { title: null, body: "reseña de D" } as never);
     await s.socialSvc.createComment(target, d.id, "comentario de D");
     await db.insert(favorite).values({ userId: d.id, releaseGroupId: album.id, audience: "public" });

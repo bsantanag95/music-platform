@@ -34,11 +34,11 @@ function renderBadge(e: MyRatingEntry) {
 describe("RatingLevelBadge", () => {
   it.each([
     [100, 5, "veryHigh", "Muy alto"],
-    [86, 4.5, "high", "Alto"],
-    [72, 4, "upperMid", "Medio alto"],
-    [65, 3.5, "mid", "Medio"],
-    [50, 2.5, "lowerMid", "Medio bajo"],
-    [33, 2, "low", "Bajo"],
+    [86, 4, "high", "Alto"],
+    [72, 3, "upperMid", "Medio alto"],
+    [65, 2.5, "mid", "Medio"],
+    [55, 2, "lowerMid", "Medio bajo"],
+    [33, 1, "low", "Bajo"],
     [7, 0.5, "veryLow", "Muy bajo"],
   ] as const)("el puntaje %s toma el color del nivel %s y lo nombra", (score, stars, id, name) => {
     const { badge } = renderBadge(entry(stars, score));
@@ -50,7 +50,7 @@ describe("RatingLevelBadge", () => {
   });
 
   it("sin puntaje: borde punteado del nivel de sus estrellas, «afinar» y la banda, sin ninguna cifra derivada", () => {
-    const { badge } = renderBadge(entry(3.5, null));
+    const { badge } = renderBadge(entry(2.5, null));
     expect(badge).toHaveAttribute("data-level", "mid");
     expect(badge).toHaveStyle({ borderColor: "#e6d94f" });
     expect(badge).toHaveAccessibleName("Afinar Dreamboat Annie entre 61 y 70");

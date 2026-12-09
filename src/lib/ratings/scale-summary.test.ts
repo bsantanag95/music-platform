@@ -30,10 +30,10 @@ describe("adjustScale", () => {
   const empty = { scores: [], levels: LEVELS, untuned: 0 };
 
   it("afinar pasa de sin afinar a su puntaje sin cambiar el nivel", () => {
-    const start = { scores: [], levels: { ...LEVELS, upperMid: 1 }, untuned: 1 };
-    expect(adjustScale(start, { stars: 4, detailedScore: null }, { stars: 4, detailedScore: 77 })).toEqual({
-      scores: [{ value: 77, count: 1 }],
-      levels: { ...LEVELS, upperMid: 1 },
+    const start = { scores: [], levels: { ...LEVELS, high: 1 }, untuned: 1 };
+    expect(adjustScale(start, { stars: 4, detailedScore: null }, { stars: 4, detailedScore: 87 })).toEqual({
+      scores: [{ value: 87, count: 1 }],
+      levels: { ...LEVELS, high: 1 },
       untuned: 0,
     });
   });
@@ -45,7 +45,7 @@ describe("adjustScale", () => {
 
   it("agregar inserta el valor en orden", () => {
     const start = { scores: [{ value: 50, count: 1 }, { value: 90, count: 1 }], levels: LEVELS, untuned: 0 };
-    expect(adjustScale(start, null, { stars: 4, detailedScore: 75 }).scores.map((s) => s.value)).toEqual([50, 75, 90]);
+    expect(adjustScale(start, null, { stars: 3, detailedScore: 75 }).scores.map((s) => s.value)).toEqual([50, 75, 90]);
   });
 
   it("nunca baja de cero", () => {
@@ -54,8 +54,9 @@ describe("adjustScale", () => {
 });
 
 describe("bandScores", () => {
-  it("devuelve las diez cifras de la banda de las estrellas", () => {
-    expect(bandScores(5)).toEqual([91, 92, 93, 94, 95, 96, 97, 98, 99, 100]);
-    expect(bandScores(0.5)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it("devuelve las cifras de la banda de las estrellas, de 5 a 20 según la altura", () => {
+    expect(bandScores(5)).toEqual([96, 97, 98, 99, 100]);
+    expect(bandScores(3)).toEqual([71, 72, 73, 74, 75, 76, 77, 78, 79, 80]);
+    expect(bandScores(0.5)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
   });
 });

@@ -38,6 +38,7 @@ interface InfoPageMeta {
 
 export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   about: { namespace: "info", path: "/about", updated: "2026-11-14", pendingLegalReview: false },
+  // 2026-12-09 también cubre los tramos no lineales del puntaje detallado (rescale-detailed-score-bands).
   help: { namespace: "info", path: "/help", updated: "2026-12-09", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
