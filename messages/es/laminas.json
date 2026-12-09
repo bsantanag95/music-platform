@@ -310,6 +310,7 @@
     "count": "{count, plural, one {# tier list} other {# tier lists}}",
     "seeAll": "Ver todas",
     "empty": "Nadie armó todavía una tier list de {artist}. Puede ser la tuya la primera.",
+    "emptyWithOwn": "Todavía no hay tier lists públicas de {artist}. La tuya aparece aquí cuando tenga algo ubicado en los niveles y sea pública.",
     "byOwner": "de {owner}",
     "placed": "{count, plural, one {# ubicado} other {# ubicados}}",
     "previewLabel": "Primeros niveles de {title}",

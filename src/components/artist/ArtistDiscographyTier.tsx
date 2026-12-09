@@ -38,7 +38,6 @@ export function ArtistDiscographyTier({
   items,
   showEpBadge,
   isDimmed,
-  emptyCta,
 }: {
   artistName: string;
   items: ArtistDiscographyItem[];
@@ -46,8 +45,6 @@ export function ArtistDiscographyTier({
   showEpBadge: boolean;
   /** El filtro personal atenúa el disco sin moverlo. */
   isDimmed: (id: string) => boolean;
-  /** «Arma la tuya» del estado vacío, resuelto en el servidor según la sesión. */
-  emptyCta?: React.ReactNode;
 }) {
   const t = useTranslations("catalog.artist.discography.tier");
   const locale = useLocale();
@@ -117,10 +114,8 @@ export function ArtistDiscographyTier({
           })}
         </div>
       ) : (
-        <div className="flex flex-col gap-3 rounded border border-ink-border bg-ink-surface p-4">
-          <p className="font-body text-sm text-paper">{t("empty")}</p>
-          {emptyCta}
-        </div>
+        // Sin «Arma la tuya» aquí: el estante de tier lists, justo debajo, ya la ofrece (no se repite la invitación).
+        <p className="rounded border border-ink-border bg-ink-surface p-4 font-body text-sm text-paper">{t("empty")}</p>
       )}
 
       {unranked.length > 0 && (

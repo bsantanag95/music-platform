@@ -63,7 +63,9 @@ Cada tarjeta SHALL mostrar el nombre de usuario y el avatar del dueño, el títu
 cantidad de ítems ubicados y una vista previa de los primeros tres niveles con ítems (la letra del nivel con su color
 y hasta 4 carátulas por nivel), y SHALL llevar a la página pública de la tier list. Con más de 6, la sección SHALL
 enlazar a la página completa. Sin ninguna, la sección SHALL mostrar un texto que invite a armar la primera, junto a
-«Arma la tuya». La sección SHALL estar en todas las vistas de la discografía, no solo en la vista Tier, y SHALL
+«Arma la tuya»; si quien mira ya tiene una tier list de ese artista que no cuenta para el estante (sin ítems ubicados o
+no visible para otros), el texto SHALL decir que todavía no hay tier lists públicas y que la suya aparece ahí cuando
+tenga algo ubicado y sea pública, en lugar de invitarla a ser la primera. La sección SHALL estar en todas las vistas de la discografía, no solo en la vista Tier, y SHALL
 cargarse sin demorar el resto de la pestaña.
 
 #### Scenario: Con tier lists
@@ -75,6 +77,12 @@ cargarse sin demorar el resto de la pestaña.
 
 - **WHEN** Metallica no tiene tier lists visibles para quien mira
 - **THEN** la sección invita a armar la primera y muestra «Arma la tuya»
+
+#### Scenario: Sin tier lists públicas, con una propia
+
+- **WHEN** quien mira armó una tier list de Metallica con todo en la bandeja y nadie más tiene una visible
+- **THEN** la sección dice que todavía no hay tier lists públicas y que la suya aparece ahí cuando tenga algo ubicado y
+  sea pública, junto a «Ver la tuya»
 
 #### Scenario: Abrir una tier list
 
@@ -100,7 +108,7 @@ de artista inexistente SHALL responder 404.
 
 ### Requirement: Arma la tuya desde el artista
 
-La acción «Arma la tuya» del estante, de la página de tier lists y de la vista Tier vacía SHALL, con sesión, crear
+La acción «Arma la tuya» del estante y de la página de tier lists SHALL, con sesión, crear
 en un toque una tier list privada de discos prellenada desde la discografía de ese artista según las notas propias
 (el mismo comportamiento del botón «Armar tier list» de la discografía propia) y abrir su editor. Si quien mira ya
 tiene al menos una tier list de ese artista (con cualquier audiencia y contando también los ítems de la bandeja, porque

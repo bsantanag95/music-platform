@@ -12,11 +12,14 @@ export async function ArtistTierListsShelf({
   artistId,
   artistName,
   readerId,
+  hasOwnTierList = false,
   cta,
 }: {
   artistId: string;
   artistName: string;
   readerId: string | null;
+  /** Quien mira ya tiene una tier list del artista (aunque no cuente para el estante): el vacío no la invita a ser «la primera». */
+  hasOwnTierList?: boolean;
   cta: React.ReactNode;
 }) {
   const t = await getTranslations("laminas.artistTiers");
@@ -53,7 +56,7 @@ export async function ArtistTierListsShelf({
           ))}
         </ul>
       ) : (
-        <p className="font-body text-sm text-paper-muted">{t("empty", { artist: artistName })}</p>
+        <p className="font-body text-sm text-paper-muted">{t(hasOwnTierList ? "emptyWithOwn" : "empty", { artist: artistName })}</p>
       )}
       {cta}
     </section>

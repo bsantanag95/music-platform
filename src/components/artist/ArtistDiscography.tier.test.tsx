@@ -135,10 +135,11 @@ describe("vista Tier", () => {
     expect(within(details).getAllByRole("link")).toHaveLength(3);
   });
 
-  it("sin ningún disco con nivel muestra el aviso y «Arma la tuya»", () => {
-    renderTier([item("p", null), item("q", null)], { tierCta: <button type="button">Arma la tuya</button> });
+  it("sin ningún disco con nivel muestra el aviso, sin repetir «Arma la tuya» (la ofrece el estante de abajo)", () => {
+    renderTier([item("p", null), item("q", null)]);
     expect(screen.getByText(d.tier.empty)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Arma la tuya" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Arma la tuya/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Arma la tuya/ })).toBeNull();
     expect(document.querySelector("[data-tier]")).toBeNull();
     expect(screen.getByText("Sin votos suficientes (2)")).toBeInTheDocument();
   });
