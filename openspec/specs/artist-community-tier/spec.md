@@ -34,64 +34,49 @@ guardarse.
 
 ### Requirement: Vista Tier de la discografía
 
-La vista «Tier» de una sección SHALL mostrar los siete niveles en orden S a F, cada uno con su letra, su color de
-la escala de la casa y su rango como texto accesible (por ejemplo «S, 91 a 100»), y dentro de cada nivel los discos
-de la sección con nivel, ordenados por puntaje descendente y luego por año ascendente. Los niveles vacíos SHALL
-mostrarse como una franja angosta, para que la escala se lea completa. Cada disco SHALL mostrar su carátula
+El tier de la comunidad del artista SHALL mostrarse en la sección «Comunidad» (capacidad `artist-community-section`),
+siempre a la vista, sin que haya que elegirlo, y SHALL NOT ser una vista de la discografía. Se arma con los discos de
+Principal o, si Principal no tiene discos, con los de la primera sección que tenga. SHALL mostrar los siete niveles en
+orden S a F, cada uno con su letra, su color de la escala de la casa y su rango como texto accesible (por ejemplo «S, 91
+a 100»), y dentro de cada nivel sus discos, ordenados por puntaje descendente y luego por año ascendente. Los niveles
+vacíos SHALL mostrarse como una franja angosta, para que la escala se lea completa. Cada disco SHALL mostrar su carátula
 (o un cuadro con su título si no la tiene), como las tier lists de autor, y SHALL llevar a la página del disco; su
-título, su media y su cantidad de valoraciones SHALL estar en el texto accesible y en el tooltip. En Principal, la vista SHALL mezclar álbumes y EP en
-los mismos niveles, con la etiqueta «EP» en los EP. La vista SHALL llevar el encabezado «Tier de la comunidad» y una
-línea que diga que se arma con la media de las valoraciones y cambia cuando cambian las notas, para no confundirse
-con una tier list de autor.
+título, su media y su cantidad de valoraciones SHALL estar en el texto accesible y en el tooltip. Álbumes y EP SHALL
+mezclarse en los mismos niveles, con la etiqueta «EP» en los EP. El tier SHALL llevar el encabezado «Tier de la
+comunidad» y una línea que diga que se arma con la media de las valoraciones y cambia cuando cambian las notas, para no
+confundirse con una tier list de autor.
 
 #### Scenario: Discos en sus niveles
 
-- **WHEN** una persona elige «Tier» en Principal de un artista con discos de media 4,8, 4,2 y 3,1
-- **THEN** el primero está en S, el segundo en A, el tercero en C, y los niveles B, D, E y F aparecen vacíos
+- **WHEN** una persona abre un artista cuyos discos de Principal tienen media 4,8, 4,2 y 3,1
+- **THEN** en la sección Comunidad el primero está en S, el segundo en A, el tercero en C, y los niveles B, D, E y F
+  aparecen vacíos
 
 #### Scenario: Ir al disco
 
-- **WHEN** una persona toca un disco en la vista Tier
+- **WHEN** una persona toca un disco del tier de la comunidad
 - **THEN** abre la página de ese disco
 
 #### Scenario: Diferenciada de una tier list de autor
 
-- **WHEN** una persona abre la vista Tier
+- **WHEN** una persona mira el tier de la comunidad
 - **THEN** ve el encabezado «Tier de la comunidad» y la aclaración de que se calcula con la media de las valoraciones
 
 ### Requirement: Discos sin votos suficientes
 
-Los discos de la sección sin nivel de la comunidad SHALL aparecer después de los niveles en una franja «Sin votos
-suficientes», plegada por defecto, con su cantidad. Si ningún disco de la sección tiene nivel, la vista SHALL
-mostrar en lugar de los niveles un mensaje que diga que todavía no hay votos suficientes para armar el tier de la
-comunidad, y la franja con los discos. La vista SHALL NOT repetir la acción «Arma la tuya»: la ofrece el estante de
-tier lists del artista, justo debajo de la discografía (capacidad `artist-tier-lists`).
+Los discos sin nivel de la comunidad SHALL aparecer después de los niveles en una franja «Sin votos suficientes»,
+plegada por defecto, con su cantidad. Si ningún disco tiene nivel, el tier SHALL mostrar en lugar de los niveles un
+mensaje que diga que todavía no hay votos suficientes para armar el tier de la comunidad, y la franja con los discos.
+El tier SHALL NOT repetir la acción «Arma la tuya»: la ofrece el estante de tier lists, en la misma sección.
 
 #### Scenario: Franja plegada
 
-- **WHEN** una sección tiene 10 discos y 3 tienen menos de 5 valoraciones
+- **WHEN** Principal tiene 10 discos y 3 tienen menos de 5 valoraciones
 - **THEN** debajo de los niveles aparece «Sin votos suficientes (3)» plegada, y al desplegarla se ven esos 3 discos
 
 #### Scenario: Ningún disco con nivel
 
-- **WHEN** ningún disco de En vivo llega a 5 valoraciones y una persona elige «Tier» allí
-- **THEN** ve el mensaje de votos insuficientes y la franja con los discos, y «Arma la tuya» aparece una sola vez en la página, en el
-  estante de tier lists
-
-### Requirement: Tier con filtro y búsqueda
-
-El filtro personal de la discografía («Sin valorar» / «Tuyos») SHALL aplicarse también a la vista Tier igual que en
-grilla y tabla: atenúa los discos sin esconderlos ni moverlos de nivel. Mientras se busca, la discografía SHALL mostrar los resultados como hasta ahora
-(grupos en formato tabla), sin importar que la sección esté en «Tier». La vista Tier SHALL NOT usar la agrupación
-por décadas.
-
-#### Scenario: Filtro aplicado
-
-- **WHEN** un usuario que valoró 2 discos de Principal elige «Sin valorar» en la vista Tier
-- **THEN** esos 2 discos quedan atenuados en su nivel y el resto se ve igual
-
-#### Scenario: Búsqueda en Tier
-
-- **WHEN** una persona con la sección en «Tier» escribe en el buscador de la discografía
-- **THEN** ve los resultados agrupados en tabla, y al vaciar el buscador vuelve a la vista Tier
+- **WHEN** ningún disco de Principal llega a 5 valoraciones
+- **THEN** la sección Comunidad muestra el mensaje de votos insuficientes y la franja con los discos, y «Arma la tuya»
+  aparece una sola vez, en el estante de tier lists
 
