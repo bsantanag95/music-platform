@@ -5,9 +5,11 @@ import type { SubmitEventHandler } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { ForgotPasswordRequestSchema } from "@/lib/api/schemas/auth";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { Button } from "@/components/ui/Button";
 import { AuthField } from "./AuthField";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 const localizedErrorCodes = new Set([
   "RATE_LIMITED",
@@ -39,7 +41,7 @@ export function ForgotPasswordForm() {
     }
     setPending(true);
     try {
-      await apiFetch("/api/auth/password/forgot", OkResponseSchema, {
+      await apiFetch("/api/auth/password/forgot", commonSchemas.OkResponseSchema, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(parsed.data),

@@ -1,18 +1,10 @@
-import { z } from "zod";
 import { apiFetch } from "./client";
-import {
-  CollectionEntryResponseSchema,
-  CollectionListResponseSchema,
-  CollectionEntriesResponseSchema,
-  CollectionAudienceBulkResponseSchema,
-  type CollectionEntry,
-  type CollectionListResponse,
-  type CollectionEntriesResponse,
-  type CollectionSort,
-  type CreateCollectionEntryRequest,
-  type UpdateCollectionEntryRequest,
-} from "./schemas/collection";
-import { type DiaryAudience } from "./schemas/common";
+import type { CollectionEntry, CollectionListResponse, CollectionEntriesResponse, CollectionSort, CreateCollectionEntryRequest, UpdateCollectionEntryRequest } from "./schemas/collection";
+import type { DiaryAudience } from "./schemas/common";
+import { lazySchemas } from "./lazy-schemas";
+
+const collectionSchemas = lazySchemas(() => import("./schemas/collection"));
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
 
 export interface CollectionQuery {
   page?: number;
@@ -47,7 +39,7 @@ function queryString({
 }
 
 export function getMyCollection(query: CollectionQuery = {}): Promise<CollectionListResponse> {
-  return apiFetch(`/api/me/collection?${queryString(query)}`, CollectionListResponseSchema);
+  return apiFetch(`/api/me/collection?${queryString(query)}`, collectionSchemas.CollectionListResponseSchema);
 }
 
 export function getUserCollection(
@@ -56,19 +48,19 @@ export function getUserCollection(
 ): Promise<CollectionListResponse> {
   return apiFetch(
     `/api/users/${encodeURIComponent(username)}/collection?${queryString(query)}`,
-    CollectionListResponseSchema,
+    collectionSchemas.CollectionListResponseSchema,
   );
 }
 
 export function getUserCollectionEntries(username: string): Promise<CollectionEntriesResponse> {
   return apiFetch(
     `/api/users/${encodeURIComponent(username)}/collection?pageSize=50`,
-    CollectionListResponseSchema,
+    collectionSchemas.CollectionListResponseSchema,
   ).then((response) => ({ entries: response.entries }));
 }
 
 export function addCollectionEntry(input: CreateCollectionEntryRequest): Promise<CollectionEntry> {
-  return apiFetch("/api/me/collection", CollectionEntryResponseSchema, {
+  return apiFetch("/api/me/collection", collectionSchemas.CollectionEntryResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -81,7 +73,7 @@ export function updateCollectionEntry(
 ): Promise<CollectionEntry> {
   return apiFetch(
     `/api/me/collection/${encodeURIComponent(entryId)}`,
-    CollectionEntryResponseSchema,
+    collectionSchemas.CollectionEntryResponseSchema,
     {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -95,7 +87,7 @@ export function updateEntriesAudienceBulk(
   ids: string[],
   audience: DiaryAudience,
 ): Promise<string[]> {
-  return apiFetch("/api/me/collection", CollectionAudienceBulkResponseSchema, {
+  return apiFetch("/api/me/collection", collectionSchemas.CollectionAudienceBulkResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ids, audience }),
@@ -103,11 +95,9 @@ export function updateEntriesAudienceBulk(
 }
 
 export function removeCollectionEntry(entryId: string): Promise<null> {
-  return apiFetch(`/api/me/collection/${encodeURIComponent(entryId)}`, z.null(), {
+  return apiFetch(`/api/me/collection/${encodeURIComponent(entryId)}`, commonSchemas.NoContentResponseSchema, {
     method: "DELETE",
     headers: { "content-type": "application/json" },
   });
 }
 
-// Reexport para consumidores de UI.
-export { CollectionEntriesResponseSchema };

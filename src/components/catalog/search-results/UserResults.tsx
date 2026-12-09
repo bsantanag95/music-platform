@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api/client";
-import { UserSearchResponseSchema, type UserSearchResult } from "@/lib/api/schemas/profiles";
+import type { UserSearchResult } from "@/lib/api/schemas/profiles";
 import { Link } from "@/i18n/navigation";
 import { UserCard } from "@/components/social/UserCard";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface UserResultsProps {
   query: string;
@@ -32,7 +35,7 @@ export function UserResults({ query, authenticated, initialUsers, initialHasNext
     setFailed(false);
     try {
       const params = new URLSearchParams({ q: query, page: String(page + 1) });
-      const data = await apiFetch(`/api/users?${params.toString()}`, UserSearchResponseSchema);
+      const data = await apiFetch(`/api/users?${params.toString()}`, profilesSchemas.UserSearchResponseSchema);
       setUsers((current) => [...current, ...data.users]);
       setPage(data.page);
       setHasNext(data.hasNext);

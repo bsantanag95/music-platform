@@ -1,20 +1,9 @@
 import { apiFetch } from "./client";
-import {
-  CreateCatalogReportResponseSchema,
-  CurationOkResponseSchema,
-  CurationReportsResponseSchema,
-  PhotoPreviewResponseSchema,
-  type PhotoPreviewRequest,
-  type PhotoPreviewResponse,
-  RefreshCatalogResponseSchema,
-  type CreateCatalogReportRequest,
-  type CreateCatalogReportResponse,
-  type CurationReportsResponse,
-  type RefreshCatalogRequest,
-  type RefreshCatalogResponse,
-  type UpdateCurationReportRequest,
-} from "./schemas/catalog-reports";
+import type { PhotoPreviewRequest, PhotoPreviewResponse, CreateCatalogReportRequest, CreateCatalogReportResponse, CurationReportsResponse, RefreshCatalogRequest, RefreshCatalogResponse, UpdateCurationReportRequest } from "./schemas/catalog-reports";
 import type { CatalogReportKind, CatalogReportStatus } from "@/lib/catalog-reports";
+import { lazySchemas } from "./lazy-schemas";
+
+const catalogReportsSchemas = lazySchemas(() => import("./schemas/catalog-reports"));
 
 // Cliente de los reportes de datos y su curación (openspec: add-catalog-data-reports).
 
@@ -25,7 +14,7 @@ const json = (method: "POST" | "PATCH", body: unknown): RequestInit => ({
 });
 
 export function createCatalogReport(input: CreateCatalogReportRequest): Promise<CreateCatalogReportResponse> {
-  return apiFetch("/api/catalog-reports", CreateCatalogReportResponseSchema, json("POST", input));
+  return apiFetch("/api/catalog-reports", catalogReportsSchemas.CreateCatalogReportResponseSchema, json("POST", input));
 }
 
 export function listCurationReports(options: {
@@ -35,25 +24,25 @@ export function listCurationReports(options: {
 }): Promise<CurationReportsResponse> {
   const query = new URLSearchParams({ status: options.status, page: String(options.page) });
   if (options.kind) query.set("kind", options.kind);
-  return apiFetch(`/api/curation/reports?${query}`, CurationReportsResponseSchema);
+  return apiFetch(`/api/curation/reports?${query}`, catalogReportsSchemas.CurationReportsResponseSchema);
 }
 
 export function updateCurationReport(id: string, input: UpdateCurationReportRequest): Promise<unknown> {
-  return apiFetch(`/api/curation/reports/${encodeURIComponent(id)}`, CurationOkResponseSchema, json("PATCH", input));
+  return apiFetch(`/api/curation/reports/${encodeURIComponent(id)}`, catalogReportsSchemas.CurationOkResponseSchema, json("PATCH", input));
 }
 
 export function refreshCatalog(input: RefreshCatalogRequest): Promise<RefreshCatalogResponse> {
-  return apiFetch("/api/curation/refresh", RefreshCatalogResponseSchema, json("POST", input));
+  return apiFetch("/api/curation/refresh", catalogReportsSchemas.RefreshCatalogResponseSchema, json("POST", input));
 }
 
 export function previewPhoto(input: PhotoPreviewRequest): Promise<PhotoPreviewResponse> {
-  return apiFetch("/api/catalog-reports/photo-preview", PhotoPreviewResponseSchema, json("POST", input));
+  return apiFetch("/api/catalog-reports/photo-preview", catalogReportsSchemas.PhotoPreviewResponseSchema, json("POST", input));
 }
 
 export function publishPhotoSuggestion(reportId: string): Promise<unknown> {
-  return apiFetch(`/api/curation/reports/${encodeURIComponent(reportId)}/photo`, CurationOkResponseSchema, { method: "POST" });
+  return apiFetch(`/api/curation/reports/${encodeURIComponent(reportId)}/photo`, catalogReportsSchemas.CurationOkResponseSchema, { method: "POST" });
 }
 
 export function revertArtistPhoto(artistId: string): Promise<unknown> {
-  return apiFetch(`/api/curation/artists/${encodeURIComponent(artistId)}/photo`, CurationOkResponseSchema, { method: "DELETE" });
+  return apiFetch(`/api/curation/artists/${encodeURIComponent(artistId)}/photo`, catalogReportsSchemas.CurationOkResponseSchema, { method: "DELETE" });
 }

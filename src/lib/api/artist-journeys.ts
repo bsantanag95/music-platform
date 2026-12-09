@@ -1,16 +1,15 @@
-import { z } from "zod";
+
 import { apiFetch } from "./client";
-import {
-  ArtistJourneyDetailResponseSchema,
-  ArtistJourneyMutationResponseSchema,
-  ArtistJourneyStatusResponseSchema,
-  type ArtistJourneyDetail,
-} from "./schemas/journeys";
+import type { ArtistJourneyDetail } from "./schemas/journeys";
+import { lazySchemas } from "./lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
+const journeysSchemas = lazySchemas(() => import("./schemas/journeys"));
 
 export function getArtistJourney(artistId: string): Promise<ArtistJourneyDetail | null> {
   return apiFetch(
     `/api/me/artist-journeys/${artistId}`,
-    ArtistJourneyDetailResponseSchema,
+    journeysSchemas.ArtistJourneyDetailResponseSchema,
   ).then((response) => response.journey);
 }
 
@@ -20,13 +19,13 @@ export function getArtistJourney(artistId: string): Promise<ArtistJourneyDetail 
  */
 export function getArtistJourneyStatuses(artistIds: string[]): Promise<string[]> {
   const query = new URLSearchParams({ artistIds: artistIds.join(",") });
-  return apiFetch(`/api/me/artist-journeys?${query.toString()}`, ArtistJourneyStatusResponseSchema).then(
+  return apiFetch(`/api/me/artist-journeys?${query.toString()}`, journeysSchemas.ArtistJourneyStatusResponseSchema).then(
     (response) => response.journeyArtistIds,
   );
 }
 
 export function activateArtistJourney(artistId: string): Promise<ArtistJourneyDetail> {
-  return apiFetch(`/api/me/artist-journeys/${artistId}`, ArtistJourneyDetailResponseSchema, {
+  return apiFetch(`/api/me/artist-journeys/${artistId}`, journeysSchemas.ArtistJourneyDetailResponseSchema, {
     method: "POST",
   }).then((response) => {
     if (!response.journey) throw new Error("El servidor no devolvió el recorrido activado");
@@ -35,7 +34,7 @@ export function activateArtistJourney(artistId: string): Promise<ArtistJourneyDe
 }
 
 export function deleteArtistJourney(artistId: string): Promise<null> {
-  return apiFetch(`/api/me/artist-journeys/${artistId}`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/me/artist-journeys/${artistId}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 /**
@@ -49,7 +48,7 @@ export function setArtistJourneySelection(
 ): Promise<ArtistJourneyDetail> {
   return apiFetch(
     `/api/me/artist-journeys/${artistId}/items`,
-    ArtistJourneyMutationResponseSchema,
+    journeysSchemas.ArtistJourneyMutationResponseSchema,
     {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -61,7 +60,7 @@ export function setArtistJourneySelection(
 export function archiveArtistJourney(artistId: string): Promise<ArtistJourneyDetail> {
   return apiFetch(
     `/api/me/artist-journeys/${artistId}/archive`,
-    ArtistJourneyMutationResponseSchema,
+    journeysSchemas.ArtistJourneyMutationResponseSchema,
     { method: "POST" },
   ).then((response) => response.journey);
 }
@@ -69,7 +68,7 @@ export function archiveArtistJourney(artistId: string): Promise<ArtistJourneyDet
 export function unarchiveArtistJourney(artistId: string): Promise<ArtistJourneyDetail> {
   return apiFetch(
     `/api/me/artist-journeys/${artistId}/archive`,
-    ArtistJourneyMutationResponseSchema,
+    journeysSchemas.ArtistJourneyMutationResponseSchema,
     { method: "DELETE" },
   ).then((response) => response.journey);
 }

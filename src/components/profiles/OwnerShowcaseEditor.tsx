@@ -7,11 +7,13 @@ import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { ArtistPlate } from "@/components/favorites/ArtistPlate";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { type Favorite } from "@/lib/api/schemas/favorites";
-import { ShowcaseResponseSchema } from "@/lib/api/schemas/profiles";
 import { PROFILE_IDENTITY_LIMITS, PROFILE_MAX_PINNED } from "@/services/social/types";
 import type { Showcase, ShowcaseEntity } from "@/services/profiles/showcase";
 import { FavoritePicker } from "./FavoritePicker";
 import { useHostedSave, useNotifySaved, useReportDirty, type EditorHostCallbacks } from "./editor-host";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface OwnerShowcaseEditorProps extends EditorHostCallbacks {
   initial: Showcase;
@@ -79,7 +81,7 @@ export function OwnerShowcaseEditor({ initial, onSaved, onDirtyChange }: OwnerSh
     setPinStatus("saving");
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile/pinned", ShowcaseResponseSchema, {
+      const data = await apiFetch("/api/me/profile/pinned", profilesSchemas.ShowcaseResponseSchema, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

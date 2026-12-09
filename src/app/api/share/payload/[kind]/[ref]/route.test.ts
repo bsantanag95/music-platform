@@ -10,7 +10,7 @@ vi.mock("@/services/share/targets", () => ({ loadShareTarget: mocks.load }));
 vi.mock("@/services/share/metadata", () => ({ sharePayloadFor: mocks.payload }));
 
 import { GET } from "./route";
-import { SharePayloadSchema } from "@/lib/api/share";
+import { SharePayloadSchema } from "@/lib/api/schemas/share";
 import { sampleOf } from "@/test/contract-fixtures";
 
 function call(kind: string, ref: string, query = "", ip = "203.0.113.20") {

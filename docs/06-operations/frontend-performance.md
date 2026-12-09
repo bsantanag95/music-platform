@@ -189,17 +189,55 @@ hacia arriba o hacia abajo, caen dentro de la variación entre cargas. La tarea 
 TBT 929 ms (871–1001 ms), 258 KB gzip en 32 scripts, sin el chunk de la página de Inicio. La fila "Explorar" de la tabla de
 resultados de la auditoría tiene el mismo JS transferido que Inicio, así que probablemente también midió la redirección.
 
+## Zod fuera de la carga inicial (2026-12-09)
+
+El perfil de CPU de una carga en móvil (CPU ×4) mostraba unos 260 ms en evaluar el chunk de zod (100 KB, 28 KB gzip) y los
+esquemas, en páginas que al cargarse sin sesión no llaman a la API. Llegaba porque los módulos de `src/lib/api/*.ts` (los importa
+cualquier botón con una acción) y varios componentes importaban los esquemas de forma estática, o usaban constantes definidas en
+un módulo de esquemas.
+
+Qué se cambió (ADR 0078):
+
+- `apiFetch` acepta un esquema diferido: `lazySchemas(() => import("./schemas/x"))` (`src/lib/api/lazy-schemas.ts`) devuelve
+  esquemas que se cargan con la primera llamada, en paralelo con la petición.
+- Los módulos de `src/lib/api/` y unos 45 componentes pasan `xSchemas.NombreSchema`; los tipos van con `import type`.
+- Los topes, patrones y listas de valores que usa la interfaz pasaron a `src/lib/api/rules/` (sin zod); los esquemas los
+  reexportan. Los esquemas de compartir pasaron de `src/lib/api/share.ts` a `schemas/share.ts`.
+- `src/app/[locale]/layout-client-imports.test.ts` recorre ahora cada página con sus layouts y falla si un módulo de cliente
+  importa zod o un esquema de forma estática (salvo `auth/`, cuyos formularios validan con ellos).
+
+Medición A/B: `main` (`354da703`) y la rama, los dos con `next build` + `next start` a la vez, contra la base real y con sesión
+anónima. En cada vuelta se cargó la página una vez en cada servidor, alternando el orden; seis vueltas, mediana. Edge sin
+interfaz, móvil 412×915, DPR 2, CPU ×4. Acerca de, que ya no cargaba zod, sirve de control.
+
+| Página | TBT `main` | TBT rama | Tarea más larga | JS transferido (gzip) |
+| --- | --- | --- | --- | --- |
+| Acerca de (control) | 846 ms | 760 ms | 504 → 594 ms | 159 → 159 KB |
+| Inicio | 850 ms | **532 ms** | 726 → 466 ms | 262 → 222 KB |
+| Actividad | 616 ms | **409 ms** | 569 → 373 ms | 218 → 183 KB |
+| Listas | 596 ms | 517 ms | 559 → 428 ms | 205 → 176 KB |
+| Artista (Black Sabbath) | 851 ms | **437 ms** | 729 → 403 ms | 290 → 249 KB |
+| Álbum | 767 ms | **414 ms** | 712 → 356 ms | 290 → 248 KB |
+| Canción | 705 ms | **354 ms** | 444 → 297 ms | 266 → 225 KB |
+| Búsqueda (`?q=pink`) | 1168 ms | **699 ms** | 995 → 491 ms | 257 → 217 KB |
+
+En las páginas de catálogo las seis cargas de la rama quedan por debajo de las seis de `main` (Canción: 323–382 ms contra
+574–852 ms); el control se mueve dentro de su variación (578–1258 ms). Listas baja menos porque su tarea larga es sobre todo su
+propio contenido. La primera acción que llama a la API descarga el chunk de zod y el de su dominio junto con la petición: en el
+navegador, escribir en el buscador del encabezado trae `3811` (zod) y el esquema de búsqueda, y las sugerencias aparecen igual.
+
 ## Decisiones
 
 - **Sin AVIF.** El optimizador solo procesa carátulas de Cover Art Archive y fotos de Commons, todas miniaturas de 250 px. AVIF
   ahorraría unos pocos KB por imagen a cambio de una codificación varias veces más cara en CPU del servidor en cada miniatura nueva,
   y las imágenes propias ya están en WebP. Se revisa si algún día se sirven imágenes grandes.
-- **Zod se queda en el cliente, pero no en el layout.** `apiFetch` sigue validando cada respuesta con el esquema de su dominio; zod
-  carga con la primera pantalla que lo usa, no en el JavaScript común (sección anterior).
+- **Zod se queda en el cliente, pero no en la carga.** `apiFetch` sigue validando cada respuesta con el esquema de su dominio; zod
+  carga con la primera llamada a la API, no al abrir la página (ADR 0078, sección "Zod fuera de la carga inicial"). Antes la
+  regla era solo "no en el layout".
 
 ## Pendientes
 
-- **TBT de hidratación de 0,6 a 1,4 s con CPU ×4** en todas las páginas: la tarea más larga es la hidratación del layout más la página.
+- **TBT de hidratación de 0,35 a 0,75 s con CPU ×4** tras sacar zod de la carga (antes de 0,6 a 1,4 s): lo que queda es React, el runtime de Next, la evaluación de módulos y la primera inicialización de `Intl` (~100 ms, compartida, no evitable).
 - **Perfil sin contenido público: CLS 0,089.** Seis secciones en streaming muestran un esqueleto de 96 px y luego no renderizan nada;
   el aviso "Nada público por ahora" sube al resolverse. Está bajo el umbral de 0,1, pero un perfil con muchas secciones vacías podría
   pasarlo. La solución es saber qué secciones tienen contenido antes de reservarles espacio.

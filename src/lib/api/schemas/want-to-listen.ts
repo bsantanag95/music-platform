@@ -4,6 +4,7 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { WANT_TO_LISTEN_SORTS } from "../rules/want-to-listen";
 
 // ============================================================
 // Want to Listen (openspec: add-want-to-listen)
@@ -58,7 +59,7 @@ export const WantToListenMutationResponseSchema = z.object({
 export type WantToListenMutationResponse = z.infer<typeof WantToListenMutationResponseSchema>;
 
 // Orden del listado propio (openspec: redesign-want-to-listen-toolbar): `recent` es el de siempre.
-export const WANT_TO_LISTEN_SORTS = ["recent", "oldest", "alpha"] as const;
+export { WANT_TO_LISTEN_SORTS } from "../rules/want-to-listen";
 export const WantToListenSortSchema = z.enum(WANT_TO_LISTEN_SORTS);
 export type WantToListenSort = z.infer<typeof WantToListenSortSchema>;
 

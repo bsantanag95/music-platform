@@ -8,15 +8,11 @@ import { RelativeDate } from "@/components/feed/feed-row-parts";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SUSPENSION_PRESETS, expiresAtFromPreset } from "@/lib/moderation-presets";
 import { concertHref } from "@/lib/catalog-links";
-import {
-  ModerationActionResponseSchema,
-  ModerationMergeResponseSchema,
-  ModerationReportSchema,
-  ModerationReportsResponseSchema,
-  SocialRestrictionMutationResponseSchema,
-  SocialRestrictionsResponseSchema,
-} from "@/lib/api/schemas/moderation";
-import { z } from "zod";
+import type { ModerationReportSchema, ModerationReportsResponseSchema, SocialRestrictionsResponseSchema } from "@/lib/api/schemas/moderation";
+import type { z } from "zod";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const moderationSchemas = lazySchemas(() => import("@/lib/api/schemas/moderation"));
 
 type Report = z.infer<typeof ModerationReportSchema>;
 type ReportData = z.infer<typeof ModerationReportsResponseSchema>;
@@ -76,7 +72,7 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
   const refresh = async (target = targetType, p = page) => {
     setLoading(true);
     try {
-      const response = await apiFetch(queueUrl(target, p), ModerationReportsResponseSchema);
+      const response = await apiFetch(queueUrl(target, p), moderationSchemas.ModerationReportsResponseSchema);
       setReports(response.reports);
       setPage(response.page);
       setHasNext(response.hasNext);
@@ -108,12 +104,12 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
     try {
       await apiFetch(
         `/api/moderation/content/${report.targetType}/${targetId}`,
-        ModerationActionResponseSchema,
+        moderationSchemas.ModerationActionResponseSchema,
         { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, reason }) },
       );
       // En un concierto, la acción ya resuelve sus reportes abiertos (add-shared-concerts-phase2).
       if (report.targetType !== "concert") {
-        await apiFetch(`/api/moderation/reports/${report.id}`, ModerationActionResponseSchema, {
+        await apiFetch(`/api/moderation/reports/${report.id}`, moderationSchemas.ModerationActionResponseSchema, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status: "resolved" }),
@@ -143,7 +139,7 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
     setPending(report.id);
     setError(null);
     try {
-      await apiFetch(`/api/moderation/concerts/${report.concert.id}/merge`, ModerationMergeResponseSchema, {
+      await apiFetch(`/api/moderation/concerts/${report.concert.id}/merge`, moderationSchemas.ModerationMergeResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetId, reason }),
@@ -161,7 +157,7 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
     setPending(reportId);
     setError(null);
     try {
-      await apiFetch(`/api/moderation/reports/${reportId}`, ModerationActionResponseSchema, {
+      await apiFetch(`/api/moderation/reports/${reportId}`, moderationSchemas.ModerationActionResponseSchema, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "dismissed" }),
@@ -183,7 +179,7 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
     setConfirmingSuspend(false);
     setSuspensionError(null);
     try {
-      await apiFetch("/api/moderation/restrictions", SocialRestrictionMutationResponseSchema, {
+      await apiFetch("/api/moderation/restrictions", moderationSchemas.SocialRestrictionMutationResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -192,7 +188,7 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
           expiresAt: expiresAtFromPreset(suspension.durationMs),
         }),
       });
-      const response = await apiFetch("/api/moderation/restrictions", SocialRestrictionsResponseSchema);
+      const response = await apiFetch("/api/moderation/restrictions", moderationSchemas.SocialRestrictionsResponseSchema);
       setRestrictions(response.restrictions);
       setSuspension({ identifier: "", durationMs: SUSPENSION_PRESETS[0].ms, reason: "" });
     } catch (caught) {
@@ -204,7 +200,7 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
     if (!window.confirm(t("confirmRevoke"))) return;
     setError(null);
     try {
-      await apiFetch(`/api/moderation/restrictions/${id}`, ModerationActionResponseSchema, { method: "DELETE" });
+      await apiFetch(`/api/moderation/restrictions/${id}`, moderationSchemas.ModerationActionResponseSchema, { method: "DELETE" });
       setRestrictions((current) => current.map((restriction) => restriction.id === id ? { ...restriction, revokedAt: new Date().toISOString() } : restriction));
     } catch (caught) {
       showError(caught);

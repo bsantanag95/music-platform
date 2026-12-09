@@ -6,10 +6,12 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { ResetPasswordRequestSchema } from "@/lib/api/schemas/auth";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/services/auth/account-rules";
 import { Button } from "@/components/ui/Button";
 import { AuthField } from "./AuthField";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 const localizedErrorCodes = new Set([
   "INVALID_RESET_TOKEN",
@@ -54,7 +56,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     }
     setPending(true);
     try {
-      await apiFetch("/api/auth/password/reset", OkResponseSchema, {
+      await apiFetch("/api/auth/password/reset", commonSchemas.OkResponseSchema, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(parsed.data),

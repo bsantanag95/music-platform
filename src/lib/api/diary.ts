@@ -1,19 +1,12 @@
 import { apiFetch } from "./client";
 import { type DiaryAudience, type SocialTargetType } from "./schemas/common";
-import {
-  DiaryListResponseSchema,
-  DiaryMonthsResponseSchema,
-  ListenEntryResponseSchema,
-  type DiaryListResponse,
-  type DiaryMonthsResponse,
-  type ListenContext,
-  type ListenEntry,
-  type ListenReaction,
-  type ListenTarget,
-  type UpdateListenEntryRequest,
-} from "./schemas/diary";
-import { FeedResponseSchema, FeedSeenResponseSchema, type CommunityActivityKind, type FeedEntry, type FeedResponse } from "./schemas/feed";
-import { z } from "zod";
+import type { DiaryListResponse, DiaryMonthsResponse, ListenContext, ListenEntry, ListenReaction, ListenTarget, UpdateListenEntryRequest } from "./schemas/diary";
+import type { CommunityActivityKind, FeedEntry, FeedResponse } from "./schemas/feed";
+import { lazySchemas } from "./lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
+const diarySchemas = lazySchemas(() => import("./schemas/diary"));
+const feedSchemas = lazySchemas(() => import("./schemas/feed"));
 
 // Filtros combinables de `getMyDiary` — reflejan `DiaryFilters` del servicio
 // (`src/services/diary/diary.ts`), duplicados acá porque el cliente no puede
@@ -47,20 +40,20 @@ export function getMyDiary(
   if (filters?.year) params.set("year", String(filters.year));
   if (filters?.month) params.set("month", String(filters.month));
   if (filters?.timeZone) params.set("tz", filters.timeZone);
-  return apiFetch(`/api/me/diary?${params.toString()}`, DiaryListResponseSchema);
+  return apiFetch(`/api/me/diary?${params.toString()}`, diarySchemas.DiaryListResponseSchema);
 }
 
 // Pares año/mes con al menos una escucha, para poblar los filtros de Año/Mes
 // (openspec: add-diary-date-navigation).
 export function getMyDiaryMonths(timeZone?: string): Promise<DiaryMonthsResponse> {
   const query = timeZone ? `?tz=${encodeURIComponent(timeZone)}` : "";
-  return apiFetch(`/api/me/diary/months${query}`, DiaryMonthsResponseSchema);
+  return apiFetch(`/api/me/diary/months${query}`, diarySchemas.DiaryMonthsResponseSchema);
 }
 
 export function getUserDiary(username: string, page = 1, pageSize = 20): Promise<DiaryListResponse> {
   return apiFetch(
     `/api/users/${encodeURIComponent(username)}/diary?page=${page}&pageSize=${pageSize}`,
-    DiaryListResponseSchema,
+    diarySchemas.DiaryListResponseSchema,
   );
 }
 
@@ -80,12 +73,12 @@ export function getFeed(cursor: string | null = null, pageSize = 20, filters?: F
   if (filters?.kind) params.set("kind", filters.kind);
   if (filters?.authorId) params.set("authorId", filters.authorId);
   if (filters?.q) params.set("q", filters.q);
-  return apiFetch(`/api/me/feed?${params.toString()}`, FeedResponseSchema);
+  return apiFetch(`/api/me/feed?${params.toString()}`, feedSchemas.FeedResponseSchema);
 }
 
 // Registra la visita a `/me/feed` (redesign-feed-people, D2): lo posterior será "nuevo" en la próxima visita.
 export function markFeedSeen(): Promise<{ ok: boolean }> {
-  return apiFetch("/api/me/feed/seen", FeedSeenResponseSchema, { method: "PUT" });
+  return apiFetch("/api/me/feed/seen", feedSchemas.FeedSeenResponseSchema, { method: "PUT" });
 }
 
 // Sección "Recientes" de `/activity` (cambio add-community-activity-surface):
@@ -102,11 +95,11 @@ export function getCommunityActivity(
   const params = new URLSearchParams({ pageSize: String(pageSize) });
   if (cursor) params.set("cursor", cursor);
   if (filters?.kind) params.set("kind", filters.kind);
-  return apiFetch(`/api/activity/recent?${params.toString()}`, FeedResponseSchema);
+  return apiFetch(`/api/activity/recent?${params.toString()}`, feedSchemas.FeedResponseSchema);
 }
 
 export function createListenEntry(target: ListenTarget): Promise<ListenEntry> {
-  return apiFetch("/api/me/diary", ListenEntryResponseSchema, {
+  return apiFetch("/api/me/diary", diarySchemas.ListenEntryResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ target }),
@@ -117,7 +110,7 @@ export function updateListenEntry(
   id: string,
   changes: UpdateListenEntryRequest,
 ): Promise<ListenEntry> {
-  return apiFetch(`/api/me/diary/${id}`, ListenEntryResponseSchema, {
+  return apiFetch(`/api/me/diary/${id}`, diarySchemas.ListenEntryResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(changes),
@@ -125,19 +118,19 @@ export function updateListenEntry(
 }
 
 export function deleteListenEntry(id: string): Promise<null> {
-  return apiFetch(`/api/me/diary/${id}`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/me/diary/${id}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 // Destacar/quitar una entrada propia del diario (openspec: rework-user-profile,
 // spec `listen-diary` "Destacar una entrada del diario").
 export function highlightListenEntry(id: string): Promise<ListenEntry> {
-  return apiFetch(`/api/me/diary/${id}/highlight`, ListenEntryResponseSchema, { method: "PUT" }).then(
+  return apiFetch(`/api/me/diary/${id}/highlight`, diarySchemas.ListenEntryResponseSchema, { method: "PUT" }).then(
     (response) => response.entry,
   );
 }
 
 export function unhighlightListenEntry(id: string): Promise<ListenEntry> {
-  return apiFetch(`/api/me/diary/${id}/highlight`, ListenEntryResponseSchema, { method: "DELETE" }).then(
+  return apiFetch(`/api/me/diary/${id}/highlight`, diarySchemas.ListenEntryResponseSchema, { method: "DELETE" }).then(
     (response) => response.entry,
   );
 }

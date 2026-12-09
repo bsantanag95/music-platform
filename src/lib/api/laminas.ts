@@ -1,22 +1,13 @@
 import { apiFetch } from "./client";
-import { NoContentResponseSchema } from "./schemas/common";
-import {
-  DiscographyPreferenceResponseSchema,
-  LaminaCandidatesResponseSchema,
-  LaminaMutationResponseSchema,
-  LaminaSourceOptionsSchema,
-  TierListMutationResponseSchema,
-  type ArrangeTierListRequest,
-  type LaminaDetail,
-  type LaminaSource,
-  type TierListDetail,
-  type UpdateLaminaRequest,
-  type UpdateTierListRequest,
-} from "./schemas/laminas";
+import type { ArrangeTierListRequest, LaminaDetail, LaminaSource, TierListDetail, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
+import { lazySchemas } from "./lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
+const laminasSchemas = lazySchemas(() => import("./schemas/laminas"));
 
 const json = { "Content-Type": "application/json" };
 const lamina = (path: string, init: RequestInit): Promise<LaminaDetail> =>
-  apiFetch(path, LaminaMutationResponseSchema, init).then((response) => response.lamina);
+  apiFetch(path, laminasSchemas.LaminaMutationResponseSchema, init).then((response) => response.lamina);
 
 export function createLamina(input: { title: string; format: string; entityType: string; targetIds?: string[] }) {
   return lamina("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(input) });
@@ -27,7 +18,7 @@ export function updateLamina(id: string, input: UpdateLaminaRequest) {
 }
 
 export function deleteLamina(id: string) {
-  return apiFetch(`/api/me/cards/${id}`, NoContentResponseSchema, { method: "DELETE" });
+  return apiFetch(`/api/me/cards/${id}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 export function addLaminaItem(id: string, targetId: string) {
@@ -48,7 +39,7 @@ export function reorderLamina(id: string, itemIds: string[]) {
 
 // Tier list (openspec: add-tier-list-lamina-phase1): mismas rutas que el Top N, con su propia respuesta.
 const tierList = (path: string, init: RequestInit = {}): Promise<TierListDetail> =>
-  apiFetch(path, TierListMutationResponseSchema, init).then((response) => response.tierList);
+  apiFetch(path, laminasSchemas.TierListMutationResponseSchema, init).then((response) => response.tierList);
 
 export type TierListSourceInput =
   | { type: "discography"; artistId: string }
@@ -108,17 +99,17 @@ function sourceQuery({ source, entityType, timeZone, limit }: LaminaSourceParams
 }
 
 export function fetchLaminaSourceOptions(params: LaminaSourceParams, signal?: AbortSignal) {
-  return apiFetch(`/api/me/cards/sources?${sourceQuery(params)}`, LaminaSourceOptionsSchema, { signal });
+  return apiFetch(`/api/me/cards/sources?${sourceQuery(params)}`, laminasSchemas.LaminaSourceOptionsSchema, { signal });
 }
 
 export function fetchLaminaCandidates(params: LaminaSourceParams, filters: LaminaCandidateFilters, signal?: AbortSignal) {
-  return apiFetch(`/api/me/cards/candidates?${sourceQuery(params, filters)}`, LaminaCandidatesResponseSchema, { signal }).then(
+  return apiFetch(`/api/me/cards/candidates?${sourceQuery(params, filters)}`, laminasSchemas.LaminaCandidatesResponseSchema, { signal }).then(
     (response) => response.candidates,
   );
 }
 
 export function saveDiscographyPreference(artistId: string, preference: { sections: string[]; view: string }) {
-  return apiFetch(`/api/me/discography/${artistId}`, DiscographyPreferenceResponseSchema, {
+  return apiFetch(`/api/me/discography/${artistId}`, laminasSchemas.DiscographyPreferenceResponseSchema, {
     method: "PUT",
     headers: json,
     body: JSON.stringify(preference),

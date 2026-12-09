@@ -9,7 +9,7 @@ import {
   CONCERT_REPORT_DETAILS_MAX,
   CONCERT_REPORT_REASONS,
   type ConcertReportReason,
-} from "@/lib/api/schemas/concerts";
+} from "@/lib/api/rules/concerts";
 
 // "Reportar" en la página de un concierto (openspec: add-shared-concerts-phase2, capability `content-moderation`): motivo
 // cerrado (no ocurrió, duplicado, datos erróneos) y un texto opcional. Solo con sesión (lo decide quien lo usa).

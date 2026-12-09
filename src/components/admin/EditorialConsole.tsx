@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { NoContentResponseSchema } from "@/lib/api/schemas/common";
-import { EditorialListsResponseSchema, EditorialListMutationResponseSchema } from "@/lib/api/schemas/editorial";
-import { ListMutationResponseSchema } from "@/lib/api/schemas/lists";
+
+
+
 import type { EditorialListSchema } from "@/lib/api/schemas/editorial";
 import type { Permission } from "@/services/auth/authorization";
 import type { z } from "zod";
@@ -13,6 +13,11 @@ import type { FeaturedAdminResponse, TemplatesAdminResponse } from "@/lib/api/sc
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FeaturedPanel } from "./FeaturedPanel";
 import { TemplatesPanel } from "./TemplatesPanel";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
+const editorialSchemas = lazySchemas(() => import("@/lib/api/schemas/editorial"));
+const listsSchemas = lazySchemas(() => import("@/lib/api/schemas/lists"));
 
 type EditorialList = z.infer<typeof EditorialListSchema>;
 type EntityType = "artist" | "release-group" | "recording";
@@ -57,7 +62,7 @@ export function EditorialConsole({
   };
 
   const refresh = async () => {
-    const response = await apiFetch("/api/admin/editorial/lists", EditorialListsResponseSchema);
+    const response = await apiFetch("/api/admin/editorial/lists", editorialSchemas.EditorialListsResponseSchema);
     setLists(response.lists);
   };
 
@@ -69,13 +74,13 @@ export function EditorialConsole({
     setError(null);
     try {
       if (kind === "delete") {
-        await apiFetch(`/api/admin/editorial/lists/${list.id}`, NoContentResponseSchema, {
+        await apiFetch(`/api/admin/editorial/lists/${list.id}`, commonSchemas.NoContentResponseSchema, {
           method: "DELETE",
         });
       } else {
         await apiFetch(
           `/api/admin/editorial/lists/${list.id}/${kind}`,
-          EditorialListMutationResponseSchema,
+          editorialSchemas.EditorialListMutationResponseSchema,
           { method: "POST" },
         );
       }
@@ -93,7 +98,7 @@ export function EditorialConsole({
     try {
       await apiFetch(
         `/api/admin/editorial/lists/${list.id}/submit`,
-        EditorialListMutationResponseSchema,
+        editorialSchemas.EditorialListMutationResponseSchema,
         { method: "POST" },
       );
       await refresh();
@@ -109,7 +114,7 @@ export function EditorialConsole({
     setCreating(true);
     setError(null);
     try {
-      await apiFetch("/api/admin/editorial/lists", ListMutationResponseSchema, {
+      await apiFetch("/api/admin/editorial/lists", listsSchemas.ListMutationResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ entityType, title }),

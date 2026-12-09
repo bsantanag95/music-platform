@@ -125,6 +125,11 @@ Medición, resultados y pendientes en `docs/06-operations/frontend-performance.m
   que cuelgue de ellos): la llamada que valida con un esquema se pide con `import()` al usarse (`loadApi` en `NotificationBell`,
   `loadCatalogApi` en `ScopedSearchField`). `apiFetch` lee el cuerpo de error sin zod. Lo comprueba
   `src/app/[locale]/layout-client-imports.test.ts`.
+- **Ninguna página importa zod ni esquemas de forma estática en el cliente** (ADR 0078), salvo los formularios de `auth/`. Las
+  llamadas pasan un esquema diferido a `apiFetch` (`const xSchemas = lazySchemas(() => import("@/lib/api/schemas/x"))`,
+  `apiFetch(path, xSchemas.XSchema)`); los tipos van con `import type`, un 204 con `NoContentResponseSchema`, y los topes,
+  patrones y listas de valores que usa la interfaz se importan de `src/lib/api/rules/` (sin zod). Lo comprueba
+  `src/app/[locale]/layout-client-imports.test.ts`.
 - **El armazón de `[locale]` no comparte referencias de cliente con la página de Inicio.** Una referencia de cliente es un
   módulo "use client" (o un paquete con componentes cliente: `next-intl`, `next-intl/navigation`, `next/link`, `next/image`…)
   que se renderiza desde código de servidor. Next 15 funde en el manifiesto de cada página los de todas las entradas del grupo

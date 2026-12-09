@@ -5,7 +5,10 @@ import { useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { FollowResponseSchema, NoContentSchema, type FollowRelation } from "@/lib/api/schemas/profiles";
+import type { FollowRelation } from "@/lib/api/schemas/profiles";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface FollowButtonProps {
   username: string;
@@ -130,7 +133,7 @@ export function FollowButton({
               setBusy(true);
               setErrorCode(null);
               try {
-                await apiFetch(`/api/me/follow-requests/${encodeURIComponent(targetId)}/approve`, NoContentSchema, {
+                await apiFetch(`/api/me/follow-requests/${encodeURIComponent(targetId)}/approve`, profilesSchemas.NoContentSchema, {
                   method: "POST",
                 });
                 settle("incoming", "none");
@@ -150,7 +153,7 @@ export function FollowButton({
               setBusy(true);
               setErrorCode(null);
               try {
-                await apiFetch(`/api/me/follow-requests/${encodeURIComponent(targetId)}/reject`, NoContentSchema, {
+                await apiFetch(`/api/me/follow-requests/${encodeURIComponent(targetId)}/reject`, profilesSchemas.NoContentSchema, {
                   method: "POST",
                 });
                 settle("incoming", "none");
@@ -202,7 +205,7 @@ export function FollowButton({
     setBusy(true);
     setErrorCode(null);
     try {
-      const result = await apiFetch(`/api/users/${encodeURIComponent(username)}/follow`, FollowResponseSchema, {
+      const result = await apiFetch(`/api/users/${encodeURIComponent(username)}/follow`, profilesSchemas.FollowResponseSchema, {
         method,
       });
       const next = method === "PUT" ? result.relation : "none";

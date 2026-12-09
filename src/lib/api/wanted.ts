@@ -1,15 +1,10 @@
-import { z } from "zod";
+
 import { apiFetch } from "./client";
-import {
-  WantedEntriesResponseSchema,
-  WantedEntryResponseSchema,
-  WantedListResponseSchema,
-  type AddWantedEntriesRequest,
-  type UpdateWantedEntryRequest,
-  type WantedEntry,
-  type WantedListResponse,
-  type WantedSort,
-} from "./schemas/collection";
+import type { AddWantedEntriesRequest, UpdateWantedEntryRequest, WantedEntry, WantedListResponse, WantedSort } from "./schemas/collection";
+import { lazySchemas } from "./lazy-schemas";
+
+const collectionSchemas = lazySchemas(() => import("./schemas/collection"));
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
 
 export interface WantedQuery {
   page?: number;
@@ -26,11 +21,11 @@ function queryString({ page = 1, pageSize = 20, q, sort }: WantedQuery): string 
 }
 
 export function getMyWantedEntries(query: WantedQuery = {}): Promise<WantedListResponse> {
-  return apiFetch(`/api/me/collection/wanted?${queryString(query)}`, WantedListResponseSchema);
+  return apiFetch(`/api/me/collection/wanted?${queryString(query)}`, collectionSchemas.WantedListResponseSchema);
 }
 
 export function addWantedEntries(input: AddWantedEntriesRequest): Promise<WantedEntry[]> {
-  return apiFetch("/api/me/collection/wanted", WantedEntriesResponseSchema, {
+  return apiFetch("/api/me/collection/wanted", collectionSchemas.WantedEntriesResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -41,7 +36,7 @@ export function updateWantedEntry(
   entryId: string,
   changes: UpdateWantedEntryRequest,
 ): Promise<WantedEntry> {
-  return apiFetch(`/api/me/collection/wanted/${encodeURIComponent(entryId)}`, WantedEntryResponseSchema, {
+  return apiFetch(`/api/me/collection/wanted/${encodeURIComponent(entryId)}`, collectionSchemas.WantedEntryResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(changes),
@@ -49,7 +44,7 @@ export function updateWantedEntry(
 }
 
 export function removeWantedEntry(entryId: string): Promise<null> {
-  return apiFetch(`/api/me/collection/wanted/${encodeURIComponent(entryId)}`, z.null(), {
+  return apiFetch(`/api/me/collection/wanted/${encodeURIComponent(entryId)}`, commonSchemas.NoContentResponseSchema, {
     method: "DELETE",
     headers: { "content-type": "application/json" },
   });

@@ -17,8 +17,8 @@ import {
   CONCERT_URL_MAX,
   SETLISTFM_SETLIST_URL_PATTERN,
   isValidConcertDate,
-  type ConcertEntryDto,
-} from "@/lib/api/schemas/concerts";
+} from "@/lib/api/rules/concerts";
+import type { ConcertEntryDto } from "@/lib/api/schemas/concerts";
 import { concertDateParts } from "./concert-format";
 import { CONCERT_DIALOG_FOOTER, CONCERT_FIELD, CONCERT_LABEL, CONCERT_PICKER_LABEL } from "./concert-ui";
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { z } from "zod";
 import { apiFetch } from "./client";
+import { lazySchemas } from "./lazy-schemas";
 
 describe("apiFetch", () => {
   afterEach(() => {
@@ -17,6 +18,28 @@ describe("apiFetch", () => {
 
     const result = await apiFetch("/api/x", schema);
     expect(result).toEqual({ name: "Pink Floyd" });
+  });
+
+  it("acepta un esquema diferido: lo carga junto con la petición y parsea con él", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ name: "Pink Floyd" }), { status: 200 })),
+    );
+    const loader = vi.fn(async () => ({ NameSchema: schema }));
+    const schemas = lazySchemas(loader);
+
+    await expect(apiFetch("/api/x", schemas.NameSchema)).resolves.toEqual({ name: "Pink Floyd" });
+    expect(loader).toHaveBeenCalledTimes(1);
+  });
+
+  it("con un esquema diferido, un error de la API se informa aunque el esquema no cargue", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "No existe", code: "ARTIST_NOT_FOUND" }), { status: 404 })),
+    );
+    const schemas = lazySchemas<{ NameSchema: typeof schema }>(() => Promise.reject(new Error("chunk")));
+
+    await expect(apiFetch("/api/x", schemas.NameSchema)).rejects.toMatchObject({ code: "ARTIST_NOT_FOUND", status: 404 });
   });
 
   it("declara JSON en un cuerpo de texto sin Content-Type (la API rechaza text/plain) y respeta el que ya venga", async () => {

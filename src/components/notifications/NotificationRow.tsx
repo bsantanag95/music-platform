@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@/i18n/navigation";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { type NotificationGroupValue } from "@/lib/api/schemas/notifications";
-import { NoContentSchema } from "@/lib/api/schemas/profiles";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { notificationText } from "@/lib/notifications/text";
 import { ceremonyHref, hallClassHref } from "@/components/awards/award-links";
@@ -16,6 +15,9 @@ import { UserAvatar } from "@/components/social/UserAvatar";
 import { AppImage } from "@/components/ui/AppImage";
 import { markNotificationsRead } from "./api";
 import { NOTIFICATIONS_COUNT_KEY } from "./query-keys";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface NotificationRowProps {
   group: NotificationGroupValue;
@@ -103,7 +105,7 @@ export function NotificationRow({
     try {
       await apiFetch(
         `/api/me/follow-requests/${encodeURIComponent(requester.id)}/${action}`,
-        NoContentSchema,
+        profilesSchemas.NoContentSchema,
         { method: "POST" },
       );
       onResolved?.();

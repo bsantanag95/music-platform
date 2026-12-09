@@ -7,7 +7,8 @@ import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/lib/api/client";
 import { activateArtistJourney, setArtistJourneySelection } from "@/lib/api/artist-journeys";
-import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { RELEASE_GROUP_CATEGORIES } from "@/lib/api/rules/catalog";
+import type { ReleaseGroup, ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { ArtistJourneyAlbumGroups } from "./ArtistJourneyAlbumGroups";
 import { sortByYear } from "./artist-journey-sort";
 
@@ -19,7 +20,7 @@ interface ArtistJourneyStartModalProps {
   onClose: () => void;
 }
 
-const CATEGORY_ORDER = ReleaseGroupCategorySchema.options;
+const CATEGORY_ORDER = RELEASE_GROUP_CATEGORIES;
 
 // Modal de inicio (openspec: add-artist-journey-management-page, revisión
 // "armar recorrido"): único punto donde se crea un recorrido. Antes, "Armar

@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 const localizedErrorCodes = new Set([
   "RATE_LIMITED",
@@ -32,7 +34,7 @@ export function EmailVerificationNotice({ verified, variant = "settings" }: Emai
     setErrorCode(null);
     setPending(true);
     try {
-      await apiFetch("/api/auth/email/verify/resend", OkResponseSchema, {
+      await apiFetch("/api/auth/email/verify/resend", commonSchemas.OkResponseSchema, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ locale }),

@@ -7,7 +7,10 @@ import { Link } from "@/i18n/navigation";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { Spinner } from "@/components/ui/Spinner";
 import { apiFetch } from "@/lib/api/client";
-import { MutualFollowersResponseSchema, type UserSummary } from "@/lib/api/schemas/profiles";
+import type { UserSummary } from "@/lib/api/schemas/profiles";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface MutualFollowersRowProps {
   username: string;
@@ -88,7 +91,7 @@ function MutualFollowersModal({
     if (!open || users || failed) return;
     apiFetch(
       `/api/users/${encodeURIComponent(username)}/mutual-followers?pageSize=50`,
-      MutualFollowersResponseSchema,
+      profilesSchemas.MutualFollowersResponseSchema,
     )
       .then((response) => setUsers(response.users))
       .catch(() => setFailed(true));

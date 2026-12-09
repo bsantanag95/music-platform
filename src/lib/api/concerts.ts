@@ -1,25 +1,15 @@
-import { z } from "zod";
+
 import { apiFetch } from "./client";
-import {
-  ConcertAttendanceResponseSchema,
-  ConcertCandidatesResponseSchema,
-  ConcertEntryResponseSchema,
-  ConcertReportResponseSchema,
-  SharedConcertCreatedResponseSchema,
-  type ConcertAttendanceResponse,
-  type ConcertCandidate,
-  type CreateSharedConcertRequest,
-  type ReportConcertRequest,
-  type SharedConcertCreatedResponse,
-  type ConcertEntryDto,
-  type CreateConcertRequest,
-  type UpdateConcertRequest,
-} from "./schemas/concerts";
+import type { ConcertAttendanceResponse, ConcertCandidate, CreateSharedConcertRequest, ReportConcertRequest, SharedConcertCreatedResponse, ConcertEntryDto, CreateConcertRequest, UpdateConcertRequest } from "./schemas/concerts";
+import { lazySchemas } from "./lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
+const concertsSchemas = lazySchemas(() => import("./schemas/concerts"));
 
 // Cliente de Mis conciertos (openspec: add-my-concerts). Las respuestas se validan con Zod en `apiFetch`.
 
 export function createConcert(input: CreateConcertRequest): Promise<ConcertEntryDto> {
-  return apiFetch("/api/me/concerts", ConcertEntryResponseSchema, {
+  return apiFetch("/api/me/concerts", concertsSchemas.ConcertEntryResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -27,7 +17,7 @@ export function createConcert(input: CreateConcertRequest): Promise<ConcertEntry
 }
 
 export function updateConcert(id: string, changes: UpdateConcertRequest): Promise<ConcertEntryDto> {
-  return apiFetch(`/api/me/concerts/${encodeURIComponent(id)}`, ConcertEntryResponseSchema, {
+  return apiFetch(`/api/me/concerts/${encodeURIComponent(id)}`, concertsSchemas.ConcertEntryResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(changes),
@@ -35,12 +25,12 @@ export function updateConcert(id: string, changes: UpdateConcertRequest): Promis
 }
 
 export function removeConcert(id: string): Promise<null> {
-  return apiFetch(`/api/me/concerts/${encodeURIComponent(id)}`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/me/concerts/${encodeURIComponent(id)}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 /** "Estuve ahí" en un concierto compartido (openspec: add-shared-concerts-phase1). */
 export function attendConcert(concertId: string, artistId?: string): Promise<ConcertAttendanceResponse> {
-  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/attendance`, ConcertAttendanceResponseSchema, {
+  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/attendance`, concertsSchemas.ConcertAttendanceResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(artistId ? { artistId } : {}),
@@ -49,14 +39,14 @@ export function attendConcert(concertId: string, artistId?: string): Promise<Con
 
 /** Quita "Estuve ahí" (borra el registro solo si lo creó la acción y nunca se editó). */
 export function unattendConcert(concertId: string): Promise<null> {
-  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/attendance`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/attendance`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 // Conciertos de la comunidad (openspec: add-shared-concerts-phase2).
 
 /** Crea un concierto de la comunidad (nace por confirmar, con quien lo crea como asistente). */
 export function createSharedConcert(input: CreateSharedConcertRequest): Promise<SharedConcertCreatedResponse> {
-  return apiFetch("/api/concerts", SharedConcertCreatedResponseSchema, {
+  return apiFetch("/api/concerts", concertsSchemas.SharedConcertCreatedResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -66,12 +56,12 @@ export function createSharedConcert(input: CreateSharedConcertRequest): Promise<
 /** Conciertos del artista a ±1 día, antes de crear uno ("¿Es alguno de estos?"). */
 export function fetchConcertCandidates(artistId: string, date: string, city: string): Promise<ConcertCandidate[]> {
   const params = new URLSearchParams({ artistId, date, city });
-  return apiFetch(`/api/concerts/candidates?${params.toString()}`, ConcertCandidatesResponseSchema).then((response) => response.candidates);
+  return apiFetch(`/api/concerts/candidates?${params.toString()}`, concertsSchemas.ConcertCandidatesResponseSchema).then((response) => response.candidates);
 }
 
 /** Reporta un concierto con un motivo cerrado y un texto opcional. */
 export function reportSharedConcert(concertId: string, input: ReportConcertRequest): Promise<unknown> {
-  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/report`, ConcertReportResponseSchema, {
+  return apiFetch(`/api/concerts/${encodeURIComponent(concertId)}/report`, concertsSchemas.ConcertReportResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -82,7 +72,7 @@ export function reportSharedConcert(concertId: string, input: ReportConcertReque
 
 /** Enlaza un recuerdo propio a un concierto sugerido. */
 export function linkConcertEntry(entryId: string, concertId: string): Promise<ConcertEntryDto> {
-  return apiFetch(`/api/me/concerts/${encodeURIComponent(entryId)}/link`, ConcertEntryResponseSchema, {
+  return apiFetch(`/api/me/concerts/${encodeURIComponent(entryId)}/link`, concertsSchemas.ConcertEntryResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ concertId }),
@@ -91,14 +81,14 @@ export function linkConcertEntry(entryId: string, concertId: string): Promise<Co
 
 /** Desvincula un recuerdo de su concierto (lo conserva). */
 export function unlinkConcertEntry(entryId: string): Promise<ConcertEntryDto> {
-  return apiFetch(`/api/me/concerts/${encodeURIComponent(entryId)}/link`, ConcertEntryResponseSchema, { method: "DELETE" }).then(
+  return apiFetch(`/api/me/concerts/${encodeURIComponent(entryId)}/link`, concertsSchemas.ConcertEntryResponseSchema, { method: "DELETE" }).then(
     (response) => response.entry,
   );
 }
 
 /** "No es este": descarta la sugerencia. */
 export function dismissConcertSuggestion(entryId: string, concertId: string): Promise<null> {
-  return apiFetch(`/api/me/concerts/${encodeURIComponent(entryId)}/dismissals`, z.null(), {
+  return apiFetch(`/api/me/concerts/${encodeURIComponent(entryId)}/dismissals`, commonSchemas.NoContentResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ concertId }),

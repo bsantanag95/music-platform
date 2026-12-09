@@ -15,7 +15,8 @@ import { createListenEntry, updateListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
 import { deleteRating, saveRating } from "@/lib/api/social";
 import { isScoreCoherent } from "@/lib/rating-range";
-import { ListenReactionSchema, type ListenEntry, type ListenReaction } from "@/lib/api/schemas/diary";
+import type { ListenEntry, ListenReaction } from "@/lib/api/schemas/diary";
+import { LISTEN_REACTIONS } from "@/services/diary/types";
 import { formatDuration, formatStars, summarizeDurations } from "@/components/album/album-format";
 import type { AlbumTrack, AlbumCredit } from "@/services/catalog/album-detail";
 import { VersionAttributeTags } from "@/components/catalog/VersionAttributeTags";
@@ -484,7 +485,7 @@ export function TrackList({
                         )}
                         {openPanel.kind === "react" && (
                           <div role="group" aria-label={t("menu.react")} className="flex flex-wrap gap-2">
-                            {ListenReactionSchema.options.map((reaction) => (
+                            {LISTEN_REACTIONS.map((reaction) => (
                               <button
                                 key={reaction}
                                 type="button"

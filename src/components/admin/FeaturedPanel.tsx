@@ -3,13 +3,17 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { NoContentResponseSchema } from "@/lib/api/schemas/common";
-import { EditorialListMutationResponseSchema, FeaturedAdminResponseSchema } from "@/lib/api/schemas/editorial";
+
+
 import type { FeaturedAdminResponse, FeaturedAdminRow } from "@/lib/api/schemas/editorial";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { collectionTitle } from "@/services/discovery/collections/titles";
 import { COLLECTION_FAMILIES, type CollectionFamily } from "@/services/discovery/collections/families";
 import { COLLECTION_RAIL_LIMIT } from "@/services/discovery/constants";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
+const editorialSchemas = lazySchemas(() => import("@/lib/api/schemas/editorial"));
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -54,12 +58,12 @@ export function FeaturedPanel({ initial, canPublish }: { initial: FeaturedAdminR
     setError(null);
     try {
       await action();
-      setData(await apiFetch("/api/admin/editorial/featured", FeaturedAdminResponseSchema));
+      setData(await apiFetch("/api/admin/editorial/featured", editorialSchemas.FeaturedAdminResponseSchema));
     } catch (caught) {
       setError(caught instanceof ApiError ? tErrors(`${caught.code}.description`) : tErrors("INTERNAL_ERROR.description"));
       // Un conflicto de orden deja la pantalla desactualizada: se recarga el estado vigente.
       if (caught instanceof ApiError && caught.code === "FEATURED_ORDER_CONFLICT") {
-        setData(await apiFetch("/api/admin/editorial/featured", FeaturedAdminResponseSchema).catch(() => data));
+        setData(await apiFetch("/api/admin/editorial/featured", editorialSchemas.FeaturedAdminResponseSchema).catch(() => data));
       }
     } finally {
       setBusy(false);
@@ -73,7 +77,7 @@ export function FeaturedPanel({ initial, canPublish }: { initial: FeaturedAdminR
     if (target < 0 || target >= ids.length) return;
     [ids[index], ids[target]] = [ids[target]!, ids[index]!];
     void run(() =>
-      apiFetch("/api/admin/editorial/featured/order", EditorialListMutationResponseSchema, {
+      apiFetch("/api/admin/editorial/featured/order", editorialSchemas.EditorialListMutationResponseSchema, {
         method: "PUT",
         headers: JSON_HEADERS,
         body: JSON.stringify({ listIds: ids }),
@@ -88,7 +92,7 @@ export function FeaturedPanel({ initial, canPublish }: { initial: FeaturedAdminR
     if (startsAt) body.startsAt = fromLocalInput(startsAt);
     setScheduling(null);
     void run(() =>
-      apiFetch(`/api/admin/editorial/featured/${listId}`, EditorialListMutationResponseSchema, {
+      apiFetch(`/api/admin/editorial/featured/${listId}`, editorialSchemas.EditorialListMutationResponseSchema, {
         method: "PATCH",
         headers: JSON_HEADERS,
         body: JSON.stringify(body),
@@ -103,7 +107,7 @@ export function FeaturedPanel({ initial, canPublish }: { initial: FeaturedAdminR
     if (addStartsAt) body.startsAt = fromLocalInput(addStartsAt);
     if (addExpiresAt) body.expiresAt = fromLocalInput(addExpiresAt);
     void run(async () => {
-      await apiFetch("/api/admin/editorial/featured", EditorialListMutationResponseSchema, {
+      await apiFetch("/api/admin/editorial/featured", editorialSchemas.EditorialListMutationResponseSchema, {
         method: "POST",
         headers: JSON_HEADERS,
         body: JSON.stringify(body),
@@ -119,7 +123,7 @@ export function FeaturedPanel({ initial, canPublish }: { initial: FeaturedAdminR
     if (!removing) return;
     const { listId } = removing;
     setRemoving(null);
-    void run(() => apiFetch(`/api/admin/editorial/featured/${listId}`, NoContentResponseSchema, { method: "DELETE" }));
+    void run(() => apiFetch(`/api/admin/editorial/featured/${listId}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" }));
   };
 
   // Las colecciones generadas se muestran con el título del idioma de la consola (openspec: localize-collection-titles).

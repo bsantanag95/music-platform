@@ -10,7 +10,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:105"
+        "src/lib/api/diary.ts:98"
       ]
     },
     {
@@ -23,8 +23,8 @@
         }
       ],
       "callers": [
-        "src/components/admin/FeaturedPanel.tsx:57",
-        "src/components/admin/FeaturedPanel.tsx:62"
+        "src/components/admin/FeaturedPanel.tsx:61",
+        "src/components/admin/FeaturedPanel.tsx:66"
       ]
     },
     {
@@ -37,7 +37,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/FeaturedPanel.tsx:106"
+        "src/components/admin/FeaturedPanel.tsx:110"
       ]
     },
     {
@@ -50,7 +50,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/FeaturedPanel.tsx:122"
+        "src/components/admin/FeaturedPanel.tsx:126"
       ]
     },
     {
@@ -63,7 +63,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/FeaturedPanel.tsx:91"
+        "src/components/admin/FeaturedPanel.tsx:95"
       ]
     },
     {
@@ -76,7 +76,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/FeaturedPanel.tsx:76"
+        "src/components/admin/FeaturedPanel.tsx:80"
       ]
     },
     {
@@ -89,7 +89,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/EditorialConsole.tsx:60"
+        "src/components/admin/EditorialConsole.tsx:65"
       ]
     },
     {
@@ -102,7 +102,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/EditorialConsole.tsx:112"
+        "src/components/admin/EditorialConsole.tsx:117"
       ]
     },
     {
@@ -115,7 +115,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/EditorialConsole.tsx:72"
+        "src/components/admin/EditorialConsole.tsx:77"
       ]
     },
     {
@@ -128,7 +128,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/EditorialConsole.tsx:76"
+        "src/components/admin/EditorialConsole.tsx:81"
       ]
     },
     {
@@ -141,7 +141,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/EditorialConsole.tsx:76"
+        "src/components/admin/EditorialConsole.tsx:81"
       ]
     },
     {
@@ -154,8 +154,8 @@
         }
       ],
       "callers": [
-        "src/components/admin/EditorialConsole.tsx:76",
-        "src/components/admin/EditorialConsole.tsx:94"
+        "src/components/admin/EditorialConsole.tsx:81",
+        "src/components/admin/EditorialConsole.tsx:99"
       ]
     },
     {
@@ -168,7 +168,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/EditorialConsole.tsx:76"
+        "src/components/admin/EditorialConsole.tsx:81"
       ]
     },
     {
@@ -181,7 +181,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/TemplatesPanel.tsx:27"
+        "src/components/admin/TemplatesPanel.tsx:29"
       ]
     },
     {
@@ -194,7 +194,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/TemplatesPanel.tsx:36"
+        "src/components/admin/TemplatesPanel.tsx:38"
       ]
     },
     {
@@ -207,7 +207,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/TemplatesPanel.tsx:36"
+        "src/components/admin/TemplatesPanel.tsx:38"
       ]
     },
     {
@@ -220,7 +220,7 @@
         }
       ],
       "callers": [
-        "src/components/admin/TemplatesPanel.tsx:36"
+        "src/components/admin/TemplatesPanel.tsx:38"
       ]
     },
     {
@@ -233,7 +233,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:125"
+        "src/lib/api/catalog.ts:104"
       ]
     },
     {
@@ -246,7 +246,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:115"
+        "src/lib/api/catalog.ts:94"
       ]
     },
     {
@@ -272,7 +272,7 @@
         }
       ],
       "callers": [
-        "src/components/auth/VerifyEmailForm.tsx:28"
+        "src/components/auth/VerifyEmailForm.tsx:30"
       ]
     },
     {
@@ -285,7 +285,7 @@
         }
       ],
       "callers": [
-        "src/components/auth/EmailVerificationNotice.tsx:35"
+        "src/components/auth/EmailVerificationNotice.tsx:37"
       ]
     },
     {
@@ -298,7 +298,7 @@
         }
       ],
       "callers": [
-        "src/components/auth/AuthForm.tsx:122"
+        "src/components/auth/AuthForm.tsx:125"
       ]
     },
     {
@@ -324,7 +324,7 @@
         }
       ],
       "callers": [
-        "src/components/auth/AuthForm.tsx:122"
+        "src/components/auth/AuthForm.tsx:125"
       ]
     },
     {
@@ -337,7 +337,7 @@
         }
       ],
       "callers": [
-        "src/components/auth/ForgotPasswordForm.tsx:42"
+        "src/components/auth/ForgotPasswordForm.tsx:44"
       ]
     },
     {
@@ -350,7 +350,7 @@
         }
       ],
       "callers": [
-        "src/components/auth/ResetPasswordForm.tsx:57"
+        "src/components/auth/ResetPasswordForm.tsx:59"
       ]
     },
     {
@@ -363,7 +363,7 @@
         }
       ],
       "callers": [
-        "src/components/auth/AuthForm.tsx:122"
+        "src/components/auth/AuthForm.tsx:125"
       ]
     },
     {
@@ -376,7 +376,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/RevokeSessionsButton.tsx:26"
+        "src/components/settings/RevokeSessionsButton.tsx:28"
       ]
     },
     {
@@ -389,7 +389,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:79"
+        "src/lib/api/camino.ts:77"
       ]
     },
     {
@@ -402,7 +402,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-reports.ts:28"
+        "src/lib/api/catalog-reports.ts:17"
       ]
     },
     {
@@ -415,7 +415,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-reports.ts:50"
+        "src/lib/api/catalog-reports.ts:39"
       ]
     },
     {
@@ -428,7 +428,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:35"
+        "src/lib/api/social.ts:25"
       ]
     },
     {
@@ -441,7 +441,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:36"
+        "src/lib/api/social.ts:26"
       ]
     },
     {
@@ -454,7 +454,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:138"
+        "src/lib/api/lists.ts:121"
       ]
     },
     {
@@ -462,12 +462,12 @@
       "route": "/api/catalog/[target]/[id]/ratings",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:31"
+        "src/lib/api/social.ts:21"
       ]
     },
     {
@@ -480,7 +480,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:29"
+        "src/lib/api/social.ts:19"
       ]
     },
     {
@@ -493,7 +493,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:30"
+        "src/lib/api/social.ts:20"
       ]
     },
     {
@@ -506,7 +506,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:48"
+        "src/lib/api/social.ts:38"
       ]
     },
     {
@@ -519,7 +519,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:49"
+        "src/lib/api/social.ts:39"
       ]
     },
     {
@@ -532,7 +532,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:93"
+        "src/lib/api/catalog.ts:72"
       ]
     },
     {
@@ -545,7 +545,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:130"
+        "src/lib/api/catalog.ts:109"
       ]
     },
     {
@@ -553,12 +553,12 @@
       "route": "/api/catalog/comments/[commentId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:42"
+        "src/lib/api/social.ts:32"
       ]
     },
     {
@@ -571,7 +571,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:40"
+        "src/lib/api/social.ts:30"
       ]
     },
     {
@@ -584,7 +584,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:37"
+        "src/lib/api/social.ts:27"
       ]
     },
     {
@@ -597,7 +597,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:45"
+        "src/lib/api/social.ts:35"
       ]
     },
     {
@@ -610,7 +610,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:44"
+        "src/lib/api/social.ts:34"
       ]
     },
     {
@@ -623,7 +623,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:39"
+        "src/lib/api/social.ts:29"
       ]
     },
     {
@@ -636,7 +636,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:41"
+        "src/lib/api/social.ts:31"
       ]
     },
     {
@@ -649,7 +649,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:97"
+        "src/lib/api/catalog.ts:76"
       ]
     },
     {
@@ -662,7 +662,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:101"
+        "src/lib/api/catalog.ts:80"
       ]
     },
     {
@@ -675,7 +675,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:106"
+        "src/lib/api/catalog.ts:85"
       ]
     },
     {
@@ -688,7 +688,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:21"
+        "src/lib/api/genres.ts:20"
       ]
     },
     {
@@ -696,12 +696,12 @@
       "route": "/api/catalog/reviews/[reviewId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:51"
+        "src/lib/api/social.ts:41"
       ]
     },
     {
@@ -714,7 +714,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:50"
+        "src/lib/api/social.ts:40"
       ]
     },
     {
@@ -735,9 +735,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:68",
-        "src/lib/api/catalog.ts:72",
-        "src/lib/api/catalog.ts:76"
+        "src/lib/api/catalog.ts:47",
+        "src/lib/api/catalog.ts:51",
+        "src/lib/api/catalog.ts:55"
       ]
     },
     {
@@ -750,7 +750,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:59"
+        "src/lib/api/concerts.ts:49"
       ]
     },
     {
@@ -758,12 +758,12 @@
       "route": "/api/concerts/[id]/attendance",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:52"
+        "src/lib/api/concerts.ts:42"
       ]
     },
     {
@@ -776,7 +776,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:43"
+        "src/lib/api/concerts.ts:33"
       ]
     },
     {
@@ -789,7 +789,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:74"
+        "src/lib/api/concerts.ts:64"
       ]
     },
     {
@@ -802,7 +802,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:69"
+        "src/lib/api/concerts.ts:59"
       ]
     },
     {
@@ -815,7 +815,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-reports.ts:58"
+        "src/lib/api/catalog-reports.ts:47"
       ]
     },
     {
@@ -828,7 +828,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-corrections.ts:18"
+        "src/lib/api/catalog-corrections.ts:13"
       ]
     },
     {
@@ -841,7 +841,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-corrections.ts:40"
+        "src/lib/api/catalog-corrections.ts:35"
       ]
     },
     {
@@ -854,7 +854,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-corrections.ts:44"
+        "src/lib/api/catalog-corrections.ts:39"
       ]
     },
     {
@@ -867,7 +867,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-corrections.ts:23"
+        "src/lib/api/catalog-corrections.ts:18"
       ]
     },
     {
@@ -880,7 +880,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-corrections.ts:32"
+        "src/lib/api/catalog-corrections.ts:27"
       ]
     },
     {
@@ -893,7 +893,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-reports.ts:46"
+        "src/lib/api/catalog-reports.ts:35"
       ]
     },
     {
@@ -906,7 +906,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/manual-releases.ts:25"
+        "src/lib/api/manual-releases.ts:19"
       ]
     },
     {
@@ -919,7 +919,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/manual-releases.ts:33"
+        "src/lib/api/manual-releases.ts:27"
       ]
     },
     {
@@ -932,7 +932,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/manual-releases.ts:29"
+        "src/lib/api/manual-releases.ts:23"
       ]
     },
     {
@@ -945,7 +945,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/manual-releases.ts:49"
+        "src/lib/api/manual-releases.ts:43"
       ]
     },
     {
@@ -958,7 +958,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/manual-releases.ts:45"
+        "src/lib/api/manual-releases.ts:39"
       ]
     },
     {
@@ -971,7 +971,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/manual-releases.ts:41"
+        "src/lib/api/manual-releases.ts:35"
       ]
     },
     {
@@ -984,7 +984,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/manual-releases.ts:37"
+        "src/lib/api/manual-releases.ts:31"
       ]
     },
     {
@@ -997,7 +997,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-reports.ts:38"
+        "src/lib/api/catalog-reports.ts:27"
       ]
     },
     {
@@ -1010,7 +1010,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-reports.ts:42"
+        "src/lib/api/catalog-reports.ts:31"
       ]
     },
     {
@@ -1023,7 +1023,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog-reports.ts:54"
+        "src/lib/api/catalog-reports.ts:43"
       ]
     },
     {
@@ -1036,7 +1036,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:15"
+        "src/lib/api/genres.ts:14"
       ]
     },
     {
@@ -1049,7 +1049,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:108"
+        "src/lib/api/lists.ts:91"
       ]
     },
     {
@@ -1062,7 +1062,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:125"
+        "src/lib/api/lists.ts:108"
       ]
     },
     {
@@ -1075,7 +1075,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:115"
+        "src/lib/api/lists.ts:98"
       ]
     },
     {
@@ -1088,7 +1088,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/DeleteAccountDialog.tsx:45"
+        "src/components/settings/account/DeleteAccountDialog.tsx:47"
       ]
     },
     {
@@ -1101,7 +1101,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/DeactivateAccountDialog.tsx:31"
+        "src/components/settings/account/DeactivateAccountDialog.tsx:33"
       ]
     },
     {
@@ -1114,7 +1114,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/ChangeEmailDialog.tsx:43"
+        "src/components/settings/account/ChangeEmailDialog.tsx:45"
       ]
     },
     {
@@ -1127,7 +1127,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/SignInCard.tsx:63"
+        "src/components/settings/account/SignInCard.tsx:65"
       ]
     },
     {
@@ -1140,7 +1140,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/ChangePasswordDialog.tsx:44"
+        "src/components/settings/account/ChangePasswordDialog.tsx:46"
       ]
     },
     {
@@ -1153,7 +1153,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/ChangePasswordDialog.tsx:44"
+        "src/components/settings/account/ChangePasswordDialog.tsx:46"
       ]
     },
     {
@@ -1166,7 +1166,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/ChangeUsernameDialog.tsx:91"
+        "src/components/settings/account/ChangeUsernameDialog.tsx:93"
       ]
     },
     {
@@ -1179,7 +1179,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/ChangeUsernameDialog.tsx:70"
+        "src/components/settings/account/ChangeUsernameDialog.tsx:72"
       ]
     },
     {
@@ -1192,7 +1192,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/artist-journeys.ts:23"
+        "src/lib/api/artist-journeys.ts:22"
       ]
     },
     {
@@ -1200,12 +1200,12 @@
       "route": "/api/me/artist-journeys/[artistId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/artist-journeys.ts:38"
+        "src/lib/api/artist-journeys.ts:37"
       ]
     },
     {
@@ -1218,7 +1218,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/artist-journeys.ts:11"
+        "src/lib/api/artist-journeys.ts:10"
       ]
     },
     {
@@ -1231,7 +1231,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/artist-journeys.ts:29"
+        "src/lib/api/artist-journeys.ts:28"
       ]
     },
     {
@@ -1244,7 +1244,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/artist-journeys.ts:70"
+        "src/lib/api/artist-journeys.ts:69"
       ]
     },
     {
@@ -1257,7 +1257,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/artist-journeys.ts:62"
+        "src/lib/api/artist-journeys.ts:61"
       ]
     },
     {
@@ -1270,7 +1270,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/artist-journeys.ts:50"
+        "src/lib/api/artist-journeys.ts:49"
       ]
     },
     {
@@ -1283,7 +1283,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:15"
+        "src/lib/api/camino.ts:13"
       ]
     },
     {
@@ -1296,7 +1296,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:29"
+        "src/lib/api/camino.ts:27"
       ]
     },
     {
@@ -1304,12 +1304,12 @@
       "route": "/api/me/caminos/[caminoId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:37"
+        "src/lib/api/camino.ts:35"
       ]
     },
     {
@@ -1322,7 +1322,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:19"
+        "src/lib/api/camino.ts:17"
       ]
     },
     {
@@ -1335,7 +1335,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:41"
+        "src/lib/api/camino.ts:39"
       ]
     },
     {
@@ -1348,7 +1348,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:49"
+        "src/lib/api/camino.ts:47"
       ]
     },
     {
@@ -1361,7 +1361,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:61"
+        "src/lib/api/camino.ts:59"
       ]
     },
     {
@@ -1374,7 +1374,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:55"
+        "src/lib/api/camino.ts:53"
       ]
     },
     {
@@ -1391,8 +1391,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:22",
-        "src/lib/api/laminas.ts:61"
+        "src/lib/api/laminas.ts:13",
+        "src/lib/api/laminas.ts:52"
       ]
     },
     {
@@ -1405,7 +1405,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:30"
+        "src/lib/api/laminas.ts:21"
       ]
     },
     {
@@ -1418,7 +1418,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:69"
+        "src/lib/api/laminas.ts:60"
       ]
     },
     {
@@ -1435,8 +1435,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:26",
-        "src/lib/api/laminas.ts:73"
+        "src/lib/api/laminas.ts:17",
+        "src/lib/api/laminas.ts:64"
       ]
     },
     {
@@ -1453,9 +1453,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:34",
-        "src/lib/api/laminas.ts:38",
-        "src/lib/api/laminas.ts:65"
+        "src/lib/api/laminas.ts:25",
+        "src/lib/api/laminas.ts:29",
+        "src/lib/api/laminas.ts:56"
       ]
     },
     {
@@ -1468,7 +1468,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:46"
+        "src/lib/api/laminas.ts:37"
       ]
     },
     {
@@ -1485,8 +1485,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:42",
-        "src/lib/api/laminas.ts:81"
+        "src/lib/api/laminas.ts:33",
+        "src/lib/api/laminas.ts:72"
       ]
     },
     {
@@ -1499,7 +1499,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:77"
+        "src/lib/api/laminas.ts:68"
       ]
     },
     {
@@ -1512,7 +1512,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:115"
+        "src/lib/api/laminas.ts:106"
       ]
     },
     {
@@ -1525,7 +1525,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:111"
+        "src/lib/api/laminas.ts:102"
       ]
     },
     {
@@ -1538,7 +1538,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/collection.ts:50"
+        "src/lib/api/collection.ts:42"
       ]
     },
     {
@@ -1551,7 +1551,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/collection.ts:98"
+        "src/lib/api/collection.ts:90"
       ]
     },
     {
@@ -1564,7 +1564,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/collection.ts:71"
+        "src/lib/api/collection.ts:63"
       ]
     },
     {
@@ -1572,12 +1572,12 @@
       "route": "/api/me/collection/[entryId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/collection.ts:106"
+        "src/lib/api/collection.ts:98"
       ]
     },
     {
@@ -1590,7 +1590,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/collection.ts:82"
+        "src/lib/api/collection.ts:74"
       ]
     },
     {
@@ -1603,7 +1603,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/wanted.ts:29"
+        "src/lib/api/wanted.ts:24"
       ]
     },
     {
@@ -1616,7 +1616,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/wanted.ts:33"
+        "src/lib/api/wanted.ts:28"
       ]
     },
     {
@@ -1624,12 +1624,12 @@
       "route": "/api/me/collection/wanted/[entryId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/wanted.ts:52"
+        "src/lib/api/wanted.ts:47"
       ]
     },
     {
@@ -1642,7 +1642,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/wanted.ts:44"
+        "src/lib/api/wanted.ts:39"
       ]
     },
     {
@@ -1655,7 +1655,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:22"
+        "src/lib/api/concerts.ts:12"
       ]
     },
     {
@@ -1663,12 +1663,12 @@
       "route": "/api/me/concerts/[id]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:38"
+        "src/lib/api/concerts.ts:28"
       ]
     },
     {
@@ -1681,7 +1681,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:30"
+        "src/lib/api/concerts.ts:20"
       ]
     },
     {
@@ -1689,12 +1689,12 @@
       "route": "/api/me/concerts/[id]/dismissals",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:101"
+        "src/lib/api/concerts.ts:91"
       ]
     },
     {
@@ -1707,7 +1707,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:94"
+        "src/lib/api/concerts.ts:84"
       ]
     },
     {
@@ -1720,7 +1720,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/concerts.ts:85"
+        "src/lib/api/concerts.ts:75"
       ]
     },
     {
@@ -1733,7 +1733,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/DefaultAudienceSettings.tsx:92"
+        "src/components/settings/DefaultAudienceSettings.tsx:89"
       ]
     },
     {
@@ -1746,7 +1746,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/DefaultAudienceSettings.tsx:121"
+        "src/components/settings/DefaultAudienceSettings.tsx:118"
       ]
     },
     {
@@ -1759,7 +1759,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:50"
+        "src/lib/api/diary.ts:43"
       ]
     },
     {
@@ -1772,7 +1772,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:109"
+        "src/lib/api/diary.ts:102"
       ]
     },
     {
@@ -1780,12 +1780,12 @@
       "route": "/api/me/diary/[id]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:128"
+        "src/lib/api/diary.ts:121"
       ]
     },
     {
@@ -1798,7 +1798,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:120"
+        "src/lib/api/diary.ts:113"
       ]
     },
     {
@@ -1811,7 +1811,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:140"
+        "src/lib/api/diary.ts:133"
       ]
     },
     {
@@ -1824,7 +1824,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:134"
+        "src/lib/api/diary.ts:127"
       ]
     },
     {
@@ -1837,7 +1837,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:57"
+        "src/lib/api/diary.ts:50"
       ]
     },
     {
@@ -1850,7 +1850,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:121"
+        "src/lib/api/laminas.ts:112"
       ]
     },
     {
@@ -1863,7 +1863,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/LifecycleCards.tsx:38"
+        "src/components/settings/account/LifecycleCards.tsx:40"
       ]
     },
     {
@@ -1871,12 +1871,12 @@
       "route": "/api/me/favorites",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/favorites.ts:79"
+        "src/lib/api/favorites.ts:74"
       ]
     },
     {
@@ -1889,7 +1889,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/favorites.ts:36"
+        "src/lib/api/favorites.ts:31"
       ]
     },
     {
@@ -1906,8 +1906,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/favorites.ts:87",
-        "src/lib/api/favorites.ts:99"
+        "src/lib/api/favorites.ts:82",
+        "src/lib/api/favorites.ts:94"
       ]
     },
     {
@@ -1920,8 +1920,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/favorites.ts:59",
-        "src/lib/api/favorites.ts:71"
+        "src/lib/api/favorites.ts:54",
+        "src/lib/api/favorites.ts:66"
       ]
     },
     {
@@ -1934,7 +1934,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:83"
+        "src/lib/api/diary.ts:76"
       ]
     },
     {
@@ -1947,7 +1947,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:88"
+        "src/lib/api/diary.ts:81"
       ]
     },
     {
@@ -1960,7 +1960,7 @@
         }
       ],
       "callers": [
-        "src/components/social/FollowRequestList.tsx:142"
+        "src/components/social/FollowRequestList.tsx:139"
       ]
     },
     {
@@ -1973,9 +1973,9 @@
         }
       ],
       "callers": [
-        "src/components/notifications/NotificationRow.tsx:104",
-        "src/components/social/FollowButton.tsx:133",
-        "src/components/social/FollowRequestList.tsx:117"
+        "src/components/notifications/NotificationRow.tsx:106",
+        "src/components/social/FollowButton.tsx:136",
+        "src/components/social/FollowRequestList.tsx:114"
       ]
     },
     {
@@ -1988,8 +1988,8 @@
         }
       ],
       "callers": [
-        "src/components/notifications/NotificationRow.tsx:104",
-        "src/components/social/FollowButton.tsx:153"
+        "src/components/notifications/NotificationRow.tsx:106",
+        "src/components/social/FollowButton.tsx:156"
       ]
     },
     {
@@ -2002,7 +2002,7 @@
         }
       ],
       "callers": [
-        "src/components/social/FollowRequestList.tsx:84"
+        "src/components/social/FollowRequestList.tsx:81"
       ]
     },
     {
@@ -2015,7 +2015,7 @@
         }
       ],
       "callers": [
-        "src/components/social/SentRequestList.tsx:59"
+        "src/components/social/SentRequestList.tsx:62"
       ]
     },
     {
@@ -2028,7 +2028,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:48"
+        "src/lib/api/lists.ts:31"
       ]
     },
     {
@@ -2041,7 +2041,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:172"
+        "src/lib/api/lists.ts:155"
       ]
     },
     {
@@ -2049,12 +2049,12 @@
       "route": "/api/me/lists/[listId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:188"
+        "src/lib/api/lists.ts:171"
       ]
     },
     {
@@ -2067,7 +2067,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:157"
+        "src/lib/api/lists.ts:140"
       ]
     },
     {
@@ -2080,7 +2080,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:180"
+        "src/lib/api/lists.ts:163"
       ]
     },
     {
@@ -2093,7 +2093,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:192"
+        "src/lib/api/lists.ts:175"
       ]
     },
     {
@@ -2106,7 +2106,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:206"
+        "src/lib/api/lists.ts:189"
       ]
     },
     {
@@ -2119,7 +2119,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:200"
+        "src/lib/api/lists.ts:183"
       ]
     },
     {
@@ -2127,12 +2127,12 @@
       "route": "/api/me/lists/[listId]/pin",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:59"
+        "src/lib/api/lists.ts:42"
       ]
     },
     {
@@ -2140,12 +2140,12 @@
       "route": "/api/me/lists/[listId]/pin",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:55"
+        "src/lib/api/lists.ts:38"
       ]
     },
     {
@@ -2158,7 +2158,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/marks.ts:9"
+        "src/lib/api/marks.ts:12"
       ]
     },
     {
@@ -2171,8 +2171,8 @@
         }
       ],
       "callers": [
-        "src/components/notifications/NotificationPreferencesForm.tsx:109",
-        "src/components/notifications/NotificationPreferencesForm.tsx:132"
+        "src/components/notifications/NotificationPreferencesForm.tsx:107",
+        "src/components/notifications/NotificationPreferencesForm.tsx:130"
       ]
     },
     {
@@ -2185,7 +2185,7 @@
         }
       ],
       "callers": [
-        "src/components/notifications/api.ts:39"
+        "src/components/notifications/api.ts:37"
       ]
     },
     {
@@ -2198,7 +2198,7 @@
         }
       ],
       "callers": [
-        "src/components/notifications/api.ts:21"
+        "src/components/notifications/api.ts:19"
       ]
     },
     {
@@ -2211,7 +2211,7 @@
         }
       ],
       "callers": [
-        "src/components/notifications/api.ts:60"
+        "src/components/notifications/api.ts:58"
       ]
     },
     {
@@ -2224,7 +2224,7 @@
         }
       ],
       "callers": [
-        "src/components/notifications/api.ts:53"
+        "src/components/notifications/api.ts:51"
       ]
     },
     {
@@ -2237,7 +2237,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/onboarding.ts:17"
+        "src/lib/api/onboarding.ts:15"
       ]
     },
     {
@@ -2250,7 +2250,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/onboarding.ts:29"
+        "src/lib/api/onboarding.ts:27"
       ]
     },
     {
@@ -2263,7 +2263,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/LanguagePreference.tsx:29"
+        "src/components/settings/account/LanguagePreference.tsx:31"
       ]
     },
     {
@@ -2276,10 +2276,10 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerIdentityEditor.tsx:114",
-        "src/components/settings/DefaultAudienceSettings.tsx:61",
-        "src/components/settings/DisplayNameForm.tsx:37",
-        "src/components/social/PrivacySettings.tsx:28"
+        "src/components/profiles/OwnerIdentityEditor.tsx:116",
+        "src/components/settings/DefaultAudienceSettings.tsx:58",
+        "src/components/settings/DisplayNameForm.tsx:39",
+        "src/components/social/PrivacySettings.tsx:31"
       ]
     },
     {
@@ -2292,7 +2292,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerIdentityCardEditor.tsx:116"
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:118"
       ]
     },
     {
@@ -2305,7 +2305,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerIdentityCardEditor.tsx:98"
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:100"
       ]
     },
     {
@@ -2318,7 +2318,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerAvatarEditor.tsx:88"
+        "src/components/profiles/OwnerAvatarEditor.tsx:90"
       ]
     },
     {
@@ -2331,7 +2331,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:45"
+        "src/lib/api/genres.ts:44"
       ]
     },
     {
@@ -2344,7 +2344,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:41"
+        "src/lib/api/genres.ts:40"
       ]
     },
     {
@@ -2357,7 +2357,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerLinksEditor.tsx:98"
+        "src/components/profiles/OwnerLinksEditor.tsx:101"
       ]
     },
     {
@@ -2370,7 +2370,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerMusicIdentityEditor.tsx:119"
+        "src/components/profiles/OwnerMusicIdentityEditor.tsx:121"
       ]
     },
     {
@@ -2383,7 +2383,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerShowcaseEditor.tsx:82"
+        "src/components/profiles/OwnerShowcaseEditor.tsx:84"
       ]
     },
     {
@@ -2396,7 +2396,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerIdentityCardEditor.tsx:80"
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:82"
       ]
     },
     {
@@ -2409,7 +2409,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerIdentityCardEditor.tsx:62"
+        "src/components/profiles/OwnerIdentityCardEditor.tsx:64"
       ]
     },
     {
@@ -2422,7 +2422,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/OwnerPromptsEditor.tsx:73"
+        "src/components/profiles/OwnerPromptsEditor.tsx:75"
       ]
     },
     {
@@ -2435,7 +2435,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:34"
+        "src/lib/api/social.ts:24"
       ]
     },
     {
@@ -2448,7 +2448,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:33"
+        "src/lib/api/social.ts:23"
       ]
     },
     {
@@ -2461,7 +2461,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/ratings.ts:41"
+        "src/lib/api/ratings.ts:38"
       ]
     },
     {
@@ -2474,7 +2474,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/home.ts:8"
+        "src/lib/api/home.ts:11"
       ]
     },
     {
@@ -2487,7 +2487,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:33"
+        "src/lib/api/genres.ts:32"
       ]
     },
     {
@@ -2500,7 +2500,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:25"
+        "src/lib/api/genres.ts:24"
       ]
     },
     {
@@ -2513,7 +2513,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:121"
+        "src/lib/api/catalog.ts:100"
       ]
     },
     {
@@ -2526,7 +2526,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:67"
+        "src/lib/api/lists.ts:50"
       ]
     },
     {
@@ -2539,7 +2539,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:74"
+        "src/lib/api/lists.ts:57"
       ]
     },
     {
@@ -2547,12 +2547,12 @@
       "route": "/api/me/saved-lists/[listId]",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:82"
+        "src/lib/api/lists.ts:65"
       ]
     },
     {
@@ -2565,7 +2565,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/camino.ts:83"
+        "src/lib/api/camino.ts:81"
       ]
     },
     {
@@ -2578,7 +2578,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/SessionsCard.tsx:50"
+        "src/components/settings/account/SessionsCard.tsx:52"
       ]
     },
     {
@@ -2591,7 +2591,7 @@
         }
       ],
       "callers": [
-        "src/components/settings/account/SessionsCard.tsx:64"
+        "src/components/settings/account/SessionsCard.tsx:66"
       ]
     },
     {
@@ -2599,12 +2599,12 @@
       "route": "/api/me/share/[kind]/[ref]",
       "schemas": [
         {
-          "module": "@/lib/api/share",
+          "module": "@/lib/api/schemas/share",
           "name": "OwnShareStateSchema"
         }
       ],
       "callers": [
-        "src/lib/api/share.ts:60"
+        "src/lib/api/share.ts:45"
       ]
     },
     {
@@ -2612,12 +2612,12 @@
       "route": "/api/me/share/[kind]/[ref]",
       "schemas": [
         {
-          "module": "@/lib/api/share",
+          "module": "@/lib/api/schemas/share",
           "name": "OwnShareStateSchema"
         }
       ],
       "callers": [
-        "src/lib/api/share.ts:52"
+        "src/lib/api/share.ts:37"
       ]
     },
     {
@@ -2625,12 +2625,12 @@
       "route": "/api/me/share/[kind]/[ref]",
       "schemas": [
         {
-          "module": "@/lib/api/share",
+          "module": "@/lib/api/schemas/share",
           "name": "OwnShareStateSchema"
         }
       ],
       "callers": [
-        "src/lib/api/share.ts:56"
+        "src/lib/api/share.ts:41"
       ]
     },
     {
@@ -2638,12 +2638,12 @@
       "route": "/api/me/want-to-listen",
       "schemas": [
         {
-          "module": "zod",
-          "name": "null"
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
         }
       ],
       "callers": [
-        "src/lib/api/want-to-listen.ts:36"
+        "src/lib/api/want-to-listen.ts:32"
       ]
     },
     {
@@ -2656,7 +2656,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/want-to-listen.ts:20"
+        "src/lib/api/want-to-listen.ts:16"
       ]
     },
     {
@@ -2669,7 +2669,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/want-to-listen.ts:28"
+        "src/lib/api/want-to-listen.ts:24"
       ]
     },
     {
@@ -2682,7 +2682,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/year.ts:21"
+        "src/lib/api/year.ts:23"
       ]
     },
     {
@@ -2695,7 +2695,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/year.ts:17"
+        "src/lib/api/year.ts:19"
       ]
     },
     {
@@ -2708,7 +2708,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/year.ts:13"
+        "src/lib/api/year.ts:15"
       ]
     },
     {
@@ -2721,7 +2721,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/year.ts:9"
+        "src/lib/api/year.ts:11"
       ]
     },
     {
@@ -2734,7 +2734,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:146"
+        "src/components/moderation/ModerationConsole.tsx:142"
       ]
     },
     {
@@ -2747,7 +2747,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:109"
+        "src/components/moderation/ModerationConsole.tsx:105"
       ]
     },
     {
@@ -2760,7 +2760,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:79"
+        "src/components/moderation/ModerationConsole.tsx:75"
       ]
     },
     {
@@ -2773,8 +2773,8 @@
         }
       ],
       "callers": [
-        "src/components/profiles/ProfileModerationActions.tsx:43",
-        "src/components/social/ContentActions.tsx:61"
+        "src/components/profiles/ProfileModerationActions.tsx:45",
+        "src/components/social/ContentActions.tsx:65"
       ]
     },
     {
@@ -2787,8 +2787,8 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:116",
-        "src/components/moderation/ModerationConsole.tsx:164"
+        "src/components/moderation/ModerationConsole.tsx:112",
+        "src/components/moderation/ModerationConsole.tsx:160"
       ]
     },
     {
@@ -2801,7 +2801,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:195"
+        "src/components/moderation/ModerationConsole.tsx:191"
       ]
     },
     {
@@ -2814,9 +2814,9 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:186",
-        "src/components/profiles/ProfileModerationActions.tsx:69",
-        "src/components/social/ContentActions.tsx:86"
+        "src/components/moderation/ModerationConsole.tsx:182",
+        "src/components/profiles/ProfileModerationActions.tsx:71",
+        "src/components/social/ContentActions.tsx:90"
       ]
     },
     {
@@ -2829,7 +2829,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:207"
+        "src/components/moderation/ModerationConsole.tsx:203"
       ]
     },
     {
@@ -2842,7 +2842,7 @@
         }
       ],
       "callers": [
-        "src/components/notifications/UnsubscribeConfirm.tsx:45"
+        "src/components/notifications/UnsubscribeConfirm.tsx:47"
       ]
     },
     {
@@ -2855,7 +2855,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:89"
+        "src/lib/api/catalog.ts:68"
       ]
     },
     {
@@ -2868,7 +2868,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/share.ts:15"
+        "src/lib/api/share.ts:19"
       ]
     },
     {
@@ -2876,12 +2876,12 @@
       "route": "/api/share/payload/[kind]/[ref]",
       "schemas": [
         {
-          "module": "@/lib/api/share",
+          "module": "@/lib/api/schemas/share",
           "name": "SharePayloadSchema"
         }
       ],
       "callers": [
-        "src/lib/api/share.ts:44"
+        "src/lib/api/share.ts:29"
       ]
     },
     {
@@ -2894,8 +2894,8 @@
         }
       ],
       "callers": [
-        "src/components/catalog/search-results/UserResults.tsx:35",
-        "src/components/social/UserSearch.tsx:56"
+        "src/components/catalog/search-results/UserResults.tsx:38",
+        "src/components/social/UserSearch.tsx:59"
       ]
     },
     {
@@ -2908,8 +2908,8 @@
         }
       ],
       "callers": [
-        "src/components/social/BlockButton.tsx:45",
-        "src/components/social/UserList.tsx:48"
+        "src/components/social/BlockButton.tsx:47",
+        "src/components/social/UserList.tsx:50"
       ]
     },
     {
@@ -2922,9 +2922,9 @@
         }
       ],
       "callers": [
-        "src/components/social/BlockButton.tsx:45",
-        "src/components/social/ContentActions.tsx:110",
-        "src/components/social/FollowRequestList.tsx:102"
+        "src/components/social/BlockButton.tsx:47",
+        "src/components/social/ContentActions.tsx:114",
+        "src/components/social/FollowRequestList.tsx:99"
       ]
     },
     {
@@ -2937,8 +2937,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/collection.ts:57",
-        "src/lib/api/collection.ts:64"
+        "src/lib/api/collection.ts:49",
+        "src/lib/api/collection.ts:56"
       ]
     },
     {
@@ -2951,8 +2951,8 @@
         }
       ],
       "callers": [
-        "src/components/profiles/ConnectionsUserList.tsx:215",
-        "src/components/profiles/ConnectionsUserList.tsx:254"
+        "src/components/profiles/ConnectionsUserList.tsx:218",
+        "src/components/profiles/ConnectionsUserList.tsx:257"
       ]
     },
     {
@@ -2965,7 +2965,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/diary.ts:61"
+        "src/lib/api/diary.ts:54"
       ]
     },
     {
@@ -2978,7 +2978,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/favorites.ts:48"
+        "src/lib/api/favorites.ts:43"
       ]
     },
     {
@@ -2991,8 +2991,8 @@
         }
       ],
       "callers": [
-        "src/components/profiles/ConnectionsUserList.tsx:185",
-        "src/components/social/FollowButton.tsx:205"
+        "src/components/profiles/ConnectionsUserList.tsx:188",
+        "src/components/social/FollowButton.tsx:208"
       ]
     },
     {
@@ -3005,7 +3005,7 @@
         }
       ],
       "callers": [
-        "src/components/social/FollowButton.tsx:205"
+        "src/components/social/FollowButton.tsx:208"
       ]
     },
     {
@@ -3018,7 +3018,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/UserHoverCard.tsx:28"
+        "src/components/profiles/UserHoverCard.tsx:31"
       ]
     },
     {
@@ -3031,7 +3031,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:150"
+        "src/lib/api/lists.ts:133"
       ]
     },
     {
@@ -3044,7 +3044,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/lists.ts:166"
+        "src/lib/api/lists.ts:149"
       ]
     },
     {
@@ -3057,7 +3057,7 @@
         }
       ],
       "callers": [
-        "src/components/profiles/MutualFollowersRow.tsx:89"
+        "src/components/profiles/MutualFollowersRow.tsx:92"
       ]
     }
   ],

@@ -32,7 +32,12 @@ Varios esquemas para la misma ruta y método son **respuestas alternativas** (`/
 `/api/me/cards` según sea lámina o tier list): la respuesta debe cumplir al menos uno.
 
 Un esquema debe tener nombre y estar exportado (no `z.object(...)` en línea ni una constante local de un componente). Si no, el
-análisis no puede cargarlo y la prueba del manifiesto lo marca. `z.null()` en línea sí vale: es el 204 sin cuerpo.
+análisis no puede cargarlo y la prueba del manifiesto lo marca. `z.null()` en línea sí vale: es el 204 sin cuerpo (el código de
+cliente usa `NoContentResponseSchema`, para no importar zod).
+
+El código de cliente pasa los esquemas diferidos (ADR 0078): `const diarySchemas = lazySchemas(() => import("./schemas/diary"))` y
+`apiFetch(path, diarySchemas.ListenEntryResponseSchema)`. El análisis resuelve `diarySchemas.X` al módulo del `import()`; el
+argumento de `lazySchemas` debe ser una flecha que devuelve `import("…")` con una ruta literal.
 
 ### Dónde se valida
 

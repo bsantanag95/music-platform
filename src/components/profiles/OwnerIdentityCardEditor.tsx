@@ -8,10 +8,12 @@ import { ArtistPlate } from "@/components/favorites/ArtistPlate";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { type SocialTargetType } from "@/lib/api/schemas/common";
 import { type Favorite } from "@/lib/api/schemas/favorites";
-import { ShowcaseResponseSchema } from "@/lib/api/schemas/profiles";
 import type { IdentityCard, ShowcaseEntity } from "@/services/profiles/showcase";
 import { FavoritePicker } from "./FavoritePicker";
 import { useNotifySaved, type EditorHostCallbacks } from "./editor-host";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 // Aplica cada cambio al instante (no hay borrador), así que solo usa `onSaved`.
 interface OwnerIdentityCardEditorProps extends Pick<EditorHostCallbacks, "onSaved"> {
@@ -59,7 +61,7 @@ export function OwnerIdentityCardEditor({ initial, onSaved }: OwnerIdentityCardE
     setPendingSlot(slot);
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile/pinned/defining", ShowcaseResponseSchema, {
+      const data = await apiFetch("/api/me/profile/pinned/defining", profilesSchemas.ShowcaseResponseSchema, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, id: entity.id }),
@@ -77,7 +79,7 @@ export function OwnerIdentityCardEditor({ initial, onSaved }: OwnerIdentityCardE
     setPendingSlot(slot);
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile/pinned/defining", ShowcaseResponseSchema, {
+      const data = await apiFetch("/api/me/profile/pinned/defining", profilesSchemas.ShowcaseResponseSchema, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, id: entity.id }),
@@ -95,7 +97,7 @@ export function OwnerIdentityCardEditor({ initial, onSaved }: OwnerIdentityCardE
     setPendingSlot("song");
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile/anthem", ShowcaseResponseSchema, {
+      const data = await apiFetch("/api/me/profile/anthem", profilesSchemas.ShowcaseResponseSchema, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ recordingId: entity.id }),
@@ -113,7 +115,7 @@ export function OwnerIdentityCardEditor({ initial, onSaved }: OwnerIdentityCardE
     setPendingSlot("song");
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile/anthem", ShowcaseResponseSchema, { method: "DELETE" });
+      const data = await apiFetch("/api/me/profile/anthem", profilesSchemas.ShowcaseResponseSchema, { method: "DELETE" });
       setIdentityCard(data.showcase.identityCard);
       notifySaved();
     } catch (error) {

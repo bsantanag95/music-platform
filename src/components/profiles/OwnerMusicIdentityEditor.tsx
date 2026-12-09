@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { MusicIdentityResponseSchema } from "@/lib/api/schemas/account";
 import {
   LISTENING_FORMATS,
   MUSIC_IDENTITY_LIMITS,
@@ -15,6 +14,9 @@ import {
 } from "@/lib/music-identity";
 import { GenreMultiSelect } from "./GenreMultiSelect";
 import { useHostedSave, useNotifySaved, useReportDirty, type EditorHostCallbacks } from "./editor-host";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const accountSchemas = lazySchemas(() => import("@/lib/api/schemas/account"));
 
 interface MusicIdentityValues {
   selfRoles: SelfRole[];
@@ -116,7 +118,7 @@ export function OwnerMusicIdentityEditor({ initial, genreLabels, onSaved, onDirt
     setStatus("saving");
     setErrorCode(null);
     try {
-      const saved = await apiFetch("/api/me/profile/music-identity", MusicIdentityResponseSchema, {
+      const saved = await apiFetch("/api/me/profile/music-identity", accountSchemas.MusicIdentityResponseSchema, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),

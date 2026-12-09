@@ -4,6 +4,7 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { RELEASE_GROUP_CATEGORIES } from "../rules/catalog";
 import { ARTIST_PHOTO_ORIGINS } from "@/lib/catalog-reports";
 
 export const ArtistSchema = z.object({
@@ -46,12 +47,7 @@ export const ArtistSchema = z.object({
 });
 export type Artist = z.infer<typeof ArtistSchema>;
 
-export const ReleaseGroupCategorySchema = z.enum([
-  "studio",
-  "single_ep",
-  "compilation",
-  "live_other",
-]);
+export const ReleaseGroupCategorySchema = z.enum(RELEASE_GROUP_CATEGORIES);
 export type ReleaseGroupCategory = z.infer<typeof ReleaseGroupCategorySchema>;
 
 export const ReleaseGroupSchema = z.object({

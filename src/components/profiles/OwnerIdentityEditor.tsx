@@ -5,13 +5,15 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OwnProfileResponseSchema } from "@/lib/api/schemas/profiles";
 import { isValidTimezone } from "@/lib/music-identity";
 import { isPronounSet, isValidCountry, PRONOUN_SETS, type PronounSet } from "@/lib/personal-info";
 import { PROFILE_IDENTITY_LIMITS } from "@/services/social/types";
 import { CountryPicker } from "./CountryPicker";
 import { useHostedSave, useNotifySaved, useReportDirty, type EditorHostCallbacks } from "./editor-host";
 import { TimezonePicker } from "./TimezonePicker";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 type Field = "bio" | "location" | "timezone" | "country";
 
@@ -111,7 +113,7 @@ export function OwnerIdentityEditor({ initial, name, onSaved, onDirtyChange }: O
           : pronounChoice === "other"
             ? { pronounSet: "other", pronouns: otherText }
             : { pronounSet: pronounChoice, pronouns: null };
-      await apiFetch("/api/me/profile", OwnProfileResponseSchema, {
+      await apiFetch("/api/me/profile", profilesSchemas.OwnProfileResponseSchema, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...trimmed, ...pronounBody, showLocalTime: show }),

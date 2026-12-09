@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SUSPENSION_PRESETS, expiresAtFromPreset } from "@/lib/moderation-presets";
-import { ReportContentResponseSchema, SocialRestrictionMutationResponseSchema } from "@/lib/api/schemas/moderation";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const moderationSchemas = lazySchemas(() => import("@/lib/api/schemas/moderation"));
 
 interface ProfileModerationActionsProps {
   userId: string;
@@ -40,7 +42,7 @@ export function ProfileModerationActions({ userId, username, canModerate }: Prof
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/moderation/reports", ReportContentResponseSchema, {
+      await apiFetch("/api/moderation/reports", moderationSchemas.ReportContentResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetType: "user", targetId: userId, reason }),
@@ -66,7 +68,7 @@ export function ProfileModerationActions({ userId, username, canModerate }: Prof
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/moderation/restrictions", SocialRestrictionMutationResponseSchema, {
+      await apiFetch("/api/moderation/restrictions", moderationSchemas.SocialRestrictionMutationResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId, reason, expiresAt: expiresAtFromPreset(durationMs) }),

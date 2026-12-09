@@ -1,5 +1,5 @@
 import { readPageParam } from "@/lib/api/pagination";
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { parseReleaseGroupCategory, type ReleaseGroupCategory } from "@/lib/api/rules/catalog";
 import { ALBUM_SORT_PARAM } from "@/services/genres/page-params";
 import type { AlbumSort } from "./discovery";
 
@@ -22,11 +22,11 @@ function first(value: RawValue): string | undefined {
 
 /** Lee tipo, orden y página. Cada valor inválido se reemplaza por el predeterminado. */
 export function parseExploreListParams(raw: { tipo?: RawValue; orden?: RawValue; page?: RawValue }): ExploreListParams {
-  const category = ReleaseGroupCategorySchema.safeParse(first(raw.tipo));
+  const category = parseReleaseGroupCategory(first(raw.tipo));
   const sortValue = first(raw.orden);
   const sort = (Object.keys(ALBUM_SORT_PARAM) as AlbumSort[]).find((key) => ALBUM_SORT_PARAM[key] === sortValue);
   return {
-    category: category.success ? category.data : undefined,
+    category,
     sort: sort ?? "best",
     page: readPageParam(first(raw.page)),
   };

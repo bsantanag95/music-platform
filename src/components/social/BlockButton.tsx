@@ -5,7 +5,9 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const diarySchemas = lazySchemas(() => import("@/lib/api/schemas/diary"));
 
 interface BlockButtonProps {
   username: string;
@@ -44,7 +46,7 @@ export function BlockButton({
     try {
       const result = await apiFetch(
         `/api/users/${encodeURIComponent(username)}/block`,
-        BlockedResponseSchema,
+        diarySchemas.BlockedResponseSchema,
         { method: isBlocked ? "DELETE" : "PUT" },
       );
       setIsBlocked(result.blocked);

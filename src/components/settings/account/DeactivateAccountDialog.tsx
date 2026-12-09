@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { DialogError, DialogFooter, NoteList, SensitiveIdentity } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 interface DeactivateAccountDialogProps {
   open: boolean;
@@ -28,7 +30,7 @@ export function DeactivateAccountDialog({ open, onClose, hasPassword }: Deactiva
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/me/account/deactivate", OkResponseSchema, {
+      await apiFetch("/api/me/account/deactivate", commonSchemas.OkResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(hasPassword ? { password } : {}),

@@ -1,4 +1,4 @@
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { parseReleaseGroupCategory, type ReleaseGroupCategory } from "@/lib/api/rules/catalog";
 import type { AlbumSort } from "@/services/discovery/discovery";
 import type { GenreArtistSort } from "./artists";
 
@@ -88,14 +88,14 @@ function parsePage(raw: string | undefined): number {
 export function parseGenreParams(raw: RawSearchParams): GenrePageParams {
   const tabValue = first(raw.tab);
   const tab = GENRE_TABS.find((t) => GENRE_TAB_PARAM[t] !== null && GENRE_TAB_PARAM[t] === tabValue) ?? "overview";
-  const category = ReleaseGroupCategorySchema.safeParse(first(raw.tipo));
+  const category = parseReleaseGroupCategory(first(raw.tipo));
   const sub = first(raw.sub)?.trim().toLowerCase();
   const country = first(raw.pais)?.trim().toUpperCase();
 
   return {
     tab,
     q: (first(raw.q) ?? "").trim().slice(0, MAX_QUERY_LENGTH),
-    category: category.success ? category.data : undefined,
+    category,
     decade: parseDecade(first(raw.decada)),
     sub: sub ? sub : undefined,
     exact: first(raw.solo) === "1",

@@ -9,7 +9,10 @@ import { FollowButton } from "@/components/social/FollowButton";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { apiFetch } from "@/lib/api/client";
 import { targetHref } from "@/components/feed/feed-target";
-import { IdentityCardPreviewResponseSchema, type IdentityCardPreviewDto } from "@/lib/api/schemas/profiles";
+import type { IdentityCardPreviewDto } from "@/lib/api/schemas/profiles";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 const OPEN_DELAY_MS = 300;
 const CLOSE_DELAY_MS = 150;
@@ -27,7 +30,7 @@ function fetchPreview(username: string): Promise<IdentityCardPreviewDto> {
   if (cached) return cached;
   const promise = apiFetch(
     `/api/users/${encodeURIComponent(username)}/identity-card-preview`,
-    IdentityCardPreviewResponseSchema,
+    profilesSchemas.IdentityCardPreviewResponseSchema,
   ).then((response) => response.preview);
   previewCache.set(username, promise);
   promise.catch(() => previewCache.delete(username));

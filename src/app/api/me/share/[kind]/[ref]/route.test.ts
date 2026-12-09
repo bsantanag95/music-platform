@@ -15,7 +15,7 @@ vi.mock("@/services/share/own", () => ({
 }));
 
 import { DELETE, GET, POST } from "./route";
-import { OwnShareStateSchema } from "@/lib/api/share";
+import { OwnShareStateSchema } from "@/lib/api/schemas/share";
 import { sampleOf } from "@/test/contract-fixtures";
 
 const context = (kind: string, ref = "r1") => ({ params: Promise.resolve({ kind, ref }) });

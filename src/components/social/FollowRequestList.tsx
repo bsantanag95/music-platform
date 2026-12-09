@@ -4,14 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
-import {
-  ApproveAllResponseSchema,
-  FollowRequestsPageResponseSchema,
-  NoContentSchema,
-  type FollowRequestItem,
-  type FollowRequestsPageResponse,
-} from "@/lib/api/schemas/profiles";
+import type { FollowRequestItem, FollowRequestsPageResponse } from "@/lib/api/schemas/profiles";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RowMenu, RowMenuItem, RowMenuSeparator } from "@/components/ui/RowMenu";
@@ -19,6 +12,10 @@ import { UndoToast } from "@/components/ui/UndoToast";
 import { useDeferredRemoval } from "./use-deferred-removal";
 import { FollowButton } from "./FollowButton";
 import { UserAvatar } from "./UserAvatar";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const diarySchemas = lazySchemas(() => import("@/lib/api/schemas/diary"));
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface FollowRequestListProps {
   initial: FollowRequestsPageResponse;
@@ -81,7 +78,7 @@ export function FollowRequestList({ initial, empty }: FollowRequestListProps) {
     setApprovingAll(true);
     setNotice(null);
     try {
-      await apiFetch("/api/me/follow-requests/approve-all", ApproveAllResponseSchema, { method: "POST" });
+      await apiFetch("/api/me/follow-requests/approve-all", profilesSchemas.ApproveAllResponseSchema, { method: "POST" });
       setItems((current) => current.map((item) => ({ ...item, approved: true })));
       setTotal(0);
       setHasNext(false);
@@ -99,7 +96,7 @@ export function FollowRequestList({ initial, empty }: FollowRequestListProps) {
     setBusyId(user.id);
     setNotice(null);
     try {
-      await apiFetch(`/api/users/${encodeURIComponent(user.username)}/block`, BlockedResponseSchema, { method: "PUT" });
+      await apiFetch(`/api/users/${encodeURIComponent(user.username)}/block`, diarySchemas.BlockedResponseSchema, { method: "PUT" });
       setItems((current) => current.filter((item) => item.id !== user.id));
       setTotal((count) => Math.max(0, count - 1));
       setNotice(t("blocked", { name: user.displayName ?? user.username }));
@@ -114,7 +111,7 @@ export function FollowRequestList({ initial, empty }: FollowRequestListProps) {
     setBusyId(user.id);
     setNotice(null);
     try {
-      await apiFetch(`/api/me/follow-requests/${encodeURIComponent(user.id)}/approve`, NoContentSchema, {
+      await apiFetch(`/api/me/follow-requests/${encodeURIComponent(user.id)}/approve`, profilesSchemas.NoContentSchema, {
         method: "POST",
       });
       setItems((current) => current.map((item) => (item.id === user.id ? { ...item, approved: true } : item)));
@@ -141,7 +138,7 @@ export function FollowRequestList({ initial, empty }: FollowRequestListProps) {
     try {
       const page = await apiFetch(
         `/api/me/follow-requests?cursor=${encodeURIComponent(cursor)}`,
-        FollowRequestsPageResponseSchema,
+        profilesSchemas.FollowRequestsPageResponseSchema,
       );
       setItems((current) => {
         const seen = new Set(current.map((item) => item.id));

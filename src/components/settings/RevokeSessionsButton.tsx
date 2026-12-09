@@ -5,7 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 // "Cerrar todas las sesiones" (spec owner-settings, "Pantalla Cuenta y
 // seguridad"): pide confirmación, llama a `DELETE /api/auth/revoke-all` y, como
@@ -23,7 +25,7 @@ export function RevokeSessionsButton() {
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/auth/revoke-all", OkResponseSchema, { method: "DELETE" });
+      await apiFetch("/api/auth/revoke-all", commonSchemas.OkResponseSchema, { method: "DELETE" });
       setConfirming(false);
       // Recarga COMPLETA hacia el inicio de sesión: la sesión actual ya no existe y
       // cualquier estado del cliente o caché del router (la lista de sesiones, el

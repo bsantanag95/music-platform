@@ -5,8 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { DialogError, DialogFooter, NoteList, SensitiveIdentity } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 interface DeleteAccountDialogProps {
   open: boolean;
@@ -42,7 +44,7 @@ export function DeleteAccountDialog({
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/me/account", OkResponseSchema, {
+      await apiFetch("/api/me/account", commonSchemas.OkResponseSchema, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: confirmation.trim(), ...(hasPassword ? { password } : {}) }),

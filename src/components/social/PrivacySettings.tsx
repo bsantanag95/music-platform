@@ -3,8 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OwnProfileResponseSchema, type ProfileVisibility } from "@/lib/api/schemas/profiles";
+import type { ProfileVisibility } from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface PrivacySettingsProps {
   initialVisibility: ProfileVisibility;
@@ -25,7 +28,7 @@ export function PrivacySettings({ initialVisibility }: PrivacySettingsProps) {
     setSaving(true);
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile", OwnProfileResponseSchema, {
+      const data = await apiFetch("/api/me/profile", profilesSchemas.OwnProfileResponseSchema, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ profileVisibility: next }),

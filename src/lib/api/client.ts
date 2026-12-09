@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { ApiError } from "./errors";
 import { readApiErrorBody } from "./error-codes";
+import { isLazySchema, type LazySchema } from "./lazy-schemas";
 
 /**
  * Error tipado que todo componente puede capturar y mapear a un mensaje
@@ -29,9 +30,13 @@ function withJsonContentType(init: RequestInit | undefined): RequestInit | undef
 
 export async function apiFetch<T>(
   path: string,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T> | LazySchema<T>,
   init?: RequestInit,
 ): Promise<T> {
+  // Un esquema diferido (`lazySchemas`) se pide en paralelo con la petición: la primera llamada no espera dos idas.
+  const schemaReady = isLazySchema<T>(schema) ? schema.load() : Promise.resolve(schema);
+  // Si la respuesta es un error no se usa el esquema: sin esto, un fallo al cargarlo quedaría como rechazo sin atender.
+  schemaReady.catch(() => {});
   const res = await fetch(path, withJsonContentType(init));
   const json: unknown = await res.json().catch(() => null);
 
@@ -42,7 +47,7 @@ export async function apiFetch<T>(
     throw new ApiError("INTERNAL_ERROR", res.status, "Error inesperado del servidor");
   }
 
-  const parsed = schema.safeParse(json);
+  const parsed = (await schemaReady).safeParse(json);
   if (!parsed.success) {
     throw new ApiError(
       "INTERNAL_ERROR",

@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OwnProfileResponseSchema } from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
 import { PROFILE_IDENTITY_LIMITS } from "@/services/social/types";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface DisplayNameFormProps {
   /** Nombre visible actual; `null` = el sitio muestra el username. */
@@ -34,7 +36,7 @@ export function DisplayNameForm({ initialDisplayName, username }: DisplayNameFor
     setStatus("saving");
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile", OwnProfileResponseSchema, {
+      const data = await apiFetch("/api/me/profile", profilesSchemas.OwnProfileResponseSchema, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ displayName: value.trim() }),

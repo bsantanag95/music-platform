@@ -5,9 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { PASSWORD_MIN } from "@/services/auth/account-rules";
 import { DialogError, DialogFooter, DialogSuccess, SensitiveIdentity } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 interface ChangePasswordDialogProps {
   open: boolean;
@@ -41,7 +43,7 @@ export function ChangePasswordDialog({ open, onClose, mode, onSaved }: ChangePas
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/me/account/password", OkResponseSchema, {
+      await apiFetch("/api/me/account/password", commonSchemas.OkResponseSchema, {
         method: creating ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(

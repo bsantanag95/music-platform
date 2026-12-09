@@ -5,10 +5,12 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { ChangeUsernameResponseSchema, UsernameAvailabilityResponseSchema } from "@/lib/api/schemas/account";
 import { validateUsernameFormat } from "@/services/auth/account-rules";
 import { useRouter } from "@/i18n/navigation";
 import { DialogError, DialogFooter, DialogSuccess, NoteList } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const accountSchemas = lazySchemas(() => import("@/lib/api/schemas/account"));
 
 type Reason = "too_short" | "too_long" | "invalid_chars" | "current" | "taken";
 type Check = { state: "idle" } | { state: "checking" } | { state: "ready"; available: boolean; reason: Reason | null };
@@ -69,7 +71,7 @@ export function ChangeUsernameDialog({
       try {
         const result = await apiFetch(
           `/api/me/account/username/availability?q=${encodeURIComponent(candidate)}`,
-          UsernameAvailabilityResponseSchema,
+          accountSchemas.UsernameAvailabilityResponseSchema,
         );
         if (current === requestId.current) {
           setCheck({ state: "ready", available: result.available, reason: result.reason });
@@ -88,7 +90,7 @@ export function ChangeUsernameDialog({
     setPending(true);
     setErrorCode(null);
     try {
-      const result = await apiFetch("/api/me/account/username", ChangeUsernameResponseSchema, {
+      const result = await apiFetch("/api/me/account/username", accountSchemas.ChangeUsernameResponseSchema, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: candidate }),

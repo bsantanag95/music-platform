@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SettingsCard } from "@/components/settings/SettingsSection";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { NoContentSchema } from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { knownErrorCode } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 export type GoogleFlash = { kind: "linked" | "confirmed" } | { kind: "error"; code: string } | null;
 
@@ -60,7 +62,7 @@ export function SignInCard({
     setNotice(null);
     setFlash(null);
     try {
-      await apiFetch("/api/me/account/identities/google", NoContentSchema, { method: "DELETE" });
+      await apiFetch("/api/me/account/identities/google", profilesSchemas.NoContentSchema, { method: "DELETE" });
       setGoogleLinked(false);
       setNotice(t("settings.account.signIn.google.unlinked"));
       router.refresh();

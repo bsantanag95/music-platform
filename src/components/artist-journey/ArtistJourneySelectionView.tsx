@@ -7,7 +7,8 @@ import { albumHref } from "@/lib/catalog-links";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { ListenEntryForm } from "@/components/diary/ListenEntryForm";
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { RELEASE_GROUP_CATEGORIES } from "@/lib/api/rules/catalog";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { type ListenEntry } from "@/lib/api/schemas/diary";
 import type { ArtistJourneyAlbum } from "@/services/artist-journeys/artist-journeys";
 import { sortAlphabetically, sortByYear } from "./artist-journey-sort";
@@ -27,7 +28,7 @@ interface ArtistJourneySelectionViewProps {
   onEntrySaved: (albumId: string, entry: ListenEntry) => void;
 }
 
-const CATEGORY_ORDER = ReleaseGroupCategorySchema.options;
+const CATEGORY_ORDER = RELEASE_GROUP_CATEGORIES;
 
 // Trazo grueso (no el glifo "✓" de fuente, que se lee débil a tamaño
 // pequeño) — mismo lenguaje visual de ícono que `ChevronIcon` del editor de

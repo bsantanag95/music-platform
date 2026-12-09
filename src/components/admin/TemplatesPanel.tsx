@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { EditorialListMutationResponseSchema, TemplatesAdminResponseSchema } from "@/lib/api/schemas/editorial";
 import type { TemplateAdminRow, TemplatesAdminResponse } from "@/lib/api/schemas/editorial";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { collectionTitle } from "@/services/discovery/collections/titles";
 import { MIN_ALBUMS_FOR_SECTION } from "@/services/discovery/constants";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const editorialSchemas = lazySchemas(() => import("@/lib/api/schemas/editorial"));
 
 // Panel "Generadas automáticamente" (openspec: manage-explore-featured-console): estado de las
 // plantillas de colecciones y control de pausa / regeneración. Escribir exige `editorial.publish`.
@@ -24,7 +26,7 @@ export function TemplatesPanel({ initial, canPublish }: { initial: TemplatesAdmi
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
   const refresh = async () => {
-    const response = await apiFetch("/api/admin/editorial/templates", TemplatesAdminResponseSchema);
+    const response = await apiFetch("/api/admin/editorial/templates", editorialSchemas.TemplatesAdminResponseSchema);
     setTemplates(response.templates);
   };
 
@@ -33,7 +35,7 @@ export function TemplatesPanel({ initial, canPublish }: { initial: TemplatesAdmi
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/api/admin/editorial/templates/${template.key}/${action}`, EditorialListMutationResponseSchema, {
+      await apiFetch(`/api/admin/editorial/templates/${template.key}/${action}`, editorialSchemas.EditorialListMutationResponseSchema, {
         method: "POST",
       });
       if (action === "run") setNotice(t("templates.runQueued"));

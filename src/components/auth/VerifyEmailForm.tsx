@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 const localizedErrorCodes = new Set([
   "INVALID_VERIFICATION_TOKEN",
@@ -25,7 +27,7 @@ export function VerifyEmailForm({ token }: { token: string }) {
     setErrorCode(null);
     setPending(true);
     try {
-      await apiFetch("/api/auth/email/verify", OkResponseSchema, {
+      await apiFetch("/api/auth/email/verify", commonSchemas.OkResponseSchema, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token }),

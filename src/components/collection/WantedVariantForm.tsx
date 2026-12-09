@@ -8,7 +8,7 @@ import {
   compatibleAttributes,
   groupedAttributes,
 } from "@/services/collection/vocabulary";
-import { COLLECTION_NOTE_MAX } from "@/lib/api/schemas/collection";
+import { COLLECTION_NOTE_MAX } from "@/lib/api/rules/collection";
 import type { CollectionFormat, EditionAttribute } from "@/services/collection/vocabulary";
 import type { WantedEntry } from "@/lib/api/schemas/collection";
 import type { DiaryAudience } from "@/lib/api/schemas/common";

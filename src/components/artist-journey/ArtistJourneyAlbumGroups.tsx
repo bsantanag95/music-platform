@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { RELEASE_GROUP_CATEGORIES } from "@/lib/api/rules/catalog";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { normalizeForSearch } from "./artist-journey-list-shared";
 
 export interface ArtistJourneyGroupableAlbum {
@@ -22,7 +23,7 @@ interface ArtistJourneyAlbumGroupsProps<T extends ArtistJourneyGroupableAlbum> {
   onToggleCollapsed: (category: ReleaseGroupCategory) => void;
 }
 
-const CATEGORY_ORDER = ReleaseGroupCategorySchema.options;
+const CATEGORY_ORDER = RELEASE_GROUP_CATEGORIES;
 
 // Chevron de colapsar/expandir por grupo — mismo lenguaje visual que
 // `DiaryActivityList` (apunta hacia abajo expandido, hacia la derecha

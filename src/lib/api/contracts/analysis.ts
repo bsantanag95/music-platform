@@ -353,8 +353,39 @@ function dynamicImportModule(source: ts.SourceFile, name: string, root: string):
   return found;
 }
 
-/** Esquema con el que se parsea la respuesta: un identificador (importado o local), `X.passthrough()` o `z.null()`. */
+/**
+ * Módulo de un `const schemas = lazySchemas(() => import("…"))` del archivo (esquemas cargados al llamar a la API,
+ * `src/lib/api/lazy-schemas.ts`); `null` si `name` no es eso.
+ */
+function lazySchemasModule(source: ts.SourceFile, name: string, root: string): string | null {
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const decl of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(decl.name) || decl.name.text !== name || !decl.initializer) continue;
+      const init = decl.initializer;
+      if (!ts.isCallExpression(init) || !ts.isIdentifier(init.expression) || init.expression.text !== "lazySchemas") return null;
+      const loader = init.arguments[0];
+      if (!loader || !ts.isArrowFunction(loader) || !ts.isCallExpression(loader.body)) return null;
+      if (loader.body.expression.kind !== ts.SyntaxKind.ImportKeyword) return null;
+      const spec = loader.body.arguments[0];
+      if (!spec || !ts.isStringLiteral(spec)) return null;
+      return spec.text.startsWith(".")
+        ? `@/${toPosix(path.relative(path.join(root, "src"), path.resolve(path.dirname(source.fileName), spec.text)))}`
+        : spec.text;
+    }
+  }
+  return null;
+}
+
+/**
+ * Esquema con el que se parsea la respuesta: un identificador (importado o local), `X.passthrough()`, `z.null()` o
+ * `schemas.X` de un `lazySchemas(() => import("…"))`.
+ */
 function resolveSchema(expr: ts.Expression, source: ts.SourceFile, root: string): { module: string; name: string } | string {
+  if (ts.isPropertyAccessExpression(expr) && ts.isIdentifier(expr.expression)) {
+    const lazyModule = lazySchemasModule(source, expr.expression.text, root);
+    if (lazyModule) return { module: lazyModule, name: expr.name.text };
+  }
   if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression) && expr.arguments.length === 0) {
     const target = expr.expression.expression;
     const method = expr.expression.name.text;

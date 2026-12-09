@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { buildIntentDestination, type BuildIntent } from "@/lib/laminas/intent";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { AuthResponseSchema, LoginRequestSchema, RegisterRequestSchema } from "@/lib/api/schemas/auth";
+import { LoginRequestSchema, RegisterRequestSchema } from "@/lib/api/schemas/auth";
 import {
   PASSWORD_MIN,
   USERNAME_MAX,
@@ -15,6 +15,9 @@ import {
 import { Button } from "@/components/ui/Button";
 import { AuthField } from "./AuthField";
 import { termsLinkTags } from "./terms-links";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const authSchemas = lazySchemas(() => import("@/lib/api/schemas/auth"));
 
 const localizedErrorCodes = new Set([
   "INVALID_CREDENTIALS",
@@ -119,7 +122,7 @@ export function AuthForm({
     setPending(true);
     let navigating = false;
     try {
-      const { user } = await apiFetch(`/api/auth/${mode}`, AuthResponseSchema, {
+      const { user } = await apiFetch(`/api/auth/${mode}`, authSchemas.AuthResponseSchema, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(parsed.data),

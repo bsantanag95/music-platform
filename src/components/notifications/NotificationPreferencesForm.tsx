@@ -4,13 +4,11 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import {
-  NotificationPreferencesResponseSchema,
-  type NotificationKindValue,
-  type NotificationPreferencesResponse,
-  type OptionalNotificationKindValue,
-} from "@/lib/api/schemas/notifications";
+import type { NotificationKindValue, NotificationPreferencesResponse, OptionalNotificationKindValue } from "@/lib/api/schemas/notifications";
 import { useRouter } from "@/i18n/navigation";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const notificationsSchemas = lazySchemas(() => import("@/lib/api/schemas/notifications"));
 
 // Tipos que la persona puede apagar y tipos fijos (openspec: add-notifications-core,
 // D9; add-notification-milestones-and-releases, D1 y D8;
@@ -108,7 +106,7 @@ export function NotificationPreferencesForm({ initial }: NotificationPreferences
     try {
       const result = await apiFetch(
         "/api/me/notification-preferences",
-        NotificationPreferencesResponseSchema,
+        notificationsSchemas.NotificationPreferencesResponseSchema,
         {
           method: "PUT",
           body: JSON.stringify({ preferences: { [kind]: next } }),
@@ -131,7 +129,7 @@ export function NotificationPreferencesForm({ initial }: NotificationPreferences
     try {
       const result = await apiFetch(
         "/api/me/notification-preferences",
-        NotificationPreferencesResponseSchema,
+        notificationsSchemas.NotificationPreferencesResponseSchema,
         {
           method: "PUT",
           body: JSON.stringify({ emailDigest: next }),

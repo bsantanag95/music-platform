@@ -1,15 +1,10 @@
 import { apiFetch } from "./client";
 import { type SocialTargetType, type DiaryAudience } from "./schemas/common";
-import {
-  FavoriteMutationResponseSchema,
-  FavoritesAudienceBulkResponseSchema,
-  FavoritesListResponseSchema,
-  type FavoritesListResponse,
-  type Favorite,
-  type FavoriteSort,
-  type FavoriteTarget,
-} from "./schemas/favorites";
-import { z } from "zod";
+import type { FavoritesListResponse, Favorite, FavoriteSort, FavoriteTarget } from "./schemas/favorites";
+import { lazySchemas } from "./lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
+const favoritesSchemas = lazySchemas(() => import("./schemas/favorites"));
 
 export interface FavoritesFiltersParams {
   q?: string;
@@ -35,7 +30,7 @@ export function getMyFavorites(
 ): Promise<FavoritesListResponse> {
   return apiFetch(
     `/api/me/favorites?page=${page}&pageSize=${pageSize}${favoritesFiltersQuery(filters)}`,
-    FavoritesListResponseSchema,
+    favoritesSchemas.FavoritesListResponseSchema,
   );
 }
 
@@ -47,7 +42,7 @@ export function getUserFavorites(
 ): Promise<FavoritesListResponse> {
   return apiFetch(
     `/api/users/${encodeURIComponent(username)}/favorites?page=${page}&pageSize=${pageSize}${favoritesFiltersQuery(filters)}`,
-    FavoritesListResponseSchema,
+    favoritesSchemas.FavoritesListResponseSchema,
   );
 }
 
@@ -56,7 +51,7 @@ export function getUserFavorites(
  * Devuelve el favorito creado o `null` si la acción fue quitar.
  */
 export function toggleFavorite(target: FavoriteTarget): Promise<Favorite | null> {
-  return apiFetch("/api/me/favorites", FavoriteMutationResponseSchema, {
+  return apiFetch("/api/me/favorites", favoritesSchemas.FavoriteMutationResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ target }),
@@ -68,7 +63,7 @@ export function toggleFavorite(target: FavoriteTarget): Promise<Favorite | null>
  * debe saber que el objetivo ya no es favorito.
  */
 export function addFavorite(target: FavoriteTarget, audience: DiaryAudience): Promise<Favorite | null> {
-  return apiFetch("/api/me/favorites", FavoriteMutationResponseSchema, {
+  return apiFetch("/api/me/favorites", favoritesSchemas.FavoriteMutationResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ target, audience }),
@@ -76,7 +71,7 @@ export function addFavorite(target: FavoriteTarget, audience: DiaryAudience): Pr
 }
 
 export function removeFavorite(target: FavoriteTarget): Promise<null> {
-  return apiFetch("/api/me/favorites", z.null(), {
+  return apiFetch("/api/me/favorites", commonSchemas.NoContentResponseSchema, {
     method: "DELETE",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ target }),
@@ -84,7 +79,7 @@ export function removeFavorite(target: FavoriteTarget): Promise<null> {
 }
 
 export function updateFavoriteAudience(id: string, audience: DiaryAudience): Promise<Favorite> {
-  return apiFetch("/api/me/favorites", FavoriteMutationResponseSchema, {
+  return apiFetch("/api/me/favorites", favoritesSchemas.FavoriteMutationResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ id, audience }),
@@ -96,7 +91,7 @@ export function updateFavoritesAudienceBulk(
   ids: string[],
   audience: DiaryAudience,
 ): Promise<string[]> {
-  return apiFetch("/api/me/favorites", FavoritesAudienceBulkResponseSchema, {
+  return apiFetch("/api/me/favorites", favoritesSchemas.FavoritesAudienceBulkResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ids, audience }),

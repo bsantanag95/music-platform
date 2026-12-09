@@ -1,22 +1,20 @@
-import { z } from "zod";
+
 import { apiFetch } from "./client";
-import {
-  CaminoDetailResponseSchema,
-  CaminoDiscoveryResponseSchema,
-  MyCaminosResponseSchema,
-  type CaminoDetail,
-  type CaminoDiscoveryResponse,
-  type MyCaminosResponse,
-} from "./schemas/camino";
+import type { CaminoDetail, CaminoDiscoveryResponse, MyCaminosResponse } from "./schemas/camino";
 import { type DiaryAudience } from "./schemas/common";
-import { SavedListMutationResponseSchema, type SavedListSummary } from "./schemas/lists";
+import type { SavedListSummary } from "./schemas/lists";
+import { lazySchemas } from "./lazy-schemas";
+
+const caminoSchemas = lazySchemas(() => import("./schemas/camino"));
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
+const listsSchemas = lazySchemas(() => import("./schemas/lists"));
 
 export function getMyCaminos(): Promise<MyCaminosResponse> {
-  return apiFetch("/api/me/caminos", MyCaminosResponseSchema);
+  return apiFetch("/api/me/caminos", caminoSchemas.MyCaminosResponseSchema);
 }
 
 export function getMyCamino(caminoId: string): Promise<CaminoDetail> {
-  return apiFetch(`/api/me/caminos/${caminoId}`, CaminoDetailResponseSchema).then(
+  return apiFetch(`/api/me/caminos/${caminoId}`, caminoSchemas.CaminoDetailResponseSchema).then(
     (response) => response.camino,
   );
 }
@@ -26,7 +24,7 @@ export function createCamino(input: {
   description?: string | null;
   audience?: DiaryAudience;
 }): Promise<CaminoDetail> {
-  return apiFetch("/api/me/caminos", CaminoDetailResponseSchema, {
+  return apiFetch("/api/me/caminos", caminoSchemas.CaminoDetailResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -34,11 +32,11 @@ export function createCamino(input: {
 }
 
 export function deleteCamino(caminoId: string): Promise<null> {
-  return apiFetch(`/api/me/caminos/${caminoId}`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/me/caminos/${caminoId}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 export function addAlbumToCamino(caminoId: string, releaseGroupId: string): Promise<CaminoDetail> {
-  return apiFetch(`/api/me/caminos/${caminoId}/albums`, CaminoDetailResponseSchema, {
+  return apiFetch(`/api/me/caminos/${caminoId}/albums`, caminoSchemas.CaminoDetailResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ releaseGroupId }),
@@ -46,19 +44,19 @@ export function addAlbumToCamino(caminoId: string, releaseGroupId: string): Prom
 }
 
 export function removeAlbumFromCamino(caminoId: string, releaseGroupId: string): Promise<CaminoDetail> {
-  return apiFetch(`/api/me/caminos/${caminoId}/albums/${releaseGroupId}`, CaminoDetailResponseSchema, {
+  return apiFetch(`/api/me/caminos/${caminoId}/albums/${releaseGroupId}`, caminoSchemas.CaminoDetailResponseSchema, {
     method: "DELETE",
   }).then((response) => response.camino);
 }
 
 export function archiveCamino(caminoId: string): Promise<CaminoDetail> {
-  return apiFetch(`/api/me/caminos/${caminoId}/archive`, CaminoDetailResponseSchema, {
+  return apiFetch(`/api/me/caminos/${caminoId}/archive`, caminoSchemas.CaminoDetailResponseSchema, {
     method: "POST",
   }).then((response) => response.camino);
 }
 
 export function unarchiveCamino(caminoId: string): Promise<CaminoDetail> {
-  return apiFetch(`/api/me/caminos/${caminoId}/archive`, CaminoDetailResponseSchema, {
+  return apiFetch(`/api/me/caminos/${caminoId}/archive`, caminoSchemas.CaminoDetailResponseSchema, {
     method: "DELETE",
   }).then((response) => response.camino);
 }
@@ -76,11 +74,11 @@ export function getCaminoDiscovery(
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (filters.genre) params.set("genre", filters.genre);
   if (filters.artist) params.set("artist", filters.artist);
-  return apiFetch(`/api/caminos/discover?${params.toString()}`, CaminoDiscoveryResponseSchema);
+  return apiFetch(`/api/caminos/discover?${params.toString()}`, caminoSchemas.CaminoDiscoveryResponseSchema);
 }
 
 export function setListTracking(listId: string, tracking: boolean): Promise<SavedListSummary> {
-  return apiFetch(`/api/me/saved-lists/${listId}`, SavedListMutationResponseSchema, {
+  return apiFetch(`/api/me/saved-lists/${listId}`, listsSchemas.SavedListMutationResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ tracking }),

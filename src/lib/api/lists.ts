@@ -1,26 +1,9 @@
 import { apiFetch } from "./client";
-import {
-  DiscoverListsResponseSchema,
-  ListMutationResponseSchema,
-  MyListsResponseSchema,
-  SavedListMutationResponseSchema,
-  SavedListsResponseSchema,
-  UserListsResponseSchema,
-  type DiscoverListsResponse,
-  type MyListsResponse,
-  type ListSort,
-  type SavedListSummary,
-  type SavedListsResponse,
-  type UserListsResponse,
-  type UserListDetail,
-  type UserListSummary,
-  type ListEntityType,
-  type ListTarget,
-  type CreateListRequest,
-  type ListTheme,
-  type UpdateListRequest,
-} from "./schemas/lists";
-import { z } from "zod";
+import type { DiscoverListsResponse, MyListsResponse, ListSort, SavedListSummary, SavedListsResponse, UserListsResponse, UserListDetail, UserListSummary, ListEntityType, ListTarget, CreateListRequest, ListTheme, UpdateListRequest } from "./schemas/lists";
+import { lazySchemas } from "./lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("./schemas/common"));
+const listsSchemas = lazySchemas(() => import("./schemas/lists"));
 
 export interface ListFiltersParams {
   q?: string;
@@ -47,16 +30,16 @@ export function getMyLists(
 ): Promise<MyListsResponse> {
   return apiFetch(
     `/api/me/lists?page=${page}&pageSize=${pageSize}${listFiltersQuery(filters)}`,
-    MyListsResponseSchema,
+    listsSchemas.MyListsResponseSchema,
   );
 }
 
 export function pinList(listId: string): Promise<null> {
-  return apiFetch(`/api/me/lists/${listId}/pin`, z.null(), { method: "POST" });
+  return apiFetch(`/api/me/lists/${listId}/pin`, commonSchemas.NoContentResponseSchema, { method: "POST" });
 }
 
 export function unpinList(listId: string): Promise<null> {
-  return apiFetch(`/api/me/lists/${listId}/pin`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/me/lists/${listId}/pin`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 export function getSavedLists(
@@ -66,12 +49,12 @@ export function getSavedLists(
 ): Promise<SavedListsResponse> {
   return apiFetch(
     `/api/me/saved-lists?page=${page}&pageSize=${pageSize}${listFiltersQuery(filters)}`,
-    SavedListsResponseSchema,
+    listsSchemas.SavedListsResponseSchema,
   );
 }
 
 export function saveList(listId: string, following: boolean): Promise<SavedListSummary> {
-  return apiFetch(`/api/me/saved-lists`, SavedListMutationResponseSchema, {
+  return apiFetch(`/api/me/saved-lists`, listsSchemas.SavedListMutationResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ listId, following }),
@@ -79,7 +62,7 @@ export function saveList(listId: string, following: boolean): Promise<SavedListS
 }
 
 export function unsaveList(listId: string): Promise<null> {
-  return apiFetch(`/api/me/saved-lists/${listId}`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/me/saved-lists/${listId}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 /** Filtros del listado público de exploración (cambio rework-public-lists-surface). */
@@ -107,14 +90,14 @@ export function getDiscoverLists(
 ): Promise<DiscoverListsResponse> {
   return apiFetch(
     `/api/lists/discover?page=${page}&pageSize=${pageSize}${discoverFiltersQuery(filters)}`,
-    DiscoverListsResponseSchema,
+    listsSchemas.DiscoverListsResponseSchema,
   );
 }
 
 export function getPopularLists(page = 1, pageSize = 20): Promise<DiscoverListsResponse> {
   return apiFetch(
     `/api/lists/popular?page=${page}&pageSize=${pageSize}`,
-    DiscoverListsResponseSchema,
+    listsSchemas.DiscoverListsResponseSchema,
   );
 }
 
@@ -124,7 +107,7 @@ export function getListsFromFollowing(
 ): Promise<DiscoverListsResponse> {
   return apiFetch(
     `/api/lists/from-following?page=${page}&pageSize=${pageSize}`,
-    DiscoverListsResponseSchema,
+    listsSchemas.DiscoverListsResponseSchema,
   );
 }
 
@@ -137,7 +120,7 @@ export function getListsContainingItem(
 ): Promise<DiscoverListsResponse> {
   return apiFetch(
     `/api/catalog/${target.type}/${target.id}/lists?page=${page}&pageSize=${pageSize}&sort=${sort}`,
-    DiscoverListsResponseSchema,
+    listsSchemas.DiscoverListsResponseSchema,
   );
 }
 
@@ -149,12 +132,12 @@ export function getUserLists(
 ): Promise<UserListsResponse> {
   return apiFetch(
     `/api/users/${encodeURIComponent(username)}/lists?page=${page}&pageSize=${pageSize}${listFiltersQuery(filters)}`,
-    UserListsResponseSchema,
+    listsSchemas.UserListsResponseSchema,
   );
 }
 
 export function getMyListDetail(listId: string): Promise<UserListDetail> {
-  return apiFetch(`/api/me/lists/${listId}`, ListMutationResponseSchema).then(
+  return apiFetch(`/api/me/lists/${listId}`, listsSchemas.ListMutationResponseSchema).then(
     (response) => response.list,
   );
 }
@@ -163,13 +146,13 @@ export function getUserListDetail(
   username: string,
   listId: string,
 ): Promise<UserListDetail> {
-  return apiFetch(`/api/users/${encodeURIComponent(username)}/lists/${listId}`, ListMutationResponseSchema).then(
+  return apiFetch(`/api/users/${encodeURIComponent(username)}/lists/${listId}`, listsSchemas.ListMutationResponseSchema).then(
     (response) => response.list,
   );
 }
 
 export function createList(input: CreateListRequest): Promise<UserListDetail> {
-  return apiFetch("/api/me/lists", ListMutationResponseSchema, {
+  return apiFetch("/api/me/lists", listsSchemas.ListMutationResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -177,7 +160,7 @@ export function createList(input: CreateListRequest): Promise<UserListDetail> {
 }
 
 export function updateList(listId: string, changes: UpdateListRequest): Promise<UserListDetail> {
-  return apiFetch(`/api/me/lists/${listId}`, ListMutationResponseSchema, {
+  return apiFetch(`/api/me/lists/${listId}`, listsSchemas.ListMutationResponseSchema, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(changes),
@@ -185,11 +168,11 @@ export function updateList(listId: string, changes: UpdateListRequest): Promise<
 }
 
 export function deleteList(listId: string): Promise<null> {
-  return apiFetch(`/api/me/lists/${listId}`, z.null(), { method: "DELETE" });
+  return apiFetch(`/api/me/lists/${listId}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
 }
 
 export function addItemToList(listId: string, target: ListTarget): Promise<UserListDetail> {
-  return apiFetch(`/api/me/lists/${listId}/items`, ListMutationResponseSchema, {
+  return apiFetch(`/api/me/lists/${listId}/items`, listsSchemas.ListMutationResponseSchema, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ target }),
@@ -197,13 +180,13 @@ export function addItemToList(listId: string, target: ListTarget): Promise<UserL
 }
 
 export function removeItemFromList(listId: string, itemId: string): Promise<UserListDetail> {
-  return apiFetch(`/api/me/lists/${listId}/items/${itemId}`, ListMutationResponseSchema, {
+  return apiFetch(`/api/me/lists/${listId}/items/${itemId}`, listsSchemas.ListMutationResponseSchema, {
     method: "DELETE",
   }).then((response) => response.list);
 }
 
 export function reorderListItems(listId: string, itemIds: string[]): Promise<UserListDetail> {
-  return apiFetch(`/api/me/lists/${listId}/items`, ListMutationResponseSchema, {
+  return apiFetch(`/api/me/lists/${listId}/items`, listsSchemas.ListMutationResponseSchema, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ itemIds }),

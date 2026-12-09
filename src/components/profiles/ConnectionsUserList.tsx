@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { ConnectionsPageResponseSchema, FollowResponseSchema, type FollowRelation } from "@/lib/api/schemas/profiles";
+import type { FollowRelation } from "@/lib/api/schemas/profiles";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { UndoToast } from "@/components/ui/UndoToast";
@@ -15,6 +15,9 @@ import type {
 } from "@/services/social/connection-filters";
 import { ConnectionRow, type ConnectionUser } from "./ConnectionRow";
 import { ConnectionsToolbar } from "./ConnectionsToolbar";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -182,7 +185,7 @@ export function ConnectionsUserList({
     setBusyId(user.id);
     setErrorCode(null);
     try {
-      await apiFetch(`/api/users/${encodeURIComponent(user.username)}/follow`, FollowResponseSchema, {
+      await apiFetch(`/api/users/${encodeURIComponent(user.username)}/follow`, profilesSchemas.FollowResponseSchema, {
         method: "DELETE",
       });
       changeRelation(user, "none");
@@ -212,7 +215,7 @@ export function ConnectionsUserList({
     setLoadingMore(true);
     setLoadError(false);
     try {
-      const page = await apiFetch(pageUrl(cursor), ConnectionsPageResponseSchema);
+      const page = await apiFetch(pageUrl(cursor), profilesSchemas.ConnectionsPageResponseSchema);
       if (request !== requestRef.current) return;
       setItems((current) => {
         const seen = new Set(current.map((item) => item.id));
@@ -251,7 +254,7 @@ export function ConnectionsUserList({
     const request = ++requestRef.current;
     setReloading(true);
     setLoadError(false);
-    apiFetch(pageUrl(null), ConnectionsPageResponseSchema)
+    apiFetch(pageUrl(null), profilesSchemas.ConnectionsPageResponseSchema)
       .then((page) => {
         if (request !== requestRef.current) return;
         setItems(page.users);

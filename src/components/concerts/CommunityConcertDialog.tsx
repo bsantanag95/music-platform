@@ -17,8 +17,8 @@ import {
   SETLISTFM_SETLIST_URL_PATTERN,
   SHARED_CONCERT_NAME_MAX,
   isValidConcertDate,
-  type ConcertCandidate,
-} from "@/lib/api/schemas/concerts";
+} from "@/lib/api/rules/concerts";
+import type { ConcertCandidate } from "@/lib/api/schemas/concerts";
 import { AttendButton } from "./AttendButton";
 import { formatConcertDate } from "./concert-format";
 import { CONCERT_DIALOG_FOOTER, CONCERT_FIELD, CONCERT_LABEL, CONCERT_PICKER_LABEL, CloseIcon } from "./concert-ui";

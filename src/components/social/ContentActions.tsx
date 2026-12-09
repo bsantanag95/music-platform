@@ -5,8 +5,12 @@ import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SUSPENSION_PRESETS, expiresAtFromPreset } from "@/lib/moderation-presets";
-import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
-import { ReportContentResponseSchema, SocialRestrictionMutationResponseSchema } from "@/lib/api/schemas/moderation";
+
+
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const diarySchemas = lazySchemas(() => import("@/lib/api/schemas/diary"));
+const moderationSchemas = lazySchemas(() => import("@/lib/api/schemas/moderation"));
 
 interface ContentActionsProps {
   targetType: "comment" | "review";
@@ -58,7 +62,7 @@ export function useContentActions({ targetType, targetId, authorUsername, author
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/moderation/reports", ReportContentResponseSchema, {
+      await apiFetch("/api/moderation/reports", moderationSchemas.ReportContentResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetType, targetId, reason }),
@@ -83,7 +87,7 @@ export function useContentActions({ targetType, targetId, authorUsername, author
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/moderation/restrictions", SocialRestrictionMutationResponseSchema, {
+      await apiFetch("/api/moderation/restrictions", moderationSchemas.SocialRestrictionMutationResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: authorId, reason, expiresAt: expiresAtFromPreset(durationMs) }),
@@ -107,7 +111,7 @@ export function useContentActions({ targetType, targetId, authorUsername, author
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch(`/api/users/${encodeURIComponent(authorUsername)}/block`, BlockedResponseSchema, { method: "PUT" });
+      await apiFetch(`/api/users/${encodeURIComponent(authorUsername)}/block`, diarySchemas.BlockedResponseSchema, { method: "PUT" });
       onBlocked?.();
     } catch (error) {
       fail(error);

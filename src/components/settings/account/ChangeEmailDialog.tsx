@@ -5,8 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
 import { DialogError, DialogFooter, DialogSuccess, NoteList, SensitiveIdentity } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
 
 interface ChangeEmailDialogProps {
   open: boolean;
@@ -40,7 +42,7 @@ export function ChangeEmailDialog({ open, onClose, currentEmail, hasPassword, on
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/me/account/email", OkResponseSchema, {
+      await apiFetch("/api/me/account/email", commonSchemas.OkResponseSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ newEmail: trimmed, locale, ...(hasPassword ? { password } : {}) }),

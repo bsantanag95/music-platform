@@ -4,13 +4,16 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type SubmitEventHandler } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { UserSearchResponseSchema, type UserSearchResponse, type UserSearchResult } from "@/lib/api/schemas/profiles";
+import type { UserSearchResponse, UserSearchResult } from "@/lib/api/schemas/profiles";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { UserCard } from "./UserCard";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface UserSearchProps {
   authenticated: boolean;
@@ -55,7 +58,7 @@ export function UserSearch({ authenticated, initialQuery = "" }: UserSearchProps
       const params = new URLSearchParams({ q: term, page: String(nextPage) });
       const data: UserSearchResponse = await apiFetch(
         `/api/users?${params.toString()}`,
-        UserSearchResponseSchema,
+        profilesSchemas.UserSearchResponseSchema,
       );
       setUsers((prev) => (append ? [...prev, ...data.users] : data.users));
       setPage(data.page);

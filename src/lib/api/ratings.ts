@@ -1,11 +1,8 @@
 import { apiFetch } from "./client";
-import {
-  MyRatingsListResponseSchema,
-  type MyRatingsListResponse,
-  type MyRatingGroup,
-  type MyRatingSort,
-  type MyRatingTargetType,
-} from "./schemas/my-ratings";
+import type { MyRatingsListResponse, MyRatingGroup, MyRatingSort, MyRatingTargetType } from "./schemas/my-ratings";
+import { lazySchemas } from "./lazy-schemas";
+
+const myRatingsSchemas = lazySchemas(() => import("./schemas/my-ratings"));
 
 export interface MyRatingsFiltersParams {
   sort?: MyRatingSort;
@@ -40,6 +37,6 @@ export function getMyRatings(
 ): Promise<MyRatingsListResponse> {
   return apiFetch(
     `/api/me/ratings?page=${page}&pageSize=${pageSize}${ratingsFiltersQuery(filters)}`,
-    MyRatingsListResponseSchema,
+    myRatingsSchemas.MyRatingsListResponseSchema,
   );
 }

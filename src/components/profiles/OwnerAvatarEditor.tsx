@@ -4,9 +4,11 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useTranslations } from "next-intl";
 import { UserAvatar } from "@/components/social/UserAvatar";
 import { apiFetch } from "@/lib/api/client";
-import { AvatarResponseSchema } from "@/lib/api/schemas/profiles";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
 import type { EditorHostCallbacks } from "./editor-host";
 import { useNotifySaved, useHostSaves } from "./editor-host";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface OwnerAvatarEditorProps extends EditorHostCallbacks {
   username: string;
@@ -70,7 +72,7 @@ export function OwnerAvatarEditor({
         setStatus("idle");
         return;
       }
-      const parsed = AvatarResponseSchema.parse(body);
+      const parsed = (await profilesSchemas.AvatarResponseSchema.load()).parse(body);
       setAvatarUrl(parsed.avatarUrl);
       notifySaved();
       setStatus("idle");
@@ -85,7 +87,7 @@ export function OwnerAvatarEditor({
     setError(null);
 
     try {
-      const parsed = await apiFetch("/api/me/profile/avatar", AvatarResponseSchema, {
+      const parsed = await apiFetch("/api/me/profile/avatar", profilesSchemas.AvatarResponseSchema, {
         method: "DELETE",
       });
       setAvatarUrl(parsed.avatarUrl);

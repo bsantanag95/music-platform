@@ -7,8 +7,10 @@ import { SettingsCard } from "@/components/settings/SettingsSection";
 import { RevokeSessionsButton } from "@/components/settings/RevokeSessionsButton";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { type SessionSummaryDto } from "@/lib/api/schemas/account";
-import { NoContentSchema } from "@/lib/api/schemas/profiles";
 import { knownErrorCode } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface SessionsCardProps {
   sessions: SessionSummaryDto[];
@@ -47,7 +49,7 @@ export function SessionsCard({ sessions: initial }: SessionsCardProps) {
     setClosingOthers(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/me/sessions", NoContentSchema, { method: "DELETE" });
+      await apiFetch("/api/me/sessions", profilesSchemas.NoContentSchema, { method: "DELETE" });
       setSessions((list) => list.filter((item) => item.current));
       setExpanded(false);
     } catch (error) {
@@ -61,7 +63,7 @@ export function SessionsCard({ sessions: initial }: SessionsCardProps) {
     setClosingId(id);
     setErrorCode(null);
     try {
-      await apiFetch(`/api/me/sessions/${id}`, NoContentSchema, { method: "DELETE" });
+      await apiFetch(`/api/me/sessions/${id}`, profilesSchemas.NoContentSchema, { method: "DELETE" });
       setSessions((list) => list.filter((item) => item.id !== id));
     } catch (error) {
       setErrorCode(error instanceof ApiError ? error.code : "INTERNAL_ERROR");

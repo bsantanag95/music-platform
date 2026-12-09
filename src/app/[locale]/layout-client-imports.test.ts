@@ -9,6 +9,9 @@ import ts from "typescript";
 // un módulo de cliente (marcado con "use client" o importado desde uno) llega a `zod` o a `@/lib/api/schemas/*`.
 // Los imports solo de tipos no cuentan (se borran al compilar), y el código de servidor tampoco (no va al navegador).
 //
+// La misma regla vale para las páginas: ninguna carga zod ni esquemas al abrirse (`lazySchemas`, `src/lib/api/lazy-schemas.ts`);
+// zod llega con la primera llamada a la API. Solo las de `auth/` lo cargan, porque validan el formulario con sus esquemas.
+//
 // Segunda prueba: Next 15 (webpack) arma el manifiesto de referencias de cliente de cada página fundiendo los de todas las
 // entradas de su "grupo" y de los grupos superiores. La página de Inicio cae en el grupo `app/[locale]` junto al layout, la
 // página de no encontrado, el error y las rutas comodín, y si una referencia de cliente (un módulo "use client" que renderiza
@@ -25,6 +28,16 @@ const ROUTE_FILE = /^(layout|page|not-found|error|loading|template|default)\.tsx
 const CLIENT_REFERENCE_PACKAGES = ["next-intl", "next-intl/navigation", "next/link", "next/image", "next/script", "next/form"];
 const relativeToRoot = (file: string) => path.relative(root, file).split(path.sep).join("/");
 const EXTENSIONS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
+
+const sources = new Map<string, ts.SourceFile>();
+function sourceOf(file: string): ts.SourceFile {
+  let source = sources.get(file);
+  if (!source) {
+    source = ts.createSourceFile(file, fs.readFileSync(file, "utf-8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    sources.set(file, source);
+  }
+  return source;
+}
 
 function resolveImport(from: string, specifier: string): string | null {
   let base: string;
@@ -63,15 +76,15 @@ function hasUseClient(source: ts.SourceFile): boolean {
   );
 }
 
-/** Cadenas `layout → … → módulo` de cliente que importan zod o un esquema de la API de forma estática. */
-function findClientSchemaImports(): string[] {
-  const parent = new Map<string, string | null>([[START, null]]);
-  const isClient = new Map<string, boolean>([[START, false]]);
-  const queue = [START];
+/** Cadenas `entrada → … → módulo` de cliente que importan zod o un esquema de la API de forma estática. */
+function findClientSchemaImports(starts: string[] = [START]): string[] {
+  const parent = new Map<string, string | null>(starts.map((start) => [start, null]));
+  const isClient = new Map<string, boolean>(starts.map((start) => [start, false]));
+  const queue = [...starts];
   const offenders: string[] = [];
   while (queue.length > 0) {
     const file = queue.shift()!;
-    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf-8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const source = sourceOf(file);
     const client = isClient.get(file)! || hasUseClient(source);
     for (const statement of source.statements) {
       if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
@@ -105,7 +118,7 @@ function clientReferences(start: string): Set<string> {
   const references = new Set<string>();
   while (queue.length > 0) {
     const file = queue.shift()!;
-    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf-8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const source = sourceOf(file);
     if (hasUseClient(source)) {
       references.add(relativeToRoot(file));
       continue;
@@ -141,6 +154,32 @@ function homeGroupRouteFiles(): string[] {
   visit(LOCALE_DIR);
   return files;
 }
+
+/** Cada `page.tsx` de `[locale]` con los `layout.tsx` de sus carpetas, salvo el común (lo cubre su propia prueba). */
+function pagesWithLayouts(): { page: string; entries: string[] }[] {
+  const pages: { page: string; entries: string[] }[] = [];
+  const visit = (dir: string, layouts: string[]) => {
+    const layout = path.join(dir, "layout.tsx");
+    const inherited = dir !== LOCALE_DIR && fs.existsSync(layout) ? [...layouts, layout] : layouts;
+    const page = path.join(dir, "page.tsx");
+    if (fs.existsSync(page)) pages.push({ page: relativeToRoot(page), entries: [page, ...inherited] });
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) if (entry.isDirectory()) visit(path.join(dir, entry.name), inherited);
+  };
+  visit(LOCALE_DIR, []);
+  return pages;
+}
+
+const PAGES_WITH_FORM_SCHEMAS = /^src\/app\/\[locale\]\/auth\//;
+
+describe("JavaScript de cliente de las páginas", () => {
+  it("ninguna página fuera de auth/ importa zod ni esquemas de la API de forma estática", () => {
+    const pages = pagesWithLayouts();
+    expect(pages.length).toBeGreaterThan(50);
+    // Un solo recorrido desde todas las entradas: cada cadena dice desde qué página se llega.
+    const entries = pages.filter(({ page }) => !PAGES_WITH_FORM_SCHEMAS.test(page)).flatMap((page) => page.entries);
+    expect(findClientSchemaImports([...new Set(entries)])).toEqual([]);
+  }, 60_000); // recorre el código de todas las páginas: varios segundos con la máquina cargada
+});
 
 describe("JavaScript de cliente del layout común", () => {
   it("no importa zod ni esquemas de la API de forma estática", () => {

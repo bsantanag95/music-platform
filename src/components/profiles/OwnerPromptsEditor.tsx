@@ -4,9 +4,11 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { PromptsResponseSchema } from "@/lib/api/schemas/account";
 import { MUSIC_IDENTITY_LIMITS, PROMPT_KEYS, type ProfilePromptData, type PromptKey } from "@/lib/music-identity";
 import { useHostedSave, useNotifySaved, useReportDirty, type EditorHostCallbacks } from "./editor-host";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const accountSchemas = lazySchemas(() => import("@/lib/api/schemas/account"));
 
 interface PromptRow {
   /** Identidad de la fila en pantalla: cambiar la pregunta no debe remontar el campo ni perder el foco. */
@@ -70,7 +72,7 @@ export function OwnerPromptsEditor({ initial, onSaved, onDirtyChange }: OwnerPro
     setStatus("saving");
     setErrorCode(null);
     try {
-      const saved = await apiFetch("/api/me/profile/prompts", PromptsResponseSchema, {
+      const saved = await apiFetch("/api/me/profile/prompts", accountSchemas.PromptsResponseSchema, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompts: rows.map((row) => ({ promptKey: row.promptKey, answer: row.answer.trim() })) }),

@@ -1,11 +1,9 @@
 import { apiFetch } from "@/lib/api/client";
-import { OkResponseSchema } from "@/lib/api/schemas/common";
-import {
-  NotificationCountResponseSchema,
-  NotificationsResponseSchema,
-  type NotificationTabValue,
-  type NotificationsResponse,
-} from "@/lib/api/schemas/notifications";
+import type { NotificationTabValue, NotificationsResponse } from "@/lib/api/schemas/notifications";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const commonSchemas = lazySchemas(() => import("@/lib/api/schemas/common"));
+const notificationsSchemas = lazySchemas(() => import("@/lib/api/schemas/notifications"));
 
 // Llamadas de la bandeja desde el cliente. El `tz` viaja en el listado, el
 // contador y el "marcar leídas" porque la clave de un grupo de seguidores
@@ -20,7 +18,7 @@ function timeZoneQuery(timeZone: string | undefined): string {
 export async function fetchNotificationCount(timeZone?: string) {
   return apiFetch(
     `/api/me/notifications/count${timeZoneQuery(timeZone)}`,
-    NotificationCountResponseSchema,
+    notificationsSchemas.NotificationCountResponseSchema,
   );
 }
 
@@ -38,7 +36,7 @@ export async function fetchNotificationPage(
   const query = params.toString();
   return apiFetch(
     `/api/me/notifications${query ? `?${query}` : ""}`,
-    NotificationsResponseSchema,
+    notificationsSchemas.NotificationsResponseSchema,
   );
 }
 
@@ -50,14 +48,14 @@ export async function markNotificationsSeen(
   tab: NotificationTabValue = "for_you",
 ): Promise<void> {
   const query = tab === "releases" ? "?tab=releases" : "";
-  await apiFetch(`/api/me/notifications/seen${query}`, OkResponseSchema, { method: "PUT" });
+  await apiFetch(`/api/me/notifications/seen${query}`, commonSchemas.OkResponseSchema, { method: "PUT" });
 }
 
 export async function markNotificationsRead(
   body: { all: true } | { groupKeys: string[] },
   timeZone?: string,
 ): Promise<void> {
-  await apiFetch(`/api/me/notifications/read${timeZoneQuery(timeZone)}`, OkResponseSchema, {
+  await apiFetch(`/api/me/notifications/read${timeZoneQuery(timeZone)}`, commonSchemas.OkResponseSchema, {
     method: "POST",
     body: JSON.stringify(body),
   });

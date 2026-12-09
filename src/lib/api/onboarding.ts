@@ -1,10 +1,8 @@
 import { apiFetch } from "./client";
-import {
-  OnboardingResponseSchema,
-  SuggestedArtistsResponseSchema,
-  type OnboardingResponse,
-  type SuggestedArtistsResponse,
-} from "./schemas/profiles";
+import type { OnboardingResponse, SuggestedArtistsResponse } from "./schemas/profiles";
+import { lazySchemas } from "./lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("./schemas/profiles"));
 
 /**
  * Cierra el onboarding de dos puertas: crea los favoritos de álbum de la
@@ -14,7 +12,7 @@ import {
 export function completeOnboarding(
   albumReleaseGroupIds: string[],
 ): Promise<OnboardingResponse> {
-  return apiFetch("/api/me/onboarding", OnboardingResponseSchema, {
+  return apiFetch("/api/me/onboarding", profilesSchemas.OnboardingResponseSchema, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ albumReleaseGroupIds }),
@@ -26,5 +24,5 @@ export function completeOnboarding(
  * aún no sigue. Solo lecturas locales en el servidor.
  */
 export function getSuggestedArtists(): Promise<SuggestedArtistsResponse> {
-  return apiFetch("/api/me/onboarding/suggested-artists", SuggestedArtistsResponseSchema);
+  return apiFetch("/api/me/onboarding/suggested-artists", profilesSchemas.SuggestedArtistsResponseSchema);
 }

@@ -4,9 +4,11 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { BlockedResponseSchema } from "@/lib/api/schemas/diary";
 import { type UserSummary } from "@/lib/api/schemas/profiles";
 import { Button } from "@/components/ui/Button";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const diarySchemas = lazySchemas(() => import("@/lib/api/schemas/diary"));
 
 type ListVariant = "blocks";
 
@@ -45,7 +47,7 @@ export function UserList({ users, variant }: UserListProps) {
   function requestFor(user: UserSummary): Promise<unknown> | null {
     switch (variant) {
       case "blocks":
-        return apiFetch(`/api/users/${encodeURIComponent(user.username)}/block`, BlockedResponseSchema, { method: "DELETE" });
+        return apiFetch(`/api/users/${encodeURIComponent(user.username)}/block`, diarySchemas.BlockedResponseSchema, { method: "DELETE" });
     }
   }
 

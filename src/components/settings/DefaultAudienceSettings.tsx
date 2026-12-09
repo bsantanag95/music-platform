@@ -4,14 +4,11 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import {
-  ApplyAudiencePreviewSchema,
-  ApplyAudienceResultSchema,
-  OwnProfileResponseSchema,
-  type ApplyAudiencePreview,
-  type DefaultAudience,
-} from "@/lib/api/schemas/profiles";
+import type { ApplyAudiencePreview, DefaultAudience } from "@/lib/api/schemas/profiles";
 import { useRouter } from "@/i18n/navigation";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface DefaultAudienceSettingsProps {
   /** Preferencia actual; `null` = "según el tipo". */
@@ -58,7 +55,7 @@ export function DefaultAudienceSettings({ initialAudience }: DefaultAudienceSett
     setOutcome(null);
     setErrorCode(null);
     try {
-      const data = await apiFetch("/api/me/profile", OwnProfileResponseSchema, {
+      const data = await apiFetch("/api/me/profile", profilesSchemas.OwnProfileResponseSchema, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ defaultAudience: next === "auto" ? null : next }),
@@ -91,7 +88,7 @@ export function DefaultAudienceSettings({ initialAudience }: DefaultAudienceSett
     try {
       const data = await apiFetch(
         `/api/me/default-audience/apply?audience=${choice}`,
-        ApplyAudiencePreviewSchema,
+        profilesSchemas.ApplyAudiencePreviewSchema,
       );
       const total = TYPE_KEYS.reduce((sum, key) => sum + data[key], 0);
       if (total === 0) {
@@ -118,7 +115,7 @@ export function DefaultAudienceSettings({ initialAudience }: DefaultAudienceSett
     setPhase("applying");
     setPreview(null);
     try {
-      const result = await apiFetch("/api/me/default-audience/apply", ApplyAudienceResultSchema, {
+      const result = await apiFetch("/api/me/default-audience/apply", profilesSchemas.ApplyAudienceResultSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ audience }),

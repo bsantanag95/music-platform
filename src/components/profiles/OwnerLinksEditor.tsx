@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { ProfileLinksResponseSchema, type ProfileLink } from "@/lib/api/schemas/profiles";
+import type { ProfileLink } from "@/lib/api/schemas/profiles";
 import {
   describeStoredLink,
   displayUrl,
@@ -14,6 +14,9 @@ import {
 } from "@/lib/profile-links";
 import { PROFILE_LINK_KINDS, PROFILE_MAX_LINKS, type ProfileLinkKind } from "@/services/social/types";
 import { useHostedSave, useNotifySaved, useReportDirty, type EditorHostCallbacks } from "./editor-host";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 interface OwnerLinksEditorProps extends EditorHostCallbacks {
   initialLinks: ProfileLink[];
@@ -95,7 +98,7 @@ export function OwnerLinksEditor({ initialLinks, onSaved, onDirtyChange }: Owner
 
     setStatus("saving");
     try {
-      const data = await apiFetch("/api/me/profile/links", ProfileLinksResponseSchema, {
+      const data = await apiFetch("/api/me/profile/links", profilesSchemas.ProfileLinksResponseSchema, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ links: filled.map((row) => ({ kind: row.kind, value: row.value.trim() })) }),

@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SettingsCard } from "@/components/settings/SettingsSection";
 import { apiFetch, ApiError } from "@/lib/api/client";
-import { PreferencesResponseSchema } from "@/lib/api/schemas/account";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { knownErrorCode } from "./parts";
+import { lazySchemas } from "@/lib/api/lazy-schemas";
+
+const accountSchemas = lazySchemas(() => import("@/lib/api/schemas/account"));
 
 // Tarjeta "Preferencias" (spec account-preferences): el idioma de la interfaz se
 // guarda en la cuenta y la pantalla pasa de inmediato al idioma elegido. Este
@@ -26,7 +28,7 @@ export function LanguagePreference() {
     setPending(true);
     setErrorCode(null);
     try {
-      await apiFetch("/api/me/preferences", PreferencesResponseSchema, {
+      await apiFetch("/api/me/preferences", accountSchemas.PreferencesResponseSchema, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ locale: next }),

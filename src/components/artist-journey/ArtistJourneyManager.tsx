@@ -16,7 +16,8 @@ import {
   setArtistJourneySelection,
   unarchiveArtistJourney,
 } from "@/lib/api/artist-journeys";
-import { ReleaseGroupCategorySchema, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { RELEASE_GROUP_CATEGORIES } from "@/lib/api/rules/catalog";
+import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { type ListenEntry } from "@/lib/api/schemas/diary";
 import { type ArtistJourneyDetail } from "@/lib/api/schemas/journeys";
 import { ArtistJourneyAlbumGroups } from "./ArtistJourneyAlbumGroups";
@@ -30,7 +31,7 @@ interface ArtistJourneyManagerProps {
   categoryLabels: Record<ReleaseGroupCategory, string>;
 }
 
-const CATEGORY_ORDER = ReleaseGroupCategorySchema.options;
+const CATEGORY_ORDER = RELEASE_GROUP_CATEGORIES;
 
 function StateBadge({
   state,

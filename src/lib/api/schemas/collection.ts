@@ -4,6 +4,7 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { COLLECTION_NOTE_MAX } from "../rules/collection";
 import { DiaryAudienceSchema } from "./common";
 
 // Formato físico de colección y wishlist. Fuente de valores:
@@ -37,7 +38,7 @@ export const EditionAttributeSchema = z.enum([
 ]);
 export type EditionAttributeValue = z.infer<typeof EditionAttributeSchema>;
 
-export const COLLECTION_NOTE_MAX = 140;
+export { COLLECTION_NOTE_MAX } from "../rules/collection";
 
 export const CollectionAlbumSchema = z.object({
   id: z.uuid(),

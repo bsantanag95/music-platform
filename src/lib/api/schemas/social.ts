@@ -4,6 +4,7 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { REVIEW_SORTS } from "../rules/social";
 
 export const SocialTargetSchema = z
   .object({
@@ -184,7 +185,7 @@ export type Review = z.infer<typeof ReviewSchema>;
 export const ReviewMutationResponseSchema = z.object({ review: ReviewSchema });
 
 /** Orden del índice de reseñas de un objetivo (openspec: redesign-album-page). */
-export const REVIEW_SORTS = ["recent", "best", "worst"] as const;
+export { REVIEW_SORTS } from "../rules/social";
 export const ReviewSortSchema = z.enum(REVIEW_SORTS);
 export type ReviewSort = z.infer<typeof ReviewSortSchema>;
 

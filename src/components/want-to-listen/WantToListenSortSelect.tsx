@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { WANT_TO_LISTEN_SORTS, type WantToListenSort } from "@/lib/api/schemas/want-to-listen";
+import { WANT_TO_LISTEN_SORTS } from "@/lib/api/rules/want-to-listen";
+import type { WantToListenSort } from "@/lib/api/schemas/want-to-listen";
 
 // Orden de Pendientes con el mismo marco, alto y tipografía que los segmentos de tipo y el conmutador de modo, para
 // que la barra se lea como una sola fila de controles. El nombre ("Orden") va dentro del marco, no encima.
