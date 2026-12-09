@@ -22,7 +22,6 @@ import {
 import { AlbumQuickActions, type DiscMarks } from "@/components/catalog/AlbumQuickActions";
 import { SEGMENT_GROUP, SEGMENT_OPTION } from "@/components/ui/segmented";
 import { DiscCover } from "./DiscCover";
-import { ArtistDiscographyTier } from "./ArtistDiscographyTier";
 
 // Discografía de la página de artista (openspec: redesign-artist-page, capability
 // `artist-discography-view`): selector de secciones con su cantidad (la sección vive en la
@@ -66,8 +65,11 @@ export function discographyBlocks(
   ];
 }
 
-/** Grilla, tabla o tier de la comunidad (openspec: add-artist-community-tiers). */
-const VIEWS = ["grid", "table", "tier"] as const;
+/**
+ * Grilla o tabla. El tier de la comunidad fue una tercera vista y pasó a la sección Comunidad (openspec: move-artist-tier-to-community):
+ * un «tier» que haya quedado guardado en el navegador es un valor desconocido y cae en la vista por defecto.
+ */
+const VIEWS = ["grid", "table"] as const;
 type View = (typeof VIEWS)[number];
 
 /** Vista guardada si es una conocida; cualquier otro valor equivale a no haber elegido. */
@@ -504,7 +506,7 @@ export function ArtistDiscography({
                   onClick={() => setView(option)}
                   className={SEGMENT_OPTION}
                 >
-                  {option === "grid" ? t("viewGrid") : option === "table" ? t("viewTable") : t("viewTier")}
+                  {option === "grid" ? t("viewGrid") : t("viewTable")}
                 </button>
               ))}
             </div>
@@ -546,14 +548,6 @@ export function ArtistDiscography({
             />
           )}
         </div>
-      ) : view === "tier" ? (
-        <ArtistDiscographyTier
-          key={activeSection}
-          artistName={artistName}
-          items={active.items}
-          showEpBadge={activeSection === "main"}
-          isDimmed={actions.isDimmed}
-        />
       ) : view === "grid" ? (
         <div key={activeSection} className="flex flex-col gap-8">
           {gridBlocks.map((block) => (

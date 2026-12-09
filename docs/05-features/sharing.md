@@ -283,7 +283,8 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 - **Editor:** arrastrar y soltar con alternativa de teclado y de toque (mover con "Mover a…" desde el
   menú del ítem) — requisito de accesibilidad, no un extra.
 - **En la página del artista** (`add-artist-community-tiers`, 2026-12-09; `catalog-browsing.md` §2):
-  - **Tier de la comunidad:** la discografía suma una vista «Tier». Es una vista de la comunidad, calculada en cada
+  - **Tier de la comunidad:** en la sección Comunidad del artista (antes era una vista «Tier» de la discografía; cambio
+    `move-artist-tier-to-community`). Es un tier de la comunidad, calculada en cada
     carga a partir de la media de estrellas con el umbral de 5. No es una Lámina: no tiene dueño, título ni imagen, y
     cambia con las notas, mientras que una tier list de autor es una foto fija. La interfaz las distingue con el
     encabezado «Tier de la comunidad».

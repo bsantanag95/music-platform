@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import type { ArtistDiscographyItem } from "@/services/catalog/artist-discography-view";
 import { ArtistDiscography, parseStoredView } from "./ArtistDiscography";
-import { arrangeCommunityTier } from "./ArtistDiscographyTier";
+import { ArtistDiscographyTier, arrangeCommunityTier } from "./ArtistDiscographyTier";
+import { communityTierItems } from "./community-tier-items";
 
-// Vista «Tier» de la discografía (openspec: add-artist-community-tiers, spec artist-community-tier).
+// Tier de la comunidad (openspec: add-artist-community-tiers, move-artist-tier-to-community; spec artist-community-tier) y la
+// discografía, que ya no lo ofrece como vista.
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, className, ...rest }: { href: string; children: React.ReactNode; className?: string }) => (
@@ -52,20 +54,14 @@ function installStorage(initial: Record<string, string> = {}) {
   });
 }
 
-function renderTier(items: ArtistDiscographyItem[], props: Partial<Parameters<typeof ArtistDiscography>[0]> = {}) {
-  const view = renderWithIntl(
-    <ArtistDiscography
-      artistId="a1"
-      artistName="Banda"
-      sections={[{ key: "main", items }]}
-      activeSection="main"
-      bestRatedId={null}
-      marks={null}
-      {...props}
-    />,
+function renderTier(items: ArtistDiscographyItem[]) {
+  return renderWithIntl(<ArtistDiscographyTier artistName="Banda" items={items} />);
+}
+
+function renderDiscography() {
+  return renderWithIntl(
+    <ArtistDiscography artistId="a1" sections={[{ key: "main", items: [item("x", 4.8)] }]} activeSection="main" bestRatedId={null} marks={null} />,
   );
-  fireEvent.click(screen.getByRole("button", { name: d.viewTier }));
-  return view;
 }
 
 /** Discos (por título) de un nivel, según su etiqueta accesible. */
@@ -93,14 +89,25 @@ describe("arrangeCommunityTier", () => {
 });
 
 describe("parseStoredView", () => {
-  it("acepta las tres vistas e ignora cualquier otro valor", () => {
-    expect(["grid", "table", "tier"].map(parseStoredView)).toEqual(["grid", "table", "tier"]);
+  it("acepta grilla y tabla; «tier», que fue una vista, cuenta como desconocido", () => {
+    expect(["grid", "table", "tier"].map(parseStoredView)).toEqual(["grid", "table", null]);
     expect(parseStoredView("mosaico")).toBeNull();
     expect(parseStoredView(null)).toBeNull();
   });
 });
 
-describe("vista Tier", () => {
+describe("communityTierItems", () => {
+  it("usa Principal y, sin Principal, la primera sección con discos", () => {
+    const live = [item("l", 4)];
+    const main = [item("m", 4)];
+    expect(communityTierItems({ sections: [{ key: "live", items: live }, { key: "main", items: main }] })).toBe(main);
+    expect(communityTierItems({ sections: [{ key: "main", items: [] }, { key: "live", items: live }] })).toBe(live);
+    expect(communityTierItems({ sections: [] })).toEqual([]);
+    expect(communityTierItems(null)).toEqual([]);
+  });
+});
+
+describe("tier de la comunidad", () => {
   it("pone cada disco en su nivel, con encabezado, aclaración y niveles vacíos", () => {
     renderTier([item("x", 4.8), item("y", 4.2), item("z", 2.6)]);
     expect(screen.getByRole("heading", { name: d.tier.heading })).toBeInTheDocument();
@@ -121,7 +128,7 @@ describe("vista Tier", () => {
     expect(link).toHaveAttribute("title", link.getAttribute("aria-label"));
   });
 
-  it("los EP de Principal llevan su etiqueta", () => {
+  it("los EP llevan su etiqueta", () => {
     renderTier([item("x", 4.8), item("e", 4.8, { isEp: true })]);
     const s = document.querySelector('[data-tier="S"]') as HTMLElement;
     expect(within(s).getAllByText(d.tier.ep)).toHaveLength(1);
@@ -135,7 +142,7 @@ describe("vista Tier", () => {
     expect(within(details).getAllByRole("link")).toHaveLength(3);
   });
 
-  it("sin ningún disco con nivel muestra el aviso, sin repetir «Arma la tuya» (la ofrece el estante de abajo)", () => {
+  it("sin ningún disco con nivel muestra el aviso, sin repetir «Arma la tuya» (la ofrece el estante de la misma sección)", () => {
     renderTier([item("p", null), item("q", null)]);
     expect(screen.getByText(d.tier.empty)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Arma la tuya/ })).toBeNull();
@@ -144,30 +151,22 @@ describe("vista Tier", () => {
     expect(screen.getByText("Sin votos suficientes (2)")).toBeInTheDocument();
   });
 
-  it("el filtro «Sin valorar» atenúa en su nivel lo ya valorado", () => {
-    renderTier([item("x", 4.8), item("y", 4.8)], {
-      marks: { listened: [], stars: { x: 4 }, detailedScores: {}, favorites: [], pending: [], lists: {} },
-    });
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(d.filter.unrated) }));
-    const s = document.querySelector('[data-tier="S"]') as HTMLElement;
-    const [x, y] = within(s).getAllByRole("listitem");
-    expect(x).toHaveClass("opacity-35");
-    expect(y).not.toHaveClass("opacity-35");
+});
+
+describe("discografía sin vista Tier", () => {
+  it("el selector ofrece solo Grilla y Tabla", () => {
+    renderDiscography();
+    const group = screen.getByRole("group", { name: d.viewLabel });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([d.viewGrid, d.viewTable]);
   });
 
-  it("se recuerda por sección y no ofrece agrupar", () => {
-    renderTier([item("x", 4.8), item("y", 4.2)]);
-    expect(window.localStorage.getItem("artist-discography-view:main")).toBe("tier");
-    expect(screen.queryByRole("group", { name: d.grouping.label })).not.toBeInTheDocument();
-  });
-
-  it("un valor guardado desconocido cae en la vista por defecto", async () => {
-    installStorage({ "artist-discography-view:main": "mosaico" });
+  it.each(["tier", "mosaico"])("un «%s» guardado cae en la vista por defecto y muestra los discos", async (stored) => {
+    installStorage({ "artist-discography-view:main": stored });
     await act(async () => {
-      renderWithIntl(
-        <ArtistDiscography artistId="a1" sections={[{ key: "main", items: [item("x", 4.8)] }]} activeSection="main" bestRatedId={null} marks={null} />,
-      );
+      renderDiscography();
     });
     expect(screen.getByRole("button", { name: d.viewGrid })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector("[data-tier]")).toBeNull();
+    expect(screen.queryByText(d.tier.empty)).toBeNull();
   });
 });

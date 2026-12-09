@@ -783,7 +783,6 @@
         "grouping": "Agrupar",
         "view": "Vista"
       },
-      "viewTier": "Tier",
       "tier": {
         "heading": "Tier de la comunidad",
         "note": "Se arma con la media de las valoraciones de la comunidad (desde {min} por disco) y cambia cuando cambian las notas.",
@@ -843,7 +842,11 @@
     },
     "followInvite": "Seguir a {name}",
     "followInviteNote": "Necesitas una cuenta para seguir artistas y registrar tus escuchas.",
-    "portraitCover": "Carátula de {title}"
+    "portraitCover": "Carátula de {title}",
+    "communitySection": {
+      "heading": "Comunidad",
+      "note": "Lo que la gente vota y arma sobre {artist}."
+    }
   },
   "album": {
     "tracklistHeading": "Tracklist",
