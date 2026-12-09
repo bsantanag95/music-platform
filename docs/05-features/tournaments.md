@@ -1,0 +1,272 @@
+# Torneos y enfrentamientos directos
+
+**Estado:** 💡 Propuesta (2026-12-09). Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
+OpenSpec, para que cada cambio posterior parta del mismo contexto. Nada está implementado. Las decisiones de la §11 que
+figuran como **adoptadas** salen de la conversación con el dueño del producto; las **abiertas** se resuelven en la
+auditoría y los mockups, o en el cambio que las implementa, que actualiza esta tabla en el mismo cambio.
+
+Siguiendo la regla de esta carpeta, el documento fija la dirección y las reglas que no se pueden romper. No es un
+spec detallado: las pantallas, los contratos y el modelo de datos se escriben en cada cambio.
+
+**En una línea:** la gente enfrenta artistas, discos y canciones en duelos que se votan. Los duelos sueltos son
+**enfrentamientos directos**; ordenados en cuadros, grupos o ligas, son **torneos**. Cada duelo tiene su propia página,
+con comentarios y un enlace para compartir, y TikTok y X son el canal principal de llegada.
+
+---
+
+## 1. Por qué y desde qué principios
+
+Los "mundiales" de Twitter (un cuadro de 16, 32 o 64 elementos que se eliminan uno a uno por encuesta hasta la final)
+son uno de los formatos de música más compartidos en redes. Encajan con lo que ya funciona en la plataforma: la tier
+list y las Láminas ([`sharing.md`](./sharing.md)) mostraron que el gusto convertido en un formato visual y discutible se
+comparte. Un torneo suma lo que a la tier list le falta: **continuidad** (pasa de ronda en ronda, hay que volver) y
+**conflicto** (cada duelo obliga a elegir y genera discusión).
+
+Principios que este feature no puede romper:
+
+1. **Solo música, solo catálogo.** Los participantes son artistas, discos o canciones del catálogo. Nunca un nombre con
+   foto subida por el usuario (§10). Así cada participante enlaza a su página y cada duelo suma a su historial.
+2. **Funciona con pocos usuarios.** Ningún formato puede depender de tener miles de votantes a la vez para producir un
+   resultado. Primero el modo personal; el resultado comunitario se arma juntando las jugadas (§5).
+3. **El duelo es la unidad.** Todo, suelto o dentro de un torneo, es un duelo entre dos lados. Un mismo par se enfrenta
+   muchas veces y acumula historial, como en el deporte.
+4. **Compartir no es un añadido.** Cada duelo, ronda y resultado se diseña para verse bien fuera de la plataforma,
+   sobre todo en TikTok y X (§8). Quien llega por un enlace vota sin muros.
+5. **El voto se protege en la base.** Un voto por cuenta y duelo, impuesto con un índice único y no solo en la
+   aplicación (regla de AGENTS.md). Los resultados se ven después de votar, para no arrastrar el voto.
+6. **Sin presión.** Igual que en compartir: nada de rachas obligatorias ni de "vota para desbloquear". Las jornadas
+   invitan a volver; no castigan a quien no vuelve.
+7. **El duelo no escribe valoraciones.** Votar por un disco en un duelo no cambia la nota de nadie (igual que la tier
+   list, `sharing.md` D8). El duelo produce su propio dato: el historial de enfrentamientos.
+
+---
+
+## 2. Qué existe hoy
+
+- **Tier list y Top N** (`user_list` con `kind = 'tier'` y `'top'`, `sharing.md` §4): formatos de autor con origen de
+  ítems (discografía, lista, favoritos), audiencia, Lámina y **"Arma la tuya"**, que parte de la de otra persona.
+- **Tier list comunitaria de artista** (`add-artist-community-tiers`, en curso): vista agregada y estantería de tier
+  lists en la página del artista. Es el patrón más cercano para la sección "Torneos" del artista.
+- **Base de compartir** (`add-share-foundation`): imagen del enlace (OG), Historia 1080×1920, hoja de Compartir,
+  `share_event` y `?via=<canal>`.
+- **Comentarios** con respuestas de un nivel en álbum y canción (ADR 0077), likes y moderación.
+- **Escala de la casa** y notas medias por objeto, útiles para sembrar cuadros y desempatar.
+- **Premios** (Grammy, Mercury, Brit, Latin Grammy, Lo Nuestro): listas de nominados listas para convertirse en cuadros.
+
+---
+
+## 3. Conceptos
+
+| Concepto | Qué es |
+|---|---|
+| **Lado** | Uno o más participantes del mismo tipo: un artista, o "los 3 primeros discos de Radiohead". |
+| **Duelo** | Dos lados que se enfrentan. Se vota por un lado completo. |
+| **Enfrentamiento directo** | Un duelo suelto, creado por una persona, fuera de cualquier torneo. |
+| **Torneo** | Duelos organizados en un formato (§4), con un creador, un título, participantes y un calendario. |
+| **Liga** | Un torneo de todos contra todos con tabla de puntos. Puede tener varias **divisiones** y **temporadas**. |
+| **Jornada** | Un lote de duelos de una liga o una ronda que se abre a la vez. |
+| **Historial cara a cara** | El acumulado de todos los duelos entre los mismos dos participantes, en cualquier contexto. |
+
+Reglas de forma:
+
+- Los dos lados son del **mismo tipo** de entidad (artista contra artista, disco contra disco, canción contra
+  canción). Un disco contra un artista no se puede comparar.
+- **Un solo enfrentamiento directo por par.** Si alguien crea "Taylor Swift vs Olivia Rodrigo" y ya existe, se le lleva
+  al existente; los votos y los comentarios se juntan en un único lugar. El par no tiene orden: A vs B es B vs A.
+- En grupo contra grupo, la identidad del duelo es el conjunto de cada lado, también sin orden.
+- Un duelo de torneo es un duelo propio (sus votos deciden ese torneo), pero **suma al historial cara a cara** del par.
+
+---
+
+## 4. Formatos
+
+Todos usan el mismo motor de duelos; cambia cómo se ordenan.
+
+| Formato | Cómo funciona | Duelos con N participantes |
+|---|---|---|
+| **Eliminación directa** | Cuadro de 4, 8, 16, 32, 64 o 128 (potencias de 2) | N − 1 (64 → 63) |
+| **Grupos + eliminación** | Grupos de 4, todos contra todos; pasan los 2 primeros a un cuadro | 32 → 48 de grupos + 15 de cuadro |
+| **Liga** | Todos contra todos, tabla de puntos | N·(N−1)/2 (20 → 190) |
+| **Liga con ascenso y descenso** | Varias divisiones; al cerrar la temporada, los últimos bajan y los primeros suben | Una liga por división y temporada |
+
+Ejemplo de liga con divisiones: "Liga Pop", con Taylor Swift, Sabrina Carpenter y Olivia Rodrigo en Primera, y
+Slayyyter y Adela en Segunda. Que alguien suba de división es en sí una noticia para compartir.
+
+**Siembra** (eliminación y grupos): por nota del creador, por nota de la casa, por orden manual o al azar. Con siembra,
+los favoritos no se cruzan en la primera ronda.
+
+**Volumen:** 128 participantes son 127 duelos y una liga de 20 son 190. Para eso hay **jornadas** (una ronda o un lote
+de duelos por día o por semana) y el progreso personal se guarda y se retoma. En el modo personal, un atajo
+"resolver por mis notas" decide los cruces obvios.
+
+**Empates:** no existen en la eliminación (desempata el historial cara a cara y, si tampoco hay, la nota de la casa).
+En la liga, un duelo con muy pocos votos o una diferencia mínima puede valer como empate (abierta, §11 T7).
+
+---
+
+## 5. Cómo se vota: tres capas
+
+### 5.1 Modo personal
+
+La persona juega sola el torneo completo, duelo a duelo, y obtiene su campeón y su Lámina. Funciona desde el primer
+usuario, como la tier list. Es una foto: no cambia si después cambian sus notas.
+
+### 5.2 Resultado comunitario agregado
+
+Cada persona que juega el mismo torneo (lo crea o entra con "Arma la tuya") aporta sus duelos como votos.
+
+- **Primera ronda:** todos jugaron los mismos cruces; es una votación directa.
+- **Rondas siguientes:** cada cuadro personal tiene cruces distintos. Cada duelo jugado se guarda como una preferencia
+  por pares ("A le ganó a B"). El cuadro comunitario resuelve cada cruce con los votos directos entre esos dos; si no
+  hay, con un modelo de comparación por pares (Bradley-Terry) que usa todos los duelos del torneo; si tampoco alcanza, con
+  la nota media de la casa. La vista dice siempre cuántos votos respaldan cada cruce.
+- **Liga:** es una colección de comparaciones por pares, así que el agregado encaja de forma natural: la tabla se
+  llena a medida que la gente vota, sin esperar a nadie.
+
+Con tres jugadores ya hay un "cuadro de la comunidad", y mejora con cada jugada.
+
+### 5.3 Modo en vivo
+
+Rondas con apertura y cierre programados, al estilo de las encuestas de X: todos votan el mismo cruce en la misma
+ventana de tiempo. Es la capa que necesita masa crítica, así que va al final (§12). La crean el equipo editorial o
+cuentas con antigüedad.
+
+### 5.4 Reglas del voto
+
+- Un voto por cuenta y duelo, con un índice único en SQL. Se puede cambiar mientras el duelo está abierto.
+- **"No conozco a ninguno" / "No escuché alguno":** se puede pasar un duelo sin votar. En el modo personal, el cuadro
+  avanza con el de mejor nota propia o al azar, y ese duelo no cuenta como voto comunitario.
+- Los porcentajes se muestran **después** de votar o al cerrar el duelo.
+- El voto sin cuenta (quien llega desde TikTok o X) está abierto (§11 T5): contarlo aparte, con tope, o confirmarlo al
+  registrarse. Nunca puede inflar un resultado sin control.
+- El historial de votos de una persona respeta su audiencia: un perfil privado vota, pero su voto no aparece con
+  nombre en ninguna lista.
+
+---
+
+## 6. La página del duelo
+
+Todo duelo, suelto o de torneo, tiene una dirección propia, pública y compartible.
+
+- Los dos lados en grande (carátulas o fotos con licencia; sin foto, el `CoverTile` tipográfico), y votar con un toque o
+  con las flechas del teclado.
+- El resultado después de votar: porcentajes y número de votos.
+- **Historial cara a cara:** "Se enfrentaron en 7 torneos: 5–2", con cada encuentro enlazado.
+- "Aparece en estos torneos", y si el duelo es de un torneo, la migaja ("Liga Pop 2026 › Primera › Jornada 4").
+- Comentarios con el sistema que ya existe (respuestas, likes, moderación).
+- Botón Compartir con los formatos de la §8.
+- Para quien llega sin cuenta: vota, ve el resultado y recibe la invitación a "Arma tu torneo con ellos".
+
+El torneo tiene su propia página con el cuadro, los grupos o la tabla, y cada duelo enlaza a la suya.
+
+---
+
+## 7. Dónde aparece
+
+| Superficie | Qué muestra |
+|---|---|
+| **Artista, disco y canción** | Sección "Torneos": palmarés (🏆 campeón, finalista), torneos en curso con "Vota ahora", división actual en las ligas ("Primera · Liga Pop · 3.º") e historial cara a cara destacado. |
+| **Perfil** | Torneos creados y torneos jugados; quizá un "olfato" (cuántas veces votó por el que terminó ganando). Respeta la audiencia. |
+| **Header** | Un hub **Jugar** que reúne Torneos, Enfrentamientos, Tier lists y Top N, en lugar de una pestaña solo para torneos (abierta, §11 T9). |
+| **Inicio sin sesión** | Un duelo destacado que se vota de inmediato, sin cuenta: el gancho de entrada más directo de la página. |
+| **Inicio con sesión** | "Tus duelos de hoy" (jornadas de las ligas y torneos que sigues) y los torneos de la gente que sigues. |
+| **Actividad y notificaciones** | "X terminó su mundial: ganó *OK Computer*", "Empieza la jornada 5", "Tu torneo ya tiene 10 jugadas". |
+
+---
+
+## 8. Compartir: TikTok y X como motor
+
+Compartir se diseña desde el primer cambio, sobre la base existente (`sharing.md`): mismo renderizador, mismo marco,
+misma escala de color.
+
+**TikTok no tiene enlaces clicables** ni en el video ni en la descripción. Por eso toda imagen y todo video llevan la
+marca y una **dirección corta y legible impresa** (un slug del duelo o del torneo), además del enlace normal donde sí se
+puede.
+
+| Pieza | Formato | Para qué |
+|---|---|---|
+| Imagen del enlace del duelo | 1200×630 | La tarjeta al pegar el enlace en X o WhatsApp: los dos lados, "¿Quién gana?" o el resultado si ya cerró. |
+| Duelo vertical | 1080×1920 | Historias y TikTok: el duelo con la dirección impresa. |
+| **"Mi voto"** | 1080×1920 y 1080×1350 | "Voté por Sabrina en la semifinal": compartir la postura genera discusión. |
+| Cuadro / tabla | 1080×1920 y 1080×1350 | La ronda actual, el cuadro completo o la tabla de la liga. |
+| Campeón | Todos | La imagen de cierre del torneo, la pieza estrella. |
+| Video corto | 9:16, ~10 s | El cuadro avanzando ronda a ronda. Fase posterior. |
+
+**Límite de carátulas:** el criterio de licencia admite hasta 4 carátulas de ≤250 px en una imagen compuesta, y hasta 10
+en una Lámina armada por una persona (ADR 0049, 0051). Un duelo de 1 contra 1 está dentro. **Un cuadro de 16 a 128 no**:
+o se dibuja con fichas tipográficas a partir de cierta ronda (por ejemplo, carátulas solo desde los cuartos de final), o
+hace falta un ADR nuevo que lo justifique (§11 T11). Las fotos de artista salen solo de Commons con licencia libre.
+
+Bucle viral:
+
+1. Ana comparte en TikTok la semifinal de su "Mundial del pop 2000s" con la dirección impresa.
+2. Leo la escribe en el navegador, vota sin cuenta y ve los porcentajes.
+3. Llamado principal: **"Arma tu torneo con ellos"**: registro y el mismo torneo preseleccionado para jugarlo él
+   (la intención es el id del torneo, nunca una URL, como en ADR 0052).
+4. Su cuadro suma al resultado comunitario y Leo comparte su campeón.
+
+La medición reutiliza `share_event` y `?via=`, con los duelos y torneos como objetos nuevos.
+
+---
+
+## 9. Moderación e integridad
+
+- Los títulos de torneo y los comentarios son texto de usuario: los mismos reportes y la misma moderación que las
+  listas y los comentarios. Un título ofensivo se oculta igual que una lista.
+- Los participantes vienen del catálogo, así que no hay imágenes subidas que moderar (§10).
+- Señales de voto inflado (muchas cuentas nuevas votando el mismo lado en minutos) quedan para la capa en vivo; el
+  límite de entrada compartido (ADR 0067) cubre la parte básica.
+- Cuando se implemente, las páginas informativas que lo describan (Ayuda, Directrices, y Privacidad si los votos son
+  datos personales visibles) se actualizan en el mismo cambio (ADR 0060).
+
+---
+
+## 10. Alcance: solo música en esta plataforma
+
+**Adoptado (§11 T1):** esta plataforma solo tiene torneos de música con participantes del catálogo. Una versión
+genérica ("Arma tu torneo" de cualquier tema, con nombre y foto subidos: videojuegos, cocina…) se evalúa como
+**producto aparte, con su propio sitio y su propia marca**.
+
+Por qué no aquí: diluye la identidad de biblioteca musical ([`../00-product/product_philosophy.md`](../00-product/product_philosophy.md));
+las fotos subidas exigen moderación de imágenes y traen problemas de derechos (la regla de fotos solo de Commons
+dejaría de valer); y sin entidades del catálogo no hay palmarés en las páginas ni historial cara a cara.
+
+Para no cerrar esa puerta, el motor (formatos, agregación, jornadas) se construye **separado del catálogo**: recibe
+participantes con un identificador y un nombre, y el catálogo solo los provee. Así se puede reutilizar en otro sitio.
+Separar sitios no impide que alguien copie los formatos (no son protegibles); lo que protege la idea es salir primero,
+la comunidad acumulada y la marca.
+
+---
+
+## 11. Decisiones
+
+| # | Decisión | Opciones | Estado |
+|---|---|---|---|
+| T1 | Alcance temático | Solo música · cualquier tema | ✅ **Solo música aquí**; lo genérico, sitio aparte (§10) |
+| T2 | Formatos | Solo eliminación · + grupos · + ligas · + ascenso y descenso | ✅ **Todos**, en ese orden de construcción (§12) |
+| T3 | Enfrentamientos directos | Sí · no | ✅ **Sí**, 1 contra 1 y grupo contra grupo, un solo duelo por par |
+| T4 | Página propia por duelo | Sí · solo dentro del torneo | ✅ **Sí**, con comentarios y enlace para compartir, también los duelos de torneo |
+| T5 | Voto sin cuenta | No se permite · aparte · con tope · confirmado al registrarse | ⏳ Abierta |
+| T6 | Tipos de participante | Artista, disco, canción · + géneros · + premios | ✅ **Artista, disco y canción**; otros más adelante |
+| T7 | Empate en liga | No existe · por umbral de votos · por diferencia mínima | ⏳ Abierta |
+| T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ⏳ Abierta (propuesta: editorial y antigüedad) |
+| T9 | Navegación | Pestaña propia en el header · hub "Jugar" con tier lists y Top N | ⏳ Abierta (propuesta: hub "Jugar") |
+| T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ⏳ Abierta |
+| T11 | Carátulas en cuadros grandes | Fichas tipográficas en rondas tempranas · ADR nuevo | ⏳ Abierta |
+| T12 | Nombre visible | Torneos · Mundiales · Copas · Duelos | ⏳ Abierta (se decide junto con el nombre de la plataforma) |
+| T13 | Persistencia | `user_list` con `kind` nuevo · tablas propias | ⏳ Abierta (propuesta: tablas propias; un duelo es compartido entre usuarios, no una lista de autor) |
+
+---
+
+## 12. Plan por fases (propuesto)
+
+Antes de la fase 1: auditoría y mockups (duelo, cuadro, página del duelo, Láminas), con el mismo procedimiento de
+los rediseños anteriores.
+
+1. **Motor de duelos + eliminación directa en modo personal + enfrentamientos directos.** Página del duelo con
+   comentarios, Lámina del cuadro e imagen del enlace. Funciona sin comunidad.
+2. **Resultado comunitario agregado + "Arma la tuya"** y secciones en artista, disco, canción y perfil.
+3. **Hub "Jugar" y presencia en Inicio** (con y sin sesión); voto sin cuenta según T5; formatos verticales y "Mi voto".
+4. **Fase de grupos.**
+5. **Ligas con jornadas, temporadas, y ascenso y descenso.**
+6. **Modo en vivo** y video corto, cuando haya masa crítica.
