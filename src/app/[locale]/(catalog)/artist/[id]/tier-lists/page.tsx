@@ -83,7 +83,7 @@ async function ArtistTierListsPage({ params, searchParams }: ArtistTierListsPage
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-3xl text-paper">{t("pageTitle", { artist: artist.name })}</h1>
         <p className="font-body text-paper-muted">
-          {total > 0 ? t("count", { count: total }) : t("empty", { artist: artist.name })}
+          {total > 0 ? t("count", { count: total }) : t(own ? "emptyWithOwn" : "empty", { artist: artist.name })}
         </p>
         <Link href={artistHref(artist.name, artist.id)} className="mt-1 font-data text-xs text-amber underline underline-offset-4">
           {t("back")}

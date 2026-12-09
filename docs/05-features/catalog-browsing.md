@@ -336,7 +336,7 @@ de biblioteca y biografía, con la misma estructura que el álbum):
   - **Orden y aspecto:** los niveles van con sus colores, y los vacíos se muestran como una franja angosta. Dentro de
     cada nivel, los discos se ordenan por puntaje y luego por año, y en Principal los EP llevan su etiqueta.
   - **Discos con pocos votos:** los que tienen menos de 5 valoraciones van a la franja plegada **Sin votos
-    suficientes (N)**. Si ningún disco llega, la vista muestra un aviso y «Arma la tuya».
+    suficientes (N)**. Si ningún disco llega, la vista muestra un aviso; «Arma la tuya» no se repite ahí porque la ofrece el estante de abajo.
   - **Se calcula en cada carga:** no se guarda nada, y lleva el encabezado «Tier de la comunidad» con la aclaración
     de que cambia con las notas, para no confundirse con una tier list de autor.
   - **Relación con el resto de la barra:** el filtro personal atenúa igual que en grilla y tabla, la búsqueda sigue
@@ -352,7 +352,8 @@ de biblioteca y biografía, con la misma estructura que el álbum):
   - **Visibilidad:** la misma que el descubrimiento de listas (`publicListBaseConditions` con `kind = 'tier'`).
   - **«Arma la tuya»:** con sesión, crea la propia en un toque desde la discografía (`TierFromDiscographyButton`).
     Si ya hay una, se convierte en «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve al
-    estante (ADR 0079).
+    estante (ADR 0079). Si ya tienes una que no cuenta para el estante (todo en la bandeja o no pública), el estante vacío
+    no te invita a ser «la primera»: dice que la tuya aparece ahí cuando tenga algo ubicado y sea pública.
 - **Premios** (mismo cambio): pestaña `/artist/[id]/awards` cuando el artista tiene alguna nominación como intérprete
   (a él, a un disco o a una grabación con crédito principal; las categorías de compositores no cuentan), con una tarjeta
   por ceremonia de la más reciente a la más antigua, lo ganado primero, y "Incorporado" en los salones de la fama; la

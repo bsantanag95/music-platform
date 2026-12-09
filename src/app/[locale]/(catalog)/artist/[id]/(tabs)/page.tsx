@@ -60,7 +60,8 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
   const activeSection =
     requested && sections.some((s) => s.key === requested) ? requested : (sections[0]?.key ?? "main");
 
-  // «Arma la tuya» (openspec: add-artist-community-tiers): el mismo en la vista Tier sin votos y en el estante de tier lists.
+  // «Arma la tuya» (openspec: add-artist-community-tiers): solo en el estante de tier lists, justo bajo la discografía; la vista Tier sin
+  // votos no la repite.
   const tierCta = (
     <ArtistTierCta artistId={artist.id} artistName={artist.name} signedIn={session !== null} ownTierListId={ownTierList?.id ?? null} />
   );
@@ -78,7 +79,6 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
         bestRatedId={view?.bestRatedId ?? null}
         marks={marks}
         discographyComplete={artist.discographyCompleteAt !== null}
-        tierCta={tierCta}
       />
       {session ? (
         <div className="flex flex-wrap items-center gap-x-4">
@@ -91,7 +91,7 @@ async function ArtistDiscographyPage({ params, searchParams }: ArtistDiscography
         </div>
       ) : null}
       <Suspense fallback={null}>
-        <ArtistTierListsShelf artistId={artist.id} artistName={artist.name} readerId={session?.user.id ?? null} cta={tierCta} />
+        <ArtistTierListsShelf artistId={artist.id} artistName={artist.name} readerId={session?.user.id ?? null} hasOwnTierList={ownTierList !== null} cta={tierCta} />
       </Suspense>
     </div>
   );

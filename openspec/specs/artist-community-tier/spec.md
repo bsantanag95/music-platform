@@ -64,7 +64,8 @@ con una tier list de autor.
 Los discos de la sección sin nivel de la comunidad SHALL aparecer después de los niveles en una franja «Sin votos
 suficientes», plegada por defecto, con su cantidad. Si ningún disco de la sección tiene nivel, la vista SHALL
 mostrar en lugar de los niveles un mensaje que diga que todavía no hay votos suficientes para armar el tier de la
-comunidad, junto a la acción «Arma la tuya» (capacidad `artist-tier-lists`), y la franja con los discos.
+comunidad, y la franja con los discos. La vista SHALL NOT repetir la acción «Arma la tuya»: la ofrece el estante de
+tier lists del artista, justo debajo de la discografía (capacidad `artist-tier-lists`).
 
 #### Scenario: Franja plegada
 
@@ -74,7 +75,8 @@ comunidad, junto a la acción «Arma la tuya» (capacidad `artist-tier-lists`), 
 #### Scenario: Ningún disco con nivel
 
 - **WHEN** ningún disco de En vivo llega a 5 valoraciones y una persona elige «Tier» allí
-- **THEN** ve el mensaje de votos insuficientes, la acción «Arma la tuya» y la franja con los discos
+- **THEN** ve el mensaje de votos insuficientes y la franja con los discos, y «Arma la tuya» aparece una sola vez en la página, en el
+  estante de tier lists
 
 ### Requirement: Tier con filtro y búsqueda
 

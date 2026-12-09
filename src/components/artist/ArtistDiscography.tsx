@@ -152,8 +152,6 @@ interface ArtistDiscographyProps {
   marks: DiscographyMarks | null;
   /** `false` mientras la discografía se sigue ingiriendo en segundo plano (primera visita). */
   discographyComplete?: boolean;
-  /** «Arma la tuya» para la vista Tier sin votos suficientes, resuelto en el servidor según la sesión. */
-  tierCta?: React.ReactNode;
 }
 
 const NO_MARKS: DiscMarks = {
@@ -258,7 +256,6 @@ export function ArtistDiscography({
   bestRatedId,
   marks,
   discographyComplete = true,
-  tierCta,
 }: ArtistDiscographyProps) {
   const t = useTranslations("catalog.artist.discography");
   const locale = useLocale();
@@ -538,7 +535,6 @@ export function ArtistDiscography({
           items={active.items}
           showEpBadge={activeSection === "main"}
           isDimmed={actions.isDimmed}
-          emptyCta={tierCta}
         />
       ) : view === "grid" ? (
         <div key={activeSection} className="flex flex-col gap-8">

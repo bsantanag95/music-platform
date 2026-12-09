@@ -156,6 +156,21 @@ describe("estante de la discografía", () => {
     expect(screen.queryByRole("link", { name: "Ver todas" })).not.toBeInTheDocument();
     expect(screen.getByText("cta")).toBeInTheDocument();
   });
+
+  it("sin tier lists públicas pero con una propia, no invita a ser «la primera»", async () => {
+    renderWithIntl(
+      await ArtistTierListsShelf({ artistId: ARTIST.id, artistName: ARTIST.name, readerId: "u1", hasOwnTierList: true, cta: <p>cta</p> }),
+    );
+    expect(screen.queryByText(/Puede ser la tuya la primera/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Todavía no hay tier lists públicas de Banda/)).toBeInTheDocument();
+  });
+
+  it("la página completa sin tier lists públicas usa el mismo texto si ya tienes una", async () => {
+    mocks.session.mockResolvedValue({ user: { id: "u1" } });
+    mocks.own.mockResolvedValue({ id: "own-1" });
+    await renderPage();
+    expect(screen.getByText(/Todavía no hay tier lists públicas de Banda/)).toBeInTheDocument();
+  });
 });
 
 describe("Arma la tuya", () => {

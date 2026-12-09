@@ -310,6 +310,7 @@
     "count": "{count, plural, one {# tier list} other {# tier lists}}",
     "seeAll": "See all",
     "empty": "No one has made a tier list of {artist} yet. Yours could be the first.",
+    "emptyWithOwn": "There are no public tier lists of {artist} yet. Yours shows up here once it has items placed and is public.",
     "byOwner": "by {owner}",
     "placed": "{count, plural, one {# placed} other {# placed}}",
     "previewLabel": "Top tiers of {title}",
