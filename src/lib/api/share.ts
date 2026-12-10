@@ -29,7 +29,7 @@ export function getSharePayload(kind: ShareTargetKind, ref: string, locale: stri
   return apiFetch(`/api/share/payload/${kind}/${encodeURIComponent(ref)}?locale=${locale}`, shareSchemas.SharePayloadSchema);
 }
 
-type OwnKind = "rating" | "listen" | "top" | "discography" | "tier" | "year";
+type OwnKind = "rating" | "listen" | "top" | "discography" | "tier" | "year" | "bracket";
 
 const ownSharePath = (kind: OwnKind, ref: string, locale: string) => `/api/me/share/${kind}/${ref}?locale=${locale}`;
 

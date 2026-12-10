@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · Cara a cara — torneos y duelos</title>
+<link rel="stylesheet" href="base.css">
+<script src="mock.js"></script>
+<style>
+  /* C · Cara a cara: nativo de TikTok. Vertical, arriba contra abajo, un toque para votar, deslizar al siguiente duelo. */
+  .stage { padding: 32px 0 8px; }
+  .stage h1 { font: 600 clamp(24px, 3vw, 32px)/1.1 var(--display); letter-spacing: -.02em; margin-top: 6px; }
+  .stage p.lead { font: 15px var(--body); color: var(--muted); margin-top: 6px; max-width: 70ch; }
+  .phones { display: flex; gap: 28px; flex-wrap: wrap; padding: 24px 0; align-items: start; }
+  .phones figure { display: grid; gap: 10px; }
+  .phones figcaption { font: 12px var(--data); color: var(--muted); max-width: 300px; }
+  .ph { position: relative; width: 300px; height: 620px; border-radius: 34px; border: 8px solid #000; outline: 1px solid var(--border-2); overflow: hidden; background: var(--ink); display: flex; flex-direction: column; }
+  .ph .bar { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font: 500 11px var(--data); color: var(--muted); }
+  .ph .bar b { color: var(--paper); font: 600 12px var(--display); }
+
+  .duel { position: relative; flex: 1; display: flex; flex-direction: column; }
+  .half { position: relative; flex: 1; display: flex; align-items: end; text-align: left; width: 100%; overflow: hidden; }
+  .half .pt { position: absolute; inset: 0; border-radius: 0; font-size: 84px; }
+  .half .shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0,0,0,.8)); }
+  .half .lbl { position: relative; padding: 14px 16px; width: 100%; }
+  .half h2 { font: 700 24px/1 var(--display); letter-spacing: -.02em; }
+  .half .hint { font: 500 11px var(--data); color: rgba(255,255,255,.75); margin-top: 4px; }
+  .half .fill { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--amber); width: 0; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+  .half .pct { display: none; font: 700 40px/1 var(--display); letter-spacing: -.03em; float: right; }
+  .vsdot { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2; background: var(--ink); color: var(--amber); border: 2px solid var(--amber); border-radius: 999px; padding: 4px 10px; font: 700 12px var(--display); }
+  .duel.voted .pct { display: block; }
+  .duel.voted .hint { display: none; }
+  .duel.voted .half.a .fill { width: 52%; } .duel.voted .half.b .fill { width: 48%; }
+  .duel.voted[data-pick="a"] .half.b .pt, .duel.voted[data-pick="b"] .half.a .pt { filter: saturate(.3) brightness(.55); }
+  .duel.voted[data-pick="a"] .half.a h2::after, .duel.voted[data-pick="b"] .half.b h2::after { content: " ✓"; color: var(--amber); }
+  .rail { position: absolute; right: 10px; bottom: 50%; translate: 0 50%; z-index: 3; display: grid; gap: 14px; justify-items: center; font: 500 10px var(--data); color: #fff; text-shadow: 0 1px 3px #000; }
+  .rail span { display: grid; justify-items: center; gap: 2px; }
+  .rail i { font-style: normal; font-size: 20px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,.45); display: grid; place-items: center; }
+  .after { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; text-align: center; font: 500 11px var(--data); padding: 10px; background: linear-gradient(0deg, rgba(0,0,0,.8), transparent); }
+  .duel.voted ~ .after { display: block; }
+  .ctx { flex: none; padding: 8px 14px; font: 500 11px var(--data); color: var(--muted); display: flex; justify-content: space-between; border-top: 1px solid var(--border); }
+  .ctx b { color: var(--amber); font-weight: 500; }
+
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: var(--surface); border-radius: 18px 18px 0 0; z-index: 6; padding: 10px 14px; border-top: 1px solid var(--border-2); overflow: hidden; }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border-2); margin: 0 auto 10px; }
+  .sheet .tabs { display: flex; gap: 14px; font: 600 13px var(--display); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .sheet .tabs span { color: var(--muted); } .sheet .tabs span.on { color: var(--paper); box-shadow: inset 0 -2px 0 var(--amber); padding-bottom: 7px; margin-bottom: -9px; }
+  .sheet .cm .c { padding: 10px 0; } .sheet .cm p { font-size: 13.5px; } .sheet .cm .av { width: 26px; height: 26px; font-size: 11px; }
+  .sheet .cm { --c-a: #e07d90; --c-b: #e2b46a; }
+  .sheet .compose { margin: 0; position: absolute; left: 14px; right: 14px; bottom: 12px; font-size: 13px; padding: 9px 12px; }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.5); z-index: 5; }
+
+  /* Jugar: pila de tarjetas */
+  .dots { display: flex; gap: 3px; padding: 0 14px 8px; }
+  .dots i { flex: 1; height: 3px; border-radius: 2px; background: var(--border-2); }
+  .dots i.d { background: var(--amber); } .dots i.c { background: var(--paper); }
+  .stack { position: relative; flex: 1; margin: 0 10px 10px; }
+  .stack .card { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--border-2); }
+  .stack .card.back { transform: translateY(14px) scale(.94); opacity: .5; }
+  .stack .card .half h2 { font-size: 20px; }
+  .swipe { flex: none; display: flex; justify-content: space-around; padding: 0 0 14px; font: 500 11px var(--data); color: var(--muted); }
+
+  /* Torneo: rondas en carrusel */
+  .rtabs { display: flex; gap: 6px; padding: 4px 12px 10px; overflow: hidden; }
+  .rtabs span { flex: none; font: 600 12px var(--display); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-2); color: var(--muted); }
+  .rtabs span.on { background: var(--amber); color: var(--ink); border-color: var(--amber); }
+  .mlist { flex: 1; overflow: hidden; padding: 0 12px; display: grid; gap: 8px; align-content: start; }
+  .mm { display: grid; grid-template-columns: 1fr; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  .mm .r { display: flex; align-items: center; gap: 10px; padding: 8px 10px; font: 600 13px var(--display); position: relative; }
+  .mm .r + .r { border-top: 1px solid var(--border); }
+  .mm .r .pt { width: 30px; height: 30px; border-radius: 6px; font-size: 11px; flex: none; }
+  .mm .r em { margin-left: auto; font: normal 12px var(--data); color: var(--muted); }
+  .mm .r .b { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--amber); }
+  .mm .r.lose { color: var(--faint); }
+  .mm.open { border-color: var(--amber); }
+  .mm .tag { font: 500 10px var(--data); color: var(--ink); background: var(--amber); padding: 2px 10px; }
+  .path { flex: none; margin: 10px 12px 12px; padding: 10px 12px; border-radius: 12px; background: var(--amber-soft); border: 1px solid rgba(232,184,75,.35); font: 500 12px var(--display); display: flex; align-items: center; gap: 10px; }
+  .path .pt { width: 34px; height: 34px; border-radius: 50%; font-size: 12px; }
+  .path small { display: block; font: 11px var(--data); color: var(--muted); }
+
+  /* Compartir: guion de video */
+  .frames { display: flex; gap: 14px; flex-wrap: wrap; padding: 24px 0; }
+  .fr { width: 170px; height: 302px; border-radius: 10px; overflow: hidden; position: relative; border: 1px solid var(--border-2); background: #0c0b09; display: flex; flex-direction: column; }
+  .fr .half .pt { font-size: 44px; } .fr .half h2 { font-size: 15px; } .fr .half .lbl { padding: 8px 10px; }
+  .fr .top { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font: 600 9px var(--data); letter-spacing: .1em; z-index: 3; text-shadow: 0 1px 3px #000; }
+  .fr .bot { position: absolute; bottom: 0; left: 0; right: 0; background: var(--amber); color: var(--ink); text-align: center; font: 700 10px var(--data); padding: 6px; z-index: 3; }
+  .fr .t { position: absolute; top: 24px; right: 8px; font: 500 9px var(--data); color: #fff; background: rgba(0,0,0,.6); border-radius: 4px; padding: 1px 5px; z-index: 3; }
+  .fr.champ { justify-content: center; align-items: center; text-align: center; gap: 10px; }
+  .fr.champ .pt { width: 96px; height: 96px; border-radius: 50%; font-size: 32px; box-shadow: 0 0 0 4px var(--amber); }
+  .fr.champ b { font: 700 16px var(--display); } .fr.champ small { font: 500 9px var(--data); color: var(--amber); letter-spacing: .12em; }
+  .frcap { font: 12px var(--data); color: var(--muted); max-width: 760px; }
+</style>
+</head>
+<body>
+<div class="mock-bar"><b>C · Cara a cara</b>
+  <a href="#duelo">Página del duelo</a><a href="#jugar">Jugar: pila de duelos</a><a href="#torneo">Torneo por rondas</a><a href="#compartir">Video e imágenes</a>
+  <span class="sep"></span><a href="index.html" style="border:0">← Auditoría</a>
+</div>
+<header class="site-head">
+  <a class="logo" href="#"><i>♪</i>[marca]</a>
+  <nav><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Actividad</a><a href="#" class="cur">Jugar<span class="new">nuevo</span></a></nav>
+  <div class="search">Buscar artistas, álbumes, canciones…</div>
+  <div class="acct"><span class="me-dot">VA</span></div>
+</header>
+
+<!-- ============ PÁGINA DEL DUELO ============ -->
+<main class="page view" data-view="duelo">
+  <div class="stage"><div class="kicker">Pensado primero para el teléfono</div><h1>El duelo como un video vertical</h1>
+    <p class="lead">Quien llega desde TikTok cae en una pantalla igual a la que acaba de ver: arriba contra abajo, un toque para votar y deslizar al siguiente duelo. En escritorio, la misma pantalla va al centro, con los comentarios en una columna al lado.</p></div>
+  <div class="phones">
+    <figure><div class="ph">
+      <div class="bar"><span>‹ Mundial del pop</span><b>Semifinal</b><span>1/2</span></div>
+      <div class="duel">
+        <button class="half a" data-vote="a"><span data-tile="cr"></span><span class="shade"></span><span class="lbl"><span class="pct">52%</span><h2>Chappell Roan</h2><div class="hint">Toca para votar</div></span><span class="fill"></span></button>
+        <span class="vsdot">VS</span>
+        <button class="half b" data-vote="b"><span data-tile="sc"></span><span class="shade"></span><span class="lbl"><span class="pct">48%</span><h2>Sabrina Carpenter</h2><div class="hint">Toca para votar</div></span><span class="fill"></span></button>
+        <div class="rail"><span><i>💬</i>86</span><span><i>⇄</i>3–1</span><span><i>↗</i>Compartir</span></div>
+      </div>
+      <div class="after">Desliza ↑ para la otra semifinal</div>
+      <div class="ctx"><span>1.284 votos</span><b>cierra en 1 d 4 h</b></div>
+    </div><figcaption>Toca una mitad (es interactivo). Los porcentajes y la barra aparecen después de votar.</figcaption></figure>
+
+    <figure><div class="ph">
+      <div class="bar"><span>‹ Mundial del pop</span><b>Semifinal</b><span>1/2</span></div>
+      <div class="duel voted" data-pick="a">
+        <div class="half a"><span data-tile="cr"></span><span class="shade"></span><span class="lbl"><span class="pct">52%</span><h2>Chappell Roan</h2></span><span class="fill"></span></div>
+        <span class="vsdot">VS</span>
+        <div class="half b"><span data-tile="sc"></span><span class="shade"></span><span class="lbl"><span class="pct">48%</span><h2>Sabrina Carpenter</h2></span><span class="fill"></span></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="tabs"><span class="on">Comentarios 86</span><span>Cara a cara 3–1</span><span>Camino</span></div>
+        <div class="cm">
+          <div class="c"><span class="av c1">MR</span><div><div class="who">martu.r <span class="side a">Chappell</span></div><p>Midwest Princess es el mejor debut pop de la década.</p></div></div>
+          <div class="c"><span class="av c2">JP</span><div><div class="who">jp.discos <span class="side b">Sabrina</span></div><p>Short n' Sweet tiene cinco singles. Cinco.</p></div></div>
+          <div class="c"><span class="av c3">LU</span><div><div class="who">lu.vinilos <span class="side a">Chappell</span></div><p>Que alguien vea los votos de cuartos, lo de Beyoncé estuvo 51–49.</p></div></div>
+        </div>
+        <div class="compose">Comenta tu voto…</div>
+      </div>
+    </div><figcaption>Comentarios, cara a cara y el camino de cada una en una hoja inferior, como en TikTok. Cada comentario muestra a quién votó su autor.</figcaption></figure>
+
+    <figure><div class="ph">
+      <div class="bar"><span>‹</span><b>Duelo directo</b><span>↗</span></div>
+      <div class="duel">
+        <button class="half a" data-vote="a"><span data-tile="ts"></span><span class="shade"></span><span class="lbl"><span class="pct">64%</span><h2>Taylor Swift</h2><div class="hint">Toca para votar</div></span><span class="fill"></span></button>
+        <span class="vsdot">VS</span>
+        <button class="half b" data-vote="b"><span data-tile="by"></span><span class="shade"></span><span class="lbl"><span class="pct">36%</span><h2>Beyoncé</h2><div class="hint">Toca para votar</div></span><span class="fill"></span></button>
+      </div>
+      <div class="ctx"><span>Sin cuenta: tu voto cuenta al registrarte</span><b>Crear cuenta</b></div>
+    </div><figcaption>Enfrentamiento directo abierto desde un enlace, sin sesión: vota igual y el aviso de abajo invita a registrarse (decisión T5 abierta).</figcaption></figure>
+  </div>
+</main>
+
+<!-- ============ JUGAR ============ -->
+<main class="page view" data-view="jugar">
+  <div class="stage"><div class="kicker">Tu cuadro</div><h1>Una pila de duelos, uno por toque</h1>
+    <p class="lead">Elegir es tocar una mitad; deslizar hacia el costado es "no conozco a ninguno". Las barras de arriba marcan los 15 duelos del cuadro, como las historias.</p></div>
+  <div class="phones">
+    <figure><div class="ph">
+      <div class="bar"><span>✕</span><b>Octavos · 3 de 8</b><span>⋯</span></div>
+      <div class="dots"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="stack">
+        <div class="card back"><div class="half"><span data-tile="be"></span></div><div class="half"><span data-tile="sz"></span></div></div>
+        <div class="card"><div class="half a"><span data-tile="lg"></span><span class="shade"></span><span class="lbl"><h2>Lady Gaga</h2></span></div><span class="vsdot">VS</span><div class="half b"><span data-tile="kp"></span><span class="shade"></span><span class="lbl"><h2>Katy Perry</h2></span></div></div>
+      </div>
+      <div class="swipe"><span>← no conozco</span><span>toca tu elección</span><span>resolver por notas →</span></div>
+    </div><figcaption>La siguiente tarjeta asoma detrás para que se note que hay más.</figcaption></figure>
+    <figure><div class="ph">
+      <div class="bar"><span>✕</span><b>Tu campeona</b><span>↗</span></div>
+      <div style="flex:1;display:grid;place-items:center;text-align:center;padding:20px;gap:10px;align-content:center">
+        <span class="kicker">Mundial del pop 2000–2025</span>
+        <span data-tile="cr" class="round" style="width:150px;height:150px;font-size:48px;box-shadow:0 0 0 5px var(--amber)"></span>
+        <b style="font:700 28px var(--display)">Chappell Roan</b>
+        <span class="meta">Le ganó a Olivia, Beyoncé, Sabrina y Taylor.<br>El 23% de la gente eligió la misma campeona.</span>
+        <a class="btn-amber" href="#compartir" style="margin-top:8px">↗ Compartir mi cuadro</a>
+        <a class="btn-text" href="#torneo">Ver el cuadro de la comunidad</a>
+      </div>
+    </div><figcaption>Al terminar: el campeón, cuánta gente coincidió y compartir como siguiente paso natural.</figcaption></figure>
+  </div>
+</main>
+
+<!-- ============ TORNEO ============ -->
+<main class="page view" data-view="torneo">
+  <div class="stage"><div class="kicker">El cuadro en el teléfono</div><h1>Una ronda por pantalla, el camino de tu favorita fijo abajo</h1>
+    <p class="lead">El árbol completo no entra en un teléfono. Las rondas se recorren como pestañas; abajo queda fijo el camino de tu campeona en el cuadro de la comunidad. En escritorio se ven las cuatro rondas como columnas.</p></div>
+  <div class="phones">
+    <figure><div class="ph">
+      <div class="bar"><span>‹</span><b>Mundial del pop</b><span>↗</span></div>
+      <div class="rtabs"><span>Octavos</span><span>Cuartos</span><span class="on">Semifinal</span><span>Final</span></div>
+      <div class="mlist" id="semi"></div>
+      <div class="path"><span data-tile="cr" class="round"></span><span>Tu campeona sigue viva<small>Chappell Roan · en semifinal, 52%</small></span></div>
+    </div><figcaption>Semifinales abiertas, con la barra de votos de cada lado.</figcaption></figure>
+    <figure><div class="ph">
+      <div class="bar"><span>‹</span><b>Mundial del pop</b><span>↗</span></div>
+      <div class="rtabs"><span>Octavos</span><span class="on">Cuartos</span><span>Semifinal</span><span>Final</span></div>
+      <div class="mlist" id="qf"></div>
+      <div class="path"><span data-tile="by" class="round"></span><span>Tu cuadro difiere en 3 cruces<small>En el tuyo, Beyoncé pasó a semifinal</small></span></div>
+    </div><figcaption>Una ronda cerrada: ganadores en blanco, eliminados en gris.</figcaption></figure>
+  </div>
+</main>
+
+<!-- ============ COMPARTIR ============ -->
+<main class="page view" data-view="compartir">
+  <div class="stage"><div class="kicker">Para TikTok</div><h1>Video de 10 segundos del cuadro, más las imágenes de siempre</h1>
+    <p class="lead">TikTok premia el video. El mismo renderizador de las Láminas arma una secuencia vertical: cada ronda dura un par de segundos y termina en el campeón, con la dirección impresa en todo momento.</p></div>
+  <div class="frames" id="frames"></div>
+  <p class="frcap">Fotogramas 0 s → 10 s. Imagen fija por fotograma (sin carátulas en el cuadro completo: fichas tipográficas o fotos de Commons; ver T11). El video llega en una fase posterior; al principio, las mismas pantallas como imágenes 1080×1920.</p>
+</main>
+
+<footer class="site-foot">Mockup C · Cara a cara — datos de ejemplo; las fotos son iniciales sobre color (sin foto de Commons).</footer>
+<script>
+  (function () {
+    function mm(m) {
+      var w = T.winner(m), open = m[4] === "open";
+      function r(id, p) { return '<div class="r' + (w && w !== id ? " lose" : "") + '">' + T.tile(id) + T.name(id) + "<em>" + p + '%</em><span class="b" style="width:' + p + '%"></span></div>'; }
+      return '<div class="mm' + (open ? " open" : "") + '">' + (open ? '<span class="tag">ABIERTO · TOCA PARA VOTAR</span>' : "") + r(m[0], m[2]) + r(m[1], m[3]) + "</div>";
+    }
+    document.getElementById("semi").innerHTML = T.R[2].m.map(mm).join("");
+    document.getElementById("qf").innerHTML = T.R[1].m.map(mm).join("");
+
+    function fr(a, b, top, t) {
+      return '<div class="fr"><span class="top">' + top + '</span><span class="t">' + t + '</span><div class="half">' + T.tile(a) + '<span class="shade"></span><span class="lbl"><h2>' + T.name(a) + '</h2></span></div><div class="half">' + T.tile(b) + '<span class="shade"></span><span class="lbl"><h2>' + T.name(b) + '</h2></span></div><span class="bot">marca.fm/t/mundial-pop</span></div>';
+    }
+    document.getElementById("frames").innerHTML =
+      fr("ts", "dc", "OCTAVOS", "0 s") + fr("by", "cr", "CUARTOS · 51–49", "3 s") + fr("cr", "sc", "SEMIFINAL", "6 s") +
+      '<div class="fr champ"><span class="top">MUNDIAL DEL POP</span><span class="t">9 s</span><small>MI CAMPEONA</small>' + T.tile("cr", "round") + '<b>Chappell Roan</b><span class="meta">¿Y la tuya?</span><span class="bot">marca.fm/t/mundial-pop</span></div>' +
+      '<div class="fr"><span class="top">MI VOTO · SEMIFINAL</span><div class="half">' + T.tile("cr") + '<span class="shade"></span><span class="lbl"><h2>Chappell Roan ✓</h2></span></div><div class="half" style="filter:saturate(.3) brightness(.55)">' + T.tile("sc") + '<span class="shade"></span><span class="lbl"><h2>Sabrina Carpenter</h2></span></div><span class="bot">vota en marca.fm/d/chappell-sabrina</span></div>';
+  })();
+</script>
+</body>
+</html>

@@ -2530,6 +2530,21 @@ orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su d
   Un repetido no cambia nada; pasar de 50, un objetivo inexistente o de otro tipo, o `{ targetIds }` responden `VALIDATION_ERROR`.
 - `DELETE /api/me/cards/[id]/items/[itemId]` de una tier list → `{ tierList }`. `PUT /items` es solo del Top N (`LAMINA_NOT_FOUND`).
 
+**Cuadro** (`add-tournaments-phase1`, tramo B): las mismas rutas base, con la respuesta `{ bracket }`. `bracket` trae `{ id, kind: 'bracket', title,
+entityType, size, audience, updatedAt, items, picks }`; cada ítem lleva `seed` y la nota del dueño (`score`, solo para él); `picks` son `{ round, slot, winner }`
+(id de ítem), solo las vigentes.
+
+- `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
+  `size`: 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`). `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a
+  64). Queda en la mayor potencia de 2 que cabe; con menos de 4 participantes, `VALIDATION_ERROR`. Nace `private`; no pide la comprobación social.
+- `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.
+- `GET|PATCH|DELETE /api/me/cards/[id]` de un cuadro: `PATCH` con `{ title?, audience? }`; abrir la audiencia respeta la suspensión social.
+- `PUT /api/me/cards/[id]/seeds` con `{ itemIds }` (de 4 a 64): la nueva siembra; debe traer exactamente los ítems del cuadro (`VALIDATION_ERROR` si no).
+  Si cambia, borra las elecciones.
+- `PUT /api/me/cards/[id]/picks` con `{ picks }` (de 1 a 63), aplicadas en orden: cada ganador debe llegar a su cruce (`VALIDATION_ERROR` si no, sin cambiar
+  nada); cambiar una borra las posteriores que dependían de ella. `DELETE /api/me/cards/[id]/picks` borra todas.
+- En un Top N o una tier list, `/seeds` y `/picks` responden `LAMINA_NOT_FOUND`. La imagen es `/api/share/image/bracket/<id>`, en `post`, `link` y `story`.
+
 ## Discografía compartida (cambio `add-discography-lamina-phase1`, ADR 0053)
 
 `/api/me/share/discography/<ref>` usa las rutas de lo propio, con `ref` = `<userId>.<artistId>`: `GET` da el estado, `POST` crea la marca y `DELETE` la quita.
@@ -2704,6 +2719,21 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   uno propio. `404 WATCH_LINK_NOT_FOUND`.
 - `PATCH /api/curation/reports/{id}` acepta `not_an_official_source` solo en una sugerencia de enlace y no acepta
   `link_published` ni `corrected` en ella (`400`).
+
+## Duelos (`add-tournaments-phase1`, ADR 0082)
+
+- `POST /api/duels` (sesión): `{ entityType: "artist"|"release-group"|"recording", first, second }` (uuids) → `201 { id, created: true }`
+  o `200 { id, created: false }` si el par ya existía (en cualquier orden). Errores: `VALIDATION_ERROR` (400, misma entidad dos
+  veces o cuerpo inválido), `INVALID_TARGET` (404, alguna entidad no existe o no es de ese tipo), `RATE_LIMITED` (429),
+  `SOCIAL_SUSPENSION_ACTIVE` (403).
+- `GET /api/duels/{id}` (público): `{ duel }` con `id`, `entityType`, `a`/`b` (`id`, `name`, `artistName`, `href`, `imageUrl`,
+  `imageCredit`, `initials`, `color`), `totalVotes`, `viewerSide` (`"a"|"b"|null`), `results` (`{ a: { votes, percent }, b }` solo
+  si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`.
+- `PUT /api/duels/{id}/vote` (sesión): `{ side: "a"|"b" }` → `{ duel }` (vota o cambia el voto). `DELETE` retira el voto → `{ duel }`.
+  `RATE_LIMITED` (429) por cuenta.
+- `GET|POST /api/duels/{id}/comments`: mismos parámetros y respuesta que los comentarios del catálogo, sin `topic`
+  (`INVALID_TOPIC` si llega). Cada comentario suma `authorDuelSide` (`"a"|"b"|null`). `404 DUEL_NOT_FOUND`.
+- `GET /api/share/image/duel/{id}`: imagen `story` o `link`, sin reparto ni votos.
 
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 

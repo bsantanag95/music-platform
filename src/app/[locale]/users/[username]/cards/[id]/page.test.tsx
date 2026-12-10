@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   kind: vi.fn(),
   tier: vi.fn(),
+  bracket: vi.fn(),
   top: vi.fn(),
   metadata: vi.fn(),
   notFound: vi.fn(() => {
@@ -26,6 +27,7 @@ vi.mock("next-intl/server", async () => {
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.session }));
 vi.mock("@/services/laminas/laminas", () => ({ getUserLamina: mocks.top, laminaKindById: mocks.kind }));
 vi.mock("@/services/laminas/tiers", () => ({ getUserTierList: mocks.tier }));
+vi.mock("@/services/laminas/brackets", () => ({ getUserBracket: mocks.bracket }));
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: mocks.metadata }));
 vi.mock("@/i18n/client-messages", () => ({ withClientMessages: (_route: string, page: unknown) => page }));
 vi.mock("@/i18n/navigation", () => ({
@@ -135,5 +137,49 @@ describe("página pública de una tier list", () => {
   it("los metadatos son los de la tier list", async () => {
     await generateMetadata({ params: Promise.resolve({ username: "ana", id: ID }) });
     expect(mocks.metadata).toHaveBeenCalledWith("tier", ID, "es", { withTitle: true });
+  });
+});
+
+describe("página pública de un cuadro", () => {
+  const entrant = (n: number) => ({
+    id: `00000000-0000-4000-8000-00000000000${n}`,
+    position: n,
+    seed: n,
+    target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: null, coverThumbUrl: null },
+    score: null,
+  });
+  const items = [1, 2, 3, 4].map(entrant);
+  const bracket = {
+    id: ID,
+    kind: "bracket",
+    title: "Cuadro de Banda",
+    entityType: "release-group",
+    size: 4,
+    audience: "public",
+    updatedAt: "2026-12-10T00:00:00.000Z",
+    items,
+    picks: [
+      { round: 1, slot: 0, winner: items[0]!.id },
+      { round: 1, slot: 1, winner: items[1]!.id },
+      { round: 2, slot: 0, winner: items[1]!.id },
+    ],
+  };
+
+  it("muestra las rondas, el campeón y su acción de compartir", async () => {
+    mocks.kind.mockResolvedValue("bracket");
+    mocks.bracket.mockResolvedValue(bracket);
+    await render();
+    expect(mocks.bracket).toHaveBeenCalledWith("ana", ID, null);
+    expect(screen.getByRole("heading", { name: "Cuadro de Banda", level: 1 })).toBeInTheDocument();
+    expect(screen.getByText("Campeón")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Semifinales" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Final" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `compartir:bracket:${ID}` })).toBeInTheDocument();
+  });
+
+  it("uno que no se puede ver responde 404", async () => {
+    mocks.kind.mockResolvedValue("bracket");
+    mocks.bracket.mockRejectedValue(new ApiError("LAMINA_NOT_FOUND", 404, "x"));
+    await expect(render()).rejects.toThrow("NOT_FOUND");
   });
 });

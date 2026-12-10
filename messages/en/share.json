@@ -57,7 +57,9 @@
       "discography": "Discography",
       "discographyAlbum": "Album",
       "tier": "Tier list",
-      "year": "Your year in albums"
+      "year": "Your year in albums",
+      "duel": "Duel",
+      "bracket": "Bracket"
     },
     "category": {
       "studio": "Studio album",
@@ -102,7 +104,8 @@
       "listen": "{author} listened to {object}",
       "discography": "{artist}, by {author}",
       "discographyAlbum": "{album}, by {author}",
-      "year": "{title}, by {author}"
+      "year": "{title}, by {author}",
+      "duel": "{a} vs {b}"
     },
     "listItems": {
       "artist": "{count, plural, one {# artist} other {# artists}}",
@@ -129,6 +132,24 @@
       "newDiscs": "{count, plural, one {# new album} other {# new albums}}",
       "artistsDiscovered": "{count, plural, one {# artist discovered} other {# artists discovered}}",
       "top": "My Top 5"
+    },
+    "duel": {
+      "question": "Who wins?",
+      "description": "{a} against {b}: vote for the winner and see how the duel is going."
+    },
+    "bracket": {
+      "champion": "Champion",
+      "inPlay": "In play",
+      "final": "{a} vs {b}",
+      "participants": "{count} entrants",
+      "stages": {
+        "final": "Final",
+        "semi": "Semifinals",
+        "quarter": "Quarterfinals",
+        "r16": "Round of 16",
+        "r32": "Round of 32",
+        "r64": "First round"
+      }
     }
   },
   "commentTitle": "Comment by {author}",
@@ -147,7 +168,8 @@
       "top": "This Card is not public. To make the link work, make it public.",
       "discography": "This discography isn't public. If you make it public, your ratings for this artist will be visible, including future ones, and so will your progress. You can stop sharing it at any time.",
       "tier": "This tier list isn’t public. To make the link work, make it public: its tiers will be visible, not the tray. Your ratings only if you show them.",
-      "year": "This year isn’t shared. If you share it, the albums from all your listens this year will be visible, including private ones, along with your figures. Your listens keep their audience in your diary, and you can stop sharing it at any time."
+      "year": "This year isn’t shared. If you share it, the albums from all your listens this year will be visible, including private ones, along with your figures. Your listens keep their audience in your diary, and you can stop sharing it at any time.",
+      "bracket": "This bracket is not public. For the link to show, make it public: its rounds and champion will be visible, with no images."
     },
     "unavailable": "This content can no longer be shared."
   },

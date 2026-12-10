@@ -123,7 +123,7 @@
         "items": [
           "Estrellas: puedes valorar álbumes, canciones y artistas de 0,5 a 5 estrellas, en pasos de media estrella.",
           "Puntaje detallado (opcional): afina la nota de 1 a 100. No es una segunda nota: siempre coincide con las estrellas y nunca las contradice. Los tramos son más finos cuanto más alta es la nota (5 estrellas va de 96 a 100; media estrella, de 1 a 20).",
-          "Reseñas y comentarios: puedes escribir una reseña junto a tu valoración y comentar en artistas, álbumes y canciones. Las respuestas tienen un solo nivel de profundidad.",
+          "Reseñas y comentarios: puedes escribir una reseña junto a tu valoración y comentar en artistas, álbumes y canciones. Desde un artista, un disco o una canción, «Enfrentar con…» abre un duelo contra otro del mismo tipo: cada duelo tiene su propia página, donde se vota con un toque (puedes cambiar o retirar tu voto) y se comenta. Las respuestas tienen un solo nivel de profundidad.",
           "Editar y borrar: puedes editar o eliminar tus valoraciones, reseñas y comentarios cuando quieras. Al borrarlos desaparecen."
         ]
       },
@@ -137,7 +137,7 @@
           "Listas: agrupa artistas, álbumes o canciones; cada lista es de un solo tipo y elige un tema (por ejemplo, Recomendaciones o Por dónde empezar) que sirve para encontrarla en Listas. Puedes indicar también de qué artista o género trata. Las listas para completar son selecciones de álbumes que recorres a tu ritmo.",
           "Colección física: los discos que tienes o quieres, con su formato y edición.",
           "Conciertos: los conciertos a los que fuiste. Los que figuran en el catálogo compartido de un artista pueden confirmarse entre varias personas.",
-          "Láminas: imágenes de tu gusto (un Top, tu discografía de un artista, una tier list, tu año en discos) para compartir."
+          "Láminas: imágenes de tu gusto (un Top, tu discografía de un artista, una tier list, un cuadro, tu año en discos) para compartir. En un cuadro enfrentas a tus artistas, discos o canciones en eliminación directa y eliges el ganador de cada cruce hasta el campeón; si dudas, «Resolver por mis notas» decide por tu nota. Elegir no cambia tus valoraciones."
         ]
       },
       {

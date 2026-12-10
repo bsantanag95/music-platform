@@ -36,6 +36,7 @@ const comment = (overrides: Partial<CommentItem> = {}, user: Partial<CommentItem
   likeCount: null,
   likedByMe: false,
   authorRating: null,
+  authorDuelSide: null,
   ...overrides,
 });
 
@@ -225,5 +226,28 @@ describe("CommentRow", () => {
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     await waitFor(() => expect(handlers.onUpdated).toHaveBeenCalledWith(updated));
+  });
+});
+
+describe("comentario de un duelo (add-tournaments-phase1)", () => {
+  it("muestra por quién votó el autor", async () => {
+    const { DuelSidesProvider } = await import("@/components/duels/duel-sides-context");
+    renderWithIntl(
+      <DuelSidesProvider value={{ a: "Chappell Roan", b: "Sabrina Carpenter" }}>
+        <ul>
+          <CommentRow comment={comment({ topic: null, authorDuelSide: "b" })} authenticated={false} onUpdated={vi.fn()} onDeleted={vi.fn()} onBlocked={vi.fn()} fallbackFocusId="x" />
+        </ul>
+      </DuelSidesProvider>,
+    );
+    expect(screen.getByText("votó por Sabrina Carpenter")).toBeInTheDocument();
+  });
+
+  it("fuera de un duelo no muestra nada aunque llegue el lado", () => {
+    renderWithIntl(
+      <ul>
+        <CommentRow comment={comment({ authorDuelSide: "a" })} authenticated={false} onUpdated={vi.fn()} onDeleted={vi.fn()} onBlocked={vi.fn()} fallbackFocusId="x" />
+      </ul>,
+    );
+    expect(screen.queryByText(/votó por/)).not.toBeInTheDocument();
   });
 });

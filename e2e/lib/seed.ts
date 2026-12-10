@@ -6,10 +6,15 @@ import { ALBUM_TITLE, ARTIST_NAME, IDS, LIST_TITLE, TRACK_TITLES, USER } from ".
 export async function cleanupE2eData(): Promise<void> {
   const { db } = await import("../../src/db");
   const schema = await import("../../src/db/schema");
-  const { inArray, like, sql } = await import("drizzle-orm");
+  const { inArray, like, or, sql } = await import("drizzle-orm");
 
   // Los usuarios primero: su borrado en cascada limpia valoraciones, listas, escuchas y marcas.
   await db.delete(schema.appUser).where(inArray(schema.appUser.username, [USER.username, USER.otherUsername]));
+  // Los duelos entre canciones sembradas (F6) impiden borrarlas: fuera antes, con sus comentarios.
+  const recordings = db.select({ id: schema.recording.id }).from(schema.recording).where(like(sql`${schema.recording.mbid}::text`, "e2e00000-%"));
+  const ofSeed = or(inArray(schema.duel.aRecordingId, recordings), inArray(schema.duel.bRecordingId, recordings));
+  await db.delete(schema.comment).where(inArray(schema.comment.duelId, db.select({ id: schema.duel.id }).from(schema.duel).where(ofSeed)));
+  await db.delete(schema.duel).where(ofSeed);
   await db.delete(schema.releaseGroup).where(like(sql`${schema.releaseGroup.mbid}::text`, "e2e00000-%"));
   await db.delete(schema.recording).where(like(sql`${schema.recording.mbid}::text`, "e2e00000-%"));
   await db.delete(schema.artist).where(like(sql`${schema.artist.mbid}::text`, "e2e00000-%"));

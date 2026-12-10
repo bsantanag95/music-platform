@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { LaminaCta } from "@/components/laminas/LaminaCta";
+import { BracketRoundsView } from "@/components/laminas/BracketRoundsView";
 import { TierListView } from "@/components/laminas/TierListView";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Link } from "@/i18n/navigation";
@@ -13,6 +14,7 @@ import { laminaBuildHref } from "@/lib/laminas/intent";
 import { isValidUuid } from "@/lib/validation";
 import { resolveSession } from "@/services/auth/sessions";
 import { getUserLamina, laminaKindById } from "@/services/laminas/laminas";
+import { getUserBracket } from "@/services/laminas/brackets";
 import { getUserTierList } from "@/services/laminas/tiers";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { ScoreChip } from "@/components/ratings/ScoreChip";
@@ -27,7 +29,8 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   if (!isValidUuid(id)) return {};
-  return buildShareMetadata((await laminaKindById(id)) === "tier" ? "tier" : "top", id, await getLocale(), { withTitle: true });
+  const kind = await laminaKindById(id);
+  return buildShareMetadata(kind === "tier" || kind === "bracket" ? kind : "top", id, await getLocale(), { withTitle: true });
 }
 
 /** Tier list (spec tier-laminas): los seis niveles, sin la bandeja, y "Arma la tuya" para quien no es su dueño (add-tier-list-lamina-phase3). */
@@ -71,13 +74,57 @@ async function tierListPage(username: string, id: string, viewerId: string | nul
   );
 }
 
+/** Cuadro (spec bracket-laminas): las rondas como planilla, ganadores resaltados y el campeón; solo lectura y sin imágenes. */
+async function bracketPage(username: string, id: string, viewerId: string | null, viewerUsername: string | null) {
+  const bracket = await getUserBracket(username, id, viewerId).catch((error: unknown) => {
+    if (error instanceof ApiError) return null;
+    throw error;
+  });
+  if (!bracket) notFound();
+  const t = await getTranslations("laminas");
+  const owner = viewerUsername === username;
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-12">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href={`/users/${encodeURIComponent(username)}`} className="font-data text-xs text-paper-muted hover:text-paper">
+          @{username}
+        </Link>
+        <div className="flex items-center gap-4">
+          {owner ? (
+            <Link href={`/me/cards/${bracket.id}`} className="font-data text-xs text-paper-muted hover:text-paper">
+              {t("edit")}
+            </Link>
+          ) : null}
+          <ShareAction kind="bracket" refId={bracket.id} />
+        </div>
+      </div>
+      <header className="flex flex-col gap-1">
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("bracket.format", { size: bracket.size })}</p>
+        <h1 className="font-display text-3xl text-paper">{bracket.title}</h1>
+      </header>
+      <BracketRoundsView
+        items={bracket.items.map((item) => ({ id: item.id, seed: item.seed, title: item.target.title, artistName: item.target.artistName }))}
+        picks={bracket.picks}
+      />
+      {owner ? null : (
+        <LaminaCta
+          intent={{ kind: "lamina", id: bracket.id }}
+          signedInHref={viewerId ? "/me/cards" : null}
+          title={t("bracket.cta.title")}
+          description={t("bracket.cta.description")}
+        />
+      )}
+    </main>
+  );
+}
+
 async function UserLaminaPage({ params }: PageProps) {
   const { username, id } = await params;
   if (!isValidUuid(id)) notFound();
   const session = await resolveSession();
-  if ((await laminaKindById(id)) === "tier") {
-    return tierListPage(username, id, session?.user.id ?? null, session?.user.username ?? null);
-  }
+  const kind = await laminaKindById(id);
+  if (kind === "tier") return tierListPage(username, id, session?.user.id ?? null, session?.user.username ?? null);
+  if (kind === "bracket") return bracketPage(username, id, session?.user.id ?? null, session?.user.username ?? null);
   const lamina = await getUserLamina(username, id, session?.user.id ?? null).catch((error: unknown) => {
     if (error instanceof ApiError) return null;
     throw error;

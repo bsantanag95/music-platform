@@ -18,7 +18,7 @@ export const IDS = {
 
 export const ARTIST_NAME = "Banda E2E de Prueba";
 export const ALBUM_TITLE = "Álbum E2E de Prueba";
-export const TRACK_TITLES = ["Primera pista E2E", "Segunda pista E2E", "Tercera pista E2E"];
+export const TRACK_TITLES = ["Primera pista E2E", "Segunda pista E2E", "Tercera pista E2E", "Cuarta pista E2E"];
 
 export const USER = {
   username: "e2e_tester",

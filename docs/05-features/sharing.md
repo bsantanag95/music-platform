@@ -94,6 +94,7 @@ Principios que este feature no puede romper:
 | **Escucha** (entrada del diario) | Misma página de relación, con `?escucha=<id>` | Carátula + mes y año + reacción + impresión | ✅ | La escucha nace privada → la hoja ofrece "Hacer pública y compartir" |
 | **Reseña** | `/review/<id>` | Carátula + cita (≤200 caracteres) + estrellas (el puntaje detallado solo lo ve su autor) | ✅ | Reseña visible y no oculta por moderación |
 | **Comentario** | Página propia `/comment/<id>` (D16) | Cita + objeto comentado | ❌ nueva | Comentario visible; las respuestas llevan a su raíz |
+| **Duelo** (`add-tournaments-phase1`) | `/duels/<id>` | Los dos lados (foto de Commons con crédito o iniciales; carátula ≤250 px) + "¿Quién gana?"; nunca el reparto | ✅ | Siempre (es público) |
 | **Lista** | `/users/<u>/lists/<id>` | Mosaico de 4 carátulas + título + cantidad | ✅ | Lista pública |
 | **Lista para completar** (Camino) | `/users/<u>/caminos/<id>` | Mosaico + cantidad de discos (sin progreso: el del dueño sale de sus escuchas, que tienen audiencia propia, y la página solo muestra el de quien mira) | ✅ | Pública |
 | **Progreso de discografía** (Recorrido) | Página pública nueva — es la **gráfica de discografía** del bloque B (§4.2) | Barra de progreso + carátulas | ❌ nueva | Progreso público |
@@ -297,6 +298,15 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   - **Pendiente (fase 2):** comparar tiers (la tuya contra la comunidad o contra otra persona, en la línea de «Tú
     vs. otra persona», §4.4), tiers de la comunidad en géneros, décadas y premios, y tier lists en la actividad y en
     Inicio.
+
+### 4.3b Cuadro — *de autor* (`add-tournaments-phase1`, tramo B)
+
+- Torneo personal de eliminación directa (`docs/05-features/tournaments.md`): artistas, discos o canciones; 4 a 64. Se arma en `/me/cards`
+  («Nuevo cuadro»), se juega en su editor (pila de duelos en el teléfono, quiniela por ronda en escritorio) y se publica con el paso común.
+- Página pública `/users/<u>/cards/<id>`: las rondas como planilla, ganadores resaltados y el campeón (o «En juego»).
+- Tipo de objetivo `bracket` (Publicación, Historia, Enlace): **solo texto**, ninguna carátula ni foto, así un cuadro de 64 no choca con el
+  tope de imágenes (ADR 0051). Muestra el campeón y las rondas desde la final hacia atrás; un cruce sin ganador va como «?». Privado: imagen
+  genérica para el resto y la privada para su dueño, como las demás Láminas.
 
 ### 4.4 Otras láminas propuestas
 

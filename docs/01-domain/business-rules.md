@@ -559,3 +559,30 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Un mismo enlace no se repite en un disco; uno de MusicBrainz que quien cura quita se oculta, uno propio se borra.
 - Los clics salientes se cuentan por enlace y día, sin datos personales ni `HEAD` ni bots declarados.
 - Sugerir un enlace exige sesión y email confirmado, cuenta en el tope diario de reportes y es un solo reporte abierto por URL; solo `catalog.curate` lo publica o rechaza (`not_an_official_source`).
+
+## Duelos (`add-tournaments-phase1`, ADR 0082)
+
+- Un duelo enfrenta dos entidades distintas del mismo tipo (artista, disco o canción). El par se guarda en forma canónica y es único
+  (`uq_duel_pair`): abrir uno que ya existe, en cualquier orden, lleva al existente.
+- Abrir un duelo y votar exigen sesión y no tener la actividad social suspendida; topes por cuenta: 30 duelos nuevos por día, 300
+  votos por hora, 30 comentarios de duelo por hora.
+- Un voto por cuenta y duelo (PK): votar el otro lado lo cambia, retirarlo lo borra. Votar nunca escribe una valoración.
+- El reparto (votos y porcentaje por lado) solo se devuelve a quien votó en ese duelo; los demás ven el total. Con 0 votos, 50/50.
+- Los comentarios de un duelo no tienen tema. Junto a un comentario se muestra por quién votó su autor si sigue con ese voto.
+- Los comentarios de un duelo viven en su página: no entran en el feed, la actividad de la comunidad ni «Última vez» de Inicio.
+- Al borrar una cuenta se van sus votos y sus comentarios; el duelo queda, sin creador. Un duelo con comentarios impide borrar su
+  entidad del catálogo (`RESTRICT`), igual que un comentario directo.
+
+## Cuadros (`add-tournaments-phase1`, tramo B)
+
+- Un cuadro es una Lámina de autor de eliminación directa entre artistas, discos o canciones, nunca mezclados. Tamaños: 4, 8, 16, 32 o
+  64 (`chk_user_list_lamina_format`). Con menos participantes que el tamaño pedido queda en la mayor potencia de 2 que cabe; con menos
+  de 4 no se crea. Si sobran, entran los que el dueño valoró mejor; la siembra inicial sigue esa nota (sin nota, el orden de origen).
+- Siembra estándar: el 1 solo puede cruzarse con el 2 en la final. Cambiar la siembra borra todas las elecciones.
+- Una elección vale solo si el ganador es uno de los dos participantes de ese cruce (`VALIDATION_ERROR` si no). Cambiarla borra las
+  elecciones posteriores que dependían del ganador anterior. El ganador debe ser un ítem del mismo cuadro: lo exige la FK compuesta
+  `fk_bracket_pick_winner`, no solo la aplicación.
+- «Resolver por mis notas» y «No conozco a ninguno» eligen a quien el dueño valoró mejor; sin nota o con empate, la mejor siembra.
+- Nace «Solo yo» y se publica con la audiencia de las Láminas. Las notas del dueño solo las ve él. Elegir no escribe valoraciones ni
+  vota en duelos. La imagen del cuadro es solo texto: ninguna carátula ni foto.
+

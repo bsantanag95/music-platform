@@ -94,6 +94,36 @@ export interface ShareYearCard {
   stats: string[];
 }
 
+/**
+ * Duelo (add-tournaments-phase1): los dos lados con su imagen y «¿Quién gana?». Nunca porcentajes ni votos (ADR 0082). La foto de un
+ * artista sale de Commons con crédito; un disco o una canción, con la carátula de 250 px sin ampliar.
+ */
+export interface ShareDuelCard {
+  question: string;
+  sides: [ShareDuelSide, ShareDuelSide];
+}
+
+export interface ShareDuelSide {
+  title: string;
+  subtitle: string | null;
+  image: ShareImageRef;
+  imageKind: "photo" | "cover";
+  initials: string;
+  color: string;
+}
+
+/**
+ * Cuadro (add-tournaments-phase1, tramo B): solo texto, sin ninguna carátula ni foto (ADR 0082, T11). El campeón (o «en juego») y las rondas
+ * resumidas desde la final hacia atrás, con quién llegó a cada una; `null` donde el cruce anterior aún no tiene ganador.
+ */
+export interface ShareBracketCard {
+  byline: string;
+  champion: string | null;
+  championLabel: string;
+  inPlayLabel: string;
+  stages: Array<{ label: string; names: Array<string | null> }>;
+}
+
 export interface ShareCard {
   kicker: string;
   title: string;
@@ -115,6 +145,8 @@ export interface ShareCard {
   discographyAlbum?: ShareDiscographyAlbumCard;
   tier?: ShareTierCard;
   year?: ShareYearCard;
+  duel?: ShareDuelCard;
+  bracket?: ShareBracketCard;
 }
 
 export interface ShareTarget {

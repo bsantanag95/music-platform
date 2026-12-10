@@ -21,10 +21,12 @@ const PAGE_OF_TARGET: Record<CommentsProps["target"], CommentIntentTarget> = {
   artist: "artist",
   "release-group": "album",
   recording: "song",
+  duel: "duel",
 };
 
 interface CommentsProps {
-  target: "artist" | "release-group" | "recording";
+  /** `duel` (add-tournaments-phase1): sin temas; cada fila dice por qué lado votó su autor. */
+  target: "artist" | "release-group" | "recording" | "duel";
   targetId: string;
   initial: CommentsResponse;
   authenticated: boolean;

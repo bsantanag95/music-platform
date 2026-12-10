@@ -8,11 +8,13 @@ import { STORY_FORMAT, STORY_RECORD, STORY_RECORD_COMPACT, StoryFrame, StoryReco
 import { AlbumBars, DiscographyChart, SongGrid } from "./frame/DiscographyFrame";
 import { TierChart } from "./frame/TierFrame";
 import { YearChart } from "./frame/YearFrame";
+import { DUEL_PHOTO_SIDE, DuelChart } from "./frame/DuelFrame";
+import { BracketChart } from "./frame/BracketFrame";
 import { POST_FORMAT, SQUARE_FORMAT, TopFive, TopGrid, TopTen, type TopCanvas } from "./frame/TopFrame";
 import { loadShareFonts } from "./fonts";
 import { shareAppName, shareTranslator } from "./i18n";
 import { MAX_COVER_SIDE, loadEmbeddedCover, loadEmbeddedImage } from "./images";
-import type { ShareDiscographyAlbumCard, ShareDiscographyCard, ShareImageRef, ShareMedia, ShareTarget, ShareTierCard, ShareTopCard, ShareYearCard } from "./types";
+import type { ShareBracketCard, ShareDiscographyAlbumCard, ShareDiscographyCard, ShareDuelCard, ShareImageRef, ShareMedia, ShareTarget, ShareTierCard, ShareTopCard, ShareYearCard } from "./types";
 
 // Renderizador único de las imágenes de compartir (spec share-images; design D1). Resuelve las imágenes del
 // medio (en paralelo, cada una con su recuadro tipográfico si falla), arma el marco y devuelve el PNG. Sin
@@ -317,6 +319,41 @@ async function renderDiscographyAlbum(card: ShareDiscographyAlbumCard, canvas: T
   return { element, degraded: isDegraded([cover]) };
 }
 
+/** Duelo: Enlace lado a lado e Historia uno sobre otro (solo ofrece esos dos formatos). */
+async function renderDuel(card: ShareDuelCard, format: ShareFormat, target: ShareTarget, appName: string, domain: string) {
+  const canvas = format === "story" ? "story" : "link";
+  const images = await Promise.all(
+    card.sides.map((side) => (side.imageKind === "photo" ? embed(side.image, DUEL_PHOTO_SIDE[canvas]) : embed(side.image))),
+  );
+  const sides = card.sides.map((side, index) => ({ ...side, src: images[index]!.src })) as [
+    (typeof card.sides)[0] & { src: string | null },
+    (typeof card.sides)[1] & { src: string | null },
+  ];
+  const element = (
+    <DuelChart canvas={canvas} title={card.question} byline={target.title} credits={target.card.credits} appName={appName} domain={domain} sides={sides} />
+  );
+  return { element, degraded: isDegraded(images), canvas };
+}
+
+/** Cuadro: solo texto en todos sus formatos (ninguna imagen que cargar). */
+function renderBracket(card: ShareBracketCard, canvas: TopCanvas | "link", target: ShareTarget, appName: string, domain: string) {
+  const element = (
+    <BracketChart
+      canvas={canvas}
+      title={target.card.title}
+      byline={card.byline}
+      credits={target.card.credits}
+      appName={appName}
+      domain={domain}
+      champion={card.champion}
+      championLabel={card.championLabel}
+      inPlayLabel={card.inPlayLabel}
+      stages={card.stages}
+    />
+  );
+  return { element, degraded: false };
+}
+
 async function buildElement(
   target: ShareTarget | null,
   locale: ShareLocale,
@@ -345,9 +382,11 @@ async function buildElement(
 
   const t = shareTranslator(locale);
   const { card } = target;
+  if (card.duel) return renderDuel(card.duel, format, target, appName, domain);
   if (card.discography) return renderDiscography(card.discography, format, target, appName, domain);
   if (card.discographyAlbum) return renderDiscographyAlbum(card.discographyAlbum, format, target, appName, domain);
   if (card.tier) return renderTier(card.tier, format, target, appName, domain);
+  if (card.bracket) return renderBracket(card.bracket, format, target, appName, domain);
   // Enlace sigue en el marco común; Publicación e Historia dibujan el año completo.
   if (card.year && format !== "link") return renderYear(card.year, format, target, appName, domain);
   if (card.top && format !== "link") return renderTop(card.top, format, target, appName, domain);

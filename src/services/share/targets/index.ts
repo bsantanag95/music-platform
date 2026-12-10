@@ -5,6 +5,8 @@ import { SCORE_SCALE_VERSION } from "@/lib/share/score-scale";
 import type { ShareTarget } from "../types";
 import { loadAlbumTarget, loadArtistTarget, loadSongTarget } from "./catalog";
 import { loadDiscographyTarget } from "./discography";
+import { loadDuelTarget } from "./duel";
+import { loadBracketTarget } from "./bracket";
 import { loadCeremonyTarget, loadCollectionTarget, loadGenreTarget, loadIndexTarget } from "./collections";
 import { loadLaminaTarget } from "./lamina";
 import { loadProfileTarget } from "./profile";
@@ -66,6 +68,10 @@ export const loadShareTarget = cache(async (kind: ShareTargetKind, ref: string, 
       return loadTierTarget(ref, locale);
     case "year":
       return loadYearTarget(ref, locale);
+    case "duel":
+      return loadDuelTarget(ref, locale);
+    case "bracket":
+      return loadBracketTarget(ref, locale);
     case "awards":
     case "halls":
     case "collections":

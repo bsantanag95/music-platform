@@ -15,6 +15,7 @@ import { Comments } from "@/components/social/Comments";
 import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
+import { DuelAction, HeaderActions } from "@/components/duels/DuelAction";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { artistHref } from "@/lib/catalog-links";
 import { parseCatalogSegment } from "@/lib/slug";
@@ -155,7 +156,7 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
     <main className="flex min-h-screen w-full flex-col">
       <AlbumStage cover={detail.cover}>
         <div className={`${frame} flex flex-col gap-6 pb-6 pt-6 sm:gap-7 sm:pb-9`}>
-          <Breadcrumbs items={breadcrumbItems} action={<ShareAction kind="album" refId={parsed.id} />} />
+          <Breadcrumbs items={breadcrumbItems} action={<HeaderActions><DuelAction entityType="release-group" id={parsed.id} /><ShareAction kind="album" refId={parsed.id} /></HeaderActions>} />
           <header className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_18rem]">
             {/* Funda y texto alineados arriba: la comunidad o un título largo crecen hacia abajo sin mover la carátula. El texto deja
                 el margen por el que asoma el vinilo. */}

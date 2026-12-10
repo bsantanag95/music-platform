@@ -30,7 +30,7 @@ export interface ComposerViewer {
 
 interface CommentComposerProps {
   /** Página donde se comenta: decide la pregunta del campo. */
-  page: "artist" | "album" | "song";
+  page: "artist" | "album" | "song" | "duel";
   /** Nombre del artista o título del álbum o canción; sin él, la pregunta genérica. */
   targetName?: string;
   viewer?: ComposerViewer;
@@ -212,6 +212,10 @@ export function CommentComposer({
               className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-3 font-body text-base leading-relaxed text-paper placeholder:text-paper-muted/70 focus:outline-none"
             />
             <span id={hintId} className="sr-only">{t("composerShortcut", { key: shortcutKey === "⌘" ? "Cmd" : "Ctrl" })}</span>
+            {page === "duel" ? (
+              // Aviso antes de publicar (spec comment-box): el comentario de un duelo muestra el voto de quien lo escribe.
+              <p data-duel-vote-notice className="px-3.5 pb-1 font-data text-xs text-paper-muted">{t("duelVoteNotice")}</p>
+            ) : null}
             {errorCode && (
               <p id={errorId} role="alert" className="px-3.5 pb-1 font-data text-sm text-danger">{tErrors(`${errorCode}.description`)}</p>
             )}

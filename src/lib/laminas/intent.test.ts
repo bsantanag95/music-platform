@@ -145,3 +145,44 @@ describe("intención de comentar (redesign-comment-box-phase2)", () => {
     expect(parseBuildIntent(params)).toEqual({ kind: "comment", target: "artist", id: ARTIST });
   });
 });
+
+describe("intención de votar en un duelo (add-tournaments-phase1, ADR 0082)", () => {
+  const DUEL = "00000000-0000-4000-8000-0000000000d1";
+
+  it("lee el duelo y el lado, y vuelve al duelo con el voto pedido", () => {
+    const intent = parseBuildIntent({ duelo: `${DUEL}:b` });
+    expect(intent).toEqual({ kind: "duel", id: DUEL, side: "b" });
+    expect(buildIntentDestination(intent!, "ana")).toBe(`/duels/${DUEL}?votar=b`);
+    expect(buildIntentAuthHref("/auth/login", intent)).toBe(`/auth/login?duelo=${DUEL}:b`);
+  });
+
+  it("descarta un id o un lado inválidos", () => {
+    expect(parseBuildIntent({ duelo: "no-es-uuid:a" })).toBeNull();
+    expect(parseBuildIntent({ duelo: `${DUEL}:c` })).toBeNull();
+    expect(parseBuildIntent({ duelo: DUEL })).toBeNull();
+  });
+
+  it("tiene menor prioridad que la de Lámina y la de comentar", () => {
+    expect(parseBuildIntent({ lamina: DUEL, duelo: `${DUEL}:a` })?.kind).toBe("lamina");
+    expect(parseBuildIntent({ comentar: `duel:${DUEL}`, duelo: `${DUEL}:a` })?.kind).toBe("comment");
+  });
+
+  it("sobrevive al estado del flujo de Google y lee la URL", () => {
+    expect(normalizeBuildIntent({ kind: "duel", id: DUEL, side: "a" })).toEqual({ kind: "duel", id: DUEL, side: "a" });
+    expect(normalizeBuildIntent({ kind: "duel", id: DUEL, side: "x" })).toBeNull();
+    expect(parseBuildIntent(buildIntentParamsFrom(new URLSearchParams(`duelo=${DUEL}:a`)))?.kind).toBe("duel");
+  });
+
+  it("comentar en un duelo vuelve a su página con el formulario abierto", () => {
+    expect(buildIntentDestination({ kind: "comment", target: "duel", id: DUEL }, "ana")).toBe(`/duels/${DUEL}#comentar`);
+  });
+
+  it("enfrentar vuelve a la creación con el lado fijado, después de todas las demás", () => {
+    const intent = parseBuildIntent({ enfrentar: `release-group:${DUEL}` });
+    expect(intent).toEqual({ kind: "duelCreate", entityType: "release-group", id: DUEL });
+    expect(buildIntentDestination(intent!, "ana")).toBe(`/duels/new?a=release-group:${DUEL}`);
+    expect(parseBuildIntent({ enfrentar: `genre:${DUEL}` })).toBeNull();
+    expect(parseBuildIntent({ duelo: `${DUEL}:a`, enfrentar: `artist:${DUEL}` })?.kind).toBe("duel");
+    expect(normalizeBuildIntent({ kind: "duelCreate", entityType: "artist", id: DUEL })?.kind).toBe("duelCreate");
+  });
+});

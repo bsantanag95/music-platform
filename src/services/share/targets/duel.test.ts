@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ getDuel: vi.fn() }));
+vi.mock("@/services/duels/duels", () => ({ getDuel: mocks.getDuel }));
+
+import { loadDuelTarget } from "./duel";
+
+const DUEL = "00000000-0000-4000-8000-0000000000d1";
+const side = (name: string, extra: Record<string, unknown> = {}) => ({
+  id: `00000000-0000-4000-8000-${String(name.length).padStart(12, "0")}`,
+  name,
+  artistName: null,
+  href: "/x",
+  imageUrl: null,
+  imageCredit: null,
+  initials: name.slice(0, 2).toUpperCase(),
+  color: "hsl(1 55% 42%)",
+  ...extra,
+});
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("loadDuelTarget (spec share-images)", () => {
+  it("lee el duelo como anónimo y nunca lleva reparto ni votos", async () => {
+    mocks.getDuel.mockResolvedValue({ id: DUEL, entityType: "artist", a: side("Chappell Roan"), b: side("Sabrina Carpenter"), totalVotes: 1284, viewerSide: null, results: null });
+    const target = await loadDuelTarget(DUEL, "es");
+    expect(mocks.getDuel).toHaveBeenCalledWith(DUEL, null);
+    expect(target?.title).toBe("Chappell Roan vs Sabrina Carpenter");
+    expect(target?.canonicalPath).toBe(`/es/duels/${DUEL}`);
+    expect(target?.formats).toEqual(["story", "link"]);
+    expect(JSON.stringify(target)).not.toMatch(/1284|percent|votos/);
+    expect(target?.card.duel?.question).toBe("¿Quién gana?");
+  });
+
+  it("la foto del artista lleva su crédito; sin foto, las iniciales", async () => {
+    mocks.getDuel.mockResolvedValue({
+      id: DUEL,
+      entityType: "artist",
+      a: side("Chappell Roan", { imageUrl: "https://upload.wikimedia.org/a.jpg", imageCredit: { author: "Ana", license: "CC BY-SA 4.0" } }),
+      b: side("Sabrina Carpenter"),
+      totalVotes: 0,
+      viewerSide: null,
+      results: null,
+    });
+    const target = await loadDuelTarget(DUEL, "es");
+    expect(target?.card.credits[0]).toBe("Foto: Ana · CC BY-SA 4.0");
+    expect(target?.card.duel?.sides[0].imageKind).toBe("photo");
+    expect(target?.card.duel?.sides[1].image.url).toBeNull();
+  });
+
+  it("un duelo de discos usa carátulas y su crédito", async () => {
+    mocks.getDuel.mockResolvedValue({
+      id: DUEL,
+      entityType: "release-group",
+      a: side("Brat", { artistName: "Charli xcx", imageUrl: "https://covers/brat-250.jpg" }),
+      b: side("Short n' Sweet", { artistName: "Sabrina Carpenter" }),
+      totalVotes: 0,
+      viewerSide: null,
+      results: null,
+    });
+    const target = await loadDuelTarget(DUEL, "en");
+    expect(target?.card.duel?.sides[0]).toMatchObject({ imageKind: "cover", subtitle: "Charli xcx" });
+    expect(target?.card.credits).toContain("Covers: Cover Art Archive");
+  });
+
+  it("sin duelo o con un id inválido no hay objetivo", async () => {
+    mocks.getDuel.mockResolvedValue(null);
+    expect(await loadDuelTarget(DUEL, "es")).toBeNull();
+    expect(await loadDuelTarget("x", "es")).toBeNull();
+  });
+});
