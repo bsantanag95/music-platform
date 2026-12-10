@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superficies comunes — torneos y duelos</title>
+<link rel="stylesheet" href="base.css">
+<script src="mock.js"></script>
+<style>
+  /* Superficies que valen para cualquiera de las tres direcciones: hub Jugar, sección del artista, Inicio y perfil. */
+  .pad { padding-top: 32px; }
+  h1 { font: 600 clamp(26px, 3.4vw, 38px)/1.1 var(--display); letter-spacing: -.02em; margin-top: 6px; }
+  .lead { font: 16px var(--body); color: var(--muted); margin-top: 8px; max-width: 64ch; }
+  h2.sec { font: 600 19px var(--display); margin: 36px 0 14px; display: flex; justify-content: space-between; align-items: baseline; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-decoration: none; display: flex; flex-direction: column; }
+  .card:hover { border-color: var(--amber); }
+  .card .art { display: flex; height: 120px; }
+  .card .art .pt { flex: 1; border-radius: 0; font-size: 30px; }
+  .card .body { padding: 14px 16px; display: grid; gap: 4px; }
+  .card h3 { font: 600 16px var(--display); }
+  .card .live { margin-top: 2px; }
+  .kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px; }
+  .kind { border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-decoration: none; display: grid; gap: 6px; }
+  .kind:hover { border-color: var(--amber); }
+  .kind b { font: 600 15px var(--display); } .kind span { font: 13px var(--body); color: var(--muted); }
+  .kind i { font-style: normal; font-size: 20px; }
+  .hero { margin-top: 24px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .hero .duelmini { display: flex; height: 280px; position: relative; }
+  .hero .duelmini button { position: relative; flex: 1; display: flex; align-items: end; }
+  .hero .duelmini .pt { position: absolute; inset: 0; border-radius: 0; font-size: 64px; }
+  .hero .duelmini b { position: relative; padding: 14px; font: 700 20px var(--display); text-shadow: 0 1px 6px #000; }
+  .hero .duelmini .vs { position: absolute; left: 50%; top: 50%; translate: -50% -50%; background: var(--ink); border: 2px solid var(--amber); color: var(--amber); width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--display); z-index: 2; }
+  .hero .txt { padding: 24px; display: grid; gap: 10px; }
+  .hero .txt h3 { font: 600 22px/1.2 var(--display); }
+
+  /* Sección en el artista */
+  .artist-head { display: flex; gap: 20px; align-items: center; padding: 28px 0 20px; border-bottom: 1px solid var(--border); }
+  .artist-head .pt { width: 96px; height: 96px; font-size: 32px; }
+  .artist-head h1 { margin: 0; }
+  .atabs { display: flex; gap: 22px; font: 500 14px var(--display); color: var(--muted); border-bottom: 1px solid var(--border); }
+  .atabs span { padding: 12px 0; } .atabs span.on { color: var(--paper); box-shadow: inset 0 -2px 0 var(--amber); }
+  .palmares { display: grid; grid-template-columns: 280px 1fr; gap: 24px; margin-top: 24px; }
+  .trophy { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: grid; gap: 12px; align-content: start; }
+  .trophy .n { font: 700 40px/1 var(--display); letter-spacing: -.03em; }
+  .trophy .n small { font: 13px var(--data); color: var(--muted); letter-spacing: 0; display: block; margin-top: 4px; }
+  .trophy ul { list-style: none; }
+  .trophy li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); font: 13px var(--data); color: var(--muted); }
+  .trophy li b { color: var(--paper); font-weight: 500; }
+  .rows { display: grid; gap: 10px; align-content: start; }
+  .row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; }
+  .row:hover { border-color: var(--amber); }
+  .row .vsx { display: flex; } .row .vsx .pt { width: 36px; height: 36px; font-size: 12px; border-radius: 6px; } .row .vsx .pt + .pt { margin-left: -8px; box-shadow: 0 0 0 2px var(--ink); }
+  .row b { font: 600 14px var(--display); display: block; }
+  .medal { font: 500 12px var(--data); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-2); color: var(--muted); white-space: nowrap; }
+  .medal.gold { border-color: var(--amber); color: var(--amber); }
+
+  /* Perfil */
+  .prof { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .stat { display: flex; gap: 28px; margin: 18px 0 6px; flex-wrap: wrap; }
+  .stat div { font: 700 26px var(--display); letter-spacing: -.02em; } .stat small { display: block; font: 12px var(--data); color: var(--muted); font-weight: 400; letter-spacing: 0; }
+  @media (max-width: 900px) { .grid, .kinds, .prof, .palmares, .hero { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="mock-bar"><b>Superficies comunes</b>
+  <a href="#hub">Hub Jugar</a><a href="#artista">Sección en el artista</a><a href="#inicio">Inicio sin sesión</a><a href="#perfil">Perfil</a>
+  <span class="sep"></span><a href="index.html" style="border:0">← Auditoría</a>
+</div>
+<header class="site-head">
+  <a class="logo" href="#"><i>♪</i>[marca]</a>
+  <nav><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Actividad</a><a href="#hub" class="cur">Jugar<span class="new">nuevo</span></a></nav>
+  <div class="search">Buscar artistas, álbumes, canciones…</div>
+  <div class="acct"><span class="me-dot">VA</span></div>
+</header>
+
+<!-- ============ HUB JUGAR ============ -->
+<main class="page view pad" data-view="hub">
+  <div class="kicker">Jugar</div>
+  <h1>Elige, enfrenta, ordena</h1>
+  <p class="lead">Torneos, duelos, tier lists y Top N en un solo lugar. Todo se arma con discos, canciones y artistas del catálogo.</p>
+  <div class="kinds">
+    <a class="kind" href="#"><i>🏆</i><b>Crear un torneo</b><span>Cuadro de 4 a 128, grupos o liga</span></a>
+    <a class="kind" href="#"><i>⚔</i><b>Enfrentar dos</b><span>Un duelo directo, artista contra artista o disco contra disco</span></a>
+    <a class="kind" href="#"><i>▤</i><b>Tier list</b><span>Reparte una discografía de S a F</span></a>
+    <a class="kind" href="#"><i>#</i><b>Top N</b><span>Tus 5 o 10 de algo</span></a>
+  </div>
+  <h2 class="sec">Se está votando ahora <a class="meta" href="#">Ver todos</a></h2>
+  <div class="grid" id="hot"></div>
+  <h2 class="sec">Ligas en temporada</h2>
+  <div class="grid">
+    <a class="card" href="b-fixture.html#liga"><div class="art"><span data-tile="ts"></span><span data-tile="cr"></span><span data-tile="sc"></span></div><div class="body"><h3>Liga Pop</h3><span class="meta">Primera y Segunda · jornada 6 de 14</span><span class="live">10 duelos abiertos hoy</span></div></a>
+    <a class="card" href="#"><div class="art"><span data-tile="ri"></span><span data-tile="sz"></span><span data-tile="dc"></span></div><div class="body"><h3>Liga R&amp;B</h3><span class="meta">Primera · jornada 2 de 10</span><span class="live">8 duelos abiertos</span></div></a>
+    <a class="card" href="#"><div class="art"><span data-tile="lo"></span><span data-tile="ca"></span><span data-tile="cx"></span></div><div class="body"><h3>Liga Art pop</h3><span class="meta">Temporada 2 · tres divisiones</span><span class="meta">Empieza el lunes</span></div></a>
+  </div>
+  <h2 class="sec">De la gente que sigues</h2>
+  <p class="meta">jp.discos terminó "Mundial de discos de 2010–2019": ganó <i>To Pimp a Butterfly</i> · lu.vinilos creó "Mejor canción de cierre de un disco".</p>
+</main>
+
+<!-- ============ SECCIÓN EN EL ARTISTA ============ -->
+<main class="page view" data-view="artista">
+  <div class="artist-head"><span data-tile="cr"></span><div><div class="kicker">Artista</div><h1>Chappell Roan</h1><p class="meta">Estados Unidos · 2017–hoy · pop, synth-pop</p></div></div>
+  <div class="atabs"><span>Discografía</span><span>Canciones</span><span>Comunidad</span><span class="on">Torneos</span><span>Conciertos</span></div>
+  <div class="palmares">
+    <div class="trophy"><div class="n">🏆 2<small>títulos en 9 torneos</small></div>
+      <ul><li><b>Mejor gira 2025</b><span>campeona</span></li><li><b>Debuts pop 2020s</b><span>campeona</span></li><li><b>Pop 2024</b><span>finalista</span></li></ul>
+      <div><div class="meta">Liga Pop · Primera</div><div style="font:600 18px var(--display)">2.ª · 15 pts</div></div>
+      <div><div class="meta">Duelos ganados</div><div style="font:600 18px var(--display)">71% · 27 de 38</div></div>
+    </div>
+    <div class="rows">
+      <h2 class="sec" style="margin:0 0 4px">En juego ahora</h2>
+      <a class="row" href="a-estadio.html#duelo"><span class="vsx"><span data-tile="cr"></span><span data-tile="sc"></span></span><span><b>Semifinal · Mundial del pop 2000–2025</b><span class="meta">vs Sabrina Carpenter · 52% · cierra el viernes</span></span><span class="btn-amber">Votar</span></a>
+      <a class="row" href="b-fixture.html#liga"><span class="vsx"><span data-tile="cr"></span><span data-tile="dl"></span></span><span><b>Liga Pop · jornada 6</b><span class="meta">vs Dua Lipa · todavía no votaste</span></span><span class="btn-amber">Votar</span></a>
+      <h2 class="sec" style="margin:18px 0 4px">Cara a cara más disputados</h2>
+      <a class="row" href="#"><span class="vsx"><span data-tile="cr"></span><span data-tile="sc"></span></span><span><b>vs Sabrina Carpenter</b><span class="meta">4 enfrentamientos</span></span><span class="medal">1–3</span></a>
+      <a class="row" href="#"><span class="vsx"><span data-tile="cr"></span><span data-tile="or"></span></span><span><b>vs Olivia Rodrigo</b><span class="meta">6 enfrentamientos</span></span><span class="medal gold">5–1</span></a>
+      <a class="btn-text" href="#">⚔ Enfrentar a Chappell Roan con…</a>
+    </div>
+  </div>
+  <p class="meta" style="margin-top:20px">Los discos y las canciones tienen la misma sección, más chica, dentro de su pestaña Comunidad.</p>
+</main>
+
+<!-- ============ INICIO SIN SESIÓN ============ -->
+<main class="page view pad" data-view="inicio">
+  <div class="kicker">Inicio · sin sesión</div>
+  <h1>Tu biblioteca de música, con opinión</h1>
+  <p class="lead">(Hero actual de Inicio.) Debajo, el duelo del día, que se vota sin cuenta:</p>
+  <div class="hero">
+    <div class="duelmini duel"><button data-vote="a"><span data-tile="ts"></span><b>Taylor Swift</b></button><span class="vs">VS</span><button data-vote="b"><span data-tile="lg"></span><b>Lady Gaga</b></button></div>
+    <div class="txt"><span class="live">Duelo del día · semifinal</span><h3>¿Quién pasa a la final del Mundial del pop?</h3><p class="meta">18.432 votos en el torneo. Toca una para votar; ves el resultado al instante.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn-ghost" href="#">Ver el cuadro</a><a class="btn-text" href="#hub">Más torneos →</a></div></div>
+  </div>
+  <p class="meta" style="margin-top:14px">Con sesión, el mismo lugar muestra "Tus duelos de hoy": las jornadas pendientes de las ligas y torneos que sigues.</p>
+</main>
+
+<!-- ============ PERFIL ============ -->
+<main class="page view pad" data-view="perfil">
+  <div class="kicker">Perfil · @vale.mp3 · pestaña Jugar</div>
+  <h1>Torneos de Vale</h1>
+  <div class="stat"><div>4<small>torneos creados</small></div><div>23<small>torneos jugados</small></div><div>68%<small>olfato: votó por el ganador</small></div></div>
+  <div class="prof">
+    <a class="card" href="a-estadio.html#torneo"><div class="art"><span data-tile="ts"></span><span data-tile="lg"></span><span data-tile="cr"></span><span data-tile="sc"></span></div><div class="body"><h3>Mundial del pop 2000–2025</h3><span class="meta">Creado · 612 personas jugaron</span><span class="live">Semifinales</span></div></a>
+    <a class="card" href="#"><div class="art"><span data-tile="lo"></span><span data-tile="ca"></span></div><div class="body"><h3>Lorde vs Caroline Polachek</h3><span class="meta">Duelo directo creado · 240 votos</span><span class="meta">Lorde 57%</span></div></a>
+  </div>
+  <p class="meta" style="margin-top:16px">Respeta la audiencia: un perfil privado no muestra sus votos con nombre en ningún lado.</p>
+</main>
+
+<footer class="site-foot">Superficies comunes — datos de ejemplo.</footer>
+<script>
+  (function () {
+    var items = [["Mundial del pop 2000–2025", "Semifinal · 2 duelos abiertos", ["ts","lg","cr","sc"], "a-estadio.html#torneo"],
+                 ["Mejor disco de 2025", "Cuartos · cierra mañana", ["sc","lo","cx"], "#"],
+                 ["Mundial de canciones de Taylor Swift", "64 canciones · octavos", ["ts"], "#"]];
+    document.getElementById("hot").innerHTML = items.map(function (it) {
+      return '<a class="card" href="' + it[3] + '"><div class="art">' + it[2].map(function (id) { return T.tile(id); }).join("") + '</div><div class="body"><h3>' + it[0] + '</h3><span class="live">' + it[1] + "</span></div></a>";
+    }).join("");
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torneos y duelos · Auditoría y tres direcciones — music-platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f6f5f2; --card: #fff; --tx: #17161a; --tx-2: #4b4a50; --tx-3: #6b6a70; --line: #e2e0da; --ok: #1f7a4d; --no: #b23a2e; --hi: #2433d1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--tx); font: 16px/1.6 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--hi); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+  header.doc { padding: 64px 0 40px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; max-width: 22ch; }
+  .intro { margin-top: 18px; font-size: 19px; color: var(--tx-2); max-width: 66ch; }
+  .meta { margin-top: 20px; font: 500 13px "Geist Mono", monospace; color: var(--tx-3); display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(246,245,242,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; }
+  nav.toc a { white-space: nowrap; color: var(--tx-2); text-decoration: none; font-size: 14px; font-weight: 500; padding: 6px 12px; border-radius: 8px; }
+  nav.toc a:hover { background: #ebe9e3; color: var(--tx); }
+  nav.toc a.cta { background: var(--tx); color: #fff; }
+  section { padding: 72px 0 0; }
+  h2 { font-size: clamp(26px, 2.6vw, 36px); letter-spacing: -.02em; line-height: 1.1; font-weight: 700; }
+  h2 + p { margin-top: 10px; color: var(--tx-2); max-width: 72ch; font-size: 17px; }
+  h3 { font-size: 19px; letter-spacing: -.01em; font-weight: 650; }
+  .shots { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr .55fr; gap: 16px; align-items: start; }
+  figure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: 12px 16px; font-size: 14px; color: var(--tx-3); border-top: 1px solid var(--line); }
+  .issues { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .issue { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .issue h3 { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .sev { font: 500 12px "Geist Mono", monospace; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .sev.alta { background: #fbe4e1; color: var(--no); }
+  .sev.media { background: #fdf0d6; color: #8a5a00; }
+  .sev.baja { background: #e9ece9; color: #4b5a4f; }
+  .issue ul { margin-top: 10px; padding-left: 18px; color: var(--tx-2); font-size: 15px; }
+  .issue li + li { margin-top: 6px; }
+  .issue li b { color: var(--tx); font-weight: 600; }
+  .criteria { margin-top: 28px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+  .criteria li { list-style: none; padding: 16px 0; border-top: 1px solid var(--line); }
+  .criteria h3 { font-size: 17px; }
+  .criteria p { color: var(--tx-2); font-size: 15px; margin-top: 4px; }
+  .props { margin-top: 28px; display: grid; gap: 24px; }
+  .prop { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 1.15fr 1fr; }
+  .prop .img { display: block; border-right: 1px solid var(--line); max-height: 760px; overflow: hidden; background: #14120f; }
+  .prop .img img { display: block; width: 100%; height: auto; }
+  .prop .body { padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+  .prop h3 { font-size: 24px; letter-spacing: -.02em; }
+  .prop .thesis { color: var(--tx-2); }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 14.5px; }
+  .pc h4 { font-size: 13px; font-family: "Geist Mono", monospace; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+  .pc .pro h4 { color: var(--ok); } .pc .con h4 { color: var(--no); }
+  .pc ul { margin-top: 6px; padding-left: 18px; color: var(--tx-2); }
+  .pc li + li { margin-top: 5px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .links a { font-size: 14px; font-weight: 500; text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; color: var(--tx); }
+  .links a:hover { border-color: var(--tx); }
+  .links a.main { background: var(--tx); color: #fff; border-color: var(--tx); }
+  .mobiles { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .mobiles figure { max-height: 900px; overflow: hidden; background: #14120f; }
+  table { margin-top: 28px; width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 500 13px "Geist Mono", monospace; color: var(--tx-3); background: #fafaf8; }
+  td.good { color: var(--ok); font-weight: 600; } td.mid { color: #8a5a00; font-weight: 600; } td.bad { color: var(--no); font-weight: 600; }
+  .reco { margin-top: 28px; background: var(--tx); color: #f2f1ee; border-radius: 16px; padding: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .reco h3 { font-size: 26px; color: #fff; }
+  .reco p, .reco li { color: #cfcdc8; }
+  .reco ol { padding-left: 20px; display: grid; gap: 10px; }
+  .reco b { color: #fff; }
+  .reco .note { font-size: 14px; color: #a9a7a2; margin-top: 12px; }
+  footer { margin: 80px 0 40px; color: var(--tx-3); font-size: 14px; }
+  @media (max-width: 900px) {
+    .shots, .issues, .criteria, .prop, .pc, .mobiles, .reco { grid-template-columns: 1fr; }
+    .prop .img { border-right: 0; border-bottom: 1px solid var(--line); max-height: 520px; }
+  }
+</style>
+</head>
+<body>
+<header class="doc"><div class="wrap">
+  <h1>Torneos y enfrentamientos directos</h1>
+  <p class="intro">Auditoría de lo que ya existe y sirve para construir los torneos, los límites que impone, y tres direcciones en alta fidelidad con los tokens reales del sitio. Parte del documento de dirección <code>docs/05-features/tournaments.md</code>.</p>
+  <div class="meta"><span>9 dic 2026</span><span>Feature nueva: la auditoría es de las piezas reutilizables, no de una pantalla existente</span><span>Datos de ejemplo · fotos como iniciales sobre color</span></div>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#base">Qué existe</a><a href="#hallazgos">Hallazgos</a><a href="#criterios">Criterios</a><a href="#propuestas">Propuestas</a><a href="#superficies">Superficies</a><a href="#comparacion">Comparación</a><a href="#recomendacion">Recomendación</a><a class="cta" href="#combinada">D · Combinada</a>
+</div></nav>
+<main class="wrap">
+
+<section id="base">
+  <h2>Qué existe y se reutiliza</h2>
+  <p>Revisado en el código de <code>main</code> (4b0e5d58). Ninguna pieza de votación existe todavía; todo lo demás tiene una base.</p>
+  <table>
+    <thead><tr><th>Pieza</th><th>Dónde</th><th>Qué aporta</th><th>Qué le falta para los torneos</th></tr></thead>
+    <tbody>
+      <tr><td>Tier list y Top N</td><td><code>user_list</code> con <code>kind = 'tier' | 'top'</code>, <code>/api/me/cards</code>, <code>/me/cards</code></td><td>Origen de ítems (discografía, lista, favoritos), audiencia, "Arma la tuya" con intención al registrarse (ADR 0052)</td><td>Es una lista <b>de autor</b>. Un duelo es un objeto <b>compartido</b> entre muchas personas, con votos de todas: no cabe en <code>user_list</code> (T13 → tablas propias)</td></tr>
+      <tr><td>Láminas y compartir</td><td><code>src/components/share/</code>, renderizador de imágenes, <code>share_event</code>, <code>?via=</code></td><td>Formatos Enlace 1200×630, Historia 1080×1920, Publicación 1080×1350; hoja de Compartir; medición</td><td>Objetos nuevos (duelo, torneo); una dirección corta legible para imprimir en la imagen; video (más adelante)</td></tr>
+      <tr><td>Comentarios</td><td><code>Comments</code> + <code>CommentThread</code>, respuestas de un nivel (ADR 0077), likes, moderación</td><td>La caja A recién rediseñada sirve tal cual</td><td>Un tipo de objetivo nuevo (<code>duel</code>) y la etiqueta "votó por X" junto al autor</td></tr>
+      <tr><td>Header</td><td><code>Header.tsx</code>: Explorar, Listas, Actividad</td><td>Espacio para una cuarta entrada</td><td>"Jugar" (T9). Las tier lists hoy solo se alcanzan desde el menú de usuario y el perfil</td></tr>
+      <tr><td>Fotos de artista</td><td>Solo Commons con licencia libre (ADR 0021, 0070)</td><td>Fotos legítimas donde las hay</td><td><b>Muchos artistas no tienen foto.</b> Un duelo tiene que verse bien con iniciales tipográficas: es el caso común, no el raro</td></tr>
+      <tr><td>Carátulas</td><td>Espejo de 250 px (ADR 0018), máximo 4 por imagen compuesta y 10 por Lámina de autor (ADR 0049, 0051)</td><td>Disco contra disco con dos carátulas</td><td>Nunca se amplían: una carátula a pantalla partida no se puede. Un cuadro de 16 o más supera el tope de 10 (T11)</td></tr>
+      <tr><td>Límites de entrada</td><td>Compartidos en Postgres (ADR 0067)</td><td>Base contra votos automatizados</td><td>Reglas propias de voto (uno por cuenta y duelo, índice único), voto sin cuenta (T5)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="hallazgos">
+  <h2>Hallazgos que condicionan el diseño</h2>
+  <p>Lo que salió de cruzar la idea con las reglas actuales del sitio.</p>
+  <div class="issues">
+    <div class="issue"><h3>Las carátulas no se pueden agrandar <span class="sev alta">Alta</span></h3><ul>
+      <li>La licencia permite miniaturas de <b>250 px sin ampliar</b>. La pantalla partida a sangre de A y C funciona con fotos de Commons o iniciales, pero <b>no con carátulas</b>.</li>
+      <li>En disco contra disco, la carátula va a su tamaño real dentro de la mitad, sobre el color del disco. Hay que diseñarlo así desde el principio, no estirarla.</li>
+    </ul></div>
+    <div class="issue"><h3>Un cuadro grande supera el tope de imágenes <span class="sev alta">Alta</span></h3><ul>
+      <li>Un cuadro de 16 tiene 16 caras; uno de 64, 64. El tope de una Lámina de autor es 10.</li>
+      <li>B lo resuelve con una <b>planilla tipográfica</b> (nombres, sin imágenes). A y C necesitan fichas tipográficas en las rondas tempranas o un ADR nuevo.</li>
+    </ul></div>
+    <div class="issue"><h3>Sin foto es el caso común <span class="sev media">Media</span></h3><ul>
+      <li>Las iniciales sobre color de estos mockups no son relleno: son lo que verá la mayoría de los duelos de artistas fuera de los muy famosos.</li>
+      <li>El color tiene que salir de algo estable (el artista, su disco más valorado), no ser aleatorio, para que el mismo artista se reconozca en todos sus duelos.</li>
+    </ul></div>
+    <div class="issue"><h3>Volumen de duelos <span class="sev media">Media</span></h3><ul>
+      <li>Un cuadro de 64 son 63 duelos; una liga de 20, 190. Uno por pantalla (A, C) se siente rápido en el teléfono pero cansa en un cuadro grande.</li>
+      <li>La quiniela de B resuelve una ronda entera de un vistazo; "Resolver por mis notas" cubre los cruces obvios en cualquier dirección.</li>
+    </ul></div>
+    <div class="issue"><h3>TikTok no enlaza <span class="sev media">Media</span></h3><ul>
+      <li>La dirección tiene que ir <b>impresa y legible</b> en la imagen y en el video: corta, sin códigos raros.</li>
+      <li>Depende del nombre de la plataforma, que está por decidirse; los mockups usan <code>marca.fm</code>.</li>
+    </ul></div>
+    <div class="issue"><h3>Arrastre del voto <span class="sev baja">Baja</span></h3><ul>
+      <li>Los porcentajes se ven después de votar en las tres direcciones. La imagen del enlace de un duelo abierto tampoco los muestra.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="criterios">
+  <h2>Criterios</h2>
+  <ul class="criteria">
+    <li><h3>Votar en un toque</h3><p>Desde un enlace, sin cuenta, sin buscar el botón.</p></li>
+    <li><h3>Se entiende fuera de la página</h3><p>Una captura del duelo o del cuadro se entiende sola en TikTok o X, con la dirección a la vista.</p></li>
+    <li><h3>Funciona sin fotos</h3><p>Con iniciales y carátulas de 250 px, sin ampliar nada.</p></li>
+    <li><h3>Da ganas de volver</h3><p>Siguiente duelo, jornadas y "tu cuadro difiere en 3 cruces".</p></li>
+    <li><h3>La discusión es parte del duelo</h3><p>Comentarios con el voto de cada autor, cara a cara con historia.</p></li>
+    <li><h3>Escala a 128 y a ligas</h3><p>El mismo diseño sirve para 4 participantes y para 128, y para la tabla de una liga.</p></li>
+  </ul>
+</section>
+
+<section id="propuestas">
+  <h2>Tres direcciones</h2>
+  <p>Cada una cubre la página del duelo, el modo de juego, el torneo y lo que se comparte. Son interactivas: en la página del duelo se puede votar.</p>
+  <div class="props">
+    <article class="prop">
+      <a class="img" href="a-estadio.html#duelo"><img src="shots/a-duelo.jpg" alt="A · Estadio, página del duelo"></a>
+      <div class="body">
+        <h3>A · Estadio</h3>
+        <p class="thesis">Transmisión deportiva. Pantalla partida a sangre, marcador gigante que se reparte al votar, cuadro en espejo como afiche de Mundial con la final al centro.</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>El más espectacular; votar se siente como un evento.</li><li>El cuadro en espejo es el formato que la gente reconoce del fútbol.</li><li>Fácil de leer en una captura de pantalla.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>La pantalla partida no funciona con carátulas (no se amplían).</li><li>El cuadro en espejo necesita 1100 px: en el teléfono hay que desplazarse de lado.</li><li>No tiene respuesta para las ligas.</li></ul></div></div>
+        <div class="links"><a class="main" href="a-estadio.html#duelo">Duelo</a><a href="a-estadio.html#jugar">Jugar</a><a href="a-estadio.html#torneo">Cuadro</a><a href="a-estadio.html#compartir">Compartir</a></div>
+      </div>
+    </article>
+    <article class="prop">
+      <a class="img" href="b-fixture.html#duelo"><img src="shots/b-duelo.jpg" alt="B · Fixture, página del duelo"></a>
+      <div class="body">
+        <h3>B · Fixture</h3>
+        <p class="thesis">La casa de las Láminas. Ficha editorial con barra de resultado y "siguiente duelo", torneo como planilla de resultados por ronda, quiniela para elegir una ronda entera y tabla de liga con zonas de ascenso y descenso.</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>La única que resuelve bien ligas, divisiones y jornadas.</li><li>Carátulas a su tamaño real; la Lámina del cuadro es tipográfica y no choca con el tope de imágenes.</li><li>La quiniela hace llevaderos los cuadros grandes.</li><li>Coherente con el resto del sitio.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>El duelo en sí emociona menos: parece una ficha.</li><li>Las capturas son menos llamativas en TikTok.</li><li>En el teléfono, la columna lateral baja al final.</li></ul></div></div>
+        <div class="links"><a class="main" href="b-fixture.html#duelo">Duelo</a><a href="b-fixture.html#jugar">Quiniela</a><a href="b-fixture.html#torneo">Rondas</a><a href="b-fixture.html#liga">Liga</a><a href="b-fixture.html#compartir">Compartir</a></div>
+      </div>
+    </article>
+    <article class="prop">
+      <a class="img" href="c-cara-a-cara.html#duelo"><img src="shots/c-duelo.jpg" alt="C · Cara a cara, duelo en el teléfono"></a>
+      <div class="body">
+        <h3>C · Cara a cara</h3>
+        <p class="thesis">Nativa de TikTok. Arriba contra abajo, un toque para votar, deslizar al siguiente; comentarios en una hoja inferior; el cuadro como una ronda por pantalla; video de 10 segundos del cuadro.</p>
+        <div class="pc"><div class="pro"><h4>A favor</h4><ul><li>Quien llega desde TikTok encuentra la misma forma que acaba de ver.</li><li>La pila de duelos es lo más rápido para jugar un cuadro.</li><li>El video es el formato que más circula.</li><li>El voto sin cuenta tiene un lugar claro.</li></ul></div>
+        <div class="con"><h4>En contra</h4><ul><li>En escritorio desperdicia espacio si no se adapta.</li><li>Las mitades a sangre tienen el mismo problema de carátulas que A.</li><li>El video es la pieza más cara de construir.</li></ul></div></div>
+        <div class="links"><a class="main" href="c-cara-a-cara.html#duelo">Duelo</a><a href="c-cara-a-cara.html#jugar">Jugar</a><a href="c-cara-a-cara.html#torneo">Rondas</a><a href="c-cara-a-cara.html#compartir">Video</a></div>
+      </div>
+    </article>
+  </div>
+  <div class="mobiles">
+    <figure><img src="shots/a-torneo.jpg" alt="Cuadro en espejo de A"><figcaption>A · cuadro en espejo, final al centro.</figcaption></figure>
+    <figure><img src="shots/b-liga.jpg" alt="Liga de B"><figcaption>B · liga con zonas y jornada del día.</figcaption></figure>
+    <figure><img src="shots/c-compartir.jpg" alt="Fotogramas del video de C"><figcaption>C · fotogramas del video para TikTok.</figcaption></figure>
+  </div>
+</section>
+
+<section id="superficies">
+  <h2>Superficies comunes</h2>
+  <p>Valen para cualquier dirección: hub "Jugar" en el header, pestaña Torneos del artista (palmarés, en juego, cara a cara), duelo del día en Inicio sin sesión y pestaña Jugar del perfil.</p>
+  <div class="shots" style="grid-template-columns:1fr 1fr">
+    <figure><img src="shots/superficie-artista.jpg" alt="Pestaña Torneos del artista"><figcaption>Artista: palmarés, duelos en juego y cara a cara más disputados.</figcaption></figure>
+    <div class="links" style="align-content:start"><a class="main" href="superficies.html#hub">Hub Jugar</a><a href="superficies.html#artista">Artista</a><a href="superficies.html#inicio">Inicio sin sesión</a><a href="superficies.html#perfil">Perfil</a></div>
+  </div>
+</section>
+
+<section id="comparacion">
+  <h2>Comparación</h2>
+  <table>
+    <thead><tr><th>Criterio</th><th>A · Estadio</th><th>B · Fixture</th><th>C · Cara a cara</th></tr></thead>
+    <tbody>
+      <tr><td>Votar en un toque</td><td class="good">Sí</td><td class="mid">Botón por lado</td><td class="good">Sí</td></tr>
+      <tr><td>Se entiende fuera de la página</td><td class="good">Muy bien</td><td class="mid">Bien (Lámina)</td><td class="good">Muy bien + video</td></tr>
+      <tr><td>Funciona sin fotos ni carátulas grandes</td><td class="bad">Choca con carátulas</td><td class="good">Sí</td><td class="mid">Choca con carátulas</td></tr>
+      <tr><td>Da ganas de volver</td><td class="mid">Cuadro</td><td class="good">Siguiente duelo + jornadas</td><td class="good">Deslizar + campeón</td></tr>
+      <tr><td>Escala a 128 y a ligas</td><td class="bad">Sin ligas</td><td class="good">Sí</td><td class="mid">Cuadro sí, liga sin diseñar</td></tr>
+      <tr><td>Costo de construir</td><td class="mid">Medio</td><td class="good">Bajo</td><td class="bad">Alto con video</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="recomendacion">
+  <div class="reco">
+    <div>
+      <h3>Recomendación: C para el duelo, B para el torneo</h3>
+      <p class="note">Ninguna gana sola: C es la mejor puerta de entrada desde TikTok y B, la única que sostiene ligas y cuadros grandes.</p>
+    </div>
+    <ol>
+      <li><b>Duelo (C):</b> arriba contra abajo en el teléfono, un toque, siguiente duelo al deslizar. En escritorio, el duelo al centro y la columna de B al lado (rondas, siguiente duelo, comentarios). En disco contra disco, la carátula a 250 px sobre el color de su mitad, nunca estirada.</li>
+      <li><b>Jugar:</b> la pila de C en el teléfono y la quiniela de B en escritorio, con "Resolver por mis notas" en ambas.</li>
+      <li><b>Torneo y liga (B):</b> planilla por rondas, tabla con zonas y jornada del día. El cuadro en espejo de A queda como vista "Cuadro" opcional en escritorio.</li>
+      <li><b>Compartir:</b> historia y "Mi voto" de C; Lámina tipográfica del cuadro y tabla de liga de B (sin choque con el tope de imágenes); el video de C en una fase posterior.</li>
+      <li><b>Superficies comunes</b> tal como están, con el hub "Jugar".</li>
+    </ol>
+  </div>
+</section>
+
+<section id="combinada">
+  <h2>D · Combinada</h2>
+  <p>La recomendación armada en un solo mockup: el duelo vertical de C con la columna de B en escritorio, disco contra disco con la carátula a 250 px, el teléfono, la quiniela, el torneo por rondas con el cuadro en espejo de A como alternativa, la liga y lo que se comparte.</p>
+  <div class="props">
+    <article class="prop">
+      <a class="img" href="d-combinada.html#duelo"><img src="shots/d-duelo.jpg" alt="D · Combinada, página del duelo en escritorio"></a>
+      <div class="body">
+        <h3>D · Combinada</h3>
+        <p class="thesis">Un toque para votar en cualquier pantalla; la estructura de B alrededor para que torneos grandes y ligas se lean bien.</p>
+        <div class="pc"><div class="pro"><h4>Qué toma de cada una</h4><ul><li><b>C:</b> duelo arriba contra abajo, hoja inferior, pila de duelos, historia y "Mi voto".</li><li><b>B:</b> columna lateral, siguiente duelo, quiniela, planilla por rondas, liga, Láminas tipográficas.</li><li><b>A:</b> cuadro en espejo como vista "Cuadro".</li></ul></div>
+        <div class="con"><h4>Queda por decidir</h4><ul><li>Voto sin cuenta (T5).</li><li>Empate en liga (T7).</li><li>Video del cuadro: fase posterior.</li></ul></div></div>
+        <div class="links"><a class="main" href="d-combinada.html#duelo">Duelo</a><a href="d-combinada.html#disco">Disco vs disco</a><a href="d-combinada.html#movil">Teléfono</a><a href="d-combinada.html#jugar">Quiniela</a><a href="d-combinada.html#torneo">Torneo</a><a href="d-combinada.html#liga">Liga</a><a href="d-combinada.html#compartir">Compartir</a></div>
+      </div>
+    </article>
+  </div>
+  <div class="shots" style="grid-template-columns:1fr"><figure><img src="shots/d-compartir.jpg" alt="Compartir en D"><figcaption>Compartir: historia y "Mi voto" con caras; cuadro y tabla solo con texto.</figcaption></figure></div>
+</section>
+
+<footer>Mockups en <code>mockups/torneos-2026-12/</code> · rama <code>docs/tournaments-direction</code>.</footer>
+</main>
+</body>
+</html>

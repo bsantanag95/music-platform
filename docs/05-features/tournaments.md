@@ -252,7 +252,7 @@ la comunidad acumulada y la marca.
 | T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ⏳ Abierta (propuesta: editorial y antigüedad) |
 | T9 | Navegación | Pestaña propia en el header · hub "Jugar" con tier lists y Top N | ⏳ Abierta (propuesta: hub "Jugar") |
 | T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ⏳ Abierta |
-| T11 | Carátulas en cuadros grandes | Fichas tipográficas en rondas tempranas · ADR nuevo | ⏳ Abierta |
+| T11 | Carátulas en cuadros grandes | Fichas tipográficas en rondas tempranas · ADR nuevo | ✅ **Lámina del cuadro solo con texto** (mockup D); caras solo en las imágenes de un duelo |
 | T12 | Nombre visible | Torneos · Mundiales · Copas · Duelos | ⏳ Abierta (se decide junto con el nombre de la plataforma) |
 | T13 | Persistencia | `user_list` con `kind` nuevo · tablas propias | ⏳ Abierta (propuesta: tablas propias; un duelo es compartido entre usuarios, no una lista de autor) |
 
@@ -260,8 +260,17 @@ la comunidad acumulada y la marca.
 
 ## 12. Plan por fases (propuesto)
 
-Antes de la fase 1: auditoría y mockups (duelo, cuadro, página del duelo, Láminas), con el mismo procedimiento de
-los rediseños anteriores.
+**Auditoría y mockups hechos (2026-12-10)** en `mockups/torneos-2026-12/` (`index.html`): tres direcciones (A Estadio,
+B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
+
+- **Duelo (de C):** arriba contra abajo, un toque o clic para votar, siguiente duelo al votar. En escritorio, la columna
+  de B al lado (rondas, cara a cara, comentarios); en el teléfono, una hoja inferior.
+- **Disco contra disco:** la carátula a su tamaño real (≤250 px, sin ampliar) sobre el color de su mitad; con artistas,
+  la mitad se llena con la foto de Commons o las iniciales.
+- **Jugar:** pila de duelos en el teléfono, quiniela por ronda en escritorio, "Resolver por mis notas" en ambas.
+- **Torneo y liga (de B):** planilla por rondas y tabla con zonas; el cuadro en espejo (de A) como vista "Cuadro".
+- **Compartir:** historia del duelo y "Mi voto" con caras (dentro del tope de imágenes); Lámina del cuadro y tabla de la
+  liga solo con texto, lo que resuelve T11 sin un ADR nuevo. El video, en una fase posterior.
 
 1. **Motor de duelos + eliminación directa en modo personal + enfrentamientos directos.** Página del duelo con
    comentarios, Lámina del cuadro e imagen del enlace. Funciona sin comunidad.

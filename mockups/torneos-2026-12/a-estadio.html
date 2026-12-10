@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Estadio — torneos y duelos</title>
+<link rel="stylesheet" href="base.css">
+<script src="mock.js"></script>
+<style>
+  /* A · Estadio: transmisión deportiva. Pantalla partida, marcador grande, cuadro en espejo como afiche de Mundial. */
+  .top { padding: 28px 0 18px; display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+  .top h1 { font: 700 clamp(28px, 4vw, 44px)/1.05 var(--display); letter-spacing: -.03em; margin-top: 6px; }
+  .top .right { display: flex; gap: 8px; align-items: center; }
+
+  .duel { position: relative; display: flex; height: clamp(360px, 58vh, 560px); border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
+  .side { position: relative; flex: 1 1 50%; transition: flex-basis .6s cubic-bezier(.2,.8,.2,1), flex-grow .6s; display: flex; align-items: end; text-align: left; }
+  .side .pt { position: absolute; inset: 0; border-radius: 0; font-size: clamp(72px, 12vw, 160px); opacity: .9; }
+  .side .shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(10,9,7,.85)); }
+  .side .lbl { position: relative; padding: 24px 28px; width: 100%; }
+  .side.b .lbl { text-align: right; }
+  .side h2 { font: 700 clamp(24px, 3.2vw, 40px)/1 var(--display); letter-spacing: -.02em; }
+  .side .seed { font: 12px var(--data); color: rgba(255,255,255,.7); margin-top: 6px; }
+  .side .pct { font: 700 clamp(48px, 7vw, 96px)/1 var(--display); letter-spacing: -.04em; display: none; }
+  .side .cta { margin-top: 14px; display: inline-flex; gap: 8px; align-items: center; font: 600 14px var(--display); background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 8px 16px; }
+  .side:hover .cta { background: var(--amber); color: var(--ink); border-color: var(--amber); }
+  .vs { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2; width: 64px; height: 64px; border-radius: 50%; background: var(--ink); border: 2px solid var(--amber); display: grid; place-items: center; font: 700 18px var(--display); color: var(--amber); transition: left .6s cubic-bezier(.2,.8,.2,1); }
+  .duel.voted .side { cursor: default; }
+  .duel.voted .side.a { flex: 0 0 52%; } .duel.voted .side.b { flex: 0 0 48%; }
+  .duel.voted .vs { left: 52%; }
+  .duel.voted .pct { display: block; }
+  .duel.voted .cta { display: none; }
+  .duel.voted[data-pick="a"] .side.a h2::after, .duel.voted[data-pick="b"] .side.b h2::after { content: " · tu voto"; font: 500 13px var(--data); color: var(--amber); vertical-align: middle; }
+  .duel.voted[data-pick="a"] .side.b .pt, .duel.voted[data-pick="b"] .side.a .pt { filter: saturate(.35) brightness(.7); }
+  .tally { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font: 12px var(--data); color: var(--muted); flex-wrap: wrap; }
+  .tally .after { display: none; } .duel.voted + .tally .after { display: inline; } .duel.voted + .tally .before { display: none; }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .card h3 { font: 600 15px var(--display); display: flex; justify-content: space-between; align-items: baseline; }
+  .score { font: 700 32px/1 var(--display); letter-spacing: -.03em; margin: 12px 0 10px; }
+  .score small { font: 12px var(--data); color: var(--muted); letter-spacing: 0; display: block; margin-top: 6px; }
+  .rows { list-style: none; }
+  .rows li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); font: 13px var(--data); color: var(--muted); }
+  .rows li b { color: var(--paper); font-weight: 500; }
+  .rows li .w { color: var(--amber); }
+  .cm { margin-top: 40px; max-width: 760px; --c-a: #e07d90; --c-b: #e2b46a; }
+
+  /* Jugar */
+  .play-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 0 14px; flex-wrap: wrap; }
+  .progress { flex: 1 1 260px; max-width: 420px; }
+  .progress .bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+  .progress .bar i { display: block; height: 100%; background: var(--amber); transition: width .3s; }
+  .play .duel { height: clamp(340px, 62vh, 600px); }
+  .play-foot { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .keys { text-align: center; font: 12px var(--data); color: var(--faint); margin-top: 8px; }
+  .done { text-align: center; padding: 80px 0; display: none; }
+  .done h2 { font: 700 36px var(--display); letter-spacing: -.03em; }
+
+  /* Cuadro en espejo */
+  .tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; padding: 3px; font: 500 13px var(--display); }
+  .tabs button { padding: 6px 14px; border-radius: 7px; color: var(--muted); }
+  .tabs button[aria-pressed="true"] { background: var(--surface-2); color: var(--paper); }
+  .stats { display: flex; gap: 28px; flex-wrap: wrap; margin: 6px 0 24px; }
+  .stats div { font: 700 24px var(--display); letter-spacing: -.02em; }
+  .stats small { display: block; font: 12px var(--data); color: var(--muted); letter-spacing: 0; font-weight: 400; }
+  .bracket-wrap { overflow-x: auto; padding-bottom: 12px; }
+  .bracket { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)) minmax(190px, 1.2fr) repeat(3, minmax(150px, 1fr)); gap: 0 14px; min-width: 1100px; align-items: stretch; }
+  .col { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+  .col h4 { font: 500 11px var(--data); color: var(--faint); text-transform: uppercase; letter-spacing: .08em; text-align: center; margin-bottom: 4px; }
+  .m { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; text-decoration: none; display: block; }
+  .m:hover { border-color: var(--amber); }
+  .m.open { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+  .m .r { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font: 500 13px var(--display); }
+  .m .r + .r { border-top: 1px solid var(--border); }
+  .m .r .pt { width: 24px; height: 24px; font-size: 10px; border-radius: 5px; flex: none; }
+  .m .r span.n { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m .r em { font: normal 12px var(--data); color: var(--muted); }
+  .m .r.lose { color: var(--faint); } .m .r.lose .pt { filter: grayscale(.8) brightness(.6); }
+  .m .r.win em { color: var(--amber); }
+  .m .st { font: 500 10px var(--data); color: var(--amber); padding: 3px 8px; background: var(--amber-soft); }
+  .final { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; }
+  .cup { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--amber); display: grid; place-items: center; font-size: 30px; }
+  .final .m { width: 100%; }
+  .final p { font: 12px var(--data); color: var(--muted); }
+  .note { margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; font: 14px var(--body); color: var(--muted); }
+  .note b { color: var(--paper); font-family: var(--display); }
+
+  /* Compartir */
+  .shares { display: flex; gap: 28px; flex-wrap: wrap; align-items: start; padding: 32px 0; }
+  .shares figure { display: grid; gap: 10px; }
+  .shares figcaption { font: 12px var(--data); color: var(--muted); max-width: 360px; }
+  .img { background: #0c0b09; border: 1px solid var(--border-2); border-radius: 10px; overflow: hidden; position: relative; color: #fff; font-family: var(--display); }
+  .story { width: 300px; height: 533px; display: flex; flex-direction: column; }
+  .story .half { position: relative; flex: 1; display: flex; align-items: end; }
+  .story .half .pt { position: absolute; inset: 0; border-radius: 0; font-size: 72px; }
+  .story .half .shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(0,0,0,.75)); }
+  .story .half b { position: relative; padding: 12px 14px; font: 700 22px/1 var(--display); }
+  .story .half b small { display: block; font: 500 10px var(--data); color: rgba(255,255,255,.7); margin-bottom: 4px; }
+  .story .mid { position: absolute; left: 50%; top: 50%; translate: -50% -50%; background: var(--ink); border: 2px solid var(--amber); color: var(--amber); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--display); z-index: 2; }
+  .story .brand { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font: 600 10px var(--data); letter-spacing: .1em; z-index: 3; text-shadow: 0 1px 4px #000; }
+  .story .url { background: var(--amber); color: var(--ink); text-align: center; font: 700 13px var(--data); padding: 10px 6px; }
+  .story .url small { display: block; font: 500 9px var(--data); }
+  .og { width: 420px; height: 221px; display: flex; }
+  .og .half { position: relative; flex: 1; display: flex; align-items: end; }
+  .og .half .pt { position: absolute; inset: 0; border-radius: 0; font-size: 56px; }
+  .og .half .shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.8)); }
+  .og .half b { position: relative; padding: 10px 12px; font: 700 18px/1 var(--display); }
+  .og .tag { position: absolute; top: 10px; left: 50%; translate: -50% 0; background: var(--ink); color: var(--amber); font: 600 10px var(--data); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--amber); z-index: 2; white-space: nowrap; }
+  .mine .half.lost .pt { filter: saturate(.3) brightness(.5); }
+  .mine .stamp { position: absolute; z-index: 3; left: 14px; top: 34px; transform: rotate(-6deg); border: 2px solid var(--amber); color: var(--amber); font: 700 13px var(--display); padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,.55); }
+  @media (max-width: 860px) { .grid3 { grid-template-columns: 1fr; } .duel { flex-direction: column; } .duel.voted .vs { left: 50%; } .side.b .lbl { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="mock-bar"><b>A · Estadio</b>
+  <a href="#duelo">Página del duelo</a><a href="#jugar">Jugar mi cuadro</a><a href="#torneo">Cuadro del torneo</a><a href="#compartir">Imágenes para compartir</a>
+  <span class="sep"></span><a href="index.html" style="border:0">← Auditoría</a>
+</div>
+<header class="site-head">
+  <a class="logo" href="#"><i>♪</i>[marca]</a>
+  <nav><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Actividad</a><a href="#" class="cur">Jugar<span class="new">nuevo</span></a></nav>
+  <div class="search">Buscar artistas, álbumes, canciones…</div>
+  <div class="acct"><span class="me-dot">VA</span></div>
+</header>
+
+<!-- ============ PÁGINA DEL DUELO ============ -->
+<main class="page view" data-view="duelo">
+  <div class="top">
+    <div>
+      <div class="crumbs"><a href="#torneo">Mundial del pop 2000–2025</a> › <span>Semifinal</span> › <span>Duelo 2 de 2</span></div>
+      <h1>Chappell Roan <span style="color:var(--faint)">vs</span> Sabrina Carpenter</h1>
+    </div>
+    <div class="right"><span class="live">Abierto · cierra en 1 d 4 h</span><a class="btn-ghost" href="#compartir">↗ Compartir</a></div>
+  </div>
+  <div class="duel">
+    <button class="side a" data-vote="a" aria-pressed="false"><span data-tile="cr"></span><span class="shade"></span>
+      <span class="lbl"><span class="pct">52%</span><h2>Chappell Roan</h2><div class="seed">Cabeza de serie 11 · ganó a Olivia Rodrigo y Beyoncé</div><span class="cta">Votar por Chappell</span></span></button>
+    <span class="vs">VS</span>
+    <button class="side b" data-vote="b" aria-pressed="false"><span data-tile="sc"></span><span class="shade"></span>
+      <span class="lbl"><span class="pct">48%</span><h2>Sabrina Carpenter</h2><div class="seed">Cabeza de serie 8 · ganó a Britney Spears y Rihanna</div><span class="cta">Votar por Sabrina</span></span></button>
+  </div>
+  <div class="tally"><span class="before">1.284 votos · los porcentajes se ven después de votar</span><span class="after">1.285 votos · puedes cambiar tu voto hasta el cierre</span><span><button class="btn-text">No conozco a ninguna</button><button class="btn-text">← → para votar</button></span></div>
+
+  <div class="grid3">
+    <section class="card"><h3>Cara a cara <a class="meta" href="#">Ver todo</a></h3>
+      <div class="score">Sabrina 3 – 1 Chappell<small>4 enfrentamientos en todos los torneos</small></div>
+      <ul class="rows"><li><b>Pop 2024</b><span class="w">Sabrina 61%</span></li><li><b>Mejor gira 2025</b><span class="w">Chappell 57%</span></li><li><b>Duelo directo</b><span class="w">Sabrina 55%</span></li><li><b>Novatas pop</b><span class="w">Sabrina 52%</span></li></ul>
+    </section>
+    <section class="card"><h3>Camino a la semifinal</h3>
+      <ul class="rows" style="margin-top:12px"><li><b>Chappell</b><span>Olivia 59–41 · Beyoncé 51–49</span></li><li><b>Sabrina</b><span>Britney 61–39 · Rihanna 53–47</span></li></ul>
+      <p class="meta" style="margin-top:12px">La otra semifinal: Taylor Swift vs Lady Gaga.</p>
+    </section>
+    <section class="card"><h3>También se enfrentan en</h3>
+      <ul class="rows" style="margin-top:12px"><li><b>Liga Pop · Primera</b><span>Jornada 6</span></li><li><b>Mundial canciones 2024</b><span>"Espresso" vs "Good Luck, Babe!"</span></li></ul>
+      <a class="btn-text" href="#" style="margin-top:10px">⚔ Crear otro duelo con ellas</a>
+    </section>
+  </div>
+
+  <section class="cm">
+    <h2>Comentarios <small>86</small></h2>
+    <div class="compose">¿Por quién votaste y por qué?</div>
+    <div class="c"><span class="av c1">MR</span><div><div class="who">martu.r <span class="side a">votó Chappell</span><span class="meta">hace 2 h</span></div><p>Midwest Princess es el mejor debut pop de la década y no está cerca. Lo de Beyoncé en cuartos fue robo igual.</p><div class="acts"><button class="btn-text">♥ 24</button><button class="btn-text">Responder</button></div></div></div>
+    <div class="c"><span class="av c2">JP</span><div><div class="who">jp.discos <span class="side b">votó Sabrina</span><span class="meta">hace 3 h</span></div><p>Short n' Sweet tiene cinco singles. Cinco.</p><div class="acts"><button class="btn-text">♥ 17</button><button class="btn-text">Responder</button></div></div></div>
+  </section>
+</main>
+
+<!-- ============ JUGAR MI CUADRO ============ -->
+<main class="page view play" data-view="jugar">
+  <div class="play-head">
+    <div><div class="kicker">Mundial del pop 2000–2025 · tu cuadro</div><h2 id="pr-round" style="font:700 26px var(--display);letter-spacing:-.02em">Octavos de final</h2></div>
+    <div class="progress"><div class="meta" id="pr-text">Duelo 1 de 8 · 15 en total</div><div class="bar"><i id="pr-bar" style="width:0"></i></div></div>
+  </div>
+  <div id="pl"></div>
+  <div class="play-foot"><button class="btn-ghost" id="skip">No conozco a ninguno</button><button class="btn-ghost">Resolver por mis notas</button><button class="btn-text">Guardar y seguir después</button></div>
+  <p class="keys">← elige la izquierda · → elige la derecha · ↓ no conozco a ninguno</p>
+  <div class="done" id="done"><div class="kicker">Octavos listos</div><h2>Tus cuartos de final</h2><p class="meta" style="margin:10px 0 20px">Tus elecciones ya suman al cuadro de la comunidad.</p><a class="btn-amber" href="#torneo">Ver el cuadro</a></div>
+</main>
+
+<!-- ============ CUADRO DEL TORNEO ============ -->
+<main class="page view" data-view="torneo">
+  <div class="top">
+    <div>
+      <div class="kicker">Torneo · eliminación directa · 16</div>
+      <h1>Mundial del pop 2000–2025</h1>
+      <p class="meta" style="margin-top:8px">Creado por @vale.mp3 · semifinales abiertas hasta el viernes 21:00</p>
+    </div>
+    <div class="right"><div class="tabs"><button aria-pressed="true">Comunidad</button><button aria-pressed="false">Mi cuadro</button></div><a class="btn-ghost" href="#compartir">↗ Compartir</a></div>
+  </div>
+  <div class="stats"><div>18.432<small>votos</small></div><div>612<small>personas jugaron</small></div><div>2<small>duelos abiertos</small></div><div>Taylor Swift<small>favorita según los votos</small></div></div>
+  <div class="bracket-wrap"><div class="bracket" id="br"></div></div>
+  <div class="note"><b>Tu cuadro difiere en 3 cruces.</b> En el tuyo, Beyoncé eliminó a Chappell Roan en cuartos. <a class="btn-text" href="#">Comparar cuadros</a><a class="btn-amber" href="#" style="margin-left:auto">Arma tu torneo</a></div>
+</main>
+
+<!-- ============ COMPARTIR ============ -->
+<main class="page view" data-view="compartir">
+  <div class="top"><div><div class="kicker">Hoja de Compartir</div><h1>Imágenes de un duelo</h1></div></div>
+  <div class="shares">
+    <figure><div class="img story">
+      <span class="brand">[MARCA] · MUNDIAL DEL POP · SEMIFINAL</span>
+      <div class="half"><span data-tile="cr"></span><span class="shade"></span><b><small>CABEZA DE SERIE 11</small>Chappell Roan</b></div>
+      <div class="half"><span data-tile="sc"></span><span class="shade"></span><b><small>CABEZA DE SERIE 8</small>Sabrina Carpenter</b></div>
+      <span class="mid">VS</span>
+      <div class="url">marca.fm/d/chappell-sabrina<small>VOTA · CIERRA EL VIERNES</small></div>
+    </div><figcaption>Historia 1080×1920 para TikTok, Instagram y estados. La dirección va impresa: TikTok no tiene enlaces clicables.</figcaption></figure>
+    <div style="display:grid;gap:28px">
+      <figure><div class="img og">
+        <span class="tag">SEMIFINAL · ¿QUIÉN GANA?</span>
+        <div class="half"><span data-tile="cr"></span><span class="shade"></span><b>Chappell Roan</b></div>
+        <div class="half" style="justify-content:end;text-align:right"><span data-tile="sc"></span><span class="shade"></span><b>Sabrina Carpenter</b></div>
+      </div><figcaption>Imagen del enlace 1200×630 (X, WhatsApp). Sin porcentajes mientras el duelo está abierto.</figcaption></figure>
+      <figure><div class="img og mine">
+        <span class="stamp">MI VOTO ✓</span>
+        <div class="half"><span data-tile="cr"></span><span class="shade"></span><b>Chappell Roan</b></div>
+        <div class="half lost" style="justify-content:end;text-align:right"><span data-tile="sc"></span><span class="shade"></span><b>Sabrina Carpenter</b></div>
+      </div><figcaption>"Mi voto": la postura del usuario. Es la imagen que provoca respuesta.</figcaption></figure>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">Mockup A · Estadio — datos de ejemplo; las fotos son iniciales sobre color (sin foto de Commons).</footer>
+
+<script>
+  // Cuadro en espejo: mitad izquierda (duelos 1–4 de octavos), final al centro, mitad derecha.
+  (function () {
+    var R = T.R, br = document.getElementById("br");
+    function match(m, ri) {
+      var w = T.winner(m), open = m[4] === "open", next = m[4] === "next";
+      function row(id, p) {
+        var cls = w ? (w === id ? "win" : "lose") : "";
+        return '<div class="r ' + cls + '">' + T.tile(id) + '<span class="n">' + T.name(id) + "</span><em>" + (next || open ? "" : p + "%") + "</em></div>";
+      }
+      return '<a class="m' + (open ? " open" : "") + '" href="#duelo">' + (open ? '<div class="st">ABIERTO · VOTA</div>' : "") + row(m[0], m[2]) + row(m[1], m[3]) + "</a>";
+    }
+    function col(ri, half) {
+      var ms = R[ri].m, n = ms.length / 2, part = half === 0 ? ms.slice(0, n) : ms.slice(n);
+      return '<div class="col"><h4>' + R[ri].name + "</h4>" + part.map(function (m) { return match(m, ri); }).join("") + "</div>";
+    }
+    var html = col(0, 0) + col(1, 0) + col(2, 0);
+    html += '<div class="final"><h4 class="meta">FINAL · 28 DIC</h4><span class="cup">🏆</span>' + match(R[3].m[0], 3) + "<p>Se abre cuando cierren las semifinales</p></div>";
+    html += col(2, 1) + col(1, 1) + col(0, 1);
+    br.innerHTML = html;
+  })();
+
+  // Jugar: los ocho duelos de octavos, uno tras otro.
+  (function () {
+    var ms = T.R[0].m, i = 0, pl = document.getElementById("pl");
+    function render() {
+      if (i >= ms.length) { pl.innerHTML = ""; document.getElementById("done").style.display = "block"; document.getElementById("pr-bar").style.width = (8 / 15 * 100) + "%"; return; }
+      var m = ms[i];
+      pl.innerHTML = '<div class="duel"><button class="side a" data-pick="a">' + T.tile(m[0]) + '<span class="shade"></span><span class="lbl"><h2>' + T.name(m[0]) + '</h2><span class="cta">Elegir ←</span></span></button><span class="vs">VS</span><button class="side b" data-pick="b">' + T.tile(m[1]) + '<span class="shade"></span><span class="lbl"><h2>' + T.name(m[1]) + '</h2><span class="cta">→ Elegir</span></span></button></div>';
+      document.getElementById("pr-text").textContent = "Duelo " + (i + 1) + " de 8 · 15 en total";
+      document.getElementById("pr-bar").style.width = (i / 15 * 100) + "%";
+    }
+    function next() { i++; render(); }
+    pl.addEventListener("click", function (e) { if (e.target.closest("[data-pick]")) next(); });
+    document.getElementById("skip").addEventListener("click", next);
+    document.addEventListener("keydown", function (e) { if (document.body.dataset.view === "jugar" && ["ArrowLeft", "ArrowRight", "ArrowDown"].indexOf(e.key) >= 0) next(); });
+    render();
+  })();
+</script>
+</body>
+</html>
