@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, 
 import { useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { useTargetSearch } from "@/components/quick-actions/use-target-search";
-import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Link, useRouter } from "@/i18n/navigation";
 import { addTierListItem, arrangeTierList, deleteLamina, fetchTierList, removeTierListItem, updateTierList } from "@/lib/api/laminas";
@@ -12,12 +11,12 @@ import type { TierListDetail, TierListItem, UpdateTierListRequest } from "@/lib/
 import { TRAY_GROUP, locateItem, moveItem, removeFromArrangement, shiftItem, type TierArrangement } from "@/lib/laminas/tier-arrangement";
 import { TIER_COUNT, TIER_LABEL_MAX, TIER_LIST_MAX_ITEMS, tierBand } from "@/lib/laminas/tiers";
 import { scaleScore } from "@/lib/share/score-scale";
+import { LaminaFinishPanel } from "./LaminaFinishPanel";
 
 // Editor de una tier list (spec tier-laminas): cada disco se mueve arrastrándolo (escritorio) o con su menú "Mover a…", que funciona con
 // teclado y con toque: es el camino accesible, no un extra. Cada movimiento se ve al instante y guarda la disposición completa, en orden.
 // Nunca cambia una valoración: la nota real del dueño se ve, discreta, en el menú de cada disco.
 
-const AUDIENCES = ["private", "followers", "public"] as const;
 const MENU_WIDTH = 240;
 
 function arrangementOf(tierList: TierListDetail): TierArrangement {
@@ -110,13 +109,15 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
     arrange(next, itemId, tt("shifted", { title: item?.target.title ?? "", position: to.index + 1, group: groupLabel(to.group) }));
   }
 
-  async function run(action: () => Promise<TierListDetail>) {
+  async function run(action: () => Promise<TierListDetail>): Promise<boolean> {
     setBusy(true);
     setFailed(false);
     try {
       setTierList(await action());
+      return true;
     } catch {
       setFailed(true);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -223,12 +224,10 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
         <Link href="/me/cards" className="font-data text-xs text-paper-muted transition-colors hover:text-amber">
           {t("back")}
         </Link>
-        <div className="flex items-center gap-4">
-          <Link href={`/users/${encodeURIComponent(ownerUsername)}/cards/${tierList.id}`} className="font-data text-xs text-paper-muted transition-colors hover:text-paper">
-            {t("viewPage")}
-          </Link>
-          <OwnShareButton kind="tier" refId={tierList.id} />
-        </div>
+        {/* Sin «Ver página» ni «Compartir» mientras se arma: aparecen al publicar (openspec: add-lamina-publish-step). */}
+        <p aria-live="polite" className="font-data text-xs text-paper-muted">
+          {busy ? t("finish.saving") : t("finish.autosave")}
+        </p>
       </div>
 
       <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
@@ -245,21 +244,6 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
       </label>
 
       <div className="flex flex-wrap gap-x-8 gap-y-3">
-        <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
-          {t("fields.audience")}
-          <select
-            value={tierList.audience}
-            disabled={busy}
-            onChange={(event) => void save({ audience: event.target.value as TierListDetail["audience"] })}
-            className="rounded border border-ink-border bg-ink px-2 py-1 font-data text-xs text-paper"
-          >
-            {AUDIENCES.map((option) => (
-              <option key={option} value={option}>
-                {t(`audience.${option}`)}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="flex max-w-xs items-start gap-2 font-data text-xs text-paper">
           <input
             type="checkbox"
@@ -366,6 +350,17 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
           </ul>
         )}
       </div>
+
+      <LaminaFinishPanel
+        kind="tier"
+        refId={tierList.id}
+        ownerUsername={ownerUsername}
+        audience={tierList.audience}
+        busy={busy}
+        canFinish={tierList.tiers.some((items) => items.length > 0)}
+        emptyHint={t("finish.emptyTier")}
+        onPublish={(audience) => save({ audience })}
+      />
 
       <p aria-live="polite" className="sr-only">
         {announcement}

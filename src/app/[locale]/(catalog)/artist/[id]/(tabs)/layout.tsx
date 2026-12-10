@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { GenreChips } from "@/components/genres/GenreChips";
@@ -8,6 +8,7 @@ import { getArtistAwards } from "@/services/awards/artist-awards";
 import { artistHref, artistSegment } from "@/lib/catalog-links";
 import { isCanonicalSegment } from "@/lib/catalog-route";
 import { ArtistCommunity, hasCommunity } from "@/components/artist/ArtistCommunity";
+import { ArtistCommunitySection } from "@/components/artist/ArtistCommunitySection";
 import { ArtistFacts, ArtistFollowInvite, ArtistIdentity, ArtistPhotoCredit, ArtistPortrait } from "@/components/artist/ArtistHeader";
 import { ArtistStage } from "@/components/artist/ArtistStage";
 import { WALL_MIN, stageBackdrop, stageCovers, stagePortrait } from "@/components/artist/artist-stage";
@@ -38,6 +39,7 @@ import {
   loadDiscography,
   loadDiscographyLaminaHref,
   loadLineup,
+  loadOwnArtistTierList,
   loadPersonalState,
   loadProfile,
   loadSession,
@@ -205,6 +207,17 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
           />
           {children}
         </div>
+
+        {/* Comunidad (openspec: move-artist-tier-to-community): en todas las pestañas, antes de los comentarios. */}
+        <Suspense fallback={null}>
+          <ArtistCommunitySection
+            artistId={artist.id}
+            artistName={artist.name}
+            view={discography}
+            readerId={userId}
+            ownTierList={userId ? loadOwnArtistTierList(userId, artist.id) : Promise.resolve(null)}
+          />
+        </Suspense>
 
         {userId ? (
           <div>

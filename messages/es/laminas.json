@@ -304,5 +304,54 @@
       "dismiss": "Descartar",
       "dismissLabel": "Descartar la invitación de {year}"
     }
+  },
+  "artistTiers": {
+    "heading": "Tier lists de {artist}",
+    "count": "{count, plural, one {# tier list} other {# tier lists}}",
+    "seeAll": "Ver todas",
+    "empty": "Nadie armó todavía una tier list de {artist}. Puede ser la tuya la primera.",
+    "emptyWithOwn": "Todavía no hay tier lists públicas de {artist}. La tuya aparece aquí cuando tenga algo ubicado en los niveles y sea pública.",
+    "byOwner": "de {owner}",
+    "placed": "{count, plural, one {# ubicado} other {# ubicados}}",
+    "previewLabel": "Primeros niveles de {title}",
+    "ctaTitle": "¿Cómo la armarías tú?",
+    "ctaDescription": "Los discos de {artist}, cada uno en el nivel de tu nota.",
+    "build": "Arma la tuya",
+    "ownTitle": "Ya armaste la tuya",
+    "ownDescription": "Sigue acomodándola o compártela cuando quieras.",
+    "viewOwn": "Ver la tuya",
+    "pageTitle": "Tier lists de {artist}",
+    "pageDescription": "Las tier lists que la gente armó con los discos o las canciones de {artist}.",
+    "back": "Volver a la discografía",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {page} de {pages}"
+  },
+  "finish": {
+    "heading": "¿Lista?",
+    "audience": "Quién la ve",
+    "audienceHint": {
+      "public": "Cualquiera puede verla, también sin cuenta.",
+      "followers": "Solo quienes te siguen.",
+      "private": "Solo tú. Igual puedes compartirla como imagen."
+    },
+    "publish": "Publicar",
+    "finish": "Terminar",
+    "emptyTier": "Ubica al menos un disco en un nivel para publicarla.",
+    "emptyTop": "Agrega al menos un ítem para publicarla.",
+    "done": {
+      "public": "Publicada",
+      "followers": "Publicada para tus seguidores",
+      "private": "Guardada: solo tú la ves"
+    },
+    "doneHint": {
+      "public": "Compártela o mira cómo la ve el resto. Si la cambias, se actualiza sola.",
+      "followers": "Compártela o mira cómo la ven. Si la cambias, se actualiza sola.",
+      "private": "Puedes compartirla como imagen o publicarla cuando quieras."
+    },
+    "viewPage": "Ver página",
+    "change": "Cambiar quién la ve",
+    "autosave": "Los cambios se guardan solos.",
+    "saving": "Guardando…"
   }
 }

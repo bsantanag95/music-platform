@@ -4,8 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { albumHref, artistHref } from "@/lib/catalog-links";
-import { CoverThumb } from "@/components/catalog/CoverThumb";
-import { LazyCoverImage } from "@/components/catalog/LazyCoverImage";
 import { formatStars } from "@/components/album/album-format";
 import { BookmarkIcon, HeartIcon } from "@/components/album/AlbumRelationPanel";
 import type { ArtistDiscographyItem, DiscographyMarks } from "@/services/catalog/artist-discography-view";
@@ -23,7 +21,7 @@ import {
 } from "./discography-filter";
 import { AlbumQuickActions, type DiscMarks } from "@/components/catalog/AlbumQuickActions";
 import { SEGMENT_GROUP, SEGMENT_OPTION } from "@/components/ui/segmented";
-import { TitleTile } from "@/components/catalog/TitleTile";
+import { DiscCover } from "./DiscCover";
 
 // Discografía de la página de artista (openspec: redesign-artist-page, capability
 // `artist-discography-view`): selector de secciones con su cantidad (la sección vive en la
@@ -67,7 +65,17 @@ export function discographyBlocks(
   ];
 }
 
-type View = "grid" | "table";
+/**
+ * Grilla o tabla. El tier de la comunidad fue una tercera vista y pasó a la sección Comunidad (openspec: move-artist-tier-to-community):
+ * un «tier» que haya quedado guardado en el navegador es un valor desconocido y cae en la vista por defecto.
+ */
+const VIEWS = ["grid", "table"] as const;
+type View = (typeof VIEWS)[number];
+
+/** Vista guardada si es una conocida; cualquier otro valor equivale a no haber elegido. */
+export function parseStoredView(value: string | null): View | null {
+  return VIEWS.find((view) => view === value) ?? null;
+}
 
 /** Vista por defecto: grilla en Principal (se reconoce por la carátula), tabla en el resto. */
 export function defaultView(section: DiscographySection): View {
@@ -79,7 +87,7 @@ const STORAGE_PREFIX = "artist-discography-view:";
 function readStoredView(section: DiscographySection): View | null {
   try {
     const value = window.localStorage.getItem(STORAGE_PREFIX + section);
-    return value === "grid" || value === "table" ? value : null;
+    return parseStoredView(value);
   } catch {
     return null;
   }
@@ -265,6 +273,9 @@ export function ArtistDiscography({
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<DiscographyFilter>("all");
+  // «Solo videos» (openspec: add-concert-videos-phase1): atenúa lo que no es un video de concierto; también llega con `?video=1`.
+  const [videoOnly, setVideoOnly] = useState(false);
+  useEffect(() => setVideoOnly(new URLSearchParams(window.location.search).get("video") === "1"), []);
   // El panel "Tu relación" pide "Sin valorar" con un evento o, desde otra pestaña, con `?filter=` (design D3).
   useEffect(() => {
     if (marks) setFilter(filterFromSearch(window.location.search));
@@ -300,9 +311,13 @@ export function ArtistDiscography({
   // El filtro solo se ofrece con sesión y alguna marca en la discografía: sin datos propios no filtra nada.
   const filterable = marks !== null && sections.some((section) => section.items.some((item) => isYours(item.id)));
   const activeFilter: DiscographyFilter = filterable ? filter : "all";
+  const videoIds = new Set(sections.flatMap((section) => section.items.filter((item) => item.concertVideo).map((item) => item.id)));
+  const hasVideos = videoIds.size > 0;
   const actions: DiscActions = {
     signedIn: marks !== null,
-    isDimmed: (id) => (activeFilter === "unrated" ? isRated(id) : activeFilter === "yours" ? !isYours(id) : false),
+    isDimmed: (id) =>
+      (activeFilter === "unrated" ? isRated(id) : activeFilter === "yours" ? !isYours(id) : false) ||
+      (hasVideos && videoOnly && !videoIds.has(id)),
     marksOf: (id) => (marks ? (discMarks[id] ?? NO_MARKS) : null),
     openId,
     setOpenId,
@@ -452,6 +467,17 @@ export function ArtistDiscography({
             </div>
             </OptionGroup>
           )}
+          {!result && hasVideos && (
+            <button
+              type="button"
+              aria-pressed={videoOnly}
+              onClick={() => setVideoOnly((current) => !current)}
+              className={`${SEGMENT_OPTION} rounded border border-ink-border`}
+            >
+              {t("videoFilter.only")}
+              <span className="ml-1 text-paper-muted">{active.items.filter((item) => item.concertVideo).length}</span>
+            </button>
+          )}
           {!result && view === "grid" && active.items.length > 1 && (
             <OptionGroup label={t("barLabels.grouping")}>
             <div role="group" aria-label={t("grouping.label")} className={SEGMENT_GROUP}>
@@ -472,7 +498,7 @@ export function ArtistDiscography({
           {!result && (
             <OptionGroup label={t("barLabels.view")}>
             <div role="group" aria-label={t("viewLabel")} className={SEGMENT_GROUP}>
-              {(["grid", "table"] as const).map((option) => (
+              {VIEWS.map((option) => (
                 <button
                   key={option}
                   type="button"
@@ -575,29 +601,6 @@ function OptionGroup({ label, children }: { label: string; children: React.React
 
 const groupAnchor = (section: DiscographySection) => `discography-group-${section}`;
 const blockAnchor = (block: string) => `discography-block-${block}`;
-
-function Cover({
-  item,
-  className,
-  titleTile = false,
-  badged = false,
-}: {
-  item: ArtistDiscographyItem;
-  className: string;
-  /** En la grilla, un disco sin carátula (o cuya imagen falla) muestra su título y año en lugar del vinilo vacío. */
-  titleTile?: boolean;
-  /** La tarjeta lleva etiquetas arriba a la izquierda: el título del relleno baja para no quedar debajo. */
-  badged?: boolean;
-}) {
-  const tArtist = useTranslations("catalog.artist");
-  const tile = titleTile ? <TitleTile title={item.title} year={item.year} className={className} insetTop={badged} /> : undefined;
-  if (item.coverResolved) {
-    return <CoverThumb cover={item.coverThumbUrl} label="" className={className} fallback={tile} />;
-  }
-  return (
-    <LazyCoverImage releaseGroupId={item.id} coverLabel={tArtist("albumCoverLabel")} className={className} fallback={tile} />
-  );
-}
 
 /** Tus marcas sobre un disco: tu nota (o ✓ si solo lo escuchaste), favorito y Pendiente. */
 function DiscMarksView({ marks }: { marks: DiscMarks }) {
@@ -715,7 +718,7 @@ function DiscographyGrid({
                 className="group flex flex-col gap-1.5"
               >
                 <span className="relative block">
-                  <Cover item={item} className="aspect-square w-full" titleTile badged={best || (showEpBadge && item.isEp)} />
+                  <DiscCover item={item} className="aspect-square w-full" titleTile badged={best || (showEpBadge && item.isEp)} />
                   {(best || (showEpBadge && item.isEp)) && (
                     <span className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
                       {best && (
@@ -742,6 +745,7 @@ function DiscographyGrid({
                 <span className="font-data text-xs text-paper-muted">
                   {[
                     item.year,
+                    item.concertVideo ? t("videoFilter.mark") : null,
                     best && item.community.average !== null ? `★ ${formatStars(item.community.average, locale)}` : null,
                   ]
                     .filter(Boolean)
@@ -985,7 +989,7 @@ function DiscographyTable({
               >
                 <td className="py-2 pr-2 font-data text-xs text-paper-muted">{item.year ?? "—"}</td>
                 <td className="hidden py-2 pr-2 sm:table-cell">
-                  <Cover item={item} className="aspect-square w-9" />
+                  <DiscCover item={item} className="aspect-square w-9" />
                 </td>
                 <td className="min-w-0 py-2 pr-2">
                   <span className="flex min-w-0 items-center gap-2">
@@ -996,6 +1000,11 @@ function DiscographyTable({
                       {item.title}
                     </Link>
                     <span className="hidden sm:contents">{kindChip(item)}</span>
+                    {item.concertVideo ? (
+                      <span className="shrink-0 rounded border border-ink-border px-1.5 font-data text-[0.65rem] text-amber">
+                        {t("videoFilter.mark")}
+                      </span>
+                    ) : null}
                   </span>
                   {item.primaryArtist && (
                     <span className="block truncate font-data text-xs text-paper-muted">

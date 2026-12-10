@@ -28,6 +28,8 @@ import {
 } from "@/lib/catalog-reports";
 import { requirePermissionForUser } from "@/services/auth/authorization";
 import { resolvePrimaryArtists } from "@/services/catalog/primary-artists";
+import { officialHostsByReleaseGroup } from "@/services/catalog/watch-links";
+import { defaultOfferKind, watchProviderFor } from "@/lib/watch-links";
 import { refreshAlbumFromSource, refreshArtistFromSource } from "@/services/catalog/refresh-from-source";
 import { emitNotifications } from "@/services/notifications/emit";
 import { isCorrectableEntity } from "./corrections";
@@ -153,6 +155,13 @@ function isCorrectableReport(type: CatalogCorrectionTarget, row: Row): boolean {
   return isCorrectableEntity(type, { mbid: row.recordingMbid });
 }
 
+/** El proveedor y el tipo de oferta por defecto de la URL de una sugerencia de enlace. */
+function proposedLinkOf(row: Row, officialHosts: Map<string, string[]>): CurationReport["proposedLink"] {
+  if (row.kind !== "watch_link_suggestion" || !row.sourceUrl) return null;
+  const match = watchProviderFor(row.sourceUrl, row.releaseGroupId ? (officialHosts.get(row.releaseGroupId) ?? []) : []);
+  return match ? { provider: match.provider, offerKind: defaultOfferKind(match.provider) } : null;
+}
+
 /** Cola paginada. Los abiertos van del más antiguo al más nuevo; los cerrados, del último cierre al primero. */
 export async function listCatalogReports(
   actorId: string,
@@ -204,7 +213,8 @@ export async function listCatalogReports(
   const rows: Row[] = found.map(({ report, ...rest }) => ({ ...report, ...rest }));
 
   const recordingIds = rows.flatMap((row) => row.recordingId ?? []);
-  const [primary, appearances, openCounts, manualByArtist] = await Promise.all([
+  const linkRows = rows.filter((row) => row.kind === "watch_link_suggestion" && row.releaseGroupId);
+  const [primary, appearances, openCounts, manualByArtist, officialHosts] = await Promise.all([
     resolvePrimaryArtists({
       releaseGroupIds: rows.flatMap((row) => row.releaseGroupId ?? []),
       recordingIds,
@@ -212,6 +222,7 @@ export async function listCatalogReports(
     releaseGroupsOfRecordings(recordingIds),
     openCountsByTarget(rows),
     manualReleasesOfArtists([...new Set(rows.flatMap((row) => (row.kind === "missing_release" ? (row.artistId ?? []) : [])))]),
+    officialHostsByReleaseGroup([...new Set(linkRows.flatMap((row) => row.releaseGroupId ?? []))]),
   ]);
 
   const reports: CurationReport[] = rows.map((row) => {
@@ -253,6 +264,7 @@ export async function listCatalogReports(
       proposedPhoto: row.kind === "photo_suggestion" ? proposedPhotoOf(row.proposedPhoto) : null,
       currentPhoto: row.kind === "photo_suggestion" ? currentPhotoOf(row.artistPhoto) : null,
       correctable: target !== null && isOpen(row.status) && isCorrectableReport(target.type, row),
+      proposedLink: proposedLinkOf(row, officialHosts),
     };
   });
 
@@ -285,6 +297,16 @@ export async function updateCatalogReport(
     // Una sugerencia de foto no se "corrige desde la fuente": se publica (`photo-curation.ts`) o se descarta.
     if (report.kind === "photo_suggestion" && input.status === "resolved" && input.code === "corrected") {
       throw new ApiError("VALIDATION_ERROR", 400, "Una sugerencia de foto no se cierra como corregida");
+    }
+
+    // Una sugerencia de enlace se publica (`watch-link-curation.ts`) o se rechaza; no se "corrige desde la fuente".
+    if (report.kind === "watch_link_suggestion" && input.status === "resolved" && input.code === "corrected") {
+      throw new ApiError("VALIDATION_ERROR", 400, "Una sugerencia de enlace no se cierra como corregida");
+    }
+
+    // `not_an_official_source` es solo de una sugerencia de enlace; sus resultados propios los pone la publicación.
+    if (input.status === "rejected" && input.code === "not_an_official_source" && report.kind !== "watch_link_suggestion") {
+      throw new ApiError("VALIDATION_ERROR", 400, "Ese motivo es solo de una sugerencia de enlace");
     }
 
     // `photo_applied` y `corrected_here` los pone solo la operación que hace el cambio, no el cierre genérico.

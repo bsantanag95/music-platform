@@ -113,7 +113,8 @@
           "Search: use the search box in the header for artists, albums and songs. Advanced search lets you narrow things down with filters.",
           "“I cannot find a record or an artist”: the catalog fills in as it is used. If it exists in MusicBrainz, it appears when you search for it by name. If it does not exist there, it usually will not be here either; sometimes the catalog team adds a release by hand, and its page says so. When signed in you can tell us: “A release is missing” in the artist's discography, or “Can't find an artist?” when searching artists.",
           "An incorrect or incomplete detail (title, date, credits, editions): it comes from MusicBrainz, which anyone can improve. If you fix it there, it will be reflected when {appName} queries it again, which can take a while. When signed in with a confirmed email you can also use “Report a data issue” on the page: we review it and, if appropriate, query the source again. Some details (an artist's name, country, places and dates; a release's title, type and date; a song's title and length) can be corrected here by the catalog team when a source backs it up: the page says so and links to it.",
-          "An artist photo: it comes from Wikidata. If it is missing or there is a better one, when signed in with a confirmed email you can use “Suggest a photo” (if there is already one, through “Report a data issue”, in the “Photo” field) by pasting the link to a freely licensed Wikimedia Commons file; the catalog team reviews it before publishing it. No files are uploaded here."
+          "An artist photo: it comes from Wikidata. If it is missing or there is a better one, when signed in with a confirmed email you can use “Suggest a photo” (if there is already one, through “Report a data issue”, in the “Photo” field) by pasting the link to a freely licensed Wikimedia Commons file; the catalog team reviews it before publishing it. No files are uploaded here.",
+          "Concert videos and “Where to watch”: some releases are concert videos (DVD, Blu-ray, VHS) and their page gathers links to official providers where you can watch or buy them: YouTube, subscription services, stores and the artist’s site. {appName} does not host or play the videos: the link takes you to the provider, and availability depends on your country. We count how many times each link is opened, without knowing who opened it. With your account and a confirmed email you can use “Suggest a link”; the catalog team reviews it before publishing."
         ]
       },
       {
@@ -121,7 +122,7 @@
         "title": "Rating and giving your opinion",
         "items": [
           "Stars: you can rate albums, songs and artists from 0.5 to 5 stars, in half-star steps.",
-          "Detailed score (optional): refine the rating from 1 to 100. It is not a second rating: it always matches the stars and never contradicts them.",
+          "Detailed score (optional): refine the rating from 1 to 100. It is not a second rating: it always matches the stars and never contradicts them. The higher the rating, the finer the steps (5 stars spans 96 to 100; half a star, 1 to 20).",
           "Reviews and comments: you can write a review along with your rating and comment on artists, albums and songs. Replies have a single level of depth.",
           "Editing and deleting: you can edit or delete your ratings, reviews and comments whenever you like. When you delete them, they are gone."
         ]

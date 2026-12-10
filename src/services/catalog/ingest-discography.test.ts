@@ -86,6 +86,8 @@ const mocks = vi.hoisted(() => ({
   upsertArtistStubs: vi.fn(async (stubs: { mbid: string }[]) => new Map(stubs.map((s) => [s.mbid, `artist-${s.mbid}`]))),
   hasStaleAlbumGenres: vi.fn(async () => true),
   syncAlbumGenreSeeds: vi.fn(async () => ({})),
+  videoStale: vi.fn(() => false),
+  scheduleVideos: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({ db }));
@@ -95,6 +97,7 @@ vi.mock("../musicbrainz/client", () => ({
   RELEASE_BROWSE_PAGE_SIZE: 100,
 }));
 vi.mock("./ingest-artist", () => ({ upsertArtistStubs: mocks.upsertArtistStubs }));
+vi.mock("./artist-videos", () => ({ videoSyncIsStale: mocks.videoStale, scheduleArtistVideosSync: mocks.scheduleVideos }));
 vi.mock("./ingest-release-group", () => ({ canonicalDateValues: () => ({}) }));
 vi.mock("../genres/album-seeds", () => ({
   hasStaleAlbumGenres: mocks.hasStaleAlbumGenres,
@@ -128,6 +131,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     mbid: "e99f6d62-f62b-4e1e-8593-33d5696d85f0",
     searchText: null,
     correctedFields: [],
+    videosSyncedAt: null,
     type: "group",
     name: "Los Bunkers",
     disambiguation: null,
@@ -167,6 +171,7 @@ function makeReleaseGroup(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGrou
     mbid: "mbid-a",
     searchText: null,
     correctedFields: [],
+    hasVideo: null,
     title: "Álbum",
     category: "studio",
     coverThumbUrl: null,
@@ -591,6 +596,21 @@ describe("findOrIngestDiscography", () => {
     await (mocks.after.mock.calls[0]![0] as () => Promise<void>)();
     expect(mocks.browse).not.toHaveBeenCalled();
     expect(mocks.syncAlbumGenreSeeds).toHaveBeenCalledWith("artist-1");
+  });
+
+  it("con la búsqueda de videos vencida la programa sin esperarla (add-concert-videos-phase1)", async () => {
+    const fresh = new Date(Date.now() - DAY);
+    state.selects.push([]);
+    mocks.videoStale.mockReturnValueOnce(true);
+    await findOrIngestDiscography(makeArtist({ discographySyncedAt: fresh, discographyCompleteAt: fresh }));
+    expect(mocks.scheduleVideos).toHaveBeenCalledWith("artist-1");
+  });
+
+  it("con la búsqueda de videos vigente no la programa", async () => {
+    const fresh = new Date(Date.now() - DAY);
+    state.selects.push([]);
+    await findOrIngestDiscography(makeArtist({ discographySyncedAt: fresh, discographyCompleteAt: fresh }));
+    expect(mocks.scheduleVideos).not.toHaveBeenCalled();
   });
 
   it("sin álbumes vencidos no consulta Wikidata", async () => {

@@ -1,3 +1,4 @@
+import { artistHref } from "@/lib/catalog-links";
 import { isValidUuid } from "@/lib/validation";
 
 // Intención "Arma la tuya" (openspec: add-top-n-lamina-phase3, add-discography-lamina-phase3 y add-year-in-discs-phase3, ADR 0052, 0054 y
@@ -5,7 +6,8 @@ import { isValidUuid } from "@/lib/validation";
 // autenticado, así que el retorno después de autenticarse no puede llevar a otro lugar. Es distinta de la intención del flujo de
 // Google (`login`, `link`, `reauth`): esta dice qué quiere armar la persona, aquella qué hace el flujo.
 // La cuarta forma, `comment` (openspec: redesign-comment-box-phase2, ADR 0076), vuelve a comentar en la página de un artista,
-// álbum o canción tras autenticarse; tiene la menor prioridad.
+// álbum o canción tras autenticarse; tiene la menor prioridad. La quinta, `tier` (openspec: add-artist-community-tiers, ADR 0079),
+// vuelve al estante de tier lists de un artista, donde la persona ya autenticada la arma en un toque: el retorno no crea nada.
 
 export type CommentIntentTarget = "artist" | "album" | "song";
 
@@ -13,6 +15,7 @@ export type BuildIntent =
   | { kind: "lamina"; id: string }
   | { kind: "discography"; artistId: string }
   | { kind: "year"; year: number }
+  | { kind: "tier"; artistId: string }
   | { kind: "comment"; target: CommentIntentTarget; id: string };
 
 const COMMENT_TARGETS: readonly CommentIntentTarget[] = ["artist", "album", "song"];
@@ -50,17 +53,24 @@ export interface BuildIntentParams {
   lamina?: unknown;
   discografia?: unknown;
   anio?: unknown;
+  tier?: unknown;
   comentar?: unknown;
 }
 
 /** Los parámetros de intención de una URL. */
 export function buildIntentParamsFrom(search: URLSearchParams): BuildIntentParams {
-  return { lamina: search.get("lamina"), discografia: search.get("discografia"), anio: search.get("anio"), comentar: search.get("comentar") };
+  return {
+    lamina: search.get("lamina"),
+    discografia: search.get("discografia"),
+    anio: search.get("anio"),
+    tier: search.get("tier"),
+    comentar: search.get("comentar"),
+  };
 }
 
 /**
- * Intención desde los parámetros `lamina`, `discografia`, `anio` y `comentar`. Si llegan varias, manda la de Lámina, después la de
- * discografía, la de año y por último la de comentar.
+ * Intención desde los parámetros `lamina`, `discografia`, `anio`, `tier` y `comentar`. Si llegan varias, manda la de Lámina, después la de
+ * discografía, la de año, la de tier de un artista y por último la de comentar.
  */
 export function parseBuildIntent(params: BuildIntentParams): BuildIntent | null {
   const lamina = parseLaminaIntent(params.lamina);
@@ -69,6 +79,8 @@ export function parseBuildIntent(params: BuildIntentParams): BuildIntent | null 
   if (artistId) return { kind: "discography", artistId };
   const year = parseYearIntent(params.anio);
   if (year !== null) return { kind: "year", year };
+  const tierArtistId = parseLaminaIntent(params.tier);
+  if (tierArtistId) return { kind: "tier", artistId: tierArtistId };
   const comment = parseCommentIntent(params.comentar);
   return comment ? { kind: "comment", ...comment } : null;
 }
@@ -80,6 +92,7 @@ export function normalizeBuildIntent(value: unknown): BuildIntent | null {
   if (candidate.kind === "lamina") return parseBuildIntent({ lamina: candidate.id });
   if (candidate.kind === "discography") return parseBuildIntent({ discografia: candidate.artistId });
   if (candidate.kind === "year") return parseBuildIntent({ anio: candidate.year });
+  if (candidate.kind === "tier") return parseBuildIntent({ tier: candidate.artistId });
   if (candidate.kind === "comment" && typeof candidate.target === "string" && typeof candidate.id === "string") {
     return parseBuildIntent({ comentar: `${candidate.target}:${candidate.id}` });
   }
@@ -101,6 +114,17 @@ export function yearBuildHref(username: string, year: number): string {
   return `/users/${encodeURIComponent(username)}/year/${year}`;
 }
 
+/** Ancla del estante de tier lists en la página de un artista. */
+export const ARTIST_TIER_LISTS_ANCHOR = "tier-lists";
+
+/**
+ * Destino para armar la tier list de un artista: el estante de su página, con el botón de un toque. Solo hay id (no el nombre): el helper
+ * arma el segmento sin slug y la ruta del artista redirige a la canónica, conservando el ancla.
+ */
+export function artistTierBuildHref(artistId: string): string {
+  return `${artistHref("", artistId)}#${ARTIST_TIER_LISTS_ANCHOR}`;
+}
+
 /** Destino para comentar: la página del objeto con el formulario abierto. */
 export function commentBuildHref(target: CommentIntentTarget, id: string): string {
   return `/${target}/${id}#${COMMENT_INTENT_HASH}`;
@@ -111,6 +135,7 @@ export function buildIntentDestination(intent: BuildIntent, username: string): s
   if (intent.kind === "lamina") return laminaBuildHref(intent.id);
   if (intent.kind === "discography") return discographyBuildHref(username, intent.artistId);
   if (intent.kind === "comment") return commentBuildHref(intent.target, intent.id);
+  if (intent.kind === "tier") return artistTierBuildHref(intent.artistId);
   return yearBuildHref(username, intent.year);
 }
 
@@ -120,6 +145,7 @@ export function buildIntentQuery(intent: BuildIntent | null): string {
   if (intent.kind === "lamina") return `lamina=${intent.id}`;
   if (intent.kind === "discography") return `discografia=${intent.artistId}`;
   if (intent.kind === "comment") return `comentar=${intent.target}:${intent.id}`;
+  if (intent.kind === "tier") return `tier=${intent.artistId}`;
   return `anio=${intent.year}`;
 }
 

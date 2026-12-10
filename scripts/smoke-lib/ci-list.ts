@@ -26,6 +26,7 @@ export const CI_SMOKES: readonly string[] = [
   "manual-releases",
   "artist-photo-suggestions",
   "catalog-corrections",
+  "concert-videos",
   // Cuentas y sesión
   "account-settings",
   "email-verification",
@@ -44,6 +45,7 @@ export const CI_SMOKES: readonly string[] = [
   "diary-social",
   "share-relation",
   "share-user-content",
+  "artist-tier-lists",
   // Conciertos, géneros y premios
   "concerts",
   "community-concerts",

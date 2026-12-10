@@ -33,7 +33,7 @@ describe("escala de la casa", () => {
   );
 
   it("tiene los siete tramos de la escala de niveles, de 91–100 a 1–20", () => {
-    expect(SCORE_BANDS.map(bandRangeLabel)).toEqual(["91–100", "81–90", "71–80", "61–70", "41–60", "21–40", "1–20"]);
+    expect(SCORE_BANDS.map(bandRangeLabel)).toEqual(["91–100", "81–90", "71–80", "61–70", "51–60", "21–50", "1–20"]);
     expect(SCORE_BANDS).toHaveLength(SCORE_LEVELS.length);
   });
 
@@ -51,33 +51,34 @@ describe("escala de la casa", () => {
   });
 
   it("las notas bajas quedan en tramos distintos", () => {
-    expect(bandRangeLabel(bandForDetailed(35))).toBe("21–40");
+    expect(bandRangeLabel(bandForDetailed(45))).toBe("21–50");
     expect(bandRangeLabel(bandForDetailed(15))).toBe("1–20");
-    expect(bandForDetailed(35).background).not.toBe(bandForDetailed(15).background);
+    expect(bandForDetailed(45).background).not.toBe(bandForDetailed(15).background);
   });
 
   it("una nota detallada muestra su número en su tramo", () => {
-    const scaled = scaleScore({ stars: 4.5, detailedScore: 86 });
+    const scaled = scaleScore({ stars: 4, detailedScore: 86 });
     expect(scaled.label).toBe("86");
     expect(bandRangeLabel(scaled.band)).toBe("81–90");
   });
 
   it("solo estrellas: tramo por estrellas y sin número inventado", () => {
-    const scaled = scaleScore({ stars: 4.5, detailedScore: null });
-    expect(scaled.label).toBe("4.5★");
+    const scaled = scaleScore({ stars: 4, detailedScore: null });
+    expect(scaled.label).toBe("4★");
     expect(bandRangeLabel(scaled.band)).toBe("81–90");
     expect(scaled.label).not.toMatch(/^\d+$/);
   });
 
   it.each([
     [0.5, "1–20"],
-    [1, "1–20"],
-    [1.5, "21–40"],
-    [2, "21–40"],
-    [2.5, "41–60"],
-    [3, "41–60"],
-    [3.5, "61–70"],
-    [4, "71–80"],
+    [1, "21–50"],
+    [1.5, "21–50"],
+    [2, "51–60"],
+    [2.5, "61–70"],
+    [3, "71–80"],
+    [3.5, "81–90"],
+    [4, "81–90"],
+    [4.5, "91–100"],
     [5, "91–100"],
   ])("%s★ cae en el tramo %s", (stars, range) => {
     expect(bandRangeLabel(bandForStars(stars))).toBe(range);

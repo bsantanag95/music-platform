@@ -383,6 +383,22 @@
     "title": "The photo can't be published anymore",
     "description": "The file no longer exists on Wikimedia Commons or stopped meeting the requirements. The suggestion stays open."
   },
+  "WATCH_LINK_PROVIDER_NOT_ALLOWED": {
+    "title": "That link can't be used",
+    "description": "We only accept https links from YouTube, Stingray Qello, nugs.net, Veeps, Prime Video, Amazon, Bandcamp or the artist's official site."
+  },
+  "WATCH_LINK_NOT_VIDEO": {
+    "title": "This release isn't a concert video",
+    "description": "\"Where to watch\" links only go on concert videos."
+  },
+  "WATCH_LINK_DUPLICATE": {
+    "title": "That link is already there",
+    "description": "The release already shows that link."
+  },
+  "WATCH_LINK_NOT_FOUND": {
+    "title": "The link doesn't exist",
+    "description": "It may have been removed already."
+  },
   "PHOTO_ALREADY_SET": {
     "title": "That photo is already set",
     "description": "The artist already shows that photo."

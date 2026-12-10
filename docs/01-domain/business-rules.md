@@ -72,8 +72,8 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
 - Un Usuario puede valorar exactamente un objetivo por Valoración: un Artista, un Álbum, o una Canción.
 - Un Usuario solo puede tener una Valoración vigente por objetivo — una nueva valoración reemplaza a la anterior.
 - Las estrellas van de 0.5 a 5, en pasos de 0.5.
-- La "Valoración detallada" (1 a 100) es un **refinamiento opcional de las estrellas**, no una segunda nota: puede omitirse siempre y, si existe, debe caer dentro del rango de 10 puntos que corresponde a las estrellas (0.5★ → 1-10, 1★ → 11-20, 1.5★ → 21-30 ... 5★ → 91-100). Nunca pueden contradecirse entre sí.
-- Se puede puntuar en cualquier orden: con solo el puntaje detallado, las estrellas se **derivan** (`⌈puntaje / 10⌉ / 2`: 86 → 4.5★). Las estrellas siempre se guardan, aunque la persona haya escrito primero el número.
+- La "Valoración detallada" (1 a 100) es un **refinamiento opcional de las estrellas**, no una segunda nota: puede omitirse siempre y, si existe, debe caer dentro de la banda que corresponde a las estrellas. Las bandas son más angostas cuanto más alta es la nota, porque arriba cada punto pesa más (ADR 0081): 0.5★ → 1-20, 1★ → 21-35, 1.5★ → 36-50, 2★ → 51-60, 2.5★ → 61-70, 3★ → 71-80, 3.5★ → 81-85, 4★ → 86-90, 4.5★ → 91-95, 5★ → 96-100. Nunca pueden contradecirse entre sí.
+- Se puede puntuar en cualquier orden: con solo el puntaje detallado, las estrellas se **derivan** de la banda que contiene el puntaje (86 → 4★, 92 → 4.5★). Las estrellas siempre se guardan, aunque la persona haya escrito primero el número.
 - Una Valoración puede editarse; al editarla, ambas escalas se re-validan juntas.
 - Borrar una Valoración es un borrado físico (`DELETE` real) — no hay historial ni recuperación. Ver ADR 0009.
 
@@ -551,3 +551,11 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - La foto publicada manda sobre la de Wikidata y la actualización de 30 días solo comprueba que su archivo siga
   existiendo y libre; si no, la quita y vuelve a regir Wikidata. Quien cura puede volver a la automática.
 - El retiro a pedido quita también una foto elegida y, mientras dure, no se aceptan ni publican sugerencias.
+
+## Videos de concierto y «Dónde verlo» (ADR 0080)
+
+- Un disco es un video de concierto solo con `has_video = true` y tipo secundario `Live`; `NULL` es desconocido y no ofrece enlaces.
+- Un enlace solo se guarda si su dominio es de un proveedor de la lista cerrada (o del sitio oficial del artista) y la URL es https de hasta 500 caracteres.
+- Un mismo enlace no se repite en un disco; uno de MusicBrainz que quien cura quita se oculta, uno propio se borra.
+- Los clics salientes se cuentan por enlace y día, sin datos personales ni `HEAD` ni bots declarados.
+- Sugerir un enlace exige sesión y email confirmado, cuenta en el tope diario de reportes y es un solo reporte abierto por URL; solo `catalog.curate` lo publica o rechaza (`not_an_official_source`).

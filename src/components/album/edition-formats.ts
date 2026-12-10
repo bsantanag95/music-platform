@@ -2,11 +2,14 @@
 // Ediciones (componente de cliente) y el resumen de «En este disco» de la pestaña Canciones (servidor; openspec:
 // modernize-album-page-phase2). Funciones puras.
 
-export type FormatFamily = "vinyl" | "cd" | "digital" | "cassette" | "other";
+import { isVideoFormat } from "@/lib/video-formats";
+
+export type FormatFamily = "vinyl" | "cd" | "video" | "digital" | "cassette" | "other";
 
 /** Familia de formato para el filtro ("12\" Vinyl" → vinyl, "Hybrid SACD (CD layer)" → cd). */
 export function formatFamily(format: string): FormatFamily {
   if (/vinyl/i.test(format)) return "vinyl";
+  if (isVideoFormat(format)) return "video";
   if (/\bcd\b|sacd|hdcd|blu-spec|shm-cd/i.test(format)) return "cd";
   if (/digital/i.test(format)) return "digital";
   if (/cassette/i.test(format)) return "cassette";
@@ -14,7 +17,7 @@ export function formatFamily(format: string): FormatFamily {
 }
 
 /** Orden fijo de los filtros: el formato más común primero. */
-export const FAMILY_ORDER: FormatFamily[] = ["cd", "vinyl", "cassette", "digital", "other"];
+export const FAMILY_ORDER: FormatFamily[] = ["cd", "vinyl", "video", "cassette", "digital", "other"];
 
 interface EditionLike {
   mbid: string;

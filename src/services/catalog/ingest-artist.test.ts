@@ -24,6 +24,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     mbid: "person-mb",
     searchText: null,
     correctedFields: [],
+    videosSyncedAt: null,
     type: "person",
     name: "Persona",
     disambiguation: null,

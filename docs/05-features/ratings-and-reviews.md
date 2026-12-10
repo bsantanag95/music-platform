@@ -32,15 +32,18 @@ Fase 1 de `redefine-content-hierarchy`), porque el álbum es la unidad cultural 
 Las **estrellas** (0.5 a 5, pasos de 0.5) son siempre la nota protagonista; la
 **valoración detallada** (1 a 100, opcional) es un **refinamiento** de ellas, no una segunda
 escala con vida propia. Sirve a quien rankea fino (desempatar, ordenar una discografía),
-nunca como requisito para valorar. Cuando existe, cae dentro de la banda de 10 puntos de las
-estrellas (0.5★ → 1-10 … 5★ → 91-100), forzado a nivel de base (`CHECK`), no solo de
-interfaz.
+nunca como requisito para valorar. Cuando existe, cae dentro de la banda de las estrellas,
+forzado a nivel de base (`CHECK`), no solo de interfaz. Las bandas son más angostas cuanto más
+alta es la nota (cambio `rescale-detailed-score-bands`, ADR 0081): 0.5★ → 1-20, 1★ → 21-35,
+1.5★ → 36-50, 2★ → 51-60, 2.5★ → 61-70, 3★ → 71-80, 3.5★ → 81-85, 4★ → 86-90, 4.5★ → 91-95 y
+5★ → 96-100. Los puntajes guardados antes del cambio se reescalaron dentro de su banda, sin
+cambiar las estrellas (4★ con 78 pasó a 4★ con 89).
 
 - **Entrada en cualquier orden** (cambio `define-detailed-score`). Se puede puntuar primero
-  con el número: las estrellas se derivan (`⌈puntaje / 10⌉ / 2`, p. ej. 86 → 4,5★). El
+  con el número: las estrellas se derivan de su banda (p. ej. 86 → 4★, 92 → 4,5★). El
   diálogo de puntuación del panel "Tu relación" (álbum y canción) no exige estrellas previas
   y usa un **deslizador** (cambio `refine-detailed-score-dialog`): con estrellas se limita a
-  su tramo (4★ → 71–80) y guardar no las cambia (las estrellas se cambian con las
+  su tramo (4★ → 86–90) y guardar no las cambia (las estrellas se cambian con las
   estrellas); sin estrellas va de 1 a 100 y una fila de estrellas se llena en vivo con las
   que corresponden. Muestra el valor (`86/100`, o `—/100` antes de elegir) con los extremos
   del rango, botones `−`/`+` de a 1, teclado (flechas ±1, Re Pág/Av Pág ±10), y "Guardar" se
@@ -101,7 +104,7 @@ numéricos) para ese dato.
   demás filas compactas (`★ 4,5`).
 - **El puntaje se colorea por su nivel en toda la plataforma** (cambio `color-scores-sitewide`,
   2026-12-06; antes solo en «Mis valoraciones»). Siete niveles (Muy alto 91–100, Alto 81–90, Medio alto
-  71–80, Medio 61–70, Medio bajo 41–60, Bajo 21–40, Muy bajo 1–20; `src/lib/ratings/score-levels.ts`) con
+  71–80, Medio 61–70, Medio bajo 51–60, Bajo 21–50, Muy bajo 1–20, alineados con las bandas de las estrellas; `src/lib/ratings/score-levels.ts`) con
   la paleta «semáforo»: verde intenso, verde claro, verde-amarillo, amarillo limón, amarillo-rojo, rojo y
   rojo profundo. Fuera de la biblioteca el puntaje va en la ficha compartida `ScoreChip`
   (`src/components/ratings/ScoreChip.tsx`: `86` y `/100` sobre el color del nivel): junto a las estrellas
@@ -227,10 +230,10 @@ Solo el dueño ve su biblioteca; no existe ruta pública equivalente.
   `redesign-ratings-score-phase1`). En el modo Muro cada carátula lleva en la esquina inferior
   izquierda la **Ficha**: un cuadro de 52 px (44 px bajo `sm`) con el número grande y `/100`, con el
   fondo de su nivel y el número en tinta (contraste ≥ 4,5:1). Sin puntaje, la Ficha es una marca
-  punteada del color del nivel de sus estrellas con «afinar» y la banda que permiten (`71–80`); nunca
+  punteada del color del nivel de sus estrellas con «afinar» y la banda que permiten (`86–90`); nunca
   un número derivado. La Ficha es un botón hermano del enlace de la carátula, así que cada entrada
   tiene dos paradas de teclado: con puntaje abre el diálogo de puntaje; sin puntaje abre **en el
-  lugar** un selector no modal con las diez cifras de la banda (Escape o un clic fuera lo cierran y el
+  lugar** un selector no modal con las cifras de la banda (de 5 a 20) (Escape o un clic fuera lo cierran y el
   foco vuelve a la Ficha; «Más opciones» abre el diálogo completo). Elegir guarda estrellas y puntaje
   y actualiza la entrada sin reordenar; si falla, avisa con `role="alert"` y no cambia nada. Debajo,
   la leyenda: título, detalle (artista, tipo y año según la agrupación), estrellas y el nombre del
@@ -244,9 +247,9 @@ Solo el dueño ve su biblioteca; no existe ruta pública equivalente.
   ranking) y solo desde `sm`, decorativo porque la lista ya anuncia la posición; la carátula (48 px, 44 en
   teléfono), enlazada sin ser parada de tabulación; el título enlazado y, debajo, artista, tipo y año según
   la agrupación; las **estrellas editables** desde `sm` (`useStarsEdit`); y a la derecha la misma **Ficha**
-  del muro, con el nombre del nivel y una **mini regla** de diez marcas (`ScoreBandRuler`), una por cifra de
-  la banda de sus estrellas: las anteriores al puntaje en el color del nivel atenuado, la del puntaje en el
-  color pleno y más alta, las siguientes en gris; sin puntaje, las diez en gris. La regla es decorativa
+  del muro, con el nombre del nivel y una **mini regla** (`ScoreBandRuler`) con una marca por cifra de
+  la banda de sus estrellas (de 5 a 20): las anteriores al puntaje en el color del nivel atenuado, la del puntaje en el
+  color pleno y más alta, las siguientes en gris; sin puntaje, todas en gris. La regla es decorativa
   (`aria-hidden`). Sin puntaje, la Ficha abre el mismo selector del muro, pero debajo y hacia la izquierda (la
   Ficha está en el borde derecho de la fila; encima de la primera fila quedaría bajo la cabecera). En el
   teléfono la fila queda en carátula, título (con las estrellas de solo lectura en el detalle) y Ficha.

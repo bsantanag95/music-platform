@@ -780,7 +780,7 @@ creados antes del cambio se conservan intactos; solo cambia qué renderiza la UI
 
 - `CHECK (num_nonnulls(artist_id, release_group_id, recording_id) = 1)`: un objetivo exacto por valoración.
 - `CHECK (stars BETWEEN 0.5 AND 5 AND stars = ROUND(stars*2)/2.0)`: pasos de 0.5.
-- `CHECK` de banda: la valoración detallada, si existe, debe caer dentro del rango de 10 puntos que corresponde a las estrellas elegidas — la regla de coherencia definida en `01-domain/business-rules.md`, aplicada matemáticamente, no solo documentada.
+- `CHECK` de banda (`chk_rating_detailed_score_band`, migración 0111): la valoración detallada, si existe, debe caer dentro de la banda que corresponde a las estrellas elegidas, que devuelve `fn_score_band(stars)`. Las bandas no son lineales (½★ 1–20 … 3★ 71–80 … 5★ 96–100; ADR 0081) — la regla de coherencia definida en `01-domain/business-rules.md`, aplicada en la base, no solo documentada. Espejo en TS: `SCORE_BANDS_BY_STARS` (`src/lib/rating-range.ts`). La 0111 reescaló los puntajes existentes dentro de su banda sin tocar `updated_at`.
 - Índices únicos parciales (`uq_rating_user_*`): un usuario solo puede tener una valoración vigente por objetivo.
 - **Trigger `trg_rating_touch`**: mantiene `updated_at` automáticamente en cada edición.
 
@@ -1524,3 +1524,19 @@ atómicas desde `src/db/shared-limits.ts`.
   llevar una IP o un email: se guarda su SHA-256, nunca en claro. `consume_rate_limit(key_hash, max, window_ms) → BOOLEAN`
   descarta los intentos fuera de la ventana y anota el actual solo si hay lugar; `expires_at` es el final de la ventana del
   último intento y la app borra las filas vencidas cada 100 consultas.
+
+## Videos de concierto y «Dónde verlo» (migración `0110`, openspec `add-concert-videos-phase1`, ADR 0080)
+
+- `release_group.has_video` (`BOOLEAN`, tri-estado): `true` si alguna edición oficial (o la representativa) tiene un medio
+  de video (DVD, DVD-Video, Blu-ray, VHS, …; no DVD-Audio); `false` si hay ediciones sincronizadas y ninguna; `NULL`
+  desconocido (nunca se rellena sin verificar). Un «video de concierto» es `has_video` y el tipo secundario `Live`.
+- `artist.videos_synced_at`: última búsqueda de videos del artista en MusicBrainz (vigencia de 30 días).
+- `watch_link`: enlace de «Dónde verlo» de un disco. `provider` (lista cerrada: `youtube`, `stingray_qello`, `nugs`, `veeps`,
+  `prime_video`, `amazon`, `bandcamp`, `official`), `offer_kind` (`free`, `subscription`, `transactional`, `physical`),
+  `source` (`musicbrainz`, `curator`, `community`), `url` (https, ≤ 500), `hidden_at`. Único `(release_group_id, url)`. No
+  guarda quién lo sugirió. `CASCADE` con el disco.
+- `watch_link_click_daily (watch_link_id, day, clicks)`: clics agregados por enlace y día, sin usuario, IP, agente ni cookie.
+- `catalog_report`: tipo `watch_link_suggestion` (siempre sobre un disco, con `source_url` y sin campo); códigos
+  `link_published` (resuelto) y `not_an_official_source` (rechazado), solo de ese tipo. `uq_catalog_report_open` suma la URL.
+- `catalog_curation_action`: `add_watch_link`, `hide_watch_link`, `remove_watch_link`.
+

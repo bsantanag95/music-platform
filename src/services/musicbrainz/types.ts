@@ -137,6 +137,29 @@ export interface MBReleaseBrowseByGroupItem extends MBReleaseSummary {
   media?: { position?: number; format?: string | null; "track-count"?: number }[];
   "label-info"?: MBLabelInfo[];
   "release-group"?: MBReleaseGroup;
+  /** Relaciones de URL (`inc=url-rels`): de acá salen los enlaces de "Dónde verlo" (add-concert-videos-phase1). */
+  relations?: MBUrlRelation[];
+}
+
+/** Relación de URL de una edición ('free streaming', 'amazon asin', 'purchase for mail-order'...). */
+export interface MBUrlRelation {
+  type?: string;
+  "target-type"?: string;
+  url?: { resource: string };
+}
+
+/**
+ * Edición de la búsqueda `/release?query=arid:… AND format:…` (add-concert-videos-phase1): trae los formatos de sus
+ * medios, su estado y el release-group con sus tipos, sin pedir nada más.
+ */
+export interface MBReleaseSearchItem extends MBReleaseSummary {
+  "release-group"?: MBReleaseGroup;
+}
+
+export interface MBReleaseSearchResponse {
+  count: number;
+  offset?: number;
+  releases: MBReleaseSearchItem[];
 }
 
 export interface MBReleaseBrowseByGroupResponse {

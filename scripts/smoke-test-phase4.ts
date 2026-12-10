@@ -98,7 +98,7 @@ async function main() {
     await db.insert(rating).values({
       userId,
       releaseGroupId,
-      stars: "4.5",
+      stars: "4",
       detailedScore: 88,
     });
     await db.insert(comment).values({ userId, releaseGroupId, body: "Comentario smoke de Fase 4" });

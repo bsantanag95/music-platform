@@ -17,6 +17,7 @@ function makeRow(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGroupRow {
     mbid: "mbid-1",
     searchText: null,
     correctedFields: [],
+    hasVideo: null,
     title: "Toxicity",
     category: "studio",
     coverThumbUrl: null,

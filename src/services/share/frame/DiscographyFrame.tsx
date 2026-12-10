@@ -1,6 +1,7 @@
 import { curvePoints } from "@/lib/laminas/discography";
 import { BRAND_COLORS } from "@/lib/share/brand-tokens";
 import { scaleScore } from "@/lib/share/score-scale";
+import { scoreForStars } from "@/lib/rating-range";
 import { SHARE_FONT_FAMILIES } from "../fonts";
 import { CoverTile, ScaleLegend, ScoreChip, StarGlyph, clip } from "./LaminaFrame";
 import { TopShell, type TopShellProps } from "./TopFrame";
@@ -245,7 +246,7 @@ export function AlbumBars({ src, albumTitle, year, tracks, more, rated, ...frame
           }
           const scaled = scaleScore(track.score);
           const stars = scaled.label.endsWith("★");
-          const value = track.score.detailedScore ?? track.score.stars * 20;
+          const value = track.score.detailedScore ?? scoreForStars(track.score.stars);
           return (
             <div key={index} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: barWidth, gap: 4 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 1, fontFamily: data, fontSize: font, color: BRAND_COLORS.paper }}>

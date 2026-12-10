@@ -294,7 +294,8 @@
       "missing_release": "Falta un disco",
       "missing_artist": "Falta un artista",
       "duplicate_or_misattributed": "Duplicado o mal atribuido",
-      "photo_suggestion": "Sugerencia de foto"
+      "photo_suggestion": "Sugerencia de foto",
+      "watch_link_suggestion": "Sugerencia de enlace"
     },
     "field": "Dato",
     "proposed": "Propuesto",
@@ -329,7 +330,9 @@
       "duplicate": "Duplicado de otro reporte",
       "resolved:added_manually": "Resuelto: agregado a mano",
       "resolved:photo_applied": "Resuelto: foto publicada",
-      "resolved:corrected_here": "Resuelto: corregido aquí"
+      "resolved:corrected_here": "Resuelto: corregido aquí",
+      "resolved:link_published": "Resuelto: enlace publicado",
+      "rejected:not_an_official_source": "Rechazado: no es una fuente oficial"
     },
     "duplicateOf": "Identificador del reporte original",
     "noteRequired": "Nota para quien reportó (obligatoria)",
@@ -466,6 +469,15 @@
       "saving": "Guardando…",
       "saved": "Corrección guardada.",
       "savedAndClosed": "Corrección guardada y reporte cerrado."
+    },
+    "watchLink": {
+      "title": "Enlace sugerido",
+      "provider": "Proveedor",
+      "notRecognized": "Proveedor no permitido",
+      "offerKind": "Tipo de oferta",
+      "publish": "Publicar enlace",
+      "publishing": "Publicando…",
+      "open": "Abrir enlace"
     }
   }
 }

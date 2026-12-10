@@ -113,7 +113,8 @@
           "Buscar: usa el buscador de la cabecera para artistas, álbumes y canciones. La búsqueda avanzada permite afinar con filtros.",
           "«No encuentro un disco o un artista»: el catálogo se completa a medida que se usa. Si existe en MusicBrainz, aparece al buscarlo por su nombre. Si no existe allí, normalmente tampoco estará aquí; a veces el equipo del catálogo agrega un disco a mano, y la ficha lo indica. Con tu sesión puedes avisarnos: «Falta un disco» en la discografía del artista, o «¿No encuentras un artista?» al buscar artistas.",
           "Un dato incorrecto o incompleto (título, fecha, créditos, ediciones): viene de MusicBrainz, que cualquiera puede mejorar. Si lo corriges allí, se reflejará cuando {appName} vuelva a consultarlo, lo que puede tardar. Con tu sesión y el email confirmado también puedes usar «Reportar un dato» en la ficha: lo revisamos y, si corresponde, volvemos a consultar la fuente. Algunos datos (nombre, país, lugares y fechas de un artista; título, tipo y fecha de un disco; título y duración de una canción) el equipo del catálogo puede corregirlos aquí cuando una fuente lo respalda: la ficha lo indica y la enlaza.",
-          "La foto de un artista: viene de Wikidata. Si falta o hay una mejor, con tu sesión y el email confirmado puedes usar «Sugerir una foto» (si ya hay una, desde «Reportar un dato», en el campo «Foto») pegando el enlace de un archivo de Wikimedia Commons con licencia libre; el equipo del catálogo la revisa antes de publicarla. Aquí no se suben archivos."
+          "La foto de un artista: viene de Wikidata. Si falta o hay una mejor, con tu sesión y el email confirmado puedes usar «Sugerir una foto» (si ya hay una, desde «Reportar un dato», en el campo «Foto») pegando el enlace de un archivo de Wikimedia Commons con licencia libre; el equipo del catálogo la revisa antes de publicarla. Aquí no se suben archivos.",
+          "Videos de concierto y «Dónde verlo»: algunos discos son videos de concierto (DVD, Blu-ray, VHS) y su ficha reúne enlaces a proveedores oficiales para verlos o comprarlos: YouTube, servicios con suscripción, tiendas y el sitio del artista. {appName} no aloja ni reproduce los videos: el enlace te lleva al proveedor, y la disponibilidad depende de tu país. Contamos cuántas veces se abre cada enlace, sin saber quién lo abrió. Con tu sesión y el email confirmado puedes usar «Sugerir un enlace»; el equipo del catálogo lo revisa antes de publicarlo."
         ]
       },
       {
@@ -121,7 +122,7 @@
         "title": "Valorar y opinar",
         "items": [
           "Estrellas: puedes valorar álbumes, canciones y artistas de 0,5 a 5 estrellas, en pasos de media estrella.",
-          "Puntaje detallado (opcional): afina la nota de 1 a 100. No es una segunda nota: siempre coincide con las estrellas y nunca las contradice.",
+          "Puntaje detallado (opcional): afina la nota de 1 a 100. No es una segunda nota: siempre coincide con las estrellas y nunca las contradice. Los tramos son más finos cuanto más alta es la nota (5 estrellas va de 96 a 100; media estrella, de 1 a 20).",
           "Reseñas y comentarios: puedes escribir una reseña junto a tu valoración y comentar en artistas, álbumes y canciones. Las respuestas tienen un solo nivel de profundidad.",
           "Editar y borrar: puedes editar o eliminar tus valoraciones, reseñas y comentarios cuando quieras. Al borrarlos desaparecen."
         ]

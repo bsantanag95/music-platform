@@ -82,6 +82,11 @@ vi.mock("../artist-data", () => ({
   loadPersonalState: mocks.loadPersonalState,
   loadDiscographyMarks: mocks.loadDiscographyMarks,
   loadLineup: mocks.loadLineup,
+  loadOwnArtistTierList: vi.fn().mockResolvedValue(null),
+}));
+// La sección Comunidad es asíncrona (consulta la base) y tiene sus propias pruebas (ArtistCommunitySection.test.tsx).
+vi.mock("@/components/artist/ArtistCommunitySection", () => ({
+  ArtistCommunitySection: () => <section aria-label="comunidad del artista">comunidad</section>,
 }));
 vi.mock("../../artist-data", () => ({ loadArtist: mocks.loadArtist, loadProfile: mocks.loadProfile, loadLineup: mocks.loadLineup }));
 vi.mock("@/services/catalog/artist-lineup-sync", () => ({ scheduleLineupMembersSync: mocks.scheduleLineupMembersSync }));
@@ -142,6 +147,7 @@ function makeArtist(overrides: Partial<ArtistRow> = {}): ArtistRow {
     mbid: "83d91898-7763-47d7-b03b-b92132375c47",
     searchText: null,
     correctedFields: [],
+    videosSyncedAt: null,
     type: "group",
     name: "Pink Floyd",
     disambiguation: "UK rock band",
@@ -197,6 +203,7 @@ function item(id: string, section: ArtistDiscographyView["sections"][number]["ke
     section,
     kinds: ["album"],
     isEp: false,
+    concertVideo: false,
     community: { average: null, count: 0 },
     primaryArtist: null,
   };
@@ -295,9 +302,12 @@ describe("layout de la página de artista", () => {
     const tabs = screen.getByRole("navigation", { name: artistEs.tabs.label });
     const content = screen.getByText("contenido de la pestaña");
     const notes = screen.getByText("notas de la comunidad");
+    const community = screen.getByRole("region", { name: "comunidad del artista" });
     expect(isBefore(title, tabs)).toBe(true);
     expect(isBefore(tabs, content)).toBe(true);
-    expect(isBefore(content, notes)).toBe(true);
+    // La sección Comunidad (move-artist-tier-to-community) va entre el contenido de la pestaña y los comentarios.
+    expect(isBefore(content, community)).toBe(true);
+    expect(isBefore(community, notes)).toBe(true);
     expect(screen.getByText("Banda")).toBeInTheDocument();
     expect(screen.getByText("banda de rock británica")).toBeInTheDocument();
     expect(screen.queryByText("UK rock band")).not.toBeInTheDocument();
@@ -384,6 +394,11 @@ describe("pestaña Discografía", () => {
     await renderPage();
     expect(screen.getByRole("link", { name: /Principal/ })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /^Disco dsotm/ })).toBeInTheDocument();
+  });
+
+  it("la pestaña ya no trae el estante de tier lists: está en la sección Comunidad del layout", async () => {
+    await renderPage();
+    expect(screen.queryByRole("region", { name: "comunidad del artista" })).toBeNull();
   });
 
   it("?section=live muestra En vivo", async () => {

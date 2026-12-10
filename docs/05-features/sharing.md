@@ -255,7 +255,7 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 ### 4.3 Tier list — *de autor*
 
 - **Niveles por defecto alineados con la escala de la casa** (§5.3): S = 91–100, A = 81–90, B = 71–80,
-  C = 61–70, D = 41–60, E = 21–40, F = 1–20. Etiquetas editables (texto corto), cantidad fija de 7. Hasta
+  C = 61–70, D = 51–60, E = 21–50, F = 1–20. Etiquetas editables (texto corto), cantidad fija de 7. Hasta
   la fase 4 del rediseño de la nota (`redesign-ratings-score-phase4`, 2026-12-05) eran seis, con E = 1–40: las
   tier lists guardadas sumaron un F vacío al final y nada ya ubicado cambió de nivel (la ubicación es decisión de
   la persona, no se reinterpreta por nota). Un editor abierto con la versión de seis niveles no puede guardar
@@ -275,9 +275,28 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   filtros del Top N: año o década, año de escucha, género, artista), una lista propia, o a mano. Ítems: discos o
   canciones; artistas después. De un género o una década entran tus valorados, no el catálogo: la bandeja no se
   llena de cosas ajenas.
+- **Cierre del editor** (`add-lamina-publish-step`, Top N y tier list): arriba solo «← Láminas» y el aviso de que se guarda sola. Al final,
+  un bloque «¿Lista?» con quién la ve (elegida de inicio la audiencia actual, nunca «Pública» por defecto) y «Publicar» («Terminar» si queda
+  en Solo yo); publicar es guardar esa audiencia, sin campo nuevo. Recién ahí aparecen «Ver página» y «Compartir». Sin nada ubicado (tier list)
+  o sin ítems (Top N) no se puede publicar. Las Láminas de discografía y del año no tienen editor y conservan su «Compartir».
 - **Editor del Top N** (`refine-laminas-page-phase1`): subir, bajar y quitar en un menú ⋯ por fila; la nota en una sola forma (detallada o estrellas, `ScoreBadge`). Las dos altas comparten «Qué incluye», «Discos»/«Canciones» y segmentos (`form-parts.ts`).
 - **Editor:** arrastrar y soltar con alternativa de teclado y de toque (mover con "Mover a…" desde el
   menú del ítem) — requisito de accesibilidad, no un extra.
+- **En la página del artista** (`add-artist-community-tiers`, 2026-12-09; `catalog-browsing.md` §2):
+  - **Tier de la comunidad:** en la sección Comunidad del artista (antes era una vista «Tier» de la discografía; cambio
+    `move-artist-tier-to-community`). Es un tier de la comunidad, calculada en cada
+    carga a partir de la media de estrellas con el umbral de 5. No es una Lámina: no tiene dueño, título ni imagen, y
+    cambia con las notas, mientras que una tier list de autor es una foto fija. La interfaz las distingue con el
+    encabezado «Tier de la comunidad».
+  - **Estante de tier lists:** muestra las tier lists de la gente sobre ese artista. Una tier list es de un artista
+    cuando todos sus ítems ubicados tienen a ese artista como crédito principal. No se guarda: así cubre todas las
+    fuentes y deja de contar si después se suma otro artista.
+  - **«Arma la tuya» desde el artista:** con sesión, crea la propia en un toque. Si ya hay una (contando la bandeja),
+    pasa a «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve al estante sin crear nada al
+    volver (ADR 0079).
+  - **Pendiente (fase 2):** comparar tiers (la tuya contra la comunidad o contra otra persona, en la línea de «Tú
+    vs. otra persona», §4.4), tiers de la comunidad en géneros, décadas y premios, y tier lists en la actividad y en
+    Inicio.
 
 ### 4.4 Otras láminas propuestas
 
@@ -355,13 +374,15 @@ la plataforma (`docs/05-features/ratings-and-reviews.md`).
 
 | Tramo | Estrellas | Nivel de tier list | Color |
 |---|---|---|---|
-| 91–100 | 5★ | S | `#2fae5a` (verde intenso) |
-| 81–90 | 4.5★ | A | `#86c96a` (verde claro) |
-| 71–80 | 4★ | B | `#b3cd4c` (verde-amarillo) |
-| 61–70 | 3.5★ | C | `#e6d94f` (amarillo limón) |
-| 41–60 | 2.5–3★ | D | `#ec9a45` (amarillo-rojo) |
-| 21–40 | 1.5–2★ | E | `#e0614f` (rojo) |
-| 1–20 | 0.5–1★ | F | `#b2352f` (rojo profundo) |
+| 91–100 | 4.5–5★ | S | `#2fae5a` (verde intenso) |
+| 81–90 | 3.5–4★ | A | `#86c96a` (verde claro) |
+| 71–80 | 3★ | B | `#b3cd4c` (verde-amarillo) |
+| 61–70 | 2.5★ | C | `#e6d94f` (amarillo limón) |
+| 51–60 | 2★ | D | `#ec9a45` (amarillo-rojo) |
+| 21–50 | 1–1.5★ | E | `#e0614f` (rojo) |
+| 1–20 | 0.5★ | F | `#b2352f` (rojo profundo) |
+
+Las estrellas de cada tramo son las de sus bandas no lineales (`rescale-detailed-score-bands`, ADR 0081).
 
 El número (y la letra del nivel de la tier list) va en tinta (`#14120f`) en seis tramos y en papel (`#f2ede4`) sobre
 el rojo profundo de 1–20, donde la tinta no llega a 4,5:1. Cambiar tramos o colores sube `SCORE_SCALE_VERSION`
@@ -547,6 +568,8 @@ Cada cambio parte de este documento y abre con el repaso en detalle de las decis
      valorados, no el catálogo.
    - **`add-tier-list-lamina-phase3`** ✅ implementado — "Arma la tuya" desde la tier list de otra persona (los mismos ítems por tu nota, etiquetas a
      elección, registro dirigido con la intención de Lámina de ADR 0052) y "Armar tier list" en un toque en la discografía propia.
+   - **`add-artist-community-tiers`** ✅ implementado (2026-12-09) — vista «Tier» de la comunidad en la discografía del artista, estante y página de
+     tier lists del artista, «Arma la tuya» desde el artista con la intención `tier` (ADR 0079). Comparar tiers queda para una fase 2.
 6. **`add-year-in-discs`** ("Tu año en discos", §4.4.1), dividido en tres fases (2026-11-07). Derivado del diario con curaduría, marca por año como la
    discografía, el año en curso existe siempre ("hasta ahora").
    - **`add-year-in-discs-phase1`** ✅ implementado — página por mes, cifras, marca por año con la zona del dueño (`0087`), imagen Enlace e Historia en

@@ -192,6 +192,12 @@ Valor que quien cura fija en un dato de ficha de un Artista, un Álbum o una Can
 respalda. Mientras está vigente la fuente no lo cambia; guarda lo que reemplazó y lo último que dijo la fuente. Retirarla
 no la borra: queda en el historial.
 
+## Video de concierto y enlace de «Dónde verlo»
+
+Un video de concierto no es una entidad: es un `release_group` con `has_video = true` y tipo secundario «Live». Un `watch_link` es un enlace
+a un proveedor oficial (lista cerrada) para ver o comprar ese disco, con su tipo de oferta y su origen (MusicBrainz, curaduría o
+comunidad). No hay contenido alojado (ADR 0080).
+
 ## Entidades sociales (a definir en detalle en `05-features/`, cuando se llegue a su entrega)
 
 - **Diario de escucha**: registro histórico de escuchas sobre Artista, Álbum o Canción.

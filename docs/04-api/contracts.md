@@ -1384,9 +1384,10 @@ ninguna superficie lo muestre — ver `define-detailed-score`, D9). `PUT` recibe
 con **al menos uno** de los dos (cambio `define-detailed-score`):
 
 - `{ stars }`: como antes; reemplazar sin `detailedScore` deja el puntaje en `null`.
-- `{ detailedScore }`: las estrellas se derivan del puntaje (`⌈puntaje / 10⌉ / 2`, p. ej. 86 → 4,5).
+- `{ detailedScore }`: las estrellas se derivan de la banda que contiene el puntaje (p. ej. 86 → 4, 92 → 4,5).
 - `{ stars, detailedScore }`: se valida que el puntaje caiga en la banda de las estrellas
-  (`½★ = 1–10 … 5★ = 91–100`).
+  (bandas no lineales, `rescale-detailed-score-bands`: `½★ = 1–20`, `1★ = 21–35`, `1,5★ = 36–50`, `2★ = 51–60`,
+  `2,5★ = 61–70`, `3★ = 71–80`, `3,5★ = 81–85`, `4★ = 86–90`, `4,5★ = 91–95`, `5★ = 96–100`).
 - Sin ninguno, o con `detailedScore` fuera de 1–100 o no entero → `400 { code: "VALIDATION_ERROR" }`.
 - `{ stars, detailedScore }` incoherente → `400 { code: "INVALID_RATING" }`.
 
@@ -2686,6 +2687,23 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
 - `DELETE /api/curation/artists/{artistId}/photo` (`catalog.curate`): quita la foto elegida y actualiza desde Wikimedia.
   `{ ok: true }`. `409 PHOTO_NOT_CURATED`.
 - `PATCH /api/curation/reports/{id}` no acepta `photo_applied`, ni `corrected` en una sugerencia (`400`).
+
+### Videos de concierto y «Dónde verlo» (`add-concert-videos-phase1`, ADR 0080)
+
+- `GET /api/out/watch/{id}` (público): redirige `302` a la URL guardada del enlace visible y suma un clic del día. No toma el
+  destino del pedido; no cuenta `HEAD` ni agentes declarados como bots; `Cache-Control: no-store`. `404` si el enlace no
+  existe o está oculto.
+- `POST /api/catalog-reports` admite `{ "kind": "watch_link_suggestion", "releaseGroupId", "url", "details"? }`. El servidor
+  valida el proveedor contra la lista cerrada y no visita la URL. Errores: `WATCH_LINK_PROVIDER_NOT_ALLOWED` (400),
+  `WATCH_LINK_NOT_VIDEO`, `WATCH_LINK_DUPLICATE`, `EMAIL_NOT_VERIFIED` (409).
+- `GET /api/curation/reports` suma por reporte `proposedLink` (`{ provider, offerKind }` o `null`).
+- `POST /api/curation/reports/{id}/watch-link` (`catalog.curate`): `{ offerKind? }`; crea el enlace con origen `community` y
+  cierra como `link_published` (o `already_available` si ya estaba). `409 CATALOG_REPORT_CLOSED`.
+- `POST /api/curation/releases/{releaseGroupId}/watch-links` (`catalog.curate`): `{ url, offerKind? }` → `201 { id }`.
+- `DELETE /api/curation/releases/{releaseGroupId}/watch-links/{linkId}` (`catalog.curate`): oculta uno de MusicBrainz y borra
+  uno propio. `404 WATCH_LINK_NOT_FOUND`.
+- `PATCH /api/curation/reports/{id}` acepta `not_an_official_source` solo en una sugerencia de enlace y no acepta
+  `link_published` ni `corrected` en ella (`400`).
 
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 

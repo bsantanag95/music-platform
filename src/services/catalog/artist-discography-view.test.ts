@@ -10,6 +10,7 @@ function row(id: string, overrides: Partial<DiscographyRow> = {}): DiscographyRo
     mbid: `${id}-mbid`,
     searchText: null,
     correctedFields: [],
+    hasVideo: null,
     title: id,
     category: "studio",
     coverThumbUrl: null,

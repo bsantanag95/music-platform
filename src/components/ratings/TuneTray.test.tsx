@@ -125,10 +125,10 @@ describe("TuneTray", () => {
     );
     const cards = await screen.findAllByTestId("tray-card");
     expect(cards).toHaveLength(2);
-    // Cada tarjeta ofrece las diez cifras de la banda de sus estrellas.
+    // Cada tarjeta ofrece las cifras de la banda de sus estrellas (cinco para 4,5★).
     const first = within(cards[0]!).getByRole("group", { name: "Puntaje para Dreamboat Annie" });
     expect(within(first).getAllByRole("button").map((button) => button.textContent)).toEqual(
-      ["81", "82", "83", "84", "85", "86", "87", "88", "89", "90"],
+      ["91", "92", "93", "94", "95"],
     );
     expect(within(cards[0]!).getByRole("link", { name: "Dreamboat Annie" })).toBeInTheDocument();
   });
@@ -141,15 +141,15 @@ describe("TuneTray", () => {
     fireEvent.click(header());
 
     const first = await screen.findByRole("group", { name: "Puntaje para Dreamboat Annie" });
-    fireEvent.click(within(first).getByRole("button", { name: "88" }));
+    fireEvent.click(within(first).getByRole("button", { name: "93" }));
 
     await waitFor(() =>
-      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", dreamboat.target.id, { stars: 4.5, detailedScore: 88 }),
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", dreamboat.target.id, { stars: 4.5, detailedScore: 93 }),
     );
     await waitFor(() => expect(screen.queryByRole("group", { name: "Puntaje para Dreamboat Annie" })).not.toBeInTheDocument());
-    expect(onTuned).toHaveBeenCalledWith(dreamboat, expect.objectContaining({ id: dreamboat.id, detailedScore: 88 }));
+    expect(onTuned).toHaveBeenCalledWith(dreamboat, expect.objectContaining({ id: dreamboat.id, detailedScore: 93 }));
     const next = screen.getByRole("group", { name: "Puntaje para There’s the Girl" });
-    await waitFor(() => expect(within(next).getByRole("button", { name: "51" })).toHaveFocus());
+    await waitFor(() => expect(within(next).getByRole("button", { name: "71" })).toHaveFocus());
     expect(header()).toHaveTextContent("1");
   });
 

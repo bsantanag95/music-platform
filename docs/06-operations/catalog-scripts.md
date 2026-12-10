@@ -69,6 +69,16 @@ cuya representativa sería otra con el conjunto completo de ediciones; se corrig
 por uno, con `recanonicalize-release-group.ts <id>`. Cuesta una request por cada 100
 ediciones del álbum (tope de 5).
 
+## `scripts/backfill-concert-videos.ts`
+
+Marca los **videos de concierto** (`release_group.has_video`) de los artistas con la discografía sincronizada y
+`artist.videos_synced_at` en `NULL` (openspec `add-concert-videos-phase1`, ADR 0080). La ficha del artista lo hace sola en segundo
+plano; el script lo hace en lote. Solo marca discos que ya existen.
+
+```bash
+tsx --env-file=.env scripts/backfill-concert-videos.ts --limit 20
+```
+
 ## `scripts/backfill-artist-discography.ts`
 
 Completa las **discografías de artista** guardadas antes del cambio

@@ -163,7 +163,9 @@
       "not_supported": "We can't correct it yet.",
       "added_manually": "We added it to the catalog.",
       "photo_applied": "We published the photo you suggested.",
-      "corrected_here": "We corrected it here."
+      "corrected_here": "We corrected it here.",
+      "link_published": "We published the link you suggested.",
+      "not_an_official_source": "The link is not from an official source."
     },
     "note": "Note: {note}"
   }

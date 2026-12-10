@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { withEntityLock } from "@/db/entity-sync";
 import { consumeRateLimitKey } from "@/db/shared-limits";
@@ -8,6 +8,8 @@ import type { CommonsPhoto, CreateCatalogReportInput, PhotoPreviewRequest } from
 import { CATALOG_REPORT_LIMIT_PER_DAY, PHOTO_PREVIEW_LIMIT_PER_HOUR, type CatalogReportTargetType } from "@/lib/catalog-reports";
 import { requireSocialActivityAllowed } from "@/services/auth/authorization";
 import { checkPhotoSuggestion } from "./photo-source";
+import { assertWatchTarget, matchWatchUrl, WATCH_LINK_ERRORS } from "@/services/catalog/watch-links";
+import { watchLink } from "@/db/schema";
 
 // Alta de un reporte de datos del catálogo (openspec: add-catalog-data-reports, capability `catalog-data-reports`).
 // El enlace de fuente se guarda y NUNCA se visita desde el servidor. De una sugerencia de foto (add-artist-photo-suggestions)
@@ -78,6 +80,23 @@ async function reportValues(input: CreateCatalogReportInput) {
         artistId: input.artistId,
         proposedPhotoFile: photo.file,
         proposedPhoto: photo,
+        details: input.details ?? null,
+      };
+    }
+    case "watch_link_suggestion": {
+      // El enlace se valida contra la lista cerrada de proveedores y nunca se visita (add-concert-videos-phase1).
+      const officialHosts = await assertWatchTarget(db, input.releaseGroupId);
+      const match = matchWatchUrl(input.url, officialHosts);
+      const [existing] = await db
+        .select({ id: watchLink.id })
+        .from(watchLink)
+        .where(and(eq(watchLink.releaseGroupId, input.releaseGroupId), eq(watchLink.url, match.url), isNull(watchLink.hiddenAt)))
+        .limit(1);
+      if (existing) throw WATCH_LINK_ERRORS.duplicate();
+      return {
+        ...NO_TARGET,
+        releaseGroupId: input.releaseGroupId,
+        sourceUrl: match.url,
         details: input.details ?? null,
       };
     }

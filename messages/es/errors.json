@@ -383,6 +383,22 @@
     "title": "La foto ya no se puede publicar",
     "description": "El archivo ya no existe en Wikimedia Commons o dejó de cumplir las condiciones. La sugerencia sigue abierta."
   },
+  "WATCH_LINK_PROVIDER_NOT_ALLOWED": {
+    "title": "Ese enlace no se puede usar",
+    "description": "Solo aceptamos enlaces de YouTube, Stingray Qello, nugs.net, Veeps, Prime Video, Amazon, Bandcamp o el sitio oficial del artista, por https."
+  },
+  "WATCH_LINK_NOT_VIDEO": {
+    "title": "Este disco no es un video de concierto",
+    "description": "Los enlaces de «Dónde verlo» solo van en videos de concierto."
+  },
+  "WATCH_LINK_DUPLICATE": {
+    "title": "Ese enlace ya está",
+    "description": "El disco ya muestra ese enlace."
+  },
+  "WATCH_LINK_NOT_FOUND": {
+    "title": "El enlace no existe",
+    "description": "Puede que ya lo hayan quitado."
+  },
   "PHOTO_ALREADY_SET": {
     "title": "Esa foto ya está puesta",
     "description": "El artista ya muestra esa foto."

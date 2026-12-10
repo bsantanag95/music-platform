@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { useTargetSearch } from "@/components/quick-actions/use-target-search";
-import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RowMenu, RowMenuItem, RowMenuSeparator } from "@/components/ui/RowMenu";
 import { Link, useRouter } from "@/i18n/navigation";
 import { addLaminaItem, addLaminaItems, deleteLamina, removeLaminaItem, reorderLamina, updateLamina } from "@/lib/api/laminas";
 import type { LaminaDetail, UpdateLaminaRequest } from "@/lib/api/schemas/laminas";
+import { LaminaFinishPanel } from "./LaminaFinishPanel";
 import { LaminaSourcePanel, LaminaSourceTabs } from "./LaminaSourcePanel";
 import { SEGMENT_ROW, segmentOption } from "./form-parts";
 import { ScoreBadge } from "./ScoreBadge";
@@ -21,7 +21,6 @@ import { useLaminaSource } from "./use-lamina-source";
 const CAPACITY = { top5: 5, top10: 10, grid9: 9 } as const;
 const FORMATS = ["top5", "top10", "grid9"] as const;
 const SOURCES = ["ratings", "favorites", "list"] as const;
-const AUDIENCES = ["private", "followers", "public"] as const;
 
 export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail; ownerUsername: string }) {
   const t = useTranslations("laminas");
@@ -83,12 +82,10 @@ export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail
         <Link href="/me/cards" className="font-data text-xs text-paper-muted transition-colors hover:text-amber">
           {t("back")}
         </Link>
-        <div className="flex items-center gap-4">
-          <Link href={`/users/${encodeURIComponent(ownerUsername)}/cards/${lamina.id}`} className="font-data text-xs text-paper-muted transition-colors hover:text-paper">
-            {t("viewPage")}
-          </Link>
-          <OwnShareButton kind="top" refId={lamina.id} />
-        </div>
+        {/* Sin «Ver página» ni «Compartir» mientras se arma: aparecen al publicar (openspec: add-lamina-publish-step). */}
+        <p aria-live="polite" className="font-data text-xs text-paper-muted">
+          {busy ? t("finish.saving") : t("finish.autosave")}
+        </p>
       </div>
 
       <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
@@ -122,21 +119,6 @@ export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail
             ))}
           </div>
         </fieldset>
-        <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
-          {t("fields.audience")}
-          <select
-            value={lamina.audience}
-            disabled={busy}
-            onChange={(event) => void save({ audience: event.target.value as LaminaDetail["audience"] })}
-            className="rounded border border-ink-border bg-ink px-2 py-1 font-data text-xs text-paper"
-          >
-            {AUDIENCES.map((option) => (
-              <option key={option} value={option}>
-                {t(`audience.${option}`)}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="flex max-w-xs items-start gap-2 font-data text-xs text-paper">
           <input
             type="checkbox"
@@ -255,6 +237,17 @@ export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail
           )}
         </div>
       )}
+
+      <LaminaFinishPanel
+        kind="top"
+        refId={lamina.id}
+        ownerUsername={ownerUsername}
+        audience={lamina.audience}
+        busy={busy}
+        canFinish={lamina.items.length > 0}
+        emptyHint={t("finish.emptyTop")}
+        onPublish={(audience) => save({ audience })}
+      />
 
       {failed ? (
         <p role="alert" className="font-data text-xs text-danger">

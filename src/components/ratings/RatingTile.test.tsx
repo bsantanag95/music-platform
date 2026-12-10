@@ -188,13 +188,13 @@ describe("RatingTile", () => {
   it("sin puntaje la Ficha es una marca punteada con «afinar» y la banda, sin cifra derivada ni nivel en la leyenda", () => {
     renderTile(album({ detailedScore: null, stars: 4 }));
     expect(screen.getByRole("link", { name: `Bad Animals, Heart, Álbum, 4,0 estrellas, ${t.untuned}` })).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Afinar Bad Animals entre 71 y 80" });
+    const button = screen.getByRole("button", { name: "Afinar Bad Animals entre 86 y 90" });
     expect(button).toHaveTextContent("afinar");
-    expect(button).toHaveTextContent("71–80");
+    expect(button).toHaveTextContent("86–90");
     expect(button).toHaveAttribute("data-tuned", "false");
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button.className).toContain("border-dashed");
-    expect(button).toHaveStyle({ borderColor: "#b3cd4c" });
+    expect(button).toHaveStyle({ borderColor: "#86c96a" });
     expect(screen.queryByTestId("rating-level-name")).not.toBeInTheDocument();
   });
 
@@ -202,19 +202,19 @@ describe("RatingTile", () => {
     mocks.saveRating.mockResolvedValue({});
     const entry = album({ detailedScore: null, stars: 4 });
     const { onUpdate, onEdit } = renderTile(entry);
-    const button = screen.getByRole("button", { name: "Afinar Bad Animals entre 71 y 80" });
+    const button = screen.getByRole("button", { name: "Afinar Bad Animals entre 86 y 90" });
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
-    const dialog = screen.getByRole("dialog", { name: "Tus estrellas dejan el puntaje entre 71 y 80. ¿Cuánto exactamente?" });
+    const dialog = screen.getByRole("dialog", { name: "Tus estrellas dejan el puntaje entre 86 y 90. ¿Cuánto exactamente?" });
     expect(button).toHaveAttribute("aria-controls", dialog.id);
 
-    fireEvent.click(screen.getByRole("button", { name: "77" }));
+    fireEvent.click(screen.getByRole("button", { name: "88" }));
     await waitFor(() =>
-      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG_ID, { stars: 4, detailedScore: 77 }),
+      expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG_ID, { stars: 4, detailedScore: 88 }),
     );
     await waitFor(() => expect(onUpdate).toHaveBeenCalled());
     expect(onUpdate.mock.calls[0]![0]).toBe(ID);
-    expect(onUpdate.mock.calls[0]![1]).toMatchObject({ id: ID, stars: 4, detailedScore: 77 });
+    expect(onUpdate.mock.calls[0]![1]).toMatchObject({ id: ID, stars: 4, detailedScore: 88 });
     expect(onEdit).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(badge()).toHaveFocus();
@@ -223,7 +223,7 @@ describe("RatingTile", () => {
   it("Escape cierra el selector y devuelve el foco a la Ficha", () => {
     renderTile(album({ detailedScore: null, stars: 4 }));
     fireEvent.click(badge());
-    expect(screen.getByRole("button", { name: "71" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "86" })).toHaveFocus();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(badge()).toHaveFocus();

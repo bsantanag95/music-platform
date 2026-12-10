@@ -304,5 +304,54 @@
       "dismiss": "Dismiss",
       "dismissLabel": "Dismiss the {year} invitation"
     }
+  },
+  "artistTiers": {
+    "heading": "{artist} tier lists",
+    "count": "{count, plural, one {# tier list} other {# tier lists}}",
+    "seeAll": "See all",
+    "empty": "No one has made a tier list of {artist} yet. Yours could be the first.",
+    "emptyWithOwn": "There are no public tier lists of {artist} yet. Yours shows up here once it has items placed and is public.",
+    "byOwner": "by {owner}",
+    "placed": "{count, plural, one {# placed} other {# placed}}",
+    "previewLabel": "Top tiers of {title}",
+    "ctaTitle": "How would you rank them?",
+    "ctaDescription": "The {artist} releases, each in the tier of your rating.",
+    "build": "Make yours",
+    "ownTitle": "You already made yours",
+    "ownDescription": "Keep arranging it or share it whenever you want.",
+    "viewOwn": "See yours",
+    "pageTitle": "{artist} tier lists",
+    "pageDescription": "Tier lists people made with the releases or songs of {artist}.",
+    "back": "Back to the discography",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}"
+  },
+  "finish": {
+    "heading": "Ready?",
+    "audience": "Who sees it",
+    "audienceHint": {
+      "public": "Anyone can see it, even without an account.",
+      "followers": "Only people who follow you.",
+      "private": "Only you. You can still share it as an image."
+    },
+    "publish": "Publish",
+    "finish": "Done",
+    "emptyTier": "Place at least one item in a tier to publish it.",
+    "emptyTop": "Add at least one item to publish it.",
+    "done": {
+      "public": "Published",
+      "followers": "Published for your followers",
+      "private": "Saved: only you can see it"
+    },
+    "doneHint": {
+      "public": "Share it or see how others see it. If you change it, it updates on its own.",
+      "followers": "Share it or see how they see it. If you change it, it updates on its own.",
+      "private": "You can share it as an image or publish it whenever you want."
+    },
+    "viewPage": "View page",
+    "change": "Change who sees it",
+    "autosave": "Changes save automatically.",
+    "saving": "Saving…"
   }
 }

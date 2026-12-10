@@ -51,6 +51,7 @@ function makeRg(overrides: Partial<ReleaseGroupRow> = {}): ReleaseGroupRow {
     mbid: "mbid-rg-1",
     searchText: null,
     correctedFields: [],
+    hasVideo: null,
     title: "Album",
     category: "studio",
     coverThumbUrl: null,

@@ -186,6 +186,7 @@ const queued: CurationReport = {
   proposedPhoto: null,
   currentPhoto: null,
   correctable: true,
+  proposedLink: null,
 };
 
 const queue = (item: CurationReport): CurationReportsResponse => ({

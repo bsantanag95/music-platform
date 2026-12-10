@@ -7,7 +7,7 @@ describe("discographyValue", () => {
   });
 
   it("sin detallada, ubica por estrellas", () => {
-    expect(discographyValue({ stars: 4, detailedScore: null })).toBe(80);
+    expect(discographyValue({ stars: 4, detailedScore: null })).toBe(90);
   });
 });
 

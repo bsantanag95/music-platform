@@ -38,6 +38,9 @@ import { withClientMessages } from "@/i18n/client-messages";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
 import { ManualReleaseNotice } from "@/components/album/ManualReleaseNotice";
+import { WatchLinks } from "@/components/album/WatchLinks";
+import { isConcertVideo } from "@/lib/watch-links";
+import { getWatchLinks } from "@/services/catalog/watch-links";
 import { correctionNotice } from "@/components/catalog-reports/correction-notice";
 
 // Layout común de la página de álbum (openspec: redesign-album-page, D2 y D15): la portada
@@ -121,6 +124,12 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
   ]);
 
   const canCurate = userId ? await loadCanCurate(userId) : false;
+  // «Dónde verlo» solo en un video de concierto (openspec: add-concert-videos-phase1).
+  const concertVideo = isConcertVideo({
+    hasVideo: detail.releaseGroup.hasVideo,
+    secondaryTypes: detail.releaseGroup.secondaryTypes,
+  });
+  const watchLinks = concertVideo ? await getWatchLinks(releaseGroupId, { forCurator: canCurate }) : [];
   const corrected = await correctionNotice({ type: "release_group", row: detail.releaseGroup, canCurate });
 
   // Créditos y Ediciones solo existen con datos (openspec: enrich-album-editions-and-credits).
@@ -231,6 +240,17 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
           <AlbumTabs releaseGroupId={releaseGroupId} available={availableTabs} reviewCount={stats.reviewCount} />
           {children}
         </div>
+
+        {concertVideo ? (
+          <WatchLinks
+            releaseGroupId={releaseGroupId}
+            title={detail.releaseGroup.title}
+            links={watchLinks.filter((link) => !link.hidden)}
+            canSuggest={userId !== null}
+            canCurate={canCurate}
+            curatorLinks={watchLinks}
+          />
+        ) : null}
 
         {strip && detail.primaryArtist && <DiscographyStrip artistName={detail.primaryArtist.name} strip={strip} authenticated={userId !== null} />}
 

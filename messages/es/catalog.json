@@ -782,6 +782,20 @@
         "filter": "Filtrar",
         "grouping": "Agrupar",
         "view": "Vista"
+      },
+      "tier": {
+        "heading": "Tier de la comunidad",
+        "note": "Se arma con la media de las valoraciones de la comunidad (desde {min} por disco) y cambia cuando cambian las notas.",
+        "levelLabel": "{label}, {min} a {max}: {count, plural, =0 {sin discos} one {# disco} other {# discos}}",
+        "discLabel": "{title}: ★ {average} de media, {count, plural, one {# valoración} other {# valoraciones}}",
+        "discLabelFew": "{title}: {count, plural, =0 {sin valoraciones} one {# valoración} other {# valoraciones}}, no alcanza para la media",
+        "fewVotes": "Sin votos suficientes ({count})",
+        "empty": "Todavía no hay votos suficientes para armar el tier de la comunidad.",
+        "ep": "EP"
+      },
+      "videoFilter": {
+        "only": "Solo videos",
+        "mark": "Video"
       }
     },
     "lineup": {
@@ -828,7 +842,11 @@
     },
     "followInvite": "Seguir a {name}",
     "followInviteNote": "Necesitas una cuenta para seguir artistas y registrar tus escuchas.",
-    "portraitCover": "Carátula de {title}"
+    "portraitCover": "Carátula de {title}",
+    "communitySection": {
+      "heading": "Comunidad",
+      "note": "Lo que la gente vota y arma sobre {artist}."
+    }
   },
   "album": {
     "tracklistHeading": "Tracklist",
@@ -983,7 +1001,7 @@
         "liveStars": "{stars} estrellas",
         "noStarsYet": "Sin estrellas todavía",
         "helpToggle": "¿Cómo funciona la puntuación detallada?",
-        "helpIntro": "Es opcional: las estrellas son tu nota y este número la afina para desempatar discos con las mismas estrellas. Cada media estrella abarca 10 puntos.",
+        "helpIntro": "Es opcional: las estrellas son tu nota y este número la afina para desempatar discos con las mismas estrellas. Las notas altas tienen tramos más finos: de 3,5★ a 5★ cada media estrella abarca 5 puntos; más abajo, entre 10 y 20 puntos.",
         "helpNoStars": "Si todavía no pusiste estrellas, el número las elige por ti.",
         "helpCaption": "Puntos que corresponden a cada nota en estrellas",
         "helpStars": "Estrellas",
@@ -1292,6 +1310,7 @@
       "families": {
         "vinyl": "Vinilo",
         "cd": "CD",
+        "video": "Video",
         "digital": "Digital",
         "cassette": "Casete",
         "other": "Otros"
@@ -1323,6 +1342,42 @@
       "addedByTeam": "Agregado por el equipo del catálogo",
       "source": "Fuente:",
       "edit": "Editar o vincular"
+    },
+    "watch": {
+      "heading": "Dónde verlo",
+      "liveVideo": "Video en vivo",
+      "offerKinds": {
+        "free": "Gratis",
+        "subscription": "Con suscripción",
+        "transactional": "Alquiler o compra digital",
+        "physical": "Edición física"
+      },
+      "providers": {
+        "youtube": "YouTube",
+        "stingray_qello": "Stingray Qello",
+        "nugs": "nugs.tv",
+        "veeps": "Veeps",
+        "prime_video": "Prime Video",
+        "amazon": "Amazon",
+        "bandcamp": "Bandcamp",
+        "official": "Sitio oficial"
+      },
+      "open": "{provider} (se abre en otra pestaña)",
+      "more": "Ver {count} más",
+      "less": "Ver menos",
+      "availability": "La disponibilidad depende del país.",
+      "empty": "Todavía no conocemos dónde verlo.",
+      "emptyPending": "Guárdalo en Pendiente para saber cuándo aparece.",
+      "manage": {
+        "title": "Gestionar enlaces",
+        "hidden": "oculto",
+        "remove": "Quitar",
+        "add": "Agregar enlace",
+        "url": "Enlace",
+        "offerKind": "Tipo de oferta",
+        "default": "El del proveedor",
+        "adding": "Agregando…"
+      }
     }
   },
   "song": {
@@ -1904,6 +1959,13 @@
       "revert": "Volver a la foto automática",
       "reverting": "Volviendo a la foto automática…",
       "revertMessage": "Se quitará la foto elegida y {name} volverá a mostrar la imagen de Wikidata, si tiene una libre."
+    },
+    "watchLink": {
+      "open": "Sugerir un enlace",
+      "title": "Sugerir dónde ver «{name}»",
+      "intro": "Solo aceptamos enlaces de proveedores oficiales; no los visitamos. Quien cura el catálogo lo revisa antes de publicarlo.",
+      "url": "Enlace",
+      "details": "Nota (opcional)"
     }
   },
   "corrections": {

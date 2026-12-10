@@ -95,8 +95,8 @@ reseña.
 
 #### Scenario: Estrellas incoherentes con la valoración detallada
 
-- **WHEN** una petición de reseña envía `stars` y `detailedScore` fuera de la banda de 10
-  puntos correspondiente
+- **WHEN** una petición de reseña envía `stars` y `detailedScore` fuera de la banda que
+  corresponde a esas estrellas (`detailed-score`), por ejemplo `stars: 4` con `detailedScore: 80`
 - **THEN** la API responde `400` con código `INVALID_RATING` y no escribe la reseña ni el
   rating
 

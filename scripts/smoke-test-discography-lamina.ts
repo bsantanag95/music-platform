@@ -119,7 +119,7 @@ async function main() {
     const ref = s.target.discographyRef(owner.id, band!.id);
 
     console.log("Umbral");
-    await rate(owner.id, discs[0]!.id, 4.5, 86);
+    await rate(owner.id, discs[0]!.id, 4, 86);
     await rate(owner.id, discs[1]!.id, 4);
     check((await read(owner.id))?.missing === 1, "con 2 discos, al dueño le falta 1");
     check((await read(follower.id)) === null, "una seguidora no la ve");

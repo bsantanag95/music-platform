@@ -273,12 +273,16 @@ function itemColumnFor(type: ListEntityType) {
  * listas de la comunidad por su contenido: audiencia pública, tipo estándar, visible para
  * moderación, dueño con perfil público y cuenta activa, sin retiro de marca oficial y sin bloqueo
  * con el lector. Una sola definición para que la cifra del álbum, "Mostrar en listas" y las listas
- * de un género (openspec: redesign-genre-page) no diverjan.
+ * de un género (openspec: redesign-genre-page) no diverjan. Las tier lists de un artista (openspec:
+ * add-artist-community-tiers) usan la misma base con `kind = 'tier'`.
  */
-export function publicListBaseConditions(readerId: string | null): (SQL | undefined)[] {
+export function publicListBaseConditions(
+  readerId: string | null,
+  kind: "standard" | "tier" = "standard",
+): (SQL | undefined)[] {
   return [
     eq(userList.audience, "public"),
-    eq(userList.kind, "standard"),
+    eq(userList.kind, kind),
     eq(userList.moderationStatus, "visible"),
     eq(appUser.profileVisibility, "public"),
     activeUserCondition(),

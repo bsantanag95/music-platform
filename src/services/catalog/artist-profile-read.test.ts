@@ -10,6 +10,7 @@ function row(overrides: Partial<ArtistRow> = {}): ArtistRow {
     mbid: "m1",
     searchText: null,
     correctedFields: [],
+    videosSyncedAt: null,
     type: "group",
     name: "Kuervos del Sur",
     disambiguation: "Chilean fusion band",

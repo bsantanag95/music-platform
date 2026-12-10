@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { CATALOG_REPORT_CLOSABLE_RESOLVED_CODES, CATALOG_REPORT_DETAILS_MAX, CATALOG_REPORT_FIELDS, CATALOG_REPORT_KINDS, CATALOG_REPORT_NAME_MAX, CATALOG_REPORT_NOTE_MAX, CATALOG_REPORT_REJECTED_CODES, CATALOG_REPORT_RELEASE_TYPES, CATALOG_REPORT_STATUSES, CATALOG_REPORT_URL_MAX, CATALOG_REPORT_YEAR_MAX, CATALOG_REPORT_YEAR_MIN, PHOTO_SUGGESTION_LINK_MAX } from "@/lib/catalog-reports";
+import { WATCH_LINK_URL_MAX, WATCH_OFFER_KINDS } from "@/lib/watch-links";
 import { optionalText, requiredText } from "./common";
 
 // ----- Reportes de datos del catálogo y curación (openspec: add-catalog-data-reports, ADR 0064) -----
@@ -84,6 +85,13 @@ export const CreateCatalogReportRequestSchema = z
       confirmed: z.literal(true),
       details: optionalText(CATALOG_REPORT_DETAILS_MAX),
     }),
+    z.object({
+      kind: z.literal("watch_link_suggestion"),
+      releaseGroupId: z.uuid(),
+      /** El enlace sugerido: se valida en el servidor contra la lista de proveedores y nunca se visita. */
+      url: z.string().trim().min(1).max(WATCH_LINK_URL_MAX * 2),
+      details: optionalText(CATALOG_REPORT_DETAILS_MAX),
+    }),
   ])
   .superRefine((value, ctx) => {
     if (value.kind !== "wrong_data" && value.kind !== "missing_info") return;
@@ -121,6 +129,8 @@ export const PhotoPreviewRequestSchema = z.object({ artistId: z.uuid(), fileUrl:
 export type PhotoPreviewRequest = z.input<typeof PhotoPreviewRequestSchema>;
 export const PhotoPreviewResponseSchema = z.object({ photo: CommonsPhotoSchema });
 export type PhotoPreviewResponse = z.infer<typeof PhotoPreviewResponseSchema>;
+
+export const WatchOfferKindSchema = z.enum(WATCH_OFFER_KINDS);
 
 export const CatalogReportKindSchema = z.enum(CATALOG_REPORT_KINDS);
 export const CatalogReportStatusSchema = z.enum(CATALOG_REPORT_STATUSES);
@@ -165,6 +175,8 @@ export const CurationReportSchema = z.object({
   currentPhoto: CommonsPhotoSchema.omit({ file: true }).nullable(),
   /** El dato reportado puede corregirse aquí (openspec: add-protected-catalog-corrections). */
   correctable: z.boolean(),
+  /** En una sugerencia de enlace, el proveedor derivado del dominio y el tipo de oferta por defecto. */
+  proposedLink: z.object({ provider: z.string(), offerKind: WatchOfferKindSchema }).nullable(),
 });
 export type CurationReport = z.infer<typeof CurationReportSchema>;
 
@@ -202,6 +214,19 @@ export const UpdateCurationReportRequestSchema = z.discriminatedUnion("status", 
 ]);
 export type UpdateCurationReportRequest = z.input<typeof UpdateCurationReportRequestSchema>;
 export type UpdateCurationReportInput = z.output<typeof UpdateCurationReportRequestSchema>;
+
+/** Agregar un enlace de "Dónde verlo" a un video de concierto (quien cura). Sin tipo, el del proveedor. */
+export const AddWatchLinkRequestSchema = z.object({
+  url: z.string().trim().min(1).max(WATCH_LINK_URL_MAX * 2),
+  offerKind: WatchOfferKindSchema.optional(),
+});
+export type AddWatchLinkRequest = z.input<typeof AddWatchLinkRequestSchema>;
+export const AddWatchLinkResponseSchema = z.object({ id: z.uuid() });
+export type AddWatchLinkResponse = z.infer<typeof AddWatchLinkResponseSchema>;
+
+/** Publicar la sugerencia de un enlace; sin tipo de oferta, el del proveedor. */
+export const PublishWatchLinkRequestSchema = z.object({ offerKind: WatchOfferKindSchema.optional() });
+export type PublishWatchLinkRequest = z.input<typeof PublishWatchLinkRequestSchema>;
 
 export const CurationOkResponseSchema = z.object({ ok: z.literal(true) });
 

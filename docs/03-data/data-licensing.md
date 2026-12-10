@@ -205,6 +205,13 @@ Quien cura puede corregir un dato de ficha (nombre, país, lugares, fechas, tít
 enlace que la ficha muestra. Igual que en G), del enlace se toman **solo hechos** y el servidor no lo visita. Esos valores
 dejan de ser los de MusicBrainz hasta que se quita la corrección, y la ficha lo dice.
 
+## I) Videos de concierto y «Dónde verlo» (ADR 0080)
+
+La plataforma no aloja, reproduce ni descarga videos: solo enlaza a proveedores oficiales de una lista cerrada. De MusicBrainz
+se toman los medios de las ediciones (formato de video) y sus relaciones de compra o streaming; del enlace sugerido por una
+persona se guarda la URL, que el servidor no visita. El conteo de clics es agregado por enlace y día, sin datos personales.
+Cualquier acuerdo para alojar o transmitir contenido exige licencia propia y queda fuera de este cambio.
+
 ## Gates a revisar antes de monetizar
 
 1. ¿El proyecto necesita plan comercial de API de MusicBrainz, o conviene auto-hospedar el espejo de datos?

@@ -129,17 +129,17 @@ async function seedDiscography(ownerId: string) {
   ]);
   // Una nota por tramo, más algunas repetidas; el disco 12 queda sin valorar. El en vivo, con 100, no entra.
   const notes: Array<[number, number, number | null]> = [
-    [0, 5, 95], // S
-    [1, 4, null], // B por estrellas
-    [2, 4.5, 85], // A
-    [3, 2, null], // E por estrellas
-    [4, 2.5, 50], // D
-    [5, 3.5, 65], // C
-    [6, 5, 92], // S
-    [7, 4.5, null], // A por estrellas
-    [8, 4, 78], // B
-    [9, 2.5, 45], // D
-    [10, 1, 20], // F
+    [0, 4.5, 95], // S
+    [1, 3, null], // B por estrellas
+    [2, 3.5, 85], // A
+    [3, 1.5, null], // E por estrellas
+    [4, 2, 55], // D
+    [5, 2.5, 65], // C
+    [6, 4.5, 92], // S
+    [7, 4, null], // A por estrellas
+    [8, 3, 78], // B
+    [9, 2, 52], // D
+    [10, 0.5, 20], // F
   ];
   await db.insert(rating).values([
     ...notes.map(([n, stars, detailedScore]) => ({ userId: ownerId, releaseGroupId: main[n]!.id, stars: String(stars), detailedScore })),
@@ -176,7 +176,7 @@ async function checkOverCap(s: Services, ownerId: string): Promise<{ tierListId:
     .returning();
   await db.insert(credit).values(discs.map((disc) => ({ artistId: many!.id, releaseGroupId: disc.id, role: "primary", position: 0 })));
   // Los tres últimos, valorados: con más de 50 entran primero.
-  await db.insert(rating).values(discs.slice(-3).map((disc) => ({ userId: ownerId, releaseGroupId: disc.id, stars: "4", detailedScore: null })));
+  await db.insert(rating).values(discs.slice(-3).map((disc) => ({ userId: ownerId, releaseGroupId: disc.id, stars: "3", detailedScore: null })));
   const tierList = await s.tiers.createTierList(ownerId, { title: "Muchos", entityType: "release-group", source: { type: "discography", artistId: many!.id } });
   const all = [...tierList.tiers.flat(), ...tierList.tray];
   check(all.length === 50, "con 53 discos entran 50");
@@ -202,7 +202,7 @@ async function checkPhase3(s: Services, owner: { id: string; username: string },
   check(hiddenInTray.length > 0 && inspiring.labels[0] !== "S", "la tier list ajena tiene bandeja y etiquetas propias");
 
   // La seguidora valoró uno de esos discos con 72: en la suya cae en B.
-  await db.insert(rating).values({ userId: follower.id, releaseGroupId: rated, stars: "4", detailedScore: 72 });
+  await db.insert(rating).values({ userId: follower.id, releaseGroupId: rated, stars: "3", detailedScore: 72 });
   const built = await s.tiers.createTierList(follower.id, { title: "La mía", entityType: "release-group", source: source(false) });
   check(JSON.stringify(ids(built.tiers[2]!)) === JSON.stringify([rated]), "un disco que valoró con 72 queda en B, por su nota");
   const [themed] = await db.select({ theme: userList.theme }).from(userList).where(eq(userList.id, built.id));
@@ -268,8 +268,8 @@ async function checkPhase2(s: Services, ownerId: string, bandId: string, many: {
     { releaseId: edition!.id, recordingId: songs[2]!.id, discNumber: 2, position: 1 },
   ]);
   await db.insert(rating).values([
-    { userId: ownerId, recordingId: songs[0]!.id, stars: "5", detailedScore: 95 },
-    { userId: ownerId, recordingId: songs[4]!.id, stars: "3", detailedScore: null },
+    { userId: ownerId, recordingId: songs[0]!.id, stars: "4.5", detailedScore: 95 },
+    { userId: ownerId, recordingId: songs[4]!.id, stars: "2", detailedScore: null },
   ]);
   const before = await ratingsOf();
   const fromAlbum = await s.tiers.createTierList(ownerId, { title: "Canciones", entityType: "recording", source: { type: "album", releaseGroupId: album!.id } });
@@ -322,9 +322,9 @@ async function checkPhase2(s: Services, ownerId: string, bandId: string, many: {
 
   console.log("Agregar a mano");
   const [extra] = await db.insert(recording).values({ mbid: mbid(0x9a), title: "Smoke Tier Canción Extra" }).returning();
-  await db.insert(rating).values({ userId: ownerId, recordingId: extra!.id, stars: "4", detailedScore: null });
+  await db.insert(rating).values({ userId: ownerId, recordingId: extra!.id, stars: "3", detailedScore: null });
   const withExtra = await s.tiers.addTierListItem(fromAlbum.id, ownerId, extra!.id);
-  check(JSON.stringify(ids(withExtra.tiers[2]!)) === JSON.stringify([extra!.id]), "una valorada con 4 estrellas cae en B");
+  check(JSON.stringify(ids(withExtra.tiers[2]!)) === JSON.stringify([extra!.id]), "una valorada con 3 estrellas cae en B");
   const withUnrated = await s.tiers.addTierListItem(picked.id, ownerId, many.discIds[45]!);
   check(ids(withUnrated.tray).at(-1) === many.discIds[45], "una sin nota, al final de la bandeja");
   check([...(await s.tiers.addTierListItem(fromAlbum.id, ownerId, extra!.id)).tiers.flat()].length === 3, "un repetido no cambia nada");
