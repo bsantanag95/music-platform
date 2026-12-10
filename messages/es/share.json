@@ -57,7 +57,8 @@
       "discography": "Discografía",
       "discographyAlbum": "Álbum",
       "tier": "Tier list",
-      "year": "Tu año en discos"
+      "year": "Tu año en discos",
+      "duel": "Duelo"
     },
     "category": {
       "studio": "Álbum de estudio",
@@ -102,7 +103,8 @@
       "listen": "{author} escuchó {object}",
       "discography": "{artist}, según {author}",
       "discographyAlbum": "{album}, según {author}",
-      "year": "{title}, de {author}"
+      "year": "{title}, de {author}",
+      "duel": "{a} vs {b}"
     },
     "listItems": {
       "artist": "{count, plural, one {# artista} other {# artistas}}",
@@ -129,6 +131,10 @@
       "newDiscs": "{count, plural, one {# disco nuevo} other {# discos nuevos}}",
       "artistsDiscovered": "{count, plural, one {# artista descubierto} other {# artistas descubiertos}}",
       "top": "Mi Top 5"
+    },
+    "duel": {
+      "question": "¿Quién gana?",
+      "description": "{a} contra {b}: vota quién gana y mira cómo va el duelo."
     }
   },
   "commentTitle": "Comentario de {author}",

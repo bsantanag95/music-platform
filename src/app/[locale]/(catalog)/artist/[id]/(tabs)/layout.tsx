@@ -25,6 +25,7 @@ import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton"
 import { RevertPhotoButton } from "@/components/catalog-reports/RevertPhotoButton";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
+import { DuelAction, HeaderActions } from "@/components/duels/DuelAction";
 import { DISCOGRAPHY_MIN_DISCS } from "@/lib/laminas/discography";
 import { parseCatalogSegment } from "@/lib/slug";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
@@ -150,7 +151,7 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
         <div className={`${frame} flex min-h-[min(56vh,500px)] flex-col justify-between gap-7 pb-9 pt-6`}>
           <Breadcrumbs
             items={[{ label: tCommon("home"), href: "/" }, { label: artist.name }]}
-            action={<ShareAction kind="artist" refId={artist.id} />}
+            action={<HeaderActions><DuelAction entityType="artist" id={artist.id} /><ShareAction kind="artist" refId={artist.id} /></HeaderActions>}
           />
           <header className={`grid grid-cols-1 items-end gap-7 ${userId ? "" : "lg:grid-cols-[minmax(0,1fr)_18rem]"}`}>
             <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-end sm:gap-6">

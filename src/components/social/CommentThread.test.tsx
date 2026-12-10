@@ -50,6 +50,7 @@ const item = (id: string, body: string, authorId: string, parentId: string | nul
   likeCount: null,
   likedByMe: false,
   authorRating: null,
+  authorDuelSide: null,
 });
 const reply = (id: string, body = `respuesta ${id}`, authorId = `u-${id}`) => item(id, body, authorId, ROOT);
 

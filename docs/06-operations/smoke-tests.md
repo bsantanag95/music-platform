@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (44)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `concert-videos`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09) |
+| **En el CI (45)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `concert-videos`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `duels`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09; `duels` desde 2026-12-10) |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -174,6 +174,14 @@ mira `performance.now()`/`hrtime`):
   '5e0ce000%';`. Necesita la migración `0062` aplicada. Verifica el conteo con umbral, `likedByMe`, el orden
   y la cifra de Comentarios populares, que las cuentas desactivadas no cuentan, bloqueos, comentario propio y
   oculto, la suspensión social y las cascadas.
+- `smoke-test-duels.ts` (cambio `add-tournaments-phase1`, tramo A) crea tres artistas sintéticos (MBID
+  `5e0ce000-0000-4000-8000-00000000d0e1…3`) y usuarios `smoke_duel_*` con duelos, votos y comentarios, y los borra al terminar
+  (también si falla). Si se interrumpió, limpiar con `DELETE FROM app_user WHERE username LIKE 'smoke_duel_%';`, después
+  `DELETE FROM comment WHERE duel_id IN (SELECT id FROM duel WHERE a_ref IN (SELECT id FROM artist WHERE mbid::text LIKE
+  '5e0ce000-0000-4000-8000-00000000d0e%'));`, `DELETE FROM duel WHERE a_ref IN (…mismo subselect…);` y `DELETE FROM artist WHERE
+  mbid::text LIKE '5e0ce000-0000-4000-8000-00000000d0e%';`. Necesita la migración `0112` aplicada. Verifica la forma canónica del
+  par y su índice único (orden invertido y creaciones simultáneas), el voto único (cambiar y retirar), el reparto solo para quien
+  votó, los comentarios con el lado votado del autor, la dirección propia del comentario y el borrado de una cuenta.
 - `smoke-test-comment-box.ts` (cambio `redesign-comment-box-phase3`) crea un artista y un álbum sintéticos (MBID
   `5e0ce000-0000-4000-8000-0000000cb001` / `…cb002`) y usuarios `smoke_cbox_*` con valoraciones, una reseña, marcas,
   comentarios y likes, y los borra al terminar (también si falla). Si se interrumpió, limpiar con `DELETE FROM app_user

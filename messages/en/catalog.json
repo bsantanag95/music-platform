@@ -1578,7 +1578,8 @@
       "artist": "What would you tell someone new to {name}?",
       "album": "What do you think of {name}?",
       "song": "What do you think of {name}?",
-      "fallback": "Write a comment"
+      "fallback": "Write a comment",
+      "duel": "Who wins: {name}?"
     },
     "composerCount": "{count, number} / {max, number}",
     "composerShortcut": "{key}+Enter posts the comment.",
@@ -1617,7 +1618,9 @@
       "liked": "Most appreciated"
     },
     "authorRating": "Rated it {stars, number} {stars, plural, one {star} other {stars}}",
-    "topicChipLabel": "{topic}, {count, plural, one {# comment} other {# comments}}"
+    "topicChipLabel": "{topic}, {count, plural, one {# comment} other {# comments}}",
+    "votedFor": "voted for {name}",
+    "duelVoteNotice": "Your comment will show who you voted for in this duel."
   },
   "versionAttributes": {
     "live": "Live",

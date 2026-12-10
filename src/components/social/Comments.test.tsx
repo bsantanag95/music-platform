@@ -47,6 +47,7 @@ const comment = (id: string, topic: Topic | null, body = `texto ${id}`, replyCou
   likeCount: null,
   likedByMe: false,
   authorRating: null as { stars: number } | null,
+  authorDuelSide: null,
 });
 
 const page = (comments: ReturnType<typeof comment>[], hasNext = false, total = comments.length): CommentsResponse => ({ comments, page: 1, pageSize: 20, hasNext, total });

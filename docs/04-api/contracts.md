@@ -2705,6 +2705,21 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
 - `PATCH /api/curation/reports/{id}` acepta `not_an_official_source` solo en una sugerencia de enlace y no acepta
   `link_published` ni `corrected` en ella (`400`).
 
+## Duelos (`add-tournaments-phase1`, ADR 0082)
+
+- `POST /api/duels` (sesión): `{ entityType: "artist"|"release-group"|"recording", first, second }` (uuids) → `201 { id, created: true }`
+  o `200 { id, created: false }` si el par ya existía (en cualquier orden). Errores: `VALIDATION_ERROR` (400, misma entidad dos
+  veces o cuerpo inválido), `INVALID_TARGET` (404, alguna entidad no existe o no es de ese tipo), `RATE_LIMITED` (429),
+  `SOCIAL_SUSPENSION_ACTIVE` (403).
+- `GET /api/duels/{id}` (público): `{ duel }` con `id`, `entityType`, `a`/`b` (`id`, `name`, `artistName`, `href`, `imageUrl`,
+  `imageCredit`, `initials`, `color`), `totalVotes`, `viewerSide` (`"a"|"b"|null`), `results` (`{ a: { votes, percent }, b }` solo
+  si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`.
+- `PUT /api/duels/{id}/vote` (sesión): `{ side: "a"|"b" }` → `{ duel }` (vota o cambia el voto). `DELETE` retira el voto → `{ duel }`.
+  `RATE_LIMITED` (429) por cuenta.
+- `GET|POST /api/duels/{id}/comments`: mismos parámetros y respuesta que los comentarios del catálogo, sin `topic`
+  (`INVALID_TOPIC` si llega). Cada comentario suma `authorDuelSide` (`"a"|"b"|null`). `404 DUEL_NOT_FOUND`.
+- `GET /api/share/image/duel/{id}`: imagen `story` o `link`, sin reparto ni votos.
+
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 
 - `POST /api/curation/releases`: `{ artistId, title, releaseType, date?, sourceUrl, tracks: [{ title, durationSec | null }], reportId?, confirmDuplicate? }`.

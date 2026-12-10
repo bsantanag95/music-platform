@@ -798,7 +798,10 @@ antiguo `idx_rating_user (user_id)`, que borra la misma migración. Además, ín
 `idx_comment_user_created (user_id, created_at DESC, id DESC)`, con el mismo uso que los de `rating`. El de autor cubre
 también la FK `user_id`.
 
-**Restricciones:** `CHECK (num_nonnulls(artist_id, release_group_id, recording_id) = 1)`, igual que `credit` y `rating`.
+**Restricciones:** `CHECK (num_nonnulls(artist_id, release_group_id, recording_id) = 1)`, igual que `credit` y `rating`. Desde la
+migración `0112` (cambio `add-tournaments-phase1`) la restricción se llama `chk_comment_single_target` y suma `duel_id`:
+`num_nonnulls(artist_id, release_group_id, recording_id, duel_id) = 1` (la de `0000` no tenía nombre y Postgres la llamó
+`comment_check`). `duel_id UUID NULL REFERENCES duel(id) ON DELETE RESTRICT`, con `idx_comment_duel`.
 
 **Tema (`topic`, migración `0065`, cambio `add-artist-comment-topics`):** columna `TEXT NULL` con el tema de
 los comentarios **de artista** — catálogo cerrado `start` ("Para empezar") · `albums` · `songs` · `general`
@@ -1540,3 +1543,14 @@ atómicas desde `src/db/shared-limits.ts`.
   `link_published` (resuelto) y `not_an_official_source` (rechazado), solo de ese tipo. `uq_catalog_report_open` suma la URL.
 - `catalog_curation_action`: `add_watch_link`, `hide_watch_link`, `remove_watch_link`.
 
+## Duelos (migración `0112`, openspec `add-tournaments-phase1`, ADR 0082)
+
+- `duel`: un enfrentamiento directo entre dos entidades del mismo tipo (`entity_type` en `artist`, `release-group`,
+  `recording`). Cada lado es un arco exclusivo de FK (`a_artist_id`/`a_release_group_id`/`a_recording_id` y lo mismo para `b_*`,
+  `ON DELETE RESTRICT`), con `chk_duel_a_single`, `chk_duel_b_single` y `chk_duel_sides_match_type` (los dos lados son del tipo
+  declarado). `a_ref` y `b_ref` son columnas generadas con el id del lado; `chk_duel_canonical_pair` exige `a_ref < b_ref` y
+  `uq_duel_pair (entity_type, a_ref, b_ref)` deja un solo duelo por par, se escriba en el orden que se escriba. `created_by`
+  (`ON DELETE SET NULL`) no se muestra. Índices `idx_duel_a_ref`, `idx_duel_b_ref`, `idx_duel_created_by`; `updated_at` por trigger.
+- `duel_vote (duel_id, user_id)`: PK compuesta (un voto por cuenta y duelo), `side IN ('a','b')`, `CASCADE` con el duelo y con la
+  cuenta, `idx_duel_vote_user`. Cambiar el voto actualiza la fila; retirarlo la borra. No toca `rating`.
+- `share_event.target_kind` admite `duel`.

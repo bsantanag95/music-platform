@@ -4,6 +4,7 @@ import { appUser, userList } from "@/db/schema";
 import { listHref, localeHref, reviewHref } from "@/lib/catalog-links";
 import type { ShareLocale } from "@/lib/share/kinds";
 import { isValidUuid } from "@/lib/validation";
+import { loadDuelTarget } from "./duel";
 import { activeUserCondition } from "@/services/auth/account-status";
 import { getUserCaminoDetail } from "@/services/camino/camino";
 import { listProfileCollection } from "@/services/collection/collection";
@@ -89,7 +90,7 @@ export async function loadCommentTarget(id: string, locale: ShareLocale): Promis
   const permalink = await getCommentPermalink(id, null);
   if (!permalink) return null;
   const { comment, author, object } = permalink;
-  const load = { artist: loadArtistTarget, "release-group": loadAlbumTarget, recording: loadSongTarget }[object.type];
+  const load = { artist: loadArtistTarget, "release-group": loadAlbumTarget, recording: loadSongTarget, duel: loadDuelTarget }[object.type];
   const base = await load(object.id, locale);
   if (!base) return null;
 

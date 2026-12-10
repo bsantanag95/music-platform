@@ -1,0 +1,51 @@
+{
+  "title": "{a} vs {b}",
+  "kicker": {
+    "artist": "Duelo · Artistas",
+    "release-group": "Duelo · Discos",
+    "recording": "Duelo · Canciones"
+  },
+  "voteSection": "Votar",
+  "groupLabel": "Duelo: {a} contra {b}",
+  "keysHint": "Usa la flecha hacia arriba para votar por el de arriba y la flecha hacia abajo para el de abajo.",
+  "tapToVote": "Toca para votar",
+  "sideLabel": "Votar por {name}",
+  "sideLabelResult": "{name}: {percent} %",
+  "totalVotes": "{count, plural, =0 {Todavía sin votos} one {# voto} other {# votos}}",
+  "withdraw": "Retirar mi voto",
+  "dontKnow": "No conozco a ninguno",
+  "changeHint": "Puedes cambiar tu voto tocando el otro lado.",
+  "skipped": "Sin problema: no cuenta como voto. Puedes escucharlos y volver.",
+  "announceVote": "Votaste por {name}. Lleva el {percent} %.",
+  "announceWithdrawn": "Retiraste tu voto.",
+  "invite": {
+    "title": "Entra para votar por {name}",
+    "text": "Tu voto cuenta con una cuenta; al entrar vuelves a este duelo con tu voto listo.",
+    "login": "Iniciar sesión",
+    "register": "Crear cuenta"
+  },
+  "action": {
+    "label": "Enfrentar con…"
+  },
+  "create": {
+    "metaTitle": "Nuevo duelo",
+    "title": "Nuevo duelo",
+    "intro": "Elige con quién enfrentar a {name}. Si el duelo ya existe, te llevamos a él.",
+    "searchLabel": {
+      "artist": "Buscar un artista",
+      "release-group": "Buscar un disco",
+      "recording": "Buscar una canción"
+    },
+    "searchPlaceholder": {
+      "artist": "Nombre del artista",
+      "release-group": "Título del disco",
+      "recording": "Título de la canción"
+    },
+    "searching": "Buscando…",
+    "noResults": "Sin resultados en el catálogo.",
+    "confirm": "Enfrentar",
+    "pending": "Creando el duelo…",
+    "missing": "No encontramos lo que quieres enfrentar.",
+    "sameEntity": "Elige otro: no se puede enfrentar consigo mismo."
+  }
+}

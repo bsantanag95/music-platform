@@ -94,6 +94,24 @@ export interface ShareYearCard {
   stats: string[];
 }
 
+/**
+ * Duelo (add-tournaments-phase1): los dos lados con su imagen y «¿Quién gana?». Nunca porcentajes ni votos (ADR 0082). La foto de un
+ * artista sale de Commons con crédito; un disco o una canción, con la carátula de 250 px sin ampliar.
+ */
+export interface ShareDuelCard {
+  question: string;
+  sides: [ShareDuelSide, ShareDuelSide];
+}
+
+export interface ShareDuelSide {
+  title: string;
+  subtitle: string | null;
+  image: ShareImageRef;
+  imageKind: "photo" | "cover";
+  initials: string;
+  color: string;
+}
+
 export interface ShareCard {
   kicker: string;
   title: string;
@@ -115,6 +133,7 @@ export interface ShareCard {
   discographyAlbum?: ShareDiscographyAlbumCard;
   tier?: ShareTierCard;
   year?: ShareYearCard;
+  duel?: ShareDuelCard;
 }
 
 export interface ShareTarget {

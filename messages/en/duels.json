@@ -1,0 +1,51 @@
+{
+  "title": "{a} vs {b}",
+  "kicker": {
+    "artist": "Duel · Artists",
+    "release-group": "Duel · Albums",
+    "recording": "Duel · Songs"
+  },
+  "voteSection": "Vote",
+  "groupLabel": "Duel: {a} against {b}",
+  "keysHint": "Use the up arrow to vote for the top one and the down arrow for the bottom one.",
+  "tapToVote": "Tap to vote",
+  "sideLabel": "Vote for {name}",
+  "sideLabelResult": "{name}: {percent}%",
+  "totalVotes": "{count, plural, =0 {No votes yet} one {# vote} other {# votes}}",
+  "withdraw": "Withdraw my vote",
+  "dontKnow": "I don't know either",
+  "changeHint": "You can change your vote by tapping the other side.",
+  "skipped": "No problem: it doesn't count as a vote. Give them a listen and come back.",
+  "announceVote": "You voted for {name}. They have {percent}%.",
+  "announceWithdrawn": "You withdrew your vote.",
+  "invite": {
+    "title": "Sign in to vote for {name}",
+    "text": "Votes count with an account; once you sign in you come back to this duel with your vote ready.",
+    "login": "Sign in",
+    "register": "Create account"
+  },
+  "action": {
+    "label": "Pit against…"
+  },
+  "create": {
+    "metaTitle": "New duel",
+    "title": "New duel",
+    "intro": "Choose who to pit {name} against. If the duel already exists, we take you there.",
+    "searchLabel": {
+      "artist": "Search for an artist",
+      "release-group": "Search for an album",
+      "recording": "Search for a song"
+    },
+    "searchPlaceholder": {
+      "artist": "Artist name",
+      "release-group": "Album title",
+      "recording": "Song title"
+    },
+    "searching": "Searching…",
+    "noResults": "No results in the catalog.",
+    "confirm": "Pit them",
+    "pending": "Creating the duel…",
+    "missing": "We couldn't find what you want to pit.",
+    "sameEntity": "Pick another one: it can't face itself."
+  }
+}

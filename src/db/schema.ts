@@ -30,6 +30,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { ShareChannel, ShareFormat, ShareTargetKind } from "../lib/share/kinds";
+import type { DuelEntityType, DuelSide } from "../lib/duels";
 import type {
   CatalogReportField,
   ArtistPhotoOrigin,
@@ -2334,6 +2335,8 @@ export const comment = pgTable(
       onDelete: "restrict",
     }),
     recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    // Comentario de un duelo (0112, add-tournaments-phase1). Sin temas.
+    duelId: uuid("duel_id").references((): AnyPgColumn => duel.id, { onDelete: "restrict" }),
     body: text("body").notNull(),
     // Tema del comentario de artista (add-artist-comment-topics); NULL en álbum y canción.
     topic: text("topic").$type<CommentTopic>(),
@@ -2371,11 +2374,74 @@ export const comment = pgTable(
     index("idx_comment_artist").on(t.artistId),
     check(
       "chk_comment_single_target",
-      sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,
+      sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}, ${t.duelId}) = 1`,
     ),
+    index("idx_comment_duel")
+      .on(t.duelId)
+      .where(sql`${t.duelId} IS NOT NULL`),
     check("chk_comment_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
   ],
 );
+
+// Enfrentamientos directos (migración 0112, openspec: add-tournaments-phase1, ADR 0082). Cada lado es un arco
+// exclusivo de FKs al catálogo; `a_ref`/`b_ref` (generadas) fijan la forma canónica del par (`a_ref < b_ref`) y el
+// índice único impide dos duelos por par. Las listas cerradas viven en src/lib/duels.ts.
+export const duel = pgTable(
+  "duel",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    entityType: text("entity_type").$type<DuelEntityType>().notNull(),
+    aArtistId: uuid("a_artist_id").references(() => artist.id, { onDelete: "restrict" }),
+    aReleaseGroupId: uuid("a_release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    aRecordingId: uuid("a_recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    bArtistId: uuid("b_artist_id").references(() => artist.id, { onDelete: "restrict" }),
+    bReleaseGroupId: uuid("b_release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    bRecordingId: uuid("b_recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    aRef: uuid("a_ref").generatedAlwaysAs(sql`COALESCE(a_artist_id, a_release_group_id, a_recording_id)`),
+    bRef: uuid("b_ref").generatedAlwaysAs(sql`COALESCE(b_artist_id, b_release_group_id, b_recording_id)`),
+    createdBy: uuid("created_by").references(() => appUser.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("uq_duel_pair").on(t.entityType, t.aRef, t.bRef),
+    index("idx_duel_a_ref").on(t.aRef),
+    index("idx_duel_b_ref").on(t.bRef),
+    index("idx_duel_created_by")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} IS NOT NULL`),
+    check("chk_duel_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
+    check("chk_duel_a_single", sql`num_nonnulls(${t.aArtistId}, ${t.aReleaseGroupId}, ${t.aRecordingId}) = 1`),
+    check("chk_duel_b_single", sql`num_nonnulls(${t.bArtistId}, ${t.bReleaseGroupId}, ${t.bRecordingId}) = 1`),
+    check("chk_duel_canonical_pair", sql`${t.aRef} < ${t.bRef}`),
+    // chk_duel_sides_match_type (el lado lleno corresponde a entity_type) vive en la migración.
+  ],
+);
+
+export type DuelRow = typeof duel.$inferSelect;
+
+// Un voto por cuenta y duelo (0112). Registro sin exposición: nunca se lista quién votó.
+export const duelVote = pgTable(
+  "duel_vote",
+  {
+    duelId: uuid("duel_id")
+      .notNull()
+      .references(() => duel.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    side: text("side").$type<DuelSide>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.duelId, t.userId] }),
+    index("idx_duel_vote_user").on(t.userId),
+    check("chk_duel_vote_side", sql`${t.side} IN ('a', 'b')`),
+  ],
+);
+
+export type DuelVoteRow = typeof duelVote.$inferSelect;
 
 // Likes en comentarios (openspec: add-comment-likes, migración 0062). Registro anónimo:
 // solo deduplica y cuenta; nunca se expone quién likeó.
@@ -2830,7 +2896,7 @@ export const shareEvent = pgTable(
     index("idx_share_event_target").on(t.targetKind, t.targetRef),
     check(
       "chk_share_event_target_kind",
-      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year')`,
+      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year', 'duel')`,
     ),
     check("chk_share_event_target_ref", sql`char_length(${t.targetRef}) BETWEEN 1 AND 200`),
     check(

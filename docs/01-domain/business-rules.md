@@ -559,3 +559,16 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Un mismo enlace no se repite en un disco; uno de MusicBrainz que quien cura quita se oculta, uno propio se borra.
 - Los clics salientes se cuentan por enlace y día, sin datos personales ni `HEAD` ni bots declarados.
 - Sugerir un enlace exige sesión y email confirmado, cuenta en el tope diario de reportes y es un solo reporte abierto por URL; solo `catalog.curate` lo publica o rechaza (`not_an_official_source`).
+
+## Duelos (`add-tournaments-phase1`, ADR 0082)
+
+- Un duelo enfrenta dos entidades distintas del mismo tipo (artista, disco o canción). El par se guarda en forma canónica y es único
+  (`uq_duel_pair`): abrir uno que ya existe, en cualquier orden, lleva al existente.
+- Abrir un duelo y votar exigen sesión y no tener la actividad social suspendida; topes por cuenta: 30 duelos nuevos por día, 300
+  votos por hora, 30 comentarios de duelo por hora.
+- Un voto por cuenta y duelo (PK): votar el otro lado lo cambia, retirarlo lo borra. Votar nunca escribe una valoración.
+- El reparto (votos y porcentaje por lado) solo se devuelve a quien votó en ese duelo; los demás ven el total. Con 0 votos, 50/50.
+- Los comentarios de un duelo no tienen tema. Junto a un comentario se muestra por quién votó su autor si sigue con ese voto.
+- Al borrar una cuenta se van sus votos y sus comentarios; el duelo queda, sin creador. Un duelo con comentarios impide borrar su
+  entidad del catálogo (`RESTRICT`), igual que un comentario directo.
+

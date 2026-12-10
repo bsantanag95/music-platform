@@ -44,6 +44,8 @@ import shareEs from "../../messages/es/share.json";
 import shareEn from "../../messages/en/share.json";
 import concertsEs from "../../messages/es/concerts.json";
 import concertsEn from "../../messages/en/concerts.json";
+import duelsEs from "../../messages/es/duels.json";
+import duelsEn from "../../messages/en/duels.json";
 import homeEs from "../../messages/es/home.json";
 import homeEn from "../../messages/en/home.json";
 
@@ -70,6 +72,7 @@ const messagesByLocale = {
     notifications: notificationsEs,
     share: shareEs,
     concerts: concertsEs,
+    duels: duelsEs,
     laminas: laminasEs,
   },
   en: {
@@ -94,6 +97,7 @@ const messagesByLocale = {
     notifications: notificationsEn,
     share: shareEn,
     concerts: concertsEn,
+    duels: duelsEn,
     laminas: laminasEn,
   },
 };

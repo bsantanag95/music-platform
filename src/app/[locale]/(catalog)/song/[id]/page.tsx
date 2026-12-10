@@ -17,6 +17,7 @@ import { Comments } from "@/components/social/Comments";
 import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
+import { DuelAction, HeaderActions } from "@/components/duels/DuelAction";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import { resolveCatalogRoute } from "@/lib/catalog-route";
 import { parseCatalogSegment } from "@/lib/slug";
@@ -163,7 +164,7 @@ async function SongPage({ params }: SongPageProps) {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[88rem] flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-8 sm:py-10 xl:px-12">
-      <Breadcrumbs items={breadcrumbItems} action={<ShareAction kind="song" refId={parsed.id} />} />
+      <Breadcrumbs items={breadcrumbItems} action={<HeaderActions><DuelAction entityType="recording" id={recordingId} /><ShareAction kind="song" refId={parsed.id} /></HeaderActions>} />
 
       {/* Tarjeta: carátula · identidad y ficha · columna lateral. En el teléfono la carátula va junto a la identidad y el
           resto a todo el ancho. Sin fondo desenfocado: es lo que la distingue de la portada del álbum. */}

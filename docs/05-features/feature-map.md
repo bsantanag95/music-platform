@@ -58,6 +58,14 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Esperado:** el propio perfil muestra el nombre (h1), «Editar perfil», «Ver como visitante» y sus listas; seguir a otra persona cambia el
   botón a su estado de seguida; un visitante ve el perfil público y «Iniciar sesión para seguir».
 
+### F6 — Enfrentar dos canciones, votar y comentar
+
+- **Entrada:** la ficha de una canción, con sesión. **E2E:** `e2e/duels.e2e.ts`.
+- **Pasos:** «Enfrentar con…» → buscar otra canción en «Buscar una canción» → elegirla; en el duelo, «Votar por <canción>»; tocar la pregunta «¿Quién gana: …?» y escribir en
+  «Comentario» → «Publicar».
+- **Esperado:** el duelo `/es/duels/<id>` muestra «Todavía sin votos»; tras votar, el lado elegido queda marcado con su porcentaje; el
+  comentario aparece con «votó por <canción>»; voto y comentario persisten al recargar.
+
 ## Flujos solo manuales (aún sin E2E)
 
 Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya motivo (un incidente o un cambio frecuente).

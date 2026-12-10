@@ -32,6 +32,7 @@ export const SHARE_TARGET_KINDS = [
   "discography",
   "tier",
   "year",
+  "duel",
 ] as const;
 export type ShareTargetKind = (typeof SHARE_TARGET_KINDS)[number];
 

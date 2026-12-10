@@ -428,7 +428,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:25"
+        "src/lib/api/social.ts:31"
       ]
     },
     {
@@ -441,7 +441,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:26"
+        "src/lib/api/social.ts:37"
       ]
     },
     {
@@ -467,7 +467,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:21"
+        "src/lib/api/social.ts:23"
       ]
     },
     {
@@ -480,7 +480,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:19"
+        "src/lib/api/social.ts:21"
       ]
     },
     {
@@ -493,7 +493,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:20"
+        "src/lib/api/social.ts:22"
       ]
     },
     {
@@ -506,7 +506,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:38"
+        "src/lib/api/social.ts:51"
       ]
     },
     {
@@ -519,7 +519,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:39"
+        "src/lib/api/social.ts:52"
       ]
     },
     {
@@ -558,7 +558,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:32"
+        "src/lib/api/social.ts:45"
       ]
     },
     {
@@ -571,7 +571,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:30"
+        "src/lib/api/social.ts:43"
       ]
     },
     {
@@ -584,7 +584,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:27"
+        "src/lib/api/social.ts:40"
       ]
     },
     {
@@ -597,7 +597,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:35"
+        "src/lib/api/social.ts:48"
       ]
     },
     {
@@ -610,7 +610,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:34"
+        "src/lib/api/social.ts:47"
       ]
     },
     {
@@ -623,7 +623,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:29"
+        "src/lib/api/social.ts:42"
       ]
     },
     {
@@ -636,7 +636,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:31"
+        "src/lib/api/social.ts:44"
       ]
     },
     {
@@ -701,7 +701,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:41"
+        "src/lib/api/social.ts:54"
       ]
     },
     {
@@ -714,7 +714,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:40"
+        "src/lib/api/social.ts:53"
       ]
     },
     {
@@ -1063,6 +1063,84 @@
       ],
       "callers": [
         "src/lib/api/catalog-reports.ts:68"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/duels",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/duels",
+          "name": "CreateDuelResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/duels.ts:12"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/duels/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/duels",
+          "name": "DuelResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/duels.ts:15"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/duels/[id]/comments",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:30"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/duels/[id]/comments",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/social",
+          "name": "CommentMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/social.ts:36"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/duels/[id]/vote",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/duels",
+          "name": "DuelResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/duels.ts:21"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/duels/[id]/vote",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/duels",
+          "name": "DuelResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/duels.ts:18"
       ]
     },
     {
@@ -2474,7 +2552,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:24"
+        "src/lib/api/social.ts:26"
       ]
     },
     {
@@ -2487,7 +2565,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/social.ts:23"
+        "src/lib/api/social.ts:25"
       ]
     },
     {

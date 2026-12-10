@@ -1,6 +1,6 @@
 # Torneos y enfrentamientos directos
 
-**Estado:** 💡 Propuesta (2026-12-09). Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
+**Estado:** 🚧 Fase 1 en curso (2026-12-10): tramo A (duelos y enfrentamientos directos) implementado en `add-tournaments-phase1`; tramo B (torneo personal y Lámina del cuadro) pendiente. Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
 OpenSpec, para que cada cambio posterior parta del mismo contexto. Nada está implementado. Las decisiones de la §11 que
 figuran como **adoptadas** salen de la conversación con el dueño del producto; las **abiertas** se resuelven en la
 auditoría y los mockups, o en el cambio que las implementa, que actualiza esta tabla en el mismo cambio.
@@ -246,7 +246,7 @@ la comunidad acumulada y la marca.
 | T2 | Formatos | Solo eliminación · + grupos · + ligas · + ascenso y descenso | ✅ **Todos**, en ese orden de construcción (§12) |
 | T3 | Enfrentamientos directos | Sí · no | ✅ **Sí**, 1 contra 1 y grupo contra grupo, un solo duelo por par |
 | T4 | Página propia por duelo | Sí · solo dentro del torneo | ✅ **Sí**, con comentarios y enlace para compartir, también los duelos de torneo |
-| T5 | Voto sin cuenta | No se permite · aparte · con tope · confirmado al registrarse | ⏳ Abierta |
+| T5 | Voto sin cuenta | No se permite · aparte · con tope · confirmado al registrarse | ✅ **Confirmado al registrarse** (fase 1): sin cuenta no se vota; el toque guarda la intención (`?duelo=<id>:<lado>`) y el voto se emite al volver con sesión |
 | T6 | Tipos de participante | Artista, disco, canción · + géneros · + premios | ✅ **Artista, disco y canción**; otros más adelante |
 | T7 | Empate en liga | No existe · por umbral de votos · por diferencia mínima | ⏳ Abierta |
 | T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ⏳ Abierta (propuesta: editorial y antigüedad) |
@@ -254,7 +254,7 @@ la comunidad acumulada y la marca.
 | T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ⏳ Abierta |
 | T11 | Carátulas en cuadros grandes | Fichas tipográficas en rondas tempranas · ADR nuevo | ✅ **Lámina del cuadro solo con texto** (mockup D); caras solo en las imágenes de un duelo |
 | T12 | Nombre visible | Torneos · Mundiales · Copas · Duelos | ⏳ Abierta (se decide junto con el nombre de la plataforma) |
-| T13 | Persistencia | `user_list` con `kind` nuevo · tablas propias | ⏳ Abierta (propuesta: tablas propias; un duelo es compartido entre usuarios, no una lista de autor) |
+| T13 | Persistencia | `user_list` con `kind` nuevo · tablas propias | ✅ **Tablas propias** `duel` y `duel_vote` (migración `0112`, ADR 0082) |
 
 ---
 

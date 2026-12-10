@@ -8,17 +8,26 @@ import { isValidUuid } from "@/lib/validation";
 // La cuarta forma, `comment` (openspec: redesign-comment-box-phase2, ADR 0076), vuelve a comentar en la página de un artista,
 // álbum o canción tras autenticarse; tiene la menor prioridad. La quinta, `tier` (openspec: add-artist-community-tiers, ADR 0079),
 // vuelve al estante de tier lists de un artista, donde la persona ya autenticada la arma en un toque: el retorno no crea nada.
+// La sexta, `duel` (openspec: add-tournaments-phase1, ADR 0082), vuelve al duelo con el lado que se tocó sin sesión; el voto lo emite la
+// página con la sesión ya iniciada, nunca el flujo de autenticación. Comentar en un duelo usa `comment`. La séptima, `duelCreate`,
+// vuelve a la creación de un duelo con un lado fijado (`enfrentar=<tipo>:<uuid>`); no crea nada. Esas dos tienen la menor prioridad.
 
-export type CommentIntentTarget = "artist" | "album" | "song";
+export type CommentIntentTarget = "artist" | "album" | "song" | "duel";
 
 export type BuildIntent =
   | { kind: "lamina"; id: string }
   | { kind: "discography"; artistId: string }
   | { kind: "year"; year: number }
   | { kind: "tier"; artistId: string }
-  | { kind: "comment"; target: CommentIntentTarget; id: string };
+  | { kind: "comment"; target: CommentIntentTarget; id: string }
+  | { kind: "duel"; id: string; side: "a" | "b" }
+  | { kind: "duelCreate"; entityType: DuelIntentEntity; id: string };
 
-const COMMENT_TARGETS: readonly CommentIntentTarget[] = ["artist", "album", "song"];
+/** Tipos que se pueden enfrentar (los de `src/lib/duels.ts`; repetidos para no arrastrar ese módulo al cliente de autenticación). */
+export type DuelIntentEntity = "artist" | "release-group" | "recording";
+const DUEL_INTENT_ENTITIES: readonly DuelIntentEntity[] = ["artist", "release-group", "recording"];
+
+const COMMENT_TARGETS: readonly CommentIntentTarget[] = ["artist", "album", "song", "duel"];
 
 /** Fragmento del destino que abre el formulario de comentario (spec comment-box). */
 export const COMMENT_INTENT_HASH = "comentar";
@@ -31,6 +40,26 @@ export function parseCommentIntent(value: unknown): { target: CommentIntentTarge
   const target = value.slice(0, separator) as CommentIntentTarget;
   const id = parseLaminaIntent(value.slice(separator + 1));
   return COMMENT_TARGETS.includes(target) && id ? { target, id } : null;
+}
+
+/** `<uuid>:<a|b>`: el duelo y el lado tocado sin sesión; cualquier otra cosa se descarta. */
+export function parseDuelIntent(value: unknown): { id: string; side: "a" | "b" } | null {
+  if (typeof value !== "string") return null;
+  const separator = value.lastIndexOf(":");
+  if (separator < 0) return null;
+  const id = parseLaminaIntent(value.slice(0, separator));
+  const side = value.slice(separator + 1);
+  return id && (side === "a" || side === "b") ? { id, side } : null;
+}
+
+/** `<tipo>:<uuid>`: el lado fijado de un duelo por crear; cualquier otra cosa se descarta. */
+export function parseDuelCreateIntent(value: unknown): { entityType: DuelIntentEntity; id: string } | null {
+  if (typeof value !== "string") return null;
+  const separator = value.indexOf(":");
+  if (separator < 0) return null;
+  const entityType = value.slice(0, separator) as DuelIntentEntity;
+  const id = parseLaminaIntent(value.slice(separator + 1));
+  return DUEL_INTENT_ENTITIES.includes(entityType) && id ? { entityType, id } : null;
 }
 
 /** Años que acepta la intención de año: los mismos de "Tu año en discos". */
@@ -55,6 +84,8 @@ export interface BuildIntentParams {
   anio?: unknown;
   tier?: unknown;
   comentar?: unknown;
+  duelo?: unknown;
+  enfrentar?: unknown;
 }
 
 /** Los parámetros de intención de una URL. */
@@ -65,12 +96,14 @@ export function buildIntentParamsFrom(search: URLSearchParams): BuildIntentParam
     anio: search.get("anio"),
     tier: search.get("tier"),
     comentar: search.get("comentar"),
+    duelo: search.get("duelo"),
+    enfrentar: search.get("enfrentar"),
   };
 }
 
 /**
- * Intención desde los parámetros `lamina`, `discografia`, `anio`, `tier` y `comentar`. Si llegan varias, manda la de Lámina, después la de
- * discografía, la de año, la de tier de un artista y por último la de comentar.
+ * Intención desde los parámetros `lamina`, `discografia`, `anio`, `tier`, `comentar`, `duelo` y `enfrentar`. Si llegan varias, manda la de
+ * Lámina, después la de discografía, la de año, la de tier de un artista, la de comentar, la de votar en un duelo y por último la de crearlo.
  */
 export function parseBuildIntent(params: BuildIntentParams): BuildIntent | null {
   const lamina = parseLaminaIntent(params.lamina);
@@ -82,19 +115,29 @@ export function parseBuildIntent(params: BuildIntentParams): BuildIntent | null 
   const tierArtistId = parseLaminaIntent(params.tier);
   if (tierArtistId) return { kind: "tier", artistId: tierArtistId };
   const comment = parseCommentIntent(params.comentar);
-  return comment ? { kind: "comment", ...comment } : null;
+  if (comment) return { kind: "comment", ...comment };
+  const duel = parseDuelIntent(params.duelo);
+  if (duel) return { kind: "duel", ...duel };
+  const duelCreate = parseDuelCreateIntent(params.enfrentar);
+  return duelCreate ? { kind: "duelCreate", ...duelCreate } : null;
 }
 
 /** Revalida una intención guardada (el estado del flujo de Google viaja en una cookie). */
 export function normalizeBuildIntent(value: unknown): BuildIntent | null {
   if (!value || typeof value !== "object") return null;
-  const candidate = value as { kind?: unknown; id?: unknown; artistId?: unknown; year?: unknown; target?: unknown };
+  const candidate = value as { kind?: unknown; id?: unknown; artistId?: unknown; year?: unknown; target?: unknown; side?: unknown; entityType?: unknown };
   if (candidate.kind === "lamina") return parseBuildIntent({ lamina: candidate.id });
   if (candidate.kind === "discography") return parseBuildIntent({ discografia: candidate.artistId });
   if (candidate.kind === "year") return parseBuildIntent({ anio: candidate.year });
   if (candidate.kind === "tier") return parseBuildIntent({ tier: candidate.artistId });
   if (candidate.kind === "comment" && typeof candidate.target === "string" && typeof candidate.id === "string") {
     return parseBuildIntent({ comentar: `${candidate.target}:${candidate.id}` });
+  }
+  if (candidate.kind === "duel" && typeof candidate.id === "string" && typeof candidate.side === "string") {
+    return parseBuildIntent({ duelo: `${candidate.id}:${candidate.side}` });
+  }
+  if (candidate.kind === "duelCreate" && typeof candidate.entityType === "string" && typeof candidate.id === "string") {
+    return parseBuildIntent({ enfrentar: `${candidate.entityType}:${candidate.id}` });
   }
   return null;
 }
@@ -127,7 +170,25 @@ export function artistTierBuildHref(artistId: string): string {
 
 /** Destino para comentar: la página del objeto con el formulario abierto. */
 export function commentBuildHref(target: CommentIntentTarget, id: string): string {
-  return `/${target}/${id}#${COMMENT_INTENT_HASH}`;
+  return `${target === "duel" ? duelHref(id) : `/${target}/${id}`}#${COMMENT_INTENT_HASH}`;
+}
+
+/** Página de un duelo (sin slug: el id basta y el título cambia con los nombres). */
+export function duelHref(id: string): string {
+  return `/duels/${id}`;
+}
+
+/** Parámetro con el que la página del duelo emite, ya con sesión, el voto pedido sin ella. */
+export const DUEL_VOTE_PARAM = "votar";
+
+/** Creación de un duelo con un lado fijado. */
+export function duelCreateHref(entityType: DuelIntentEntity, id: string): string {
+  return `/duels/new?a=${entityType}:${id}`;
+}
+
+/** Destino de la intención de votar: el duelo con el lado tocado. */
+export function duelVoteBuildHref(id: string, side: "a" | "b"): string {
+  return `${duelHref(id)}?${DUEL_VOTE_PARAM}=${side}`;
 }
 
 /** Destino de una intención para el usuario autenticado. */
@@ -136,6 +197,8 @@ export function buildIntentDestination(intent: BuildIntent, username: string): s
   if (intent.kind === "discography") return discographyBuildHref(username, intent.artistId);
   if (intent.kind === "comment") return commentBuildHref(intent.target, intent.id);
   if (intent.kind === "tier") return artistTierBuildHref(intent.artistId);
+  if (intent.kind === "duel") return duelVoteBuildHref(intent.id, intent.side);
+  if (intent.kind === "duelCreate") return duelCreateHref(intent.entityType, intent.id);
   return yearBuildHref(username, intent.year);
 }
 
@@ -146,6 +209,8 @@ export function buildIntentQuery(intent: BuildIntent | null): string {
   if (intent.kind === "discography") return `discografia=${intent.artistId}`;
   if (intent.kind === "comment") return `comentar=${intent.target}:${intent.id}`;
   if (intent.kind === "tier") return `tier=${intent.artistId}`;
+  if (intent.kind === "duel") return `duelo=${intent.id}:${intent.side}`;
+  if (intent.kind === "duelCreate") return `enfrentar=${intent.entityType}:${intent.id}`;
   return `anio=${intent.year}`;
 }
 

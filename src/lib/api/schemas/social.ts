@@ -101,6 +101,8 @@ export const CommentSchema = z.object({
   // Estrellas del autor sobre el mismo álbum o canción, solo si esa valoración ya es pública (redesign-comment-box-phase3, D4);
   // null en artista, en respuestas y en cualquier otro caso.
   authorRating: z.object({ stars: z.number() }).nullable().default(null),
+  // Lado por el que votó el autor, solo en comentarios de un duelo (add-tournaments-phase1); null fuera de un duelo o sin voto.
+  authorDuelSide: z.enum(["a", "b"]).nullable().default(null),
 });
 export const CommentLikeResponseSchema = z.object({
   liked: z.boolean(),

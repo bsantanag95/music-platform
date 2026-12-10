@@ -37,6 +37,8 @@ const IMMUTABLE_KINDS: ReadonlySet<ShareTargetKind> = new Set<ShareTargetKind>([
   "hall_class",
   "collections",
   "collection",
+  // El duelo no muestra votos (ADR 0082): su imagen solo cambia con nombres e imágenes, que versiona el hash.
+  "duel",
 ]);
 /** Imagen privada del dueño (spec personal-share-image): nunca entra a una caché compartida. */
 const PERSONAL = "private, no-store";

@@ -45,6 +45,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       notifications: (await import(`../../messages/${resolvedLocale}/notifications.json`)).default,
       share: (await import(`../../messages/${resolvedLocale}/share.json`)).default,
       concerts: (await import(`../../messages/${resolvedLocale}/concerts.json`)).default,
+      duels: (await import(`../../messages/${resolvedLocale}/duels.json`)).default,
     },
   };
 });

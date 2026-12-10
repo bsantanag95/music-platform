@@ -17,6 +17,7 @@ import { CommentTopicLabel } from "./CommentTopicLabel";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 import { ContentActionPanel, useContentActions } from "./ContentActions";
 import { UserAvatar } from "./UserAvatar";
+import { useDuelSideNames } from "@/components/duels/duel-sides-context";
 
 export type CommentItem = CommentsResponse["comments"][number];
 
@@ -74,6 +75,7 @@ export function CommentRow({
   children,
 }: CommentRowProps) {
   const t = useTranslations("catalog.social");
+  const duelSides = useDuelSideNames();
   const tErrors = useTranslations("errors");
   const rowRef = useRef<HTMLLIElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -208,6 +210,12 @@ export function CommentRow({
             // Nota del autor sobre este álbum o canción, solo cuando ya es pública (redesign-comment-box-phase3, D4).
             <span className="self-center text-amber">
               <StarRatingDisplay value={comment.authorRating.stars} label={t("authorRating", { stars: comment.authorRating.stars })} starClassName="size-3" />
+            </span>
+          ) : null}
+          {duelSides && comment.authorDuelSide && !deactivated ? (
+            // Lado votado por el autor en el duelo (add-tournaments-phase1, spec comment-box): sigue al voto actual.
+            <span data-duel-side={comment.authorDuelSide} className="font-data text-xs text-paper-muted">
+              {t("votedFor", { name: duelSides[comment.authorDuelSide] })}
             </span>
           ) : null}
           {showTopic && comment.topic ? (
