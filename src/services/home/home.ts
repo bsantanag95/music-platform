@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { ApiError } from "@/lib/api/errors";
@@ -369,7 +369,8 @@ export async function listMyRecentActivity(
       .leftJoin(artist, eq(comment.artistId, artist.id))
       .leftJoin(releaseGroup, eq(comment.releaseGroupId, releaseGroup.id))
       .leftJoin(recording, eq(comment.recordingId, recording.id))
-      .where(and(rootCommentsOnly(), eq(comment.userId, userId), beforeCursor(comment.createdAt, comment.id, cursor)))
+      // Los comentarios de un duelo no tienen artista, disco ni canción: no son «Última vez» (add-tournaments-phase1).
+      .where(and(rootCommentsOnly(), isNull(comment.duelId), eq(comment.userId, userId), beforeCursor(comment.createdAt, comment.id, cursor)))
       .orderBy(desc(comment.createdAt), desc(comment.id))
       .limit(perSource),
 

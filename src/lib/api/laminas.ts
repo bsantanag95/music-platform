@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { ArrangeTierListRequest, LaminaDetail, LaminaSource, TierListDetail, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
+import type { ArrangeTierListRequest, BracketDetail, BracketPick, LaminaDetail, LaminaSource, TierListDetail, UpdateBracketRequest, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
 import { lazySchemas } from "./lazy-schemas";
 
 const commonSchemas = lazySchemas(() => import("./schemas/common"));
@@ -114,4 +114,31 @@ export function saveDiscographyPreference(artistId: string, preference: { sectio
     headers: json,
     body: JSON.stringify(preference),
   }).then((response) => response.preference);
+}
+
+// Cuadro personal (openspec: add-tournaments-phase1, tramo B): mismas rutas que las demás Láminas, con su propia respuesta.
+const bracket = (path: string, init: RequestInit = {}): Promise<BracketDetail> =>
+  apiFetch(path, laminasSchemas.BracketMutationResponseSchema, init).then((response) => response.bracket);
+
+export type BracketSourceInput = { type: "discography"; artistId: string } | { type: "picked"; targetIds: string[] };
+
+export function createBracket(input: { title: string; entityType: "artist" | "release-group" | "recording"; size: number; source: BracketSourceInput }) {
+  const body = { kind: "bracket", ...input };
+  return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
+}
+
+export function updateBracket(id: string, input: UpdateBracketRequest) {
+  return bracket(`/api/me/cards/${id}`, { method: "PATCH", headers: json, body: JSON.stringify(input) });
+}
+
+export function setBracketSeeds(id: string, itemIds: string[]) {
+  return bracket(`/api/me/cards/${id}/seeds`, { method: "PUT", headers: json, body: JSON.stringify({ itemIds }) });
+}
+
+export function setBracketPicks(id: string, picks: BracketPick[]) {
+  return bracket(`/api/me/cards/${id}/picks`, { method: "PUT", headers: json, body: JSON.stringify({ picks }) });
+}
+
+export function resetBracketPicks(id: string) {
+  return bracket(`/api/me/cards/${id}/picks`, { method: "DELETE" });
 }

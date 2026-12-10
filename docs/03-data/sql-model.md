@@ -1554,3 +1554,14 @@ atómicas desde `src/db/shared-limits.ts`.
 - `duel_vote (duel_id, user_id)`: PK compuesta (un voto por cuenta y duelo), `side IN ('a','b')`, `CASCADE` con el duelo y con la
   cuenta, `idx_duel_vote_user`. Cambiar el voto actualiza la fila; retirarlo la borra. No toca `rating`.
 - `share_event.target_kind` admite `duel`.
+
+## Cuadros (migración `0113`, openspec `add-tournaments-phase1` tramo B)
+
+- `user_list.kind` admite `bracket`. `chk_user_list_lamina_format` va por tipo: `top` → `top5`/`top10`/`grid9`; `bracket` → `b4`, `b8`,
+  `b16`, `b32`, `b64` (el tamaño del cuadro). `chk_user_list_lamina_kind`: `lamina_format` existe si y solo si `kind` es `top` o `bracket`.
+  La `position` del ítem es su siembra.
+- `user_list_item` suma `uq_user_list_item_list_id UNIQUE (list_id, id)`, destino de la FK compuesta del ganador.
+- `bracket_pick (list_id, round, slot)`: PK compuesta; `round` 1..6, `slot` 0..31; `winner_item_id` con `fk_bracket_pick_winner
+  (list_id, winner_item_id) → user_list_item (list_id, id) ON DELETE CASCADE` (el ganador es un ítem del mismo cuadro); `CASCADE` con el
+  cuadro; `idx_bracket_pick_winner`.
+- `share_event.target_kind` admite `bracket`.

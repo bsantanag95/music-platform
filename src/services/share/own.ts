@@ -6,12 +6,14 @@ import type { ShareFormat, ShareLocale } from "@/lib/share/kinds";
 import { updateListenEntry } from "@/services/diary/diary";
 import { isDiscographyShared } from "@/services/laminas/discography";
 import { updateLamina } from "@/services/laminas/laminas";
+import { updateBracket } from "@/services/laminas/brackets";
 import { updateTierList } from "@/services/laminas/tiers";
 import { markYearShared, readYearShare, unmarkYearShared } from "@/services/laminas/year";
 import { requestTimeZone } from "@/lib/request-time-zone";
 import { shareFormatsOf, sharePayloadFor } from "./metadata";
 import { loadDiscographyTarget } from "./targets/discography";
 import { loadLaminaTarget } from "./targets/lamina";
+import { loadBracketTarget } from "./targets/bracket";
 import { loadTierTarget } from "./targets/tier";
 import { loadYearTarget, parseYearRef } from "./targets/year";
 import { loadListenTarget, loadRatingTarget } from "./targets/relation";
@@ -21,7 +23,7 @@ import type { ShareTarget } from "./types";
 // una escucha. Lo decide el servidor: la hoja solo muestra el estado. Lo único que vuelve público algo es
 // `makeOwnPublic`, y solo esa fila.
 
-export const OWN_SHARE_KINDS = ["rating", "listen", "top", "discography", "tier", "year"] as const;
+export const OWN_SHARE_KINDS = ["rating", "listen", "top", "discography", "tier", "year", "bracket"] as const;
 export type OwnShareKind = (typeof OWN_SHARE_KINDS)[number];
 
 export function isOwnShareKind(value: string): value is OwnShareKind {
@@ -36,6 +38,7 @@ function artistOf(ref: string): string {
 function loadTarget(kind: OwnShareKind, ref: string, locale: ShareLocale, owner?: string): Promise<ShareTarget | null> {
   if (kind === "top") return loadLaminaTarget(ref, locale, { owner });
   if (kind === "tier") return loadTierTarget(ref, locale, { owner });
+  if (kind === "bracket") return loadBracketTarget(ref, locale, { owner });
   if (kind === "year") return loadYearTarget(ref, locale, { owner });
   if (kind === "discography") return loadDiscographyTarget(ref, locale, { owner });
   return kind === "rating" ? loadRatingTarget(ref, locale, { owner }) : loadListenTarget(ref, locale, { owner });
@@ -47,7 +50,7 @@ export function loadOwnTarget(kind: OwnShareKind, ref: string, locale: ShareLoca
 }
 
 function notFound(kind: OwnShareKind): ApiError {
-  if (kind === "top" || kind === "tier") return new ApiError("LAMINA_NOT_FOUND", 404, "La Lámina no existe");
+  if (kind === "top" || kind === "tier" || kind === "bracket") return new ApiError("LAMINA_NOT_FOUND", 404, "La Lámina no existe");
   if (kind === "discography") return new ApiError("DISCOGRAPHY_NOT_FOUND", 404, "La discografía no existe");
   if (kind === "year") return new ApiError("YEAR_NOT_FOUND", 404, "El año no existe");
   return kind === "rating"
@@ -109,6 +112,8 @@ export async function makeOwnPublic(kind: OwnShareKind, ref: string, locale: Sha
     await updateLamina(ref, userId, { audience: "public" });
   } else if (kind === "tier") {
     await updateTierList(ref, userId, { audience: "public" });
+  } else if (kind === "bracket") {
+    await updateBracket(ref, userId, { audience: "public" });
   } else if (kind === "year") {
     // Guarda la zona del dueño: los meses del año compartido se cuentan en ella para cualquier otra persona.
     await markYearShared(userId, parseYearRef(ref)!.year, await requestTimeZone());

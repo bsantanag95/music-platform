@@ -1,7 +1,7 @@
 # Torneos y enfrentamientos directos
 
-**Estado:** 🚧 Fase 1 en curso (2026-12-10): tramo A (duelos y enfrentamientos directos) implementado en `add-tournaments-phase1`; tramo B (torneo personal y Lámina del cuadro) pendiente. Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
-OpenSpec, para que cada cambio posterior parta del mismo contexto. Nada está implementado. Las decisiones de la §11 que
+**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
+OpenSpec, para que cada cambio posterior parta del mismo contexto. Lo implementado está en el estado de arriba; el resto sigue siendo dirección. Las decisiones de la §11 que
 figuran como **adoptadas** salen de la conversación con el dueño del producto; las **abiertas** se resuelven en la
 auditoría y los mockups, o en el cambio que las implementa, que actualiza esta tabla en el mismo cambio.
 
@@ -254,7 +254,7 @@ la comunidad acumulada y la marca.
 | T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ⏳ Abierta |
 | T11 | Carátulas en cuadros grandes | Fichas tipográficas en rondas tempranas · ADR nuevo | ✅ **Lámina del cuadro solo con texto** (mockup D); caras solo en las imágenes de un duelo |
 | T12 | Nombre visible | Torneos · Mundiales · Copas · Duelos | ⏳ Abierta (se decide junto con el nombre de la plataforma) |
-| T13 | Persistencia | `user_list` con `kind` nuevo · tablas propias | ✅ **Tablas propias** `duel` y `duel_vote` (migración `0112`, ADR 0082) |
+| T13 | Persistencia | `user_list` con `kind` nuevo · tablas propias | ✅ **Tablas propias** `duel` y `duel_vote` (migración `0112`, ADR 0082); el cuadro personal, `user_list` con `kind = 'bracket'` y `bracket_pick` (migración `0113`) |
 
 ---
 

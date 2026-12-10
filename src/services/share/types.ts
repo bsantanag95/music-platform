@@ -112,6 +112,18 @@ export interface ShareDuelSide {
   color: string;
 }
 
+/**
+ * Cuadro (add-tournaments-phase1, tramo B): solo texto, sin ninguna carátula ni foto (ADR 0082, T11). El campeón (o «en juego») y las rondas
+ * resumidas desde la final hacia atrás, con quién llegó a cada una; `null` donde el cruce anterior aún no tiene ganador.
+ */
+export interface ShareBracketCard {
+  byline: string;
+  champion: string | null;
+  championLabel: string;
+  inPlayLabel: string;
+  stages: Array<{ label: string; names: Array<string | null> }>;
+}
+
 export interface ShareCard {
   kicker: string;
   title: string;
@@ -134,6 +146,7 @@ export interface ShareCard {
   tier?: ShareTierCard;
   year?: ShareYearCard;
   duel?: ShareDuelCard;
+  bracket?: ShareBracketCard;
 }
 
 export interface ShareTarget {

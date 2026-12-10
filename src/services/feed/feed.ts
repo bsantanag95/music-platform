@@ -902,6 +902,8 @@ export async function listFeed(
                   eq(userList.kind, "tier"),
                   sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id" AND i.tier IS NOT NULL)`,
                 ),
+                // Un cuadro nace completo (add-tournaments-phase1): se anuncia como las demás Láminas.
+                eq(userList.kind, "bracket"),
               ),
               // Una lista oculta por moderación no se anuncia (expand-feed-coverage).
               eq(userList.moderationStatus, "visible"),
@@ -988,6 +990,8 @@ export async function listFeed(
             and(
               beforeCursor(comment.createdAt, comment.id, cursor),
               rootCommentsOnly(),
+              // Los comentarios de un duelo viven en su página, no en el feed (add-tournaments-phase1).
+              isNull(comment.duelId),
               // Un comentario oculto por moderación deja de aparecer en listados públicos (content-moderation).
               eq(comment.moderationStatus, "visible"),
               inArray(comment.userId, authorIds),
@@ -1229,7 +1233,7 @@ export async function listFeed(
       id: row.id,
       title: row.title,
       entityType: row.entityType as "artist" | "release-group" | "recording",
-      ...(row.kind === "top" || row.kind === "tier" ? { lamina: true } : {}),
+      ...(row.kind === "top" || row.kind === "tier" || row.kind === "bracket" ? { lamina: true } : {}),
     },
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));

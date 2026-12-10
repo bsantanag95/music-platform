@@ -7,6 +7,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, rating, userList, userListItem } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { bracketSizeOf, type BracketFormat, type BracketSize } from "@/lib/brackets/seed";
 import { enrichLists, listItems, normalizeTitle, resolveListTarget, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
@@ -22,8 +23,11 @@ export type LaminaEntityType = (typeof LAMINA_ENTITY_TYPES)[number];
 
 export const LAMINA_CAPACITY: Record<LaminaFormat, number> = { top5: 5, top10: 10, grid9: 9 };
 
-/** Láminas de autor guardadas en `user_list`: el Top N (0083) y la tier list (0086, `src/services/laminas/tiers.ts`). */
-export const LAMINA_KINDS = ["top", "tier"] as const;
+/**
+ * Láminas de autor guardadas en `user_list`: el Top N (0083), la tier list (0086, `src/services/laminas/tiers.ts`) y el cuadro (0113,
+ * `src/services/laminas/brackets.ts`).
+ */
+export const LAMINA_KINDS = ["top", "tier", "bracket"] as const;
 export type LaminaKind = (typeof LAMINA_KINDS)[number];
 
 export interface LaminaScore {
@@ -37,17 +41,21 @@ export interface LaminaSummary {
   id: string;
   kind: LaminaKind;
   title: string;
-  /** Formato del Top N; `null` en una tier list, que tiene uno solo. */
+  /** Formato del Top N; `null` en una tier list, que tiene uno solo, y en un cuadro, que tiene tamaño. */
   format: LaminaFormat | null;
-  entityType: LaminaEntityType;
+  /** Tamaño del cuadro; `null` en las demás. */
+  size: BracketSize | null;
+  /** El cuadro también admite artistas. */
+  entityType: LaminaEntityType | "artist";
   audience: Audience;
   updatedAt: string;
   itemCount: number;
   coverThumbs: string[];
 }
 
-export interface LaminaDetail extends Omit<LaminaSummary, "itemCount" | "coverThumbs" | "kind" | "format"> {
+export interface LaminaDetail extends Omit<LaminaSummary, "itemCount" | "coverThumbs" | "kind" | "format" | "size" | "entityType"> {
   format: LaminaFormat;
+  entityType: LaminaEntityType;
   showScores: boolean;
   items: LaminaItem[];
 }
@@ -172,8 +180,9 @@ export async function listMyLaminas(ownerId: string): Promise<LaminaSummary[]> {
     id: row.id,
     kind: row.kind as LaminaKind,
     title: row.title,
-    format: (row.laminaFormat as LaminaFormat | null) ?? null,
-    entityType: row.entityType as LaminaEntityType,
+    format: row.kind === "top" ? (row.laminaFormat as LaminaFormat) : null,
+    size: row.kind === "bracket" ? bracketSizeOf(row.laminaFormat as BracketFormat) : null,
+    entityType: row.entityType as LaminaEntityType | "artist",
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     itemCount: enrichment.get(row.id)?.itemCount ?? 0,

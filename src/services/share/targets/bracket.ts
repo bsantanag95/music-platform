@@ -1,0 +1,96 @@
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { appUser, userList } from "@/db/schema";
+import { bracketChampion, bracketRounds } from "@/lib/brackets/seed";
+import { localeHref } from "@/lib/catalog-links";
+import type { ShareFormat, ShareLocale } from "@/lib/share/kinds";
+import { isValidUuid } from "@/lib/validation";
+import { activeUserCondition } from "@/services/auth/account-status";
+import { getOwnedBracket, getUserBracket, type BracketDetail } from "@/services/laminas/brackets";
+import { shareTranslator } from "../i18n";
+import type { ShareTarget } from "../types";
+import { clipDescription, downloadName, ifVisible } from "./shared";
+
+// Objetivo de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B). Como las demás Láminas: como anónimo solo si un
+// anónimo puede verlo; con `owner`, la imagen privada de su dueño. Solo texto: ninguna carátula ni foto (T11), así un cuadro de 64 no
+// choca con el tope de imágenes.
+
+const FORMATS: ShareFormat[] = ["post", "story", "link"];
+/** Rondas que entran en la imagen, desde la final: con más participantes la línea dejaría de leerse. */
+const MAX_STAGE_NAMES = 16;
+
+type StageKey = "final" | "semi" | "quarter" | "r16" | "r32" | "r64";
+const STAGE_KEYS: Record<number, StageKey> = { 2: "final", 4: "semi", 8: "quarter", 16: "r16", 32: "r32", 64: "r64" };
+
+/** Quién llegó a cada ronda, desde la final hacia atrás, hasta `MAX_STAGE_NAMES` nombres por ronda. */
+export function bracketStages(bracket: BracketDetail): Array<{ participants: number; names: Array<string | null> }> {
+  const titleOf = new Map(bracket.items.map((item) => [item.id, item.target.title]));
+  const rounds = bracketRounds(
+    bracket.items.map((item) => item.id),
+    bracket.picks,
+  );
+  return rounds
+    .map((matches) => ({
+      participants: matches.length * 2,
+      names: matches.flatMap((match) => [match.a, match.b]).map((id) => (id ? (titleOf.get(id) ?? null) : null)),
+    }))
+    .filter((stage) => stage.participants <= MAX_STAGE_NAMES)
+    .reverse();
+}
+
+export async function loadBracketTarget(id: string, locale: ShareLocale, options: { owner?: string } = {}): Promise<ShareTarget | null> {
+  if (!isValidUuid(id)) return null;
+  const [owner] = await db
+    .select({ id: appUser.id, username: appUser.username, displayName: appUser.displayName, kind: userList.kind })
+    .from(userList)
+    .innerJoin(appUser, eq(appUser.id, userList.ownerId))
+    .where(and(eq(userList.id, id), activeUserCondition()))
+    .limit(1);
+  if (owner?.kind !== "bracket") return null;
+  if (options.owner && owner.id !== options.owner) return null;
+  const bracket = options.owner ? await ifVisible(getOwnedBracket(id, options.owner)) : await ifVisible(getUserBracket(owner.username, id, null));
+  if (!bracket) return null;
+
+  const t = shareTranslator(locale);
+  const handle = `@${owner.username}`;
+  const name = owner.displayName?.trim();
+  const byline = name ? `${name} · ${handle}` : handle;
+  const championId = bracketChampion(
+    bracketRounds(
+      bracket.items.map((item) => item.id),
+      bracket.picks,
+    ),
+  );
+  const champion = championId ? (bracket.items.find((item) => item.id === championId)?.target.title ?? null) : null;
+  const stages = bracketStages(bracket).map((stage) => ({ label: t(`share.image.bracket.stages.${STAGE_KEYS[stage.participants]!}`), names: stage.names }));
+  const count = t("share.image.bracket.participants", { count: bracket.size });
+  const title = t("share.image.titles.list", { title: bracket.title, author: handle });
+  const status = champion ? `${t("share.image.bracket.champion")}: ${champion}` : t("share.image.bracket.inPlay");
+  return {
+    kind: "bracket",
+    ref: id,
+    locale,
+    canonicalPath: localeHref(locale, `/users/${encodeURIComponent(owner.username)}/cards/${id}`),
+    title,
+    description: clipDescription(`${status} · ${count}`),
+    imageAlt: title,
+    downloadName: downloadName(owner.username, bracket.title),
+    formats: FORMATS,
+    card: {
+      kicker: t("share.image.kicker.bracket"),
+      title: bracket.title,
+      subtitle: handle,
+      meta: [count],
+      media: { type: "typographic" },
+      community: null,
+      credits: [],
+      bracket: {
+        byline,
+        champion,
+        championLabel: t("share.image.bracket.champion"),
+        inPlayLabel: t("share.image.bracket.inPlay"),
+        stages,
+      },
+    },
+  };
+}

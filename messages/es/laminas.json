@@ -45,7 +45,8 @@
     "top5": "Top 5",
     "top10": "Top 10",
     "grid9": "Grilla 3×3",
-    "tier": "Tier list"
+    "tier": "Tier list",
+    "bracket": "Cuadro"
   },
   "entityTypes": {
     "release-group": "Discos",
@@ -353,5 +354,105 @@
     "change": "Cambiar quién la ve",
     "autosave": "Los cambios se guardan solos.",
     "saving": "Guardando…"
+  },
+  "bracket": {
+    "create": {
+      "heading": "Nuevo cuadro",
+      "description": "Eliminación directa entre tus artistas, discos o canciones: eliges ganador cruce a cruce hasta el campeón.",
+      "type": "Qué se enfrenta",
+      "types": {
+        "artist": "Artistas",
+        "release-group": "Discos",
+        "recording": "Canciones"
+      },
+      "size": "Tamaño",
+      "sizeOption": "{size}",
+      "source": "De dónde salen",
+      "sources": {
+        "discography": "Discografía de un artista",
+        "ratings": "Mis valoraciones",
+        "favorites": "Mis favoritos",
+        "list": "Una lista",
+        "manual": "A mano"
+      },
+      "search": {
+        "discography": "Artista",
+        "manual": {
+          "artist": "Buscar un artista",
+          "release-group": "Buscar un disco",
+          "recording": "Buscar una canción"
+        }
+      },
+      "change": "Cambiar",
+      "picked": "{count, plural, one {# elegido} other {# elegidos}} de {size}",
+      "remove": "Quitar {name}",
+      "fitNote": "Con menos participantes que el tamaño, el cuadro queda en el mayor que cabe (mínimo 4). Con más, entran los que mejor valoraste.",
+      "tooFew": "Hacen falta al menos 4 participantes.",
+      "privateNote": "Nace solo para ti. Elegir ganadores nunca cambia tus notas ni vota en duelos.",
+      "submit": "Armar cuadro",
+      "pending": "Armando…",
+      "failed": "No se pudo armar. Inténtalo de nuevo.",
+      "suggestedTitle": {
+        "discography": "Cuadro de {artist}",
+        "generic": "Mi cuadro de {kind}"
+      },
+      "kinds": {
+        "artist": "artistas",
+        "release-group": "discos",
+        "recording": "canciones"
+      }
+    },
+    "format": "Cuadro de {size}",
+    "itemCount": "{count, plural, one {# participante} other {# participantes}}",
+    "tabs": {
+      "label": "Vista del cuadro",
+      "play": "Jugar",
+      "seeds": "Siembra",
+      "rounds": "Cuadro"
+    },
+    "stages": {
+      "final": "Final",
+      "semi": "Semifinales",
+      "quarter": "Cuartos de final",
+      "r16": "Octavos de final",
+      "r32": "Dieciseisavos",
+      "r64": "Primera ronda"
+    },
+    "champion": "Campeón",
+    "inPlay": "En juego",
+    "tbd": "Por definir",
+    "seed": "Siembra {seed}",
+    "progress": "{stage} · cruce {current} de {total}",
+    "choose": "Elige a {name}",
+    "chosen": "{name}, elegido",
+    "dontKnow": "No conozco a ninguno",
+    "resolveMatch": "Resolver por mis notas",
+    "resolveRound": "Resolver la ronda por mis notas",
+    "resolveHint": "Gana la mejor nota tuya; sin notas o con empate, la mejor siembra.",
+    "announce": "Elegiste a {name}.",
+    "doneTitle": "¡Cuadro completo!",
+    "doneText": "{name} es tu campeón. Puedes cambiar cualquier elección desde la vista Cuadro.",
+    "reset": "Volver a empezar",
+    "resetTitle": "¿Volver a empezar?",
+    "resetMessage": "Se borran todas tus elecciones y el cuadro vuelve a la primera ronda.",
+    "changeTitle": "¿Cambiar esta elección?",
+    "changeMessage": "{count, plural, one {Se borra # elección posterior que dependía de ella.} other {Se borran # elecciones posteriores que dependían de ella.}}",
+    "changeConfirm": "Cambiar",
+    "seedsHint": "El orden es la siembra: el 1 es tu favorito y solo se cruza con el 2 en la final.",
+    "seedsSave": "Guardar siembra",
+    "seedsSaved": "Siembra guardada.",
+    "seedsTitle": "¿Guardar la nueva siembra?",
+    "seedsMessage": "Cambiar la siembra borra tus elecciones: el cuadro vuelve a la primera ronda.",
+    "moveUp": "Subir {name}",
+    "moveDown": "Bajar {name}",
+    "saveError": "No se pudo guardar. Inténtalo de nuevo.",
+    "matchLabel": "{a} contra {b}",
+    "winner": "ganador",
+    "eliminated": "eliminado",
+    "emptyHint": "Arma el cuadro para publicarlo.",
+    "cta": {
+      "title": "Arma tu propio cuadro",
+      "description": "Elige tus participantes y decide cruce a cruce quién gana."
+    }
   }
 }

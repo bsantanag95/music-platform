@@ -47,6 +47,8 @@ vi.mock("@/services/laminas/tiers", () => ({
   addTierListItem: mocks.addTier,
 }));
 
+vi.mock("@/services/laminas/brackets", () => ({ createBracket: vi.fn(), updateBracket: vi.fn(), getOwnedBracket: vi.fn() }));
+
 import { PATCH } from "./[id]/route";
 import { POST as addItem, PUT as reorder } from "./[id]/items/route";
 import { DELETE as removeItem } from "./[id]/items/[itemId]/route";

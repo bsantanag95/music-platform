@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (45)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `concert-videos`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `duels`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09; `duels` desde 2026-12-10) |
+| **En el CI (46)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `concert-videos`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `duels`, `brackets`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09; `duels` y `brackets` desde 2026-12-10) |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -182,6 +182,13 @@ mira `performance.now()`/`hrtime`):
   mbid::text LIKE '5e0ce000-0000-4000-8000-00000000d0e%';`. Necesita la migración `0112` aplicada. Verifica la forma canónica del
   par y su índice único (orden invertido y creaciones simultáneas), el voto único (cambiar y retirar), el reparto solo para quien
   votó, los comentarios con el lado votado del autor, la dirección propia del comentario y el borrado de una cuenta.
+- `smoke-test-brackets.ts` (cambio `add-tournaments-phase1`, tramo B) crea seis artistas sintéticos (MBID
+  `5e0ce000-0000-4000-8000-00000000b7a1…6`) y un usuario `smoke_bracket_*` con valoraciones y cuadros, y los borra al terminar (también si
+  falla; la cascada del usuario limpia cuadros, ítems, elecciones y valoraciones). Si se interrumpió, limpiar con `DELETE FROM app_user WHERE
+  username LIKE 'smoke_bracket_%'; DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%';`. Necesita la migración
+  `0113` aplicada. Verifica el ajuste del tamaño a los participantes, la siembra por las notas del dueño, las elecciones (ganador que no
+  llega, cambiar una borra las dependientes), la FK compuesta del ganador, que cambiar la siembra borra las elecciones, la visibilidad
+  (nace privado) y la imagen solo texto.
 - `smoke-test-comment-box.ts` (cambio `redesign-comment-box-phase3`) crea un artista y un álbum sintéticos (MBID
   `5e0ce000-0000-4000-8000-0000000cb001` / `…cb002`) y usuarios `smoke_cbox_*` con valoraciones, una reseña, marcas,
   comentarios y likes, y los borra al terminar (también si falla). Si se interrumpió, limpiar con `DELETE FROM app_user

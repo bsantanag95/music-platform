@@ -32,6 +32,9 @@ const eslintConfig = [
       // Worktrees locales anidados: copias completas del repo que no deben
       // lintarse desde el árbol principal.
       ".claude/worktrees/**",
+      // Salidas de Playwright (ignoradas en git): el informe de un E2E fallido trae JS minificado.
+      "e2e/.report/**",
+      "e2e/.results/**",
     ],
   },
   {

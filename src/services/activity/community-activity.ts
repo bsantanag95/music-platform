@@ -7,7 +7,7 @@
 // (openspec: fix-db-high-priority, D1): cada fuente lee `pageSize + 1` filas
 // anteriores al cursor y la fusión usa la misma clave `(fecha, id)`.
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, artist, comment, rating, recording, releaseGroup, review } from "@/db/schema";
 import { rootCommentsOnly } from "@/services/social/comment-roots";
@@ -146,6 +146,8 @@ export async function listCommunityActivity(
       .where(
         and(
           rootCommentsOnly(),
+          // Los comentarios de un duelo viven en su página, no en la actividad (add-tournaments-phase1).
+          isNull(comment.duelId),
           eq(comment.moderationStatus, "visible"),
           visibility(comment.userId),
           beforeCursor(comment.createdAt, comment.id, cursor),

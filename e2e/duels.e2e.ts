@@ -25,8 +25,9 @@ test("crea un duelo desde una canción, vota, ve el reparto y comenta con su vot
   await vote.click();
   await expect(page.getByRole("button", { name: `${second}: 100 %` })).toHaveAttribute("aria-pressed", "true");
 
-  // El formulario empieza plegado tras la pregunta del duelo.
-  const opener = page.getByRole("button", { name: `¿Quién gana: ${first} vs ${second}?` });
+  // El formulario empieza plegado tras la pregunta del duelo. El par se guarda en forma canónica (el id menor primero) y los ids de las
+  // canciones sembradas cambian en cada corrida: la pregunta puede nombrarlas en cualquier orden.
+  const opener = page.getByRole("button", { name: new RegExp(`^¿Quién gana: (${first} vs ${second}|${second} vs ${first})\\?$`) });
   await waitForHydration(opener);
   await opener.click();
   const composer = page.getByRole("textbox", { name: "Comentario" });

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { CreateLaminaRequestSchema, CreateTierListRequestSchema } from "@/lib/api/schemas/laminas";
+import { CreateBracketRequestSchema, CreateLaminaRequestSchema, CreateTierListRequestSchema } from "@/lib/api/schemas/laminas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
+import { createBracket } from "@/services/laminas/brackets";
 import { createLamina, listMyLaminas } from "@/services/laminas/laminas";
 import { createTierList } from "@/services/laminas/tiers";
 import { readJsonBody } from "@/lib/http/request-body";
@@ -14,6 +15,13 @@ export const GET = withErrorHandling(async () => {
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const body: unknown = await readJsonBody(request);
+  if (body && typeof body === "object" && "kind" in body && body.kind === "bracket") {
+    const bracket = CreateBracketRequestSchema.safeParse(body);
+    if (!bracket.success) throw new ApiError("VALIDATION_ERROR", 400, "El cuadro no es válido");
+    // Nace privado siempre (lo impone el servicio): no abre nada, así que no exige permiso social.
+    const user = await requireUser();
+    return NextResponse.json({ bracket: await createBracket(user.id, bracket.data) }, { status: 201 });
+  }
   if (body && typeof body === "object" && "kind" in body && body.kind === "tier") {
     const tier = CreateTierListRequestSchema.safeParse(body);
     if (!tier.success) throw new ApiError("VALIDATION_ERROR", 400, "La tier list no es válida");

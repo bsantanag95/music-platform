@@ -22,6 +22,7 @@ import {
   date,
   check,
   primaryKey,
+  foreignKey,
   unique,
   uniqueIndex,
   index,
@@ -1345,9 +1346,13 @@ isOfficial: boolean("is_official").notNull().default(false),
     check("chk_user_list_title", sql`length(${t.title}) <= 100`),
     check("chk_user_list_description", sql`${t.description} IS NULL OR length(${t.description}) <= 500`),
     check("chk_user_list_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
-    check("chk_user_list_kind", sql`${t.kind} IN ('standard', 'artist_journey', 'custom_journey', 'top', 'tier')`),
-    check("chk_user_list_lamina_format", sql`${t.laminaFormat} IS NULL OR ${t.laminaFormat} IN ('top5', 'top10', 'grid9')`),
-    check("chk_user_list_lamina_kind", sql`(${t.kind} = 'top') = (${t.laminaFormat} IS NOT NULL)`),
+    check("chk_user_list_kind", sql`${t.kind} IN ('standard', 'artist_journey', 'custom_journey', 'top', 'tier', 'bracket')`),
+    // Cuadro (0113): `kind = 'bracket'` guarda su tamaño en `lamina_format` (b4 … b64).
+    check(
+      "chk_user_list_lamina_format",
+      sql`${t.laminaFormat} IS NULL OR (${t.kind} = 'top' AND ${t.laminaFormat} IN ('top5', 'top10', 'grid9')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} IN ('b4', 'b8', 'b16', 'b32', 'b64'))`,
+    ),
+    check("chk_user_list_lamina_kind", sql`(${t.kind} IN ('top', 'bracket')) = (${t.laminaFormat} IS NOT NULL)`),
     check("chk_user_list_lamina_entity", sql`${t.kind} <> 'top' OR ${t.entityType} IN ('release-group', 'recording')`),
     // fn_tier_labels_valid (0086, 0107): siete etiquetas de 1 a 12 caracteres, sin espacios a los costados.
     check("chk_user_list_tier_labels", sql`${t.tierLabels} IS NULL OR fn_tier_labels_valid(${t.tierLabels})`),
@@ -1379,12 +1384,38 @@ export const userListItem = pgTable(
     index("idx_user_list_item_recording").on(t.recordingId).where(sql`${t.recordingId} IS NOT NULL`),
     index("idx_user_list_item_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
     check("chk_user_list_item_tier", sql`${t.tier} IS NULL OR ${t.tier} BETWEEN 0 AND 6`),
+    // Destino de la FK compuesta de `bracket_pick` (0113): el ganador es de ese mismo cuadro.
+    unique("uq_user_list_item_list_id").on(t.listId, t.id),
     check(
       "chk_user_list_item_single_target",
       sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,
     ),
   ],
 );
+
+// Elecciones de un cuadro personal (0113, openspec add-tournaments-phase1): una por cruce. Que el ganador llegue a ese cruce
+// lo valida el servicio con la lista bloqueada; la FK compuesta garantiza que sea de ese mismo cuadro.
+export const bracketPick = pgTable(
+  "bracket_pick",
+  {
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => userList.id, { onDelete: "cascade" }),
+    round: smallint("round").notNull(),
+    slot: smallint("slot").notNull(),
+    winnerItemId: uuid("winner_item_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.listId, t.round, t.slot] }),
+    foreignKey({ name: "fk_bracket_pick_winner", columns: [t.listId, t.winnerItemId], foreignColumns: [userListItem.listId, userListItem.id] }).onDelete("cascade"),
+    index("idx_bracket_pick_winner").on(t.listId, t.winnerItemId),
+    check("chk_bracket_pick_round", sql`${t.round} BETWEEN 1 AND 6`),
+    check("chk_bracket_pick_slot", sql`${t.slot} BETWEEN 0 AND 31`),
+  ],
+);
+
+export type BracketPickRow = typeof bracketPick.$inferSelect;
 
 // Guardar / seguir listas ajenas (cambio rework-lists-section). Marcador
 // privado por (saver_id, list_id); `following` habilita que las
@@ -2896,7 +2927,7 @@ export const shareEvent = pgTable(
     index("idx_share_event_target").on(t.targetKind, t.targetRef),
     check(
       "chk_share_event_target_kind",
-      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year', 'duel')`,
+      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year', 'duel', 'bracket')`,
     ),
     check("chk_share_event_target_ref", sql`char_length(${t.targetRef}) BETWEEN 1 AND 200`),
     check(

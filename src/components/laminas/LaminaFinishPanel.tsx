@@ -23,7 +23,7 @@ export function LaminaFinishPanel({
   emptyHint,
   onPublish,
 }: {
-  kind: "top" | "tier";
+  kind: "top" | "tier" | "bracket";
   refId: string;
   ownerUsername: string;
   audience: LaminaAudience;

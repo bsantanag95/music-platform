@@ -108,6 +108,52 @@ export const ArrangeTierListRequestSchema = z.object({
 });
 export type ArrangeTierListRequest = z.infer<typeof ArrangeTierListRequestSchema>;
 
+// Cuadro personal (openspec: add-tournaments-phase1, tramo B). La nota del dueño solo llega al dueño.
+export const BracketEntityTypeSchema = z.enum(["artist", "release-group", "recording"]);
+export const BracketSizeSchema = z.union([z.literal(4), z.literal(8), z.literal(16), z.literal(32), z.literal(64)]);
+export const BracketPickSchema = z.object({
+  round: z.number().int().min(1).max(6),
+  slot: z.number().int().min(0).max(31),
+  winner: z.uuid(),
+});
+export type BracketPick = z.infer<typeof BracketPickSchema>;
+export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64) });
+export const BracketDetailSchema = z.object({
+  id: z.uuid(),
+  kind: z.literal("bracket"),
+  title: z.string(),
+  entityType: BracketEntityTypeSchema,
+  size: BracketSizeSchema,
+  audience: DiaryAudienceSchema,
+  updatedAt: z.string(),
+  items: z.array(BracketItemSchema).max(64),
+  picks: z.array(BracketPickSchema).max(63),
+});
+export type BracketDetail = z.infer<typeof BracketDetailSchema>;
+export type BracketItem = z.infer<typeof BracketItemSchema>;
+
+export const BracketMutationResponseSchema = z.object({ bracket: BracketDetailSchema });
+
+export const CreateBracketRequestSchema = z.object({
+  kind: z.literal("bracket"),
+  title: z.string().trim().min(1).max(100),
+  entityType: BracketEntityTypeSchema,
+  size: BracketSizeSchema,
+  source: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("discography"), artistId: z.uuid() }),
+    // Lo elegido en la vista previa de tus valoraciones, favoritos o una lista, o con el buscador.
+    z.object({ type: z.literal("picked"), targetIds: z.array(z.uuid()).min(1).max(64) }),
+  ]),
+});
+
+export const UpdateBracketRequestSchema = z
+  .object({ title: z.string().trim().min(1).max(100).optional(), audience: DiaryAudienceSchema.optional() })
+  .refine((value) => Object.keys(value).length > 0);
+export type UpdateBracketRequest = z.infer<typeof UpdateBracketRequestSchema>;
+
+export const BracketSeedsRequestSchema = z.object({ itemIds: z.array(z.uuid()).min(4).max(64) });
+export const BracketPicksRequestSchema = z.object({ picks: z.array(BracketPickSchema).min(1).max(63) });
+
 // Fuentes de una Lámina (openspec: add-top-n-lamina-phase2).
 export const LaminaSourceSchema = z.enum(["ratings", "favorites", "list"]);
 export type LaminaSource = z.infer<typeof LaminaSourceSchema>;

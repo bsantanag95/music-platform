@@ -299,6 +299,15 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
     vs. otra persona», §4.4), tiers de la comunidad en géneros, décadas y premios, y tier lists en la actividad y en
     Inicio.
 
+### 4.3b Cuadro — *de autor* (`add-tournaments-phase1`, tramo B)
+
+- Torneo personal de eliminación directa (`docs/05-features/tournaments.md`): artistas, discos o canciones; 4 a 64. Se arma en `/me/cards`
+  («Nuevo cuadro»), se juega en su editor (pila de duelos en el teléfono, quiniela por ronda en escritorio) y se publica con el paso común.
+- Página pública `/users/<u>/cards/<id>`: las rondas como planilla, ganadores resaltados y el campeón (o «En juego»).
+- Tipo de objetivo `bracket` (Publicación, Historia, Enlace): **solo texto**, ninguna carátula ni foto, así un cuadro de 64 no choca con el
+  tope de imágenes (ADR 0051). Muestra el campeón y las rondas desde la final hacia atrás; un cruce sin ganador va como «?». Privado: imagen
+  genérica para el resto y la privada para su dueño, como las demás Láminas.
+
 ### 4.4 Otras láminas propuestas
 
 Ordenadas por valor estimado / costo. Ninguna entra en la primera ronda; quedan registradas para no

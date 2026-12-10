@@ -261,6 +261,50 @@ describe("renderShareImage", () => {
     });
   });
 
+  describe("cuadro", () => {
+    // Solo texto: el cuadro nunca pide una imagen (T11).
+    const names = (count: number) => Array.from({ length: count }, (_, index) => (index === 2 ? "The Rise and Fall of Ziggy Stardust and the Spiders from Mars" : `Disco ${index + 1}`));
+    const bracket = (champion: string | null, open = false) => ({
+      kicker: "Cuadro",
+      title: "Cuadro de Bowie",
+      subtitle: "@ana",
+      meta: ["64 participantes"],
+      media: { type: "typographic" as const },
+      community: null,
+      credits: [],
+      bracket: {
+        byline: "Ana · @ana",
+        champion,
+        championLabel: "Campeón",
+        inPlayLabel: "En juego",
+        stages: [
+          { label: "Final", names: open ? [names(1)[0]!, null] : names(2) },
+          { label: "Semifinales", names: names(4) },
+          { label: "Cuartos de final", names: names(8) },
+          { label: "Octavos de final", names: names(16) },
+        ],
+      },
+    });
+
+    it.each([
+      ["completo", "post", 1080, 1350],
+      ["completo", "story", 1080, 1920],
+      ["completo", "link", 1200, 630],
+    ] as const)("%s en %s", async (name, canvas, width, height) => {
+      images.cover.mockClear();
+      const { bytes, meta } = await size(await renderShareImage(target(bracket("Disco 1")), "es", { format: canvas }));
+      expect([meta.width, meta.height]).toEqual([width, height]);
+      expect(images.cover).not.toHaveBeenCalled();
+      await keep(`bracket-${name}-${canvas}`, bytes);
+    });
+
+    it("en juego, con un cruce sin ganador", async () => {
+      const { bytes, meta } = await size(await renderShareImage(target(bracket(null, true)), "es", { format: "post" }));
+      expect([meta.width, meta.height]).toEqual([1080, 1350]);
+      await keep("bracket-en-juego-post", bytes);
+    });
+  });
+
   describe("año en discos", () => {
     const cover = (n: number, withCover: boolean) => ({ url: withCover ? "https://coverartarchive.org/x" : null, fallbackTitle: `Disco ${n}`, fallbackSubtitle: "Banda" });
     beforeEach(async () => {

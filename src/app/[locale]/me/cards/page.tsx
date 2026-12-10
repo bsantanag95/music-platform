@@ -1,5 +1,6 @@
 import { getTimeZone, getTranslations } from "next-intl/server";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { BracketCreateForm } from "@/components/laminas/BracketCreateForm";
 import { LaminaCreateForm } from "@/components/laminas/LaminaCreateForm";
 import { TierListCreateForm } from "@/components/laminas/TierListCreateForm";
 import { Link } from "@/i18n/navigation";
@@ -37,6 +38,7 @@ async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: 
       {tierInspiration ? <TierListCreateForm inspiration={tierInspiration} /> : null}
       <LaminaCreateForm currentYear={currentYear} inspiration={inspiration} />
       {tierInspiration ? null : <TierListCreateForm />}
+      <BracketCreateForm />
       {laminas.length === 0 ? (
         <p className="font-body text-sm text-paper-muted">{t("noLaminas")}</p>
       ) : (
@@ -51,8 +53,13 @@ async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: 
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="truncate font-display text-sm text-paper">{lamina.title}</span>
                   <span className="font-data text-xs text-paper-muted">
-                    {lamina.format ? t(`formats.${lamina.format}`) : t("formats.tier")} · {t(`audience.${lamina.audience}`)} ·{" "}
-                    {lamina.kind === "tier" ? t(`tier.itemCount.${lamina.entityType}`, { count: lamina.itemCount }) : t("itemCount", { count: lamina.itemCount })}
+                    {lamina.format ? t(`formats.${lamina.format}`) : lamina.size ? t("bracket.format", { size: lamina.size }) : t("formats.tier")} ·{" "}
+                    {t(`audience.${lamina.audience}`)} ·{" "}
+                    {lamina.kind === "tier" && lamina.entityType !== "artist"
+                      ? t(`tier.itemCount.${lamina.entityType}`, { count: lamina.itemCount })
+                      : lamina.kind === "bracket"
+                        ? t("bracket.itemCount", { count: lamina.itemCount })
+                        : t("itemCount", { count: lamina.itemCount })}
                   </span>
                 </span>
               </Link>

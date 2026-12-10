@@ -84,50 +84,52 @@ puede commitearse aparte.
 
 ## 8. Cuadro: datos y reglas puras
 
-- [ ] 8.1 `src/lib/brackets/seed.ts`: `seedBracket(n)` (siembra estándar) y derivación de rondas y cruces; tests de
+- [x] 8.1 `src/lib/brackets/seed.ts`: `seedBracket(n)` (siembra estándar) y derivación de rondas y cruces; tests de
       propiedades con `fast-check` (cada siembra una vez; 1 y 2 en mitades opuestas; 2^k primeras en ramas distintas)
-- [ ] 8.2 `resolveByRatings(cruce, notas, siembra)` y "no conozco" como función pura; tests
-- [ ] 8.3 Validación de una elección (el ganador llega a ese cruce) y cálculo de elecciones dependientes a borrar; tests
+- [x] 8.2 `resolveByRatings(cruce, notas, siembra)` y "no conozco" como función pura; tests
+- [x] 8.3 Validación de una elección (el ganador llega a ese cruce) y cálculo de elecciones dependientes a borrar; tests
       de propiedades
-- [ ] 8.4 Migración del cuadro: `user_list.kind` con `'bracket'`, `entity_type` con `'artist'` solo para `bracket`,
+- [x] 8.4 Migración del cuadro: `user_list.kind` con `'bracket'`, `entity_type` con `'artist'` solo para `bracket`,
       `lamina_format` con `b4…b64` solo para `bracket`, `bracket_pick`, `chk_share_event_target_kind` con `bracket`;
       espejo en `schema.ts`
 
 ## 9. Cuadro: servicio y API
 
-- [ ] 9.1 `src/services/laminas/brackets.ts`: crear desde origen (discografía, canciones de un artista, lista,
+- [x] 9.1 `src/services/laminas/brackets.ts`: crear desde origen (discografía, canciones de un artista, lista,
       favoritos, a mano), recorte por nota del dueño, tamaño a la potencia de 2 que cabe, mínimo 4, sin repetidos;
       nace "Solo yo"
-- [ ] 9.2 Reordenar la siembra (borra elecciones con confirmación del cliente); guardar y cambiar elecciones en
+      — Hecho: discografía (discos o sus canciones), valoraciones, favoritos, lista y a mano; un cuadro de artistas se arma a mano.
+- [x] 9.2 Reordenar la siembra (borra elecciones con confirmación del cliente); guardar y cambiar elecciones en
       transacción; resolver por notas
-- [ ] 9.3 `POST /api/me/cards` con `kind: 'bracket'`, `PUT /api/me/cards/[id]/seeds`, `PUT /api/me/cards/[id]/picks`;
+- [x] 9.3 `POST /api/me/cards` con `kind: 'bracket'`, `PUT /api/me/cards/[id]/seeds`, `PUT /api/me/cards/[id]/picks`;
       esquemas, contratos y tests de route handlers
-- [ ] 9.4 `findVisibleLamina` y la página pública de Láminas aceptan el cuadro con la audiencia existente
+- [x] 9.4 `findVisibleLamina` y la página pública de Láminas aceptan el cuadro con la audiencia existente
 
 ## 10. Cuadro: interfaz
 
-- [ ] 10.1 Editor del cuadro en `/me/cards/[id]`: participantes, siembra reordenable, tamaño, origen
-- [ ] 10.2 Juego: pila de duelos en el teléfono y quiniela por ronda en escritorio, guardado al elegir, "Resolver por
+- [x] 10.1 Editor del cuadro en `/me/cards/[id]`: participantes, siembra reordenable, tamaño, origen
+      — Hecho: tamaño, origen y participantes se eligen al crear (`BracketCreateForm`); el editor reordena la siembra.
+- [x] 10.2 Juego: pila de duelos en el teléfono y quiniela por ronda en escritorio, guardado al elegir, "Resolver por
       mis notas", "No conozco a ninguno", aviso al cambiar una elección temprana
-- [ ] 10.3 Vista de rondas como planilla (ganadores resaltados, eliminados atenuados, campeón) en la página pública
-- [ ] 10.4 "Cuadro" entre los formatos de `/me/cards` y paso de publicación existente al terminar
-- [ ] 10.5 Mensajes es/en; `pnpm run i18n:client-messages`; tests de componentes (teclado y lector de pantalla en el
+- [x] 10.3 Vista de rondas como planilla (ganadores resaltados, eliminados atenuados, campeón) en la página pública
+- [x] 10.4 "Cuadro" entre los formatos de `/me/cards` y paso de publicación existente al terminar
+- [x] 10.5 Mensajes es/en; `pnpm run i18n:client-messages`; tests de componentes (teclado y lector de pantalla en el
       juego)
 
 ## 11. Cuadro: Lámina
 
-- [ ] 11.1 `bracket` en `SHARE_TARGET_KINDS`; cargador `targets/bracket.ts` con la audiencia de las Láminas;
+- [x] 11.1 `bracket` en `SHARE_TARGET_KINDS`; cargador `targets/bracket.ts` con la audiencia de las Láminas;
       `BracketFrame` tipográfico (Publicación, Historia, Enlace)
-- [ ] 11.2 Tests: sin imágenes, cuadro de 64, cuadro incompleto ("en juego"), imagen genérica si es privado
+- [x] 11.2 Tests: sin imágenes, cuadro de 64, cuadro incompleto ("en juego"), imagen genérica si es privado
 
 ## 12. Documentación y cierre del tramo B
 
-- [ ] 12.1 `docs/01-domain/domain-model.md` y `business-rules.md` (duelo, voto, cuadro, reglas en SQL);
+- [x] 12.1 `docs/01-domain/domain-model.md` y `business-rules.md` (duelo, voto, cuadro, reglas en SQL);
       `docs/03-data/sql-model.md` (migración 0112); `docs/05-features/sharing.md` (tipos `duel` y `bracket`);
       `docs/05-features/tournaments.md` (fase 1 implementada, T5 y T13 resueltas)
-- [ ] 12.2 Ayuda (duelos y cuadros) y Privacidad (votos: se ven solo como total y reparto, salvo el lado propio junto
+- [x] 12.2 Ayuda (duelos y cuadros) y Privacidad (votos: se ven solo como total y reparto, salvo el lado propio junto
       a un comentario propio; borrado con la cuenta) en `messages/{es,en}/{info,legal}.json` y fechas en
       `src/lib/info-pages.ts`
-- [ ] 12.3 Smoke test del cuadro (`scripts/smoke-test-brackets.ts`) en la lista de CI y E2E de armar → jugar →
+- [x] 12.3 Smoke test del cuadro (`scripts/smoke-test-brackets.ts`) en la lista de CI y E2E de armar → jugar →
       publicar; filas en `feature-map.md`
-- [ ] 12.4 `pnpm run typecheck && pnpm run lint && pnpm run build`, `pnpm run verify -- --full`
+- [x] 12.4 `pnpm run typecheck && pnpm run lint && pnpm run build`, `pnpm run verify -- --full`
