@@ -1353,10 +1353,10 @@ isOfficial: boolean("is_official").notNull().default(false),
     check("chk_user_list_description", sql`${t.description} IS NULL OR length(${t.description}) <= 500`),
     check("chk_user_list_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
     check("chk_user_list_kind", sql`${t.kind} IN ('standard', 'artist_journey', 'custom_journey', 'top', 'tier', 'bracket')`),
-    // Cuadro (0113): `kind = 'bracket'` guarda su tamaño en `lamina_format` (b4 … b64).
+    // Cuadro (0113): `kind = 'bracket'` guarda su tamaño en `lamina_format` (b4 … b64); grupos + eliminación, g8 … g64 (0115).
     check(
       "chk_user_list_lamina_format",
-      sql`${t.laminaFormat} IS NULL OR (${t.kind} = 'top' AND ${t.laminaFormat} IN ('top5', 'top10', 'grid9')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} IN ('b4', 'b8', 'b16', 'b32', 'b64'))`,
+      sql`${t.laminaFormat} IS NULL OR (${t.kind} = 'top' AND ${t.laminaFormat} IN ('top5', 'top10', 'grid9')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} IN ('b4', 'b8', 'b16', 'b32', 'b64', 'g8', 'g16', 'g32', 'g64'))`,
     ),
     check("chk_user_list_lamina_kind", sql`(${t.kind} IN ('top', 'bracket')) = (${t.laminaFormat} IS NOT NULL)`),
     check("chk_user_list_lamina_entity", sql`${t.kind} <> 'top' OR ${t.entityType} IN ('release-group', 'recording')`),
@@ -1418,8 +1418,9 @@ export const bracketPick = pgTable(
     primaryKey({ columns: [t.listId, t.round, t.slot] }),
     foreignKey({ name: "fk_bracket_pick_winner", columns: [t.listId, t.winnerItemId], foreignColumns: [userListItem.listId, userListItem.id] }).onDelete("cascade"),
     index("idx_bracket_pick_winner").on(t.listId, t.winnerItemId),
-    check("chk_bracket_pick_round", sql`${t.round} BETWEEN 1 AND 6`),
-    check("chk_bracket_pick_slot", sql`${t.slot} BETWEEN 0 AND 31`),
+    // Ronda 0 = fase de grupos (0115), con slot = grupo·6 + duelo.
+    check("chk_bracket_pick_round", sql`${t.round} BETWEEN 0 AND 6`),
+    check("chk_bracket_pick_slot", sql`(${t.round} = 0 AND ${t.slot} BETWEEN 0 AND 95) OR (${t.round} >= 1 AND ${t.slot} BETWEEN 0 AND 31)`),
   ],
 );
 
@@ -1429,6 +1430,8 @@ export type BracketPickRow = typeof bracketPick.$inferSelect;
 // guarda aquí; `change_version` lo suben triggers en la misma transacción que cambia lo que cuenta, y el resultado está
 // viejo mientras `change_version > computed_version`.
 export type TournamentEntityType = "artist" | "release-group" | "recording";
+/** Eliminación directa o grupos de 4 + eliminación (0115). */
+export type TournamentFormat = "knockout" | "groups";
 
 export const tournament = pgTable(
   "tournament",
@@ -1436,6 +1439,7 @@ export const tournament = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     entityType: text("entity_type").$type<TournamentEntityType>().notNull(),
     size: smallint("size").notNull(),
+    format: text("format").$type<TournamentFormat>().notNull().default("knockout"),
     originListId: uuid("origin_list_id").references((): AnyPgColumn => userList.id, { onDelete: "set null" }),
     changeVersion: bigint("change_version", { mode: "number" }).notNull().default(1),
     computedVersion: bigint("computed_version", { mode: "number" }).notNull().default(0),
@@ -1451,6 +1455,8 @@ export const tournament = pgTable(
     check("chk_tournament_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
     check("chk_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64)`),
     check("chk_tournament_plays", sql`${t.plays} >= 0`),
+    check("chk_tournament_format", sql`${t.format} IN ('knockout', 'groups')`),
+    check("chk_tournament_groups_size", sql`${t.format} = 'knockout' OR ${t.size} >= 8`),
     check("chk_tournament_champion", sql`${t.championSeed} IS NULL OR ${t.championSeed} BETWEEN 1 AND ${t.size}`),
     check("chk_tournament_finalist", sql`${t.finalistSeed} IS NULL OR ${t.finalistSeed} BETWEEN 1 AND ${t.size}`),
   ],

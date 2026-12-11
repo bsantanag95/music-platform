@@ -606,3 +606,17 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Palmarés: campeón o finalista de la comunidad en torneos con página y 3 jugadas o más. La ficha del catálogo no muestra «% de duelos
   ganados» (T10).
 
+## Grupos + eliminación (`add-tournaments-phase4`, ADR 0084)
+
+- Un cuadro (y su torneo) es de eliminación directa o de grupos + eliminación. Grupos: 8, 16, 32 o 64 participantes en grupos de 4
+  (`g8`…`g64`, `chk_tournament_groups_size`); con menos de 8 no se crea. «Arma la tuya» copia el formato.
+- Los grupos salen de la siembra por bombos en serpentina: cada grupo tiene uno de cada bombo y las dos primeras siembras no comparten grupo.
+  Cambiar la siembra rearma los grupos y borra las elecciones.
+- Cada grupo juega 6 duelos (todos contra todos), con un ganador cada uno. Tabla por victorias; entre dos empatados decide su duelo, entre
+  tres o más las victorias entre ellos y la siembra. Pasan los dos primeros.
+- La eliminación empieza cuando todos los grupos están decididos (antes, sus elecciones se rechazan con `VALIDATION_ERROR`): primeros contra
+  segundos de otro grupo. Cambiar un resultado de grupo que cambia quién pasa borra las elecciones de eliminación que dejan de llegar a su
+  cruce.
+- Un duelo de grupo elegido a mano cuenta como voto del torneo igual que un cruce; los automáticos no. La comunidad decide cada duelo de grupo
+  con el criterio de un cruce y arma sus tablas y su eliminación con las mismas reglas.
+

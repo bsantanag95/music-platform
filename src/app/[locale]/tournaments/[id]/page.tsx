@@ -45,9 +45,16 @@ async function TournamentPage({ params }: TournamentPageProps) {
   const page = await getTournamentPage(id, viewerId);
   if (!page) notFound();
 
-  const [t, tCommon, title] = await Promise.all([getTranslations("laminas.tournament"), getTranslations("common"), tournamentTitle(page)]);
+  const [t, tBracket, tCommon, title] = await Promise.all([
+    getTranslations("laminas.tournament"),
+    getTranslations("laminas.bracket"),
+    getTranslations("common"),
+    tournamentTitle(page),
+  ]);
+  // En grupos (add-tournaments-phase4), los duelos de grupo de la comunidad van como ronda 0.
+  const communityMatches = page.community ? [...page.community.groupMatches, ...page.community.rounds.flat()] : [];
   const notes = new Map(
-    (page.community?.rounds ?? []).flat().map((match) => {
+    communityMatches.map((match) => {
       const votes = t("matchVotes", { count: match.directVotes });
       return [`${match.round}:${match.slot}`, match.basis === "direct" ? votes : `${votes} · ${t(`basis.${match.basis}`)}`] as const;
     }),
@@ -59,7 +66,10 @@ async function TournamentPage({ params }: TournamentPageProps) {
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:py-10">
       <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: title }]} action={<ShareAction kind="tournament" refId={page.id} />} />
       <header className="flex flex-col gap-1">
-        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t(`generatedTitle.${page.entityType}`, { count: page.size })}</p>
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
+          {t(`generatedTitle.${page.entityType}`, { count: page.size })}
+          {page.layout === "groups" ? ` · ${tBracket("create.layouts.groups")}` : null}
+        </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{title}</h1>
         <p className="font-data text-sm text-paper-muted">{t("plays", { count: page.plays })}</p>
       </header>
@@ -91,7 +101,8 @@ async function TournamentPage({ params }: TournamentPageProps) {
           <>
             <BracketRoundsView
               items={page.entries.map((entry, index) => ({ id: entry.id, seed: index + 1, title: entry.name, artistName: entry.artistName }))}
-              picks={page.community.rounds.flat().map((match) => ({ round: match.round, slot: match.slot, winner: match.winner.id }))}
+              picks={communityMatches.map((match) => ({ round: match.round, slot: match.slot, winner: match.winner.id }))}
+              layout={page.layout}
               matchNote={(match) => notes.get(`${match.round}:${match.slot}`) ?? null}
               championLabel={t("communityChampion")}
             />

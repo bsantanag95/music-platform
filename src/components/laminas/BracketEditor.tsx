@@ -6,11 +6,14 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useRouter } from "@/i18n/navigation";
 import { deleteLamina, resetBracketPicks, setBracketPicks, setBracketSeeds, updateBracket } from "@/lib/api/laminas";
 import type { BracketDetail } from "@/lib/api/schemas/laminas";
+import { GROUP_MATCHES, groupLetter, groupOfSlot } from "@/lib/brackets/groups";
 import {
   applyPick,
   bracketChampion,
   bracketRounds,
+  findMatch,
   nextOpenMatch,
+  roundMatches,
   ratingKey,
   resolveByRatings,
   resolveRound,
@@ -29,6 +32,9 @@ import { LaminaFinishPanel, type LaminaAudience } from "./LaminaFinishPanel";
 // botones grandes); en escritorio, la quiniela de la ronda en curso. Cada elección se ve al instante con las reglas puras de
 // `src/lib/brackets/seed.ts` y se guarda sola; si el servidor la rechaza, vuelve atrás. Cambiar una elección temprana avisa antes de
 // borrar las que dependían de ella. Elegir nunca cambia una valoración.
+//
+// Grupos + eliminación (add-tournaments-phase4): primero la fase de grupos, un grupo a la vez (la quiniela muestra sus seis duelos y su
+// tabla), y la eliminación cuando todos los grupos están decididos.
 
 type Tab = "play" | "seeds" | "rounds";
 
@@ -50,8 +56,9 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
   const [seedsSaved, setSeedsSaved] = useState(false);
 
   const ids = bracket.items.map((item) => item.id);
+  const layout = bracket.layout;
   const byId = new Map(bracket.items.map((item) => [item.id, item]));
-  const rounds = bracketRounds(ids, bracket.picks);
+  const rounds = bracketRounds(ids, bracket.picks, layout);
   const open = nextOpenMatch(rounds);
   const champion = bracketChampion(rounds);
   const scoreOf = (id: string) => ratingKey(byId.get(id)?.score ?? null);
@@ -84,7 +91,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
    */
   function choose(match: BracketMatch, winner: string, { confirmed = false, automatic = false } = {}) {
     const pick = { round: match.round, slot: match.slot, winner, automatic };
-    const result = applyPick(ids, bracket.picks, pick);
+    const result = applyPick(ids, bracket.picks, pick, layout);
     if (!result) return;
     if (result.removed.length > 0 && !confirmed) {
       setPendingChange({ pick, removed: result.removed.length });
@@ -98,7 +105,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
     if (resolved.length === 0) return;
     const picks = resolved.map((pick) => ({ ...pick, automatic: true }));
     let current: BracketPick[] = bracket.picks;
-    for (const pick of picks) current = applyPick(ids, current, pick)?.picks ?? current;
+    for (const pick of picks) current = applyPick(ids, current, pick, layout)?.picks ?? current;
     setAnnouncement(picks.map((pick) => t("announce", { name: nameOf(pick.winner) })).join(" "));
     void save(picks, current);
   }
@@ -156,8 +163,25 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
   }
 
   const seedsChanged = seedOrder.some((id, index) => id !== ids[index]);
-  const currentRound = open ? rounds[open.round - 1]! : null;
+  // En la fase de grupos, "la ronda en curso" es el grupo del próximo duelo.
+  const openGroup = open && open.round === 0 ? groupOfSlot(open.slot) : null;
+  const currentRound = open
+    ? roundMatches(rounds, open.round).filter((match) => openGroup === null || groupOfSlot(match.slot) === openGroup)
+    : null;
   const openIndex = currentRound && open ? currentRound.filter((match) => match.a !== null && match.b !== null).findIndex((match) => match.slot === open.slot) : -1;
+  const stageLabel = openGroup !== null ? t("group", { letter: groupLetter(openGroup) }) : currentRound ? t(`stages.${stageKey(currentRound.length * 2)}`) : "";
+  const progressLabel =
+    openGroup !== null
+      ? t("groupProgress", { letter: groupLetter(openGroup), current: openIndex + 1, total: GROUP_MATCHES })
+      : currentRound
+        ? t("progress", { stage: stageLabel, current: openIndex + 1, total: currentRound.length })
+        : "";
+  const resolveCurrent = () =>
+    open
+      ? resolveMany(
+          resolveRound(ids, bracket.picks, open.round, scoreOf, layout, (match) => openGroup === null || groupOfSlot(match.slot) === openGroup),
+        )
+      : undefined;
 
   function sideButton(match: BracketMatch, id: string, size: "large" | "row") {
     const item = byId.get(id)!;
@@ -185,7 +209,9 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
   return (
     <section className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("format", { size: bracket.size })}</p>
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
+          {layout === "groups" ? t("formatGroups", { size: bracket.size }) : t("format", { size: bracket.size })}
+        </p>
         <h1 className="font-display text-2xl text-paper">{bracket.title}</h1>
       </header>
 
@@ -211,13 +237,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
           <div className="flex flex-col gap-4">
             {/* Teléfono: la pila de duelos, uno a la vez. */}
             <div className="flex flex-col gap-3 sm:hidden">
-              <p className="font-data text-xs text-paper-muted">
-                {t("progress", {
-                  stage: t(`stages.${stageKey(currentRound.length * 2)}`),
-                  current: openIndex + 1,
-                  total: currentRound.length,
-                })}
-              </p>
+              <p className="font-data text-xs text-paper-muted">{progressLabel}</p>
               {sideButton(open, open.a!, "large")}
               {sideButton(open, open.b!, "large")}
               <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -232,14 +252,9 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
             {/* Escritorio: la quiniela de la ronda en curso. */}
             <div className="hidden flex-col gap-3 sm:flex">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="font-display text-lg text-paper">{t(`stages.${stageKey(currentRound.length * 2)}`)}</h2>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => resolveMany(resolveRound(ids, bracket.picks, open.round, scoreOf))}
-                  className="min-h-9 font-data text-xs text-amber underline-offset-4 hover:underline"
-                >
-                  {t("resolveRound")}
+                <h2 className="font-display text-lg text-paper">{stageLabel}</h2>
+                <button type="button" disabled={busy} onClick={resolveCurrent} className="min-h-9 font-data text-xs text-amber underline-offset-4 hover:underline">
+                  {openGroup !== null ? t("resolveGroup") : t("resolveRound")}
                 </button>
               </div>
               <ol className="flex flex-col gap-2">
@@ -279,13 +294,14 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
         <BracketRoundsView
           items={bracket.items.map((item) => ({ id: item.id, seed: item.seed, title: item.target.title, artistName: item.target.artistName }))}
           picks={bracket.picks}
+          layout={layout}
           onPick={busy ? undefined : (match, winner) => choose(match, winner)}
         />
       ) : null}
 
       {tab === "seeds" ? (
         <div className="flex flex-col gap-3">
-          <p className="font-body text-sm text-paper-muted">{t("seedsHint")}</p>
+          <p className="font-body text-sm text-paper-muted">{layout === "groups" ? t("seedsHintGroups") : t("seedsHint")}</p>
           <ol className="flex flex-col gap-1">
             {seedOrder.map((id, index) => {
               const item = byId.get(id)!;
@@ -356,7 +372,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
           const change = pendingChange;
           setPendingChange(null);
           if (!change) return;
-          const match = rounds[change.pick.round - 1]?.[change.pick.slot];
+          const match = findMatch(rounds, change.pick.round, change.pick.slot);
           if (match) choose(match, change.pick.winner, { confirmed: true, automatic: change.pick.automatic ?? false });
         }}
         onCancel={() => setPendingChange(null)}

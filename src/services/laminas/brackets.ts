@@ -10,6 +10,9 @@
 // "Arma la tuya" (`joinTournament`) crea otro cuadro en el mismo, a lo sumo uno por cuenta. Cada elección guarda si fue automática
 // ("Resolver por mis notas", "No conozco a ninguno"): las hechas a mano son los votos del resultado de la comunidad. Los triggers de
 // 0114 marcan el resultado como viejo en la misma transacción; aquí solo se programa el recálculo.
+//
+// Formato (add-tournaments-phase4, ADR 0084): eliminación directa (`b4`…`b64`) o grupos de 4 + eliminación (`g8`…`g64`). Las elecciones
+// de grupo van en `bracket_pick` con ronda 0; las reglas reciben el formato. El torneo lo copia y "Arma la tuya" lo hereda.
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -18,14 +21,15 @@ import { isUniqueViolation } from "@/db/errors";
 import { scheduleBackground } from "@/lib/background";
 import { ApiError } from "@/lib/api/errors";
 import {
-  BRACKET_MAX_SIZE,
-  BRACKET_MIN_SIZE,
   applyPick,
   bracketFormat,
+  bracketLayoutOf,
   bracketSizeOf,
+  layoutSizes,
   fittingBracketSize,
   livePicks,
   type BracketFormat,
+  type BracketLayout,
   type BracketPick,
   type BracketSize,
 } from "@/lib/brackets/seed";
@@ -54,6 +58,8 @@ export interface BracketDetail {
   title: string;
   entityType: BracketEntityType;
   size: BracketSize;
+  /** Eliminación directa o grupos + eliminación. */
+  layout: BracketLayout;
   /** Torneo del cuadro: los que lo juegan con "Arma la tuya" comparten participantes y suman al resultado de la comunidad. */
   tournamentId: string;
   audience: Audience;
@@ -167,6 +173,7 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
   const [items, picks] = await Promise.all([listItems(row.id), readPicks(row.id)]);
   const scores = forOwner ? await scoresOf(row.ownerId, entityType, items.map((item) => item.target.id)) : new Map<string, LaminaScore>();
   const ids = items.map((item) => item.id);
+  const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
   const automatic = new Set(picks.filter((pick) => pick.automatic).map((pick) => pickKey(pick)));
   return {
     id: row.id,
@@ -174,12 +181,13 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     title: row.title,
     entityType,
     size: bracketSizeOf(row.laminaFormat as BracketFormat),
+    layout,
     tournamentId: row.tournamentId!,
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     items: items.map((item, index) => ({ ...item, seed: index + 1, score: scores.get(item.target.id) ?? null })),
     // Solo las que llegan a su cruce: una fila vieja que ya no vale no se muestra.
-    picks: livePicks(ids, picks).map((pick) => ({ ...pick, automatic: automatic.has(pickKey(pick)) })),
+    picks: livePicks(ids, picks, layout).map((pick) => ({ ...pick, automatic: automatic.has(pickKey(pick)) })),
   };
 }
 
@@ -201,7 +209,14 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function insertBracket(
   tx: Tx,
   ownerId: string,
-  values: { title: string; entityType: BracketEntityType; size: BracketSize; tournamentId: string; targetIds: readonly string[] },
+  values: {
+    title: string;
+    entityType: BracketEntityType;
+    size: BracketSize;
+    layout: BracketLayout;
+    tournamentId: string;
+    targetIds: readonly string[];
+  },
 ): Promise<LaminaRow> {
   const [row] = await tx
     .insert(userList)
@@ -212,7 +227,7 @@ async function insertBracket(
       // Nace privado siempre: una fuente puede traer favoritos, listas o notas privadas.
       audience: "private",
       kind: "bracket",
-      laminaFormat: bracketFormat(values.size),
+      laminaFormat: bracketFormat(values.size, values.layout),
       theme: "personal_ranking",
       tournamentId: values.tournamentId,
     })
@@ -226,9 +241,10 @@ async function insertBracket(
 
 export async function createBracket(
   ownerId: string,
-  params: { title: string; entityType: BracketEntityType; size: BracketSize; source: BracketSource },
+  params: { title: string; entityType: BracketEntityType; size: BracketSize; layout?: BracketLayout; source: BracketSource },
 ): Promise<BracketDetail> {
   const { entityType, source } = params;
+  const layout = params.layout ?? "knockout";
   if (source.type === "discography" && entityType === "artist") throw invalid("La discografía arma cuadros de discos o de canciones");
   const targetIds = [
     ...new Set(
@@ -240,19 +256,19 @@ export async function createBracket(
     ),
   ];
   if (source.type === "picked") await assertTargets(entityType, targetIds);
-  const size = fittingBracketSize(targetIds.length, params.size);
-  if (!size) throw invalid(`Un cuadro necesita al menos ${BRACKET_MIN_SIZE} participantes`);
+  const size = fittingBracketSize(targetIds.length, params.size, layout);
+  if (!size) throw invalid(`Un cuadro ${layout === "groups" ? "de grupos " : ""}necesita al menos ${layoutSizes(layout)[0]} participantes`);
   const scores = await scoresOf(ownerId, entityType, targetIds);
   const seeds = proposeSeeds(targetIds, scores, size);
 
   // El cuadro crea su torneo con los mismos participantes y la misma siembra (spec tournaments).
   const created = await db.transaction(async (tx) => {
-    const [made] = await tx.insert(tournament).values({ entityType, size }).returning({ id: tournament.id });
+    const [made] = await tx.insert(tournament).values({ entityType, size, format: layout }).returning({ id: tournament.id });
     if (!made) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear el torneo");
     await tx
       .insert(tournamentEntry)
       .values(seeds.map((targetId, index) => ({ tournamentId: made.id, seed: index + 1, [ITEM_COLUMN[entityType]]: targetId })));
-    const row = await insertBracket(tx, ownerId, { title: params.title, entityType, size, tournamentId: made.id, targetIds: seeds });
+    const row = await insertBracket(tx, ownerId, { title: params.title, entityType, size, layout, tournamentId: made.id, targetIds: seeds });
     await tx.update(tournament).set({ originListId: row.id }).where(eq(tournament.id, made.id));
     return row;
   });
@@ -291,7 +307,7 @@ export async function joinTournament(
   const targetIds = entries.map((entry) => entry.ref!);
   try {
     const created = await db.transaction((tx) =>
-      insertBracket(tx, ownerId, { title, entityType: row.entityType, size: row.size as BracketSize, tournamentId, targetIds }),
+      insertBracket(tx, ownerId, { title, entityType: row.entityType, size: row.size as BracketSize, layout: row.format, tournamentId, targetIds }),
     );
     return { bracket: await buildBracketDetail(created, { forOwner: true }), existing: false };
   } catch (error) {
@@ -384,8 +400,11 @@ export async function setBracketSeeds(id: string, ownerId: string, itemIds: stri
  * Guarda elecciones en orden, en una transacción con el cuadro bloqueado: cada una debe llegar a su cruce con las anteriores
  * aplicadas (si no, `VALIDATION_ERROR` y no se guarda nada). Cambiar una elección borra las posteriores que dependían de ella.
  */
+/** Elecciones de un cuadro completo de 64 en grupos: 96 de grupos y 31 de eliminación. */
+const MAX_PICKS = 127;
+
 export async function setBracketPicks(id: string, ownerId: string, picks: BracketPickInput[]): Promise<BracketDetail> {
-  if (picks.length === 0 || picks.length > BRACKET_MAX_SIZE - 1) throw invalid("Las elecciones no son válidas");
+  if (picks.length === 0 || picks.length > MAX_PICKS) throw invalid("Las elecciones no son válidas");
   const tournamentId = await db.transaction(async (tx) => {
     const row = await lockBracket(tx, id, ownerId);
     const items = (
@@ -395,16 +414,18 @@ export async function setBracketPicks(id: string, ownerId: string, picks: Bracke
         .where(eq(userListItem.listId, id))
         .orderBy(asc(userListItem.position), asc(userListItem.id))
     ).map((item) => item.id);
-    if (items.length !== bracketSizeOf(row.laminaFormat as BracketFormat)) throw invalid("El cuadro no está completo");
+    const format = row.laminaFormat as BracketFormat;
+    const layout = bracketLayoutOf(format);
+    if (items.length !== bracketSizeOf(format)) throw invalid("El cuadro no está completo");
     const stored = await tx
       .select({ round: bracketPick.round, slot: bracketPick.slot, winner: bracketPick.winnerItemId, automatic: bracketPick.automatic })
       .from(bracketPick)
       .where(eq(bracketPick.listId, id));
     // De dónde salió cada elección: la que se reescribe toma el origen nuevo (elegir a mano lo automático pasa a contar).
     const automatic = new Map(stored.map((pick) => [pickKey(pick), pick.automatic]));
-    let current = livePicks(items, stored);
+    let current = livePicks(items, stored, layout);
     for (const pick of picks) {
-      const result = applyPick(items, current, { round: pick.round, slot: pick.slot, winner: pick.winner });
+      const result = applyPick(items, current, { round: pick.round, slot: pick.slot, winner: pick.winner }, layout);
       if (!result) throw invalid("El ganador no llega a ese cruce");
       current = result.picks;
       automatic.set(pickKey(pick), pick.automatic ?? false);

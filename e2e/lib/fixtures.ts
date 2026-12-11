@@ -34,6 +34,11 @@ export const LIST_TITLE = "Lista E2E de Prueba";
 /** Cuadro público de la otra persona (F8). */
 export const RIVAL_BRACKET_TITLE = "Mundial E2E de la vecina";
 
+/** F10: ocho artistas sueltos y un cuadro de grupos privado del usuario de prueba, sin elecciones (add-tournaments-phase4). */
+export const GROUP_ARTISTS = Array.from({ length: 8 }, (_, index) => `Solista E2E ${index + 1}`);
+export const GROUPS_BRACKET_TITLE = "Grupos E2E de prueba";
+export const groupArtistMbid = (n: number) => e2eMbid(0x200 + n);
+
 /** Dónde guarda la sesión del usuario de prueba el setup global. */
 export const STORAGE_STATE = "e2e/.auth/user.json";
 

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useTargetSearch } from "@/components/quick-actions/use-target-search";
 import { useRouter } from "@/i18n/navigation";
 import { createBracket, type BracketSourceInput } from "@/lib/api/laminas";
-import { BRACKET_MIN_SIZE, BRACKET_SIZES, type BracketSize } from "@/lib/brackets/seed";
+import { layoutSizes, type BracketLayout, type BracketSize } from "@/lib/brackets/seed";
 import { FIELD as field, SEGMENT_GROUP, SEGMENT_ROW, segmentOption as segment } from "./form-parts";
 import { LaminaSourcePanel } from "./LaminaSourcePanel";
 import { useLaminaSource } from "./use-lamina-source";
@@ -13,6 +13,7 @@ import { useLaminaSource } from "./use-lamina-source";
 // Alta de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B): de artistas, discos o canciones, desde la
 // discografía de un artista (sus discos o sus canciones), tus valoraciones, favoritos o una lista (discos y canciones), o eligiendo a mano. Con menos
 // participantes que el tamaño, el servidor arma el mayor cuadro que cabe; la siembra sale de tus notas. Nace privado.
+// Formato (add-tournaments-phase4): eliminación directa o grupos de 4 + eliminación (desde 8).
 
 type EntityType = "artist" | "release-group" | "recording";
 type BracketSourceChoice = "discography" | "ratings" | "favorites" | "list" | "manual";
@@ -32,7 +33,10 @@ export function BracketCreateForm() {
   const tFields = useTranslations("laminas.fields");
   const router = useRouter();
   const [entityType, setEntityType] = useState<EntityType>("release-group");
+  const [layout, setLayout] = useState<BracketLayout>("knockout");
   const [size, setSize] = useState<BracketSize>(16);
+  const sizes = layoutSizes(layout);
+  const minSize = sizes[0]!;
   const [source, setSourceChoice] = useState<BracketSourceChoice>("discography");
   const [query, setQuery] = useState("");
   const [artist, setArtist] = useState<{ id: string; name: string } | null>(null);
@@ -74,7 +78,7 @@ export function BracketCreateForm() {
   const sourceInput: BracketSourceInput | null =
     source === "discography"
       ? artist && { type: "discography", artistId: artist.id }
-      : targetIds.length >= BRACKET_MIN_SIZE
+      : targetIds.length >= minSize
         ? { type: "picked", targetIds }
         : null;
   const suggestion =
@@ -85,7 +89,12 @@ export function BracketCreateForm() {
       : t("suggestedTitle.generic", { kind: t(`kinds.${entityType}`) });
   const title = editedTitle ?? suggestion;
   const ready = Boolean(sourceInput && title.trim());
-  const tooFew = source !== "discography" && targetIds.length > 0 && targetIds.length < BRACKET_MIN_SIZE;
+  const tooFew = source !== "discography" && targetIds.length > 0 && targetIds.length < minSize;
+
+  function chooseLayout(next: BracketLayout) {
+    setLayout(next);
+    if (!layoutSizes(next).includes(size)) setSize(layoutSizes(next)[0]!);
+  }
 
   const submit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
@@ -93,7 +102,7 @@ export function BracketCreateForm() {
     setPending(true);
     setFailed(false);
     try {
-      const created = await createBracket({ title: title.trim(), entityType, size, source: sourceInput });
+      const created = await createBracket({ title: title.trim(), entityType, size, layout, source: sourceInput });
       router.push(`/me/cards/${created.id}`);
     } catch {
       setFailed(true);
@@ -120,9 +129,21 @@ export function BracketCreateForm() {
       </fieldset>
 
       <fieldset className="flex flex-col gap-1">
+        <legend className="font-data text-xs text-paper-muted">{t("layout")}</legend>
+        <div className={SEGMENT_ROW}>
+          {(["knockout", "groups"] as const).map((option) => (
+            <button key={option} type="button" aria-pressed={layout === option} onClick={() => chooseLayout(option)} className={segment(layout === option)}>
+              {t(`layouts.${option}`)}
+            </button>
+          ))}
+        </div>
+        <p className="font-data text-xs text-paper-muted">{t(`layoutHint.${layout}`)}</p>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-1">
         <legend className="font-data text-xs text-paper-muted">{t("size")}</legend>
         <div className={SEGMENT_ROW}>
-          {BRACKET_SIZES.map((option) => (
+          {sizes.map((option) => (
             <button key={option} type="button" aria-pressed={size === option} onClick={() => setSize(option)} className={segment(size === option)}>
               {t("sizeOption", { size: option })}
             </button>
@@ -215,8 +236,8 @@ export function BracketCreateForm() {
 
       {fromSource ? <LaminaSourcePanel state={preview} rankStart={null} /> : null}
 
-      <p className="font-data text-xs text-paper-muted">{t("fitNote")}</p>
-      {tooFew ? <p className="font-data text-xs text-danger">{t("tooFew")}</p> : null}
+      <p className="font-data text-xs text-paper-muted">{t("fitNote", { min: minSize })}</p>
+      {tooFew ? <p className="font-data text-xs text-danger">{t("tooFew", { min: minSize })}</p> : null}
 
       {sourceInput ? (
         <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">

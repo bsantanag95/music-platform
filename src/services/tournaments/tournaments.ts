@@ -7,9 +7,19 @@
 
 import { and, desc, eq, exists, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, bracketPick, tournament, tournamentEntry, userBlock, userList, userListItem, type TournamentEntityType } from "@/db/schema";
+import {
+  appUser,
+  bracketPick,
+  tournament,
+  tournamentEntry,
+  userBlock,
+  userList,
+  userListItem,
+  type TournamentEntityType,
+  type TournamentFormat,
+} from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS, type CommunityBasis } from "@/lib/brackets/community";
-import { bracketChampion, bracketRounds, bracketSizeOf, type BracketFormat } from "@/lib/brackets/seed";
+import { bracketChampion, bracketLayoutOf, bracketRounds, bracketSizeOf, type BracketFormat } from "@/lib/brackets/seed";
 import { listEntityDuels, resolveSides, type DuelSideView, type EntityDuel } from "@/services/duels/duels";
 import { ApiError } from "@/lib/api/errors";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail } from "@/services/laminas/brackets";
@@ -70,10 +80,15 @@ export interface TournamentPage {
   title: string | null;
   entityType: TournamentEntityType;
   size: number;
+  /** Eliminación directa o grupos + eliminación (add-tournaments-phase4). */
+  layout: TournamentFormat;
   plays: number;
   minPlays: number;
-  /** Cuadro de la comunidad, desde `minPlays` jugadas. */
-  community: { rounds: CommunityMatchView[][]; champion: DuelSideView; finalist: DuelSideView } | null;
+  /**
+   * Cuadro de la comunidad, desde `minPlays` jugadas: `rounds` son las de eliminación y `groupMatches`, los duelos de grupo resueltos
+   * (round 0; vacío en eliminación directa). Las tablas salen de ellos con las reglas del formato.
+   */
+  community: { rounds: CommunityMatchView[][]; groupMatches: CommunityMatchView[]; champion: DuelSideView; finalist: DuelSideView } | null;
   /** Participantes en orden de siembra de origen. */
   entries: DuelSideView[];
   brackets: TournamentBracketSummary[];
@@ -101,7 +116,8 @@ async function blockedOwners(viewerId: string | null, ownerIds: string[]): Promi
 /** Campeón (ref del catálogo) de cada cuadro, en lote: dos consultas para todos. */
 export async function bracketChampions(listIds: string[]): Promise<Map<string, string>> {
   if (listIds.length === 0) return new Map();
-  const [items, picks] = await Promise.all([
+  const [formats, items, picks] = await Promise.all([
+    db.select({ id: userList.id, format: userList.laminaFormat }).from(userList).where(inArray(userList.id, listIds)),
     db
       .select({
         listId: userListItem.listId,
@@ -116,10 +132,17 @@ export async function bracketChampions(listIds: string[]): Promise<Map<string, s
       .from(bracketPick)
       .where(inArray(bracketPick.listId, listIds)),
   ]);
+  const layoutOf = new Map(formats.map((row) => [row.id, bracketLayoutOf(row.format as BracketFormat)]));
   const champions = new Map<string, string>();
   for (const listId of listIds) {
     const own = items.filter((item) => item.listId === listId);
-    const winner = bracketChampion(bracketRounds(own.map((item) => item.id), picks.filter((pick) => pick.listId === listId)));
+    const winner = bracketChampion(
+      bracketRounds(
+        own.map((item) => item.id),
+        picks.filter((pick) => pick.listId === listId),
+        layoutOf.get(listId),
+      ),
+    );
     const ref = own.find((item) => item.id === winner)?.ref;
     if (ref) champions.set(listId, ref);
   }
@@ -143,6 +166,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
       id: tournament.id,
       entityType: tournament.entityType,
       size: tournament.size,
+      format: tournament.format,
       plays: tournament.plays,
       result: tournament.result,
       championSeed: tournament.championSeed,
@@ -172,16 +196,19 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
   const stored = (row.result as StoredCommunityMatch[] | null) ?? null;
   if (row.plays >= COMMUNITY_MIN_PLAYS && stored && row.championSeed && row.finalistSeed) {
     const rounds: CommunityMatchView[][] = [];
+    const groupMatches: CommunityMatchView[] = [];
     for (const match of stored) {
       const a = bySeed.get(match.a);
       const b = bySeed.get(match.b);
       const winner = bySeed.get(match.winner);
       if (!a || !b || !winner) continue;
-      (rounds[match.round - 1] ??= []).push({ round: match.round, slot: match.slot, a, b, winner, directVotes: match.directVotes, basis: match.basis });
+      const view = { round: match.round, slot: match.slot, a, b, winner, directVotes: match.directVotes, basis: match.basis };
+      if (match.round === 0) groupMatches.push(view);
+      else (rounds[match.round - 1] ??= []).push(view);
     }
     const champion = bySeed.get(row.championSeed);
     const finalist = bySeed.get(row.finalistSeed);
-    if (champion && finalist) community = { rounds, champion, finalist };
+    if (champion && finalist) community = { rounds, groupMatches, champion, finalist };
   }
 
   return {
@@ -189,6 +216,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     title: row.title,
     entityType: row.entityType,
     size: row.size,
+    layout: row.format,
     plays: row.plays,
     minPlays: COMMUNITY_MIN_PLAYS,
     community,

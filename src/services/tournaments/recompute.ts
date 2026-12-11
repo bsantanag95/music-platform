@@ -105,6 +105,7 @@ export async function recomputeTournament(id: string): Promise<void> {
       const found = bracketPreferences(
         own.map((item) => item.id),
         picksByList.get(listId) ?? [],
+        row.format,
       ).flatMap(({ winner, loser }) => {
         const w = refOf.get(winner);
         const l = refOf.get(loser);
@@ -116,7 +117,8 @@ export async function recomputeTournament(id: string): Promise<void> {
     }
 
     const house = await houseScores(tx, row.entityType, refs);
-    const community = resolveCommunityBracket(refs, preferences, (ref) => house.get(ref) ?? null);
+    // En grupos, el resultado guarda también los duelos de grupo (round 0).
+    const community = resolveCommunityBracket(refs, preferences, (ref) => house.get(ref) ?? null, row.format);
     const result: StoredCommunityMatch[] = community.rounds.flat().map((match) => ({
       round: match.round,
       slot: match.slot,

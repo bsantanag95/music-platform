@@ -1,6 +1,6 @@
 # Torneos y enfrentamientos directos
 
-**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). ✅ Fase 2 implementada (2026-12-11) en `add-tournaments-phase2` (ADR 0083): torneo compartido, «Arma la tuya», cuadro de la comunidad, página del torneo, sección «Torneos» en artista, disco y canción, y cuadros en el perfil. ✅ Fase 3 implementada (2026-12-11) en `add-tournaments-phase3`: hub «Jugar» (`/play`), duelo destacado en Inicio sin sesión, «Para jugar» con sesión y la imagen «Mi voto». Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
+**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). ✅ Fase 2 implementada (2026-12-11) en `add-tournaments-phase2` (ADR 0083): torneo compartido, «Arma la tuya», cuadro de la comunidad, página del torneo, sección «Torneos» en artista, disco y canción, y cuadros en el perfil. ✅ Fase 4 implementada (2026-12-11) en `add-tournaments-phase4`: formato grupos + eliminación. ✅ Fase 3 implementada (2026-12-11) en `add-tournaments-phase3`: hub «Jugar» (`/play`), duelo destacado en Inicio sin sesión, «Para jugar» con sesión y la imagen «Mi voto». Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
 OpenSpec, para que cada cambio posterior parta del mismo contexto. Lo implementado está en el estado de arriba; el resto sigue siendo dirección. Las decisiones de la §11 que
 figuran como **adoptadas** salen de la conversación con el dueño del producto; las **abiertas** se resuelven en la
 auditoría y los mockups, o en el cambio que las implementa, que actualiza esta tabla en el mismo cambio.
@@ -279,6 +279,8 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
 3. **Hub "Jugar" y presencia en Inicio** (con y sin sesión); voto sin cuenta según T5; formatos verticales y "Mi voto". ✅ Hecha: el voto
    sin cuenta sigue siendo la intención de T5 (también desde Inicio); los formatos verticales del duelo y del cuadro ya existían, y "Mi
    voto" suma Historia, Publicación y Enlace sin quién vota.
-4. **Fase de grupos.**
+4. **Fase de grupos.** ✅ Hecha (ADR 0084): grupos de 4 desde la siembra por bombos, 6 duelos por grupo, pasan los dos primeros
+   (desempate: duelo entre ellos; entre tres o más, victorias entre ellos y siembra) y la eliminación empieza con todos los grupos
+   decididos. Las elecciones de grupo son la ronda 0 de `bracket_pick`: votan, se resuelven por notas y suman a la comunidad como un cruce.
 5. **Ligas con jornadas, temporadas, y ascenso y descenso.**
 6. **Modo en vivo** y video corto, cuando haya masa crítica.

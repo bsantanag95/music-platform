@@ -6,7 +6,8 @@
 // orden: votos directos entre los dos, la fuerza de un modelo Bradley-Terry ajustado con todas las preferencias, la nota media
 // de la casa y la mejor siembra.
 
-import { bracketRounds, type BracketPick } from "./seed";
+import { groupMembers, groupOfSlot, groupStageMatches, rankGroup } from "./groups";
+import { bracketRounds, type BracketLayout, type BracketMatch, type BracketPick } from "./seed";
 
 export interface Preference {
   winner: string;
@@ -23,9 +24,9 @@ export const COMMUNITY_MIN_PLAYS = 3;
  * Las preferencias de un cuadro: por cada cruce con ganador elegido a mano, el ganador y el otro participante. Los ítems llegan en
  * el orden de siembra de ese cuadro; una elección que no llega a su cruce no cuenta.
  */
-export function bracketPreferences(items: readonly string[], picks: readonly StoredPick[]): Preference[] {
+export function bracketPreferences(items: readonly string[], picks: readonly StoredPick[], layout: BracketLayout = "knockout"): Preference[] {
   const automatic = new Set(picks.filter((pick) => pick.automatic).map((pick) => `${pick.round}:${pick.slot}`));
-  return bracketRounds(items, picks)
+  return bracketRounds(items, picks, layout)
     .flat()
     .flatMap((match) =>
       match.winner !== null && match.a !== null && match.b !== null && !automatic.has(`${match.round}:${match.slot}`)
@@ -93,6 +94,7 @@ export interface CommunityMatch {
 }
 
 export interface CommunityBracket {
+  /** En grupos, la primera es la fase de grupos (round 0). */
   rounds: CommunityMatch[][];
   champion: string;
   finalist: string;
@@ -108,6 +110,7 @@ export function resolveCommunityBracket(
   entries: readonly string[],
   preferences: readonly Preference[],
   houseScore: (id: string) => number | null = () => null,
+  layout: BracketLayout = "knockout",
 ): CommunityBracket {
   const direct = new Map<string, number>();
   for (const { winner, loser } of preferences) direct.set(`${winner}>${loser}`, (direct.get(`${winner}>${loser}`) ?? 0) + 1);
@@ -133,15 +136,36 @@ export function resolveCommunityBracket(
     return { winner: seed.get(a)! <= seed.get(b)! ? a : b, directVotes, basis: "seed" };
   };
 
+  const resolve = (match: BracketMatch): CommunityMatch => ({
+    round: match.round,
+    slot: match.slot,
+    a: match.a!,
+    b: match.b!,
+    ...decide(match.a!, match.b!),
+  });
+
+  // Fase de grupos: cada duelo con el mismo criterio que un cruce, y la tabla con el desempate del formato (spec bracket-groups).
+  const groupRound: CommunityMatch[] = layout === "groups" ? groupStageMatches(entries, []).map(resolve) : [];
+  const knockoutEntries =
+    layout === "groups"
+      ? (() => {
+          const tables = groupMembers(entries).map((members, group) =>
+            rankGroup(
+              members,
+              groupRound.filter((match) => groupOfSlot(match.slot) === group),
+              (id) => seed.get(id)!,
+            ),
+          );
+          return [...tables.map((order) => order[0]!), ...tables.map((order) => order[1]!)];
+        })()
+      : entries;
+
   const picks: BracketPick[] = [];
-  const rounds: CommunityMatch[][] = [];
-  const roundTotal = Math.log2(entries.length);
+  const rounds: CommunityMatch[][] = groupRound.length > 0 ? [groupRound] : [];
+  const roundTotal = Math.log2(knockoutEntries.length);
   for (let round = 1; round <= roundTotal; round++) {
-    const matches = bracketRounds(entries, picks)[round - 1]!;
-    const resolved = matches.map((match) => {
-      const outcome = decide(match.a!, match.b!);
-      return { round, slot: match.slot, a: match.a!, b: match.b!, ...outcome };
-    });
+    const matches = bracketRounds(knockoutEntries, picks)[round - 1]!;
+    const resolved = matches.map(resolve);
     picks.push(...resolved.map((match) => ({ round, slot: match.slot, winner: match.winner })));
     rounds.push(resolved);
   }

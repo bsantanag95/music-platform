@@ -386,8 +386,8 @@
       "change": "Cambiar",
       "picked": "{count, plural, one {# elegido} other {# elegidos}} de {size}",
       "remove": "Quitar {name}",
-      "fitNote": "Con menos participantes que el tamaño, el cuadro queda en el mayor que cabe (mínimo 4). Con más, entran los que mejor valoraste.",
-      "tooFew": "Hacen falta al menos 4 participantes.",
+      "fitNote": "Con menos participantes que el tamaño, el cuadro queda en el mayor que cabe (mínimo {min}). Con más, entran los que mejor valoraste.",
+      "tooFew": "Hacen falta al menos {min} participantes.",
       "privateNote": "Nace solo para ti. Elegir ganadores nunca cambia tus notas ni vota en duelos.",
       "submit": "Armar cuadro",
       "pending": "Armando…",
@@ -400,6 +400,15 @@
         "artist": "artistas",
         "release-group": "discos",
         "recording": "canciones"
+      },
+      "layout": "Formato",
+      "layouts": {
+        "knockout": "Eliminación directa",
+        "groups": "Grupos + eliminación"
+      },
+      "layoutHint": {
+        "knockout": "Cada cruce elimina: el que pierde queda fuera.",
+        "groups": "Grupos de 4, todos contra todos; los dos primeros de cada grupo pasan a la eliminación."
       }
     },
     "format": "Cuadro de {size}",
@@ -416,7 +425,8 @@
       "quarter": "Cuartos de final",
       "r16": "Octavos de final",
       "r32": "Dieciseisavos",
-      "r64": "Primera ronda"
+      "r64": "Primera ronda",
+      "groups": "Fase de grupos"
     },
     "champion": "Campeón",
     "inPlay": "En juego",
@@ -453,7 +463,20 @@
     "cta": {
       "title": "Juega este mismo torneo",
       "description": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al resultado de la comunidad."
-    }
+    },
+    "formatGroups": "Grupos + eliminación · {size}",
+    "group": "Grupo {letter}",
+    "groupProgress": "Grupo {letter} · duelo {current} de {total}",
+    "resolveGroup": "Resolver el grupo por mis notas",
+    "groupsTitle": "Grupos",
+    "knockoutTitle": "Eliminación",
+    "knockoutPending": "La eliminación empieza cuando todos los grupos estén decididos.",
+    "wins": "{count, plural, one {# victoria} other {# victorias}}",
+    "winsShort": "V",
+    "qualified": "Pasa",
+    "standingsLabel": "Tabla del grupo {letter}",
+    "seedsHintGroups": "El orden es la siembra: los grupos se arman por bombos (cada grupo con uno de cada cuatro). Cambiarla rearma los grupos.",
+    "lostMatch": "perdió este duelo"
   },
   "tournament": {
     "play": "Arma la tuya",

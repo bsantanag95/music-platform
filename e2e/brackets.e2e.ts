@@ -2,7 +2,7 @@
 // de prueba: cuatro canciones elegidas a mano, una elección, el resto de la ronda por notas, la final y la página pública con el campeón.
 
 import { expect, test } from "./lib/test";
-import { RIVAL_BRACKET_TITLE, TRACK_TITLES } from "./lib/fixtures";
+import { GROUP_ARTISTS, GROUPS_BRACKET_TITLE, RIVAL_BRACKET_TITLE, TRACK_TITLES } from "./lib/fixtures";
 import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
 import { es, seedPaths } from "./lib/paths";
 
@@ -90,4 +90,33 @@ test("juega el cuadro de otra persona con «Arma la tuya» y ve el torneo", asyn
   const brackets = page.getByRole("region", { name: "Cuadros de quienes lo jugaron" });
   await expect(brackets.getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Tu cuadro en este torneo" })).toBeVisible();
+});
+
+// Flujo 10 — Jugar un cuadro de grupos (feature-map.md, F10; cambio add-tournaments-phase4). El usuario de prueba tiene un cuadro de
+// grupos de ocho artistas sin elecciones: resuelve los dos grupos por sus notas (sin notas, gana la siembra), la eliminación se abre con
+// primero contra segundo de otro grupo, la juega hasta el campeón y ve las tablas en la vista del cuadro.
+test("juega un cuadro de grupos: grupos, eliminación y tablas", async ({ page }) => {
+  await page.goto(es("/me/cards"));
+  await page.getByRole("link", { name: new RegExp(GROUPS_BRACKET_TITLE) }).first().click();
+  await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Grupos + eliminación · 8")).toBeVisible();
+
+  const resolveGroup = page.getByRole("button", { name: "Resolver el grupo por mis notas" });
+  await waitForHydration(resolveGroup);
+  await expect(page.getByRole("heading", { name: "Grupo A" })).toBeVisible();
+  await resolveGroup.click();
+  await expect(page.getByRole("heading", { name: "Grupo B" })).toBeVisible();
+  await resolveGroup.click();
+
+  // Grupo A = siembras 1, 4, 5, 8 y B = 2, 3, 6, 7: pasan 1 y 4, 2 y 3; semifinales 1 contra 3 y 2 contra 4.
+  await expect(page.getByRole("heading", { name: "Semifinales" })).toBeVisible();
+  await page.getByRole("button", { name: "Resolver la ronda por mis notas" }).click();
+  await expect(page.getByRole("heading", { name: "Final" })).toBeVisible();
+  await page.getByRole("button", { name: `Elige a ${GROUP_ARTISTS[1]}` }).click();
+  await expect(page.getByRole("heading", { name: "¡Cuadro completo!" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Cuadro", exact: true }).click();
+  const groupA = page.getByRole("table", { name: "Grupo A" });
+  await expect(groupA).toContainText(GROUP_ARTISTS[0]!);
+  await expect(groupA.getByText("Pasa")).toHaveCount(2);
 });

@@ -1581,3 +1581,11 @@ atómicas desde `src/db/shared-limits.ts`.
   (cambiar `deactivated_at`).
 - Backfill: un torneo por cuadro existente, con sus ítems como participantes (siembra = orden por `position`).
 - `share_event.target_kind` admite `tournament`.
+
+## Grupos + eliminación (migración `0115`, openspec `add-tournaments-phase4`, ADR 0084)
+
+- `chk_user_list_lamina_format`: `bracket` admite además `g8`, `g16`, `g32`, `g64` (total de participantes, en grupos de 4).
+- `bracket_pick`: `chk_bracket_pick_round` 0..6 (0 = fase de grupos); `chk_bracket_pick_slot`: con `round = 0`, 0..95 (`grupo·6 + duelo`),
+  y con `round >= 1`, 0..31.
+- `tournament.format TEXT NOT NULL DEFAULT 'knockout'` con `chk_tournament_format` (`knockout`/`groups`) y `chk_tournament_groups_size`
+  (en grupos, `size >= 8`). Sin backfill: lo existente es eliminación directa. `result` suma los duelos de grupo con `round = 0`.

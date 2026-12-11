@@ -41,6 +41,7 @@ const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   tournamentId: "30000000-0000-4000-8000-000000000001",
   entityType: "release-group",
   size: 4,
+  layout: "knockout",
   audience: "private",
   updatedAt: "2026-12-10T00:00:00.000Z",
   // El 3 tiene mejor nota que el 2: «por mis notas» lo hace ganar.
@@ -129,5 +130,24 @@ describe("BracketEditor", () => {
     await user.click(screen.getAllByRole("button", { name: "Guardar siembra" }).at(-1)!);
     await waitFor(() => expect(mocks.seeds).toHaveBeenCalledWith(ID, [itemId(2), itemId(1), itemId(3), itemId(4)]));
     expect(await screen.findByText("Siembra guardada.")).toBeInTheDocument();
+  });
+
+  it("grupos: se juega un grupo a la vez, se resuelve por grupo y la eliminación espera (add-tournaments-phase4)", async () => {
+    // Grupo A = siembras 1, 4, 5, 8; grupo B = 2, 3, 6, 7.
+    latest = bracket({ size: 8, layout: "groups", items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => item(n)) });
+    const user = userEvent.setup();
+    renderWithIntl(<BracketEditor initial={latest} ownerUsername="ana" />);
+    expect(screen.getByText("Grupos + eliminación · 8")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Grupo A" })).toBeInTheDocument();
+    expect(screen.getByText("Grupo A · duelo 1 de 6")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Resolver el grupo por mis notas" }));
+    await waitFor(() => expect(mocks.picks).toHaveBeenCalledTimes(1));
+    const sent = mocks.picks.mock.calls[0]![1] as BracketDetail["picks"];
+    expect(sent).toHaveLength(6);
+    expect(sent.every((pick) => pick.round === 0 && pick.slot < 6 && pick.automatic)).toBe(true);
+    expect(await screen.findByRole("heading", { name: "Grupo B" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cuadro" }));
+    expect(screen.getByText("La eliminación empieza cuando todos los grupos estén decididos.")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Grupo A" })).toHaveTextContent("Pasa");
   });
 });

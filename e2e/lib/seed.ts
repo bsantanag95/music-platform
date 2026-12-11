@@ -1,7 +1,18 @@
 // Siembra y limpieza de los datos de los E2E, directo con los servicios de la app (sin red: el catálogo es
 // sintético y queda marcado como ya sincronizado para que ninguna página intente pedirle nada a MusicBrainz).
 
-import { ALBUM_TITLE, ARTIST_NAME, IDS, LIST_TITLE, RIVAL_BRACKET_TITLE, TRACK_TITLES, USER } from "./fixtures";
+import {
+  ALBUM_TITLE,
+  ARTIST_NAME,
+  GROUP_ARTISTS,
+  GROUPS_BRACKET_TITLE,
+  IDS,
+  LIST_TITLE,
+  RIVAL_BRACKET_TITLE,
+  TRACK_TITLES,
+  USER,
+  groupArtistMbid,
+} from "./fixtures";
 
 export async function cleanupE2eData(): Promise<void> {
   const { db } = await import("../../src/db");
@@ -15,13 +26,17 @@ export async function cleanupE2eData(): Promise<void> {
   const ofSeed = or(inArray(schema.duel.aRecordingId, recordings), inArray(schema.duel.bRecordingId, recordings));
   await db.delete(schema.comment).where(inArray(schema.comment.duelId, db.select({ id: schema.duel.id }).from(schema.duel).where(ofSeed)));
   await db.delete(schema.duel).where(ofSeed);
-  // Los torneos de los cuadros sembrados (F8) sobreviven a sus cuadros y referencian las canciones con RESTRICT.
+  // Los torneos de los cuadros sembrados (F8, F10) sobreviven a sus cuadros y referencian canciones y artistas con RESTRICT.
+  const artists = db.select({ id: schema.artist.id }).from(schema.artist).where(like(sql`${schema.artist.mbid}::text`, "e2e00000-%"));
   await db
     .delete(schema.tournament)
     .where(
       inArray(
         schema.tournament.id,
-        db.select({ id: schema.tournamentEntry.tournamentId }).from(schema.tournamentEntry).where(inArray(schema.tournamentEntry.recordingId, recordings)),
+        db
+          .select({ id: schema.tournamentEntry.tournamentId })
+          .from(schema.tournamentEntry)
+          .where(or(inArray(schema.tournamentEntry.recordingId, recordings), inArray(schema.tournamentEntry.artistId, artists))),
       ),
     );
   await db.delete(schema.releaseGroup).where(like(sql`${schema.releaseGroup.mbid}::text`, "e2e00000-%"));
@@ -137,6 +152,19 @@ export async function seedE2eData(): Promise<SeededData> {
   const [, , third, fourth] = recordingIds as [string, string, string, string];
   const playDuel = await createDuel(other.id, { entityType: "recording", first: third, second: fourth });
   await db.insert(schema.duelVote).values({ duelId: playDuel.id, userId: other.id, side: "a" });
+
+  // F10: un cuadro de grupos de ocho artistas, privado y sin elecciones, para jugarlo en el editor.
+  const soloists = await db
+    .insert(schema.artist)
+    .values(GROUP_ARTISTS.map((name, index) => ({ mbid: groupArtistMbid(index + 1), type: "person", name })))
+    .returning({ id: schema.artist.id });
+  await createBracket(user.id, {
+    title: GROUPS_BRACKET_TITLE,
+    entityType: "artist",
+    size: 8,
+    layout: "groups",
+    source: { type: "picked", targetIds: soloists.map((row) => row.id) },
+  });
 
   return { userId: user.id, releaseGroupId: releaseGroup.id, artistId: artist.id, rivalBracketId: rival.id };
 }

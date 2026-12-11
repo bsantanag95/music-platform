@@ -122,7 +122,13 @@ const bracket = (path: string, init: RequestInit = {}): Promise<BracketDetail> =
 
 export type BracketSourceInput = { type: "discography"; artistId: string } | { type: "picked"; targetIds: string[] };
 
-export function createBracket(input: { title: string; entityType: "artist" | "release-group" | "recording"; size: number; source: BracketSourceInput }) {
+export function createBracket(input: {
+  title: string;
+  entityType: "artist" | "release-group" | "recording";
+  size: number;
+  layout?: "knockout" | "groups";
+  source: BracketSourceInput;
+}) {
   const body = { kind: "bracket", ...input };
   return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
 }
