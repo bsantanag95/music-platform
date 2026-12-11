@@ -11,6 +11,8 @@ import { listDiscographyEntries } from "@/services/laminas/discography";
 import { getLaminaInspiration, listMyLaminas } from "@/services/laminas/laminas";
 import { listYearsWithListens } from "@/services/laminas/year";
 import { getTierInspiration } from "@/services/laminas/tiers";
+import { getBracketInvitation } from "@/services/tournaments/tournaments";
+import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 
 // Láminas propias (spec top-laminas): un ranking armado a mano para mostrar y compartir.
 async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: string }> }) {
@@ -19,10 +21,12 @@ async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: 
   const inspirationId = parseLaminaIntent((await searchParams)?.desde);
   // `desde` puede ser un Top N o una tier list: cada lectura devuelve `null` si no es de su tipo, no se puede ver o es propia.
   const timeZone = await getTimeZone();
-  const [laminas, inspiration, tierInspiration, discographies, years] = await Promise.all([
+  const [laminas, inspiration, tierInspiration, bracketInvitation, discographies, years] = await Promise.all([
     listMyLaminas(user.id),
     inspirationId ? getLaminaInspiration(inspirationId, user.id) : null,
     inspirationId ? getTierInspiration(inspirationId, user.id) : null,
+    // Un cuadro: "Arma la tuya" juega el mismo torneo (add-tournaments-phase2).
+    inspirationId ? getBracketInvitation(inspirationId, user.id) : null,
     listDiscographyEntries(user.id),
     listYearsWithListens(user.id, timeZone),
   ]);
@@ -34,6 +38,28 @@ async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: 
         <h1 className="font-display text-2xl text-paper">{t("title")}</h1>
         <p className="font-body text-sm text-paper-muted">{t("description")}</p>
       </header>
+      {bracketInvitation ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded border border-amber/40 bg-ink-surface p-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="font-display text-base text-paper">{t("tournament.invitationTitle", { title: bracketInvitation.title })}</h2>
+            <p className="font-body text-sm text-paper-muted">{t("tournament.invitationText", { username: bracketInvitation.username })}</p>
+          </div>
+          {bracketInvitation.ownBracketId ? (
+            <Link
+              href={`/me/cards/${bracketInvitation.ownBracketId}`}
+              className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
+            >
+              {t("tournament.yourBracket")}
+            </Link>
+          ) : (
+            <PlayTournamentButton
+              tournamentId={bracketInvitation.tournamentId}
+              title={bracketInvitation.title}
+              fromBracketId={bracketInvitation.bracketId}
+            />
+          )}
+        </section>
+      ) : null}
       {/* Quien llega desde una tier list quiere armar la suya: su formulario va primero. */}
       {tierInspiration ? <TierListCreateForm inspiration={tierInspiration} /> : null}
       <LaminaCreateForm currentYear={currentYear} inspiration={inspiration} />

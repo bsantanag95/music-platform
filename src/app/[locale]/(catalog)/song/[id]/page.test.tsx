@@ -35,6 +35,9 @@ vi.mock("@/services/auth/session-avatar", () => ({
   loadCommentViewer: async (user?: { username?: string }) => (user ? { username: user.username ?? "ana", name: null, avatarUrl: null } : undefined),
 }));
 vi.mock("@/components/share/ShareAction", () => ({ ShareAction: () => null }));
+// La sección Torneos es asíncrona (consulta la base); su lógica se prueba en el smoke test de torneos.
+vi.mock("@/components/tournaments/EntityTournamentsSection", () => ({ EntityTournamentsSection: () => null }));
+
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: async () => ({}), buildProfileShareMetadata: async () => ({}) }));
 vi.mock("@/services/genres/display", () => ({
   getSongGenres: vi.fn(async () => ({ genres: [], descriptors: [] })),

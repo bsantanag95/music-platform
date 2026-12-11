@@ -31,6 +31,9 @@ export const USER = {
 
 export const LIST_TITLE = "Lista E2E de Prueba";
 
+/** Cuadro público de la otra persona (F8). */
+export const RIVAL_BRACKET_TITLE = "Mundial E2E de la vecina";
+
 /** Dónde guarda la sesión del usuario de prueba el setup global. */
 export const STORAGE_STATE = "e2e/.auth/user.json";
 
@@ -45,4 +48,6 @@ export interface SeedPaths {
   artistPath: string;
   profilePath: string;
   otherProfilePath: string;
+  /** Página pública del cuadro de la otra persona (F8). */
+  rivalBracketPath: string;
 }

@@ -27,7 +27,8 @@ vi.mock("next-intl/server", async () => {
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.session }));
 vi.mock("@/services/laminas/laminas", () => ({ getUserLamina: mocks.top, laminaKindById: mocks.kind }));
 vi.mock("@/services/laminas/tiers", () => ({ getUserTierList: mocks.tier }));
-vi.mock("@/services/laminas/brackets", () => ({ getUserBracket: mocks.bracket }));
+vi.mock("@/services/laminas/brackets", () => ({ getUserBracket: mocks.bracket, ownBracketInTournament: async () => null }));
+vi.mock("@/services/tournaments/tournaments", () => ({ tournamentHasPage: async () => false }));
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: mocks.metadata }));
 vi.mock("@/i18n/client-messages", () => ({ withClientMessages: (_route: string, page: unknown) => page }));
 vi.mock("@/i18n/navigation", () => ({

@@ -38,6 +38,9 @@ vi.mock("@/services/catalog/watch-links", () => ({ getWatchLinks: async () => []
 // El panel de votos es cliente (React Query + router): su comportamiento lo cubre su propio test.
 // Compartir (add-share-foundation): carga datos de la base; acá no se prueba.
 vi.mock("@/components/share/ShareAction", () => ({ ShareAction: () => null }));
+// La sección Torneos es asíncrona (consulta la base); su lógica se prueba en el smoke test de torneos.
+vi.mock("@/components/tournaments/EntityTournamentsSection", () => ({ EntityTournamentsSection: () => null }));
+
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: async () => ({}), buildProfileShareMetadata: async () => ({}) }));
 vi.mock("@/components/genres/GenreVotePanel", () => ({ GenreVotePanel: () => null }));
 vi.mock("@/services/genres/display", () => ({

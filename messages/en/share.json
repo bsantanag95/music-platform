@@ -59,7 +59,8 @@
       "tier": "Tier list",
       "year": "Your year in albums",
       "duel": "Duel",
-      "bracket": "Bracket"
+      "bracket": "Bracket",
+      "tournament": "Tournament"
     },
     "category": {
       "studio": "Studio album",
@@ -136,6 +137,15 @@
     "duel": {
       "question": "Who wins?",
       "description": "{a} against {b}: vote for the winner and see how the duel is going."
+    },
+    "tournament": {
+      "champion": "Community champion",
+      "plays": "{count, plural, one {# play} other {# plays}}",
+      "generatedTitle": {
+        "artist": "{count}-artist tournament",
+        "release-group": "{count}-album tournament",
+        "recording": "{count}-song tournament"
+      }
     },
     "bracket": {
       "champion": "Champion",

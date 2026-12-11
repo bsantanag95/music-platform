@@ -1565,3 +1565,19 @@ atómicas desde `src/db/shared-limits.ts`.
   (list_id, winner_item_id) → user_list_item (list_id, id) ON DELETE CASCADE` (el ganador es un ítem del mismo cuadro); `CASCADE` con el
   cuadro; `idx_bracket_pick_winner`.
 - `share_event.target_kind` admite `bracket`.
+
+## Torneos (migración `0114`, openspec `add-tournaments-phase2`, ADR 0083)
+
+- `tournament`: `entity_type` (`artist`/`release-group`/`recording`), `size` (4..64, potencia de 2), `origin_list_id → user_list ON DELETE
+  SET NULL` (el cuadro que lo creó; da el título), resultado guardado (`plays`, `champion_seed`, `finalist_seed`, `result` JSONB con los
+  cruces por siembra, `computed_at`) y versiones `change_version` / `computed_version`: el resultado está viejo mientras la primera sea mayor.
+- `tournament_entry (tournament_id, seed)`: participantes con la siembra de origen; arco exclusivo `artist_id`/`release_group_id`/
+  `recording_id` (`RESTRICT`, como `duel`), `ref` generada, `uq_tournament_entry_ref (tournament_id, ref)`, `idx_tournament_entry_ref`.
+- `user_list.tournament_id → tournament ON DELETE RESTRICT`; `chk_user_list_tournament`: lo tiene si y solo si `kind = 'bracket'`;
+  `uq_user_list_owner_tournament (owner_id, tournament_id)`; `idx_user_list_tournament`.
+- `bracket_pick.automatic BOOLEAN NOT NULL` (sin default; las filas de la fase 1 se migraron con `true`).
+- Triggers que suben `tournament.change_version` en la misma transacción: `trg_bracket_pick_touch_tournament` (insertar, cambiar o borrar
+  una elección), `trg_user_list_touch_tournament` (borrar un cuadro o cambiar su `moderation_status`) y `trg_app_user_touch_tournaments`
+  (cambiar `deactivated_at`).
+- Backfill: un torneo por cuadro existente, con sus ítems como participantes (siembra = orden por `position`).
+- `share_event.target_kind` admite `tournament`.

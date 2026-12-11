@@ -51,6 +51,7 @@ desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o un
 | `RATING_NOT_FOUND` | 404 | No existe un rating propio para borrar. |
 | `COMMENT_NOT_FOUND` | 404 | No existe el comentario solicitado. |
 | `DUEL_NOT_FOUND` | 404 | No existe el duelo solicitado (votar o retirar el voto). |
+| `TOURNAMENT_NOT_FOUND` | 404 | "Arma la tuya" sobre un torneo que no existe, sin página y sin un cuadro visible de ese torneo desde el que se llega. |
 | `REVIEW_NOT_FOUND` | 404 | No existe la reseña solicitada (o el id no es UUID). |
 | `REVIEW_REQUIRES_RATING` | 400 | Crear una reseña sin enviar `stars` y sin tener un rating propio del objetivo (editar una reseña existente no lo exige). |
 | `REVIEW_TARGET_NOT_SUPPORTED` | 400 | Escritura de reseña sobre artista o canción: en esta versión solo se aceptan reseñas de álbum. |

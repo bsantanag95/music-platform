@@ -308,6 +308,13 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   tope de imágenes (ADR 0051). Muestra el campeón y las rondas desde la final hacia atrás; un cruce sin ganador va como «?». Privado: imagen
   genérica para el resto y la privada para su dueño, como las demás Láminas.
 
+### 4.3c Torneo — *de la comunidad* (`add-tournaments-phase2`)
+
+- Página `/tournaments/<id>` (ADR 0083): el cuadro de la comunidad, sus jugadas, «Arma la tuya» y los cuadros públicos de quienes lo jugaron.
+  Existe mientras alguno de sus cuadros es público y visible.
+- Tipo de objetivo `tournament` (Publicación, Historia, Enlace): el mismo marco del cuadro, **solo texto**, con el campeón de la comunidad (o «En
+  juego» antes de 3 jugadas), las jugadas y las rondas desde la final. Sin página, imagen genérica. No es de autor: no tiene variante privada.
+
 ### 4.4 Otras láminas propuestas
 
 Ordenadas por valor estimado / costo. Ninguna entra en la primera ronda; quedan registradas para no

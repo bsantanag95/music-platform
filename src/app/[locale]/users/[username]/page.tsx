@@ -32,6 +32,7 @@ import {
   ReviewsDiaryRow,
   OwnerRequestsSection,
   StartRow,
+  TournamentsRail,
 } from "./sections";
 import { redirectIfRenamed } from "@/services/profiles/renamed-redirect";
 import { withClientMessages } from "@/i18n/client-messages";
@@ -249,6 +250,9 @@ async function UserProfilePage({ params, searchParams }: UserProfilePageProps) {
         </Streamed>
         <Streamed>
           <ConcertsRail {...section} />
+        </Streamed>
+        <Streamed>
+          <TournamentsRail {...section} />
         </Streamed>
         {/* Quien no es el dueño ni sigue el perfil (incluida la previsualización): aviso genérico al
             final o, sin nada visible, «Nada público por ahora» (openspec: redesign-private-profile-phase2). */}

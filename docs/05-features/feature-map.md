@@ -17,7 +17,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   terminar. El catálogo es sintético (MBID `e2e00000-0000-4000-8000-*`) y está marcado como ya sincronizado.
 - Red: el servidor de prueba arranca **sin** `MUSICBRAINZ_USER_AGENT`, `WIKIMEDIA_USER_AGENT` ni `LISTENBRAINZ_USER_AGENT`, así que esos
   clientes fallan cerrados y ningún test sale a internet. Las páginas muestran "MusicBrainz no respondió" donde corresponde.
-- Sesión: los flujos F3 a F7 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
+- Sesión: los flujos F3 a F8 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
 - Sin reintentos automáticos: un test inestable se arregla en su causa o se elimina con su motivo.
 - Hidratación: antes de interactuar con un control de cliente, el test espera a que React lo haya hidratado
   (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo. Al escribir en un campo, además comprueba que
@@ -73,6 +73,15 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   en el editor, «Elige a <canción>», «Resolver la ronda por mis notas» y la final; «Pública» → «Publicar» → «Ver página».
 - **Esperado:** el editor `/es/me/cards/<id>` marca cada elección; al elegir la final aparece «¡Cuadro completo!» y persiste al recargar;
   la página pública `/es/users/<usuario>/cards/<id>` muestra «Campeón» con la canción elegida y las rondas.
+
+### F8 — Jugar el cuadro de otra persona y ver el torneo
+
+- **Entrada:** el cuadro público sembrado de `e2e_vecina`, con sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-tournaments-phase2`).
+- **Pasos:** en la página del cuadro, «Arma la tuya» → en el editor del cuadro propio, «Elige a <canción>»; volver al cuadro de la otra persona →
+  «Ver el torneo».
+- **Esperado:** «Arma la tuya» lleva a `/es/me/cards/<id>` con los mismos participantes y la misma siembra; de vuelta, el cuadro ajeno ofrece «Tu
+  cuadro en este torneo»; la página `/es/tournaments/<id>` muestra el título del cuadro original, «2 jugadas», que falta 1 para el cuadro de la
+  comunidad y solo el cuadro público entre «Cuadros de quienes lo jugaron».
 
 ## Flujos solo manuales (aún sin E2E)
 

@@ -59,7 +59,8 @@
       "tier": "Tier list",
       "year": "Tu año en discos",
       "duel": "Duelo",
-      "bracket": "Cuadro"
+      "bracket": "Cuadro",
+      "tournament": "Torneo"
     },
     "category": {
       "studio": "Álbum de estudio",
@@ -136,6 +137,15 @@
     "duel": {
       "question": "¿Quién gana?",
       "description": "{a} contra {b}: vota quién gana y mira cómo va el duelo."
+    },
+    "tournament": {
+      "champion": "Campeón de la comunidad",
+      "plays": "{count, plural, one {# jugada} other {# jugadas}}",
+      "generatedTitle": {
+        "artist": "Torneo de {count} artistas",
+        "release-group": "Torneo de {count} discos",
+        "recording": "Torneo de {count} canciones"
+      }
     },
     "bracket": {
       "champion": "Campeón",

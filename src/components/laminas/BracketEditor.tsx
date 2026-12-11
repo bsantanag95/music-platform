@@ -16,9 +16,12 @@ import {
   resolveRound,
   seedIndex,
   type BracketMatch,
-  type BracketPick,
+  type BracketPick as SeedPick,
 } from "@/lib/brackets/seed";
 import { BracketRoundsView, stageKey } from "./BracketRoundsView";
+
+/** Una elección con su origen: `automatic` si salió de "Resolver por mis notas" o "No conozco a ninguno". */
+type BracketPick = SeedPick & { automatic?: boolean };
 import { SEGMENT_ROW, segmentOption } from "./form-parts";
 import { LaminaFinishPanel, type LaminaAudience } from "./LaminaFinishPanel";
 
@@ -54,9 +57,15 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
   const scoreOf = (id: string) => ratingKey(byId.get(id)?.score ?? null);
   const nameOf = (id: string | null) => (id ? (byId.get(id)?.target.title ?? "") : "");
 
+  /** Las elecciones vigentes con su origen: las nuevas toman el suyo, las demás conservan el que tenían. */
+  function withOrigin(live: readonly BracketPick[], changed: readonly BracketPick[]) {
+    const origin = new Map([...bracket.picks, ...changed].map((pick) => [`${pick.round}:${pick.slot}`, pick.automatic ?? false]));
+    return live.map((pick) => ({ round: pick.round, slot: pick.slot, winner: pick.winner, automatic: origin.get(`${pick.round}:${pick.slot}`) ?? false }));
+  }
+
   async function save(picks: BracketPick[], optimistic: BracketPick[]) {
     const previous = bracket;
-    setBracket({ ...bracket, picks: optimistic });
+    setBracket({ ...bracket, picks: withOrigin(optimistic, picks) });
     setFailed(false);
     setBusy(true);
     try {
@@ -69,9 +78,12 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
     }
   }
 
-  /** Elige; si borra elecciones posteriores, primero lo confirma. */
-  function choose(match: BracketMatch, winner: string, { confirmed = false } = {}) {
-    const pick = { round: match.round, slot: match.slot, winner };
+  /**
+   * Elige; si borra elecciones posteriores, primero lo confirma. `automatic` si sale de "Resolver por mis notas" o "No conozco a
+   * ninguno": avanza el cuadro pero no cuenta como voto del torneo.
+   */
+  function choose(match: BracketMatch, winner: string, { confirmed = false, automatic = false } = {}) {
+    const pick = { round: match.round, slot: match.slot, winner, automatic };
     const result = applyPick(ids, bracket.picks, pick);
     if (!result) return;
     if (result.removed.length > 0 && !confirmed) {
@@ -82,9 +94,10 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
     void save([pick], result.picks);
   }
 
-  function resolveMany(picks: BracketPick[]) {
-    if (picks.length === 0) return;
-    let current = bracket.picks;
+  function resolveMany(resolved: BracketPick[]) {
+    if (resolved.length === 0) return;
+    const picks = resolved.map((pick) => ({ ...pick, automatic: true }));
+    let current: BracketPick[] = bracket.picks;
     for (const pick of picks) current = applyPick(ids, current, pick)?.picks ?? current;
     setAnnouncement(picks.map((pick) => t("announce", { name: nameOf(pick.winner) })).join(" "));
     void save(picks, current);
@@ -92,7 +105,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
 
   function resolveOne(match: BracketMatch) {
     if (match.a === null || match.b === null) return;
-    choose(match, resolveByRatings(match.a, match.b, scoreOf, seedIndex(ids)));
+    choose(match, resolveByRatings(match.a, match.b, scoreOf, seedIndex(ids)), { automatic: true });
   }
 
   async function reset() {
@@ -344,7 +357,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
           setPendingChange(null);
           if (!change) return;
           const match = rounds[change.pick.round - 1]?.[change.pick.slot];
-          if (match) choose(match, change.pick.winner, { confirmed: true });
+          if (match) choose(match, change.pick.winner, { confirmed: true, automatic: change.pick.automatic ?? false });
         }}
         onCancel={() => setPendingChange(null)}
       />

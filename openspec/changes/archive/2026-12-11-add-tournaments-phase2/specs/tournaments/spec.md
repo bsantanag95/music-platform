@@ -1,0 +1,84 @@
+## ADDED Requirements
+
+### Requirement: Torneo como conjunto fijo de participantes
+Cada cuadro SHALL pertenecer a un torneo: el conjunto de sus participantes (tipo, tamaño y entidades del catálogo) y la
+siembra del cuadro que lo originó. Crear un cuadro desde cero SHALL crear su torneo. Los participantes de un torneo SHALL
+ser fijos. Los cuadros existentes antes de este cambio SHALL quedar cada uno en un torneo propio con sus participantes y
+su siembra.
+
+#### Scenario: Cuadro nuevo
+- **WHEN** alguien arma un cuadro de 16 discos desde una discografía
+- **THEN** se crea un torneo con esos 16 discos y su siembra, y el cuadro pertenece a él
+
+#### Scenario: Cuadro de la fase 1
+- **WHEN** se aplica la migración sobre una base con cuadros de la fase 1
+- **THEN** cada cuadro queda en un torneo propio con sus participantes y su siembra
+
+### Requirement: Arma la tuya sobre un cuadro
+Quien puede ver un cuadro o la página de su torneo SHALL poder armar el suyo en ese torneo: un cuadro propio nuevo con
+los mismos participantes y la misma siembra, sin elecciones, que nace "Solo yo". Cada cuenta SHALL tener a lo sumo un
+cuadro por torneo (índice único en la base); si ya tiene uno, "Arma la tuya" SHALL llevarla al suyo. Sin sesión, SHALL
+usarse la intención de Lámina existente: registro o inicio de sesión y vuelta al mismo cuadro, sin crear nada sin un
+toque con sesión. El dueño del cuadro copiado SHALL poder cambiar su propia siembra, no los participantes.
+
+#### Scenario: Jugar el torneo de otra persona
+- **WHEN** alguien con sesión toca "Arma la tuya" en el cuadro público de Ana
+- **THEN** se crea su cuadro privado en el mismo torneo, con los mismos participantes y sin elecciones, y llega a su editor
+
+#### Scenario: Ya lo jugó
+- **WHEN** alguien que ya tiene un cuadro en ese torneo toca "Arma la tuya"
+- **THEN** llega a su cuadro existente y no se crea otro
+
+#### Scenario: Sin sesión
+- **WHEN** un visitante sin cuenta toca "Arma la tuya"
+- **THEN** va al registro con la intención de Lámina y, al volver con sesión, ve el mismo cuadro con el botón listo
+
+### Requirement: Qué cuenta como voto
+Cada elección hecha a mano en un cuadro de un torneo SHALL contar como una preferencia por pares: el ganador le ganó al
+otro participante de ese cruce. Las elecciones de "Resolver por mis notas" y "No conozco a ninguno" SHALL guardarse como
+automáticas y no contar. Las elecciones de la fase 1, de las que no se sabe si fueron automáticas, SHALL no contar. Una
+jugada SHALL ser un cuadro con al menos una elección que cuenta. Las elecciones SHALL contar de forma anónima, sea cual
+sea la audiencia del cuadro, y SHALL dejar de contar si el cuadro se borra, se oculta por moderación o su cuenta se
+desactiva o elimina.
+
+#### Scenario: Elección a mano
+- **WHEN** alguien elige a mano a Radiohead sobre Blur en su cuadro
+- **THEN** el torneo suma una preferencia "Radiohead le ganó a Blur"
+
+#### Scenario: Resuelto por notas
+- **WHEN** alguien resuelve una ronda con "Resolver por mis notas"
+- **THEN** esas elecciones avanzan su cuadro pero no suman preferencias al torneo
+
+#### Scenario: Cuadro privado
+- **WHEN** alguien juega a mano un cuadro "Solo yo"
+- **THEN** sus elecciones cuentan en el resultado de la comunidad sin revelar quién las hizo
+
+### Requirement: Cuadro de la comunidad
+El torneo SHALL tener un cuadro de la comunidad con la siembra del cuadro original, resuelto ronda por ronda. Cada cruce
+SHALL ganarlo, en este orden: quien tiene más votos directos contra el otro en ese torneo; si no hay votos directos o hay
+empate, quien tiene mayor fuerza en un modelo de comparación por pares (Bradley-Terry) ajustado con todas las preferencias
+del torneo; si ninguno de los dos tiene preferencias, quien tiene mayor nota media de la casa; y si persiste el empate, la
+mejor siembra. Cada cruce SHALL indicar cuántos votos directos lo respaldan y con qué criterio se resolvió. El cuadro de la
+comunidad SHALL mostrarse solo desde 3 jugadas; antes, SHALL decirse cuántas faltan.
+
+#### Scenario: Votos directos
+- **WHEN** en un torneo 5 elecciones dieron a A sobre B y 2 a B sobre A, y A y B se cruzan en el cuadro de la comunidad
+- **THEN** gana A y el cruce dice "7 votos"
+
+#### Scenario: Sin votos directos
+- **WHEN** A y B se cruzan en semifinales de la comunidad y ninguna jugada los enfrentó
+- **THEN** gana el de mayor fuerza según todas las preferencias del torneo y el cruce lo indica como estimado
+
+#### Scenario: Pocas jugadas
+- **WHEN** un torneo tiene 2 jugadas
+- **THEN** su página dice que falta 1 jugada para ver el cuadro de la comunidad
+
+### Requirement: Resultado recalculado y guardado
+El resultado de la comunidad SHALL recalcularse cuando cambian las elecciones que cuentan en un torneo (en segundo plano,
+sin demorar a quien elige) y SHALL guardarse por torneo: campeón, finalista, posición alcanzada por cada participante y
+número de jugadas. Las superficies que lo muestran (página del torneo, palmarés en el catálogo) SHALL leer lo guardado.
+El cálculo SHALL ser determinista: con las mismas preferencias, el mismo resultado.
+
+#### Scenario: Nueva jugada
+- **WHEN** alguien completa su cuadro de un torneo con 4 jugadas
+- **THEN** poco después la página del torneo muestra 5 jugadas y el resultado recalculado

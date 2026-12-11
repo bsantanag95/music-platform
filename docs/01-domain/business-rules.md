@@ -573,7 +573,7 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Al borrar una cuenta se van sus votos y sus comentarios; el duelo queda, sin creador. Un duelo con comentarios impide borrar su
   entidad del catálogo (`RESTRICT`), igual que un comentario directo.
 
-## Cuadros (`add-tournaments-phase1`, tramo B)
+## Cuadros (`add-tournaments-phase1`, tramo B; torneos en `add-tournaments-phase2`, sección siguiente)
 
 - Un cuadro es una Lámina de autor de eliminación directa entre artistas, discos o canciones, nunca mezclados. Tamaños: 4, 8, 16, 32 o
   64 (`chk_user_list_lamina_format`). Con menos participantes que el tamaño pedido queda en la mayor potencia de 2 que cabe; con menos
@@ -585,4 +585,24 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - «Resolver por mis notas» y «No conozco a ninguno» eligen a quien el dueño valoró mejor; sin nota o con empate, la mejor siembra.
 - Nace «Solo yo» y se publica con la audiencia de las Láminas. Las notas del dueño solo las ve él. Elegir no escribe valoraciones ni
   vota en duelos. La imagen del cuadro es solo texto: ninguna carátula ni foto.
+
+## Torneos (`add-tournaments-phase2`, ADR 0083)
+
+- Todo cuadro pertenece a un torneo: un conjunto fijo de participantes con la siembra del cuadro que lo originó. Crear un cuadro crea su
+  torneo; «Arma la tuya» crea otro cuadro en el mismo, privado, sin elecciones, con los mismos participantes y la misma siembra. Una cuenta
+  tiene a lo sumo un cuadro por torneo (`uq_user_list_owner_tournament`); si ya lo tiene, «Arma la tuya» lleva al suyo. Se puede desde un
+  cuadro que quien juega puede ver o desde la página del torneo. El copiador puede cambiar su siembra, no los participantes.
+- Voto: cada elección hecha a mano es una preferencia «el ganador le ganó al otro del cruce». Las de «Resolver por mis notas» y «No conozco a
+  ninguno» se guardan como automáticas (`bracket_pick.automatic`) y no cuentan; elegir a mano ese cruce después sí cuenta. Las elecciones de
+  la fase 1 se migraron como automáticas. Cuentan de forma anónima sea cual sea la audiencia del cuadro, y dejan de contar si el cuadro se
+  borra, se oculta por moderación o su cuenta se desactiva o elimina. Una jugada es un cuadro con al menos una elección que cuenta.
+- Cuadro de la comunidad: con la siembra de origen, cada cruce lo gana quien tiene más votos directos contra el otro; si no hay o empatan,
+  quien tiene más fuerza en un Bradley-Terry con todas las preferencias del torneo; si ninguno tiene preferencias, la nota media de la casa; y
+  al final la mejor siembra. Se muestra desde 3 jugadas; cada cruce dice sus votos directos y su criterio.
+- El resultado se guarda por torneo y se recalcula cuando cambia lo que cuenta. Lo marcan como viejo triggers en la misma transacción (no la
+  aplicación); la página del torneo recalcula si lo encuentra viejo.
+- Un torneo tiene página mientras al menos uno de sus cuadros es público y visible (perfil público, cuenta activa, sin ocultar); su título es
+  el del cuadro original si se puede ver y, si no, uno generado por tipo y tamaño. Sin página no aparece en el palmarés del catálogo.
+- Palmarés: campeón o finalista de la comunidad en torneos con página y 3 jugadas o más. La ficha del catálogo no muestra «% de duelos
+  ganados» (T10).
 

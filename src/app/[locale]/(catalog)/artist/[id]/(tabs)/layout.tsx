@@ -9,6 +9,7 @@ import { artistHref, artistSegment } from "@/lib/catalog-links";
 import { isCanonicalSegment } from "@/lib/catalog-route";
 import { ArtistCommunity, hasCommunity } from "@/components/artist/ArtistCommunity";
 import { ArtistCommunitySection } from "@/components/artist/ArtistCommunitySection";
+import { EntityTournamentsSection } from "@/components/tournaments/EntityTournamentsSection";
 import { ArtistFacts, ArtistFollowInvite, ArtistIdentity, ArtistPhotoCredit, ArtistPortrait } from "@/components/artist/ArtistHeader";
 import { ArtistStage } from "@/components/artist/ArtistStage";
 import { WALL_MIN, stageBackdrop, stageCovers, stagePortrait } from "@/components/artist/artist-stage";
@@ -218,6 +219,11 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
             readerId={userId}
             ownTierList={userId ? loadOwnArtistTierList(userId, artist.id) : Promise.resolve(null)}
           />
+        </Suspense>
+
+        {/* Torneos (openspec: add-tournaments-phase2): palmarés y duelos, antes de los comentarios. */}
+        <Suspense fallback={null}>
+          <EntityTournamentsSection entityType="artist" entityId={artist.id} viewerId={userId} />
         </Suspense>
 
         {userId ? (

@@ -29,10 +29,16 @@ export function BracketRoundsView({
   items,
   picks,
   onPick,
+  matchNote,
+  championLabel,
 }: {
   items: BracketViewItem[];
   picks: BracketPick[];
   onPick?: (match: BracketMatch, winner: string) => void;
+  /** Nota bajo cada cruce: en el cuadro de la comunidad, cuántos votos lo respaldan y con qué criterio se resolvió. */
+  matchNote?: (match: BracketMatch) => string | null;
+  /** Etiqueta del campeón ("Campeón de la comunidad"); sin ella, "Campeón". */
+  championLabel?: string;
 }) {
   const t = useTranslations("laminas.bracket");
   const byId = new Map(items.map((item) => [item.id, item]));
@@ -70,7 +76,7 @@ export function BracketRoundsView({
   return (
     <div className="flex flex-col gap-4">
       <p className="flex flex-col gap-0.5">
-        <span className="font-data text-xs uppercase tracking-wider text-paper-muted">{championItem ? t("champion") : t("inPlay")}</span>
+        <span className="font-data text-xs uppercase tracking-wider text-paper-muted">{championItem ? (championLabel ?? t("champion")) : t("inPlay")}</span>
         <span className={`font-display text-2xl ${championItem ? "text-amber" : "text-paper-muted"}`}>{championItem ? championItem.title : "?"}</span>
       </p>
       <div className="-mx-4 overflow-x-auto px-4 pb-2">
@@ -86,6 +92,9 @@ export function BracketRoundsView({
                   >
                     {entrant(match, match.a)}
                     {entrant(match, match.b)}
+                    {matchNote?.(match) ? (
+                      <span className="block px-2 py-1 font-data text-[11px] text-paper-muted">{matchNote(match)}</span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

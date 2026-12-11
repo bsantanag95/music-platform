@@ -14,6 +14,7 @@ import {
   uuid,
   text,
   integer,
+  bigint,
   smallint,
   numeric,
   boolean,
@@ -1319,10 +1320,15 @@ isOfficial: boolean("is_official").notNull().default(false),
     theme: text("theme"),
     subjectArtistId: uuid("subject_artist_id").references(() => artist.id, { onDelete: "set null" }),
     subjectGenreId: uuid("subject_genre_id").references(() => genre.id, { onDelete: "set null" }),
+    // Torneo del cuadro (0114): todo cuadro tiene uno y nada más lo tiene; a lo sumo un cuadro por cuenta y torneo.
+    tournamentId: uuid("tournament_id").references((): AnyPgColumn => tournament.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    unique("uq_user_list_owner_tournament").on(t.ownerId, t.tournamentId),
+    index("idx_user_list_tournament").on(t.tournamentId).where(sql`${t.tournamentId} IS NOT NULL`),
+    check("chk_user_list_tournament", sql`(${t.kind} = 'bracket') = (${t.tournamentId} IS NOT NULL)`),
     index("idx_user_list_owner_created").on(t.ownerId, t.createdAt),
     // Listas públicas recientes de Inicio (0099, fix-db-high-priority).
     index("idx_user_list_updated").on(t.updatedAt.desc(), t.id.desc()),
@@ -1404,6 +1410,8 @@ export const bracketPick = pgTable(
     round: smallint("round").notNull(),
     slot: smallint("slot").notNull(),
     winnerItemId: uuid("winner_item_id").notNull(),
+    // 0114: "Resolver por mis notas" y "No conozco a ninguno" guardan `true` y no cuentan como voto del torneo.
+    automatic: boolean("automatic").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -1416,6 +1424,62 @@ export const bracketPick = pgTable(
 );
 
 export type BracketPickRow = typeof bracketPick.$inferSelect;
+
+// Torneo (0114, ADR 0083): conjunto fijo de participantes al que pertenecen los cuadros. El resultado de la comunidad se
+// guarda aquí; `change_version` lo suben triggers en la misma transacción que cambia lo que cuenta, y el resultado está
+// viejo mientras `change_version > computed_version`.
+export type TournamentEntityType = "artist" | "release-group" | "recording";
+
+export const tournament = pgTable(
+  "tournament",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    entityType: text("entity_type").$type<TournamentEntityType>().notNull(),
+    size: smallint("size").notNull(),
+    originListId: uuid("origin_list_id").references((): AnyPgColumn => userList.id, { onDelete: "set null" }),
+    changeVersion: bigint("change_version", { mode: "number" }).notNull().default(1),
+    computedVersion: bigint("computed_version", { mode: "number" }).notNull().default(0),
+    computedAt: timestamp("computed_at", { withTimezone: true }),
+    plays: integer("plays").notNull().default(0),
+    championSeed: smallint("champion_seed"),
+    finalistSeed: smallint("finalist_seed"),
+    result: jsonb("result"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_tournament_origin").on(t.originListId).where(sql`${t.originListId} IS NOT NULL`),
+    check("chk_tournament_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
+    check("chk_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64)`),
+    check("chk_tournament_plays", sql`${t.plays} >= 0`),
+    check("chk_tournament_champion", sql`${t.championSeed} IS NULL OR ${t.championSeed} BETWEEN 1 AND ${t.size}`),
+    check("chk_tournament_finalist", sql`${t.finalistSeed} IS NULL OR ${t.finalistSeed} BETWEEN 1 AND ${t.size}`),
+  ],
+);
+
+export type TournamentRow = typeof tournament.$inferSelect;
+
+export const tournamentEntry = pgTable(
+  "tournament_entry",
+  {
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => tournament.id, { onDelete: "cascade" }),
+    seed: smallint("seed").notNull(),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    ref: uuid("ref").generatedAlwaysAs(sql`COALESCE(artist_id, release_group_id, recording_id)`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tournamentId, t.seed] }),
+    unique("uq_tournament_entry_ref").on(t.tournamentId, t.ref),
+    index("idx_tournament_entry_ref").on(t.ref),
+    check("chk_tournament_entry_single", sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`),
+    check("chk_tournament_entry_seed", sql`${t.seed} BETWEEN 1 AND 64`),
+  ],
+);
+
+export type TournamentEntryRow = typeof tournamentEntry.$inferSelect;
 
 // Guardar / seguir listas ajenas (cambio rework-lists-section). Marcador
 // privado por (saver_id, list_id); `following` habilita que las

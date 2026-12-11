@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatReleaseDate, isUpcomingRelease } from "@/components/album/album-format";
@@ -12,6 +12,7 @@ import { AlbumRelationPanel } from "@/components/album/AlbumRelationPanel";
 import { AlbumTabs } from "@/components/album/AlbumTabs";
 import { DiscographyStrip } from "@/components/album/DiscographyStrip";
 import { Comments } from "@/components/social/Comments";
+import { EntityTournamentsSection } from "@/components/tournaments/EntityTournamentsSection";
 import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
@@ -260,6 +261,11 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
             <ReportDataButton type="release_group" id={releaseGroupId} name={detail.releaseGroup.title} />
           </div>
         ) : null}
+
+        {/* Torneos (openspec: add-tournaments-phase2): palmarés y duelos, antes de los comentarios. */}
+        <Suspense fallback={null}>
+          <EntityTournamentsSection entityType="release-group" entityId={releaseGroupId} viewerId={userId} />
+        </Suspense>
 
         <div className="w-full max-w-3xl">
           <Comments
