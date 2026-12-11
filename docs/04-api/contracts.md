@@ -2733,12 +2733,24 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   `SOCIAL_SUSPENSION_ACTIVE` (403).
 - `GET /api/duels/{id}` (público): `{ duel }` con `id`, `entityType`, `a`/`b` (`id`, `name`, `artistName`, `href`, `imageUrl`,
   `imageCredit`, `initials`, `color`), `totalVotes`, `viewerSide` (`"a"|"b"|null`), `results` (`{ a: { votes, percent }, b }` solo
-  si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`.
+  si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`. Desde `add-tournaments-phase5` suma `kind` (`"direct"|"league"`)
+  y `window` (`{ opensAt, closesAt, state: "upcoming"|"open"|"closed" }` en un partido de liga, `null` en un directo); un partido cerrado
+  trae `results` para todos, con sus votos congelados.
 - `PUT /api/duels/{id}/vote` (sesión): `{ side: "a"|"b" }` → `{ duel }` (vota o cambia el voto). `DELETE` retira el voto → `{ duel }`.
-  `RATE_LIMITED` (429) por cuenta.
+  `RATE_LIMITED` (429) por cuenta. En un partido de liga fuera de su jornada, `409 DUEL_CLOSED` (también al retirar).
 - `GET|POST /api/duels/{id}/comments`: mismos parámetros y respuesta que los comentarios del catálogo, sin `topic`
   (`INVALID_TOPIC` si llega). Cada comentario suma `authorDuelSide` (`"a"|"b"|null`). `404 DUEL_NOT_FOUND`.
 - `GET /api/share/image/duel/{id}`: imagen `story` o `link`, sin reparto ni votos.
+
+## Ligas (`add-tournaments-phase5`, ADR 0085)
+
+- `POST /api/leagues` (sesión): `{ title, entityType, cadence: "daily"|"weekly", promotionSpots: 1–3, divisions: uuid[][] }` (1–4
+  divisiones de 4–20) → `201 { id }`; la temporada 1 empieza ya. Errores: `VALIDATION_ERROR` (400: forma inválida, repetidos, plazas que no
+  caben), `INVALID_TARGET` (404), `LEAGUE_LIMIT_REACHED` (409, 3 en curso), `SOCIAL_SUSPENSION_ACTIVE` (403).
+- `POST /api/leagues/{id}/seasons` (sesión, solo el dueño) → `201 { number }` con ascenso y descenso. `404 LEAGUE_NOT_FOUND`,
+  `403 PERMISSION_DENIED`, `409 SEASON_IN_PROGRESS`, `409 LEAGUE_LIMIT_REACHED`.
+- `PATCH /api/moderation/content/league/{id}`: `{ action: "hide"|"restore", reason }`, como una lista. `404 LEAGUE_NOT_FOUND`.
+- `GET /api/share/image/league/{id}`: tabla de Primera, solo texto (`post`, `story`, `link`).
 
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 

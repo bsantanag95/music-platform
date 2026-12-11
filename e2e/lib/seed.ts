@@ -21,13 +21,31 @@ export async function cleanupE2eData(): Promise<void> {
 
   // Los usuarios primero: su borrado en cascada limpia valoraciones, listas, escuchas y marcas.
   await db.delete(schema.appUser).where(inArray(schema.appUser.username, [USER.username, USER.otherUsername]));
-  // Los duelos entre canciones sembradas (F6) impiden borrarlas: fuera antes, con sus comentarios.
+  // Los duelos entre canciones sembradas (F6) y los partidos de las ligas de artistas sembrados (F11) impiden borrarlos: fuera antes,
+  // con sus comentarios. Las ligas primero (sus partidos referencian los duelos con RESTRICT).
   const recordings = db.select({ id: schema.recording.id }).from(schema.recording).where(like(sql`${schema.recording.mbid}::text`, "e2e00000-%"));
-  const ofSeed = or(inArray(schema.duel.aRecordingId, recordings), inArray(schema.duel.bRecordingId, recordings));
+  const artists = db.select({ id: schema.artist.id }).from(schema.artist).where(like(sql`${schema.artist.mbid}::text`, "e2e00000-%"));
+  await db
+    .delete(schema.league)
+    .where(
+      inArray(
+        schema.league.id,
+        db
+          .select({ id: schema.leagueSeason.leagueId })
+          .from(schema.leagueSeason)
+          .innerJoin(schema.leagueEntry, sql`${schema.leagueEntry.seasonId} = ${schema.leagueSeason.id}`)
+          .where(inArray(schema.leagueEntry.artistId, artists)),
+      ),
+    );
+  const ofSeed = or(
+    inArray(schema.duel.aRecordingId, recordings),
+    inArray(schema.duel.bRecordingId, recordings),
+    inArray(schema.duel.aArtistId, artists),
+    inArray(schema.duel.bArtistId, artists),
+  );
   await db.delete(schema.comment).where(inArray(schema.comment.duelId, db.select({ id: schema.duel.id }).from(schema.duel).where(ofSeed)));
   await db.delete(schema.duel).where(ofSeed);
   // Los torneos de los cuadros sembrados (F8, F10) sobreviven a sus cuadros y referencian canciones y artistas con RESTRICT.
-  const artists = db.select({ id: schema.artist.id }).from(schema.artist).where(like(sql`${schema.artist.mbid}::text`, "e2e00000-%"));
   await db
     .delete(schema.tournament)
     .where(

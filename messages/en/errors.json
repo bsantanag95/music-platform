@@ -442,5 +442,21 @@
   "CATALOG_CORRECTION_NOT_FOUND": {
     "title": "Correction not found",
     "description": "That correction does not exist or was already removed."
+  },
+  "LEAGUE_NOT_FOUND": {
+    "title": "League not found",
+    "description": "The league does not exist or is no longer available."
+  },
+  "LEAGUE_LIMIT_REACHED": {
+    "title": "Too many leagues running",
+    "description": "You already have 3 leagues running. Wait for a season to end."
+  },
+  "SEASON_IN_PROGRESS": {
+    "title": "Season in progress",
+    "description": "The season has not ended yet."
+  },
+  "DUEL_CLOSED": {
+    "title": "Voting closed",
+    "description": "This duel’s matchday is not open."
   }
 }

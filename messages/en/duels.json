@@ -90,6 +90,115 @@
     "homeTitle": "Up for a game",
     "homeDescription": "Duels you haven't voted on yet and brackets from people you follow.",
     "homeDuels": "Duels to vote on",
-    "homeBrackets": "Brackets from people you follow"
+    "homeBrackets": "Brackets from people you follow",
+    "createLeague": "Create a league",
+    "leaguesTitle": "Leagues",
+    "leaguesDescription": "Everyone plays everyone, matchday by matchday. Vote on the matchday duels and check the table.",
+    "leagueKind": {
+      "artist": "Artists",
+      "release-group": "Albums",
+      "recording": "Songs"
+    },
+    "leagueSeason": "Season {number}",
+    "leagueSize": "{divisions, plural, one {# division} other {# divisions}} · {participants} entrants",
+    "votesWeek": "{count, plural, =0 {No votes this week} one {# vote this week} other {# votes this week}}"
+  },
+  "league": {
+    "closed": "Voting closed",
+    "upcoming": "Not open yet",
+    "changeHint": "You can change or withdraw your vote until the matchday closes."
+  },
+  "leagues": {
+    "kind": {
+      "artist": "Artist league",
+      "release-group": "Album league",
+      "recording": "Song league"
+    },
+    "cadence": {
+      "daily": "Daily matchdays",
+      "weekly": "Weekly matchdays"
+    },
+    "season": "Season {number}",
+    "seasonFinished": "Season over",
+    "matchdayOf": "Matchday {number} of {total} · closes {closes}",
+    "seasonStarts": "Starts {date}",
+    "seasonsLabel": "Seasons",
+    "startSeason": "Start season {number}",
+    "startingSeason": "Starting…",
+    "startSeasonHint": "The top of each division go up and the bottom go down; the entrants stay the same.",
+    "matchdayTitle": "Matchday {number}",
+    "matchdayHint": "Tap a duel to vote. Voting is open until {closes}; the split shows after you vote or when it closes.",
+    "tablesTitle": "Table",
+    "pointsRule": "When each duel closes: with 55% or more, 3 points to the winner; with less, 2 to the winner and 1 to the loser; with a tie, 1 each. Ties are broken by difference (sum of margins in percentage points), then wins.",
+    "zonesHint": "{count, plural, one {The top of each division goes up and the bottom goes down} other {The top # of each division go up and the bottom # go down}} when the next season starts.",
+    "calendarTitle": "Fixtures",
+    "result": "{a}–{b} pts ({pa}%–{pb}%)",
+    "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
+    "voted": "Voted",
+    "vote": "Vote",
+    "table": "Table",
+    "division": {
+      "1": "Division 1",
+      "2": "Division 2",
+      "3": "Division 3",
+      "4": "Division 4"
+    },
+    "columns": {
+      "entry": "Entrant",
+      "played": "P",
+      "playedLong": "Played",
+      "won": "W",
+      "wonLong": "Won",
+      "drawn": "D",
+      "drawnLong": "Drawn",
+      "lost": "L",
+      "lostLong": "Lost",
+      "diff": "Diff",
+      "diffLong": "Difference in percentage points",
+      "points": "Pts",
+      "pointsLong": "Points"
+    },
+    "zone": {
+      "promotion": "promotion zone",
+      "relegation": "relegation zone"
+    },
+    "hiddenLeague": "League unavailable",
+    "windowOpen": "Voting open until {closes}",
+    "windowUpcoming": "Voting opens {opens}",
+    "windowClosedPoints": "Voting closed · {a} {pa} pts, {b} {pb} pts",
+    "windowClosed": "Voting closed",
+    "matchKicker": "Season {season} · {division} · Matchday {matchday}",
+    "create": {
+      "heading": "Create a league",
+      "description": "Everyone plays everyone, with matchdays that open on their own. The community votes on each duel and the table builds itself; when the season ends, the top go up and the bottom go down.",
+      "title": "Name",
+      "titlePlaceholder": "Pop League 2026",
+      "type": "What faces off",
+      "cadence": "Each matchday lasts",
+      "cadenceHint": "{matchdays, plural, one {# matchday} other {# matchdays}} of {cadence, select, daily {one day} other {one week}} each.",
+      "divisions": "Divisions",
+      "spots": "Promotion and relegation spots",
+      "spotsHint": "{count, plural, one {The top goes up and the bottom goes down} other {The top # go up and the bottom # go down}} in each division.",
+      "entries": "Entrants ({min} to {max} per division)",
+      "addTo": "Add to",
+      "remove": "Remove {name}",
+      "full": "This division already has {max}.",
+      "searchInto": "Search for {division}",
+      "search": {
+        "artist": "Search for an artist",
+        "release-group": "Search for an album",
+        "recording": "Search for a song"
+      },
+      "problems": {
+        "divisions": "Choose between 1 and 4 divisions.",
+        "divisionSize": "Each division needs at least {min} entrants.",
+        "promotionSpots": "With {spots} spots, each division needs more than {spots, plural, one {two} other {twice that many}} entrants.",
+        "duplicate": "An entrant cannot appear twice.",
+        "title": "Give it a name."
+      },
+      "publicNote": "The league is public as soon as you create it and matchday 1 opens right away. You can have up to 3 leagues running.",
+      "pending": "Creating…",
+      "submit": "Create the league"
+    }
   }
 }

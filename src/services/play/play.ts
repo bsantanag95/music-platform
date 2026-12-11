@@ -9,6 +9,7 @@ import { appUser, tournament, tournamentEntry, userFollow, userList, type Tourna
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
 import { activeUserCondition } from "@/services/auth/account-status";
 import { listPopularDuels, resolveSides, type DuelListItem, type DuelSideView } from "@/services/duels/duels";
+import { listActiveLeagues, type LeagueListItem } from "@/services/leagues/leagues";
 import { notBlockedByReader } from "@/services/lists/discovery";
 import { bracketChampions, hasPage, originTitle, publicBracket } from "@/services/tournaments/tournaments";
 
@@ -39,6 +40,8 @@ export interface PlayLamina {
 
 export interface PlayHub {
   tournaments: PlayTournament[];
+  /** Ligas con temporada en curso (add-tournaments-phase5). */
+  leagues: LeagueListItem[];
   duels: DuelListItem[];
   laminas: PlayLamina[];
 }
@@ -103,12 +106,13 @@ export async function listPlayLaminas(viewerId: string | null, limit = PLAY_SHEL
 
 /** Todo el hub en paralelo. */
 export async function getPlayHub(viewerId: string | null): Promise<PlayHub> {
-  const [tournaments, duels, laminas] = await Promise.all([
+  const [tournaments, leagues, duels, laminas] = await Promise.all([
     listPlayTournaments(),
+    listActiveLeagues(PLAY_SHELF_LIMIT),
     listPopularDuels(PLAY_SHELF_LIMIT, { viewerId }),
     listPlayLaminas(viewerId),
   ]);
-  return { tournaments, duels, laminas };
+  return { tournaments, leagues, duels, laminas };
 }
 
 /** Duelo destacado de Inicio sin sesión: el más popular (spec home-play). `null` sin duelos. */

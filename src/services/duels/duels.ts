@@ -1,15 +1,18 @@
 // Enfrentamientos directos (openspec: add-tournaments-phase1, ADR 0082). Un duelo por par sin orden: el servicio
 // ordena los ids (forma canónica `a_ref < b_ref`) y la base impide el duplicado. Un voto por cuenta y duelo; el
-// reparto solo lo recibe quien ya votó.
+// reparto solo lo recibe quien ya votó. Los partidos de liga (0116, ADR 0085) también son duelos: `kind = 'league'`, se votan solo
+// con su jornada abierta y muestran el reparto al cerrar; no cuentan como el enfrentamiento directo del par ni entran en los listados.
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, duel, duelVote, recording, releaseGroup } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
-import { DUEL_LIMITS, canonicalPair, duelResults, duelSideColor, nameInitials, type DuelEntityType, type DuelSide } from "@/lib/duels";
+import { pgConstraintName } from "@/db/errors";
+import { DUEL_LIMITS, canonicalPair, duelResults, duelSideColor, nameInitials, type DuelEntityType, type DuelKind, type DuelSide } from "@/lib/duels";
 import { consumeAuthAttempt } from "@/services/auth/rate-limit";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
+import { closeDueMatchesForDuel } from "@/services/leagues/close";
 
 /** Un lado del duelo como lo muestran la página y la imagen. */
 export interface DuelSideView {
@@ -26,15 +29,21 @@ export interface DuelSideView {
   color: string;
 }
 
+/** Ventana de voto de un partido de liga: antes de abrir, abierto o cerrado. */
+export type DuelWindowState = "upcoming" | "open" | "closed";
+
 export interface DuelView {
   id: string;
   entityType: DuelEntityType;
+  kind: DuelKind;
+  /** Solo en los partidos de liga; `null` en un duelo directo, que se vota siempre. */
+  window: { opensAt: string; closesAt: string; state: DuelWindowState } | null;
   a: DuelSideView;
   b: DuelSideView;
   totalVotes: number;
   /** El voto de quien mira; `null` sin sesión o sin voto. */
   viewerSide: DuelSide | null;
-  /** Reparto, solo para quien ya votó (D4). */
+  /** Reparto, solo para quien ya votó (D4); en un partido de liga cerrado, para todos y con los votos congelados. */
   results: { a: { votes: number; percent: number }; b: { votes: number; percent: number } } | null;
   createdAt: string;
 }
@@ -57,7 +66,7 @@ async function findDuelId(entityType: DuelEntityType, a: string, b: string): Pro
   const [row] = await db
     .select({ id: duel.id })
     .from(duel)
-    .where(and(eq(duel.entityType, entityType), eq(duel.aRef, a), eq(duel.bRef, b)))
+    .where(and(eq(duel.kind, "direct"), eq(duel.entityType, entityType), eq(duel.aRef, a), eq(duel.bRef, b)))
     .limit(1);
   return row?.id ?? null;
 }
@@ -173,16 +182,33 @@ export async function resolveSides(entityType: DuelEntityType, ids: string[]): P
 }
 
 /** Un duelo para su página, su API y su imagen. `null` si no existe. */
+export function duelWindowState(opensAt: Date, closesAt: Date, now = Date.now()): DuelWindowState {
+  if (now < opensAt.getTime()) return "upcoming";
+  return now < closesAt.getTime() ? "open" : "closed";
+}
+
 export async function getDuel(id: string, viewerId: string | null = null): Promise<DuelView | null> {
+  const [head] = await db.select({ kind: duel.kind, closesAt: duel.closesAt }).from(duel).where(eq(duel.id, id)).limit(1);
+  if (!head) return null;
+  // Partido de liga vencido: se cierra antes de leer, para mostrar el resultado congelado (cierre perezoso, ADR 0085).
+  if (head.kind === "league" && head.closesAt && head.closesAt.getTime() <= Date.now()) await closeDueMatchesForDuel(id);
   const [row] = await db
     .select({
       id: duel.id,
       entityType: duel.entityType,
+      kind: duel.kind,
+      opensAt: duel.opensAt,
+      closesAt: duel.closesAt,
       aRef: duel.aRef,
       bRef: duel.bRef,
       createdAt: duel.createdAt,
-      votesA: sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.side = 'a')`,
-      votesB: sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.side = 'b')`,
+      // Un partido cerrado cuenta sus votos congelados, no los de ahora (una cuenta borrada después no cambia el resultado).
+      votesA: sql<number>`COALESCE(
+        (SELECT m.votes_a FROM league_match m WHERE m.duel_id = "duel"."id" AND m.closed_at IS NOT NULL),
+        (SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.side = 'a'))`,
+      votesB: sql<number>`COALESCE(
+        (SELECT m.votes_b FROM league_match m WHERE m.duel_id = "duel"."id" AND m.closed_at IS NOT NULL),
+        (SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.side = 'b'))`,
       viewerSide: viewerId
         ? sql<DuelSide | null>`(SELECT v.side FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${viewerId})`
         : sql<DuelSide | null>`NULL::text`,
@@ -195,14 +221,20 @@ export async function getDuel(id: string, viewerId: string | null = null): Promi
   const a = sides.get(row.aRef);
   const b = sides.get(row.bRef);
   if (!a || !b) return null;
+  const window =
+    row.kind === "league" && row.opensAt && row.closesAt
+      ? { opensAt: row.opensAt.toISOString(), closesAt: row.closesAt.toISOString(), state: duelWindowState(row.opensAt, row.closesAt) }
+      : null;
   return {
     id: row.id,
     entityType: row.entityType,
+    kind: row.kind,
+    window,
     a,
     b,
     totalVotes: row.votesA + row.votesB,
     viewerSide: row.viewerSide,
-    results: duelResults(row.votesA, row.votesB, row.viewerSide),
+    results: duelResults(row.votesA, row.votesB, row.viewerSide, window?.state === "closed"),
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -213,9 +245,19 @@ export async function getDuelTitle(id: string): Promise<{ id: string; title: str
   return view ? { id: view.id, title: `${view.a.name} vs ${view.b.name}`, a: view.a.name, b: view.b.name } : null;
 }
 
-async function assertDuelExists(id: string) {
-  const [row] = await db.select({ id: duel.id }).from(duel).where(eq(duel.id, id)).limit(1);
+/** El duelo existe y, si es un partido de liga, su jornada está abierta (`DUEL_CLOSED`, 409, si no). */
+async function assertDuelVotable(id: string) {
+  const [row] = await db.select({ kind: duel.kind, opensAt: duel.opensAt, closesAt: duel.closesAt }).from(duel).where(eq(duel.id, id)).limit(1);
   if (!row) throw new ApiError("DUEL_NOT_FOUND", 404, "El duelo no existe");
+  if (row.kind === "league" && (!row.opensAt || !row.closesAt || duelWindowState(row.opensAt, row.closesAt) !== "open")) {
+    throw new ApiError("DUEL_CLOSED", 409, "La votación de este partido no está abierta");
+  }
+}
+
+/** El trigger `trg_duel_vote_window` respalda la ventana en la base: si salta (cierre justo entre la comprobación y el voto), es `DUEL_CLOSED`. */
+function asClosed(error: unknown): never {
+  if (pgConstraintName(error) === "chk_duel_vote_window") throw new ApiError("DUEL_CLOSED", 409, "La votación de este partido no está abierta");
+  throw error;
 }
 
 async function consumeVote(userId: string) {
@@ -226,20 +268,21 @@ async function consumeVote(userId: string) {
 
 /** Vota (o cambia el voto) por un lado. El llamador ya verificó sesión y suspensión social. Nunca toca valoraciones. */
 export async function castDuelVote(duelId: string, userId: string, side: DuelSide): Promise<DuelView> {
-  await assertDuelExists(duelId);
+  await assertDuelVotable(duelId);
   await consumeVote(userId);
   await db
     .insert(duelVote)
     .values({ duelId, userId, side })
-    .onConflictDoUpdate({ target: [duelVote.duelId, duelVote.userId], set: { side } });
+    .onConflictDoUpdate({ target: [duelVote.duelId, duelVote.userId], set: { side } })
+    .catch(asClosed);
   const view = await getDuel(duelId, userId);
   if (!view) throw new ApiError("DUEL_NOT_FOUND", 404, "El duelo no existe");
   return view;
 }
 
-/** Retira el voto propio (sin voto, no hace nada). */
+/** Retira el voto propio (sin voto, no hace nada). En un partido de liga, solo con la jornada abierta. */
 export async function withdrawDuelVote(duelId: string, userId: string): Promise<DuelView> {
-  await assertDuelExists(duelId);
+  await assertDuelVotable(duelId);
   await consumeVote(userId);
   await db.delete(duelVote).where(and(eq(duelVote.duelId, duelId), eq(duelVote.userId, userId)));
   const view = await getDuel(duelId, userId);
@@ -277,7 +320,7 @@ export async function listEntityDuels(entityType: DuelEntityType, entityId: stri
         : sql<DuelSide | null>`NULL::text`,
     })
     .from(duel)
-    .where(and(eq(duel.entityType, entityType), or(eq(duel.aRef, entityId), eq(duel.bRef, entityId))))
+    .where(and(eq(duel.kind, "direct"), eq(duel.entityType, entityType), or(eq(duel.aRef, entityId), eq(duel.bRef, entityId))))
     .orderBy(desc(votes), desc(duel.createdAt), desc(duel.id))
     .limit(limit);
   const rivals = await resolveSides(
@@ -328,9 +371,13 @@ export async function listPopularDuels(limit: number, options: { viewerId?: stri
     })
     .from(duel)
     .where(
-      options.unvotedBy
-        ? sql`NOT EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${options.unvotedBy})`
-        : undefined,
+      and(
+        // Solo duelos directos: los partidos de liga viven en su liga (ADR 0085).
+        eq(duel.kind, "direct"),
+        options.unvotedBy
+          ? sql`NOT EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${options.unvotedBy})`
+          : undefined,
+      ),
     )
     .orderBy(desc(recent), desc(total), desc(duel.createdAt), desc(duel.id))
     .limit(limit);

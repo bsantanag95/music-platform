@@ -233,6 +233,11 @@ comunidad). No hay contenido alojado (ADR 0080).
   **compartido entre usuarios**: hay un solo duelo por par, sin importar el orden ni quién lo abrió, con su propia página y sus
   comentarios. Cada cuenta tiene a lo sumo un **voto** por duelo, que puede cambiar o retirar; votar no es valorar. Quien abrió el
   duelo no es su dueño ni se muestra.
+- **Liga** (`add-tournaments-phase5`, ADR 0085): torneo comunitario y público de todos contra todos entre Artistas, Álbumes o
+  Canciones, con **temporadas** y de 1 a 4 **divisiones**. Cada temporada reparte sus partidos en **jornadas** que abren una tras otra;
+  cada **partido** es un duelo de liga (no el duelo directo del par) que se vota solo con su jornada abierta y, al cerrar, reparte puntos.
+  La tabla se deriva de los partidos cerrados. Quien la creó es su dueño: empieza las temporadas siguientes, con ascenso y descenso entre
+  divisiones.
 - **Actividad**: registro de lo que un Usuario fue valorando/comentando recientemente, visible para
   quienes lo siguen — la función inspirada en el "qué estás escuchando" de MSN.
 

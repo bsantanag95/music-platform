@@ -1,7 +1,7 @@
 // Esquemas de los duelos (openspec: add-tournaments-phase1, ADR 0082). Espejo de docs/04-api/contracts.md.
 
 import { z } from "zod";
-import { DUEL_ENTITY_TYPES, DUEL_SIDES } from "@/lib/duels";
+import { DUEL_ENTITY_TYPES, DUEL_KINDS, DUEL_SIDES } from "@/lib/duels";
 
 export const DuelEntityTypeSchema = z.enum(DUEL_ENTITY_TYPES);
 export const DuelSideSchema = z.enum(DUEL_SIDES);
@@ -35,11 +35,14 @@ const DuelResultSchema = z.object({ votes: z.number().int().min(0), percent: z.n
 export const DuelSchema = z.object({
   id: z.uuid(),
   entityType: DuelEntityTypeSchema,
+  kind: z.enum(DUEL_KINDS),
+  // Solo en los partidos de liga (ADR 0085): se votan entre `opensAt` y `closesAt`.
+  window: z.object({ opensAt: z.string(), closesAt: z.string(), state: z.enum(["upcoming", "open", "closed"]) }).nullable(),
   a: DuelSideViewSchema,
   b: DuelSideViewSchema,
   totalVotes: z.number().int().min(0),
   viewerSide: DuelSideSchema.nullable(),
-  // Solo para quien ya votó; `null` para el resto (el total sí es público).
+  // Solo para quien ya votó o, en un partido de liga cerrado, para todos; `null` para el resto (el total sí es público).
   results: z.object({ a: DuelResultSchema, b: DuelResultSchema }).nullable(),
   createdAt: z.string(),
 });

@@ -32,7 +32,8 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { ShareChannel, ShareFormat, ShareTargetKind } from "../lib/share/kinds";
-import type { DuelEntityType, DuelSide } from "../lib/duels";
+import type { DuelEntityType, DuelKind, DuelSide } from "../lib/duels";
+import type { LeagueCadence, LeagueSeasonStatus } from "../lib/leagues/rules";
 import type {
   CatalogReportField,
   ArtistPhotoOrigin,
@@ -336,6 +337,8 @@ export const moderationAction = pgTable(
     userId: uuid("user_id"),
     // Concierto moderado (migración 0093); `merge` registra la fusión manual de un duplicado.
     concertId: uuid("concert_id").references((): AnyPgColumn => concert.id, { onDelete: "set null" }),
+    // Liga moderada (migración 0116).
+    leagueId: uuid("league_id").references((): AnyPgColumn => league.id, { onDelete: "set null" }),
     reason: text("reason").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -349,7 +352,7 @@ export const moderationAction = pgTable(
     ),
     check(
       "chk_moderation_action_target",
-      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}) <= 1`,
+      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}, ${t.leagueId}) <= 1`,
     ),
   ],
 );
@@ -2501,11 +2504,18 @@ export const duel = pgTable(
     aRef: uuid("a_ref").generatedAlwaysAs(sql`COALESCE(a_artist_id, a_release_group_id, a_recording_id)`),
     bRef: uuid("b_ref").generatedAlwaysAs(sql`COALESCE(b_artist_id, b_release_group_id, b_recording_id)`),
     createdBy: uuid("created_by").references(() => appUser.id, { onDelete: "set null" }),
+    // Tipo y ventana de voto (0116, ADR 0085): los de liga solo se votan entre `opens_at` y `closes_at`.
+    kind: text("kind").$type<DuelKind>().notNull().default("direct"),
+    opensAt: timestamp("opens_at", { withTimezone: true }),
+    closesAt: timestamp("closes_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique("uq_duel_pair").on(t.entityType, t.aRef, t.bRef),
+    // Un solo duelo directo por par; los partidos de liga pueden repetir el par (0116).
+    uniqueIndex("uq_duel_pair")
+      .on(t.entityType, t.aRef, t.bRef)
+      .where(sql`${t.kind} = 'direct'`),
     index("idx_duel_a_ref").on(t.aRef),
     index("idx_duel_b_ref").on(t.bRef),
     index("idx_duel_created_by")
@@ -2515,6 +2525,12 @@ export const duel = pgTable(
     check("chk_duel_a_single", sql`num_nonnulls(${t.aArtistId}, ${t.aReleaseGroupId}, ${t.aRecordingId}) = 1`),
     check("chk_duel_b_single", sql`num_nonnulls(${t.bArtistId}, ${t.bReleaseGroupId}, ${t.bRecordingId}) = 1`),
     check("chk_duel_canonical_pair", sql`${t.aRef} < ${t.bRef}`),
+    check("chk_duel_kind", sql`${t.kind} IN ('direct', 'league')`),
+    check(
+      "chk_duel_window",
+      sql`(${t.kind} = 'direct' AND ${t.opensAt} IS NULL AND ${t.closesAt} IS NULL) OR (${t.kind} = 'league' AND ${t.opensAt} IS NOT NULL AND ${t.closesAt} IS NOT NULL AND ${t.opensAt} < ${t.closesAt})`,
+    ),
+    // El trigger trg_duel_vote_window (respaldo de DUEL_CLOSED) vive en la migración.
     // chk_duel_sides_match_type (el lado lleno corresponde a entity_type) vive en la migración.
   ],
 );
@@ -2997,7 +3013,7 @@ export const shareEvent = pgTable(
     index("idx_share_event_target").on(t.targetKind, t.targetRef),
     check(
       "chk_share_event_target_kind",
-      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year', 'duel', 'bracket')`,
+      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year', 'duel', 'bracket', 'tournament', 'league')`,
     ),
     check("chk_share_event_target_ref", sql`char_length(${t.targetRef}) BETWEEN 1 AND 200`),
     check(
@@ -3216,3 +3232,126 @@ export const authRateLimit = pgTable(
 );
 
 export type AuthRateLimitRow = typeof authRateLimit.$inferSelect;
+
+// Ligas (0116, openspec add-tournaments-phase5, ADR 0085): comunitarias y públicas, por temporadas y divisiones. Cada partido es
+// un duelo de tipo `league`; al cerrar su jornada, votos y puntos quedan congelados en `league_match`.
+export const league = pgTable(
+  "league",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: uuid("owner_id").references(() => appUser.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    entityType: text("entity_type").$type<DuelEntityType>().notNull(),
+    cadence: text("cadence").$type<LeagueCadence>().notNull(),
+    promotionSpots: smallint("promotion_spots").notNull(),
+    moderationStatus: text("moderation_status").$type<"visible" | "hidden">().notNull().default("visible"),
+    moderatedBy: uuid("moderated_by").references(() => appUser.id, { onDelete: "set null" }),
+    moderatedAt: timestamp("moderated_at", { withTimezone: true }),
+    moderationReason: text("moderation_reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_league_owner")
+      .on(t.ownerId)
+      .where(sql`${t.ownerId} IS NOT NULL`),
+    check("chk_league_title", sql`char_length(${t.title}) BETWEEN 1 AND 100`),
+    check("chk_league_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
+    check("chk_league_cadence", sql`${t.cadence} IN ('daily', 'weekly')`),
+    check("chk_league_promotion_spots", sql`${t.promotionSpots} BETWEEN 1 AND 3`),
+    check("chk_league_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
+  ],
+);
+
+export type LeagueRow = typeof league.$inferSelect;
+
+export const leagueSeason = pgTable(
+  "league_season",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    leagueId: uuid("league_id")
+      .notNull()
+      .references(() => league.id, { onDelete: "cascade" }),
+    number: smallint("number").notNull(),
+    status: text("status").$type<LeagueSeasonStatus>().notNull().default("active"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("uq_league_season_number").on(t.leagueId, t.number),
+    uniqueIndex("uq_league_season_active")
+      .on(t.leagueId)
+      .where(sql`${t.status} = 'active'`),
+    index("idx_league_season_status").on(t.status, t.leagueId),
+    check("chk_league_season_number", sql`${t.number} >= 1`),
+    check("chk_league_season_status", sql`${t.status} IN ('active', 'finished')`),
+    check("chk_league_season_window", sql`${t.startsAt} < ${t.endsAt}`),
+  ],
+);
+
+export type LeagueSeasonRow = typeof leagueSeason.$inferSelect;
+
+export const leagueDivision = pgTable(
+  "league_division",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    seasonId: uuid("season_id")
+      .notNull()
+      .references(() => leagueSeason.id, { onDelete: "cascade" }),
+    level: smallint("level").notNull(),
+  },
+  (t) => [unique("uq_league_division_level").on(t.seasonId, t.level), check("chk_league_division_level", sql`${t.level} BETWEEN 1 AND 4`)],
+);
+
+export const leagueEntry = pgTable(
+  "league_entry",
+  {
+    divisionId: uuid("division_id")
+      .notNull()
+      .references(() => leagueDivision.id, { onDelete: "cascade" }),
+    seasonId: uuid("season_id")
+      .notNull()
+      .references(() => leagueSeason.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    ref: uuid("ref").generatedAlwaysAs(sql`COALESCE(artist_id, release_group_id, recording_id)`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.divisionId, t.position] }),
+    unique("uq_league_entry_ref").on(t.seasonId, t.ref),
+    index("idx_league_entry_ref").on(t.ref),
+    check("chk_league_entry_single", sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`),
+    check("chk_league_entry_position", sql`${t.position} BETWEEN 0 AND 19`),
+  ],
+);
+
+export const leagueMatch = pgTable(
+  "league_match",
+  {
+    duelId: uuid("duel_id")
+      .primaryKey()
+      .references(() => duel.id, { onDelete: "restrict" }),
+    divisionId: uuid("division_id")
+      .notNull()
+      .references(() => leagueDivision.id, { onDelete: "cascade" }),
+    matchday: smallint("matchday").notNull(),
+    votesA: integer("votes_a"),
+    votesB: integer("votes_b"),
+    pointsA: smallint("points_a"),
+    pointsB: smallint("points_b"),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_league_match_division").on(t.divisionId, t.matchday),
+    index("idx_league_match_open")
+      .on(t.divisionId)
+      .where(sql`${t.closedAt} IS NULL`),
+    check("chk_league_match_matchday", sql`${t.matchday} BETWEEN 1 AND 20`),
+    // chk_league_match_result (resultado congelado coherente con la regla de puntos T7) vive en la migración.
+  ],
+);
+
+export type LeagueMatchRow = typeof leagueMatch.$inferSelect;

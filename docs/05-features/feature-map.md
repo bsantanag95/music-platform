@@ -17,7 +17,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   terminar. El catálogo es sintético (MBID `e2e00000-0000-4000-8000-*`) y está marcado como ya sincronizado.
 - Red: el servidor de prueba arranca **sin** `MUSICBRAINZ_USER_AGENT`, `WIKIMEDIA_USER_AGENT` ni `LISTENBRAINZ_USER_AGENT`, así que esos
   clientes fallan cerrados y ningún test sale a internet. Las páginas muestran "MusicBrainz no respondió" donde corresponde.
-- Sesión: los flujos F3 a F10 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
+- Sesión: los flujos F3 a F11 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
 - Sin reintentos automáticos: un test inestable se arregla en su causa o se elimina con su motivo.
 - Hidratación: antes de interactuar con un control de cliente, el test espera a que React lo haya hidratado
   (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo. Al escribir en un campo, además comprueba que
@@ -100,6 +100,15 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   pestaña «Cuadro».
 - **Esperado:** el editor juega un grupo a la vez; tras los grupos aparecen las semifinales (primero contra segundo de otro grupo); el cuadro
   queda completo; la tabla del grupo A marca a sus dos clasificados con «Pasa».
+
+### F11 — Crear una liga y votar su jornada
+
+- **Entrada:** `/play` → «Crea una liga» (sesión del usuario de prueba, los ocho solistas sembrados). **E2E:** `e2e/leagues.e2e.ts`
+  (cambio `add-tournaments-phase5`).
+- **Pasos:** nombre, «Jornadas diarias», cuatro solistas con el buscador → «Crear la liga» → un duelo de la jornada 1 → votar un lado →
+  volver a la liga por la miga.
+- **Esperado:** la liga abre en la jornada 1 de 3 con su tabla y 2 duelos; el duelo muestra «Temporada 1 · Primera · Jornada 1» y su
+  cierre; tras votar se ve el reparto, y la liga marca ese duelo como votado. El cierre y los puntos los cubre el smoke test `leagues`.
 
 ## Flujos solo manuales (aún sin E2E)
 

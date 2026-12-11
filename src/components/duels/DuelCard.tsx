@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { AppImage } from "@/components/ui/AppImage";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { ApiError } from "@/lib/api/client";
@@ -15,6 +15,8 @@ import { LazyShareSheet } from "@/components/share/LazyShareSheet";
 // Duelo vertical de un toque (openspec: add-tournaments-phase1, dirección D de mockups/torneos-2026-12): un lado arriba y otro abajo,
 // cada uno un botón; ↑ y ↓ votan desde el teclado. El reparto aparece solo después de votar (ADR 0082). Sin sesión, tocar un lado
 // invita a entrar con la intención de votar ese lado; al volver, la página emite el voto (`?votar=<a|b>`).
+// Un partido de liga (add-tournaments-phase5) solo se vota con su jornada abierta: antes y después, los lados no son botones de voto
+// y, cerrado, el reparto se ve para todos.
 
 const TAP = "[@media(pointer:coarse)]:min-h-11";
 
@@ -38,8 +40,18 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
   // «Compartir mi voto» (add-tournaments-phase3): la hoja pide el objetivo `duel` con `<id>.<lado>` al abrirse.
   const [sharingVote, setSharingVote] = useState(false);
   const pendingVote = useRef(false);
+  const router = useRouter();
+
+  // Partido de liga: la página de la liga lista el voto de quien mira. Refrescar invalida la caché del router del cliente, para que
+  // volver a la liga no muestre la versión de antes del voto.
+  function refreshLeague() {
+    if (duel.window) router.refresh();
+  }
+
+  const locked = duel.window !== null && duel.window.state !== "open";
 
   async function vote(side: DuelSide) {
+    if (locked) return;
     if (!authenticated) {
       setInviteSide(side);
       return;
@@ -52,6 +64,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
       const { duel: next } = await voteDuel(duel.id, side);
       setDuel(next);
       setSkipped(false);
+      refreshLeague();
       if (next.results) {
         setAnnouncement(t("announceVote", { name: next[side].name, percent: next.results[side].percent }));
       }
@@ -70,6 +83,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
       const { duel: next } = await withdrawDuelVote(duel.id);
       setDuel(next);
       setAnnouncement(t("announceWithdrawn"));
+      refreshLeague();
     } catch (error) {
       setErrorCode(error instanceof ApiError ? error.code : "INTERNAL_ERROR");
     } finally {
@@ -110,18 +124,20 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
         data-voted={voted ? duel.viewerSide : undefined}
         className={`relative flex flex-col overflow-hidden rounded-2xl border border-ink-border ${compact ? "h-[28rem]" : "h-[34rem] sm:h-[37.5rem]"}`}
       >
-        <SideButton duel={duel} side="a" pending={pending} onVote={vote} />
+        <SideButton duel={duel} side="a" pending={pending} locked={locked} onVote={vote} />
         <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber bg-ink px-3 py-1 font-display text-sm font-bold text-amber">
           VS
         </span>
-        <SideButton duel={duel} side="b" pending={pending} onVote={vote} />
+        <SideButton duel={duel} side="b" pending={pending} locked={locked} onVote={vote} />
       </div>
       <p id="duel-keys-hint" className="sr-only">{t("keysHint")}</p>
       <p aria-live="polite" className="sr-only">{announcement}</p>
 
       <div className="flex flex-wrap items-center justify-between gap-2 font-data text-xs text-paper-muted">
         <span>{t("totalVotes", { count: duel.totalVotes })}</span>
-        {voted ? (
+        {locked ? (
+          <span data-duel-locked>{duel.window?.state === "closed" ? t("league.closed") : t("league.upcoming")}</span>
+        ) : voted ? (
           <button type="button" onClick={() => void withdraw()} disabled={pending} className={`underline-offset-4 hover:text-paper hover:underline disabled:opacity-50 ${TAP}`}>
             {t("withdraw")}
           </button>
@@ -131,7 +147,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
           </button>
         )}
       </div>
-      {voted ? <p className="font-data text-xs text-paper-muted">{t("changeHint")}</p> : null}
+      {voted && !locked ? <p className="font-data text-xs text-paper-muted">{t(duel.window ? "league.changeHint" : "changeHint")}</p> : null}
       {duel.viewerSide ? (
         <>
           <button
@@ -151,7 +167,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
   );
 }
 
-function SideButton({ duel, side, pending, onVote }: { duel: Duel; side: DuelSide; pending: boolean; onVote: (side: DuelSide) => void }) {
+function SideButton({ duel, side, pending, locked, onVote }: { duel: Duel; side: DuelSide; pending: boolean; locked: boolean; onVote: (side: DuelSide) => void }) {
   const t = useTranslations("duels");
   const view = duel[side];
   const chosen = duel.viewerSide === side;
@@ -163,9 +179,10 @@ function SideButton({ duel, side, pending, onVote }: { duel: Duel; side: DuelSid
       aria-pressed={chosen}
       aria-label={result ? t("sideLabelResult", { name: view.name, percent: result.percent }) : t("sideLabel", { name: view.name })}
       onClick={() => onVote(side)}
-      disabled={pending}
+      disabled={pending || locked}
       data-side={side}
-      className="group relative flex w-full flex-1 items-end overflow-hidden text-left focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-amber disabled:cursor-wait"
+      data-locked={locked || undefined}
+      className="group relative flex w-full flex-1 items-end overflow-hidden text-left focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-amber disabled:cursor-wait data-[locked]:cursor-default"
       style={{ backgroundColor: view.color }}
     >
       <SideImage view={view} entityType={duel.entityType} dimmed={other} />
@@ -177,7 +194,7 @@ function SideButton({ duel, side, pending, onVote }: { duel: Duel; side: DuelSid
             {chosen ? <span aria-hidden="true" className="text-amber"> ✓</span> : null}
           </span>
           {view.artistName ? <span className="block truncate font-data text-xs text-white/80">{view.artistName}</span> : null}
-          {duel.viewerSide === null ? (
+          {duel.viewerSide === null && !locked ? (
             <span className="mt-1.5 block font-data text-[0.7rem] text-white/75 group-hover:text-amber">{t("tapToVote")}</span>
           ) : null}
         </span>

@@ -60,7 +60,8 @@
       "year": "Your year in albums",
       "duel": "Duel",
       "bracket": "Bracket",
-      "tournament": "Tournament"
+      "tournament": "Tournament",
+      "league": "League"
     },
     "category": {
       "studio": "Studio album",
@@ -164,6 +165,15 @@
         "r64": "First round"
       },
       "groupsFormat": "Groups + knockout"
+    },
+    "league": {
+      "season": "Season {number}",
+      "matchday": "Matchday {number}",
+      "finished": "Season over",
+      "leader": "Leader: {name}",
+      "table": "Table",
+      "points": "pts",
+      "firstDivision": "Division 1"
     }
   },
   "commentTitle": "Comment by {author}",

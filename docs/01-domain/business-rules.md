@@ -606,6 +606,22 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Palmarés: campeón o finalista de la comunidad en torneos con página y 3 jugadas o más. La ficha del catálogo no muestra «% de duelos
   ganados» (T10).
 
+## Ligas (`add-tournaments-phase5`, ADR 0085)
+
+- Una liga es pública y comunitaria. La crea cualquier cuenta con la actividad social permitida; una cuenta tiene a lo sumo 3 ligas con
+  temporada en curso (`LEAGUE_LIMIT_REACHED`, 409). De 1 a 4 divisiones de 4 a 20 participantes, sin repetir a nadie en la temporada; de 1 a
+  3 plazas de ascenso y descenso, menos de la mitad de la división más chica. Jornadas diarias o semanales.
+- Cada división juega todos contra todos una vez (método del círculo; con impares, un libre por jornada). La jornada `k` abre al cerrar la
+  `k − 1` en todas las divisiones.
+- Cada partido es un duelo de liga: se vota, se cambia o se retira el voto solo con su jornada abierta (`DUEL_CLOSED`, 409). Abierto, el
+  reparto solo lo ve quien votó; cerrado, todos. No es el enfrentamiento directo del par ni aparece en los listados de duelos.
+- Puntos al cerrar (T7): igualdad (también 0–0) 1 y 1; el ganador con 55 % o más 3 y 0; con menos, 2 y 1. Votos y puntos quedan
+  congelados.
+- Tabla: puntos, diferencia (suma de márgenes en puntos porcentuales), victorias y orden de alta.
+- La temporada termina cuando cierran todos sus partidos. Solo quien creó la liga empieza la siguiente (`PERMISSION_DENIED`, 403; con la
+  actual en curso, `SEASON_IN_PROGRESS`, 409): los `k` primeros de cada división suben y los `k` últimos de la de arriba bajan.
+- Quien modera puede ocultar y restaurar una liga; oculta, su página da 404.
+
 ## Grupos + eliminación (`add-tournaments-phase4`, ADR 0084)
 
 - Un cuadro (y su torneo) es de eliminación directa o de grupos + eliminación. Grupos: 8, 16, 32 o 64 participantes en grupos de 4
