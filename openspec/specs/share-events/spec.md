@@ -61,7 +61,7 @@ comentarios, listas, Caminos, valoraciones, escuchas, Láminas y discografías.
 El tipo de objeto, el canal y el formato SHALL validarse contra listas cerradas, tanto en el endpoint
 como con `CHECK` en la base. Un valor fuera de lista SHALL rechazarse con `VALIDATION_ERROR`. La
 referencia SHALL ser una cadena de 1 a 200 caracteres. Los tipos `review`, `comment`, `list`, `camino`,
-`user_collection`, `fingerprint`, `rating`, `listen`, `top`, `discography`, `tier`, `year`, `duel` y `bracket` y los
+`user_collection`, `fingerprint`, `rating`, `listen`, `top`, `discography`, `tier`, `year`, `duel`, `bracket` y `tournament` y los
 formatos `post` y `square` SHALL estar entre los valores aceptados.
 
 #### Scenario: Canal desconocido
@@ -90,6 +90,10 @@ formatos `post` y `square` SHALL estar entre los valores aceptados.
 
 #### Scenario: Cuadro
 - **WHEN** se envía un evento de tipo `bracket` con formato `post`
+- **THEN** la respuesta es `204` y el evento se guarda
+
+#### Scenario: Torneo
+- **WHEN** se envía un evento de tipo `tournament` con formato `link`
 - **THEN** la respuesta es `204` y el evento se guarda
 
 ### Requirement: Límite de registros
