@@ -1,6 +1,6 @@
 # Torneos y enfrentamientos directos
 
-**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
+**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). ✅ Fase 2 implementada (2026-12-11) en `add-tournaments-phase2` (ADR 0083): torneo compartido, «Arma la tuya», cuadro de la comunidad, página del torneo, sección «Torneos» en artista, disco y canción, y cuadros en el perfil. Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
 OpenSpec, para que cada cambio posterior parta del mismo contexto. Lo implementado está en el estado de arriba; el resto sigue siendo dirección. Las decisiones de la §11 que
 figuran como **adoptadas** salen de la conversación con el dueño del producto; las **abiertas** se resuelven en la
 auditoría y los mockups, o en el cambio que las implementa, que actualiza esta tabla en el mismo cambio.
@@ -251,7 +251,7 @@ la comunidad acumulada y la marca.
 | T7 | Empate en liga | No existe · por umbral de votos · por diferencia mínima | ⏳ Abierta |
 | T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ⏳ Abierta (propuesta: editorial y antigüedad) |
 | T9 | Navegación | Pestaña propia en el header · hub "Jugar" con tier lists y Top N | ⏳ Abierta (propuesta: hub "Jugar") |
-| T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ⏳ Abierta |
+| T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ✅ **Sin "% de duelos ganados"** (fase 2): la ficha muestra palmarés y duelos |
 | T11 | Carátulas en cuadros grandes | Fichas tipográficas en rondas tempranas · ADR nuevo | ✅ **Lámina del cuadro solo con texto** (mockup D); caras solo en las imágenes de un duelo |
 | T12 | Nombre visible | Torneos · Mundiales · Copas · Duelos | ⏳ Abierta (se decide junto con el nombre de la plataforma) |
 | T13 | Persistencia | `user_list` con `kind` nuevo · tablas propias | ✅ **Tablas propias** `duel` y `duel_vote` (migración `0112`, ADR 0082); el cuadro personal, `user_list` con `kind = 'bracket'` y `bracket_pick` (migración `0113`) |
@@ -274,7 +274,8 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
 
 1. **Motor de duelos + eliminación directa en modo personal + enfrentamientos directos.** Página del duelo con
    comentarios, Lámina del cuadro e imagen del enlace. Funciona sin comunidad.
-2. **Resultado comunitario agregado + "Arma la tuya"** y secciones en artista, disco, canción y perfil.
+2. **Resultado comunitario agregado + "Arma la tuya"** y secciones en artista, disco, canción y perfil. ✅ Hecha (ADR 0083): el
+   resultado suma las jugadas personales sin fecha de cierre; las elecciones automáticas no votan.
 3. **Hub "Jugar" y presencia en Inicio** (con y sin sesión); voto sin cuenta según T5; formatos verticales y "Mi voto".
 4. **Fase de grupos.**
 5. **Ligas con jornadas, temporadas, y ascenso y descenso.**

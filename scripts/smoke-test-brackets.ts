@@ -5,6 +5,9 @@
 // Escribe artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7a*`) y usuarios `smoke_bracket_*`, y los borra al terminar
 // (también si falla). Si se interrumpió, limpiar con
 //   DELETE FROM app_user WHERE username LIKE 'smoke_bracket_%';
+//   DELETE FROM tournament WHERE id IN (SELECT e.tournament_id FROM tournament_entry e LEFT JOIN artist a ON a.id = e.artist_id
+//     LEFT JOIN recording r ON r.id = e.recording_id WHERE a.mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%'
+//     OR r.mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%');
 //   DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%';
 //   DELETE FROM recording WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%';
 //   DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%';
@@ -53,6 +56,14 @@ async function errorCode(fn: () => Promise<unknown>): Promise<string | null> {
 async function cleanup() {
   // Usuarios primero: la cascada borra sus cuadros, ítems, elecciones y valoraciones (las valoraciones impiden borrar los artistas).
   await db.delete(appUser).where(like(appUser.username, "smoke_bracket_%"));
+  // Los torneos de esos cuadros (0114) sobreviven a los cuadros y referencian el catálogo con RESTRICT: van antes que los artistas.
+  await db.execute(sql`
+    DELETE FROM tournament WHERE id IN (
+      SELECT e.tournament_id FROM tournament_entry e
+      LEFT JOIN artist a ON a.id = e.artist_id
+      LEFT JOIN recording r ON r.id = e.recording_id
+      WHERE a.mbid::text LIKE ${`${MBID_PREFIX}%`} OR r.mbid::text LIKE ${`${MBID_PREFIX}%`}
+    )`);
   // El disco arrastra en cascada su edición, pistas y créditos; después las grabaciones y los artistas.
   await db.delete(releaseGroup).where(sql`${releaseGroup.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
   await db.delete(recording).where(sql`${recording.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
@@ -110,7 +121,7 @@ void runSmoke({
 
     // FK compuesta: el ganador debe ser un ítem de ESTE cuadro.
     const other = await brackets.createBracket(ana.id, { title: "Otro", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids.slice(0, 4) } });
-    const foreignInsert = await errorCode(() => db.insert(bracketPick).values({ listId: created.id, round: 1, slot: 0, winnerItemId: other.items[0]!.id }));
+    const foreignInsert = await errorCode(() => db.insert(bracketPick).values({ listId: created.id, round: 1, slot: 0, winnerItemId: other.items[0]!.id, automatic: false }));
     check(foreignInsert !== null, "la base rechaza un ganador de otro cuadro");
 
     // Cambiar la siembra borra las elecciones; dejarla igual no.

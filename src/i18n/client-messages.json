@@ -6615,6 +6615,32 @@
     "share.sheet.previewAlt",
     "share.sheet.title"
   ],
+  "tournaments/[id]/page": [
+    "laminas.tournament.play",
+    "laminas.tournament.playFailed",
+    "laminas.tournament.playing",
+    "share.button",
+    "share.sheet.channels.bluesky",
+    "share.sheet.channels.facebook",
+    "share.sheet.channels.reddit",
+    "share.sheet.channels.telegram",
+    "share.sheet.channels.threads",
+    "share.sheet.channels.whatsapp",
+    "share.sheet.channels.x",
+    "share.sheet.copied",
+    "share.sheet.copy",
+    "share.sheet.copyFallback",
+    "share.sheet.download",
+    "share.sheet.formats.label",
+    "share.sheet.formats.link",
+    "share.sheet.formats.post",
+    "share.sheet.formats.square",
+    "share.sheet.formats.story",
+    "share.sheet.native",
+    "share.sheet.openIn",
+    "share.sheet.previewAlt",
+    "share.sheet.title"
+  ],
   "users/[username]/album/[id]/page": [
     "share.button",
     "share.sheet.channels.bluesky",
@@ -6786,6 +6812,9 @@
     "users.audienceMark.private"
   ],
   "users/[username]/cards/[id]/page": [
+    "laminas.tournament.play",
+    "laminas.tournament.playFailed",
+    "laminas.tournament.playing",
     "share.button",
     "share.sheet.channels.bluesky",
     "share.sheet.channels.facebook",

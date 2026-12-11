@@ -81,6 +81,7 @@ vi.mock("./sections", () => ({
   AffinitySection: () => null,
   FavoritesRail: () => null,
   ConcertsRail: () => null,
+  TournamentsRail: () => null,
   FollowersNoteSection: () => null,
 }));
 

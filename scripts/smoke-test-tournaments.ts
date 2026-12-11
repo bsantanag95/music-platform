@@ -1,0 +1,228 @@
+// Smoke test del cambio add-tournaments-phase2 contra Postgres REAL: la migración 0114 (torneo por cuadro, un cuadro por cuenta y
+// torneo, `bracket_pick.automatic`, triggers que marcan el resultado como viejo), "Arma la tuya" (visibilidad, mismo torneo, el existente),
+// qué cuenta como voto (las automáticas no), el cuadro de la comunidad desde 3 jugadas, un cuadro oculto por moderación o de una cuenta
+// desactivada que deja de contar, la página del torneo, el palmarés y los duelos del catálogo, el perfil y la imagen solo texto.
+// Escribe artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7b*`) y usuarios `smoke_tourn_*`, y los borra al terminar (también si
+// falla). Si se interrumpió, limpiar con
+//   DELETE FROM app_user WHERE username LIKE 'smoke_tourn_%';
+//   DELETE FROM duel WHERE a_ref IN (SELECT id FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7b%');
+//   DELETE FROM tournament WHERE id IN (SELECT e.tournament_id FROM tournament_entry e JOIN artist a ON a.id = e.artist_id
+//     WHERE a.mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7b%');
+//   DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7b%';
+// Correr contra una BD de scratch:
+//   ALLOW_SMOKE_ON_REAL_DB=1 npx tsx --env-file=.env scripts/smoke-test-tournaments.ts
+
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { assertSmokeAllowed } from "./assert-smoke-allowed";
+import { runSmoke } from "./smoke-lib/run";
+import { db } from "../src/db";
+import { appUser, artist, duel, tournament, tournamentEntry, userList } from "../src/db/schema";
+
+assertSmokeAllowed();
+
+const MBID_PREFIX = "5e0ce000-0000-4000-8000-00000000b7b";
+const suffix = randomUUID().slice(0, 8);
+
+// authorization → sessions importa next/headers: se stubea como en los demás smoke tests.
+async function loadServices() {
+  const req = createRequire(import.meta.url);
+  const nodeModule = req("node:module") as { _load: (request: string, parent: object | null, isMain: boolean) => unknown };
+  const originalLoad = nodeModule._load;
+  nodeModule._load = function (request, parent, isMain) {
+    if (request === "next/headers") {
+      return { cookies: async () => ({ get: () => undefined }), headers: async () => new Headers(), draftMode: async () => ({ isEnabled: false }) };
+    }
+    return originalLoad.call(this, request, parent, isMain);
+  };
+  const [brackets, tournaments, recompute, duels, share] = await Promise.all([
+    import("../src/services/laminas/brackets"),
+    import("../src/services/tournaments/tournaments"),
+    import("../src/services/tournaments/recompute"),
+    import("../src/services/duels/duels"),
+    import("../src/services/share/targets/tournament"),
+  ]);
+  return { brackets, tournaments, recompute, duels, share };
+}
+
+const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_tourn_${label}_${suffix}`, email: `smoke_tourn_${label}_${suffix}@example.test` });
+
+async function errorCode(fn: () => Promise<unknown>): Promise<string | null> {
+  try {
+    await fn();
+    return null;
+  } catch (error) {
+    return (error as { code?: string }).code ?? "SIN_CODIGO";
+  }
+}
+
+async function versions(id: string) {
+  const [row] = await db
+    .select({ change: tournament.changeVersion, computed: tournament.computedVersion, plays: tournament.plays })
+    .from(tournament)
+    .where(eq(tournament.id, id));
+  return row!;
+}
+
+async function cleanup() {
+  // Usuarios primero: la cascada borra sus cuadros, elecciones y votos. Los duelos y los torneos sobreviven y referencian el catálogo
+  // con RESTRICT: van antes que los artistas.
+  await db.delete(appUser).where(like(appUser.username, "smoke_tourn_%"));
+  const smokeArtists = db.select({ id: artist.id }).from(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+  await db.delete(duel).where(inArray(duel.aRef, smokeArtists));
+  await db.delete(tournament).where(
+    inArray(tournament.id, db.select({ id: tournamentEntry.tournamentId }).from(tournamentEntry).where(inArray(tournamentEntry.artistId, smokeArtists))),
+  );
+  await db.delete(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+}
+
+void runSmoke({
+  name: "tournaments",
+  cleanup,
+  async run({ check }) {
+    const { brackets, tournaments, recompute, duels, share } = await loadServices();
+    const [ana, leo, mia, zoe, eva] = ["ana", "leo", "mia", "zoe", "eva"].map(newUser) as [
+      ReturnType<typeof newUser>,
+      ReturnType<typeof newUser>,
+      ReturnType<typeof newUser>,
+      ReturnType<typeof newUser>,
+      ReturnType<typeof newUser>,
+    ];
+    await db.insert(appUser).values([ana, leo, mia, zoe, eva]);
+    const artists = await db
+      .insert(artist)
+      .values([1, 2, 3, 4].map((n) => ({ mbid: `${MBID_PREFIX}${n}`, type: "person", name: `Smoke Tourn ${n} ${suffix}` })))
+      .returning({ id: artist.id });
+    const ids = artists.map((row) => row.id) as [string, string, string, string];
+
+    // Crear un cuadro crea su torneo con los mismos participantes y la misma siembra.
+    const original = await brackets.createBracket(ana.id, { title: "Mundial smoke", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids } });
+    const tournamentId = original.tournamentId;
+    const entries = await db
+      .select({ seed: tournamentEntry.seed, ref: tournamentEntry.ref })
+      .from(tournamentEntry)
+      .where(eq(tournamentEntry.tournamentId, tournamentId))
+      .orderBy(tournamentEntry.seed);
+    check(
+      entries.length === 4 && entries.every((entry, index) => entry.ref === original.items[index]!.target.id),
+      "crear un cuadro crea su torneo con sus participantes y su siembra",
+    );
+    const [origin] = await db.select({ origin: tournament.originListId }).from(tournament).where(eq(tournament.id, tournamentId));
+    check(origin?.origin === original.id, "el cuadro original queda como origen del torneo");
+    const [orphans] = await db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM user_list WHERE kind = 'bracket' AND tournament_id IS NULL`);
+    check(Number(orphans?.total) === 0, "ningún cuadro queda sin torneo (backfill y CHECK)");
+
+    // "Arma la tuya": con el cuadro privado, nadie más puede jugarlo.
+    check(
+      (await errorCode(() => tournaments.playTournament(leo.id, tournamentId, { title: "Mundial smoke", fromBracketId: original.id }))) === "TOURNAMENT_NOT_FOUND",
+      "un cuadro privado no se puede jugar desde fuera",
+    );
+    await brackets.updateBracket(original.id, ana.id, { audience: "public" });
+    check(await tournaments.tournamentHasPage(tournamentId), "con un cuadro público el torneo tiene página");
+    const leoPlay = await tournaments.playTournament(leo.id, tournamentId, { title: "Mundial smoke", fromBracketId: original.id });
+    check(
+      !leoPlay.existing &&
+        leoPlay.bracket.tournamentId === tournamentId &&
+        leoPlay.bracket.audience === "private" &&
+        leoPlay.bracket.picks.length === 0 &&
+        leoPlay.bracket.items.every((item, index) => item.target.id === original.items[index]!.target.id),
+      "Arma la tuya: cuadro privado, sin elecciones, mismos participantes y siembra",
+    );
+    const again = await tournaments.playTournament(leo.id, tournamentId, { title: "Otro título" });
+    check(again.existing && again.bracket.id === leoPlay.bracket.id, "si ya lo jugó, devuelve el suyo");
+    check(
+      (await errorCode(() =>
+        db.insert(userList).values({ ownerId: leo.id, entityType: "artist", title: "x", audience: "private", kind: "bracket", laminaFormat: "b4", tournamentId }),
+      )) !== null,
+      "la base impide un segundo cuadro de la misma cuenta en el torneo",
+    );
+
+    // Elecciones: semifinales 1–4 (slot 0) y 2–3 (slot 1). Lo automático no cuenta.
+    const play = async (
+      bracket: { id: string; items: Array<{ id: string; target: { id: string } }> },
+      owner: string,
+      winners: [string, string, string],
+      automatic = false,
+    ) => {
+      const item = (artistId: string) => bracket.items.find((entry) => entry.target.id === artistId)!.id;
+      await brackets.setBracketPicks(bracket.id, owner, [
+        { round: 1, slot: 0, winner: item(winners[0]), automatic },
+        { round: 1, slot: 1, winner: item(winners[1]), automatic },
+        { round: 2, slot: 0, winner: item(winners[2]), automatic },
+      ]);
+    };
+    const [a1, a2, a3, a4] = original.items.map((item) => item.target.id) as [string, string, string, string];
+    const before = await versions(tournamentId);
+    await play(original, ana.id, [a1, a2, a1], true);
+    const afterAuto = await versions(tournamentId);
+    check(afterAuto.change > before.change, "elegir sube la versión del torneo (trigger) en la misma transacción");
+    await recompute.recomputeTournament(tournamentId);
+    check((await versions(tournamentId)).plays === 0, "lo resuelto por notas no cuenta como jugada");
+
+    // Tres jugadas a mano: Ana y Leo dan a 4 sobre 1; Mia da a 1 sobre 4. 3 le gana a 2 en las tres.
+    await play(original, ana.id, [a4, a3, a4]);
+    await play(leoPlay.bracket, leo.id, [a4, a3, a3]);
+    const miaPlay = await tournaments.playTournament(mia.id, tournamentId, { title: "Mundial smoke" });
+    await play(miaPlay.bracket, mia.id, [a1, a3, a3]);
+    const page = await tournaments.getTournamentPage(tournamentId, null);
+    check(page?.plays === 3, "la página recalcula en línea el resultado viejo: 3 jugadas");
+    const first = page?.community?.rounds[0]?.[0];
+    check(first?.winner.id === a4 && first.directVotes === 3 && first.basis === "direct", "cruce con votos directos: 2 a 1 gana el 4, con 3 votos");
+    check(page?.community?.champion.id === a3, "campeón de la comunidad por votos directos en la final");
+    check(page?.brackets.length === 1 && page.title === "Mundial smoke", "la página lista solo los cuadros públicos y toma el título del original");
+    check((await tournaments.getTournamentPage(tournamentId, leo.id))?.viewerBracketId === leoPlay.bracket.id, "quien ya jugó ve su cuadro");
+
+    // Resolver a mano después de resolver por notas pasa a contar.
+    const zoePlay = await tournaments.playTournament(zoe.id, tournamentId, { title: "Mundial smoke" });
+    await play(zoePlay.bracket, zoe.id, [a4, a3, a3], true);
+    await recompute.recomputeTournament(tournamentId);
+    check((await versions(tournamentId)).plays === 3, "las elecciones automáticas de Zoe no cuentan");
+    const zoeItem = zoePlay.bracket.items.find((item) => item.target.id === a3)!.id;
+    await brackets.setBracketPicks(zoePlay.bracket.id, zoe.id, [{ round: 2, slot: 0, winner: zoeItem }]);
+    await recompute.recomputeTournament(tournamentId);
+    check((await versions(tournamentId)).plays === 4, "elegir a mano un cruce resuelto por notas pasa a contar");
+
+    // Moderación y desactivación dejan de contar (los triggers marcan el resultado como viejo).
+    const beforeHide = await versions(tournamentId);
+    await db.update(userList).set({ moderationStatus: "hidden" }).where(eq(userList.id, leoPlay.bracket.id));
+    check((await versions(tournamentId)).change > beforeHide.change, "ocultar un cuadro marca el resultado como viejo");
+    await recompute.recomputeTournament(tournamentId);
+    check((await versions(tournamentId)).plays === 3, "un cuadro oculto por moderación deja de contar");
+    await db.update(appUser).set({ deactivatedAt: new Date() }).where(eq(appUser.id, mia.id));
+    await recompute.recomputeTournament(tournamentId);
+    check((await versions(tournamentId)).plays === 2, "una cuenta desactivada deja de contar");
+    await db.update(appUser).set({ deactivatedAt: null }).where(eq(appUser.id, mia.id));
+    await db.update(userList).set({ moderationStatus: "visible" }).where(eq(userList.id, leoPlay.bracket.id));
+    await recompute.recomputeTournament(tournamentId);
+    check((await versions(tournamentId)).plays === 4, "al reactivarse y restaurarse vuelven a contar");
+
+    // Catálogo: palmarés y duelos (el reparto solo para quien votó).
+    const created = await duels.createDuel(eva.id, { entityType: "artist", first: a3, second: a1 });
+    await duels.castDuelVote(created.id, eva.id, (await duels.getDuel(created.id))!.a.id === a3 ? "a" : "b");
+    const champion = await tournaments.getEntityTournaments("artist", a3, null);
+    check(
+      champion.palmares.some((entry) => entry.tournamentId === tournamentId && entry.place === "champion" && entry.plays === 4) && champion.tournamentCount >= 1,
+      "el campeón de la comunidad tiene el torneo en su palmarés",
+    );
+    check(champion.duels[0]?.totalVotes === 1 && champion.duels[0].percent === null && !champion.duels[0].viewerVoted, "sin votar, el duelo sale sin reparto");
+    const voter = await tournaments.getEntityTournaments("artist", a3, eva.id);
+    check(voter.duels[0]?.percent === 100, "quien votó ve el reparto");
+    const loser = await tournaments.getEntityTournaments("artist", a2, null);
+    check(loser.palmares.length === 0 && loser.tournamentCount >= 1, "quien no llegó a la final aparece en el torneo pero no en el palmarés");
+
+    // Perfil e imagen.
+    const profile = await tournaments.listProfileBrackets(ana.username, null);
+    check(profile.brackets[0]?.id === original.id && profile.brackets[0].tournamentId === tournamentId, "el perfil muestra el cuadro público con su torneo");
+    check((await tournaments.listProfileBrackets(leo.username, null)).total === 0, "el cuadro privado no sale en el perfil");
+    const target = await share.loadTournamentTarget(tournamentId, "es");
+    check(target?.card.media.type === "typographic" && target.card.bracket?.champion !== null, "la imagen del torneo es solo texto, con el campeón");
+
+    // Sin cuadros públicos no hay página; borrar el original no borra el torneo.
+    await db.delete(userList).where(and(eq(userList.id, original.id), eq(userList.ownerId, ana.id)));
+    const [kept] = await db.select({ origin: tournament.originListId }).from(tournament).where(eq(tournament.id, tournamentId));
+    check(kept !== undefined && kept.origin === null, "borrar el cuadro original deja el torneo sin origen");
+    check((await tournaments.getTournamentPage(tournamentId, null)) === null, "sin cuadros públicos el torneo no tiene página");
+    check((await share.loadTournamentTarget(tournamentId, "es")) === null, "sin página, imagen genérica");
+  },
+});

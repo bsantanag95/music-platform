@@ -1,0 +1,144 @@
+import type { Metadata } from "next";
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { BracketRoundsView } from "@/components/laminas/BracketRoundsView";
+import { LaminaCta } from "@/components/laminas/LaminaCta";
+import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
+import { ShareAction } from "@/components/share/ShareAction";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { Link } from "@/i18n/navigation";
+import { withClientMessages } from "@/i18n/client-messages";
+import { isValidUuid } from "@/lib/validation";
+import { resolveSession } from "@/services/auth/sessions";
+import { buildShareMetadata } from "@/services/share/metadata";
+import { getTournamentPage, type TournamentPage as TournamentPageData } from "@/services/tournaments/tournaments";
+
+// Página del torneo (openspec: add-tournaments-phase2, spec tournament-page): el cuadro de la comunidad como planilla, con los votos
+// directos y el criterio de cada cruce; cuántas personas lo jugaron; "Arma la tuya"; y los cuadros públicos de quienes lo jugaron.
+// Existe mientras al menos un cuadro del torneo sea público y visible.
+
+interface TournamentPageProps {
+  params: Promise<{ id: string }>;
+}
+
+const loadSession = cache(() => resolveSession());
+
+export async function generateMetadata({ params }: TournamentPageProps): Promise<Metadata> {
+  const { id } = await params;
+  if (!isValidUuid(id)) return {};
+  return buildShareMetadata("tournament", id, await getLocale(), { withTitle: true });
+}
+
+/** Título visible: el del cuadro original o uno generado por tipo y tamaño. */
+async function tournamentTitle(page: Pick<TournamentPageData, "title" | "entityType" | "size">): Promise<string> {
+  if (page.title) return page.title;
+  const t = await getTranslations("laminas.tournament");
+  return t(`generatedTitle.${page.entityType}`, { count: page.size });
+}
+
+async function TournamentPage({ params }: TournamentPageProps) {
+  const { id } = await params;
+  if (!isValidUuid(id)) notFound();
+  const session = await loadSession();
+  const viewerId = session?.user.id ?? null;
+  const page = await getTournamentPage(id, viewerId);
+  if (!page) notFound();
+
+  const [t, tCommon, title] = await Promise.all([getTranslations("laminas.tournament"), getTranslations("common"), tournamentTitle(page)]);
+  const notes = new Map(
+    (page.community?.rounds ?? []).flat().map((match) => {
+      const votes = t("matchVotes", { count: match.directVotes });
+      return [`${match.round}:${match.slot}`, match.basis === "direct" ? votes : `${votes} · ${t(`basis.${match.basis}`)}`] as const;
+    }),
+  );
+  const missing = Math.max(page.minPlays - page.plays, 0);
+  const invitationFrom = page.brackets[0]?.id;
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:py-10">
+      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: title }]} action={<ShareAction kind="tournament" refId={page.id} />} />
+      <header className="flex flex-col gap-1">
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t(`generatedTitle.${page.entityType}`, { count: page.size })}</p>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{title}</h1>
+        <p className="font-data text-sm text-paper-muted">{t("plays", { count: page.plays })}</p>
+      </header>
+
+      <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="font-display text-base text-paper">{t("ctaTitle")}</h2>
+          <p className="font-body text-sm text-paper-muted">{t("ctaText")}</p>
+        </div>
+        {page.viewerBracketId ? (
+          <Link
+            href={`/me/cards/${page.viewerBracketId}`}
+            className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
+          >
+            {t("yourBracket")}
+          </Link>
+        ) : viewerId ? (
+          <PlayTournamentButton tournamentId={page.id} title={title} />
+        ) : invitationFrom ? (
+          <LaminaCta intent={{ kind: "lamina", id: invitationFrom }} signedInHref={null} title={t("ctaTitle")} description={t("ctaText")} />
+        ) : null}
+      </aside>
+
+      <section className="flex flex-col gap-3" aria-labelledby="comunidad">
+        <h2 id="comunidad" className="font-display text-xl text-paper">
+          {t("communityTitle")}
+        </h2>
+        {page.community ? (
+          <>
+            <BracketRoundsView
+              items={page.entries.map((entry, index) => ({ id: entry.id, seed: index + 1, title: entry.name, artistName: entry.artistName }))}
+              picks={page.community.rounds.flat().map((match) => ({ round: match.round, slot: match.slot, winner: match.winner.id }))}
+              matchNote={(match) => notes.get(`${match.round}:${match.slot}`) ?? null}
+              championLabel={t("communityChampion")}
+            />
+            <p className="font-data text-xs text-paper-muted">{t("communityHint")}</p>
+          </>
+        ) : (
+          <>
+            <p className="font-body text-sm text-paper-muted">{t("missingPlays", { count: missing })}</p>
+            <ol className="grid gap-1 sm:grid-cols-2">
+              {page.entries.map((entry, index) => (
+                <li key={entry.id} className="flex items-baseline gap-2 font-display text-sm text-paper">
+                  <span className="w-6 shrink-0 font-data text-[11px] text-paper-muted">{index + 1}</span>
+                  <Link href={entry.href} className="min-w-0 truncate hover:text-amber">
+                    {entry.name}
+                  </Link>
+                  {entry.artistName ? <span className="truncate font-data text-xs text-paper-muted">{entry.artistName}</span> : null}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </section>
+
+      {page.brackets.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-labelledby="cuadros">
+          <h2 id="cuadros" className="font-display text-xl text-paper">
+            {t("bracketsTitle")}
+          </h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {page.brackets.map((bracket) => (
+              <li key={bracket.id} className="min-w-0">
+                <Link
+                  href={`/users/${encodeURIComponent(bracket.username)}/cards/${bracket.id}`}
+                  className="flex flex-col gap-0.5 rounded border border-ink-border bg-ink-surface p-3 transition-colors hover:border-amber"
+                >
+                  <span className="truncate font-display text-sm text-paper">{bracket.title}</span>
+                  <span className="truncate font-data text-xs text-paper-muted">
+                    @{bracket.username} · {bracket.champion ? t("bracketChampion", { name: bracket.champion.name }) : t("inPlay")}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </main>
+  );
+}
+
+export default withClientMessages("tournaments/[id]/page", TournamentPage);

@@ -428,7 +428,7 @@
     "dontKnow": "No conozco a ninguno",
     "resolveMatch": "Resolver por mis notas",
     "resolveRound": "Resolver la ronda por mis notas",
-    "resolveHint": "Gana la mejor nota tuya; sin notas o con empate, la mejor siembra.",
+    "resolveHint": "Gana la mejor nota tuya; sin notas o con empate, la mejor siembra. Lo que se resuelve así avanza tu cuadro pero no cuenta como voto en el resultado de la comunidad.",
     "announce": "Elegiste a {name}.",
     "doneTitle": "¡Cuadro completo!",
     "doneText": "{name} es tu campeón. Puedes cambiar cualquier elección desde la vista Cuadro.",
@@ -451,8 +451,51 @@
     "eliminated": "eliminado",
     "emptyHint": "Arma el cuadro para publicarlo.",
     "cta": {
-      "title": "Arma tu propio cuadro",
-      "description": "Elige tus participantes y decide cruce a cruce quién gana."
+      "title": "Juega este mismo torneo",
+      "description": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al resultado de la comunidad."
+    }
+  },
+  "tournament": {
+    "play": "Arma la tuya",
+    "playing": "Preparando tu cuadro…",
+    "playFailed": "No se pudo crear tu cuadro. Inténtalo de nuevo.",
+    "viewTournament": "Ver el torneo",
+    "yourBracket": "Tu cuadro en este torneo",
+    "invitationTitle": "Juega «{title}»",
+    "invitationText": "Los mismos participantes que el cuadro de @{username}, decididos por ti. Lo que eliges a mano suma al resultado de la comunidad.",
+    "generatedTitle": {
+      "artist": "Torneo de {count} artistas",
+      "release-group": "Torneo de {count} discos",
+      "recording": "Torneo de {count} canciones"
+    },
+    "plays": "{count, plural, =0 {Nadie lo jugó todavía} one {# jugada} other {# jugadas}}",
+    "ctaTitle": "Juega este torneo",
+    "ctaText": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al cuadro de la comunidad, sin tu nombre.",
+    "communityTitle": "Cuadro de la comunidad",
+    "communityChampion": "Campeón de la comunidad",
+    "communityHint": "Cada cruce lo gana quien tiene más votos directos contra el otro. Sin votos directos, se estima con todas las jugadas del torneo; si tampoco alcanza, decide la nota media y luego la siembra.",
+    "missingPlays": "{count, plural, one {Falta # jugada para ver el cuadro de la comunidad.} other {Faltan # jugadas para ver el cuadro de la comunidad.}}",
+    "matchVotes": "{count, plural, =0 {Sin votos directos} one {# voto} other {# votos}}",
+    "basis": {
+      "estimate": "estimado",
+      "rating": "por nota media",
+      "seed": "por siembra"
+    },
+    "bracketsTitle": "Cuadros de quienes lo jugaron",
+    "bracketChampion": "Campeón: {name}",
+    "inPlay": "En juego",
+    "profileTitle": "Torneos",
+    "section": {
+      "heading": "Torneos",
+      "presence": "{count, plural, one {Aparece en # torneo.} other {Aparece en # torneos.}}",
+      "palmares": "Palmarés",
+      "champion": "Campeón",
+      "finalist": "Finalista",
+      "duels": "Duelos",
+      "against": "Contra {rival}",
+      "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
+      "percent": "{percent} % a favor",
+      "voteNow": "Vota ahora"
     }
   }
 }

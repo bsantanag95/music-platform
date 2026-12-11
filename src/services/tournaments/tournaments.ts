@@ -1,0 +1,386 @@
+// Torneos: página pública, sección del catálogo y cuadros del perfil (openspec: add-tournaments-phase2; specs tournament-page,
+// entity-tournaments-section, profile-tournaments; ADR 0083).
+//
+// Un torneo "tiene página" mientras al menos uno de sus cuadros es público y visible: audiencia pública, sin ocultar por
+// moderación, de un perfil público y una cuenta activa. Sin página no hay título que mostrar ni palmarés: el torneo no tiene
+// texto propio, su título es el del cuadro original mientras ese cuadro se pueda ver.
+
+import { and, desc, eq, exists, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { db } from "@/db";
+import { appUser, bracketPick, tournament, tournamentEntry, userBlock, userList, userListItem, type TournamentEntityType } from "@/db/schema";
+import { COMMUNITY_MIN_PLAYS, type CommunityBasis } from "@/lib/brackets/community";
+import { bracketChampion, bracketRounds, bracketSizeOf, type BracketFormat } from "@/lib/brackets/seed";
+import { listEntityDuels, resolveSides, type DuelSideView, type EntityDuel } from "@/services/duels/duels";
+import { ApiError } from "@/lib/api/errors";
+import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail } from "@/services/laminas/brackets";
+import { getProfileByUsername } from "@/services/social/profiles";
+import { audiencesForProfile } from "@/services/social/visibility";
+import { ensureTournamentFresh, type StoredCommunityMatch } from "./recompute";
+
+/** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
+function publicBracket(): SQL {
+  return and(
+    eq(userList.kind, "bracket"),
+    eq(userList.audience, "public"),
+    eq(userList.moderationStatus, "visible"),
+    eq(appUser.profileVisibility, "public"),
+    isNull(appUser.deactivatedAt),
+  )!;
+}
+
+/** El torneo tiene al menos un cuadro público y visible (subconsulta correlacionada con `tournament`). */
+function hasPage(): SQL {
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(userList)
+      .innerJoin(appUser, eq(appUser.id, userList.ownerId))
+      .where(and(eq(userList.tournamentId, tournament.id), publicBracket())),
+  );
+}
+
+/** Título del cuadro original si es público y visible; `null` → título generado por tipo y tamaño. */
+const originTitle = sql<string | null>`(
+  SELECT l.title FROM user_list l JOIN app_user u ON u.id = l.owner_id
+  WHERE l.id = "tournament"."origin_list_id" AND l.audience = 'public' AND l.moderation_status = 'visible'
+    AND u.profile_visibility = 'public' AND u.deactivated_at IS NULL
+)`;
+
+export interface CommunityMatchView {
+  round: number;
+  slot: number;
+  a: DuelSideView;
+  b: DuelSideView;
+  winner: DuelSideView;
+  directVotes: number;
+  basis: CommunityBasis;
+}
+
+export interface TournamentBracketSummary {
+  id: string;
+  title: string;
+  username: string;
+  displayName: string | null;
+  champion: DuelSideView | null;
+}
+
+export interface TournamentPage {
+  id: string;
+  /** Título del cuadro original; `null` si no se puede ver (la página genera uno por tipo y tamaño). */
+  title: string | null;
+  entityType: TournamentEntityType;
+  size: number;
+  plays: number;
+  minPlays: number;
+  /** Cuadro de la comunidad, desde `minPlays` jugadas. */
+  community: { rounds: CommunityMatchView[][]; champion: DuelSideView; finalist: DuelSideView } | null;
+  /** Participantes en orden de siembra de origen. */
+  entries: DuelSideView[];
+  brackets: TournamentBracketSummary[];
+  /** El cuadro de quien mira en este torneo, si ya lo jugó. */
+  viewerBracketId: string | null;
+}
+
+const BRACKETS_SHOWN = 60;
+
+/** Dueños bloqueados por quien mira o que bloquearon a quien mira, entre `ownerIds`. */
+async function blockedOwners(viewerId: string | null, ownerIds: string[]): Promise<Set<string>> {
+  if (!viewerId || ownerIds.length === 0) return new Set();
+  const rows = await db
+    .select({ blockerId: userBlock.blockerId, blockedId: userBlock.blockedId })
+    .from(userBlock)
+    .where(
+      or(
+        and(eq(userBlock.blockerId, viewerId), inArray(userBlock.blockedId, ownerIds)),
+        and(eq(userBlock.blockedId, viewerId), inArray(userBlock.blockerId, ownerIds)),
+      ),
+    );
+  return new Set(rows.map((row) => (row.blockerId === viewerId ? row.blockedId : row.blockerId)));
+}
+
+/** Campeón (ref del catálogo) de cada cuadro, en lote: dos consultas para todos. */
+async function bracketChampions(listIds: string[]): Promise<Map<string, string>> {
+  if (listIds.length === 0) return new Map();
+  const [items, picks] = await Promise.all([
+    db
+      .select({
+        listId: userListItem.listId,
+        id: userListItem.id,
+        ref: sql<string>`COALESCE(${userListItem.artistId}, ${userListItem.releaseGroupId}, ${userListItem.recordingId})`,
+      })
+      .from(userListItem)
+      .where(inArray(userListItem.listId, listIds))
+      .orderBy(userListItem.listId, userListItem.position, userListItem.id),
+    db
+      .select({ listId: bracketPick.listId, round: bracketPick.round, slot: bracketPick.slot, winner: bracketPick.winnerItemId })
+      .from(bracketPick)
+      .where(inArray(bracketPick.listId, listIds)),
+  ]);
+  const champions = new Map<string, string>();
+  for (const listId of listIds) {
+    const own = items.filter((item) => item.listId === listId);
+    const winner = bracketChampion(bracketRounds(own.map((item) => item.id), picks.filter((pick) => pick.listId === listId)));
+    const ref = own.find((item) => item.id === winner)?.ref;
+    if (ref) champions.set(listId, ref);
+  }
+  return champions;
+}
+
+/** La página del torneo; `null` si no existe o ningún cuadro es público y visible (404). */
+export async function getTournamentPage(id: string, viewerId: string | null): Promise<TournamentPage | null> {
+  const visible = await db
+    .select({ id: userList.id, title: userList.title, ownerId: userList.ownerId, username: appUser.username, displayName: appUser.displayName })
+    .from(userList)
+    .innerJoin(appUser, eq(appUser.id, userList.ownerId))
+    .where(and(eq(userList.tournamentId, id), publicBracket()))
+    .orderBy(desc(userList.updatedAt), desc(userList.id))
+    .limit(BRACKETS_SHOWN);
+  if (visible.length === 0) return null;
+
+  await ensureTournamentFresh(id);
+  const [row] = await db
+    .select({
+      id: tournament.id,
+      entityType: tournament.entityType,
+      size: tournament.size,
+      plays: tournament.plays,
+      result: tournament.result,
+      championSeed: tournament.championSeed,
+      finalistSeed: tournament.finalistSeed,
+      title: originTitle,
+    })
+    .from(tournament)
+    .where(eq(tournament.id, id))
+    .limit(1);
+  if (!row) return null;
+
+  const entryRows = await db
+    .select({ seed: tournamentEntry.seed, ref: tournamentEntry.ref })
+    .from(tournamentEntry)
+    .where(eq(tournamentEntry.tournamentId, id))
+    .orderBy(tournamentEntry.seed);
+  const blocked = await blockedOwners(viewerId, [...new Set(visible.map((bracket) => bracket.ownerId))]);
+  const shown = visible.filter((bracket) => !blocked.has(bracket.ownerId));
+  const [sides, champions, viewerBracketId] = await Promise.all([
+    resolveSides(row.entityType, entryRows.map((entry) => entry.ref!)),
+    bracketChampions(shown.map((bracket) => bracket.id)),
+    viewerId ? ownBracketInTournament(viewerId, id) : Promise.resolve(null),
+  ]);
+  const bySeed = new Map(entryRows.flatMap((entry) => (sides.get(entry.ref!) ? [[entry.seed, sides.get(entry.ref!)!] as const] : [])));
+
+  let community: TournamentPage["community"] = null;
+  const stored = (row.result as StoredCommunityMatch[] | null) ?? null;
+  if (row.plays >= COMMUNITY_MIN_PLAYS && stored && row.championSeed && row.finalistSeed) {
+    const rounds: CommunityMatchView[][] = [];
+    for (const match of stored) {
+      const a = bySeed.get(match.a);
+      const b = bySeed.get(match.b);
+      const winner = bySeed.get(match.winner);
+      if (!a || !b || !winner) continue;
+      (rounds[match.round - 1] ??= []).push({ round: match.round, slot: match.slot, a, b, winner, directVotes: match.directVotes, basis: match.basis });
+    }
+    const champion = bySeed.get(row.championSeed);
+    const finalist = bySeed.get(row.finalistSeed);
+    if (champion && finalist) community = { rounds, champion, finalist };
+  }
+
+  return {
+    id: row.id,
+    title: row.title,
+    entityType: row.entityType,
+    size: row.size,
+    plays: row.plays,
+    minPlays: COMMUNITY_MIN_PLAYS,
+    community,
+    entries: entryRows.flatMap((entry) => (bySeed.get(entry.seed) ? [bySeed.get(entry.seed)!] : [])),
+    brackets: shown.map((bracket) => ({
+      id: bracket.id,
+      title: bracket.title,
+      username: bracket.username,
+      displayName: bracket.displayName,
+      champion: sides.get(champions.get(bracket.id) ?? "") ?? null,
+    })),
+    viewerBracketId,
+  };
+}
+
+/** Datos del torneo para su imagen y sus metadatos; `null` sin página. */
+export async function getTournamentShare(id: string): Promise<TournamentPage | null> {
+  return getTournamentPage(id, null);
+}
+
+/** Si el torneo de un cuadro tiene página (para el enlace "Ver el torneo"). */
+export async function tournamentHasPage(id: string): Promise<boolean> {
+  const [row] = await db.select({ id: tournament.id }).from(tournament).where(and(eq(tournament.id, id), hasPage())).limit(1);
+  return Boolean(row);
+}
+
+export interface PalmaresEntry {
+  tournamentId: string;
+  title: string | null;
+  size: number;
+  plays: number;
+  place: "champion" | "finalist";
+}
+
+export interface EntityTournaments {
+  palmares: PalmaresEntry[];
+  /** Torneos con página en los que aparece la entidad. */
+  tournamentCount: number;
+  duels: EntityDuel[];
+}
+
+const PALMARES_SHOWN = 10;
+
+/** La sección "Torneos" de artista, disco y canción. Lee el resultado guardado: no recalcula. */
+export async function getEntityTournaments(
+  entityType: TournamentEntityType,
+  entityId: string,
+  viewerId: string | null,
+): Promise<EntityTournaments> {
+  const presence = and(eq(tournamentEntry.ref, entityId), eq(tournament.entityType, entityType), hasPage());
+  const [rows, [count], duels] = await Promise.all([
+    db
+      .select({
+        tournamentId: tournament.id,
+        size: tournament.size,
+        plays: tournament.plays,
+        seed: tournamentEntry.seed,
+        championSeed: tournament.championSeed,
+        finalistSeed: tournament.finalistSeed,
+        title: originTitle,
+      })
+      .from(tournamentEntry)
+      .innerJoin(tournament, eq(tournament.id, tournamentEntry.tournamentId))
+      .where(
+        and(
+          presence,
+          gte(tournament.plays, COMMUNITY_MIN_PLAYS),
+          or(eq(tournament.championSeed, tournamentEntry.seed), eq(tournament.finalistSeed, tournamentEntry.seed)),
+        ),
+      )
+      .orderBy(desc(tournament.plays), desc(tournament.createdAt))
+      .limit(PALMARES_SHOWN),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(tournamentEntry)
+      .innerJoin(tournament, eq(tournament.id, tournamentEntry.tournamentId))
+      .where(presence),
+    listEntityDuels(entityType, entityId, viewerId),
+  ]);
+  return {
+    palmares: rows.map((row) => ({
+      tournamentId: row.tournamentId,
+      title: row.title,
+      size: row.size,
+      plays: row.plays,
+      place: row.championSeed === row.seed ? "champion" : "finalist",
+    })),
+    tournamentCount: count?.total ?? 0,
+    duels,
+  };
+}
+
+export interface ProfileBracket {
+  id: string;
+  title: string;
+  entityType: TournamentEntityType;
+  size: number;
+  champion: DuelSideView | null;
+  /** El torneo, si tiene página. */
+  tournamentId: string | null;
+}
+
+const PROFILE_BRACKETS_SHOWN = 6;
+
+/** Los cuadros de un perfil que quien mira puede ver (spec profile-tournaments), los más recientes primero. */
+export async function listProfileBrackets(username: string, viewerId: string | null): Promise<{ brackets: ProfileBracket[]; total: number }> {
+  const profile = await getProfileByUsername(username, viewerId);
+  const audiences = audiencesForProfile(profile);
+  if (audiences.length === 0) return { brackets: [], total: 0 };
+  const where = and(
+    eq(userList.ownerId, profile.id),
+    eq(userList.kind, "bracket"),
+    inArray(userList.audience, audiences),
+    profile.relation === "self" ? undefined : eq(userList.moderationStatus, "visible"),
+  );
+  const [rows, [count]] = await Promise.all([
+    db
+      .select({
+        id: userList.id,
+        title: userList.title,
+        entityType: userList.entityType,
+        format: userList.laminaFormat,
+        tournamentId: userList.tournamentId,
+        hasPage: sql<boolean>`EXISTS (
+          SELECT 1 FROM user_list l JOIN app_user u ON u.id = l.owner_id
+          WHERE l.tournament_id = "user_list"."tournament_id" AND l.kind = 'bracket' AND l.audience = 'public'
+            AND l.moderation_status = 'visible' AND u.profile_visibility = 'public' AND u.deactivated_at IS NULL
+        )`,
+      })
+      .from(userList)
+      .where(where)
+      .orderBy(desc(userList.updatedAt), desc(userList.id))
+      .limit(PROFILE_BRACKETS_SHOWN),
+    db.select({ total: sql<number>`count(*)::int` }).from(userList).where(where),
+  ]);
+  const champions = await bracketChampions(rows.map((row) => row.id));
+  const byType = new Map<TournamentEntityType, string[]>();
+  for (const row of rows) {
+    const ref = champions.get(row.id);
+    if (ref) byType.set(row.entityType as TournamentEntityType, [...(byType.get(row.entityType as TournamentEntityType) ?? []), ref]);
+  }
+  const sides = new Map<string, DuelSideView>();
+  for (const [type, refs] of byType) for (const [ref, side] of await resolveSides(type, refs)) sides.set(ref, side);
+  return {
+    brackets: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      entityType: row.entityType as TournamentEntityType,
+      size: bracketSizeOf(row.format as BracketFormat),
+      champion: sides.get(champions.get(row.id) ?? "") ?? null,
+      tournamentId: row.hasPage ? row.tournamentId : null,
+    })),
+    total: count?.total ?? 0,
+  };
+}
+
+/**
+ * "Arma la tuya" (spec tournaments): el cuadro de `viewerId` en el torneo. Se puede si el cuadro desde el que llega es visible para
+ * quien juega y es de ese torneo, o si el torneo tiene página. `TOURNAMENT_NOT_FOUND` (404) si no.
+ */
+export async function playTournament(
+  viewerId: string,
+  tournamentId: string,
+  input: { title: string; fromBracketId?: string },
+): Promise<{ bracket: BracketDetail; existing: boolean }> {
+  let allowed = false;
+  if (input.fromBracketId) {
+    const username = await bracketOwnerUsername(input.fromBracketId);
+    const from = username ? await getUserBracket(username, input.fromBracketId, viewerId).catch(() => null) : null;
+    allowed = from?.tournamentId === tournamentId;
+  }
+  if (!allowed) allowed = await tournamentHasPage(tournamentId);
+  if (!allowed) throw new ApiError("TOURNAMENT_NOT_FOUND", 404, "El torneo no existe");
+  return joinTournament(viewerId, tournamentId, input.title);
+}
+
+export interface BracketInvitation {
+  bracketId: string;
+  title: string;
+  username: string;
+  tournamentId: string;
+  /** El cuadro propio en ese torneo, si ya lo jugaste. */
+  ownBracketId: string | null;
+}
+
+/** El cuadro ajeno al que invita la intención `?lamina=<id>` (en `/me/cards?desde=<id>`); `null` si no es un cuadro visible o es propio. */
+export async function getBracketInvitation(id: string, viewerId: string): Promise<BracketInvitation | null> {
+  const username = await bracketOwnerUsername(id);
+  if (!username) return null;
+  const bracket = await getUserBracket(username, id, viewerId).catch(() => null);
+  if (!bracket) return null;
+  const ownBracketId = await ownBracketInTournament(viewerId, bracket.tournamentId);
+  if (ownBracketId === bracket.id) return null;
+  return { bracketId: bracket.id, title: bracket.title, username, tournamentId: bracket.tournamentId, ownBracketId };
+}

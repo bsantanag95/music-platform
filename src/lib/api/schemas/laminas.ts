@@ -115,8 +115,11 @@ export const BracketPickSchema = z.object({
   round: z.number().int().min(1).max(6),
   slot: z.number().int().min(0).max(31),
   winner: z.uuid(),
+  // Fase 2 (add-tournaments-phase2): "Resolver por mis notas" y "No conozco a ninguno" mandan `true`; no cuentan como voto.
+  automatic: z.boolean().optional(),
 });
 export type BracketPick = z.infer<typeof BracketPickSchema>;
+export const BracketPickViewSchema = BracketPickSchema.extend({ automatic: z.boolean() });
 export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64) });
 export const BracketDetailSchema = z.object({
   id: z.uuid(),
@@ -124,15 +127,24 @@ export const BracketDetailSchema = z.object({
   title: z.string(),
   entityType: BracketEntityTypeSchema,
   size: BracketSizeSchema,
+  tournamentId: z.uuid(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),
-  picks: z.array(BracketPickSchema).max(63),
+  picks: z.array(BracketPickViewSchema).max(63),
 });
 export type BracketDetail = z.infer<typeof BracketDetailSchema>;
 export type BracketItem = z.infer<typeof BracketItemSchema>;
 
 export const BracketMutationResponseSchema = z.object({ bracket: BracketDetailSchema });
+
+// "Arma la tuya" (add-tournaments-phase2, spec tournaments): un cuadro propio en el torneo. `fromBracketId` es el cuadro desde el
+// que se llega (puede ser solo para seguidores); sin él, el torneo tiene que tener página. `title` es el que ve quien juega.
+export const PlayTournamentRequestSchema = z.object({
+  title: z.string().trim().min(1).max(100),
+  fromBracketId: z.uuid().optional(),
+});
+export const PlayTournamentResponseSchema = z.object({ bracket: BracketDetailSchema, existing: z.boolean() });
 
 export const CreateBracketRequestSchema = z.object({
   kind: z.literal("bracket"),

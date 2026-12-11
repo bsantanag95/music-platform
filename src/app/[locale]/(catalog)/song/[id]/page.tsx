@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -14,6 +15,7 @@ import { SongRelationPanel } from "@/components/song/SongRelationPanel";
 import { SongTrackStrip } from "@/components/song/SongTrackStrip";
 import { SongVersions } from "@/components/song/SongVersions";
 import { Comments } from "@/components/social/Comments";
+import { EntityTournamentsSection } from "@/components/tournaments/EntityTournamentsSection";
 import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
@@ -250,6 +252,11 @@ async function SongPage({ params }: SongPageProps) {
           <ReportDataButton type="recording" id={recordingId} name={detail.recording.title} />
         </div>
       ) : null}
+
+      {/* Torneos (openspec: add-tournaments-phase2): palmarés y duelos, antes de los comentarios. */}
+      <Suspense fallback={null}>
+        <EntityTournamentsSection entityType="recording" entityId={recordingId} viewerId={userId} />
+      </Suspense>
 
       {/* Ancho de lectura, como en álbum y artista (openspec: refine-song-page-phase1). */}
       <div className="w-full max-w-3xl">

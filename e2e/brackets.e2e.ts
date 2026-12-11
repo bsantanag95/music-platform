@@ -2,9 +2,9 @@
 // de prueba: cuatro canciones elegidas a mano, una elección, el resto de la ronda por notas, la final y la página pública con el campeón.
 
 import { expect, test } from "./lib/test";
-import { TRACK_TITLES } from "./lib/fixtures";
+import { RIVAL_BRACKET_TITLE, TRACK_TITLES } from "./lib/fixtures";
 import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
-import { es } from "./lib/paths";
+import { es, seedPaths } from "./lib/paths";
 
 test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo publica", async ({ page }) => {
   const [first, second, third, fourth] = TRACK_TITLES as [string, string, string, string];
@@ -51,4 +51,43 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   await expect(page.getByText("Campeón", { exact: true })).toBeVisible();
   await expect(page.getByText(second).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Semifinales" })).toBeVisible();
+});
+
+// Flujo 8 — «Arma la tuya» sobre el cuadro de otra persona y la página del torneo (feature-map.md, F8; cambio add-tournaments-phase2).
+// La otra persona sembrada publicó un cuadro de las cuatro canciones jugado a mano: el usuario de prueba juega el mismo torneo, elige un
+// cruce a mano y la página del torneo cuenta las dos jugadas.
+test("juega el cuadro de otra persona con «Arma la tuya» y ve el torneo", async ({ page }) => {
+  const [first, , , fourth] = TRACK_TITLES as [string, string, string, string];
+  const { rivalBracketPath } = seedPaths();
+  await page.goto(es(rivalBracketPath));
+  await expect(page.getByRole("heading", { name: RIVAL_BRACKET_TITLE })).toBeVisible();
+
+  const play = page.getByRole("button", { name: "Arma la tuya" });
+  const own = page.getByRole("link", { name: "Tu cuadro en este torneo" });
+  // Un reintento encuentra el cuadro ya creado: el enlace lleva al mismo editor.
+  if (await own.isVisible()) {
+    await own.click();
+  } else {
+    await waitForHydration(play);
+    await play.click();
+  }
+  await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
+  // Mismos participantes y siembra: la primera semifinal es la primera canción contra la cuarta.
+  const pickFourth = page.getByRole("button", { name: `Elige a ${fourth}` });
+  await waitForHydration(pickFourth);
+  await pickFourth.click();
+  await expect(page.getByRole("button", { name: `${fourth}, elegido` })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: `Elige a ${first}` })).toBeVisible();
+
+  await page.goto(es(rivalBracketPath));
+  await expect(page.getByRole("link", { name: "Tu cuadro en este torneo" })).toBeVisible();
+  await page.getByRole("link", { name: "Ver el torneo" }).click();
+  await expect(page).toHaveURL(/\/es\/tournaments\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1, name: RIVAL_BRACKET_TITLE })).toBeVisible();
+  await expect(page.getByText("2 jugadas")).toBeVisible();
+  await expect(page.getByText("Falta 1 jugada para ver el cuadro de la comunidad.")).toBeVisible();
+  // El cuadro propio es privado: solo aparece el de la otra persona.
+  const brackets = page.getByRole("region", { name: "Cuadros de quienes lo jugaron" });
+  await expect(brackets.getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Tu cuadro en este torneo" })).toBeVisible();
 });

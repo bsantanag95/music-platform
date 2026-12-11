@@ -1626,7 +1626,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:143"
+        "src/lib/api/laminas.ts:152"
       ]
     },
     {
@@ -3048,6 +3048,19 @@
       ],
       "callers": [
         "src/lib/api/share.ts:29"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/tournaments/[id]/play",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "PlayTournamentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:144"
       ]
     },
     {

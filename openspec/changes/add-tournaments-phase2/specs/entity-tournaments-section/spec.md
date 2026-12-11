@@ -1,0 +1,30 @@
+## ADDED Requirements
+
+### Requirement: Sección Torneos en artista, disco y canción
+Las páginas de artista, disco y canción SHALL mostrar una sección "Torneos" cuando la entidad tiene palmarés, aparece en
+algún torneo con página o tiene duelos. No SHALL mostrarse vacía.
+
+#### Scenario: Sin torneos ni duelos
+- **WHEN** se abre un disco que no está en ningún torneo con página ni en ningún duelo
+- **THEN** la página no muestra la sección "Torneos"
+
+### Requirement: Palmarés
+El palmarés SHALL listar los torneos con página y al menos 3 jugadas en los que la entidad es campeona o finalista de la
+comunidad, con el título del torneo y su número de jugadas, del más jugado al menos jugado, y SHALL decir en cuántos
+torneos con página aparece en total.
+
+#### Scenario: Campeón de la comunidad
+- **WHEN** OK Computer gana el cuadro de la comunidad de un torneo público con 8 jugadas
+- **THEN** su página muestra "Campeón" con el título del torneo y "8 jugadas"
+
+#### Scenario: Torneo con pocas jugadas
+- **WHEN** un disco gana un torneo de 2 jugadas
+- **THEN** ese torneo no aparece en su palmarés
+
+### Requirement: Duelos de la entidad
+La sección SHALL listar los duelos de la entidad, los más votados primero, con el rival, el total de votos y "Vota ahora"
+si quien mira no votó. El reparto SHALL verse solo en los duelos en que quien mira votó, como en la página del duelo.
+
+#### Scenario: Duelo no votado
+- **WHEN** alguien abre un artista con un duelo de 40 votos en el que no votó
+- **THEN** ve el rival, "40 votos" y "Vota ahora", sin porcentajes

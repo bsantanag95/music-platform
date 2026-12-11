@@ -27,7 +27,7 @@ actualizaron los mocks. `membership-sync` tenía el mismo defecto (`inc=artist-r
 
 | Resultado | Smoke tests |
 |---|---|
-| **En el CI (46)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `concert-videos`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `duels`, `brackets`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09; `duels` y `brackets` desde 2026-12-10) |
+| **En el CI (47)** | `ingestion`, `routes`, `new-endpoints`, `artist-by-id`, `recording-search`, `unknown-enrichment`, `discography-cache`, `album-editions`, `personnel-credits`, `artist-profile`, `artist-lineup`, `artist-discography`, `membership-sync`, `catalog-reports`, `manual-releases`, `artist-photo-suggestions`, `catalog-corrections`, `concert-videos`, `security-events`, `shared-limits`, `account-settings`, `email-verification`, `google-oauth`, `keep-signed-in`, `password-reset`, `social`, `comment-likes`, `comment-replies`, `artist-comment-topics`, `comment-box`, `notifications`, `diary-social`, `share-relation`, `share-user-content`, `artist-tier-lists`, `duels`, `brackets`, `tournaments`, `concerts`, `community-concerts`, `shared-concerts`, `genres`, `music-awards`, `explore-collections`, `phase4`, `chaos-external`, `chaos-db` (2026-12-06, ADR 0074; `comment-box` desde 2026-12-08; `artist-tier-lists` desde 2026-12-09; `duels` y `brackets` desde 2026-12-10; `tournaments` desde 2026-12-11) |
 | **Pasan, fuera del CI por fallar ante un umbral de tiempo (7)** | `community-activity`, `concert-links-tours`, `diary`, `discography-lamina`, `release-calendar`, `tier-laminas`, `year-laminas`: miden con `performance.now()` y fallan por encima de un presupuesto de milisegundos, una fuente de intermitencia en un runner compartido. Para entrar, aplicar el mismo criterio que `notifications` (avisar sobre el presupuesto, fallar solo a 5×) |
 | **Pasa, fuera del CI por lentitud (1)** | `top-laminas` (~150 s) |
 
@@ -185,10 +185,18 @@ mira `performance.now()`/`hrtime`):
 - `smoke-test-brackets.ts` (cambio `add-tournaments-phase1`, tramo B) crea seis artistas sintéticos (MBID
   `5e0ce000-0000-4000-8000-00000000b7a1…6`) y un usuario `smoke_bracket_*` con valoraciones y cuadros, y los borra al terminar (también si
   falla; la cascada del usuario limpia cuadros, ítems, elecciones y valoraciones). Si se interrumpió, limpiar con `DELETE FROM app_user WHERE
-  username LIKE 'smoke_bracket_%'; DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%';`. Necesita la migración
-  `0113` aplicada. Verifica el ajuste del tamaño a los participantes, la siembra por las notas del dueño, las elecciones (ganador que no
+  username LIKE 'smoke_bracket_%';`, luego los torneos de esos artistas (ver la cabecera del script: desde `0114` sobreviven a los cuadros y
+  referencian el catálogo con `RESTRICT`) y `DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7a%';`. Necesita las
+  migraciones `0113` y `0114` aplicadas. Verifica el ajuste del tamaño a los participantes, la siembra por las notas del dueño, las elecciones (ganador que no
   llega, cambiar una borra las dependientes), la FK compuesta del ganador, que cambiar la siembra borra las elecciones, la visibilidad
   (nace privado) y la imagen solo texto.
+- `smoke-test-tournaments.ts` (cambio `add-tournaments-phase2`) crea cuatro artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7b1…4`)
+  y cinco usuarios `smoke_tourn_*` con cuadros, elecciones, un duelo y un voto, y los borra al terminar (también si falla): primero los
+  usuarios, después el duelo y el torneo (sobreviven a los cuadros y referencian el catálogo con `RESTRICT`) y al final los artistas. Si se
+  interrumpió, aplicar las sentencias de la cabecera del script. Necesita la migración `0114`. Verifica que crear un cuadro crea su torneo,
+  «Arma la tuya» (visibilidad, mismos participantes, el existente, un cuadro por cuenta y torneo en la base), que lo automático no cuenta,
+  los triggers que marcan el resultado como viejo, el cuadro de la comunidad desde 3 jugadas, que la moderación y la desactivación dejan de
+  contar, el palmarés y los duelos del catálogo, el perfil, la imagen solo texto y que sin cuadros públicos no hay página.
 - `smoke-test-comment-box.ts` (cambio `redesign-comment-box-phase3`) crea un artista y un álbum sintéticos (MBID
   `5e0ce000-0000-4000-8000-0000000cb001` / `…cb002`) y usuarios `smoke_cbox_*` con valoraciones, una reseña, marcas,
   comentarios y likes, y los borra al terminar (también si falla). Si se interrumpió, limpiar con `DELETE FROM app_user

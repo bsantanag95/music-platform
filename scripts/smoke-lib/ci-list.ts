@@ -48,6 +48,7 @@ export const CI_SMOKES: readonly string[] = [
   "artist-tier-lists",
   "duels",
   "brackets",
+  "tournaments",
   // Conciertos, géneros y premios
   "concerts",
   "community-concerts",

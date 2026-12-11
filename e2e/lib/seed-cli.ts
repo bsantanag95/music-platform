@@ -25,6 +25,7 @@ async function main(): Promise<void> {
         artistPath: artistHref(ARTIST_NAME, seeded.artistId),
         profilePath: `/users/${USER.username}`,
         otherProfilePath: `/users/${USER.otherUsername}`,
+        rivalBracketPath: `/users/${USER.otherUsername}/cards/${seeded.rivalBracketId}`,
       }),
     );
     console.log("[e2e] Datos de prueba sembrados.");

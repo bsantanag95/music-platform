@@ -1,7 +1,7 @@
 // Siembra y limpieza de los datos de los E2E, directo con los servicios de la app (sin red: el catálogo es
 // sintético y queda marcado como ya sincronizado para que ninguna página intente pedirle nada a MusicBrainz).
 
-import { ALBUM_TITLE, ARTIST_NAME, IDS, LIST_TITLE, TRACK_TITLES, USER } from "./fixtures";
+import { ALBUM_TITLE, ARTIST_NAME, IDS, LIST_TITLE, RIVAL_BRACKET_TITLE, TRACK_TITLES, USER } from "./fixtures";
 
 export async function cleanupE2eData(): Promise<void> {
   const { db } = await import("../../src/db");
@@ -15,6 +15,15 @@ export async function cleanupE2eData(): Promise<void> {
   const ofSeed = or(inArray(schema.duel.aRecordingId, recordings), inArray(schema.duel.bRecordingId, recordings));
   await db.delete(schema.comment).where(inArray(schema.comment.duelId, db.select({ id: schema.duel.id }).from(schema.duel).where(ofSeed)));
   await db.delete(schema.duel).where(ofSeed);
+  // Los torneos de los cuadros sembrados (F8) sobreviven a sus cuadros y referencian las canciones con RESTRICT.
+  await db
+    .delete(schema.tournament)
+    .where(
+      inArray(
+        schema.tournament.id,
+        db.select({ id: schema.tournamentEntry.tournamentId }).from(schema.tournamentEntry).where(inArray(schema.tournamentEntry.recordingId, recordings)),
+      ),
+    );
   await db.delete(schema.releaseGroup).where(like(sql`${schema.releaseGroup.mbid}::text`, "e2e00000-%"));
   await db.delete(schema.recording).where(like(sql`${schema.recording.mbid}::text`, "e2e00000-%"));
   await db.delete(schema.artist).where(like(sql`${schema.artist.mbid}::text`, "e2e00000-%"));
@@ -24,6 +33,8 @@ export interface SeededData {
   userId: string;
   releaseGroupId: string;
   artistId: string;
+  /** Cuadro público de la otra persona, para «Arma la tuya» (F8). */
+  rivalBracketId: string;
 }
 
 export async function seedE2eData(): Promise<SeededData> {
@@ -32,6 +43,7 @@ export async function seedE2eData(): Promise<SeededData> {
   const { eq } = await import("drizzle-orm");
   const { registerUser } = await import("../../src/services/auth/users");
   const { createList } = await import("../../src/services/lists/lists");
+  const { createBracket, setBracketPicks, updateBracket } = await import("../../src/services/laminas/brackets");
 
   await cleanupE2eData();
 
@@ -86,12 +98,14 @@ export async function seedE2eData(): Promise<SeededData> {
     .returning();
   if (!release) throw new Error("No se pudo crear la edición de prueba");
 
+  const recordingIds: string[] = [];
   for (const [i, title] of TRACK_TITLES.entries()) {
     const [recording] = await db
       .insert(schema.recording)
       .values({ mbid: IDS.recording(i + 1), title, durationSec: 180 + i * 7 })
       .returning();
     if (!recording) throw new Error(`No se pudo crear la grabación ${title}`);
+    recordingIds.push(recording.id);
     await db.insert(schema.track).values({ releaseId: release.id, recordingId: recording.id, discNumber: 1, position: i + 1 });
     await db.insert(schema.credit).values({ artistId: artist.id, recordingId: recording.id, position: 0, role: "primary" });
   }
@@ -107,5 +121,15 @@ export async function seedE2eData(): Promise<SeededData> {
 
   await createList({ theme: "recommendations", ownerId: user.id, entityType: "release-group", title: LIST_TITLE });
 
-  return { userId: user.id, releaseGroupId: releaseGroup.id, artistId: artist.id };
+  // F8: la otra persona publica un cuadro jugado a mano con las cuatro canciones; el usuario de prueba juega el mismo torneo.
+  const rival = await createBracket(other.id, { title: RIVAL_BRACKET_TITLE, entityType: "recording", size: 4, source: { type: "picked", targetIds: recordingIds } });
+  const [s1, , s3] = rival.items.map((item) => item.id) as [string, string, string, string];
+  await setBracketPicks(rival.id, other.id, [
+    { round: 1, slot: 0, winner: s1 },
+    { round: 1, slot: 1, winner: s3 },
+    { round: 2, slot: 0, winner: s3 },
+  ]);
+  await updateBracket(rival.id, other.id, { audience: "public" });
+
+  return { userId: user.id, releaseGroupId: releaseGroup.id, artistId: artist.id, rivalBracketId: rival.id };
 }

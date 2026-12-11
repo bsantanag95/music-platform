@@ -2,7 +2,7 @@
 // ordena los ids (forma canónica `a_ref < b_ref`) y la base impide el duplicado. Un voto por cuenta y duelo; el
 // reparto solo lo recibe quien ya votó.
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, duel, duelVote, recording, releaseGroup } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
@@ -89,8 +89,11 @@ export async function createDuel(
   return { id: raced, created: false };
 }
 
-/** Los lados de varios duelos del mismo tipo, en lote (una consulta por tabla, nunca una por duelo). */
-async function resolveSides(entityType: DuelEntityType, ids: string[]): Promise<Map<string, DuelSideView>> {
+/**
+ * Los lados de varios duelos del mismo tipo, en lote (una consulta por tabla, nunca una por duelo). También los participantes de
+ * un torneo: nombre, artista principal, enlace e imagen salen de aquí.
+ */
+export async function resolveSides(entityType: DuelEntityType, ids: string[]): Promise<Map<string, DuelSideView>> {
   const unique = [...new Set(ids)];
   const sides = new Map<string, DuelSideView>();
   if (unique.length === 0) return sides;
@@ -247,4 +250,45 @@ export async function withdrawDuelVote(duelId: string, userId: string): Promise<
 /** Un lado posible de un duelo (la creación muestra el lado fijado). `null` si la entidad no existe. */
 export async function getDuelCandidate(entityType: DuelEntityType, id: string): Promise<DuelSideView | null> {
   return (await resolveSides(entityType, [id])).get(id) ?? null;
+}
+
+/** Un duelo de una entidad, como lo lista la sección "Torneos" del catálogo: el rival y los votos, el reparto solo si votó. */
+export interface EntityDuel {
+  id: string;
+  rival: DuelSideView;
+  totalVotes: number;
+  viewerVoted: boolean;
+  /** Porcentaje de la entidad, solo para quien votó (spec entity-tournaments-section). */
+  percent: number | null;
+}
+
+/** Los duelos de una entidad, los más votados primero (spec entity-tournaments-section). Dos consultas, sin N+1. */
+export async function listEntityDuels(entityType: DuelEntityType, entityId: string, viewerId: string | null, limit = 5): Promise<EntityDuel[]> {
+  const votes = sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id")`;
+  const rows = await db
+    .select({
+      id: duel.id,
+      aRef: duel.aRef,
+      bRef: duel.bRef,
+      total: votes,
+      votesA: sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.side = 'a')`,
+      viewerSide: viewerId
+        ? sql<DuelSide | null>`(SELECT v.side FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${viewerId})`
+        : sql<DuelSide | null>`NULL::text`,
+    })
+    .from(duel)
+    .where(and(eq(duel.entityType, entityType), or(eq(duel.aRef, entityId), eq(duel.bRef, entityId))))
+    .orderBy(desc(votes), desc(duel.createdAt), desc(duel.id))
+    .limit(limit);
+  const rivals = await resolveSides(
+    entityType,
+    rows.flatMap((row) => [row.aRef === entityId ? row.bRef : row.aRef].filter((id): id is string => Boolean(id))),
+  );
+  return rows.flatMap((row) => {
+    const ownSide: DuelSide = row.aRef === entityId ? "a" : "b";
+    const rival = rivals.get((ownSide === "a" ? row.bRef : row.aRef) ?? "");
+    if (!rival) return [];
+    const results = duelResults(row.votesA, row.total - row.votesA, row.viewerSide);
+    return [{ id: row.id, rival, totalVotes: row.total, viewerVoted: row.viewerSide !== null, percent: results ? results[ownSide].percent : null }];
+  });
 }

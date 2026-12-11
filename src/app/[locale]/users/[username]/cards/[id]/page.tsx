@@ -14,7 +14,9 @@ import { laminaBuildHref } from "@/lib/laminas/intent";
 import { isValidUuid } from "@/lib/validation";
 import { resolveSession } from "@/services/auth/sessions";
 import { getUserLamina, laminaKindById } from "@/services/laminas/laminas";
-import { getUserBracket } from "@/services/laminas/brackets";
+import { getUserBracket, ownBracketInTournament } from "@/services/laminas/brackets";
+import { tournamentHasPage } from "@/services/tournaments/tournaments";
+import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 import { getUserTierList } from "@/services/laminas/tiers";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { ScoreChip } from "@/components/ratings/ScoreChip";
@@ -83,6 +85,11 @@ async function bracketPage(username: string, id: string, viewerId: string | null
   if (!bracket) notFound();
   const t = await getTranslations("laminas");
   const owner = viewerUsername === username;
+  // Torneo (add-tournaments-phase2): enlace a su página si la tiene, y "Arma la tuya" en el mismo torneo para quien no es el dueño.
+  const [hasPage, ownInTournament] = await Promise.all([
+    tournamentHasPage(bracket.tournamentId),
+    viewerId && !owner ? ownBracketInTournament(viewerId, bracket.tournamentId) : Promise.resolve(null),
+  ]);
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -101,15 +108,38 @@ async function bracketPage(username: string, id: string, viewerId: string | null
       <header className="flex flex-col gap-1">
         <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("bracket.format", { size: bracket.size })}</p>
         <h1 className="font-display text-3xl text-paper">{bracket.title}</h1>
+        {hasPage ? (
+          <Link href={`/tournaments/${bracket.tournamentId}`} className="font-data text-xs text-amber underline-offset-4 hover:underline">
+            {t("tournament.viewTournament")}
+          </Link>
+        ) : null}
       </header>
       <BracketRoundsView
         items={bracket.items.map((item) => ({ id: item.id, seed: item.seed, title: item.target.title, artistName: item.target.artistName }))}
         picks={bracket.picks}
       />
-      {owner ? null : (
+      {owner ? null : viewerId ? (
+        <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="font-display text-base text-paper">{t("bracket.cta.title")}</h2>
+            <p className="font-body text-sm text-paper-muted">{t("bracket.cta.description")}</p>
+          </div>
+          {ownInTournament ? (
+            <Link
+              href={`/me/cards/${ownInTournament}`}
+              className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
+            >
+              {t("tournament.yourBracket")}
+            </Link>
+          ) : (
+            <PlayTournamentButton tournamentId={bracket.tournamentId} title={bracket.title} fromBracketId={bracket.id} />
+          )}
+        </aside>
+      ) : (
+        // Sin sesión: la intención de Lámina lleva al registro y vuelve a `/me/cards?desde=<id>`, con el botón listo.
         <LaminaCta
           intent={{ kind: "lamina", id: bracket.id }}
-          signedInHref={viewerId ? "/me/cards" : null}
+          signedInHref={null}
           title={t("bracket.cta.title")}
           description={t("bracket.cta.description")}
         />

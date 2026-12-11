@@ -428,7 +428,7 @@
     "dontKnow": "I don't know either",
     "resolveMatch": "Resolve by my ratings",
     "resolveRound": "Resolve the round by my ratings",
-    "resolveHint": "Your higher rating wins; with no ratings or a tie, the better seed.",
+    "resolveHint": "Your higher rating wins; with no ratings or a tie, the better seed. Picks resolved this way move your bracket forward but don't count as votes in the community result.",
     "announce": "You picked {name}.",
     "doneTitle": "Bracket complete!",
     "doneText": "{name} is your champion. You can change any pick from the Bracket view.",
@@ -451,8 +451,51 @@
     "eliminated": "eliminated",
     "emptyHint": "Build the bracket to publish it.",
     "cta": {
-      "title": "Build your own bracket",
-      "description": "Pick your entrants and decide match by match who wins."
+      "title": "Play this same tournament",
+      "description": "Same entrants, your picks. Your hand-made picks count toward the community result."
+    }
+  },
+  "tournament": {
+    "play": "Make your own",
+    "playing": "Setting up your bracket…",
+    "playFailed": "Your bracket couldn't be created. Try again.",
+    "viewTournament": "See the tournament",
+    "yourBracket": "Your bracket in this tournament",
+    "invitationTitle": "Play “{title}”",
+    "invitationText": "The same entrants as @{username}'s bracket, decided by you. Your hand-made picks count toward the community result.",
+    "generatedTitle": {
+      "artist": "{count}-artist tournament",
+      "release-group": "{count}-album tournament",
+      "recording": "{count}-song tournament"
+    },
+    "plays": "{count, plural, =0 {Nobody has played it yet} one {# play} other {# plays}}",
+    "ctaTitle": "Play this tournament",
+    "ctaText": "Same entrants, your picks. Your hand-made picks count toward the community bracket, without your name.",
+    "communityTitle": "Community bracket",
+    "communityChampion": "Community champion",
+    "communityHint": "Each match goes to whoever has more direct votes over the other. With no direct votes it's estimated from every play of the tournament; if that isn't enough, the average rating decides, then the seed.",
+    "missingPlays": "{count, plural, one {# more play is needed to show the community bracket.} other {# more plays are needed to show the community bracket.}}",
+    "matchVotes": "{count, plural, =0 {No direct votes} one {# vote} other {# votes}}",
+    "basis": {
+      "estimate": "estimated",
+      "rating": "by average rating",
+      "seed": "by seed"
+    },
+    "bracketsTitle": "Brackets from people who played it",
+    "bracketChampion": "Champion: {name}",
+    "inPlay": "In play",
+    "profileTitle": "Tournaments",
+    "section": {
+      "heading": "Tournaments",
+      "presence": "{count, plural, one {Appears in # tournament.} other {Appears in # tournaments.}}",
+      "palmares": "Honours",
+      "champion": "Champion",
+      "finalist": "Finalist",
+      "duels": "Duels",
+      "against": "Against {rival}",
+      "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
+      "percent": "{percent}% in favour",
+      "voteNow": "Vote now"
     }
   }
 }

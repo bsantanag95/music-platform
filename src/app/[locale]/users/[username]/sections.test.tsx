@@ -91,6 +91,7 @@ vi.mock("@/services/collection/collection", () => ({
   getCollectionPreview: svc.getCollectionPreview,
 }));
 vi.mock("@/services/concerts/concerts", () => ({ getConcertPreview: svc.getConcertPreview }));
+vi.mock("@/services/tournaments/tournaments", () => ({ listProfileBrackets: async () => ({ brackets: [], total: 0 }) }));
 vi.mock("@/services/profiles/stats", () => ({ getTasteFingerprint: svc.getTasteFingerprint }));
 vi.mock("@/services/profiles/showcase", () => ({ getShowcase: svc.getShowcase }));
 vi.mock("@/services/profiles/in-rotation", () => ({

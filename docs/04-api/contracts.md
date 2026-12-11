@@ -2531,8 +2531,8 @@ orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su d
 - `DELETE /api/me/cards/[id]/items/[itemId]` de una tier list → `{ tierList }`. `PUT /items` es solo del Top N (`LAMINA_NOT_FOUND`).
 
 **Cuadro** (`add-tournaments-phase1`, tramo B): las mismas rutas base, con la respuesta `{ bracket }`. `bracket` trae `{ id, kind: 'bracket', title,
-entityType, size, audience, updatedAt, items, picks }`; cada ítem lleva `seed` y la nota del dueño (`score`, solo para él); `picks` son `{ round, slot, winner }`
-(id de ítem), solo las vigentes.
+entityType, size, tournamentId, audience, updatedAt, items, picks }`; cada ítem lleva `seed` y la nota del dueño (`score`, solo para él); `picks` son
+`{ round, slot, winner, automatic }` (id de ítem), solo las vigentes. `tournamentId` es su torneo (`add-tournaments-phase2`).
 
 - `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
   `size`: 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`). `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a
@@ -2542,7 +2542,12 @@ entityType, size, audience, updatedAt, items, picks }`; cada ítem lleva `seed` 
 - `PUT /api/me/cards/[id]/seeds` con `{ itemIds }` (de 4 a 64): la nueva siembra; debe traer exactamente los ítems del cuadro (`VALIDATION_ERROR` si no).
   Si cambia, borra las elecciones.
 - `PUT /api/me/cards/[id]/picks` con `{ picks }` (de 1 a 63), aplicadas en orden: cada ganador debe llegar a su cruce (`VALIDATION_ERROR` si no, sin cambiar
-  nada); cambiar una borra las posteriores que dependían de ella. `DELETE /api/me/cards/[id]/picks` borra todas.
+  nada); cambiar una borra las posteriores que dependían de ella. `DELETE /api/me/cards/[id]/picks` borra todas. Cada elección puede llevar `automatic`
+  (por defecto `false`): `true` desde «Resolver por mis notas» y «No conozco a ninguno», que no cuentan como voto del torneo.
+- `POST /api/tournaments/[id]/play` con `{ title, fromBracketId? }` («Arma la tuya», `add-tournaments-phase2`) → `201 { bracket, existing: false }` con el cuadro
+  propio nuevo (privado, sin elecciones, mismos participantes y siembra) o `200 { bracket, existing: true }` con el que ya tenías. Exige sesión; no pide la
+  comprobación social. Se puede si `fromBracketId` es un cuadro de ese torneo que quien juega puede ver, o si el torneo tiene página; si no,
+  `TOURNAMENT_NOT_FOUND` (404). `title` (1 a 100) es el que ve quien juega.
 - En un Top N o una tier list, `/seeds` y `/picks` responden `LAMINA_NOT_FOUND`. La imagen es `/api/share/image/bracket/<id>`, en `post`, `link` y `story`.
 
 ## Discografía compartida (cambio `add-discography-lamina-phase1`, ADR 0053)

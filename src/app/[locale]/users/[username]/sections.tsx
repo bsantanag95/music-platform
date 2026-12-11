@@ -9,6 +9,7 @@ import { listUserLists } from "@/services/lists/lists";
 import { listVisibleCaminos } from "@/services/camino/camino";
 import { getCollectionPreview } from "@/services/collection/collection";
 import { getConcertPreview } from "@/services/concerts/concerts";
+import { listProfileBrackets } from "@/services/tournaments/tournaments";
 import { getTasteFingerprint } from "@/services/profiles/stats";
 import { getShowcase } from "@/services/profiles/showcase";
 import { getProfileInRotation } from "@/services/profiles/in-rotation";
@@ -503,6 +504,38 @@ export async function ListsCollectionRow({
       <EmptyRailForOwner label={t("collectionTitle")} message={t("railEmptyOwn")} add="collection" />
     ) : null;
   return <ProfileRow start={listsNode} end={collectionNode} />;
+}
+
+// Estante "Torneos" (openspec: add-tournaments-phase2, spec profile-tournaments): los cuadros que la persona armó o jugó con
+// "Arma la tuya", según su audiencia, con su campeón y el enlace al torneo si tiene página. Sin cuadros visibles no se muestra.
+export async function TournamentsRail({ username, viewerId }: SectionProps) {
+  const { brackets, total } = await listProfileBrackets(username, viewerId);
+  if (total === 0) return null;
+  const t = await getTranslations("laminas.tournament");
+  return (
+    <ProfileRail id="torneos" label={t("profileTitle")} count={total}>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {brackets.map((bracket) => (
+          <li key={bracket.id} className="flex min-w-0 flex-col gap-0.5 rounded border border-ink-border bg-ink-surface p-3">
+            <Link
+              href={`/users/${encodeURIComponent(username)}/cards/${bracket.id}`}
+              className="truncate font-display text-sm text-paper hover:text-amber"
+            >
+              {bracket.title}
+            </Link>
+            <span className="truncate font-data text-xs text-paper-muted">
+              {bracket.champion ? t("bracketChampion", { name: bracket.champion.name }) : t("inPlay")}
+            </span>
+            {bracket.tournamentId ? (
+              <Link href={`/tournaments/${bracket.tournamentId}`} className="font-data text-xs text-amber underline-offset-4 hover:underline">
+                {t("viewTournament")}
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </ProfileRail>
+  );
 }
 
 // Estante "Conciertos" (openspec: add-my-concerts): los últimos registros visibles y la puerta a

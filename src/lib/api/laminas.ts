@@ -139,6 +139,15 @@ export function setBracketPicks(id: string, picks: BracketPick[]) {
   return bracket(`/api/me/cards/${id}/picks`, { method: "PUT", headers: json, body: JSON.stringify({ picks }) });
 }
 
+/** "Arma la tuya": crea el cuadro propio en el torneo o devuelve el que ya tenías (`existing`). */
+export function playTournament(tournamentId: string, input: { title: string; fromBracketId?: string }) {
+  return apiFetch(`/api/tournaments/${tournamentId}/play`, laminasSchemas.PlayTournamentResponseSchema, {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify(input),
+  });
+}
+
 export function resetBracketPicks(id: string) {
   return bracket(`/api/me/cards/${id}/picks`, { method: "DELETE" });
 }

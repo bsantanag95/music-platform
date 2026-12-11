@@ -63,6 +63,9 @@ vi.mock("@/services/auth/session-avatar", () => ({
 vi.mock("@/components/catalog-reports/correction-notice", () => ({ correctionNotice: async () => null }));
 // Compartir (add-share-foundation): carga datos de la base; acá no se prueba.
 vi.mock("@/components/share/ShareAction", () => ({ ShareAction: () => null }));
+// La sección Torneos es asíncrona (consulta la base); su lógica se prueba en el smoke test de torneos.
+vi.mock("@/components/tournaments/EntityTournamentsSection", () => ({ EntityTournamentsSection: () => null }));
+
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: async () => ({}), buildProfileShareMetadata: async () => ({}) }));
 vi.mock("@/services/awards/artist-awards", () => ({ getArtistAwards: mocks.getArtistAwards }));
 

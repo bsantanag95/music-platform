@@ -38,6 +38,7 @@ const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   id: ID,
   kind: "bracket",
   title: "Cuadro de Banda",
+  tournamentId: "30000000-0000-4000-8000-000000000001",
   entityType: "release-group",
   size: 4,
   audience: "private",
@@ -68,20 +69,20 @@ describe("BracketEditor", () => {
     const choice = screen.getAllByRole("button", { name: "Elige a Disco 1" })[0]!;
     choice.focus();
     await user.keyboard("{Enter}");
-    await waitFor(() => expect(mocks.picks).toHaveBeenCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(1) }]));
+    await waitFor(() => expect(mocks.picks).toHaveBeenCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(1), automatic: false }]));
     expect(screen.getAllByRole("button", { name: "Disco 1, elegido" })[0]).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Elegiste a Disco 1.")).toBeInTheDocument();
   });
 
-  it("«Resolver la ronda por mis notas» elige por la nota y, sin ella, por la siembra", async () => {
+  it("«Resolver la ronda por mis notas» elige por la nota y, sin ella, por la siembra; no cuenta como voto", async () => {
     latest = bracket();
     const user = userEvent.setup();
     renderWithIntl(<BracketEditor initial={latest} ownerUsername="ana" />);
     await user.click(screen.getByRole("button", { name: "Resolver la ronda por mis notas" }));
     await waitFor(() =>
       expect(mocks.picks).toHaveBeenCalledWith(ID, [
-        { round: 1, slot: 0, winner: itemId(1) },
-        { round: 1, slot: 1, winner: itemId(3) },
+        { round: 1, slot: 0, winner: itemId(1), automatic: true },
+        { round: 1, slot: 1, winner: itemId(3), automatic: true },
       ]),
     );
     expect(await screen.findByRole("heading", { name: "Final" })).toBeInTheDocument();
@@ -90,9 +91,9 @@ describe("BracketEditor", () => {
   it("cambiar una elección temprana avisa cuántas se borran antes de hacerlo", async () => {
     latest = bracket({
       picks: [
-        { round: 1, slot: 0, winner: itemId(1) },
-        { round: 1, slot: 1, winner: itemId(2) },
-        { round: 2, slot: 0, winner: itemId(1) },
+        { round: 1, slot: 0, winner: itemId(1), automatic: false },
+        { round: 1, slot: 1, winner: itemId(2), automatic: false },
+        { round: 2, slot: 0, winner: itemId(1), automatic: false },
       ],
     });
     const user = userEvent.setup();
@@ -103,7 +104,7 @@ describe("BracketEditor", () => {
     expect(screen.getByText("Se borra 1 elección posterior que dependía de ella.")).toBeInTheDocument();
     expect(mocks.picks).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Cambiar" }));
-    await waitFor(() => expect(mocks.picks).toHaveBeenCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(4) }]));
+    await waitFor(() => expect(mocks.picks).toHaveBeenCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(4), automatic: false }]));
   });
 
   it("si el servidor rechaza la elección, vuelve atrás y lo dice", async () => {
@@ -117,7 +118,7 @@ describe("BracketEditor", () => {
   });
 
   it("cambiar la siembra con elecciones pide confirmación", async () => {
-    latest = bracket({ picks: [{ round: 1, slot: 0, winner: itemId(1) }] });
+    latest = bracket({ picks: [{ round: 1, slot: 0, winner: itemId(1), automatic: false }] });
     mocks.seeds.mockResolvedValue(bracket({ items: [item(2), item(1), item(3), item(4)].map((entry, index) => ({ ...entry, seed: index + 1, position: index + 1 })) }));
     const user = userEvent.setup();
     renderWithIntl(<BracketEditor initial={latest} ownerUsername="ana" />);
