@@ -18,7 +18,7 @@ import { audiencesForProfile } from "@/services/social/visibility";
 import { ensureTournamentFresh, type StoredCommunityMatch } from "./recompute";
 
 /** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
-function publicBracket(): SQL {
+export function publicBracket(): SQL {
   return and(
     eq(userList.kind, "bracket"),
     eq(userList.audience, "public"),
@@ -29,7 +29,7 @@ function publicBracket(): SQL {
 }
 
 /** El torneo tiene al menos un cuadro público y visible (subconsulta correlacionada con `tournament`). */
-function hasPage(): SQL {
+export function hasPage(): SQL {
   return exists(
     db
       .select({ one: sql`1` })
@@ -40,7 +40,7 @@ function hasPage(): SQL {
 }
 
 /** Título del cuadro original si es público y visible; `null` → título generado por tipo y tamaño. */
-const originTitle = sql<string | null>`(
+export const originTitle = sql<string | null>`(
   SELECT l.title FROM user_list l JOIN app_user u ON u.id = l.owner_id
   WHERE l.id = "tournament"."origin_list_id" AND l.audience = 'public' AND l.moderation_status = 'visible'
     AND u.profile_visibility = 'public' AND u.deactivated_at IS NULL
@@ -99,7 +99,7 @@ async function blockedOwners(viewerId: string | null, ownerIds: string[]): Promi
 }
 
 /** Campeón (ref del catálogo) de cada cuadro, en lote: dos consultas para todos. */
-async function bracketChampions(listIds: string[]): Promise<Map<string, string>> {
+export async function bracketChampions(listIds: string[]): Promise<Map<string, string>> {
   if (listIds.length === 0) return new Map();
   const [items, picks] = await Promise.all([
     db

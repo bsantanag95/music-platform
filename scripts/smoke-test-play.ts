@@ -1,0 +1,140 @@
+// Smoke test del cambio add-tournaments-phase3 contra Postgres REAL: el hub Jugar (torneos con página por jugadas, duelos por votos de
+// la última semana antes que los de siempre, tier lists y Tops públicos con su visibilidad), el duelo destacado de Inicio, «Para jugar»
+// (duelos sin votar, cuadros de quienes sigue sin los torneos ya jugados) y la imagen «Mi voto» (sin quién vota ni el reparto).
+// Escribe artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7c*`) y usuarios `smoke_play_*`, y los borra al terminar (también
+// si falla). Si se interrumpió, limpiar con
+//   DELETE FROM app_user WHERE username LIKE 'smoke_play_%';
+//   DELETE FROM duel WHERE a_ref IN (SELECT id FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%');
+//   DELETE FROM tournament WHERE id IN (SELECT e.tournament_id FROM tournament_entry e JOIN artist a ON a.id = e.artist_id
+//     WHERE a.mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%');
+//   DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%';
+// Correr contra una BD de scratch:
+//   ALLOW_SMOKE_ON_REAL_DB=1 npx tsx --env-file=.env scripts/smoke-test-play.ts
+
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { eq, inArray, like, sql } from "drizzle-orm";
+import { assertSmokeAllowed } from "./assert-smoke-allowed";
+import { runSmoke } from "./smoke-lib/run";
+import { db } from "../src/db";
+import { appUser, artist, duel, duelVote, tournament, tournamentEntry, userFollow, userList } from "../src/db/schema";
+
+assertSmokeAllowed();
+
+const MBID_PREFIX = "5e0ce000-0000-4000-8000-00000000b7c";
+const suffix = randomUUID().slice(0, 8);
+/** Los estantes son globales: se mira bien abajo para encontrar lo sembrado aunque la BD tenga otros duelos. */
+const DEEP = 500;
+const TIERS = ["S", "A", "B", "C", "D", "E", "F"];
+
+async function loadServices() {
+  const req = createRequire(import.meta.url);
+  const nodeModule = req("node:module") as { _load: (request: string, parent: object | null, isMain: boolean) => unknown };
+  const originalLoad = nodeModule._load;
+  nodeModule._load = function (request, parent, isMain) {
+    if (request === "next/headers") {
+      return { cookies: async () => ({ get: () => undefined }), headers: async () => new Headers(), draftMode: async () => ({ isEnabled: false }) };
+    }
+    return originalLoad.call(this, request, parent, isMain);
+  };
+  const [brackets, play, duels, share] = await Promise.all([
+    import("../src/services/laminas/brackets"),
+    import("../src/services/play/play"),
+    import("../src/services/duels/duels"),
+    import("../src/services/share/targets/duel"),
+  ]);
+  return { brackets, play, duels, share };
+}
+
+const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_play_${label}_${suffix}`, email: `smoke_play_${label}_${suffix}@example.test` });
+
+async function cleanup() {
+  await db.delete(appUser).where(like(appUser.username, "smoke_play_%"));
+  const smokeArtists = db.select({ id: artist.id }).from(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+  await db.delete(duel).where(inArray(duel.aRef, smokeArtists));
+  await db.delete(tournament).where(
+    inArray(tournament.id, db.select({ id: tournamentEntry.tournamentId }).from(tournamentEntry).where(inArray(tournamentEntry.artistId, smokeArtists))),
+  );
+  await db.delete(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+}
+
+void runSmoke({
+  name: "play",
+  cleanup,
+  async run({ check }) {
+    const { brackets, play, duels, share } = await loadServices();
+    const users = ["ana", "leo", "mia", "zoe", "eva"].map(newUser);
+    const [ana, leo, mia, zoe, eva] = users as [ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>];
+    await db.insert(appUser).values(users);
+    const artists = await db
+      .insert(artist)
+      .values([1, 2, 3, 4, 5, 6].map((n) => ({ mbid: `${MBID_PREFIX}${n}`, type: "person", name: `Smoke Play ${n} ${suffix}` })))
+      .returning({ id: artist.id });
+    const ids = artists.map((row) => row.id) as [string, string, string, string, string, string];
+
+    // Dos duelos: el «viejo» tiene 3 votos de hace un mes; el «nuevo», 1 voto de hoy. El nuevo va primero.
+    const oldDuel = await duels.createDuel(ana.id, { entityType: "artist", first: ids[0], second: ids[1] });
+    const newDuel = await duels.createDuel(ana.id, { entityType: "artist", first: ids[2], second: ids[3] });
+    const monthAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    await db.insert(duelVote).values(
+      [ana, leo, mia].map((user) => ({ duelId: oldDuel.id, userId: user.id, side: "a" as const, createdAt: monthAgo, updatedAt: monthAgo })),
+    );
+    await db.insert(duelVote).values({ duelId: newDuel.id, userId: zoe.id, side: "b" });
+    const popular = await duels.listPopularDuels(DEEP);
+    const at = (id: string) => popular.findIndex((entry) => entry.id === id);
+    check(at(newDuel.id) >= 0 && at(oldDuel.id) > at(newDuel.id), "los votos de la última semana pesan antes que los de siempre");
+    check(popular[at(oldDuel.id)]?.totalVotes === 3, "el duelo lleva su total de votos");
+    check((await play.getFeaturedDuelId()) !== null, "con duelos, Inicio sin sesión tiene duelo destacado");
+
+    const unvoted = await duels.listPopularDuels(DEEP, { unvotedBy: zoe.id });
+    check(!unvoted.some((entry) => entry.id === newDuel.id) && unvoted.some((entry) => entry.id === oldDuel.id), "«Para jugar» no ofrece un duelo ya votado");
+    const asZoe = await duels.listPopularDuels(DEEP, { viewerId: zoe.id });
+    check(asZoe.find((entry) => entry.id === newDuel.id)?.viewerSide === "b", "el hub marca el voto de quien mira");
+
+    // Torneos: privado no aparece; público, sí, con sus jugadas.
+    const bracket = await brackets.createBracket(ana.id, { title: "Mundial smoke play", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids.slice(0, 4) } });
+    const inHub = async () => (await play.listPlayTournaments(DEEP)).find((entry) => entry.id === bracket.tournamentId);
+    check((await inHub()) === undefined, "un torneo sin cuadros públicos no está en Jugar");
+    await brackets.updateBracket(bracket.id, ana.id, { audience: "public" });
+    const listed = await inHub();
+    check(listed?.title === "Mundial smoke play" && listed.entityType === "artist" && listed.size === 4, "con un cuadro público el torneo está en Jugar con su título");
+    check(listed?.champion === null, "sin las jugadas mínimas no muestra campeón");
+
+    // Tier list pública visible; la de un perfil privado, no.
+    const [tier] = await db
+      .insert(userList)
+      .values({ ownerId: leo.id, entityType: "release-group", title: `Tier smoke ${suffix}`, audience: "public", kind: "tier", tierLabels: TIERS, theme: "personal_ranking" })
+      .returning({ id: userList.id });
+    const [hiddenTier] = await db
+      .insert(userList)
+      .values({ ownerId: eva.id, entityType: "release-group", title: `Tier privada ${suffix}`, audience: "public", kind: "tier", tierLabels: TIERS, theme: "personal_ranking" })
+      .returning({ id: userList.id });
+    await db.update(appUser).set({ profileVisibility: "private" }).where(eq(appUser.id, eva.id));
+    const laminas = await play.listPlayLaminas(null, DEEP);
+    check(laminas.some((entry) => entry.id === tier!.id && entry.kind === "tier"), "una tier list pública está en Jugar");
+    check(!laminas.some((entry) => entry.id === hiddenTier!.id), "la de un perfil privado no");
+    check(!laminas.some((entry) => entry.id === bracket.id), "los cuadros no se repiten como Láminas");
+
+    // Cuadros de quienes sigue: Mia sigue a Ana. Hasta que Mia juega el torneo, el cuadro de Ana le aparece.
+    await db.insert(userFollow).values({ followerId: mia.id, followedId: ana.id, status: "accepted" });
+    let followed = await play.listFollowedBrackets(mia.id);
+    check(followed.some((entry) => entry.id === bracket.id && entry.username === ana.username), "«Para jugar» muestra el cuadro público de quien sigue");
+    check((await play.listFollowedBrackets(zoe.id)).length === 0, "sin seguir a nadie, ningún cuadro");
+    await brackets.createBracket(mia.id, { title: "x", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids.slice(0, 4) } });
+    const joined = await db.select({ t: userList.tournamentId }).from(userList).where(eq(userList.ownerId, mia.id));
+    // Un cuadro armado a mano crea otro torneo: para «ya jugado» tiene que ser el mismo, como con «Arma la tuya».
+    check(joined[0]?.t !== bracket.tournamentId, "un cuadro propio de otro torneo no cuenta como jugado");
+    await db.delete(userList).where(eq(userList.ownerId, mia.id));
+    await brackets.joinTournament(mia.id, bracket.tournamentId, "Mundial smoke play");
+    followed = await play.listFollowedBrackets(mia.id);
+    check(!followed.some((entry) => entry.id === bracket.id), "un torneo ya jugado no se vuelve a ofrecer");
+
+    // «Mi voto»: título y lado elegido, sin quién vota ni el reparto.
+    const vote = await share.loadDuelTarget(`${newDuel.id}.b`, "es");
+    const serialized = JSON.stringify(vote);
+    check(vote?.card.duel?.chosen === "b" && vote.title.startsWith("Mi voto: "), "la imagen «Mi voto» lleva el lado elegido");
+    check(!serialized.includes(zoe.username) && !/percent|votes/.test(serialized), "«Mi voto» no dice quién vota ni el reparto");
+    check((await share.loadDuelTarget(`${newDuel.id}.x`, "es")) === null, "un lado inválido no tiene imagen");
+
+  },
+});

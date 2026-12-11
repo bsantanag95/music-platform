@@ -29,6 +29,8 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 
+// La sección de Jugar consulta la base y tiene sus propias pruebas (src/components/play/HomePlay.test.tsx).
+vi.mock("@/components/play/HomePlay", () => ({ HomePlay: () => null }));
 vi.mock("@/services/social/following", () => ({ listFollowing: vi.fn() }));
 vi.mock("@/services/feed/feed", () => ({
   listFeed: vi.fn().mockResolvedValue({ entries: [], nextCursor: null, pageSize: 10, hasNext: false }),

@@ -10,7 +10,9 @@ import { TopShell, type TopShellProps } from "./TopFrame";
 
 const data = SHARE_FONT_FAMILIES.data;
 
-export const DUEL_PHOTO_SIDE = { link: 220, story: 420 } as const;
+export const DUEL_PHOTO_SIDE = { link: 220, story: 340, post: 200 } as const;
+
+export type DuelCanvas = keyof typeof DUEL_PHOTO_SIDE;
 
 export interface DuelFrameSide {
   title: string;
@@ -22,12 +24,15 @@ export interface DuelFrameSide {
 }
 
 interface DuelChartProps extends Omit<TopShellProps, "children" | "canvas"> {
-  canvas: "link" | "story";
+  canvas: DuelCanvas;
   sides: [DuelFrameSide, DuelFrameSide];
+  /** «Mi voto»: el lado elegido queda destacado con su etiqueta y el otro, atenuado. */
+  chosen?: "a" | "b";
+  chosenLabel?: string;
 }
 
-function SideImage({ side, canvas }: { side: DuelFrameSide; canvas: "link" | "story" }) {
-  const box = side.imageKind === "cover" ? Math.min(MAX_COVER_SIDE, canvas === "link" ? 200 : MAX_COVER_SIDE) : DUEL_PHOTO_SIDE[canvas];
+function SideImage({ side, canvas }: { side: DuelFrameSide; canvas: DuelCanvas }) {
+  const box = side.imageKind === "cover" ? Math.min(MAX_COVER_SIDE, canvas === "link" ? 200 : canvas === "post" ? 220 : MAX_COVER_SIDE) : DUEL_PHOTO_SIDE[canvas];
   if (side.src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- imagen para el renderizador, no para el navegador
@@ -54,7 +59,7 @@ function SideImage({ side, canvas }: { side: DuelFrameSide; canvas: "link" | "st
   );
 }
 
-function Half({ side, canvas }: { side: DuelFrameSide; canvas: "link" | "story" }) {
+function Half({ side, canvas, state, label }: { side: DuelFrameSide; canvas: DuelCanvas; state: "plain" | "chosen" | "other"; label?: string }) {
   const story = canvas === "story";
   return (
     <div
@@ -69,8 +74,32 @@ function Half({ side, canvas }: { side: DuelFrameSide; canvas: "link" | "story" 
         borderRadius: 16,
         backgroundColor: side.color,
         color: BRAND_COLORS.paper,
+        alignSelf: "stretch",
+        position: "relative",
+        opacity: state === "other" ? 0.4 : 1,
+        border: state === "chosen" ? `6px solid ${BRAND_COLORS.amber}` : "6px solid transparent",
       }}
     >
+      {state === "chosen" && label ? (
+        <div style={{ display: "flex", position: "absolute", top: story ? 28 : 16, left: story ? 28 : 16 }}>
+        <div
+          style={{
+            display: "flex",
+            padding: "6px 18px",
+            borderRadius: 999,
+            backgroundColor: BRAND_COLORS.amber,
+            color: BRAND_COLORS.ink,
+            fontFamily: data,
+            fontSize: story ? 30 : 22,
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: 2,
+          }}
+        >
+          {label}
+        </div>
+        </div>
+      ) : null}
       <SideImage side={side} canvas={canvas} />
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center" }}>
         <div style={{ display: "flex", fontSize: story ? 56 : 36, fontWeight: 700, lineHeight: 1.05 }}>{clip(side.title, story ? 40 : 30)}</div>
@@ -105,15 +134,20 @@ function Versus({ size }: { size: number }) {
   );
 }
 
-/** Enlace: lado a lado; Historia: uno sobre otro, como el duelo vertical de la página. */
-export function DuelChart({ sides, canvas, ...frame }: DuelChartProps) {
-  const story = canvas === "story";
+/** Alto del área de los dos lados por lienzo. */
+const DUEL_AREA_HEIGHT: Record<DuelCanvas, number> = { link: 330, story: 1240, post: 860 };
+
+/** Enlace: lado a lado; Historia y Publicación: uno sobre otro, como el duelo vertical de la página. */
+export function DuelChart({ sides, canvas, chosen, chosenLabel, ...frame }: DuelChartProps) {
+  const vertical = canvas !== "link";
+  const state = (key: "a" | "b") => (chosen === undefined ? "plain" : chosen === key ? "chosen" : "other");
   return (
     <TopShell {...frame} canvas={canvas}>
-      <div style={{ display: "flex", flexDirection: story ? "column" : "row", alignItems: "center", gap: 16, height: story ? 1240 : 330 }}>
-        <Half side={sides[0]} canvas={canvas} />
-        <Versus size={story ? 120 : 84} />
-        <Half side={sides[1]} canvas={canvas} />
+      <div style={{ display: "flex", flexDirection: vertical ? "column" : "row", alignItems: "center", gap: 16, height: DUEL_AREA_HEIGHT[canvas] }}>
+        {/* Cada mitad se estira (`alignSelf`) para ocupar el ancho o el alto entero; el «VS» queda centrado. */}
+        <Half side={sides[0]} canvas={canvas} state={state("a")} label={chosenLabel} />
+        <Versus size={canvas === "story" ? 120 : 84} />
+        <Half side={sides[1]} canvas={canvas} state={state("b")} label={chosenLabel} />
       </div>
     </TopShell>
   );

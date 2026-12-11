@@ -57,6 +57,9 @@ Ver "Inicio con sesión — estructura" para la jerarquía completa y los bloque
   descubrimiento por personas, no por algoritmo— (`update-anon-hero-copy`, 2026-11-15; antes,
   "el álbum como obra", ver "Reencuadre album-forward del landing" más abajo).
 - CTA a registro/login.
+- **Duelo del momento** (`add-tournaments-phase3`) justo debajo del hero: el duelo más votado de la última semana (si no, el de siempre),
+  votable con un toque. Sin cuenta, el toque muestra la invitación a entrar con la intención de voto (T5 de `tournaments.md`): el voto se
+  emite al volver con sesión. Sin duelos no hay sección. Enlaza a Jugar (`/play`).
 - **Bloque editorial de álbumes** debajo del hero (ver más abajo).
 - **Búsqueda:** el hero anónimo vuelve a tener buscador (`redesign-anon-home-phase1`,
   2026-11-14). `redesign-frontend` lo había quitado para no duplicar el del Header ni
@@ -127,6 +130,8 @@ entró) seguido de los mismos bloques de descubrimiento. Este cambio cierra su j
    ni rachas — recibimiento, no panel de progreso (anti-feature "sin gamificación").
 2. **Invitación de Tu año en discos** (`YearInvitationCard`), solo del 1 de diciembre al 15 de
    enero.
+   - **Para jugar** (`add-tournaments-phase3`), antes de «La comunidad»: hasta 3 duelos populares que la persona no votó y hasta 4
+     cuadros públicos recientes de quienes sigue, sin los de torneos que ya jugó. Sin nada que mostrar no hay sección.
 3. **Accesos rápidos** (`QuickLinks`, dentro de la cabecera): diario, favoritos, listas,
    colección física y progreso (`/me/progress`, que reúne recorridos de artista, Caminos y
    listas seguidas) — todos de la biblioteca propia; la búsqueda ya vive en el Header. Son cinco

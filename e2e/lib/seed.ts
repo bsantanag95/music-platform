@@ -44,6 +44,7 @@ export async function seedE2eData(): Promise<SeededData> {
   const { registerUser } = await import("../../src/services/auth/users");
   const { createList } = await import("../../src/services/lists/lists");
   const { createBracket, setBracketPicks, updateBracket } = await import("../../src/services/laminas/brackets");
+  const { createDuel } = await import("../../src/services/duels/duels");
 
   await cleanupE2eData();
 
@@ -130,6 +131,12 @@ export async function seedE2eData(): Promise<SeededData> {
     { round: 2, slot: 0, winner: s3 },
   ]);
   await updateBracket(rival.id, other.id, { audience: "public" });
+
+  // F9: un duelo entre la tercera y la cuarta canción con el voto de la otra persona, para el hub Jugar e Inicio. F6 usa la primera y
+  // la segunda: no chocan.
+  const [, , third, fourth] = recordingIds as [string, string, string, string];
+  const playDuel = await createDuel(other.id, { entityType: "recording", first: third, second: fourth });
+  await db.insert(schema.duelVote).values({ duelId: playDuel.id, userId: other.id, side: "a" });
 
   return { userId: user.id, releaseGroupId: releaseGroup.id, artistId: artist.id, rivalBracketId: rival.id };
 }

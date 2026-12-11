@@ -136,7 +136,10 @@
     },
     "duel": {
       "question": "Who wins?",
-      "description": "{a} against {b}: vote for the winner and see how the duel is going."
+      "description": "{a} against {b}: vote for the winner and see how the duel is going.",
+      "myVote": "My vote",
+      "voteTitle": "My vote: {name}",
+      "voteDescription": "I voted for {name} in {a} vs {b}. What about you?"
     },
     "tournament": {
       "champion": "Community champion",

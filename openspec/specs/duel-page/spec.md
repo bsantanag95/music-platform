@@ -2,7 +2,6 @@
 
 ## Purpose
 Página propia de cada duelo: los dos lados, el voto, el reparto para quien votó, los comentarios con el lado votado de su autor y la imagen para compartir. Origen: add-tournaments-phase1, ADR 0082.
-
 ## Requirements
 ### Requirement: Página propia de cada duelo
 Cada duelo SHALL tener una página pública en `/<locale>/duels/<id>`, visible sin sesión, con los dos lados (nombre,
@@ -71,4 +70,13 @@ del enlace del duelo.
 #### Scenario: Pegar el enlace en un chat
 - **WHEN** se pega la dirección de un duelo en una app que lee Open Graph
 - **THEN** aparece la tarjeta con los dos lados y sin porcentajes
+
+### Requirement: Compartir el voto propio
+
+Después de votar, el duelo SHALL ofrecer "Compartir mi voto", que abre la hoja de compartir con la imagen "Mi voto" del lado
+votado. Sin voto MUST NOT aparecer.
+
+#### Scenario: Tras votar
+- **WHEN** quien tiene sesión vota el lado B
+- **THEN** aparece "Compartir mi voto" y la hoja usa la referencia `<id>.b`
 

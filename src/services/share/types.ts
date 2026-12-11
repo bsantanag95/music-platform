@@ -101,6 +101,9 @@ export interface ShareYearCard {
 export interface ShareDuelCard {
   question: string;
   sides: [ShareDuelSide, ShareDuelSide];
+  /** «Mi voto» (add-tournaments-phase3): el lado elegido, destacado, y su etiqueta. Nunca quién vota. */
+  chosen?: "a" | "b";
+  chosenLabel?: string;
 }
 
 export interface ShareDuelSide {

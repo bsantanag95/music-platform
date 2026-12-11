@@ -362,3 +362,11 @@ registro del hero de Inicio y un área táctil de al menos 40 px de alto.
 - **THEN** el Header muestra «Iniciar sesión», que abre `/auth/login`, y «Crear cuenta», que
   abre `/auth/register`
 
+### Requirement: Enlace Jugar en la barra general
+
+La barra general del header SHALL incluir "Jugar" (`/play`) entre Listas y Comunidad, marcado como actual en esa página.
+
+#### Scenario: En la página Jugar
+- **WHEN** se está en `/es/play`
+- **THEN** el enlace "Jugar" tiene `aria-current="page"`
+

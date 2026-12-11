@@ -15,6 +15,7 @@
   "withdraw": "Withdraw my vote",
   "dontKnow": "I don't know either",
   "changeHint": "You can change your vote by tapping the other side.",
+  "shareVote": "Share my vote",
   "skipped": "No problem: it doesn't count as a vote. Give them a listen and come back.",
   "announceVote": "You voted for {name}. They have {percent}%.",
   "announceWithdrawn": "You withdrew your vote.",
@@ -47,5 +48,48 @@
     "pending": "Creating the duel…",
     "missing": "We couldn't find what you want to pit.",
     "sameEntity": "Pick another one: it can't face itself."
+  },
+  "play": {
+    "pageTitle": "Play",
+    "pageDescription": "Community tournaments, head-to-heads and Cards: vote, play the same bracket as someone else or make your own.",
+    "createLabel": "Create",
+    "createBracket": "Make a bracket",
+    "createTier": "Make a tier list or a Top",
+    "createDuel": "Pit two against each other",
+    "createDuelHint": "To start a head-to-head, find an artist, album or song and use “Pit against…”.",
+    "empty": "Nothing to play yet. Make the first bracket or pit two of your favorites against each other.",
+    "tournamentsTitle": "Tournaments",
+    "tournamentsDescription": "The most played: open one, see the community bracket and make your own.",
+    "duelsTitle": "Head-to-heads",
+    "duelsDescription": "This week's most voted. The split shows after you vote.",
+    "laminasTitle": "Tier lists and Tops",
+    "laminasDescription": "The latest from the community.",
+    "duelKind": {
+      "artist": "Artists",
+      "release-group": "Albums",
+      "recording": "Songs"
+    },
+    "tournamentKind": {
+      "artist": "{count} artists",
+      "release-group": "{count} albums",
+      "recording": "{count} songs"
+    },
+    "laminaKind": {
+      "tier": "Tier list",
+      "top": "Top"
+    },
+    "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
+    "vote": "Vote",
+    "voted": "You voted",
+    "plays": "{count, plural, =0 {No plays} one {# play} other {# plays}}",
+    "champion": "Champion: {name}",
+    "inPlay": "In play",
+    "featuredTitle": "Duel of the moment",
+    "featuredDescription": "Tap who wins. To vote, sign in or create your account: your vote is saved when you come back.",
+    "seeAll": "See everything in Play",
+    "homeTitle": "Up for a game",
+    "homeDescription": "Duels you haven't voted on yet and brackets from people you follow.",
+    "homeDuels": "Duels to vote on",
+    "homeBrackets": "Brackets from people you follow"
   }
 }

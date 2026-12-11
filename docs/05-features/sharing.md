@@ -95,6 +95,7 @@ Principios que este feature no puede romper:
 | **Reseña** | `/review/<id>` | Carátula + cita (≤200 caracteres) + estrellas (el puntaje detallado solo lo ve su autor) | ✅ | Reseña visible y no oculta por moderación |
 | **Comentario** | Página propia `/comment/<id>` (D16) | Cita + objeto comentado | ❌ nueva | Comentario visible; las respuestas llevan a su raíz |
 | **Duelo** (`add-tournaments-phase1`) | `/duels/<id>` | Los dos lados (foto de Commons con crédito o iniciales; carátula ≤250 px) + "¿Quién gana?"; nunca el reparto | ✅ | Siempre (es público) |
+| **Mi voto** (`add-tournaments-phase3`) | `/duels/<id>` (referencia `<id>.<a\|b>`) | Los dos lados con el votado destacado y «Mi voto: X» (Historia, Publicación, Enlace); sin quién vota, sin reparto ni total | ✅ | Siempre; el duelo lo ofrece tras votar |
 | **Lista** | `/users/<u>/lists/<id>` | Mosaico de 4 carátulas + título + cantidad | ✅ | Lista pública |
 | **Lista para completar** (Camino) | `/users/<u>/caminos/<id>` | Mosaico + cantidad de discos (sin progreso: el del dueño sale de sus escuchas, que tienen audiencia propia, y la página solo muestra el de quien mira) | ✅ | Pública |
 | **Progreso de discografía** (Recorrido) | Página pública nueva — es la **gráfica de discografía** del bloque B (§4.2) | Barra de progreso + carátulas | ❌ nueva | Progreso público |
@@ -314,6 +315,13 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   Existe mientras alguno de sus cuadros es público y visible.
 - Tipo de objetivo `tournament` (Publicación, Historia, Enlace): el mismo marco del cuadro, **solo texto**, con el campeón de la comunidad (o «En
   juego» antes de 3 jugadas), las jugadas y las rondas desde la final. Sin página, imagen genérica. No es de autor: no tiene variante privada.
+
+### 4.3d Mi voto (`add-tournaments-phase3`)
+
+- Después de votar, el duelo ofrece «Compartir mi voto». Es el mismo objetivo `duel` con la referencia `<id>.<a|b>` (no hay un tipo nuevo
+  en `share_event`): los dos lados, el votado destacado con la etiqueta «Mi voto» y el otro atenuado, en Historia, Publicación y Enlace.
+- No lleva quién vota, el reparto ni el total: es una frase, como escribir «voto por X», así que sigue en la caché inmutable del duelo y
+  cualquiera puede generar la de cualquier lado sin revelar nada.
 
 ### 4.4 Otras láminas propuestas
 

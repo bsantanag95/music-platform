@@ -23,6 +23,9 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("@/components/ui/AppImage", () => ({ AppImage: () => null }));
+vi.mock("@/components/share/LazyShareSheet", () => ({
+  LazyShareSheet: ({ open, refId }: { open: boolean; refId: string }) => (open ? <div role="dialog" aria-label="hoja">{refId}</div> : null),
+}));
 
 const DUEL = "00000000-0000-4000-8000-0000000000d1";
 
@@ -65,6 +68,15 @@ describe("DuelCard (spec duel-page)", () => {
     const chosen = await screen.findByRole("button", { name: "Chappell Roan: 64 %" });
     expect(chosen).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Sabrina Carpenter: 36 %" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("«Compartir mi voto» aparece solo tras votar y abre la hoja con el lado votado (spec duel-page)", async () => {
+    mocks.voteDuel.mockResolvedValue({ duel: voted("b") });
+    renderWithIntl(<DuelCard initial={duel()} authenticated />);
+    expect(screen.queryByRole("button", { name: "Compartir mi voto" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Votar por Sabrina Carpenter" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Compartir mi voto" }));
+    expect(screen.getByRole("dialog", { name: "hoja" })).toHaveTextContent(`${DUEL}.b`);
   });
 
   it("la flecha hacia abajo vota por el lado de abajo", async () => {

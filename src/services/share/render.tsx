@@ -320,8 +320,14 @@ async function renderDiscographyAlbum(card: ShareDiscographyAlbumCard, canvas: T
 }
 
 /** Duelo: Enlace lado a lado e Historia uno sobre otro (solo ofrece esos dos formatos). */
+/** Debajo de «Mi voto: X», el duelo entero («A vs B»); el duelo sin voto ya lleva su título arriba. */
+function duelByline(target: ShareTarget): string {
+  const [a, b] = target.card.duel!.sides;
+  return `${a.title} vs ${b.title}`;
+}
+
 async function renderDuel(card: ShareDuelCard, format: ShareFormat, target: ShareTarget, appName: string, domain: string) {
-  const canvas = format === "story" ? "story" : "link";
+  const canvas = format === "story" ? "story" : format === "post" ? "post" : "link";
   const images = await Promise.all(
     card.sides.map((side) => (side.imageKind === "photo" ? embed(side.image, DUEL_PHOTO_SIDE[canvas]) : embed(side.image))),
   );
@@ -330,7 +336,17 @@ async function renderDuel(card: ShareDuelCard, format: ShareFormat, target: Shar
     (typeof card.sides)[1] & { src: string | null },
   ];
   const element = (
-    <DuelChart canvas={canvas} title={card.question} byline={target.title} credits={target.card.credits} appName={appName} domain={domain} sides={sides} />
+    <DuelChart
+      canvas={canvas}
+      title={card.question}
+      byline={card.chosen ? duelByline(target) : target.title}
+      credits={target.card.credits}
+      appName={appName}
+      domain={domain}
+      sides={sides}
+      chosen={card.chosen}
+      chosenLabel={card.chosenLabel}
+    />
   );
   return { element, degraded: isDegraded(images), canvas };
 }
