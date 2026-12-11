@@ -17,7 +17,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   terminar. El catálogo es sintético (MBID `e2e00000-0000-4000-8000-*`) y está marcado como ya sincronizado.
 - Red: el servidor de prueba arranca **sin** `MUSICBRAINZ_USER_AGENT`, `WIKIMEDIA_USER_AGENT` ni `LISTENBRAINZ_USER_AGENT`, así que esos
   clientes fallan cerrados y ningún test sale a internet. Las páginas muestran "MusicBrainz no respondió" donde corresponde.
-- Sesión: los flujos F3 a F9 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
+- Sesión: los flujos F3 a F10 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
 - Sin reintentos automáticos: un test inestable se arregla en su causa o se elimina con su motivo.
 - Hidratación: antes de interactuar con un control de cliente, el test espera a que React lo haya hidratado
   (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo. Al escribir en un campo, además comprueba que
@@ -91,6 +91,15 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Esperado:** `/es/play` muestra el torneo sembrado en «Torneos» y el duelo de la tercera y la cuarta canción en «Enfrentamientos»; el torneo
   abre `/es/tournaments/<id>`; «Para jugar» ofrece ese duelo (sin votar); sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear
   cuenta» y no vota.
+
+### F10 — Jugar un cuadro de grupos
+
+- **Entrada:** `/me/cards`, el cuadro sembrado «Grupos E2E de prueba» (ocho artistas, grupos + eliminación, sin elecciones). **E2E:**
+  `e2e/brackets.e2e.ts` (cambio `add-tournaments-phase4`).
+- **Pasos:** «Resolver el grupo por mis notas» en el grupo A y en el B → «Resolver la ronda por mis notas» en semifinales → elegir en la final →
+  pestaña «Cuadro».
+- **Esperado:** el editor juega un grupo a la vez; tras los grupos aparecen las semifinales (primero contra segundo de otro grupo); el cuadro
+  queda completo; la tabla del grupo A marca a sus dos clasificados con «Pasa».
 
 ## Flujos solo manuales (aún sin E2E)
 

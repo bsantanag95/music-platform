@@ -106,7 +106,7 @@ async function bracketPage(username: string, id: string, viewerId: string | null
         </div>
       </div>
       <header className="flex flex-col gap-1">
-        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("bracket.format", { size: bracket.size })}</p>
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{bracket.layout === "groups" ? t("bracket.formatGroups", { size: bracket.size }) : t("bracket.format", { size: bracket.size })}</p>
         <h1 className="font-display text-3xl text-paper">{bracket.title}</h1>
         {hasPage ? (
           <Link href={`/tournaments/${bracket.tournamentId}`} className="font-data text-xs text-amber underline-offset-4 hover:underline">
@@ -117,6 +117,7 @@ async function bracketPage(username: string, id: string, viewerId: string | null
       <BracketRoundsView
         items={bracket.items.map((item) => ({ id: item.id, seed: item.seed, title: item.target.title, artistName: item.target.artistName }))}
         picks={bracket.picks}
+        layout={bracket.layout}
       />
       {owner ? null : viewerId ? (
         <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">

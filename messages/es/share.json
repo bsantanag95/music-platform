@@ -162,7 +162,8 @@
         "r16": "Octavos de final",
         "r32": "Dieciseisavos",
         "r64": "Primera ronda"
-      }
+      },
+      "groupsFormat": "Grupos + eliminación"
     }
   },
   "commentTitle": "Comentario de {author}",

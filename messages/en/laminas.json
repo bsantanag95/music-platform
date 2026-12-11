@@ -386,8 +386,8 @@
       "change": "Change",
       "picked": "{count, plural, one {# picked} other {# picked}} of {size}",
       "remove": "Remove {name}",
-      "fitNote": "With fewer entrants than the size, the bracket shrinks to the largest that fits (at least 4). With more, the ones you rated highest get in.",
-      "tooFew": "You need at least 4 entrants.",
+      "fitNote": "With fewer entrants than the size, the bracket shrinks to the largest that fits (at least {min}). With more, the ones you rated highest get in.",
+      "tooFew": "You need at least {min} entrants.",
       "privateNote": "It starts visible only to you. Picking winners never changes your ratings or votes in duels.",
       "submit": "Build bracket",
       "pending": "Building…",
@@ -400,6 +400,15 @@
         "artist": "artists",
         "release-group": "albums",
         "recording": "songs"
+      },
+      "layout": "Format",
+      "layouts": {
+        "knockout": "Knockout",
+        "groups": "Groups + knockout"
+      },
+      "layoutHint": {
+        "knockout": "Every match eliminates: the loser is out.",
+        "groups": "Groups of 4, everyone plays everyone; the top two of each group go through to the knockout."
       }
     },
     "format": "Bracket of {size}",
@@ -416,7 +425,8 @@
       "quarter": "Quarterfinals",
       "r16": "Round of 16",
       "r32": "Round of 32",
-      "r64": "First round"
+      "r64": "First round",
+      "groups": "Group stage"
     },
     "champion": "Champion",
     "inPlay": "In play",
@@ -453,7 +463,20 @@
     "cta": {
       "title": "Play this same tournament",
       "description": "Same entrants, your picks. Your hand-made picks count toward the community result."
-    }
+    },
+    "formatGroups": "Groups + knockout · {size}",
+    "group": "Group {letter}",
+    "groupProgress": "Group {letter} · match {current} of {total}",
+    "resolveGroup": "Resolve the group by my ratings",
+    "groupsTitle": "Groups",
+    "knockoutTitle": "Knockout",
+    "knockoutPending": "The knockout starts once every group is decided.",
+    "wins": "{count, plural, one {# win} other {# wins}}",
+    "winsShort": "W",
+    "qualified": "Through",
+    "standingsLabel": "Group {letter} table",
+    "seedsHintGroups": "The order is the seeding: groups are drawn from pots (each group gets one of every four). Changing it redraws the groups.",
+    "lostMatch": "lost this match"
   },
   "tournament": {
     "play": "Make your own",

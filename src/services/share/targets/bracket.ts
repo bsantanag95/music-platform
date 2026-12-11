@@ -13,7 +13,7 @@ import { clipDescription, downloadName, ifVisible } from "./shared";
 
 // Objetivo de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B). Como las demás Láminas: como anónimo solo si un
 // anónimo puede verlo; con `owner`, la imagen privada de su dueño. Solo texto: ninguna carátula ni foto (T11), así un cuadro de 64 no
-// choca con el tope de imágenes.
+// choca con el tope de imágenes. En grupos (add-tournaments-phase4) la imagen muestra la eliminación: las tablas no se leerían.
 
 const FORMATS: ShareFormat[] = ["post", "story", "link"];
 /** Rondas que entran en la imagen, desde la final: con más participantes la línea dejaría de leerse. */
@@ -28,8 +28,10 @@ export function bracketStages(bracket: BracketDetail): Array<{ participants: num
   const rounds = bracketRounds(
     bracket.items.map((item) => item.id),
     bracket.picks,
+    bracket.layout,
   );
   return rounds
+    .filter((matches) => matches[0]!.round >= 1)
     .map((matches) => ({
       participants: matches.length * 2,
       names: matches.flatMap((match) => [match.a, match.b]).map((id) => (id ? (titleOf.get(id) ?? null) : null)),
@@ -59,11 +61,13 @@ export async function loadBracketTarget(id: string, locale: ShareLocale, options
     bracketRounds(
       bracket.items.map((item) => item.id),
       bracket.picks,
+      bracket.layout,
     ),
   );
   const champion = championId ? (bracket.items.find((item) => item.id === championId)?.target.title ?? null) : null;
   const stages = bracketStages(bracket).map((stage) => ({ label: t(`share.image.bracket.stages.${STAGE_KEYS[stage.participants]!}`), names: stage.names }));
-  const count = t("share.image.bracket.participants", { count: bracket.size });
+  const participants = t("share.image.bracket.participants", { count: bracket.size });
+  const count = bracket.layout === "groups" ? `${participants} · ${t("share.image.bracket.groupsFormat")}` : participants;
   const title = t("share.image.titles.list", { title: bracket.title, author: handle });
   const status = champion ? `${t("share.image.bracket.champion")}: ${champion}` : t("share.image.bracket.inPlay");
   return {

@@ -2,11 +2,22 @@
 // Se comparten entre el servidor, que valida cada elección con la lista bloqueada, y el cliente, que juega y resuelve por notas
 // sin esperar al servidor. Los participantes llegan en orden de siembra (índice 0 = siembra 1); una elección es
 // `(round, slot, winner)`, con `round` desde 1 y `slot` desde 0 dentro de la ronda.
+//
+// Formato grupos + eliminación (add-tournaments-phase4, ADR 0084): la ronda 0 es la fase de grupos (`./groups.ts`) y las rondas 1… son
+// la eliminación entre sus clasificados. Las funciones que reciben `layout` sirven a los dos formatos; con `knockout` por defecto.
+
+import { groupQualifiers, groupStageMatches } from "./groups";
 
 export const BRACKET_SIZES = [4, 8, 16, 32, 64] as const;
 export type BracketSize = (typeof BRACKET_SIZES)[number];
 
-export const BRACKET_FORMATS = ["b4", "b8", "b16", "b32", "b64"] as const;
+/** Tamaños del formato de grupos: grupos de 4, al menos dos. */
+export const GROUP_BRACKET_SIZES = [8, 16, 32, 64] as const;
+
+/** Eliminación directa o grupos de 4 + eliminación (`tournament.format`). */
+export type BracketLayout = "knockout" | "groups";
+
+export const BRACKET_FORMATS = ["b4", "b8", "b16", "b32", "b64", "g8", "g16", "g32", "g64"] as const;
 export type BracketFormat = (typeof BRACKET_FORMATS)[number];
 
 export const BRACKET_MIN_SIZE: BracketSize = 4;
@@ -16,17 +27,29 @@ export function isBracketSize(value: number): value is BracketSize {
   return (BRACKET_SIZES as readonly number[]).includes(value);
 }
 
-export function bracketFormat(size: BracketSize): BracketFormat {
-  return `b${size}` as BracketFormat;
+export function bracketFormat(size: BracketSize, layout: BracketLayout = "knockout"): BracketFormat {
+  return `${layout === "groups" ? "g" : "b"}${size}` as BracketFormat;
+}
+
+export function bracketLayoutOf(format: BracketFormat): BracketLayout {
+  return format.startsWith("g") ? "groups" : "knockout";
+}
+
+/** Tamaños válidos de un formato. */
+export function layoutSizes(layout: BracketLayout): readonly BracketSize[] {
+  return layout === "groups" ? GROUP_BRACKET_SIZES : BRACKET_SIZES;
 }
 
 export function bracketSizeOf(format: BracketFormat): BracketSize {
   return Number(format.slice(1)) as BracketSize;
 }
 
-/** El tamaño que se juega con `count` participantes: el pedido si alcanzan, si no la mayor potencia de 2 que cabe; `null` con menos de 4. */
-export function fittingBracketSize(count: number, requested: BracketSize = BRACKET_MAX_SIZE): BracketSize | null {
-  const fitting = [...BRACKET_SIZES].reverse().find((size) => size <= requested && size <= count);
+/**
+ * El tamaño que se juega con `count` participantes: el pedido si alcanzan, si no la mayor potencia de 2 que cabe; `null` con menos del
+ * mínimo del formato (4, u 8 en grupos).
+ */
+export function fittingBracketSize(count: number, requested: BracketSize = BRACKET_MAX_SIZE, layout: BracketLayout = "knockout"): BracketSize | null {
+  const fitting = [...layoutSizes(layout)].reverse().find((size) => size <= requested && size <= count);
   return fitting ?? null;
 }
 
@@ -67,9 +90,37 @@ const key = (round: number, slot: number) => `${round}:${slot}`;
 
 /**
  * Las rondas del cuadro con sus cruces, a partir de los participantes en orden de siembra y las elecciones. Una elección cuyo
- * ganador no llega a ese cruce se ignora (no se muestra ni avanza).
+ * ganador no llega a ese cruce se ignora (no se muestra ni avanza). En grupos, la primera "ronda" es la fase de grupos (round 0) y la
+ * eliminación sigue entre sus clasificados; mientras algún grupo no está decidido, sus cruces quedan por definir.
  */
-export function bracketRounds(items: readonly string[], picks: readonly BracketPick[]): BracketMatch[][] {
+export function bracketRounds(items: readonly string[], picks: readonly BracketPick[], layout: BracketLayout = "knockout"): BracketMatch[][] {
+  if (layout === "knockout") return knockoutRounds(items, picks);
+  const knockout = picks.filter((pick) => pick.round >= 1);
+  const qualifiers = groupQualifiers(items, picks);
+  return [
+    groupStageMatches(items, picks),
+    ...(qualifiers ? knockoutRounds(qualifiers, knockout) : pendingKnockout(items.length / 2)),
+  ];
+}
+
+/** Rondas de eliminación sin participantes todavía. */
+function pendingKnockout(size: number): BracketMatch[][] {
+  return Array.from({ length: roundCount(size) }, (_, index) =>
+    Array.from({ length: size / 2 ** (index + 1) }, (_, slot) => ({ round: index + 1, slot, a: null, b: null, winner: null })),
+  );
+}
+
+/** Los cruces de una ronda por su número (en grupos la ronda 0 va primero). */
+export function roundMatches(rounds: readonly BracketMatch[][], round: number): BracketMatch[] {
+  return rounds.find((matches) => matches[0]?.round === round) ?? [];
+}
+
+/** Un cruce por ronda y slot. */
+export function findMatch(rounds: readonly BracketMatch[][], round: number, slot: number): BracketMatch | undefined {
+  return roundMatches(rounds, round).find((match) => match.slot === slot);
+}
+
+function knockoutRounds(items: readonly string[], picks: readonly BracketPick[]): BracketMatch[][] {
   const order = seedBracket(items.length);
   const chosen = new Map(picks.map((pick) => [key(pick.round, pick.slot), pick.winner]));
   const rounds: BracketMatch[][] = [];
@@ -91,14 +142,14 @@ export function bracketRounds(items: readonly string[], picks: readonly BracketP
 }
 
 /** Que el cruce exista, tenga a sus dos participantes y el ganador sea uno de ellos. */
-export function isValidPick(items: readonly string[], picks: readonly BracketPick[], pick: BracketPick): boolean {
-  const match = bracketRounds(items, picks)[pick.round - 1]?.[pick.slot];
+export function isValidPick(items: readonly string[], picks: readonly BracketPick[], pick: BracketPick, layout: BracketLayout = "knockout"): boolean {
+  const match = findMatch(bracketRounds(items, picks, layout), pick.round, pick.slot);
   return Boolean(match && match.a !== null && match.b !== null && (pick.winner === match.a || pick.winner === match.b));
 }
 
 /** Las elecciones que siguen en pie: las que llegan a su cruce, de la primera ronda en adelante. */
-export function livePicks(items: readonly string[], picks: readonly BracketPick[]): BracketPick[] {
-  return bracketRounds(items, picks)
+export function livePicks(items: readonly string[], picks: readonly BracketPick[], layout: BracketLayout = "knockout"): BracketPick[] {
+  return bracketRounds(items, picks, layout)
     .flat()
     .flatMap((match) => (match.winner ? [{ round: match.round, slot: match.slot, winner: match.winner }] : []));
 }
@@ -113,11 +164,16 @@ export interface PickResult {
  * Aplica una elección: reemplaza la del cruce y quita las posteriores que dependían de la anterior. `null` si la elección no es
  * válida (el cruce no existe, le falta un participante o el ganador no llega a él).
  */
-export function applyPick(items: readonly string[], picks: readonly BracketPick[], pick: BracketPick): PickResult | null {
-  const current = livePicks(items, picks);
-  if (!isValidPick(items, current, pick)) return null;
+export function applyPick(
+  items: readonly string[],
+  picks: readonly BracketPick[],
+  pick: BracketPick,
+  layout: BracketLayout = "knockout",
+): PickResult | null {
+  const current = livePicks(items, picks, layout);
+  if (!isValidPick(items, current, pick, layout)) return null;
   const next = [...current.filter((p) => !(p.round === pick.round && p.slot === pick.slot)), pick];
-  const kept = livePicks(items, next);
+  const kept = livePicks(items, next, layout);
   const keptKeys = new Set(kept.map((p) => key(p.round, p.slot)));
   return { picks: kept, removed: next.filter((p) => !keptKeys.has(key(p.round, p.slot))) };
 }
@@ -146,17 +202,22 @@ export function ratingKey(score: { stars: string | number; detailedScore: number
   return Number(score.stars) * 1000 + (score.detailedScore ?? 0);
 }
 
-/** Elecciones "por mis notas" para los cruces de una ronda que están listos y sin ganador. */
+/**
+ * Elecciones "por mis notas" para los cruces de una ronda que están listos y sin ganador; `only` limita a algunos (un grupo). En la
+ * eliminación de un cuadro de grupos desempata la siembra de origen, no la de la eliminación.
+ */
 export function resolveRound(
   items: readonly string[],
   picks: readonly BracketPick[],
   round: number,
   scoreOf: (id: string) => number | null,
+  layout: BracketLayout = "knockout",
+  only: (match: BracketMatch) => boolean = () => true,
 ): BracketPick[] {
   const seedOf = seedIndex(items);
-  const matches = bracketRounds(items, picks)[round - 1] ?? [];
+  const matches = roundMatches(bracketRounds(items, picks, layout), round);
   return matches.flatMap((match) =>
-    match.a !== null && match.b !== null && match.winner === null
+    only(match) && match.a !== null && match.b !== null && match.winner === null
       ? [{ round, slot: match.slot, winner: resolveByRatings(match.a, match.b, scoreOf, seedOf) }]
       : [],
   );

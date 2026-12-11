@@ -111,9 +111,11 @@ export type ArrangeTierListRequest = z.infer<typeof ArrangeTierListRequestSchema
 // Cuadro personal (openspec: add-tournaments-phase1, tramo B). La nota del dueño solo llega al dueño.
 export const BracketEntityTypeSchema = z.enum(["artist", "release-group", "recording"]);
 export const BracketSizeSchema = z.union([z.literal(4), z.literal(8), z.literal(16), z.literal(32), z.literal(64)]);
+// Fase 4 (add-tournaments-phase4): grupos + eliminación. La ronda 0 es la fase de grupos, con hasta 96 duelos (slot = grupo·6 + duelo).
+export const BracketLayoutSchema = z.enum(["knockout", "groups"]);
 export const BracketPickSchema = z.object({
-  round: z.number().int().min(1).max(6),
-  slot: z.number().int().min(0).max(31),
+  round: z.number().int().min(0).max(6),
+  slot: z.number().int().min(0).max(95),
   winner: z.uuid(),
   // Fase 2 (add-tournaments-phase2): "Resolver por mis notas" y "No conozco a ninguno" mandan `true`; no cuentan como voto.
   automatic: z.boolean().optional(),
@@ -127,11 +129,12 @@ export const BracketDetailSchema = z.object({
   title: z.string(),
   entityType: BracketEntityTypeSchema,
   size: BracketSizeSchema,
+  layout: BracketLayoutSchema,
   tournamentId: z.uuid(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),
-  picks: z.array(BracketPickViewSchema).max(63),
+  picks: z.array(BracketPickViewSchema).max(127),
 });
 export type BracketDetail = z.infer<typeof BracketDetailSchema>;
 export type BracketItem = z.infer<typeof BracketItemSchema>;
@@ -151,6 +154,8 @@ export const CreateBracketRequestSchema = z.object({
   title: z.string().trim().min(1).max(100),
   entityType: BracketEntityTypeSchema,
   size: BracketSizeSchema,
+  // Sin él, eliminación directa (los clientes de la fase 1).
+  layout: BracketLayoutSchema.optional(),
   source: z.discriminatedUnion("type", [
     z.object({ type: z.literal("discography"), artistId: z.uuid() }),
     // Lo elegido en la vista previa de tus valoraciones, favoritos o una lista, o con el buscador.
@@ -164,7 +169,7 @@ export const UpdateBracketRequestSchema = z
 export type UpdateBracketRequest = z.infer<typeof UpdateBracketRequestSchema>;
 
 export const BracketSeedsRequestSchema = z.object({ itemIds: z.array(z.uuid()).min(4).max(64) });
-export const BracketPicksRequestSchema = z.object({ picks: z.array(BracketPickSchema).min(1).max(63) });
+export const BracketPicksRequestSchema = z.object({ picks: z.array(BracketPickSchema).min(1).max(127) });
 
 // Fuentes de una Lámina (openspec: add-top-n-lamina-phase2).
 export const LaminaSourceSchema = z.enum(["ratings", "favorites", "list"]);
