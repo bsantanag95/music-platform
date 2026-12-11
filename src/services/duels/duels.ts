@@ -292,3 +292,59 @@ export async function listEntityDuels(entityType: DuelEntityType, entityId: stri
     return [{ id: row.id, rival, totalVotes: row.total, viewerVoted: row.viewerSide !== null, percent: results ? results[ownSide].percent : null }];
   });
 }
+
+/** Un duelo en un estante (Jugar, Inicio): los dos lados, el total y el voto de quien mira. */
+export interface DuelListItem {
+  id: string;
+  entityType: DuelEntityType;
+  a: DuelSideView;
+  b: DuelSideView;
+  totalVotes: number;
+  viewerSide: DuelSide | null;
+}
+
+/** Ventana de "popular": los votos de los últimos días pesan antes que el total de siempre (spec play-hub). */
+export const POPULAR_DUEL_WINDOW_DAYS = 7;
+
+/**
+ * Duelos populares (openspec: add-tournaments-phase3): primero por votos de los últimos 7 días, después por votos de siempre y por
+ * los más nuevos. Con `unvotedBy`, sin los que esa cuenta ya votó. Una consulta más una por tipo de entidad para los lados.
+ */
+export async function listPopularDuels(limit: number, options: { viewerId?: string | null; unvotedBy?: string } = {}): Promise<DuelListItem[]> {
+  const viewerId = options.viewerId ?? options.unvotedBy ?? null;
+  const recent = sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id"
+    AND v.created_at > now() - make_interval(days => ${POPULAR_DUEL_WINDOW_DAYS}))`;
+  const total = sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id")`;
+  const rows = await db
+    .select({
+      id: duel.id,
+      entityType: duel.entityType,
+      aRef: duel.aRef,
+      bRef: duel.bRef,
+      total,
+      viewerSide: viewerId
+        ? sql<DuelSide | null>`(SELECT v.side FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${viewerId})`
+        : sql<DuelSide | null>`NULL::text`,
+    })
+    .from(duel)
+    .where(
+      options.unvotedBy
+        ? sql`NOT EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${options.unvotedBy})`
+        : undefined,
+    )
+    .orderBy(desc(recent), desc(total), desc(duel.createdAt), desc(duel.id))
+    .limit(limit);
+  const byType = new Map<DuelEntityType, string[]>();
+  for (const row of rows) {
+    const ids = byType.get(row.entityType) ?? [];
+    ids.push(...[row.aRef, row.bRef].filter((id): id is string => Boolean(id)));
+    byType.set(row.entityType, ids);
+  }
+  const sides = new Map<DuelEntityType, Map<string, DuelSideView>>();
+  await Promise.all([...byType.entries()].map(async ([type, ids]) => sides.set(type, await resolveSides(type, ids))));
+  return rows.flatMap((row) => {
+    const a = sides.get(row.entityType)?.get(row.aRef ?? "");
+    const b = sides.get(row.entityType)?.get(row.bRef ?? "");
+    return a && b ? [{ id: row.id, entityType: row.entityType, a, b, totalVotes: row.total, viewerSide: row.viewerSide }] : [];
+  });
+}

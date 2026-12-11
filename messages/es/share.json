@@ -136,7 +136,10 @@
     },
     "duel": {
       "question": "¿Quién gana?",
-      "description": "{a} contra {b}: vota quién gana y mira cómo va el duelo."
+      "description": "{a} contra {b}: vota quién gana y mira cómo va el duelo.",
+      "myVote": "Mi voto",
+      "voteTitle": "Mi voto: {name}",
+      "voteDescription": "Voté por {name} en {a} contra {b}. ¿Y tú?"
     },
     "tournament": {
       "champion": "Campeón de la comunidad",

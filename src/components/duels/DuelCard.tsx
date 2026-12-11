@@ -10,6 +10,7 @@ import { voteDuel, withdrawDuelVote } from "@/lib/api/duels";
 import type { Duel, DuelSideView } from "@/lib/api/schemas/duels";
 import { DUEL_VOTE_PARAM, buildIntentAuthHref } from "@/lib/laminas/intent";
 import { isDuelSide, type DuelSide } from "@/lib/duels";
+import { LazyShareSheet } from "@/components/share/LazyShareSheet";
 
 // Duelo vertical de un toque (openspec: add-tournaments-phase1, dirección D de mockups/torneos-2026-12): un lado arriba y otro abajo,
 // cada uno un botón; ↑ y ↓ votan desde el teclado. El reparto aparece solo después de votar (ADR 0082). Sin sesión, tocar un lado
@@ -20,9 +21,11 @@ const TAP = "[@media(pointer:coarse)]:min-h-11";
 interface DuelCardProps {
   initial: Duel;
   authenticated: boolean;
+  /** Más bajo, para mostrarlo dentro de otra página (duelo destacado de Inicio, add-tournaments-phase3). */
+  compact?: boolean;
 }
 
-export function DuelCard({ initial, authenticated }: DuelCardProps) {
+export function DuelCard({ initial, authenticated, compact = false }: DuelCardProps) {
   const t = useTranslations("duels");
   const tErrors = useTranslations("errors");
   const [duel, setDuel] = useState(initial);
@@ -32,6 +35,8 @@ export function DuelCard({ initial, authenticated }: DuelCardProps) {
   const [inviteSide, setInviteSide] = useState<DuelSide | null>(null);
   const [skipped, setSkipped] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  // «Compartir mi voto» (add-tournaments-phase3): la hoja pide el objetivo `duel` con `<id>.<lado>` al abrirse.
+  const [sharingVote, setSharingVote] = useState(false);
   const pendingVote = useRef(false);
 
   async function vote(side: DuelSide) {
@@ -103,7 +108,7 @@ export function DuelCard({ initial, authenticated }: DuelCardProps) {
         onKeyDown={handleKeyDown}
         data-duel
         data-voted={voted ? duel.viewerSide : undefined}
-        className="relative flex h-[34rem] flex-col overflow-hidden rounded-2xl border border-ink-border sm:h-[37.5rem]"
+        className={`relative flex flex-col overflow-hidden rounded-2xl border border-ink-border ${compact ? "h-[28rem]" : "h-[34rem] sm:h-[37.5rem]"}`}
       >
         <SideButton duel={duel} side="a" pending={pending} onVote={vote} />
         <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber bg-ink px-3 py-1 font-display text-sm font-bold text-amber">
@@ -127,6 +132,18 @@ export function DuelCard({ initial, authenticated }: DuelCardProps) {
         )}
       </div>
       {voted ? <p className="font-data text-xs text-paper-muted">{t("changeHint")}</p> : null}
+      {duel.viewerSide ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setSharingVote(true)}
+            className={`inline-flex items-center justify-center self-start rounded border border-ink-border px-4 py-2 font-display text-sm text-paper transition-colors hover:border-amber ${TAP}`}
+          >
+            {t("shareVote")}
+          </button>
+          <LazyShareSheet open={sharingVote} onClose={() => setSharingVote(false)} kind="duel" refId={`${duel.id}.${duel.viewerSide}`} />
+        </>
+      ) : null}
       {skipped && !voted ? <p role="status" className="font-body text-sm text-paper-muted">{t("skipped")}</p> : null}
       {errorCode ? <p role="alert" className="font-data text-sm text-danger">{tErrors(`${errorCode}.description`)}</p> : null}
       {inviteSide && !authenticated ? <VoteInvite duelId={duel.id} side={inviteSide} name={duel[inviteSide].name} /> : null}

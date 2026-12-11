@@ -6,6 +6,7 @@ import { SignedInHero } from "@/components/home/SignedInHero";
 import type { OwnRating } from "@/components/home/LastTouchCard";
 import { RecentListensShelf } from "@/components/home/RecentListensShelf";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { HomePlay } from "@/components/play/HomePlay";
 import { selectHomeFeedCards } from "@/components/home/home-feed-cards";
 import { ResumeList } from "@/components/home/ResumeList";
 import { HomeReleases } from "@/components/home/HomeReleases";
@@ -201,6 +202,9 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
             />
           </section>
         ) : null}
+
+        {/* Para jugar (add-tournaments-phase3): duelos sin votar y cuadros de quienes sigue. */}
+        <HomePlay userId={user.id} />
 
         {/* La comunidad como en la portada: con seguidos, la actividad en tarjetas (2/3) y los paneles al
             costado; sin seguidos las tarjetas ya están arriba y quedan solo los paneles. */}

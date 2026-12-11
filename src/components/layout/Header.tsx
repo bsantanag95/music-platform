@@ -194,6 +194,10 @@ export function Header({
       <Link {...navLinkProps("/lists")}>
         {t("lists")}
       </Link>
+      {/* Jugar (add-tournaments-phase3, T9): torneos, duelos y Láminas en un solo hub. */}
+      <Link {...navLinkProps("/play")}>
+        {t("play")}
+      </Link>
       <Link {...navLinkProps("/activity")}>
         {t("community")}
       </Link>

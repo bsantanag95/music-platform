@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ getDuel: vi.fn() }));
 vi.mock("@/services/duels/duels", () => ({ getDuel: mocks.getDuel }));
 
-import { loadDuelTarget } from "./duel";
+import { loadDuelTarget, parseDuelRef } from "./duel";
 
 const DUEL = "00000000-0000-4000-8000-0000000000d1";
 const side = (name: string, extra: Record<string, unknown> = {}) => ({
@@ -68,5 +68,25 @@ describe("loadDuelTarget (spec share-images)", () => {
     mocks.getDuel.mockResolvedValue(null);
     expect(await loadDuelTarget(DUEL, "es")).toBeNull();
     expect(await loadDuelTarget("x", "es")).toBeNull();
+  });
+
+  it("«Mi voto»: el lado elegido destacado, con Publicación y sin quién vota ni el reparto (spec share-images)", async () => {
+    mocks.getDuel.mockResolvedValue({ id: DUEL, entityType: "artist", a: side("Chappell Roan"), b: side("Sabrina Carpenter"), totalVotes: 1284, viewerSide: null, results: null });
+    const target = await loadDuelTarget(`${DUEL}.b`, "es");
+    expect(mocks.getDuel).toHaveBeenCalledWith(DUEL, null);
+    expect(target?.ref).toBe(`${DUEL}.b`);
+    expect(target?.title).toBe("Mi voto: Sabrina Carpenter");
+    expect(target?.canonicalPath).toBe(`/es/duels/${DUEL}`);
+    expect(target?.formats).toEqual(["story", "post", "link"]);
+    expect(target?.card.duel).toMatchObject({ chosen: "b", chosenLabel: "Mi voto" });
+    expect(JSON.stringify(target)).not.toMatch(/1284|percent/);
+  });
+
+  it("una referencia con un lado inválido no tiene objetivo", async () => {
+    expect(await loadDuelTarget(`${DUEL}.c`, "es")).toBeNull();
+    expect(await loadDuelTarget(`${DUEL}.a.b`, "es")).toBeNull();
+    expect(parseDuelRef(DUEL)).toEqual({ id: DUEL, chosen: null });
+    expect(parseDuelRef(`${DUEL}.a`)).toEqual({ id: DUEL, chosen: "a" });
+    expect(mocks.getDuel).not.toHaveBeenCalled();
   });
 });

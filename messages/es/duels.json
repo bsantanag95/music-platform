@@ -15,6 +15,7 @@
   "withdraw": "Retirar mi voto",
   "dontKnow": "No conozco a ninguno",
   "changeHint": "Puedes cambiar tu voto tocando el otro lado.",
+  "shareVote": "Compartir mi voto",
   "skipped": "Sin problema: no cuenta como voto. Puedes escucharlos y volver.",
   "announceVote": "Votaste por {name}. Lleva el {percent} %.",
   "announceWithdrawn": "Retiraste tu voto.",
@@ -47,5 +48,48 @@
     "pending": "Creando el duelo…",
     "missing": "No encontramos lo que quieres enfrentar.",
     "sameEntity": "Elige otro: no se puede enfrentar consigo mismo."
+  },
+  "play": {
+    "pageTitle": "Jugar",
+    "pageDescription": "Torneos, enfrentamientos y Láminas de la comunidad: vota, juega el mismo cuadro que otra persona o arma el tuyo.",
+    "createLabel": "Crear",
+    "createBracket": "Arma un cuadro",
+    "createTier": "Arma una tier list o un Top",
+    "createDuel": "Enfrenta dos",
+    "createDuelHint": "Para enfrentar dos, busca un artista, un disco o una canción y usa «Enfrentar con…».",
+    "empty": "Todavía no hay nada para jugar. Arma el primer cuadro o enfrenta a dos de tus favoritos.",
+    "tournamentsTitle": "Torneos",
+    "tournamentsDescription": "Los más jugados: entra, mira el cuadro de la comunidad y arma el tuyo.",
+    "duelsTitle": "Enfrentamientos",
+    "duelsDescription": "Los más votados de la semana. El reparto se ve después de votar.",
+    "laminasTitle": "Tier lists y Tops",
+    "laminasDescription": "Lo último que publicó la comunidad.",
+    "duelKind": {
+      "artist": "Artistas",
+      "release-group": "Discos",
+      "recording": "Canciones"
+    },
+    "tournamentKind": {
+      "artist": "{count} artistas",
+      "release-group": "{count} discos",
+      "recording": "{count} canciones"
+    },
+    "laminaKind": {
+      "tier": "Tier list",
+      "top": "Top"
+    },
+    "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
+    "vote": "Vota",
+    "voted": "Ya votaste",
+    "plays": "{count, plural, =0 {Sin jugadas} one {# jugada} other {# jugadas}}",
+    "champion": "Campeón: {name}",
+    "inPlay": "En juego",
+    "featuredTitle": "Duelo del momento",
+    "featuredDescription": "Toca a quien gana. Para votar, entra o crea tu cuenta: tu voto se guarda al volver.",
+    "seeAll": "Ver todo en Jugar",
+    "homeTitle": "Para jugar",
+    "homeDescription": "Duelos que todavía no votaste y cuadros de gente que sigues.",
+    "homeDuels": "Duelos para votar",
+    "homeBrackets": "Cuadros de quienes sigues"
   }
 }

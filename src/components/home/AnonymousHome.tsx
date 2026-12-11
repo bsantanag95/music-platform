@@ -5,6 +5,7 @@ import { HowItWorks } from "@/components/home/HowItWorks";
 import { HomeReleases } from "@/components/home/HomeReleases";
 import { PopularComments } from "@/components/home/PopularComments";
 import { AnonCta } from "@/components/home/AnonCta";
+import { FeaturedDuel } from "@/components/play/FeaturedDuel";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { PeopleCard } from "@/components/home/PeopleCard";
@@ -76,6 +77,8 @@ export async function AnonymousHome() {
       <AnonHero />
 
       <div className="flex w-full max-w-[88rem] flex-col gap-16 sm:px-4 lg:gap-24 xl:px-8">
+        {/* Duelo destacado (add-tournaments-phase3): se vota con un toque; sin cuenta guarda la intención (T5). */}
+        <FeaturedDuel />
         {/* La obra primero: cada parte colapsa por su cuenta. */}
         {featuredCollections.length > 0 ? (
           <section aria-labelledby="home-collections" className="flex flex-col gap-6">

@@ -305,6 +305,42 @@ describe("renderShareImage", () => {
     });
   });
 
+  describe("Mi voto (add-tournaments-phase3)", () => {
+    const side = (title: string, color: string) => ({
+      title,
+      subtitle: null,
+      image: { url: null, fallbackTitle: title, fallbackSubtitle: null },
+      imageKind: "photo" as const,
+      initials: title.slice(0, 2).toUpperCase(),
+      color,
+    });
+    const vote = {
+      kicker: "Mi voto",
+      title: "Mi voto: Sabrina Carpenter",
+      subtitle: null,
+      meta: [],
+      media: { type: "typographic" as const },
+      community: null,
+      credits: ["Datos: MusicBrainz"],
+      duel: {
+        question: "Mi voto: Sabrina Carpenter",
+        sides: [side("Chappell Roan", "hsl(330 55% 42%)"), side("Sabrina Carpenter", "hsl(200 55% 42%)")] as [ReturnType<typeof side>, ReturnType<typeof side>],
+        chosen: "b" as const,
+        chosenLabel: "Mi voto",
+      },
+    };
+
+    it.each([
+      ["story", 1080, 1920],
+      ["post", 1080, 1350],
+      ["link", 1200, 630],
+    ] as const)("en %s", async (canvas, width, height) => {
+      const { bytes, meta } = await size(await renderShareImage(target(vote), "es", { format: canvas }));
+      expect([meta.width, meta.height]).toEqual([width, height]);
+      await keep(`mi-voto-${canvas}`, bytes);
+    });
+  });
+
   describe("año en discos", () => {
     const cover = (n: number, withCover: boolean) => ({ url: withCover ? "https://coverartarchive.org/x" : null, fallbackTitle: `Disco ${n}`, fallbackSubtitle: "Banda" });
     beforeEach(async () => {
