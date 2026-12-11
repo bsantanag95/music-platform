@@ -1582,6 +1582,22 @@ atómicas desde `src/db/shared-limits.ts`.
 - Backfill: un torneo por cuadro existente, con sus ítems como participantes (siembra = orden por `position`).
 - `share_event.target_kind` admite `tournament`.
 
+## Ligas (migración `0116`, openspec `add-tournaments-phase5`, ADR 0085)
+
+- `duel.kind TEXT NOT NULL DEFAULT 'direct'` (`chk_duel_kind`: `direct`/`league`), `opens_at` y `closes_at` (`chk_duel_window`: solo los de
+  liga y con `opens_at < closes_at`). `uq_duel_pair` pasa a índice único parcial `WHERE kind = 'direct'`. Trigger `trg_duel_vote_window`
+  (`BEFORE INSERT OR UPDATE ON duel_vote`): en un duelo de liga fuera de su ventana lanza `check_violation` con la restricción
+  `chk_duel_vote_window`.
+- `league`: `owner_id` (SET NULL), `title` (1–100), `entity_type`, `cadence` (`daily`/`weekly`), `promotion_spots` (1–3) y moderación
+  (`moderation_status`, `moderated_by`, `moderated_at`, `moderation_reason`), con `updated_at` por trigger.
+- `league_season`: `number` único por liga, `status` (`active`/`finished`), `starts_at < ends_at`; `uq_league_season_active` (una en curso
+  por liga).
+- `league_division`: `level` 1–4 único por temporada. `league_entry`: arco exclusivo al catálogo (RESTRICT), `ref` generado, `position`
+  0–19 (orden de alta), PK `(division_id, position)` y `uq_league_entry_ref (season_id, ref)`.
+- `league_match`: PK `duel_id` (RESTRICT), `division_id`, `matchday` 1–20 y el resultado congelado (`votes_a`, `votes_b`, `points_a`,
+  `points_b`, `closed_at`), todo nulo o todo lleno; `chk_league_match_result` exige los puntos de la regla T7.
+- `moderation_action.league_id` (SET NULL) entra en `moderation_action_target_check`; `share_event.target_kind` admite `league`.
+
 ## Grupos + eliminación (migración `0115`, openspec `add-tournaments-phase4`, ADR 0084)
 
 - `chk_user_list_lamina_format`: `bracket` admite además `g8`, `g16`, `g32`, `g64` (total de participantes, en grupos de 4).

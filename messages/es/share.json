@@ -60,7 +60,8 @@
       "year": "Tu año en discos",
       "duel": "Duelo",
       "bracket": "Cuadro",
-      "tournament": "Torneo"
+      "tournament": "Torneo",
+      "league": "Liga"
     },
     "category": {
       "studio": "Álbum de estudio",
@@ -164,6 +165,15 @@
         "r64": "Primera ronda"
       },
       "groupsFormat": "Grupos + eliminación"
+    },
+    "league": {
+      "season": "Temporada {number}",
+      "matchday": "Jornada {number}",
+      "finished": "Temporada terminada",
+      "leader": "Líder: {name}",
+      "table": "Tabla",
+      "points": "pts",
+      "firstDivision": "Primera"
     }
   },
   "commentTitle": "Comentario de {author}",

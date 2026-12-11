@@ -10,11 +10,12 @@ import { TierChart } from "./frame/TierFrame";
 import { YearChart } from "./frame/YearFrame";
 import { DUEL_PHOTO_SIDE, DuelChart } from "./frame/DuelFrame";
 import { BracketChart } from "./frame/BracketFrame";
+import { LeagueChart } from "./frame/LeagueFrame";
 import { POST_FORMAT, SQUARE_FORMAT, TopFive, TopGrid, TopTen, type TopCanvas } from "./frame/TopFrame";
 import { loadShareFonts } from "./fonts";
 import { shareAppName, shareTranslator } from "./i18n";
 import { MAX_COVER_SIDE, loadEmbeddedCover, loadEmbeddedImage } from "./images";
-import type { ShareBracketCard, ShareDiscographyAlbumCard, ShareDiscographyCard, ShareDuelCard, ShareImageRef, ShareMedia, ShareTarget, ShareTierCard, ShareTopCard, ShareYearCard } from "./types";
+import type { ShareBracketCard, ShareLeagueCard, ShareDiscographyAlbumCard, ShareDiscographyCard, ShareDuelCard, ShareImageRef, ShareMedia, ShareTarget, ShareTierCard, ShareTopCard, ShareYearCard } from "./types";
 
 // Renderizador único de las imágenes de compartir (spec share-images; design D1). Resuelve las imágenes del
 // medio (en paralelo, cada una con su recuadro tipográfico si falla), arma el marco y devuelve el PNG. Sin
@@ -370,6 +371,25 @@ function renderBracket(card: ShareBracketCard, canvas: TopCanvas | "link", targe
   return { element, degraded: false };
 }
 
+/** Liga: la tabla de Primera, solo texto en todos sus formatos. */
+function renderLeague(card: ShareLeagueCard, canvas: TopCanvas | "link", target: ShareTarget, appName: string, domain: string) {
+  const element = (
+    <LeagueChart
+      canvas={canvas}
+      title={target.card.title}
+      byline={card.byline}
+      credits={target.card.credits}
+      appName={appName}
+      domain={domain}
+      status={card.status}
+      division={card.division}
+      pointsLabel={card.pointsLabel}
+      rows={card.rows}
+    />
+  );
+  return { element, degraded: false };
+}
+
 async function buildElement(
   target: ShareTarget | null,
   locale: ShareLocale,
@@ -403,6 +423,7 @@ async function buildElement(
   if (card.discographyAlbum) return renderDiscographyAlbum(card.discographyAlbum, format, target, appName, domain);
   if (card.tier) return renderTier(card.tier, format, target, appName, domain);
   if (card.bracket) return renderBracket(card.bracket, format, target, appName, domain);
+  if (card.league) return renderLeague(card.league, format, target, appName, domain);
   // Enlace sigue en el marco común; Publicación e Historia dibujan el año completo.
   if (card.year && format !== "link") return renderYear(card.year, format, target, appName, domain);
   if (card.top && format !== "link") return renderTop(card.top, format, target, appName, domain);

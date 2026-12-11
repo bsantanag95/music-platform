@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { DuelCard } from "@/components/duels/DuelCard";
 import { DuelComments } from "@/components/duels/DuelComments";
 import { ShareAction } from "@/components/share/ShareAction";
@@ -13,6 +13,7 @@ import { getUserPermissions } from "@/services/auth/authorization";
 import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { resolveSession } from "@/services/auth/sessions";
 import { getDuel } from "@/services/duels/duels";
+import { getDuelLeagueContext } from "@/services/leagues/leagues";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { listComments, resolveDuelCommentTarget } from "@/services/social";
 
@@ -40,26 +41,53 @@ async function DuelPage({ params }: DuelPageProps) {
   const duel = await getDuel(id, userId);
   if (!duel) notFound();
 
-  const [t, tCommon, comments, viewer, canModerate] = await Promise.all([
+  const [t, tCommon, tLeague, format, league, comments, viewer, canModerate] = await Promise.all([
     getTranslations("duels"),
     getTranslations("common"),
+    getTranslations("duels.leagues"),
+    getFormatter(),
+    // Partido de liga (add-tournaments-phase5): la miga de su liga y su resultado.
+    duel.kind === "league" ? getDuelLeagueContext(duel.id) : Promise.resolve(null),
     resolveDuelCommentTarget(duel.id).then((target) => listComments(target, 1, 20, userId)),
     loadCommentViewer(session?.user),
     userId ? getUserPermissions(userId).then((permissions) => permissions.includes("moderation.suspend_social")) : Promise.resolve(false),
   ]);
   const title = t("title", { a: duel.a.name, b: duel.b.name });
+  const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
+  const crumbs = league
+    ? [
+        { label: tCommon("home"), href: "/" },
+        league.title ? { label: league.title, href: `/leagues/${league.leagueId}` } : { label: tLeague("hiddenLeague") },
+        { label: title },
+      ]
+    : [{ label: tCommon("home"), href: "/" }, { label: title }];
+  const windowLine =
+    duel.window === null
+      ? null
+      : duel.window.state === "open"
+        ? tLeague("windowOpen", { closes: when(duel.window.closesAt) })
+        : duel.window.state === "upcoming"
+          ? tLeague("windowUpcoming", { opens: when(duel.window.opensAt) })
+          : league?.points
+            ? tLeague("windowClosedPoints", { a: duel.a.name, pa: league.points.a, b: duel.b.name, pb: league.points.b })
+            : tLeague("windowClosed");
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:py-10">
-      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: title }]} action={<ShareAction kind="duel" refId={duel.id} />} />
+      <Breadcrumbs items={crumbs} action={<ShareAction kind="duel" refId={duel.id} />} />
       <header className="flex flex-col gap-1">
-        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t(`kicker.${duel.entityType}`)}</p>
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
+          {league
+            ? tLeague("matchKicker", { season: league.season, division: tLeague(`division.${league.level as 1 | 2 | 3 | 4}`), matchday: league.matchday })
+            : t(`kicker.${duel.entityType}`)}
+        </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">
           <Link href={duel.a.href} className="hover:text-amber">{duel.a.name}</Link>
           {" "}
           <span className="text-paper-muted">vs</span>{" "}
           <Link href={duel.b.href} className="hover:text-amber">{duel.b.name}</Link>
         </h1>
+        {windowLine ? <p className="font-data text-sm text-paper-muted" data-duel-window={duel.window?.state}>{windowLine}</p> : null}
       </header>
       <div className="grid items-start gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
         <section aria-label={t("voteSection")} className="w-full max-w-[400px] justify-self-center lg:justify-self-start">

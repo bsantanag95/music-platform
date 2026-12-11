@@ -90,6 +90,115 @@
     "homeTitle": "Para jugar",
     "homeDescription": "Duelos que todavía no votaste y cuadros de gente que sigues.",
     "homeDuels": "Duelos para votar",
-    "homeBrackets": "Cuadros de quienes sigues"
+    "homeBrackets": "Cuadros de quienes sigues",
+    "createLeague": "Crea una liga",
+    "leaguesTitle": "Ligas",
+    "leaguesDescription": "Todos contra todos, jornada a jornada. Vota los duelos de la jornada y mira la tabla.",
+    "leagueKind": {
+      "artist": "Artistas",
+      "release-group": "Discos",
+      "recording": "Canciones"
+    },
+    "leagueSeason": "Temporada {number}",
+    "leagueSize": "{divisions, plural, one {# división} other {# divisiones}} · {participants} participantes",
+    "votesWeek": "{count, plural, =0 {Sin votos esta semana} one {# voto esta semana} other {# votos esta semana}}"
+  },
+  "league": {
+    "closed": "Votación cerrada",
+    "upcoming": "Todavía no abre",
+    "changeHint": "Puedes cambiar o retirar tu voto hasta que cierre la jornada."
+  },
+  "leagues": {
+    "kind": {
+      "artist": "Liga de artistas",
+      "release-group": "Liga de discos",
+      "recording": "Liga de canciones"
+    },
+    "cadence": {
+      "daily": "Jornadas diarias",
+      "weekly": "Jornadas semanales"
+    },
+    "season": "Temporada {number}",
+    "seasonFinished": "Temporada terminada",
+    "matchdayOf": "Jornada {number} de {total} · cierra el {closes}",
+    "seasonStarts": "Empieza el {date}",
+    "seasonsLabel": "Temporadas",
+    "startSeason": "Empezar la temporada {number}",
+    "startingSeason": "Empezando…",
+    "startSeasonHint": "Los primeros de cada división suben y los últimos bajan; los participantes son los mismos.",
+    "matchdayTitle": "Jornada {number}",
+    "matchdayHint": "Toca un duelo para votar. Se vota hasta el {closes}; el reparto se ve al votar o al cerrar.",
+    "tablesTitle": "Tabla",
+    "pointsRule": "Al cerrar cada duelo: con 55 % o más, 3 puntos al ganador; con menos, 2 al ganador y 1 al perdedor; con empate, 1 a cada uno. Desempatan la diferencia (suma de márgenes en puntos porcentuales) y las victorias.",
+    "zonesHint": "{count, plural, one {El primero de cada división sube y el último baja} other {Los # primeros de cada división suben y los # últimos bajan}} al empezar la temporada siguiente.",
+    "calendarTitle": "Calendario",
+    "result": "{a}–{b} pts ({pa} %–{pb} %)",
+    "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
+    "voted": "Ya votaste",
+    "vote": "Vota",
+    "table": "Tabla",
+    "division": {
+      "1": "Primera",
+      "2": "Segunda",
+      "3": "Tercera",
+      "4": "Cuarta"
+    },
+    "columns": {
+      "entry": "Participante",
+      "played": "PJ",
+      "playedLong": "Partidos jugados",
+      "won": "G",
+      "wonLong": "Ganados",
+      "drawn": "E",
+      "drawnLong": "Empatados",
+      "lost": "P",
+      "lostLong": "Perdidos",
+      "diff": "Dif",
+      "diffLong": "Diferencia en puntos porcentuales",
+      "points": "Pts",
+      "pointsLong": "Puntos"
+    },
+    "zone": {
+      "promotion": "zona de ascenso",
+      "relegation": "zona de descenso"
+    },
+    "hiddenLeague": "Liga no disponible",
+    "windowOpen": "Se vota hasta el {closes}",
+    "windowUpcoming": "La votación abre el {opens}",
+    "windowClosedPoints": "Votación cerrada · {a} {pa} pts, {b} {pb} pts",
+    "windowClosed": "Votación cerrada",
+    "matchKicker": "Temporada {season} · {division} · Jornada {matchday}",
+    "create": {
+      "heading": "Crea una liga",
+      "description": "Todos contra todos, con jornadas que abren solas. La comunidad vota cada duelo y la tabla se arma sola; al terminar la temporada, los primeros suben y los últimos bajan.",
+      "title": "Nombre",
+      "titlePlaceholder": "Liga Pop 2026",
+      "type": "Qué se enfrenta",
+      "cadence": "Cada jornada dura",
+      "cadenceHint": "{matchdays, plural, one {# jornada} other {# jornadas}} de {cadence, select, daily {un día} other {una semana}} cada una.",
+      "divisions": "Divisiones",
+      "spots": "Plazas de ascenso y descenso",
+      "spotsHint": "{count, plural, one {Sube el primero y baja el último} other {Suben los # primeros y bajan los # últimos}} de cada división.",
+      "entries": "Participantes (de {min} a {max} por división)",
+      "addTo": "Añadir a",
+      "remove": "Quitar a {name}",
+      "full": "Esta división ya tiene {max}.",
+      "searchInto": "Buscar para {division}",
+      "search": {
+        "artist": "Buscar un artista",
+        "release-group": "Buscar un disco",
+        "recording": "Buscar una canción"
+      },
+      "problems": {
+        "divisions": "Elige entre 1 y 4 divisiones.",
+        "divisionSize": "Cada división necesita al menos {min} participantes.",
+        "promotionSpots": "Con {spots} plazas, cada división necesita más de {spots, plural, one {dos} other {el doble}} participantes.",
+        "duplicate": "Un participante no puede estar dos veces.",
+        "title": "Ponle un nombre."
+      },
+      "publicNote": "La liga es pública desde que la creas y la jornada 1 abre enseguida. Puedes tener hasta 3 ligas en curso.",
+      "pending": "Creando…",
+      "submit": "Crear la liga"
+    }
   }
 }

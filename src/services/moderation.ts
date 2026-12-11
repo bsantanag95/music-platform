@@ -5,6 +5,7 @@ import {
   appUser,
   comment,
   contentReport,
+  league,
   moderationAction,
   review,
   userList,
@@ -259,6 +260,32 @@ export async function restoreList(actorId: string, listId: string, reason: strin
       target.ownerId,
     );
   });
+}
+
+/**
+ * Ocultar o restaurar una liga (openspec add-tournaments-phase5, ADR 0085). Como un concierto compartido, sin aviso a quien la
+ * creó: la acción queda registrada y la página de la liga da 404 mientras esté oculta.
+ */
+async function setLeagueModeration(actorId: string, leagueId: string, reason: string, action: "hide" | "restore"): Promise<void> {
+  await requirePermissionForUser(actorId, "moderation.review_content");
+  const normalized = normalizedReason(reason);
+  await db.transaction(async (tx) => {
+    const [target] = await tx
+      .update(league)
+      .set({ moderationStatus: action === "hide" ? "hidden" : "visible", moderatedBy: actorId, moderatedAt: new Date(), moderationReason: normalized })
+      .where(eq(league.id, leagueId))
+      .returning({ id: league.id });
+    if (!target) throw new ApiError("LEAGUE_NOT_FOUND", 404, "La liga no existe");
+    await tx.insert(moderationAction).values({ actorId, action, leagueId, reason: normalized });
+  });
+}
+
+export async function hideLeague(actorId: string, leagueId: string, reason: string): Promise<void> {
+  await setLeagueModeration(actorId, leagueId, reason, "hide");
+}
+
+export async function restoreLeague(actorId: string, leagueId: string, reason: string): Promise<void> {
+  await setLeagueModeration(actorId, leagueId, reason, "restore");
 }
 
 export async function updateReportStatus(

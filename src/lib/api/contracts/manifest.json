@@ -1157,6 +1157,32 @@
       ]
     },
     {
+      "method": "POST",
+      "route": "/api/leagues",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/leagues",
+          "name": "CreateLeagueResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/leagues.ts:9"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/leagues/[id]/seasons",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/leagues",
+          "name": "StartSeasonResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/leagues.ts:17"
+      ]
+    },
+    {
       "method": "GET",
       "route": "/api/lists/discover",
       "schemas": [

@@ -10,9 +10,11 @@ const mocks = vi.hoisted(() => ({
   listComments: vi.fn(),
   resolveTarget: vi.fn(),
   card: vi.fn(),
+  leagueContext: vi.fn(),
 }));
 
 vi.mock("@/services/duels/duels", () => ({ getDuel: mocks.getDuel }));
+vi.mock("@/services/leagues/leagues", () => ({ getDuelLeagueContext: mocks.leagueContext }));
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.session }));
 vi.mock("@/services/auth/session-avatar", () => ({ loadCommentViewer: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/services/auth/authorization", () => ({ getUserPermissions: vi.fn().mockResolvedValue([]) }));
@@ -33,6 +35,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-intl/server", () => ({
   getLocale: vi.fn().mockResolvedValue("es"),
+  getFormatter: vi.fn(async () => ({ dateTime: (date: Date) => date.toISOString() })),
   getTranslations: vi.fn(async () => (key: string, values?: Record<string, string>) => (values ? `${key}:${Object.values(values).join("|")}` : key)),
 }));
 
@@ -49,6 +52,8 @@ beforeEach(() => {
   mocks.getDuel.mockResolvedValue({
     id: DUEL,
     entityType: "artist",
+    kind: "direct",
+    window: null,
     a: side("Chappell Roan", "/artist/chappell-roan-1"),
     b: side("Sabrina Carpenter", "/artist/sabrina-carpenter-2"),
     totalVotes: 3,
@@ -87,5 +92,27 @@ describe("/duels/[id] (spec duel-page)", () => {
     expect(await generateMetadata(params(DUEL))).toEqual({ title: "Chappell Roan vs Sabrina Carpenter" });
     expect(mocks.metadata).toHaveBeenCalledWith("duel", DUEL, "es", { withTitle: true });
     expect(await generateMetadata(params("x"))).toEqual({});
+  });
+});
+
+describe("DuelPage con un partido de liga (add-tournaments-phase5)", () => {
+  it("muestra la jornada, la ventana cerrada y los puntos", async () => {
+    mocks.getDuel.mockResolvedValue({
+      id: DUEL,
+      entityType: "artist",
+      kind: "league",
+      window: { opensAt: "2026-12-01T00:00:00.000Z", closesAt: "2026-12-08T00:00:00.000Z", state: "closed" },
+      a: side("Chappell Roan", "/artist/chappell-roan-1"),
+      b: side("Sabrina Carpenter", "/artist/sabrina-carpenter-2"),
+      totalVotes: 10,
+      viewerSide: null,
+      results: { a: { votes: 6, percent: 60 }, b: { votes: 4, percent: 40 } },
+      createdAt: "2026-12-01T00:00:00.000Z",
+    });
+    mocks.leagueContext.mockResolvedValue({ leagueId: "lg1", title: "Liga Pop", season: 1, level: 1, matchday: 2, points: { a: 3, b: 0 } });
+    render(await DuelPage(params(DUEL)));
+    expect(mocks.leagueContext).toHaveBeenCalledWith(DUEL);
+    expect(screen.getByText(/^matchKicker:1\|division\.1\|2$/)).toBeInTheDocument();
+    expect(document.querySelector("[data-duel-window='closed']")?.textContent).toBe("windowClosedPoints:Chappell Roan|3|Sabrina Carpenter|0");
   });
 });

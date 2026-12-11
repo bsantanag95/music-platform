@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PLAY_GRID, PlayDuelTile, PlayLaminaTile, PlayTournamentTile, tournamentDisplayTitle } from "@/components/play/PlayTiles";
+import { PLAY_GRID, PlayDuelTile, PlayLaminaTile, PlayLeagueTile, PlayTournamentTile, tournamentDisplayTitle } from "@/components/play/PlayTiles";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Link } from "@/i18n/navigation";
@@ -20,7 +20,7 @@ export default async function PlayPage() {
   const viewerId = session?.user.id ?? null;
   const [t, tCommon, hub] = await Promise.all([getTranslations("duels.play"), getTranslations("common"), getPlayHub(viewerId)]);
   const titles = await Promise.all(hub.tournaments.map((tournament) => tournamentDisplayTitle(tournament)));
-  const empty = hub.tournaments.length === 0 && hub.duels.length === 0 && hub.laminas.length === 0;
+  const empty = hub.tournaments.length === 0 && hub.leagues.length === 0 && hub.duels.length === 0 && hub.laminas.length === 0;
   const create = viewerId ? "/me/cards" : "/auth/login";
   const action = "inline-flex items-center justify-center rounded px-4 py-2 font-display text-sm transition-colors [@media(pointer:coarse)]:min-h-11";
 
@@ -39,6 +39,9 @@ export default async function PlayPage() {
           <Link href={create} className={`${action} border border-ink-border text-paper hover:border-amber`}>
             {t("createTier")}
           </Link>
+          <Link href={viewerId ? "/leagues/new" : "/auth/login"} className={`${action} border border-ink-border text-paper hover:border-amber`}>
+            {t("createLeague")}
+          </Link>
           <Link href="/search" className={`${action} border border-ink-border text-paper hover:border-amber`}>
             {t("createDuel")}
           </Link>
@@ -55,6 +58,19 @@ export default async function PlayPage() {
             {hub.tournaments.map((tournament, index) => (
               <li key={tournament.id}>
                 <PlayTournamentTile tournament={tournament} title={titles[index]!} t={t} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {hub.leagues.length > 0 ? (
+        <section aria-labelledby="play-leagues" className="flex flex-col gap-5">
+          <SectionHeading id="play-leagues" title={t("leaguesTitle")} description={t("leaguesDescription")} />
+          <ul className={PLAY_GRID}>
+            {hub.leagues.map((league) => (
+              <li key={league.id}>
+                <PlayLeagueTile league={league} t={t} />
               </li>
             ))}
           </ul>

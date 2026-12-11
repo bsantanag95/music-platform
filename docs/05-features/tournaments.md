@@ -1,6 +1,6 @@
 # Torneos y enfrentamientos directos
 
-**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). ✅ Fase 2 implementada (2026-12-11) en `add-tournaments-phase2` (ADR 0083): torneo compartido, «Arma la tuya», cuadro de la comunidad, página del torneo, sección «Torneos» en artista, disco y canción, y cuadros en el perfil. ✅ Fase 4 implementada (2026-12-11) en `add-tournaments-phase4`: formato grupos + eliminación. ✅ Fase 3 implementada (2026-12-11) en `add-tournaments-phase3`: hub «Jugar» (`/play`), duelo destacado en Inicio sin sesión, «Para jugar» con sesión y la imagen «Mi voto». Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
+**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). ✅ Fase 2 implementada (2026-12-11) en `add-tournaments-phase2` (ADR 0083): torneo compartido, «Arma la tuya», cuadro de la comunidad, página del torneo, sección «Torneos» en artista, disco y canción, y cuadros en el perfil. ✅ Fase 4 implementada (2026-12-11) en `add-tournaments-phase4`: formato grupos + eliminación. ✅ Fase 5 implementada (2026-12-11) en `add-tournaments-phase5` (ADR 0085): ligas comunitarias por jornadas, con temporadas, divisiones, y ascenso y descenso. ✅ Fase 3 implementada (2026-12-11) en `add-tournaments-phase3`: hub «Jugar» (`/play`), duelo destacado en Inicio sin sesión, «Para jugar» con sesión y la imagen «Mi voto». Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
 OpenSpec, para que cada cambio posterior parta del mismo contexto. Lo implementado está en el estado de arriba; el resto sigue siendo dirección. Las decisiones de la §11 que
 figuran como **adoptadas** salen de la conversación con el dueño del producto; las **abiertas** se resuelven en la
 auditoría y los mockups, o en el cambio que las implementa, que actualiza esta tabla en el mismo cambio.
@@ -100,7 +100,7 @@ de duelos por día o por semana) y el progreso personal se guarda y se retoma. E
 "resolver por mis notas" decide los cruces obvios.
 
 **Empates:** no existen en la eliminación (desempata el historial cara a cara y, si tampoco hay, la nota de la casa).
-En la liga, un duelo con muy pocos votos o una diferencia mínima puede valer como empate (abierta, §11 T7).
+En la liga, cada partido reparte puntos según el margen (decidido, §11 T7): con 55 % o más, 3 y 0; con menos, 2 y 1; con igualdad, 1 y 1.
 
 ---
 
@@ -248,7 +248,7 @@ la comunidad acumulada y la marca.
 | T4 | Página propia por duelo | Sí · solo dentro del torneo | ✅ **Sí**, con comentarios y enlace para compartir, también los duelos de torneo |
 | T5 | Voto sin cuenta | No se permite · aparte · con tope · confirmado al registrarse | ✅ **Confirmado al registrarse** (fase 1): sin cuenta no se vota; el toque guarda la intención (`?duelo=<id>:<lado>`) y el voto se emite al volver con sesión |
 | T6 | Tipos de participante | Artista, disco, canción · + géneros · + premios | ✅ **Artista, disco y canción**; otros más adelante |
-| T7 | Empate en liga | No existe · por umbral de votos · por diferencia mínima | ⏳ Abierta |
+| T7 | Empate en liga | No existe · por umbral de votos · por diferencia mínima | ✅ **Puntos por margen**: 55 % o más, 3 y 0; de 51 a 54 %, 2 y 1; empate (también 0–0), 1 y 1 (ADR 0085) |
 | T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ⏳ Abierta (propuesta: editorial y antigüedad) |
 | T9 | Navegación | Pestaña propia en el header · hub "Jugar" con tier lists y Top N | ✅ **Hub "Jugar"** (fase 3): `/play` con torneos, enfrentamientos, tier lists y Tops; enlace en la barra general |
 | T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ✅ **Sin "% de duelos ganados"** (fase 2): la ficha muestra palmarés y duelos |
@@ -282,5 +282,8 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
 4. **Fase de grupos.** ✅ Hecha (ADR 0084): grupos de 4 desde la siembra por bombos, 6 duelos por grupo, pasan los dos primeros
    (desempate: duelo entre ellos; entre tres o más, victorias entre ellos y siembra) y la eliminación empieza con todos los grupos
    decididos. Las elecciones de grupo son la ronda 0 de `bracket_pick`: votan, se resuelven por notas y suman a la comunidad como un cruce.
-5. **Ligas con jornadas, temporadas, y ascenso y descenso.**
+5. **Ligas con jornadas, temporadas, y ascenso y descenso.** ✅ Hecha (ADR 0085): ligas comunitarias que crea cualquier cuenta (hasta 3
+   en curso), de 1 a 4 divisiones de 4 a 20, jornadas diarias o semanales. Cada partido es un duelo que se vota con su jornada abierta;
+   al cerrar reparte puntos (T7) y la tabla se arma sola. El dueño empieza la temporada siguiente con ascenso y descenso. Pendiente:
+   avisos de jornada, "Tus duelos de hoy" y la división en la ficha del catálogo.
 6. **Modo en vivo** y video corto, cuando haya masa crítica.

@@ -127,6 +127,15 @@ export interface ShareBracketCard {
   stages: Array<{ label: string; names: Array<string | null> }>;
 }
 
+/** Tabla de una liga (add-tournaments-phase5): solo texto. */
+export interface ShareLeagueCard {
+  byline: string;
+  status: string;
+  division: string;
+  pointsLabel: string;
+  rows: Array<{ rank: number; name: string; points: number; relegated: boolean }>;
+}
+
 export interface ShareCard {
   kicker: string;
   title: string;
@@ -150,6 +159,7 @@ export interface ShareCard {
   year?: ShareYearCard;
   duel?: ShareDuelCard;
   bracket?: ShareBracketCard;
+  league?: ShareLeagueCard;
 }
 
 export interface ShareTarget {

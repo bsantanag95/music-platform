@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   restoreList: vi.fn(),
   hideConcert: vi.fn(),
   restoreConcert: vi.fn(),
+  hideLeague: vi.fn(),
+  restoreLeague: vi.fn(),
 }));
 
 vi.mock("@/services/concerts/community", () => ({
@@ -28,6 +30,8 @@ vi.mock("@/services/moderation", () => ({
   restoreReview: mocks.restoreReview,
   hideList: mocks.hideList,
   restoreList: mocks.restoreList,
+  hideLeague: mocks.hideLeague,
+  restoreLeague: mocks.restoreLeague,
 }));
 
 const TARGET_ID = "00000000-0000-4000-8000-000000000004";
@@ -115,6 +119,15 @@ describe("PATCH acciones de moderación sobre contenido", () => {
 
     expect(response.status).toBe(200);
     expect(mocks.hideList).toHaveBeenCalledWith("moderator", TARGET_ID, "Spam");
+  });
+
+  it("oculta y restaura una liga (add-tournaments-phase5)", async () => {
+    mocks.requirePermission.mockResolvedValue({ id: "moderator" });
+    expect((await patch("league", TARGET_ID, { action: "hide", reason: "Spam" })).status).toBe(200);
+    expect(mocks.hideLeague).toHaveBeenCalledWith("moderator", TARGET_ID, "Spam");
+    expect((await patch("league", TARGET_ID, { action: "restore", reason: "Revisada" })).status).toBe(200);
+    expect(mocks.restoreLeague).toHaveBeenCalledWith("moderator", TARGET_ID, "Revisada");
+    expect(mocks.hideList).not.toHaveBeenCalled();
   });
 
   it("propaga 404 cuando el objetivo no existe", async () => {

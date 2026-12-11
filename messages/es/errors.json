@@ -442,5 +442,21 @@
   "CATALOG_CORRECTION_NOT_FOUND": {
     "title": "Corrección no encontrada",
     "description": "Esa corrección no existe o ya se quitó."
+  },
+  "LEAGUE_NOT_FOUND": {
+    "title": "Liga no encontrada",
+    "description": "La liga no existe o ya no está disponible."
+  },
+  "LEAGUE_LIMIT_REACHED": {
+    "title": "Demasiadas ligas en curso",
+    "description": "Ya tienes 3 ligas en curso. Espera a que termine alguna temporada."
+  },
+  "SEASON_IN_PROGRESS": {
+    "title": "Temporada en curso",
+    "description": "La temporada todavía no terminó."
+  },
+  "DUEL_CLOSED": {
+    "title": "Votación cerrada",
+    "description": "La jornada de este duelo no está abierta."
   }
 }

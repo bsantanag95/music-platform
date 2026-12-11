@@ -14,13 +14,14 @@ const mocks = vi.hoisted(() => {
       this.code = code;
     }
   }
-  return { voteDuel: vi.fn(), withdrawDuelVote: vi.fn(), ApiError };
+  return { voteDuel: vi.fn(), withdrawDuelVote: vi.fn(), refresh: vi.fn(), ApiError };
 });
 
 vi.mock("@/lib/api/duels", () => ({ voteDuel: mocks.voteDuel, withdrawDuelVote: mocks.withdrawDuelVote }));
 vi.mock("@/lib/api/client", () => ({ ApiError: mocks.ApiError }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+  useRouter: () => ({ refresh: mocks.refresh }),
 }));
 vi.mock("@/components/ui/AppImage", () => ({ AppImage: () => null }));
 vi.mock("@/components/share/LazyShareSheet", () => ({
@@ -34,6 +35,8 @@ function duel(overrides: Partial<Duel> = {}): Duel {
     sampleOf(DuelSchema, {
       id: DUEL,
       entityType: "artist",
+      kind: "direct",
+      window: null,
       a: { name: "Chappell Roan", artistName: null, imageUrl: null, initials: "CR", color: "hsl(10 55% 42%)" },
       b: { name: "Sabrina Carpenter", artistName: null, imageUrl: null, initials: "SC", color: "hsl(200 55% 42%)" },
       totalVotes: 10,
@@ -115,5 +118,34 @@ describe("DuelCard (spec duel-page)", () => {
     window.history.replaceState(null, "", `/es/duels/${DUEL}?votar=a`);
     renderWithIntl(<DuelCard initial={duel()} authenticated={false} />);
     expect(mocks.voteDuel).not.toHaveBeenCalled();
+  });
+});
+
+describe("DuelCard en un partido de liga (add-tournaments-phase5)", () => {
+  const window = (state: "upcoming" | "open" | "closed") => ({ opensAt: "2026-12-01T00:00:00.000Z", closesAt: "2026-12-08T00:00:00.000Z", state });
+
+  it("cerrado: muestra el reparto sin votar y no deja votar", async () => {
+    renderWithIntl(
+      <DuelCard initial={duel({ kind: "league", window: window("closed"), results: { a: { votes: 6, percent: 60 }, b: { votes: 4, percent: 40 } } })} authenticated />,
+    );
+    expect(screen.getByText("60%")).toBeInTheDocument();
+    expect(screen.getByText("Votación cerrada")).toBeInTheDocument();
+    for (const button of screen.getAllByRole("button", { name: /Chappell Roan|Sabrina Carpenter/ })) expect(button).toBeDisabled();
+    expect(mocks.voteDuel).not.toHaveBeenCalled();
+  });
+
+  it("abierto: votar refresca la caché del router para la página de la liga", async () => {
+    mocks.voteDuel.mockResolvedValue({ duel: { ...voted("a"), kind: "league", window: window("open") } });
+    renderWithIntl(<DuelCard initial={duel({ kind: "league", window: window("open") })} authenticated />);
+    await userEvent.click(screen.getByRole("button", { name: "Votar por Chappell Roan" }));
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it("un duelo directo no refresca el router al votar", async () => {
+    mocks.voteDuel.mockResolvedValue({ duel: voted("a") });
+    renderWithIntl(<DuelCard initial={duel()} authenticated />);
+    await userEvent.click(screen.getByRole("button", { name: "Votar por Chappell Roan" }));
+    await waitFor(() => expect(mocks.voteDuel).toHaveBeenCalled());
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 });

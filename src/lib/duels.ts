@@ -5,6 +5,10 @@
 export const DUEL_ENTITY_TYPES = ["artist", "release-group", "recording"] as const;
 export type DuelEntityType = (typeof DUEL_ENTITY_TYPES)[number];
 
+/** Tipo de duelo (0116, ADR 0085): el enfrentamiento directo de un par, o un partido de liga con ventana de voto. */
+export const DUEL_KINDS = ["direct", "league"] as const;
+export type DuelKind = (typeof DUEL_KINDS)[number];
+
 /** Lado de un duelo: `a` y `b` siguen la forma canónica del par (`a_ref < b_ref`), no el orden de creación. */
 export const DUEL_SIDES = ["a", "b"] as const;
 export type DuelSide = (typeof DUEL_SIDES)[number];
@@ -30,9 +34,12 @@ export function canonicalPair(first: string, second: string): [string, string] {
   return x < y ? [x, y] : [y, x];
 }
 
-/** Reparto de un duelo, solo para quien votó (ADR 0082). Los porcentajes suman 100. */
-export function duelResults(votesA: number, votesB: number, viewerSide: DuelSide | null) {
-  if (!viewerSide) return null;
+/**
+ * Reparto de un duelo, solo para quien votó (ADR 0082) o, con `revealed`, para todos (partido de liga cerrado, ADR 0085). Los
+ * porcentajes suman 100.
+ */
+export function duelResults(votesA: number, votesB: number, viewerSide: DuelSide | null, revealed = false) {
+  if (!viewerSide && !revealed) return null;
   const total = votesA + votesB;
   const percentA = total === 0 ? 50 : Math.round((votesA / total) * 100);
   return { a: { votes: votesA, percent: percentA }, b: { votes: votesB, percent: 100 - percentA } };

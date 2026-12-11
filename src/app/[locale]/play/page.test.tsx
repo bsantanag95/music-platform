@@ -39,6 +39,7 @@ describe("PlayPage (spec play-hub)", () => {
   it("muestra los estantes con contenido y enlaza cada ficha", async () => {
     mocks.hub.mockResolvedValue({
       tournaments: [{ id: "t1", title: null, entityType: "release-group", size: 8, plays: 4, champion: side("a1", "Brat") }],
+      leagues: [{ id: "lg1", title: "Liga Pop", entityType: "artist", season: 2, divisions: 2, participants: 12, recentVotes: 5 }],
       duels: [{ id: "d1", entityType: "artist", a: side("x", "Chappell Roan"), b: side("y", "Sabrina Carpenter"), totalVotes: 3, viewerSide: null }],
       laminas: [],
     });
@@ -50,23 +51,29 @@ describe("PlayPage (spec play-hub)", () => {
     const duels = screen.getByRole("region", { name: "Enfrentamientos" });
     expect(within(duels).getByRole("link", { name: /Chappell Roan/ })).toHaveAttribute("href", "/duels/d1");
     expect(within(duels).getByText("3 votos")).toBeInTheDocument();
+    // Ligas en curso (add-tournaments-phase5).
+    const leagues = screen.getByRole("region", { name: "Ligas" });
+    expect(within(leagues).getByRole("link", { name: /Liga Pop/ })).toHaveAttribute("href", "/leagues/lg1");
+    expect(within(leagues).getByText("5 votos esta semana")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Tier lists y Tops" })).not.toBeInTheDocument();
   });
 
   it("sin nada para jugar muestra el estado vacío; sin sesión, crear lleva a entrar", async () => {
-    mocks.hub.mockResolvedValue({ tournaments: [], duels: [], laminas: [] });
+    mocks.hub.mockResolvedValue({ tournaments: [], leagues: [], duels: [], laminas: [] });
     renderWithIntl(await PlayPage());
     expect(screen.getByText(/Todavía no hay nada para jugar/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Arma un cuadro" })).toHaveAttribute("href", "/auth/login");
     expect(screen.getByRole("link", { name: "Enfrenta dos" })).toHaveAttribute("href", "/search");
+    expect(screen.getByRole("link", { name: "Crea una liga" })).toHaveAttribute("href", "/auth/login");
   });
 
   it("con sesión, crear lleva a las Láminas propias", async () => {
     mocks.session.mockResolvedValue({ user: { id: "u1" } });
-    mocks.hub.mockResolvedValue({ tournaments: [], duels: [], laminas: [{ id: "l1", kind: "tier", title: "Mis discos", username: "ana", displayName: null }] });
+    mocks.hub.mockResolvedValue({ tournaments: [], leagues: [], duels: [], laminas: [{ id: "l1", kind: "tier", title: "Mis discos", username: "ana", displayName: null }] });
     renderWithIntl(await PlayPage());
     expect(mocks.hub).toHaveBeenCalledWith("u1");
     expect(screen.getByRole("link", { name: "Arma un cuadro" })).toHaveAttribute("href", "/me/cards");
+    expect(screen.getByRole("link", { name: "Crea una liga" })).toHaveAttribute("href", "/leagues/new");
     expect(within(screen.getByRole("region", { name: "Tier lists y Tops" })).getByRole("link", { name: /Mis discos/ })).toHaveAttribute("href", "/users/ana/cards/l1");
   });
 });

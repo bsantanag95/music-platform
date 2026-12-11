@@ -6,7 +6,9 @@ import { isValidUuid } from "@/lib/validation";
 import { requirePermission } from "@/services/auth/authorization";
 import {
   hideComment,
+  hideLeague,
   hideList,
+  restoreLeague,
   hideReview,
   restoreComment,
   restoreList,
@@ -38,6 +40,10 @@ export const PATCH = withErrorHandling(async (
     // Conciertos compartidos (openspec: add-shared-concerts-phase2): también resuelve sus reportes abiertos.
     if (action === "hide") await hideConcert(actor.id, targetId, parsed.data.reason);
     else await restoreConcert(actor.id, targetId, parsed.data.reason);
+  } else if (targetTypeParsed.data === "league") {
+    // Ligas (add-tournaments-phase5).
+    if (action === "hide") await hideLeague(actor.id, targetId, parsed.data.reason);
+    else await restoreLeague(actor.id, targetId, parsed.data.reason);
   } else {
     if (action === "hide") await hideList(actor.id, targetId, parsed.data.reason);
     else await restoreList(actor.id, targetId, parsed.data.reason);
