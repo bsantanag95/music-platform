@@ -13,7 +13,7 @@ assertSmokeAllowed();
 //   3. `lock_timeout`: con una tabla bloqueada por otra transacción, la ficha que la lee falla con `{ error, code }` en
 //      vez de colgarse, readiness sigue en 200 (la instancia atiende lo demás) y al soltar el bloqueo la ficha vuelve.
 //   4. Conexiones terminadas (`pg_terminate_backend`, como un failover o un reinicio de Postgres): las ociosas se
-//      reemplazan sin que falle nada; una consulta en curso falla y las siguientes funcionan.
+//      reemplazan sin que falle nada; las consultas en curso fallan y las siguientes funcionan (ADR 0087).
 // No mide milisegundos: los límites se bajan por entorno (pool 2, sentencia 2 s, bloqueo 1 s) y se compara el resultado.
 //
 // Crea un artista sintético (MBID `5e0ce000-0000-4000-8000-0000000c4a01`) y lo borra al terminar, también si falla. Si se
@@ -43,6 +43,17 @@ function gate() {
 
 /** Rondas de peticiones que se esperan, como mucho, hasta que el pool reemplace sus conexiones muertas. */
 const HEAL_ROUNDS = 10;
+/** Transacciones que se cortan en plena consulta: dos por cada conexión del pool. */
+const KILLED_TRANSACTIONS = 4;
+
+/** Marca de una espera que no terminó. El tope solo convierte un cuelgue en un fallo legible; no mide rendimiento. */
+const HUNG = Symbol("colgada");
+const HUNG_AFTER_MS = 15_000;
+async function orHung<T>(promise: Promise<T>): Promise<T | typeof HUNG> {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<typeof HUNG>((resolve) => (timer = setTimeout(() => resolve(HUNG), HUNG_AFTER_MS)));
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
 
 /**
  * Repite una ronda de peticiones hasta que todas respondan 200. Devuelve en qué ronda ocurrió (`null` si nunca) y si los
@@ -206,28 +217,37 @@ async function main(ctx: SmokeContext) {
       `el pool reemplaza las conexiones muertas solo (sano en la ronda ${healed.rounds ?? "—"} de ${HEAL_ROUNDS})`,
     );
 
-    const inFlight = gate();
-    let inFlightPid = 0;
-    const killed = db
-      .transaction(async (tx) => {
-        const [row] = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
-        inFlightPid = Number(row?.pid);
-        inFlight.open();
-        await tx.execute(sql`SELECT pg_sleep(1.5)`);
-      })
-      .then(
-        () => null,
-        (error: unknown) => error,
-      );
-    // Si la transacción falla antes de abrir la barrera, no hay a quién terminar: no esperar para siempre.
-    await Promise.race([inFlight.opened, killed]);
-    if (inFlightPid > 0) await admin`SELECT pg_terminate_backend(${inFlightPid}::int)`;
-    const killedError = await killed;
-    ctx.check(inFlightPid > 0 && killedError !== null, "la consulta en curso de una conexión terminada falla (no queda colgada)");
-    const healedAfterKill = await untilHealthy(() => Promise.all([readiness(), openArtist(), openArtist()]));
+    // Se corta cada conexión del pool más de una vez: el `ROLLBACK` de la transacción cortada llega cuando el socket ya murió, y
+    // sin el parche de postgres.js (ADR 0087) eso tira el proceso o deja la conexión reabierta sin responder nunca.
+    let cutOff = 0;
+    for (let i = 0; i < KILLED_TRANSACTIONS; i++) {
+      const inFlight = gate();
+      let inFlightPid = 0;
+      const killed = db
+        .transaction(async (tx) => {
+          const [row] = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+          inFlightPid = Number(row?.pid);
+          inFlight.open();
+          await tx.execute(sql`SELECT pg_sleep(1.5)`);
+        })
+        .then(
+          () => null,
+          (error: unknown) => error,
+        );
+      // Si la transacción falla antes de abrir la barrera, no hay a quién terminar.
+      if ((await orHung(Promise.race([inFlight.opened, killed]))) === HUNG) break;
+      if (inFlightPid > 0) await admin`SELECT pg_terminate_backend(${inFlightPid}::int)`;
+      const killedError = await orHung(killed);
+      if (inFlightPid > 0 && killedError !== null && killedError !== HUNG) cutOff++;
+    }
     ctx.check(
-      healedAfterKill.wellFormed && healedAfterKill.rounds !== null,
-      `y las siguientes vuelven a funcionar (sano en la ronda ${healedAfterKill.rounds ?? "—"})`,
+      cutOff === KILLED_TRANSACTIONS,
+      `las consultas en curso de una conexión terminada fallan, no quedan colgadas (${cutOff} de ${KILLED_TRANSACTIONS})`,
+    );
+    const healedAfterKill = await orHung(untilHealthy(() => Promise.all([readiness(), openArtist(), openArtist()])));
+    ctx.check(
+      healedAfterKill !== HUNG && healedAfterKill.wellFormed && healedAfterKill.rounds !== null,
+      `y las siguientes vuelven a funcionar (${healedAfterKill === HUNG ? "colgadas" : `sano en la ronda ${healedAfterKill.rounds ?? "—"}`})`,
     );
   } finally {
     await admin.end({ timeout: 2 });

@@ -1,0 +1,82 @@
+diff --git a/cjs/src/connection.js b/cjs/src/connection.js
+index 07f6716702ac888215c86ad6e0071aaf55ae519c..6c22d46e65a41681f4680df253ef79f73f744cce 100644
+--- a/cjs/src/connection.js
++++ b/cjs/src/connection.js
+@@ -157,6 +157,13 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     if (terminated)
+       return queryError(q, Errors.connection('CONNECTION_DESTROYED', options))
+ 
++    // Parche local: la conexion se cerro (p. ej. el ROLLBACK de una transaccion cortada). Sin socket, escribir revienta;
++    // y sin `true`, el pool la pasaria de `closed` a `full` y no volveria a abrirla.
++    if (!socket) {
++      queryError(q, Errors.connection('CONNECTION_CLOSED', options))
++      return true
++    }
++
+     if (stream)
+       return queryError(q, Errors.generic('COPY_IN_PROGRESS', 'You cannot execute queries during copy'))
+ 
+@@ -446,11 +453,20 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+ 
+     socket.removeAllListeners()
+     socket = null
++    // Parche local: un temporizador cancelado sin anular impide que la conexion siguiente llegue a escribir.
++    chunk = nextWriteTimer = null
+ 
+-    if (initial)
++    if (initial) {
++      query = results = errorResponse = null
+       return reconnect()
++    }
+ 
+-    !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    // Parche local: tambien con `hadError`, lo que quedo encolado se rechaza; si no, la conexion que se reabre le entrega a esa
++    // consulta muerta las respuestas de las nuevas, que no terminan nunca.
++    if (query || sent.length)
++      error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    query = results = errorResponse = null
++    result = new Result()
+     closedTime = performance.now()
+     hadError && options.shared.retries++
+     delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000
+diff --git a/src/connection.js b/src/connection.js
+index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..38f5bd75546caba5139426eebe9911040d4cab2f 100644
+--- a/src/connection.js
++++ b/src/connection.js
+@@ -157,6 +157,13 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     if (terminated)
+       return queryError(q, Errors.connection('CONNECTION_DESTROYED', options))
+ 
++    // Parche local: la conexion se cerro (p. ej. el ROLLBACK de una transaccion cortada). Sin socket, escribir revienta;
++    // y sin `true`, el pool la pasaria de `closed` a `full` y no volveria a abrirla.
++    if (!socket) {
++      queryError(q, Errors.connection('CONNECTION_CLOSED', options))
++      return true
++    }
++
+     if (stream)
+       return queryError(q, Errors.generic('COPY_IN_PROGRESS', 'You cannot execute queries during copy'))
+ 
+@@ -446,11 +453,20 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+ 
+     socket.removeAllListeners()
+     socket = null
++    // Parche local: un temporizador cancelado sin anular impide que la conexion siguiente llegue a escribir.
++    chunk = nextWriteTimer = null
+ 
+-    if (initial)
++    if (initial) {
++      query = results = errorResponse = null
+       return reconnect()
++    }
+ 
+-    !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    // Parche local: tambien con `hadError`, lo que quedo encolado se rechaza; si no, la conexion que se reabre le entrega a esa
++    // consulta muerta las respuestas de las nuevas, que no terminan nunca.
++    if (query || sent.length)
++      error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    query = results = errorResponse = null
++    result = new Result()
+     closedTime = performance.now()
+     hadError && options.shared.retries++
+     delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000

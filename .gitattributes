@@ -1,3 +1,5 @@
 
 # Los hooks de git son scripts de sh: deben quedar siempre con LF (en Windows, autocrlf los rompe).
 .githooks/* text eol=lf
+# pnpm aplica estos parches sobre archivos con LF (docs: ADR 0087).
+patches/*.patch text eol=lf

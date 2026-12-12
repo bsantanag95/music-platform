@@ -1,5 +1,4 @@
 // @vitest-environment node
-/// <reference types="vite/client" />
 import * as fs from "fs";
 import * as path from "path";
 import { describe, expect, it } from "vitest";

@@ -42,7 +42,7 @@ el resultado y el orden en que terminan las peticiones.
 | Pool agotado | Readiness 503 y liveness 200. Una petición normal espera su conexión y responde 200 al liberarse. Readiness vuelve a 200 | `chaos-db` |
 | Sentencia descontrolada | Se cancela (`57014`) y la conexión vuelve a servir | `chaos-db` |
 | Tabla bloqueada por otra transacción | La ficha falla con `{ error, code }` (`lock_timeout`, `55P03`) en vez de colgarse. Readiness sigue en 200. Al soltar el bloqueo, la ficha vuelve | `chaos-db` |
-| Conexiones terminadas por Postgres | Lo que cae en una conexión muerta falla con la forma estándar, y el pool se cura solo en pocas rondas | `chaos-db` |
+| Conexiones terminadas por Postgres | Lo que cae en una conexión muerta falla con la forma estándar, y el pool se cura solo en pocas rondas, también si se corta a mitad de una transacción (parche de postgres.js, ADR 0087) | `chaos-db` |
 
 Hallazgo: postgres.js no reintenta tras un failover. Las peticiones que llegan antes de que detecte el cierre fallan (en
 Windows, `ECONNRESET` y luego `57P01`) hasta que abre conexiones nuevas. Se acepta, porque reintentar a ciegas podría repetir
