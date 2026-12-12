@@ -76,13 +76,20 @@ async function runVideosSync(artistId: string, force: boolean): Promise<ArtistVi
   return { status: "synced", editions: items.length, marked };
 }
 
-/** Programa la búsqueda en segundo plano: bajo carga se descarta y se reintenta en otra visita. */
+/**
+ * Programa la búsqueda en segundo plano: bajo carga se descarta y se reintenta en otra visita. Fuera de una request de Next (scripts)
+ * `after()` no está disponible: se omite, como en los demás enriquecimientos del artista.
+ */
 export function scheduleArtistVideosSync(artistId: string): void {
-  scheduleBackground("artist-videos", async () => {
-    try {
-      await syncArtistVideos(artistId);
-    } catch (error) {
-      log.warn("[artist-videos] no se pudo buscar los videos del artista", { error });
-    }
-  });
+  try {
+    scheduleBackground("artist-videos", async () => {
+      try {
+        await syncArtistVideos(artistId);
+      } catch (error) {
+        log.warn("[artist-videos] no se pudo buscar los videos del artista", { error });
+      }
+    });
+  } catch {
+    log.warn(`[artist-videos] búsqueda de videos de ${artistId} omitida: fuera de una request`);
+  }
 }

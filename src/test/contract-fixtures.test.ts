@@ -1,5 +1,4 @@
 // @vitest-environment node
-/// <reference types="vite/client" />
 import { describe, expect, it } from "vitest";
 import manifest from "@/lib/api/contracts/manifest.json";
 import { sampleOf, testUuid } from "./contract-fixtures";

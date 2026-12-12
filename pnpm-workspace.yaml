@@ -14,3 +14,6 @@ overrides:
   cross-spawn@7: ^7.1.0
   # El optimizador de imágenes de Next trae su propio sharp 0.34 (libvips, libheif y librsvg vulnerables).
   sharp: ^0.35.6
+
+patchedDependencies:
+  postgres@3.4.9: patches/postgres@3.4.9.patch

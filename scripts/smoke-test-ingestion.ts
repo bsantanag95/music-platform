@@ -90,8 +90,8 @@ const mockResponses: Record<string, unknown> = {
       },
     ],
   },
-  [`/release?release-group=${DSOTM_RG_MBID}&limit=100&offset=0&inc=labels%2Bmedia%2Brelease-groups&fmt=json`]: editionsBrowse(DSOTM_RG_MBID, "The Dark Side of the Moon", DSOTM_RELEASE_MBID, "1973-03-01", 2),
-  [`/release?release-group=${ICON_RG_MBID}&limit=100&offset=0&inc=labels%2Bmedia%2Brelease-groups&fmt=json`]: editionsBrowse(ICON_RG_MBID, "Icon (fecha anual)", ICON_RELEASE_MBID, "1985", 0),
+  [`/release?release-group=${DSOTM_RG_MBID}&limit=100&offset=0&inc=labels%2Bmedia%2Brelease-groups%2Burl-rels&fmt=json`]: editionsBrowse(DSOTM_RG_MBID, "The Dark Side of the Moon", DSOTM_RELEASE_MBID, "1973-03-01", 2),
+  [`/release?release-group=${ICON_RG_MBID}&limit=100&offset=0&inc=labels%2Bmedia%2Brelease-groups%2Burl-rels&fmt=json`]: editionsBrowse(ICON_RG_MBID, "Icon (fecha anual)", ICON_RELEASE_MBID, "1985", 0),
   [`/release/${DSOTM_RELEASE_MBID}?inc=recordings%2Bartist-credits%2Bartist-rels%2Brecording-level-rels%2Bwork-rels%2Bwork-level-rels&fmt=json`]: {
     id: DSOTM_RELEASE_MBID,
     title: "The Dark Side of the Moon",
