@@ -53,5 +53,5 @@ Quien modera SHALL poder ocultar y restaurar un torneo en vivo. Oculto, su pági
 
 #### Scenario: Ocultar
 - **WHEN** se oculta un torneo en vivo
-- **THEN** su página da 404 y no aparece en Jugar
+- **THEN** su página da 404 y no aparece en Torneos
 

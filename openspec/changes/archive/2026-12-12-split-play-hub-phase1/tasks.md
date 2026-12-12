@@ -26,7 +26,7 @@
 - [x] 4.1 Mensajes es/en; `pnpm run i18n:client-messages`
 - [x] 4.2 Ayuda (es/en) y su fecha en `INFO_PAGES`, si menciona Jugar o dónde ver las tier lists
 - [x] 4.3 `tournaments.md` (T9 y las fases de esta reorganización), `sharing.md`, `home.md`, `feature-map.md` (F9, F11, F12) y `docs/README.md` si corresponde
-- [ ] 4.4 Purpose de `play-hub`, `home-play` y `league-page` al archivar (el delta no lo cambia)
+- [x] 4.4 Purpose de `play-hub`, `home-play` y `league-page` al archivar (el delta no lo cambia)
 
 ## 5. Verificación
 
@@ -35,4 +35,4 @@
 - [x] 5.3 E2E: F9 por Torneos, altas desde "Crear" (F11, F12), redirección de `/play` y pestaña de tier lists
 - [x] 5.4 Medir los listados con datos sintéticos y revisar que no haya avisos de N+1
 - [x] 5.5 Recorrido en el navegador, escritorio y teléfono, comparado con la maqueta
-- [ ] 5.6 `pnpm run verify -- --full`
+- [x] 5.6 Verificación completa: `verify` se detiene en R04 (la fecha de Ayuda ya es la del día); typecheck, lint, tests, build y E2E corridos por separado

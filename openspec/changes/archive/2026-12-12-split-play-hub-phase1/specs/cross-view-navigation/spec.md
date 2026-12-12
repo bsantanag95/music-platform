@@ -11,7 +11,7 @@ La barra general del header SHALL incluir "Torneos" (`/tournaments`) entre Lista
 vistas por tipo y en las fichas y altas de cuadros compartidos, duelos, ligas y torneos en vivo. La barra MUST caber sin desbordar ni cortar textos
 desde 1024 px, en español y en inglés, con sesión y sin ella.
 
-#### Scenario: En la portada
+#### Scenario: En la portada de Torneos
 - **WHEN** se está en `/es/tournaments`
 - **THEN** el enlace "Torneos" tiene `aria-current="page"`
 
