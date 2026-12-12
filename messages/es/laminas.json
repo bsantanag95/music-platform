@@ -520,5 +520,48 @@
       "percent": "{percent} % a favor",
       "voteNow": "Vota ahora"
     }
+  },
+  "community": {
+    "tabsLabel": "Secciones de Listas",
+    "tabLists": "Listas",
+    "tabRankings": "Tier lists y Tops",
+    "pageTitle": "Tier lists y Tops",
+    "pageDescription": "Mira cómo ordenan los demás sus discos y canciones, y arma el tuyo.",
+    "featured": "Tier list destacada",
+    "byOwner": "de {owner}",
+    "ctaTitle": "¿Cómo lo ordenarías tú?",
+    "ctaText": "Arma una tier list de S a F con los discos de un artista, una lista o tus notas, o un Top con tus favoritos.",
+    "buildTier": "Arma tu tier list",
+    "buildTop": "Arma un Top",
+    "listHeading": "Lo último de la comunidad",
+    "count": "{count, plural, one {# resultado} other {# resultados}}",
+    "formatLabel": "Formato",
+    "formats": {
+      "all": "Todo",
+      "tier": "Tier lists",
+      "top": "Tops"
+    },
+    "typeLabel": "Qué incluye",
+    "types": {
+      "all": "Discos y canciones",
+      "release-group": "Discos",
+      "recording": "Canciones"
+    },
+    "fromLabel": "De quién",
+    "followingOnly": "De quienes sigo",
+    "topKind": "Top · {type}",
+    "topItems": "{count, plural, one {# puesto} other {# puestos}}",
+    "topPreview": "Primeros puestos de {title}",
+    "empty": "Todavía nadie publicó una tier list ni un Top. El primero puede ser el tuyo.",
+    "emptyFiltered": "Nada coincide con esos filtros.",
+    "clearFilters": "Quitar los filtros",
+    "otherForms": {
+      "top": "Arma un Top",
+      "tier": "Arma una tier list",
+      "bracket": "Arma un cuadro"
+    },
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {page} de {pages}"
   }
 }

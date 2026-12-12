@@ -19,7 +19,7 @@ export async function FeaturedDuel() {
           {t("featuredTitle")}
         </h2>
         <p className="max-w-[48ch] font-body text-base text-paper-muted">{t("featuredDescription")}</p>
-        <Link href="/play" className="self-start font-data text-sm text-amber underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11">
+        <Link href="/tournaments" className="self-start font-data text-sm text-amber underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11">
           {t("seeAll")} →
         </Link>
       </div>

@@ -118,34 +118,41 @@ export async function listArtistTierLists(
   if (rows.length === 0) return [];
 
   const ids = rows.map((row) => row.id);
-  const [previews, avatars] = await Promise.all([previewsFor(ids), resolveImageUrls(rows.map((row) => row.avatarImageId))]);
-  return rows.map((row) => {
-    const labels = row.tierLabels ?? [...DEFAULT_TIER_LABELS];
-    const placed = previews.get(row.id) ?? { count: 0, tiers: new Map() };
-    const preview = [...placed.tiers.entries()]
+  const [previews, avatars] = await Promise.all([tierPreviewsFor(ids), resolveImageUrls(rows.map((row) => row.avatarImageId))]);
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    entityType: row.entityType as TierListEntityType,
+    updatedAt: row.updatedAt.toISOString(),
+    owner: {
+      username: row.username,
+      displayName: row.displayName,
+      avatarUrl: row.avatarImageId ? (avatars.get(row.avatarImageId) ?? null) : null,
+    },
+    ...tierPreviewOf(row.tierLabels, previews.get(row.id)),
+  }));
+}
+
+/** Cuántos ubicó y sus primeros niveles con ítems, con las etiquetas de esa tier list. */
+export function tierPreviewOf(
+  tierLabels: string[] | null,
+  placed: { count: number; tiers: Map<number, PreviewItems> } | undefined,
+  maxTiers = PREVIEW_TIERS,
+): Pick<ArtistTierListSummary, "placedCount" | "preview"> {
+  const labels = tierLabels ?? [...DEFAULT_TIER_LABELS];
+  return {
+    placedCount: placed?.count ?? 0,
+    preview: [...(placed?.tiers.entries() ?? [])]
       .sort(([a], [b]) => a - b)
-      .slice(0, PREVIEW_TIERS)
-      .map(([tier, items]) => ({ tier, label: labels[tier] ?? DEFAULT_TIER_LABELS[tier]!, items }));
-    return {
-      id: row.id,
-      title: row.title,
-      entityType: row.entityType as TierListEntityType,
-      updatedAt: row.updatedAt.toISOString(),
-      owner: {
-        username: row.username,
-        displayName: row.displayName,
-        avatarUrl: row.avatarImageId ? (avatars.get(row.avatarImageId) ?? null) : null,
-      },
-      placedCount: placed.count,
-      preview,
-    };
-  });
+      .slice(0, maxTiers)
+      .map(([tier, items]) => ({ tier, label: labels[tier] ?? DEFAULT_TIER_LABELS[tier]!, items })),
+  };
 }
 
 type PreviewItems = ArtistTierListPreviewTier["items"];
 
 /** Ítems ubicados y las primeras carátulas de cada nivel, para todas las tier lists de la página en una sola consulta. */
-async function previewsFor(ids: string[]): Promise<Map<string, { count: number; tiers: Map<number, PreviewItems> }>> {
+export async function tierPreviewsFor(ids: string[], itemsPerTier = PREVIEW_ITEMS_PER_TIER): Promise<Map<string, { count: number; tiers: Map<number, PreviewItems> }>> {
   const cover = sql<string | null>`coalesce(${releaseGroup.coverThumbUrl}, ${LIST_ITEM_SONG_COVER})`;
   const title = sql<string>`coalesce(${releaseGroup.title}, ${recording.title}, '')`;
   const rows = await db
@@ -170,7 +177,7 @@ async function previewsFor(ids: string[]): Promise<Map<string, { count: number; 
     const entry = result.get(row.listId) ?? { count: 0, tiers: new Map<number, PreviewItems>() };
     result.set(row.listId, entry);
     entry.count += 1;
-    if (Number(row.rn) > PREVIEW_ITEMS_PER_TIER) continue;
+    if (Number(row.rn) > itemsPerTier) continue;
     const items = entry.tiers.get(row.tier) ?? [];
     entry.tiers.set(row.tier, items);
     items.push({ id: row.itemId, title: row.title, coverThumbUrl: row.cover });

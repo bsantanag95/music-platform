@@ -218,6 +218,9 @@ void runSmoke({
     const finished = (await live.getLivePage(id, null))!;
     check(finished.status === "finished" && finished.matches.length === 7 && finished.champion?.id === ids[2], "dos rondas vencidas se cierran en orden, hasta el campeón");
     check(!(await live.listLiveTournaments(200)).some((item) => item.id === id), "terminado, sale del estante");
+    const all = await live.listLiveTournaments(200, { includeFinished: true });
+    check(all.find((item) => item.id === id)?.state === "finished" && all.findIndex((item) => item.id === id) > all.findIndex((item) => item.id === editorialId), "terminado, sigue en la vista En vivo, después de los que no empezaron");
+    check((await live.countLiveTournaments()) >= all.length, "el total de la vista cuenta los terminados");
     check((await live.getLiveEligibility(owner.id)).reason === null, "terminado, la cuenta puede crear otro");
     check(!(await duels.listPopularDuels(200)).some((item) => finished.matches.some((match) => match.duelId === item.id)), "los listados de duelos no muestran cruces en vivo");
 

@@ -1,22 +1,24 @@
 // Flujo 12 — Crear un torneo en vivo y votar un cruce (feature-map.md, F12; cambio add-tournaments-phase6). Usa la sesión del usuario de
-// prueba (con 60 días de antigüedad) y cuatro solistas sembrados: crea el torneo desde Jugar, vota una semifinal en la propia página y
+// prueba (con 60 días de antigüedad) y cuatro solistas sembrados: crea el torneo desde «Crear», en Torneos, vota una semifinal en la propia página y
 // el voto sigue al recargar. El cierre de las rondas y los desempates los cubre el smoke test `live`.
 
 import { expect, test } from "./lib/test";
 import { GROUP_ARTISTS } from "./lib/fixtures";
 import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
+import { openCreateMenu } from "./lib/create-menu";
 import { es } from "./lib/paths";
 
 test("crea un torneo en vivo y vota un cruce de la ronda abierta", async ({ page }) => {
   const entrants = GROUP_ARTISTS.slice(0, 4);
-  await page.goto(es("/play"));
-  await page.getByRole("link", { name: "Crea un torneo en vivo" }).click();
+  await page.goto(es("/tournaments"));
+  await openCreateMenu(page);
+  await page.getByRole("link", { name: /^Torneo en vivo/ }).click();
   await expect(page).toHaveURL(/\/es\/live\/new$/);
 
   const form = page.locator("form[data-live-create]");
   // Un reintento encuentra el torneo del intento anterior en curso: se sigue desde él.
   if ((await page.locator("[data-live-ineligible='limit']").count()) > 0) {
-    await page.goto(es("/play"));
+    await page.goto(es("/live"));
     await page.getByRole("link", { name: /Mundial E2E en vivo/ }).click();
   } else {
     const title = form.getByRole("textbox", { name: "Nombre" });

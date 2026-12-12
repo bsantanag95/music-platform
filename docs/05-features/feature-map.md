@@ -83,14 +83,14 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   cuadro en este torneo»; la página `/es/tournaments/<id>` muestra el título del cuadro original, «2 jugadas», que falta 1 para el cuadro de la
   comunidad y solo el cuadro público entre «Cuadros de quienes lo jugaron».
 
-### F9 — Jugar e Inicio
+### F9 — Torneos, tier lists e Inicio
 
-- **Entrada:** Inicio, con sesión y sin ella. **E2E:** `e2e/play.e2e.ts` (cambio `add-tournaments-phase3`).
-- **Pasos:** con sesión, «Jugar» en la barra → en «Torneos», el torneo de `e2e_vecina`; en Inicio, «Para jugar». Sin sesión, en Inicio, tocar un
-  lado del «Duelo del momento».
-- **Esperado:** `/es/play` muestra el torneo sembrado en «Torneos» y el duelo de la tercera y la cuarta canción en «Enfrentamientos»; el torneo
-  abre `/es/tournaments/<id>`; «Para jugar» ofrece ese duelo (sin votar); sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear
-  cuenta» y no vota.
+- **Entrada:** Inicio, con sesión y sin ella. **E2E:** `e2e/play.e2e.ts` (cambios `add-tournaments-phase3` y `split-play-hub-phase1`).
+- **Pasos:** con sesión, «Torneos» en la barra → pestaña «Enfrentamientos» → pestaña «Cuadros» → el torneo de `e2e_vecina`; abrir `/play`; en Listas, pestaña «Tier lists y
+  Tops» → «Arma tu tier list»; en Inicio, «Para jugar». Sin sesión, en Inicio, tocar un lado del «Duelo del momento».
+- **Esperado:** `/es/duels` lista el duelo de la tercera y la cuarta canción; `/es/tournaments/brackets` lista el torneo
+  sembrado, que abre `/es/tournaments/<id>`; `/es/play` redirige a Torneos; «Arma tu tier list» abre `/es/me/cards?nueva=tier` con ese formulario
+  primero; «Para jugar» ofrece ese duelo (sin votar); sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear cuenta» y no vota.
 
 ### F10 — Jugar un cuadro de grupos
 
@@ -103,7 +103,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 ### F11 — Crear una liga y votar su jornada
 
-- **Entrada:** `/play` → «Crea una liga» (sesión del usuario de prueba, los ocho solistas sembrados). **E2E:** `e2e/leagues.e2e.ts`
+- **Entrada:** `/tournaments` → «Crear» → «Liga» (sesión del usuario de prueba, los ocho solistas sembrados). **E2E:** `e2e/leagues.e2e.ts`
   (cambio `add-tournaments-phase5`).
 - **Pasos:** nombre, «Jornadas diarias», cuatro solistas con el buscador → «Crear la liga» → un duelo de la jornada 1 → votar un lado →
   volver a la liga por la miga.
@@ -112,7 +112,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 ### F12 — Crear un torneo en vivo y votar un cruce
 
-- **Entrada:** `/play` → «Crea un torneo en vivo» (sesión del usuario de prueba, con 60 días de antigüedad, y cuatro solistas sembrados).
+- **Entrada:** `/tournaments` → «Crear» → «Torneo en vivo» (sesión del usuario de prueba, con 60 días de antigüedad, y cuatro solistas sembrados).
   **E2E:** `e2e/live.e2e.ts` (cambio `add-tournaments-phase6`).
 - **Pasos:** nombre, rondas de 1 hora, cuatro solistas con el buscador → «Crear el torneo» → votar en la primera semifinal → recargar →
   «Comentar».

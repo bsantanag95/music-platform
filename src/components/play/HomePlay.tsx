@@ -12,7 +12,7 @@ export async function HomePlay({ userId }: { userId: string }) {
   const t = await getTranslations("duels.play");
   return (
     <section aria-labelledby="home-play" className="flex flex-col gap-6" data-home-play>
-      <SectionHeading id="home-play" title={t("homeTitle")} description={t("homeDescription")} seeAll={{ href: "/play", label: t("seeAll") }} />
+      <SectionHeading id="home-play" title={t("homeTitle")} description={t("homeDescription")} seeAll={{ href: "/tournaments", label: t("seeAll") }} />
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         {play.duels.length > 0 ? (
           <div className="flex flex-col gap-3">

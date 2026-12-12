@@ -50,20 +50,12 @@
     "sameEntity": "Elige otro: no se puede enfrentar consigo mismo."
   },
   "play": {
-    "pageTitle": "Jugar",
-    "pageDescription": "Torneos, enfrentamientos y Láminas de la comunidad: vota, juega el mismo cuadro que otra persona o arma el tuyo.",
+    "pageTitle": "Torneos",
+    "pageDescription": "Vota duelos, juega cuadros y sigue las ligas y los torneos en vivo de la comunidad.",
     "createLabel": "Crear",
-    "createBracket": "Arma un cuadro",
-    "createTier": "Arma una tier list o un Top",
-    "createDuel": "Enfrenta dos",
-    "createDuelHint": "Para enfrentar dos, busca un artista, un disco o una canción y usa «Enfrentar con…».",
-    "empty": "Todavía no hay nada para jugar. Arma el primer cuadro o enfrenta a dos de tus favoritos.",
-    "tournamentsTitle": "Torneos",
-    "tournamentsDescription": "Los más jugados: entra, mira el cuadro de la comunidad y arma el tuyo.",
+    "empty": "Todavía no hay nada para votar. Arma el primer cuadro o enfrenta a dos de tus favoritos.",
+    "tournamentsTitle": "Cuadros",
     "duelsTitle": "Enfrentamientos",
-    "duelsDescription": "Los más votados de la semana. El reparto se ve después de votar.",
-    "laminasTitle": "Tier lists y Tops",
-    "laminasDescription": "Lo último que publicó la comunidad.",
     "duelKind": {
       "artist": "Artistas",
       "release-group": "Discos",
@@ -74,10 +66,6 @@
       "release-group": "{count} discos",
       "recording": "{count} canciones"
     },
-    "laminaKind": {
-      "tier": "Tier list",
-      "top": "Top"
-    },
     "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
     "vote": "Vota",
     "voted": "Ya votaste",
@@ -86,14 +74,12 @@
     "inPlay": "En juego",
     "featuredTitle": "Duelo del momento",
     "featuredDescription": "Toca a quien gana. Para votar, entra o crea tu cuenta: tu voto se guarda al volver.",
-    "seeAll": "Ver todo en Jugar",
+    "seeAll": "Ver todo en Torneos",
     "homeTitle": "Para jugar",
     "homeDescription": "Duelos que todavía no votaste y cuadros de gente que sigues.",
     "homeDuels": "Duelos para votar",
     "homeBrackets": "Cuadros de quienes sigues",
-    "createLeague": "Crea una liga",
     "leaguesTitle": "Ligas",
-    "leaguesDescription": "Todos contra todos, jornada a jornada. Vota los duelos de la jornada y mira la tabla.",
     "leagueKind": {
       "artist": "Artistas",
       "release-group": "Discos",
@@ -102,11 +88,67 @@
     "leagueSeason": "Temporada {number}",
     "leagueSize": "{divisions, plural, one {# división} other {# divisiones}} · {participants} participantes",
     "votesWeek": "{count, plural, =0 {Sin votos esta semana} one {# voto esta semana} other {# votos esta semana}}",
-    "createLive": "Crea un torneo en vivo",
-    "liveTitle": "En vivo",
-    "liveDescription": "Todos votan los mismos cruces a la vez y los más votados avanzan.",
     "liveCloses": "Cierra el {date}",
-    "liveStarts": "Empieza el {date}"
+    "liveStarts": "Empieza el {date}",
+    "tabsLabel": "Secciones de Torneos",
+    "tabs": {
+      "all": "Todo",
+      "live": "En vivo",
+      "brackets": "Cuadros",
+      "duels": "Enfrentamientos",
+      "leagues": "Ligas"
+    },
+    "create": {
+      "bracket": {
+        "title": "Cuadro",
+        "text": "Eliminatorias o grupos: tú decides quién gana cada cruce."
+      },
+      "live": {
+        "title": "Torneo en vivo",
+        "text": "Todos votan los mismos cruces y avanzan los más votados."
+      },
+      "league": {
+        "title": "Liga",
+        "text": "Todos contra todos, con tabla, ascensos y descensos."
+      },
+      "duel": {
+        "title": "Enfrentamiento",
+        "text": "Busca un artista, un disco o una canción y usa «Enfrentar con…»."
+      }
+    },
+    "seeAllItems": {
+      "brackets": "Ver todos los cuadros",
+      "duels": "Ver todos los enfrentamientos",
+      "leagues": "Ver todas las ligas"
+    },
+    "filterLabel": "Filtrar por tipo",
+    "filterAll": "Todos los tipos",
+    "clearFilter": "Quitar el filtro",
+    "views": {
+      "live": {
+        "description": "Todos votan los mismos cruces a la vez y los más votados avanzan.",
+        "empty": "No hay torneos en vivo por ahora. Puedes crear uno."
+      },
+      "brackets": {
+        "description": "Los más jugados: entra, mira el cuadro de la comunidad y arma el tuyo.",
+        "empty": "Todavía no hay cuadros públicos. Puedes armar el primero."
+      },
+      "duels": {
+        "description": "Los más votados de la semana, primero. El reparto se ve después de votar.",
+        "empty": "Todavía no hay enfrentamientos. Puedes crear el primero."
+      },
+      "leagues": {
+        "description": "Todos contra todos, jornada a jornada. Vota los duelos de la jornada y mira la tabla.",
+        "empty": "No hay ligas en curso. Puedes crear una."
+      }
+    },
+    "emptyFiltered": "No hay nada de ese tipo todavía.",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {page} de {pages}",
+    "liveNow": "En vivo ahora",
+    "liveGo": "Ver el torneo",
+    "liveEnded": "Terminó el {date}"
   },
   "league": {
     "closed": "Votación cerrada",
@@ -275,7 +317,7 @@
         "age": "Para crear un torneo en vivo, tu cuenta necesita al menos {days} días.",
         "limit": "Ya tienes un torneo en vivo sin terminar. Podrás crear otro cuando acabe."
       },
-      "backToPlay": "Volver a Jugar"
+      "backToPlay": "Volver a Torneos"
     }
   }
 }

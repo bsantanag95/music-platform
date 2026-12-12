@@ -346,7 +346,8 @@ export function UserMenu({
             notificaciones (openspec: add-notifications-core, D7): aquí no se
             duplica con un punto sobre el avatar. */}
         <UserAvatar avatarUrl={avatarUrl} username={username} name={displayName} size="nav" />
-        <span className="max-w-40 truncate">{displayName}</span>
+        {/* Por debajo de `xl` la barra no tiene sitio para el nombre (hasta 160 px): pisaba el buscador. Sigue siendo el nombre accesible. */}
+        <span className="max-w-40 truncate max-xl:sr-only">{displayName}</span>
         <ChevronDown open={open} />
       </button>
       {open && (

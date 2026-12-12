@@ -90,6 +90,7 @@ vi.mock("next-intl", async () => {
         feed: "Actividad",
         favorites: "Favoritos",
         lists: "Listas",
+        tournaments: "Torneos",
         community: "Comunidad",
         progress: "Progreso",
         "menuGroups.music": "Tu música",
@@ -436,6 +437,27 @@ describe("Header", () => {
 
     const listsLink = screen.getByRole("link", { name: "Listas" });
     expect(listsLink).toHaveAttribute("href", "/lists");
+  });
+
+  it.each([
+    ["/tournaments", true],
+    ["/tournaments/brackets", true],
+    ["/live/lv1", true],
+    ["/duels/d1", true],
+    ["/leagues/new", true],
+    ["/lists/tier-lists", false],
+  ])("'Torneos' en %s: actual = %s (split-play-hub-phase1)", (pathname, current) => {
+    const previous = mocks.pathname;
+    mocks.pathname = pathname;
+    try {
+      renderWithIntl(<Header />);
+      const link = screen.getByRole("link", { name: "Torneos" });
+      expect(link).toHaveAttribute("href", "/tournaments");
+      if (current) expect(link).toHaveAttribute("aria-current", "page");
+      else expect(link).not.toHaveAttribute("aria-current");
+    } finally {
+      mocks.pathname = previous;
+    }
   });
 
   it("la barra general muestra 'Comunidad' hacia la superficie pública /activity, con y sin sesión", () => {

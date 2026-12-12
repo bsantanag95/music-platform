@@ -17,7 +17,7 @@ async function NewLeaguePage() {
   const [t, tCommon, tPlay] = await Promise.all([getTranslations("duels.leagues.create"), getTranslations("common"), getTranslations("duels.play")]);
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:py-10">
-      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/play" }, { label: t("heading") }]} />
+      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/tournaments" }, { label: tPlay("tabs.leagues"), href: "/leagues" }, { label: t("heading") }]} />
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{t("heading")}</h1>
         <p className="max-w-[60ch] font-body text-base text-paper-muted">{t("description")}</p>

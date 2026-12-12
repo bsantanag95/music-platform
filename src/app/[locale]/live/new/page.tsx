@@ -26,7 +26,7 @@ async function NewLivePage() {
   ]);
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:py-10">
-      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/play" }, { label: t("heading") }]} />
+      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/tournaments" }, { label: tPlay("tabs.live"), href: "/live" }, { label: t("heading") }]} />
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{t("heading")}</h1>
         <p className="max-w-[60ch] font-body text-base text-paper-muted">{t("description")}</p>
@@ -34,7 +34,7 @@ async function NewLivePage() {
       {eligibility.reason ? (
         <div className="flex flex-col items-start gap-3 rounded border border-ink-border bg-ink-surface p-4" data-live-ineligible={eligibility.reason}>
           <p className="font-body text-base text-paper">{t(`ineligible.${eligibility.reason}`, { days: LIVE_LIMITS.minAccountAgeDays })}</p>
-          <Link href="/play" className="font-display text-sm text-amber underline-offset-4 hover:underline">{t("backToPlay")}</Link>
+          <Link href="/tournaments" className="font-display text-sm text-amber underline-offset-4 hover:underline">{t("backToPlay")}</Link>
         </div>
       ) : (
         <LiveCreateForm />
