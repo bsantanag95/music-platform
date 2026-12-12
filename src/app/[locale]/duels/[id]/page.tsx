@@ -63,16 +63,23 @@ async function DuelPage({ params }: DuelPageProps) {
   const crumbs = league
     ? [
         { label: tCommon("home"), href: "/" },
+        { label: t("play.pageTitle"), href: "/tournaments" },
         league.title ? { label: league.title, href: `/leagues/${league.leagueId}` } : { label: tLeague("hiddenLeague") },
         { label: title },
       ]
     : live
       ? [
           { label: tCommon("home"), href: "/" },
+        { label: t("play.pageTitle"), href: "/tournaments" },
           live.title ? { label: live.title, href: `/live/${live.tournamentId}` } : { label: tLive("hidden") },
           { label: title },
         ]
-      : [{ label: tCommon("home"), href: "/" }, { label: title }];
+      : [
+          { label: tCommon("home"), href: "/" },
+          { label: t("play.pageTitle"), href: "/tournaments" },
+          { label: t("play.tabs.duels"), href: "/duels" },
+          { label: title },
+        ];
   const windowLine =
     duel.window === null
       ? null

@@ -6,7 +6,7 @@
 // Sin recomendación algorítmica: orden estricto por fecha de creación
 // descendente. Accesible con y sin sesión (la sección "Recientes" de `/lists`).
 
-import { and, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, listSave, userBlock, userList, userListItem } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
@@ -274,15 +274,15 @@ function itemColumnFor(type: ListEntityType) {
  * moderación, dueño con perfil público y cuenta activa, sin retiro de marca oficial y sin bloqueo
  * con el lector. Una sola definición para que la cifra del álbum, "Mostrar en listas" y las listas
  * de un género (openspec: redesign-genre-page) no diverjan. Las tier lists de un artista (openspec:
- * add-artist-community-tiers) usan la misma base con `kind = 'tier'`.
+ * add-artist-community-tiers) usan la misma base con `kind = 'tier'`, y la pestaña «Tier lists y Tops» de Listas, con los dos.
  */
 export function publicListBaseConditions(
   readerId: string | null,
-  kind: "standard" | "tier" = "standard",
+  kind: PublicListKind | readonly PublicListKind[] = "standard",
 ): (SQL | undefined)[] {
   return [
     eq(userList.audience, "public"),
-    eq(userList.kind, kind),
+    typeof kind === "string" ? eq(userList.kind, kind) : inArray(userList.kind, [...kind]),
     eq(userList.moderationStatus, "visible"),
     eq(appUser.profileVisibility, "public"),
     activeUserCondition(),
@@ -290,6 +290,8 @@ export function publicListBaseConditions(
     notBlockedByReader(readerId),
   ];
 }
+
+type PublicListKind = "standard" | "tier" | "top";
 
 /**
  * Condiciones de "lista pública que contiene el ítem", compartidas por el listado

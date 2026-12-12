@@ -55,7 +55,7 @@ async function LiveTournamentPage({ params }: LivePageProps) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:py-10">
       <Breadcrumbs
-        items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/play" }, { label: page.title }]}
+        items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/tournaments" }, { label: tPlay("tabs.live"), href: "/live" }, { label: page.title }]}
         action={<ShareAction kind="live" refId={page.id} />}
       />
       <header className="flex flex-col gap-2">

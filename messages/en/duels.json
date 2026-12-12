@@ -50,20 +50,12 @@
     "sameEntity": "Pick another one: it can't face itself."
   },
   "play": {
-    "pageTitle": "Play",
-    "pageDescription": "Community tournaments, head-to-heads and Cards: vote, play the same bracket as someone else or make your own.",
+    "pageTitle": "Tournaments",
+    "pageDescription": "Vote on duels, play brackets and follow the community's leagues and live tournaments.",
     "createLabel": "Create",
-    "createBracket": "Make a bracket",
-    "createTier": "Make a tier list or a Top",
-    "createDuel": "Pit two against each other",
-    "createDuelHint": "To start a head-to-head, find an artist, album or song and use “Pit against…”.",
-    "empty": "Nothing to play yet. Make the first bracket or pit two of your favorites against each other.",
-    "tournamentsTitle": "Tournaments",
-    "tournamentsDescription": "The most played: open one, see the community bracket and make your own.",
+    "empty": "Nothing to vote on yet. Make the first bracket or pit two of your favorites against each other.",
+    "tournamentsTitle": "Brackets",
     "duelsTitle": "Head-to-heads",
-    "duelsDescription": "This week's most voted. The split shows after you vote.",
-    "laminasTitle": "Tier lists and Tops",
-    "laminasDescription": "The latest from the community.",
     "duelKind": {
       "artist": "Artists",
       "release-group": "Albums",
@@ -74,10 +66,6 @@
       "release-group": "{count} albums",
       "recording": "{count} songs"
     },
-    "laminaKind": {
-      "tier": "Tier list",
-      "top": "Top"
-    },
     "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
     "vote": "Vote",
     "voted": "You voted",
@@ -86,14 +74,12 @@
     "inPlay": "In play",
     "featuredTitle": "Duel of the moment",
     "featuredDescription": "Tap who wins. To vote, sign in or create your account: your vote is saved when you come back.",
-    "seeAll": "See everything in Play",
+    "seeAll": "See everything in Tournaments",
     "homeTitle": "Up for a game",
     "homeDescription": "Duels you haven't voted on yet and brackets from people you follow.",
     "homeDuels": "Duels to vote on",
     "homeBrackets": "Brackets from people you follow",
-    "createLeague": "Create a league",
     "leaguesTitle": "Leagues",
-    "leaguesDescription": "Everyone plays everyone, matchday by matchday. Vote on the matchday duels and check the table.",
     "leagueKind": {
       "artist": "Artists",
       "release-group": "Albums",
@@ -102,11 +88,67 @@
     "leagueSeason": "Season {number}",
     "leagueSize": "{divisions, plural, one {# division} other {# divisions}} · {participants} entrants",
     "votesWeek": "{count, plural, =0 {No votes this week} one {# vote this week} other {# votes this week}}",
-    "createLive": "Create a live tournament",
-    "liveTitle": "Live",
-    "liveDescription": "Everyone votes on the same matches at once and the most voted go through.",
     "liveCloses": "Closes {date}",
-    "liveStarts": "Starts {date}"
+    "liveStarts": "Starts {date}",
+    "tabsLabel": "Tournament sections",
+    "tabs": {
+      "all": "All",
+      "live": "Live",
+      "brackets": "Brackets",
+      "duels": "Head-to-heads",
+      "leagues": "Leagues"
+    },
+    "create": {
+      "bracket": {
+        "title": "Bracket",
+        "text": "Knockout or groups: you decide who wins each match."
+      },
+      "live": {
+        "title": "Live tournament",
+        "text": "Everyone votes on the same matches and the most voted go through."
+      },
+      "league": {
+        "title": "League",
+        "text": "Everyone plays everyone, with a table, promotion and relegation."
+      },
+      "duel": {
+        "title": "Head-to-head",
+        "text": "Find an artist, album or song and use “Pit against…”."
+      }
+    },
+    "seeAllItems": {
+      "brackets": "See all brackets",
+      "duels": "See all head-to-heads",
+      "leagues": "See all leagues"
+    },
+    "filterLabel": "Filter by type",
+    "filterAll": "All types",
+    "clearFilter": "Clear the filter",
+    "views": {
+      "live": {
+        "description": "Everyone votes on the same matches at once and the most voted go through.",
+        "empty": "No live tournaments right now. You can create one."
+      },
+      "brackets": {
+        "description": "The most played: open one, see the community bracket and make your own.",
+        "empty": "No public brackets yet. You can make the first one."
+      },
+      "duels": {
+        "description": "This week's most voted first. The split shows after you vote.",
+        "empty": "No head-to-heads yet. You can create the first one."
+      },
+      "leagues": {
+        "description": "Everyone plays everyone, matchday by matchday. Vote on the matchday duels and check the table.",
+        "empty": "No leagues in progress. You can create one."
+      }
+    },
+    "emptyFiltered": "Nothing of that type yet.",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "liveNow": "Live now",
+    "liveGo": "See the tournament",
+    "liveEnded": "Ended {date}"
   },
   "league": {
     "closed": "Voting closed",
@@ -275,7 +317,7 @@
         "age": "To create a live tournament, your account must be at least {days} days old.",
         "limit": "You already have an unfinished live tournament. You can create another when it ends."
       },
-      "backToPlay": "Back to Play"
+      "backToPlay": "Back to Tournaments"
     }
   }
 }

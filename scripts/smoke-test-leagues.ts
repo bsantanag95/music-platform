@@ -199,7 +199,8 @@ void runSmoke({
     check((await leagues.getLeaguePage(leagueId, null, 1))?.season.status === "finished", "la temporada 1 se sigue viendo");
 
     // Estante, imagen y moderación.
-    check((await leagues.listActiveLeagues(200)).some((item) => item.id === leagueId), "la liga en curso aparece en el estante de Jugar");
+    check((await leagues.listActiveLeagues(200)).some((item) => item.id === leagueId), "la liga en curso aparece en el estante de Torneos");
+    check((await leagues.countActiveLeagues("artist")) >= 1 && (await leagues.listActiveLeagues(200, { entityType: "recording" })).every((item) => item.id !== leagueId), "el filtro por tipo la incluye o la deja fuera");
     const target = await share.loadLeagueTarget(leagueId, "es");
     check(target?.card.league?.rows.length === 4 && target.canonicalPath === `/es/leagues/${leagueId}`, "la imagen lleva la tabla de Primera");
     await moderation.hideLeague(mod.id, leagueId, "Prueba de moderación");

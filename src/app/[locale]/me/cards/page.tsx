@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { getTimeZone, getTranslations } from "next-intl/server";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { BracketCreateForm } from "@/components/laminas/BracketCreateForm";
@@ -6,6 +7,7 @@ import { TierListCreateForm } from "@/components/laminas/TierListCreateForm";
 import { Link } from "@/i18n/navigation";
 import { withClientMessages } from "@/i18n/client-messages";
 import { parseLaminaIntent } from "@/lib/laminas/intent";
+import { parseListingChoice } from "@/lib/listing";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listDiscographyEntries } from "@/services/laminas/discography";
 import { getLaminaInspiration, listMyLaminas } from "@/services/laminas/laminas";
@@ -14,11 +16,16 @@ import { getTierInspiration } from "@/services/laminas/tiers";
 import { getBracketInvitation } from "@/services/tournaments/tournaments";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 
+/** Qué se quiere armar (`?nueva=`, openspec: split-play-hub-phase1): lo piden «Crear» de Torneos y la pestaña de tier lists. */
+const NEW_FORMS = ["cuadro", "tier", "top"] as const;
+const FORM_LABEL = { cuadro: "bracket", tier: "tier", top: "top" } as const;
+
 // Láminas propias (spec top-laminas): un ranking armado a mano para mostrar y compartir.
-async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: string }> }) {
+async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: string; nueva?: string }> }) {
   const t = await getTranslations("laminas");
   const user = await requirePageUser();
-  const inspirationId = parseLaminaIntent((await searchParams)?.desde);
+  const query = await searchParams;
+  const inspirationId = parseLaminaIntent(query?.desde);
   // `desde` puede ser un Top N o una tier list: cada lectura devuelve `null` si no es de su tipo, no se puede ver o es propia.
   const timeZone = await getTimeZone();
   const [laminas, inspiration, tierInspiration, bracketInvitation, discographies, years] = await Promise.all([
@@ -31,6 +38,14 @@ async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: 
     listYearsWithListens(user.id, timeZone),
   ]);
   const currentYear = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone }).format(new Date()));
+
+  // «Arma la tuya» (`desde`) manda sobre `nueva`.
+  const chosen = inspirationId ? undefined : parseListingChoice(query?.nueva, NEW_FORMS);
+  const forms: Record<(typeof NEW_FORMS)[number], ReactNode> = {
+    cuadro: <BracketCreateForm />,
+    tier: <TierListCreateForm inspiration={tierInspiration} />,
+    top: <LaminaCreateForm currentYear={currentYear} inspiration={inspiration} />,
+  };
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-12">
@@ -60,11 +75,28 @@ async function LaminasPage({ searchParams }: { searchParams?: Promise<{ desde?: 
           )}
         </section>
       ) : null}
-      {/* Quien llega desde una tier list quiere armar la suya: su formulario va primero. */}
-      {tierInspiration ? <TierListCreateForm inspiration={tierInspiration} /> : null}
-      <LaminaCreateForm currentYear={currentYear} inspiration={inspiration} />
-      {tierInspiration ? null : <TierListCreateForm />}
-      <BracketCreateForm />
+      {chosen ? (
+        <>
+          {forms[chosen]}
+          {/* Los demás siguen a mano, plegados: quien llegó a armar una cosa no tiene que pasar por las otras. */}
+          {NEW_FORMS.filter((key) => key !== chosen).map((key) => (
+            <details key={key} className="group rounded border border-ink-border">
+              <summary className="flex min-h-11 cursor-pointer items-center px-4 font-display text-sm text-paper-muted transition-colors hover:text-paper">
+                {t(`community.otherForms.${FORM_LABEL[key]}`)}
+              </summary>
+              {forms[key]}
+            </details>
+          ))}
+        </>
+      ) : (
+        <>
+          {/* Quien llega desde una tier list quiere armar la suya: su formulario va primero. */}
+          {tierInspiration ? forms.tier : null}
+          {forms.top}
+          {tierInspiration ? null : forms.tier}
+          {forms.cuadro}
+        </>
+      )}
       {laminas.length === 0 ? (
         <p className="font-body text-sm text-paper-muted">{t("noLaminas")}</p>
       ) : (

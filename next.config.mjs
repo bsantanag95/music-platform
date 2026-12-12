@@ -40,6 +40,8 @@ const nextConfig = {
   // (conventions.md), así que ahora viven en `/cards`. Los enlaces ya compartidos redirigen para siempre.
   async redirects() {
     return [
+      // «Jugar» pasó a ser «Torneos» (openspec: split-play-hub-phase1).
+      { source: "/:locale(es|en)/play", destination: "/:locale/tournaments", permanent: true },
       { source: "/:locale(es|en)/me/laminas", destination: "/:locale/me/cards", permanent: true },
       { source: "/:locale(es|en)/me/laminas/:id", destination: "/:locale/me/cards/:id", permanent: true },
       { source: "/:locale(es|en)/users/:username/laminas/:id", destination: "/:locale/users/:username/cards/:id", permanent: true },

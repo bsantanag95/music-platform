@@ -178,6 +178,9 @@ produce imagen en español. Los textos de la imagen salen de los mismos catálog
 Una lámina es una imagen + una página interactiva que muestra una parte de tu gusto. Todas comparten el
 sistema visual de la §5. Se dividen en dos clases (decisión de modelo en §8 D7):
 
+**Dónde se ven las de la comunidad:** las tier lists y los Tops públicos, en la pestaña «Tier lists y Tops» de Listas (`/lists/tier-lists`,
+`split-play-hub-phase1`), con filtros y una destacada; los cuadros, en Torneos. `/me/cards?nueva=cuadro|tier|top` abre ese formulario primero.
+
 **Rutas** (en inglés, por `conventions.md`; la UI en inglés las llama *Cards*): `/me/cards` y `/me/cards/<id>` (editor), `/users/<usuario>/cards/<id>` (página
 pública) y `/api/me/cards/...`. Antes se llamaban `/laminas`: `next.config.mjs` redirige las tres rutas de página viejas con `308`, para que los enlaces ya
 compartidos sigan funcionando. El nombre interno (carpetas `laminas/`, namespace de mensajes `laminas`, claves JSON `{ laminas }`) no cambia: no es una URL.

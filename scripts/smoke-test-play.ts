@@ -1,5 +1,6 @@
-// Smoke test del cambio add-tournaments-phase3 contra Postgres REAL: el hub Jugar (torneos con página por jugadas, duelos por votos de
-// la última semana antes que los de siempre, tier lists y Tops públicos con su visibilidad), el duelo destacado de Inicio, «Para jugar»
+// Smoke test de los cambios add-tournaments-phase3 y split-play-hub-phase1 contra Postgres REAL: Torneos (torneos con página por jugadas,
+// duelos por votos de la última semana antes que los de siempre, páginas y filtro por tipo), las tier lists y Tops públicos de Listas con su
+// visibilidad, filtros y destacada, el duelo destacado de Inicio, «Para jugar»
 // (duelos sin votar, cuadros de quienes sigue sin los torneos ya jugados) y la imagen «Mi voto» (sin quién vota ni el reparto).
 // Escribe artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7c*`) y usuarios `smoke_play_*`, y los borra al terminar (también
 // si falla). Si se interrumpió, limpiar con
@@ -8,6 +9,7 @@
 //   DELETE FROM tournament WHERE id IN (SELECT e.tournament_id FROM tournament_entry e JOIN artist a ON a.id = e.artist_id
 //     WHERE a.mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%');
 //   DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%';
+//   DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%';
 // Correr contra una BD de scratch:
 //   ALLOW_SMOKE_ON_REAL_DB=1 npx tsx --env-file=.env scripts/smoke-test-play.ts
 
@@ -17,7 +19,7 @@ import { eq, inArray, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
-import { appUser, artist, duel, duelVote, tournament, tournamentEntry, userFollow, userList } from "../src/db/schema";
+import { appUser, artist, duel, duelVote, tournament, tournamentEntry, releaseGroup, userFollow, userList, userListItem } from "../src/db/schema";
 
 assertSmokeAllowed();
 
@@ -37,13 +39,14 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, play, duels, share] = await Promise.all([
+  const [brackets, play, duels, share, community] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/play/play"),
     import("../src/services/duels/duels"),
     import("../src/services/share/targets/duel"),
+    import("../src/services/laminas/community"),
   ]);
-  return { brackets, play, duels, share };
+  return { brackets, play, duels, share, community };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_play_${label}_${suffix}`, email: `smoke_play_${label}_${suffix}@example.test` });
@@ -56,13 +59,14 @@ async function cleanup() {
     inArray(tournament.id, db.select({ id: tournamentEntry.tournamentId }).from(tournamentEntry).where(inArray(tournamentEntry.artistId, smokeArtists))),
   );
   await db.delete(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+  await db.delete(releaseGroup).where(sql`${releaseGroup.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
 }
 
 void runSmoke({
   name: "play",
   cleanup,
   async run({ check }) {
-    const { brackets, play, duels, share } = await loadServices();
+    const { brackets, play, duels, share, community } = await loadServices();
     const users = ["ana", "leo", "mia", "zoe", "eva"].map(newUser);
     const [ana, leo, mia, zoe, eva] = users as [ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>];
     await db.insert(appUser).values(users);
@@ -86,6 +90,12 @@ void runSmoke({
     check(popular[at(oldDuel.id)]?.totalVotes === 3, "el duelo lleva su total de votos");
     check((await play.getFeaturedDuelId()) !== null, "con duelos, Inicio sin sesión tiene duelo destacado");
 
+    // Páginas y filtro de la vista de enfrentamientos (split-play-hub-phase1).
+    const [first, second] = [await duels.listPopularDuels(1), await duels.listPopularDuels(1, { offset: 1 })];
+    check(first[0]!.id === popular[0]!.id && second[0]!.id === popular[1]!.id, "la segunda página sigue donde terminó la primera");
+    check((await duels.countDirectDuels()) === popular.length || popular.length === DEEP, "el total coincide con el listado");
+    check((await duels.listPopularDuels(DEEP, { entityType: "recording" })).every((entry) => entry.entityType === "recording"), "el filtro por tipo solo deja ese tipo");
+
     const unvoted = await duels.listPopularDuels(DEEP, { unvotedBy: zoe.id });
     check(!unvoted.some((entry) => entry.id === newDuel.id) && unvoted.some((entry) => entry.id === oldDuel.id), "«Para jugar» no ofrece un duelo ya votado");
     const asZoe = await duels.listPopularDuels(DEEP, { viewerId: zoe.id });
@@ -94,10 +104,11 @@ void runSmoke({
     // Torneos: privado no aparece; público, sí, con sus jugadas.
     const bracket = await brackets.createBracket(ana.id, { title: "Mundial smoke play", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids.slice(0, 4) } });
     const inHub = async () => (await play.listPlayTournaments(DEEP)).find((entry) => entry.id === bracket.tournamentId);
-    check((await inHub()) === undefined, "un torneo sin cuadros públicos no está en Jugar");
+    check((await inHub()) === undefined, "un torneo sin cuadros públicos no está en Torneos");
     await brackets.updateBracket(bracket.id, ana.id, { audience: "public" });
     const listed = await inHub();
-    check(listed?.title === "Mundial smoke play" && listed.entityType === "artist" && listed.size === 4, "con un cuadro público el torneo está en Jugar con su título");
+    check(listed?.title === "Mundial smoke play" && listed.entityType === "artist" && listed.size === 4, "con un cuadro público el torneo está en Torneos con su título");
+    check((await play.countPlayTournaments("artist")) >= 1 && !(await play.listPlayTournaments(DEEP, { entityType: "recording" })).some((entry) => entry.id === bracket.tournamentId), "el filtro por tipo lo incluye o lo deja fuera");
     check(listed?.champion === null, "sin las jugadas mínimas no muestra campeón");
 
     // Tier list pública visible; la de un perfil privado, no.
@@ -110,10 +121,40 @@ void runSmoke({
       .values({ ownerId: eva.id, entityType: "release-group", title: `Tier privada ${suffix}`, audience: "public", kind: "tier", tierLabels: TIERS, theme: "personal_ranking" })
       .returning({ id: userList.id });
     await db.update(appUser).set({ profileVisibility: "private" }).where(eq(appUser.id, eva.id));
-    const laminas = await play.listPlayLaminas(null, DEEP);
-    check(laminas.some((entry) => entry.id === tier!.id && entry.kind === "tier"), "una tier list pública está en Jugar");
-    check(!laminas.some((entry) => entry.id === hiddenTier!.id), "la de un perfil privado no");
-    check(!laminas.some((entry) => entry.id === bracket.id), "los cuadros no se repiten como Láminas");
+    // Con algo ubicado en un nivel se listan; una recién creada, con todo en la bandeja, todavía no tiene nada que mostrar.
+    const discs = await db
+      .insert(releaseGroup)
+      .values([1, 2].map((n) => ({ mbid: `${MBID_PREFIX}${n + 6}`, title: `Smoke Play disco ${n}`, category: "studio" })))
+      .returning({ id: releaseGroup.id });
+    const ranked = async (readerId: string | null, filters = {}) => (await community.listCommunityRankings(readerId, filters, { limit: DEEP })).map((entry) => entry.id);
+    await db.insert(userListItem).values({ listId: tier!.id, releaseGroupId: discs[0]!.id, position: 1, tier: null });
+    check(!(await ranked(null)).includes(tier!.id), "una tier list con todo en la bandeja no se lista");
+    await db.update(userListItem).set({ tier: 0 }).where(eq(userListItem.listId, tier!.id));
+    await db.insert(userListItem).values([
+      { listId: tier!.id, releaseGroupId: discs[1]!.id, position: 2, tier: 1 },
+      { listId: hiddenTier!.id, releaseGroupId: discs[0]!.id, position: 1, tier: 0 },
+    ]);
+    const [top] = await db
+      .insert(userList)
+      .values({ ownerId: leo.id, entityType: "release-group", title: `Top smoke ${suffix}`, audience: "public", kind: "top", laminaFormat: "top5", theme: "personal_ranking" })
+      .returning({ id: userList.id });
+    await db.insert(userListItem).values({ listId: top!.id, releaseGroupId: discs[1]!.id, position: 1 });
+    const everyone = await ranked(null);
+    check(everyone.includes(tier!.id) && everyone.includes(top!.id), "una tier list y un Top públicos están en Listas");
+    check(!everyone.includes(hiddenTier!.id), "la de un perfil privado no");
+    check(!everyone.includes(bracket.id), "los cuadros no se listan ahí");
+    check((await community.countCommunityRankings(null)) === everyone.length || everyone.length === DEEP, "el total coincide con el listado");
+    const onlyTops = await ranked(null, { format: "top" });
+    check(onlyTops.includes(top!.id) && !onlyTops.includes(tier!.id), "el filtro de formato deja solo los Tops");
+    check(!(await ranked(null, { entityType: "recording" })).includes(tier!.id), "el filtro de contenido la deja fuera");
+    await db.insert(userFollow).values({ followerId: zoe.id, followedId: leo.id, status: "accepted" });
+    const fromFollowed = await ranked(zoe.id, { following: true });
+    check(fromFollowed.length === 2 && fromFollowed.includes(tier!.id), "«De quienes sigo» solo trae los de cuentas que sigue");
+    const featured = await community.getFeaturedTierList(zoe.id);
+    check(featured !== null && featured.placedCount >= 2, "la destacada es de las que más ítems ubicaron");
+    check(!(await ranked(null, { excludeId: tier!.id })).includes(tier!.id), "la destacada no se repite en el listado");
+    const card = (await community.listCommunityRankings(null, {}, { limit: DEEP })).find((entry) => entry.id === tier!.id);
+    check(card?.kind === "tier" && card.placedCount === 2 && card.preview[0]?.label === "S", "la tarjeta lleva sus primeros niveles");
 
     // Cuadros de quienes sigue: Mia sigue a Ana. Hasta que Mia juega el torneo, el cuadro de Ana le aparece.
     await db.insert(userFollow).values({ followerId: mia.id, followedId: ana.id, status: "accepted" });

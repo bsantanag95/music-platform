@@ -5,12 +5,14 @@
 import { expect, test } from "./lib/test";
 import { GROUP_ARTISTS } from "./lib/fixtures";
 import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
+import { openCreateMenu } from "./lib/create-menu";
 import { es } from "./lib/paths";
 
 test("crea una liga de artistas y vota un duelo de su jornada", async ({ page }) => {
   const entrants = GROUP_ARTISTS.slice(0, 4);
-  await page.goto(es("/play"));
-  await page.getByRole("link", { name: "Crea una liga" }).click();
+  await page.goto(es("/tournaments"));
+  await openCreateMenu(page);
+  await page.getByRole("link", { name: /^Liga\b/ }).click();
   await expect(page).toHaveURL(/\/es\/leagues\/new$/);
 
   const form = page.locator("form[data-league-create]");
@@ -46,6 +48,9 @@ test("crea una liga de artistas y vota un duelo de su jornada", async ({ page })
   await sideA.click();
   await expect(page.locator("[data-duel]")).toHaveAttribute("data-voted", "a");
   await expect(sideA).toHaveAttribute("aria-label", /100 %|100%/);
+
+  // La tarjeta deja de estar ocupada cuando el voto ya llegó también a la página de la liga.
+  await expect(page.locator("[data-duel]")).toHaveAttribute("aria-busy", "false");
 
   // De vuelta en la liga, el duelo figura como votado.
   await page.getByRole("link", { name: "Liga E2E de solistas" }).click();

@@ -4,10 +4,10 @@ import type { DuelListItem } from "@/services/duels/duels";
 import { stageKey } from "@/components/laminas/BracketRoundsView";
 import type { LeagueListItem } from "@/services/leagues/leagues";
 import type { LiveListItem } from "@/services/live/live";
-import type { FollowedBracket, PlayLamina, PlayTournament } from "@/services/play/play";
+import type { FollowedBracket, PlayTournament } from "@/services/play/play";
 
-// Fichas de Jugar (openspec: add-tournaments-phase3, specs play-hub y home-play): un duelo, un torneo, una Lámina o un cuadro de
-// alguien que sigues. Solo texto y el color de cada lado del duelo: ninguna carátula, así un estante de 12 no pide 24 imágenes.
+// Fichas de Torneos (openspec: add-tournaments-phase3, specs play-hub y home-play): un duelo, un torneo, una liga, un torneo en vivo o un
+// cuadro de alguien que sigues. Solo texto y el color de cada lado del duelo: ninguna carátula, así un estante de 12 no pide 24 imágenes.
 
 /** Textos de `duels.play`, ya cargados por quien monta las fichas (las fichas no son asíncronas). */
 export type PlayT = Awaited<ReturnType<typeof getTranslations<"duels.play">>>;
@@ -74,7 +74,7 @@ export function PlayLeagueTile({ league, t }: { league: LeagueListItem; t: PlayT
   );
 }
 
-/** Torneo en vivo: la ronda que se vota y cuándo cierra, o cuándo empieza. `stage` es el nombre de la ronda por sus participantes. */
+/** Torneo en vivo: la ronda que se vota y cuándo cierra, cuándo empieza o cuándo terminó. `stage` es el nombre de la ronda por sus participantes. */
 export function PlayLiveTile({ live, t, stage, when }: { live: LiveListItem; t: PlayT; stage: (key: ReturnType<typeof stageKey>) => string; when: (iso: string) => string }) {
   return (
     <Link href={`/live/${live.id}`} className={TILE} data-play-live>
@@ -82,7 +82,7 @@ export function PlayLiveTile({ live, t, stage, when }: { live: LiveListItem; t: 
       <span className="font-display text-lg font-semibold leading-snug text-paper">{live.title}</span>
       <span className="mt-auto flex flex-col gap-0.5 font-data text-xs text-paper-muted">
         {live.participants === null ? (
-          <span>{t("liveStarts", { date: when(live.startsAt) })}</span>
+          <span>{live.state === "finished" ? t("liveEnded", { date: when(live.closesAt) }) : t("liveStarts", { date: when(live.startsAt) })}</span>
         ) : (
           <>
             <span className="text-amber">{stage(stageKey(live.participants))}</span>
@@ -91,16 +91,6 @@ export function PlayLiveTile({ live, t, stage, when }: { live: LiveListItem; t: 
         )}
         <span>{t("votes", { count: live.votes })}</span>
       </span>
-    </Link>
-  );
-}
-
-export function PlayLaminaTile({ lamina, t }: { lamina: PlayLamina; t: PlayT }) {
-  return (
-    <Link href={`/users/${encodeURIComponent(lamina.username)}/cards/${lamina.id}`} className={TILE} data-play-lamina>
-      <span className="font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">{t(`laminaKind.${lamina.kind}`)}</span>
-      <span className="font-display text-lg font-semibold leading-snug text-paper">{lamina.title}</span>
-      <span className="mt-auto truncate font-data text-xs text-paper-muted">{lamina.displayName ? `${lamina.displayName} · @${lamina.username}` : `@${lamina.username}`}</span>
     </Link>
   );
 }

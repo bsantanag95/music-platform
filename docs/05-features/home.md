@@ -59,7 +59,7 @@ Ver "Inicio con sesión — estructura" para la jerarquía completa y los bloque
 - CTA a registro/login.
 - **Duelo del momento** (`add-tournaments-phase3`) justo debajo del hero: el duelo más votado de la última semana (si no, el de siempre),
   votable con un toque. Sin cuenta, el toque muestra la invitación a entrar con la intención de voto (T5 de `tournaments.md`): el voto se
-  emite al volver con sesión. Sin duelos no hay sección. Enlaza a Jugar (`/play`).
+  emite al volver con sesión. Sin duelos no hay sección. Enlaza a Torneos (`/tournaments`).
 - **Bloque editorial de álbumes** debajo del hero (ver más abajo).
 - **Búsqueda:** el hero anónimo vuelve a tener buscador (`redesign-anon-home-phase1`,
   2026-11-14). `redesign-frontend` lo había quitado para no duplicar el del Header ni

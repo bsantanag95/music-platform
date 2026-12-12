@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/errors";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { pgConstraintName } from "@/db/errors";
 import { DUEL_LIMITS, DUEL_SIDE_COLUMNS, canonicalPair, duelResults, duelSideColor, nameInitials, type DuelEntityType, type DuelKind, type DuelSide } from "@/lib/duels";
+import type { ListingQuery } from "@/lib/listing";
 import { consumeAuthAttempt } from "@/services/auth/rate-limit";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
 import { closeDueMatchesForDuel } from "@/services/leagues/close";
@@ -336,7 +337,7 @@ export async function listEntityDuels(entityType: DuelEntityType, entityId: stri
   });
 }
 
-/** Un duelo en un estante (Jugar, Inicio): los dos lados, el total y el voto de quien mira. */
+/** Un duelo en un estante (Torneos, Inicio): los dos lados, el total y el voto de quien mira. */
 export interface DuelListItem {
   id: string;
   entityType: DuelEntityType;
@@ -346,6 +347,11 @@ export interface DuelListItem {
   viewerSide: DuelSide | null;
 }
 
+/** Cantidad de duelos directos, para paginar su vista. */
+export async function countDirectDuels(entityType?: DuelEntityType): Promise<number> {
+  return db.$count(duel, and(eq(duel.kind, "direct"), entityType ? eq(duel.entityType, entityType) : undefined));
+}
+
 /** Ventana de "popular": los votos de los últimos días pesan antes que el total de siempre (spec play-hub). */
 export const POPULAR_DUEL_WINDOW_DAYS = 7;
 
@@ -353,7 +359,10 @@ export const POPULAR_DUEL_WINDOW_DAYS = 7;
  * Duelos populares (openspec: add-tournaments-phase3): primero por votos de los últimos 7 días, después por votos de siempre y por
  * los más nuevos. Con `unvotedBy`, sin los que esa cuenta ya votó. Una consulta más una por tipo de entidad para los lados.
  */
-export async function listPopularDuels(limit: number, options: { viewerId?: string | null; unvotedBy?: string } = {}): Promise<DuelListItem[]> {
+export async function listPopularDuels(
+  limit: number,
+  options: { viewerId?: string | null; unvotedBy?: string } & ListingQuery = {},
+): Promise<DuelListItem[]> {
   const viewerId = options.viewerId ?? options.unvotedBy ?? null;
   const recent = sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id"
     AND v.created_at > now() - make_interval(days => ${POPULAR_DUEL_WINDOW_DAYS}))`;
@@ -374,13 +383,15 @@ export async function listPopularDuels(limit: number, options: { viewerId?: stri
       and(
         // Solo duelos directos: los partidos de liga viven en su liga (ADR 0085).
         eq(duel.kind, "direct"),
+        options.entityType ? eq(duel.entityType, options.entityType) : undefined,
         options.unvotedBy
           ? sql`NOT EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${options.unvotedBy})`
           : undefined,
       ),
     )
     .orderBy(desc(recent), desc(total), desc(duel.createdAt), desc(duel.id))
-    .limit(limit);
+    .limit(limit)
+    .offset(options.offset ?? 0);
   const byType = new Map<DuelEntityType, string[]>();
   for (const row of rows) {
     const ids = byType.get(row.entityType) ?? [];

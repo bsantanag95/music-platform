@@ -45,11 +45,12 @@ async function TournamentPage({ params }: TournamentPageProps) {
   const page = await getTournamentPage(id, viewerId);
   if (!page) notFound();
 
-  const [t, tBracket, tCommon, title] = await Promise.all([
+  const [t, tBracket, tCommon, title, tPlay] = await Promise.all([
     getTranslations("laminas.tournament"),
     getTranslations("laminas.bracket"),
     getTranslations("common"),
     tournamentTitle(page),
+    getTranslations("duels.play"),
   ]);
   // En grupos (add-tournaments-phase4), los duelos de grupo de la comunidad van como ronda 0.
   const communityMatches = page.community ? [...page.community.groupMatches, ...page.community.rounds.flat()] : [];
@@ -64,7 +65,15 @@ async function TournamentPage({ params }: TournamentPageProps) {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:py-10">
-      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: title }]} action={<ShareAction kind="tournament" refId={page.id} />} />
+      <Breadcrumbs
+        items={[
+          { label: tCommon("home"), href: "/" },
+          { label: tPlay("pageTitle"), href: "/tournaments" },
+          { label: tPlay("tabs.brackets"), href: "/tournaments/brackets" },
+          { label: title },
+        ]}
+        action={<ShareAction kind="tournament" refId={page.id} />}
+      />
       <header className="flex flex-col gap-1">
         <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
           {t(`generatedTitle.${page.entityType}`, { count: page.size })}

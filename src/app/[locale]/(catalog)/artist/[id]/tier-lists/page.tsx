@@ -10,6 +10,7 @@ import {
   listArtistTierLists,
 } from "@/services/laminas/artist-tier-lists";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { PageNav } from "@/components/ui/PageNav";
 import { ArtistTierCta } from "@/components/laminas/ArtistTierCta";
 import { ArtistTierListCard } from "@/components/laminas/ArtistTierListCard";
 import { Link } from "@/i18n/navigation";
@@ -98,25 +99,7 @@ async function ArtistTierListsPage({ params, searchParams }: ArtistTierListsPage
           ))}
         </ul>
       )}
-      {pages > 1 && (
-        <nav aria-label={t("pageOf", { page, pages })} className="flex items-center justify-between gap-4 font-data text-xs">
-          {page > 1 ? (
-            <Link href={pageHref(page - 1)} rel="prev" className="text-amber underline underline-offset-4">
-              {t("previous")}
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-paper-muted">{t("pageOf", { page, pages })}</span>
-          {page < pages ? (
-            <Link href={pageHref(page + 1)} rel="next" className="text-amber underline underline-offset-4">
-              {t("next")}
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <PageNav page={page} pages={pages} hrefFor={pageHref} labels={{ previous: t("previous"), next: t("next"), position: t("pageOf", { page, pages }) }} />
       <ArtistTierCta artistId={artist.id} artistName={artist.name} signedIn={session !== null} ownTierListId={own?.id ?? null} />
     </main>
   );

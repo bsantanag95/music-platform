@@ -1,4 +1,4 @@
-// Flujo 9 — Jugar e Inicio (feature-map.md, F9; cambio add-tournaments-phase3). Con la sesión del usuario de prueba: el hub reúne el torneo
+// Flujo 9 — Torneos, tier lists e Inicio (feature-map.md, F9; cambio split-play-hub-phase1). Con la sesión del usuario de prueba: Torneos reúne el torneo
 // de la otra persona y el duelo sembrado, e Inicio ofrece ese duelo en «Para jugar». Sin sesión: el duelo destacado de Inicio invita a
 // entrar para votar, sin votar.
 
@@ -9,16 +9,36 @@ import { es } from "./lib/paths";
 
 const [, , third] = TRACK_TITLES as [string, string, string, string];
 
-test("el hub Jugar reúne torneos y duelos, y lleva al torneo", async ({ page }) => {
+test("Torneos reúne cuadros y duelos, y lleva al torneo", async ({ page }) => {
   await page.goto(es("/"));
-  await page.getByRole("link", { name: "Jugar", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/es\/play$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Jugar" })).toBeVisible();
-  const tournaments = page.getByRole("region", { name: "Torneos" });
-  await expect(page.getByRole("region", { name: "Enfrentamientos" }).getByRole("link", { name: new RegExp(third) })).toBeVisible();
-  await tournaments.getByRole("link", { name: new RegExp(RIVAL_BRACKET_TITLE) }).click();
+  await page.getByRole("link", { name: "Torneos", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/es\/tournaments$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Torneos" })).toBeVisible();
+  // Las vistas completas, por sus pestañas.
+  const tabs = page.getByRole("navigation", { name: "Secciones de Torneos" });
+  await tabs.getByRole("link", { name: "Enfrentamientos" }).click();
+  await expect(page).toHaveURL(/\/es\/duels$/);
+  await expect(page.locator("[data-listing='duels']").getByRole("link", { name: new RegExp(third) })).toBeVisible();
+  await tabs.getByRole("link", { name: "Cuadros" }).click();
+  await expect(page).toHaveURL(/\/es\/tournaments\/brackets$/);
+  await page.locator("[data-listing='brackets']").getByRole("link", { name: new RegExp(RIVAL_BRACKET_TITLE) }).click();
   await expect(page).toHaveURL(/\/es\/tournaments\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: RIVAL_BRACKET_TITLE })).toBeVisible();
+});
+
+test("la dirección anterior de Jugar lleva a Torneos", async ({ page }) => {
+  await page.goto(es("/play"));
+  await expect(page).toHaveURL(/\/es\/tournaments$/);
+});
+
+test("las tier lists tienen su pestaña en Listas y llevan a armar una", async ({ page }) => {
+  await page.goto(es("/lists"));
+  await page.getByRole("link", { name: "Tier lists y Tops" }).click();
+  await expect(page).toHaveURL(/\/es\/lists\/tier-lists$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Tier lists y Tops" })).toBeVisible();
+  await page.getByRole("link", { name: "Arma tu tier list" }).click();
+  await expect(page).toHaveURL(/\/es\/me\/cards\?nueva=tier$/);
+  await expect(page.locator("main form").first().getByRole("heading", { name: "Nueva tier list" })).toBeVisible();
 });
 
 test("Inicio con sesión ofrece un duelo sin votar en «Para jugar»", async ({ page }) => {

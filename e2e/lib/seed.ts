@@ -176,7 +176,7 @@ export async function seedE2eData(): Promise<SeededData> {
   ]);
   await updateBracket(rival.id, other.id, { audience: "public" });
 
-  // F9: un duelo entre la tercera y la cuarta canción con el voto de la otra persona, para el hub Jugar e Inicio. F6 usa la primera y
+  // F9: un duelo entre la tercera y la cuarta canción con el voto de la otra persona, para Torneos e Inicio. F6 usa la primera y
   // la segunda: no chocan.
   const [, , third, fourth] = recordingIds as [string, string, string, string];
   const playDuel = await createDuel(other.id, { entityType: "recording", first: third, second: fourth });

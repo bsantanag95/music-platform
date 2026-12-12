@@ -520,5 +520,48 @@
       "percent": "{percent}% in favour",
       "voteNow": "Vote now"
     }
+  },
+  "community": {
+    "tabsLabel": "Lists sections",
+    "tabLists": "Lists",
+    "tabRankings": "Tier lists and Tops",
+    "pageTitle": "Tier lists and Tops",
+    "pageDescription": "See how others rank their albums and songs, and make your own.",
+    "featured": "Featured tier list",
+    "byOwner": "by {owner}",
+    "ctaTitle": "How would you rank them?",
+    "ctaText": "Make an S-to-F tier list from an artist's albums, a list or your ratings, or a Top with your favorites.",
+    "buildTier": "Make your tier list",
+    "buildTop": "Make a Top",
+    "listHeading": "Latest from the community",
+    "count": "{count, plural, one {# result} other {# results}}",
+    "formatLabel": "Format",
+    "formats": {
+      "all": "All",
+      "tier": "Tier lists",
+      "top": "Tops"
+    },
+    "typeLabel": "What it ranks",
+    "types": {
+      "all": "Albums and songs",
+      "release-group": "Albums",
+      "recording": "Songs"
+    },
+    "fromLabel": "From",
+    "followingOnly": "People I follow",
+    "topKind": "Top · {type}",
+    "topItems": "{count, plural, one {# spot} other {# spots}}",
+    "topPreview": "Top spots of {title}",
+    "empty": "No one has published a tier list or a Top yet. Yours could be the first.",
+    "emptyFiltered": "Nothing matches those filters.",
+    "clearFilters": "Clear the filters",
+    "otherForms": {
+      "top": "Make a Top",
+      "tier": "Make a tier list",
+      "bracket": "Make a bracket"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}"
   }
 }

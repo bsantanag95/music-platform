@@ -29,6 +29,7 @@ vi.mock("@/services/lists/community", () => ({
   listPopularLists: mocks.listPopularLists,
   listsFromFollowing: mocks.listsFromFollowing,
 }));
+vi.mock("@/components/laminas/ListsSectionTabs", () => ({ ListsSectionTabs: () => null }));
 vi.mock("@/components/lists/ListsReader", () => ({
   ListsReader: (props: {
     mode: string;

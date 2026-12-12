@@ -26,6 +26,9 @@ interface HeaderProps {
   platformPermissions?: Permission[];
 }
 
+/** Torneos: la portada y los cuadros compartidos, y las vistas, fichas y altas de duelos, ligas y torneos en vivo. */
+const TOURNAMENT_SECTIONS = ["/tournaments", "/live", "/duels", "/leagues"];
+
 // Encabezado global del catálogo. Client Component porque el selector de
 // idioma necesita `usePathname` y `useRouter` de next-intl para preservar
 // la ruta y los parámetros dinámicos al cambiar de locale.
@@ -170,11 +173,11 @@ export function Header({
   // antes iba en monoespaciada): fondo suave al pasar el cursor y, en la sección
   // actual, tono principal con un subrayado ámbar fino (`aria-current="page"`).
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const navLinkProps = (href: string) => ({
+  const navLinkProps = (href: string, sections: readonly string[] = [href]) => ({
     href,
-    "aria-current": isCurrent(href) ? ("page" as const) : undefined,
+    "aria-current": sections.some(isCurrent) ? ("page" as const) : undefined,
     className: `relative rounded-md px-3 py-2 font-display text-[15px] transition-colors after:absolute after:inset-x-3 after:bottom-1 after:h-px after:origin-left after:bg-amber after:transition-transform after:duration-200 hover:bg-ink-surface ${
-      isCurrent(href)
+      sections.some(isCurrent)
         ? "text-paper after:scale-x-100"
         : "text-paper-muted after:scale-x-0 hover:text-paper"
     }`,
@@ -194,9 +197,9 @@ export function Header({
       <Link {...navLinkProps("/lists")}>
         {t("lists")}
       </Link>
-      {/* Jugar (add-tournaments-phase3, T9): torneos, duelos y Láminas en un solo hub. */}
-      <Link {...navLinkProps("/play")}>
-        {t("play")}
+      {/* Torneos (split-play-hub-phase1): la sección abarca sus vistas y fichas, que viven en otras rutas. */}
+      <Link {...navLinkProps("/tournaments", TOURNAMENT_SECTIONS)}>
+        {t("tournaments")}
       </Link>
       <Link {...navLinkProps("/activity")}>
         {t("community")}

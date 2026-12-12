@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 
-// Secciones de Jugar en Inicio (openspec: add-tournaments-phase3, spec home-play).
+// Secciones de Torneos en Inicio (openspec: add-tournaments-phase3, spec home-play).
 
 const mocks = vi.hoisted(() => ({ homePlay: vi.fn(), featured: vi.fn(), getDuel: vi.fn() }));
 
@@ -54,13 +54,13 @@ describe("HomePlay", () => {
 });
 
 describe("FeaturedDuel", () => {
-  it("monta el duelo más popular sin sesión y enlaza a Jugar", async () => {
+  it("monta el duelo más popular sin sesión y enlaza a Torneos", async () => {
     mocks.featured.mockResolvedValue("d1");
     mocks.getDuel.mockResolvedValue({ id: "d1" });
     renderWithIntl((await FeaturedDuel())!);
     expect(mocks.getDuel).toHaveBeenCalledWith("d1", null);
     expect(screen.getByTestId("duel-card")).toHaveTextContent("d1:sin");
-    expect(screen.getByRole("link", { name: /Ver todo en Jugar/ })).toHaveAttribute("href", "/play");
+    expect(screen.getByRole("link", { name: /Ver todo en Torneos/ })).toHaveAttribute("href", "/tournaments");
   });
 
   it("sin duelos no hay sección", async () => {

@@ -7,6 +7,7 @@ import { appUser, duel, duelVote, liveEntry, liveMatch, liveTournament } from "@
 import { ApiError } from "@/lib/api/errors";
 import { roundCount } from "@/lib/brackets/seed";
 import { duelResults, type DuelEntityType, type DuelSide } from "@/lib/duels";
+import type { ListingQuery } from "@/lib/listing";
 import {
   LIVE_LIMITS,
   LIVE_SUSPICION,
@@ -295,22 +296,40 @@ export async function getDuelLiveContext(duelId: string): Promise<DuelLiveContex
   };
 }
 
-/** Un torneo en vivo en el estante de Jugar. */
+/** Un torneo en vivo en los listados de Torneos. */
 export interface LiveListItem {
   id: string;
   title: string;
   entityType: DuelEntityType;
   size: number;
-  /** Participantes que quedan en la ronda en curso; `null` si todavía no empieza. */
+  state: "open" | "upcoming" | "finished";
+  /** Participantes que quedan en la ronda en curso; `null` si todavía no empieza o ya terminó. */
   participants: number | null;
   startsAt: string;
+  /** Cierre de la ronda en curso (de la primera si no empezó; de la última si terminó). */
   closesAt: string;
   votes: number;
 }
 
-/** Torneos en vivo visibles sin terminar: los ya empezados primero, el que termina antes arriba; después los programados. */
-export async function listLiveTournaments(limit: number): Promise<LiveListItem[]> {
-  const started = sql`(${liveTournament.startsAt} <= now())`;
+const visibleLive = (entityType?: DuelEntityType) =>
+  and(eq(liveTournament.moderationStatus, "visible"), entityType ? eq(liveTournament.entityType, entityType) : undefined);
+
+/** Cantidad de torneos en vivo visibles, terminados incluidos, para paginar su vista. */
+export async function countLiveTournaments(entityType?: DuelEntityType): Promise<number> {
+  return db.$count(liveTournament, visibleLive(entityType));
+}
+
+/**
+ * Torneos en vivo visibles: los ya empezados primero, el que termina antes arriba; después los programados. Con `includeFinished`
+ * (la vista `/live`) siguen los terminados, el más reciente primero.
+ */
+export async function listLiveTournaments(
+  limit: number,
+  { offset = 0, entityType, includeFinished = false }: ListingQuery & { includeFinished?: boolean } = {},
+): Promise<LiveListItem[]> {
+  const finished = sql`(${liveTournament.status} <> 'active' OR ${liveTournament.endsAt} <= now())`;
+  // 0 = se vota ahora, 1 = por empezar, 2 = terminado.
+  const rank = sql<number>`(CASE WHEN ${finished} THEN 2 WHEN ${liveTournament.startsAt} <= now() THEN 0 ELSE 1 END)`;
   const rows = await db
     .select({
       id: liveTournament.id,
@@ -319,25 +338,34 @@ export async function listLiveTournaments(limit: number): Promise<LiveListItem[]
       size: liveTournament.size,
       roundLength: liveTournament.roundLength,
       startsAt: liveTournament.startsAt,
+      endsAt: liveTournament.endsAt,
+      rank,
       votes: sql<number>`(SELECT count(*)::int FROM duel_vote v JOIN live_match m ON m.duel_id = v.duel_id WHERE m.tournament_id = "live_tournament"."id")`,
     })
     .from(liveTournament)
-    .where(and(eq(liveTournament.status, "active"), eq(liveTournament.moderationStatus, "visible"), sql`${liveTournament.endsAt} > now()`))
-    .orderBy(sql`${started} DESC`, sql`CASE WHEN ${started} THEN ${liveTournament.endsAt} ELSE ${liveTournament.startsAt} END`, asc(liveTournament.id))
-    .limit(limit);
+    .where(and(visibleLive(entityType), includeFinished ? undefined : sql`NOT ${finished}`))
+    .orderBy(
+      rank,
+      sql`CASE ${rank} WHEN 0 THEN ${liveTournament.endsAt} WHEN 1 THEN ${liveTournament.startsAt} END`,
+      sql`${liveTournament.endsAt} DESC`,
+      asc(liveTournament.id),
+    )
+    .limit(limit)
+    .offset(offset);
   const now = Date.now();
   return rows.map((row) => {
-    const elapsed = now - row.startsAt.getTime();
+    const state = (["open", "upcoming", "finished"] as const)[row.rank]!;
     // La ronda sale del calendario: el estante no cierra rondas.
-    const round = elapsed < 0 ? 0 : Math.min(Math.floor(elapsed / roundLengthMs(row.roundLength)) + 1, roundCount(row.size));
+    const round = Math.min(Math.max(Math.floor((now - row.startsAt.getTime()) / roundLengthMs(row.roundLength)) + 1, 1), roundCount(row.size));
     return {
       id: row.id,
       title: row.title,
       entityType: row.entityType,
       size: row.size,
-      participants: round === 0 ? null : row.size / 2 ** (round - 1),
+      state,
+      participants: state === "open" ? row.size / 2 ** (round - 1) : null,
       startsAt: row.startsAt.toISOString(),
-      closesAt: roundWindow(row.startsAt, row.roundLength, Math.max(round, 1)).closesAt.toISOString(),
+      closesAt: (state === "finished" ? row.endsAt : roundWindow(row.startsAt, row.roundLength, state === "open" ? round : 1).closesAt).toISOString(),
       votes: row.votes,
     };
   });

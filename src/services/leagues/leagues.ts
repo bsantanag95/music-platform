@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { duel, league, leagueDivision, leagueEntry, leagueMatch, leagueSeason } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { DUEL_SIDE_COLUMNS, canonicalPair, type DuelEntityType, type DuelSide } from "@/lib/duels";
+import type { ListingQuery } from "@/lib/listing";
 import {
   LEAGUE_LIMITS,
   matchdayCount,
@@ -481,7 +482,7 @@ export async function getDuelLeagueContext(duelId: string): Promise<DuelLeagueCo
   };
 }
 
-/** Una liga en el estante de Jugar. */
+/** Una liga en los listados de Torneos. */
 export interface LeagueListItem {
   id: string;
   title: string;
@@ -492,8 +493,21 @@ export interface LeagueListItem {
   recentVotes: number;
 }
 
+const activeLeague = (entityType?: DuelEntityType) =>
+  and(eq(league.moderationStatus, "visible"), entityType ? eq(league.entityType, entityType) : undefined);
+
+/** Cantidad de ligas visibles con temporada en curso, para paginar su vista. */
+export async function countActiveLeagues(entityType?: DuelEntityType): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(league)
+    .innerJoin(leagueSeason, and(eq(leagueSeason.leagueId, league.id), eq(leagueSeason.status, "active")))
+    .where(activeLeague(entityType));
+  return row?.n ?? 0;
+}
+
 /** Ligas visibles con temporada en curso, las de más votos en la última semana primero. */
-export async function listActiveLeagues(limit: number): Promise<LeagueListItem[]> {
+export async function listActiveLeagues(limit: number, { offset = 0, entityType }: ListingQuery = {}): Promise<LeagueListItem[]> {
   const recent = sql<number>`(
     SELECT count(*)::int FROM duel_vote v
     JOIN league_match m ON m.duel_id = v.duel_id
@@ -512,9 +526,10 @@ export async function listActiveLeagues(limit: number): Promise<LeagueListItem[]
     })
     .from(league)
     .innerJoin(leagueSeason, and(eq(leagueSeason.leagueId, league.id), eq(leagueSeason.status, "active")))
-    .where(eq(league.moderationStatus, "visible"))
+    .where(activeLeague(entityType))
     .orderBy(desc(recent), desc(league.createdAt), desc(league.id))
-    .limit(limit);
+    .limit(limit)
+    .offset(offset);
   return rows;
 }
 

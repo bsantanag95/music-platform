@@ -10,6 +10,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeader } from "@/components/discovery/SectionHeader";
 import { FeaturedExhibit } from "@/components/lists/FeaturedExhibit";
 import { CommunityListsToolbar } from "@/components/lists/CommunityListsToolbar";
+import { ListsSectionTabs } from "@/components/laminas/ListsSectionTabs";
 import { ListsReader, type InitialPreview, type ReaderTab } from "@/components/lists/ListsReader";
 import { ListsBand, ListsSignUpBand } from "@/components/lists/ListsSignUpBand";
 import { ListsToComplete, matchToComplete } from "@/components/lists/ListsToComplete";
@@ -208,6 +209,7 @@ async function CommunityListsPage({
         <p className="max-w-[54ch] font-body text-lg text-paper-muted">{t("community.intro")}</p>
         {canSave ? <ListsYourLine resume={resume} /> : null}
       </div>
+      <ListsSectionTabs current="lists" />
 
       {/* Sin `Suspense` propio (auditoría de frontend, 2026-12-04): con `fallback={null}` la barra llegaba en otro trozo del
           stream y los resultados se pintaban 196 px más arriba antes de saltar (CLS 0,09 en móvil). La página es dinámica, así

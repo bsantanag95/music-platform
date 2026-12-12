@@ -29,10 +29,17 @@ async function NewDuelPage({ searchParams }: NewDuelPageProps) {
   if (!session) redirect({ href: buildIntentAuthHref("/auth/login", { kind: "duelCreate", ...fixed }), locale });
 
   const candidate = await getDuelCandidate(fixed.entityType, fixed.id);
-  const [t, tCommon] = await Promise.all([getTranslations("duels.create"), getTranslations("common")]);
+  const [t, tCommon, tPlay] = await Promise.all([getTranslations("duels.create"), getTranslations("common"), getTranslations("duels.play")]);
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-xl flex-col gap-6 px-4 py-8 sm:py-12">
-      <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: t("title") }]} />
+      <Breadcrumbs
+        items={[
+          { label: tCommon("home"), href: "/" },
+          { label: tPlay("pageTitle"), href: "/tournaments" },
+          { label: tPlay("tabs.duels"), href: "/duels" },
+          { label: t("title") },
+        ]}
+      />
       <h1 className="font-display text-3xl font-bold tracking-tight text-paper">{t("title")}</h1>
       {candidate ? (
         <>

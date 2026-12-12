@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { AppImage } from "@/components/ui/AppImage";
@@ -32,6 +32,8 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
   const tErrors = useTranslations("errors");
   const [duel, setDuel] = useState(initial);
   const [pending, setPending] = useState(false);
+  // Mientras la página se refresca la tarjeta sigue ocupada: navegar antes descartaría el refresco (ver `refreshParent`).
+  const [refreshing, startRefresh] = useTransition();
   const [errorCode, setErrorCode] = useState<string | null>(null);
   // Lado tocado sin sesión: muestra la invitación a entrar para votarlo.
   const [inviteSide, setInviteSide] = useState<DuelSide | null>(null);
@@ -45,7 +47,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
   // Partido de liga o cruce en vivo: la página de su liga o torneo lista el voto de quien mira. Refrescar invalida la caché del router
   // del cliente, para que volver a ella no muestre la versión de antes del voto.
   function refreshParent() {
-    if (duel.window) router.refresh();
+    if (duel.window) startRefresh(() => router.refresh());
   }
 
   const locked = duel.window !== null && duel.window.state !== "open";
@@ -121,6 +123,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
         aria-describedby="duel-keys-hint"
         onKeyDown={handleKeyDown}
         data-duel
+        aria-busy={pending || refreshing}
         data-voted={voted ? duel.viewerSide : undefined}
         className={`relative flex flex-col overflow-hidden rounded-2xl border border-ink-border ${compact ? "h-[28rem]" : "h-[34rem] sm:h-[37.5rem]"}`}
       >
