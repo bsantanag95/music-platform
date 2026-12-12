@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { canCreateLive, decideMatch, isSuspicious, liveEnd, resolveStart, roundWindow, validateLiveShape, type LiveTally } from "./rules";
+
+const START = new Date("2026-12-12T12:00:00Z");
+const HOUR = 60 * 60_000;
+const tally = (overrides: Partial<LiveTally> = {}): LiveTally => ({ votes: 0, headToHead: 0, rating: null, seed: 1, ...overrides });
+
+describe("calendario (spec live-tournaments)", () => {
+  it("cada ronda abre al cerrar la anterior", () => {
+    for (const length of ["hour", "day", "three_days"] as const) {
+      expect(roundWindow(START, length, 1).opensAt).toEqual(START);
+      expect(roundWindow(START, length, 2).opensAt).toEqual(roundWindow(START, length, 1).closesAt);
+    }
+  });
+
+  it("un cuadro de 8 por horas termina a las 3 horas", () => {
+    expect(liveEnd(START, "hour", 8).getTime() - START.getTime()).toBe(3 * HOUR);
+  });
+});
+
+describe("validateLiveShape", () => {
+  const entries = ["a", "b", "c", "d"];
+  it("acepta 4 participantes distintos con título", () => expect(validateLiveShape({ title: "Pop", entries })).toBeNull());
+  it("rechaza título vacío, tamaños que no son del cuadro y repetidos", () => {
+    expect(validateLiveShape({ title: "  ", entries })).toBe("title");
+    expect(validateLiveShape({ title: "Pop", entries: [...entries, "e"] })).toBe("size");
+    expect(validateLiveShape({ title: "Pop", entries: ["a", "b", "c", "a"] })).toBe("duplicate");
+  });
+});
+
+describe("resolveStart", () => {
+  it("sin fecha o con una recién pasada, empieza ya", () => {
+    expect(resolveStart(null, START)).toEqual(START);
+    expect(resolveStart(new Date(START.getTime() - 60_000), START)).toEqual(START);
+  });
+  it("acepta hasta 14 días y rechaza lo demás", () => {
+    const later = new Date(START.getTime() + 14 * 24 * HOUR);
+    expect(resolveStart(later, START)).toEqual(later);
+    expect(resolveStart(new Date(later.getTime() + 1), START)).toBeNull();
+    expect(resolveStart(new Date(START.getTime() - 2 * HOUR), START)).toBeNull();
+    expect(resolveStart(new Date(Number.NaN), START)).toBeNull();
+  });
+});
+
+describe("canCreateLive (T8)", () => {
+  const daysAgo = (days: number) => new Date(START.getTime() - days * 24 * HOUR);
+  it("pide 30 días salvo al equipo editorial", () => {
+    expect(canCreateLive({ editorial: false, accountCreatedAt: daysAgo(29) }, START)).toBe(false);
+    expect(canCreateLive({ editorial: false, accountCreatedAt: daysAgo(30) }, START)).toBe(true);
+    expect(canCreateLive({ editorial: true, accountCreatedAt: daysAgo(0) }, START)).toBe(true);
+  });
+});
+
+describe("decideMatch", () => {
+  it("gana quien tiene más votos, aunque pierda en todo lo demás", () => {
+    expect(decideMatch(tally({ votes: 3, seed: 9 }), tally({ votes: 2, headToHead: 10, rating: 5, seed: 1 }))).toEqual({ winner: "a", decidedBy: "votes" });
+  });
+  it("desempata por enfrentamiento directo, nota media y siembra, en ese orden", () => {
+    expect(decideMatch(tally({ headToHead: 1, rating: 5 }), tally({ headToHead: 4, rating: 1 }))).toEqual({ winner: "b", decidedBy: "head_to_head" });
+    expect(decideMatch(tally({ rating: 3.5, seed: 1 }), tally({ rating: 4, seed: 2 }))).toEqual({ winner: "b", decidedBy: "rating" });
+    expect(decideMatch(tally({ rating: 4, seed: 5 }), tally({ seed: 2 }))).toEqual({ winner: "b", decidedBy: "seed" });
+  });
+});
+
+describe("isSuspicious", () => {
+  it("marca desde 10 votos con la mitad o más de cuentas nuevas", () => {
+    expect(isSuspicious(9, 9)).toBe(false);
+    expect(isSuspicious(10, 5)).toBe(true);
+    expect(isSuspicious(12, 5)).toBe(false);
+  });
+});

@@ -238,6 +238,9 @@ comunidad). No hay contenido alojado (ADR 0080).
   cada **partido** es un duelo de liga (no el duelo directo del par) que se vota solo con su jornada abierta y, al cerrar, reparte puntos.
   La tabla se deriva de los partidos cerrados. Quien la creó es su dueño: empieza las temporadas siguientes, con ascenso y descenso entre
   divisiones.
+- **Torneo en vivo** (`add-tournaments-phase6`, ADR 0086): eliminación directa, pública y con calendario, entre Artistas, Álbumes o
+  Canciones. Cada **cruce** es un duelo en vivo (no el duelo directo del par) que se vota solo con su **ronda** abierta; al cerrar, los ganadores
+  arman la ronda siguiente, hasta el **campeón**. Es distinto del torneo que comparten los cuadros personales, que no tiene calendario.
 - **Actividad**: registro de lo que un Usuario fue valorando/comentando recientemente, visible para
   quienes lo siguen — la función inspirada en el "qué estás escuchando" de MSN.
 

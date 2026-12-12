@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { DuelCard } from "@/components/duels/DuelCard";
 import { DuelComments } from "@/components/duels/DuelComments";
+import { stageKey } from "@/components/laminas/BracketRoundsView";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
@@ -14,6 +15,7 @@ import { loadCommentViewer } from "@/services/auth/session-avatar";
 import { resolveSession } from "@/services/auth/sessions";
 import { getDuel } from "@/services/duels/duels";
 import { getDuelLeagueContext } from "@/services/leagues/leagues";
+import { getDuelLiveContext } from "@/services/live/live";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { listComments, resolveDuelCommentTarget } from "@/services/social";
 
@@ -41,13 +43,17 @@ async function DuelPage({ params }: DuelPageProps) {
   const duel = await getDuel(id, userId);
   if (!duel) notFound();
 
-  const [t, tCommon, tLeague, format, league, comments, viewer, canModerate] = await Promise.all([
+  const [t, tCommon, tLeague, tLive, tBracket, format, league, live, comments, viewer, canModerate] = await Promise.all([
     getTranslations("duels"),
     getTranslations("common"),
     getTranslations("duels.leagues"),
+    getTranslations("duels.live"),
+    getTranslations("laminas.bracket"),
     getFormatter(),
     // Partido de liga (add-tournaments-phase5): la miga de su liga y su resultado.
     duel.kind === "league" ? getDuelLeagueContext(duel.id) : Promise.resolve(null),
+    // Cruce de un torneo en vivo (add-tournaments-phase6): su miga, su ronda y quién avanza.
+    duel.kind === "live" ? getDuelLiveContext(duel.id) : Promise.resolve(null),
     resolveDuelCommentTarget(duel.id).then((target) => listComments(target, 1, 20, userId)),
     loadCommentViewer(session?.user),
     userId ? getUserPermissions(userId).then((permissions) => permissions.includes("moderation.suspend_social")) : Promise.resolve(false),
@@ -60,7 +66,13 @@ async function DuelPage({ params }: DuelPageProps) {
         league.title ? { label: league.title, href: `/leagues/${league.leagueId}` } : { label: tLeague("hiddenLeague") },
         { label: title },
       ]
-    : [{ label: tCommon("home"), href: "/" }, { label: title }];
+    : live
+      ? [
+          { label: tCommon("home"), href: "/" },
+          live.title ? { label: live.title, href: `/live/${live.tournamentId}` } : { label: tLive("hidden") },
+          { label: title },
+        ]
+      : [{ label: tCommon("home"), href: "/" }, { label: title }];
   const windowLine =
     duel.window === null
       ? null
@@ -68,6 +80,8 @@ async function DuelPage({ params }: DuelPageProps) {
         ? tLeague("windowOpen", { closes: when(duel.window.closesAt) })
         : duel.window.state === "upcoming"
           ? tLeague("windowUpcoming", { opens: when(duel.window.opensAt) })
+          : live?.winnerSide && live.decidedBy
+            ? tLive("advances", { name: duel[live.winnerSide].name, reason: tLive(`decidedBy.${live.decidedBy}`) })
           : league?.points
             ? tLeague("windowClosedPoints", { a: duel.a.name, pa: league.points.a, b: duel.b.name, pb: league.points.b })
             : tLeague("windowClosed");
@@ -79,7 +93,9 @@ async function DuelPage({ params }: DuelPageProps) {
         <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
           {league
             ? tLeague("matchKicker", { season: league.season, division: tLeague(`division.${league.level as 1 | 2 | 3 | 4}`), matchday: league.matchday })
-            : t(`kicker.${duel.entityType}`)}
+            : live
+              ? tLive("matchKicker", { stage: tBracket(`stages.${stageKey(live.participants)}`) })
+              : t(`kicker.${duel.entityType}`)}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">
           <Link href={duel.a.href} className="hover:text-amber">{duel.a.name}</Link>

@@ -18,7 +18,7 @@ export const ReportContentResponseSchema = z.object({
 });
 
 export const ModerationStatusSchema = z.enum(["pending", "resolved", "dismissed"]);
-export const ModerationTargetTypeSchema = z.enum(["comment", "review", "list", "concert", "league"]);
+export const ModerationTargetTypeSchema = z.enum(["comment", "review", "list", "concert", "league", "live"]);
 export const ModerationReportQuerySchema = z.object({
   status: ModerationStatusSchema.default("pending"),
   targetType: z.enum(["comment", "review", "user", "concert"]).optional(),

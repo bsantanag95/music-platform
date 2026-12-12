@@ -1,3 +1,4 @@
+import type { VideoStoryboard } from "@/lib/share/video/storyboard";
 import type { ShareFormat, ShareLocale, ShareTargetKind } from "@/lib/share/kinds";
 
 // Objetivo de compartir (design D3 de add-share-foundation): todo lo que la imagen y los metadatos necesitan,
@@ -177,4 +178,6 @@ export interface ShareTarget {
   /** Formatos que ofrece, con el primero por defecto. Sin esto, Enlace e Historia. */
   formats?: ShareFormat[];
   card: ShareCard;
+  /** Guion del video corto (add-tournaments-phase6): solo en cuadros y torneos en vivo con campeón. */
+  video?: VideoStoryboard;
 }

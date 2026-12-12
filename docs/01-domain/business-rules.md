@@ -622,6 +622,19 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   actual en curso, `SEASON_IN_PROGRESS`, 409): los `k` primeros de cada división suben y los `k` últimos de la de arriba bajan.
 - Quien modera puede ocultar y restaurar una liga; oculta, su página da 404.
 
+## Torneos en vivo (`add-tournaments-phase6`, ADR 0086)
+
+- Un torneo en vivo es público y de eliminación directa: 4, 8, 16, 32 o 64 participantes del mismo tipo, sin repetir, en orden de siembra.
+- Lo crea el equipo editorial (`editorial.author`, sin tope) o una cuenta con al menos 30 días (`LIVE_NOT_ELIGIBLE`, 403) y sin otro torneo en
+  vivo sin terminar (`LIVE_LIMIT_REACHED`, 409; uno programado cuenta). Empieza ya o dentro de los próximos 14 días. No se edita después.
+- Todas las rondas duran lo mismo: 1 hora, 1 día o 3 días. Cada una abre al cerrar la anterior, por calendario, aunque nadie esté mirando.
+- Cada cruce es un duelo en vivo: se vota, se cambia o se retira el voto solo con su ronda abierta (`DUEL_CLOSED`, 409). Abierto, el reparto solo
+  lo ve quien votó; cerrado, todos. No es el enfrentamiento directo del par ni aparece en los listados de duelos.
+- Avanza el más votado. Con empate (también 0–0) decide, en orden: los votos del enfrentamiento directo del par, la nota media de la casa (si
+  ambos tienen) y la mejor siembra. Votos, ganador y criterio quedan congelados.
+- Quien modera puede ocultar y restaurar un torneo (oculto, su página da 404) y ve una señal en los lados con 10 votos o más de los que la mitad
+  o más son de cuentas con menos de 7 días al votar. La señal no cambia el resultado.
+
 ## Grupos + eliminación (`add-tournaments-phase4`, ADR 0084)
 
 - Un cuadro (y su torneo) es de eliminación directa o de grupos + eliminación. Grupos: 8, 16, 32 o 64 participantes en grupos de 4

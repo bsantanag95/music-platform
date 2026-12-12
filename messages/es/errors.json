@@ -457,6 +457,18 @@
   },
   "DUEL_CLOSED": {
     "title": "Votación cerrada",
-    "description": "La jornada de este duelo no está abierta."
+    "description": "La votación de este duelo no está abierta."
+  },
+  "LIVE_NOT_FOUND": {
+    "title": "Torneo no encontrado",
+    "description": "El torneo en vivo no existe o ya no está disponible."
+  },
+  "LIVE_LIMIT_REACHED": {
+    "title": "Ya tienes un torneo en vivo",
+    "description": "Espera a que termine tu torneo en vivo para crear otro."
+  },
+  "LIVE_NOT_ELIGIBLE": {
+    "title": "Cuenta muy nueva",
+    "description": "Para crear un torneo en vivo, tu cuenta necesita al menos 30 días."
   }
 }

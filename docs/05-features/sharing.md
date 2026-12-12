@@ -323,6 +323,16 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 - No lleva quién vota, el reparto ni el total: es una frase, como escribir «voto por X», así que sigue en la caché inmutable del duelo y
   cualquiera puede generar la de cualquier lado sin revelar nada.
 
+### 4.3e Torneo en vivo y video corto (`add-tournaments-phase6`, ADR 0086)
+
+- Tipo de objetivo `live` (Publicación, Historia, Enlace): el marco del cuadro, **solo texto**, con la ronda que se vota o el campeón. Se arma
+  como anónimo: ningún reparto abierto llega a la imagen.
+- **Video** (9:16, 1080×1920, unos 10 s, sin audio): el título, cada ronda con quién avanza y el campeón. Se ofrece en la hoja de compartir de un
+  cuadro o un torneo en vivo con campeón, también de un cuadro privado propio. Con 8 cruces o menos se ven los dos nombres; con más, quiénes
+  avanzan. La marca y la dirección están en todos los fotogramas.
+- Se graba en el navegador y en tiempo real; queda para ver, descargar (MP4 o WebM, según el navegador) o pasar al menú del sistema. No se sube
+  nada. Código en `src/lib/share/video/`: guion y tiempos (puros), dibujo, soporte y grabación.
+
 ### 4.4 Otras láminas propuestas
 
 Ordenadas por valor estimado / costo. Ninguna entra en la primera ronda; quedan registradas para no

@@ -5,9 +5,9 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { artist, duel, league, leagueDivision, leagueEntry, leagueMatch, leagueSeason, recording, releaseGroup } from "@/db/schema";
+import { duel, league, leagueDivision, leagueEntry, leagueMatch, leagueSeason } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import { canonicalPair, type DuelEntityType, type DuelSide } from "@/lib/duels";
+import { DUEL_SIDE_COLUMNS, canonicalPair, type DuelEntityType, type DuelSide } from "@/lib/duels";
 import {
   LEAGUE_LIMITS,
   matchdayCount,
@@ -21,17 +21,12 @@ import {
   type LeagueCadence,
   type LeagueSeasonStatus,
 } from "@/lib/leagues/rules";
-import { resolveSides, type DuelSideView } from "@/services/duels/duels";
+import { assertEntitiesExist, resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { closeDueMatches } from "./close";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const ENTRY_COLUMN = { artist: "artistId", "release-group": "releaseGroupId", recording: "recordingId" } as const;
-const DUEL_SIDE_COLUMNS = {
-  artist: { a: "aArtistId", b: "bArtistId" },
-  "release-group": { a: "aReleaseGroupId", b: "bReleaseGroupId" },
-  recording: { a: "aRecordingId", b: "bRecordingId" },
-} as const;
 
 export interface CreateLeagueInput {
   title: string;
@@ -40,12 +35,6 @@ export interface CreateLeagueInput {
   promotionSpots: number;
   /** Participantes de cada división, de Primera hacia abajo, en su orden de alta. */
   divisions: string[][];
-}
-
-async function assertEntitiesExist(entityType: DuelEntityType, ids: string[]) {
-  const table = entityType === "artist" ? artist : entityType === "release-group" ? releaseGroup : recording;
-  const rows = await db.select({ id: table.id }).from(table).where(inArray(table.id, ids));
-  if (rows.length !== new Set(ids).size) throw new ApiError("INVALID_TARGET", 404, "El objetivo no existe");
 }
 
 /** Bloquea al dueño en la transacción y comprueba el límite de ligas con temporada en curso. */

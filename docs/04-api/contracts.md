@@ -2733,11 +2733,11 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   `SOCIAL_SUSPENSION_ACTIVE` (403).
 - `GET /api/duels/{id}` (público): `{ duel }` con `id`, `entityType`, `a`/`b` (`id`, `name`, `artistName`, `href`, `imageUrl`,
   `imageCredit`, `initials`, `color`), `totalVotes`, `viewerSide` (`"a"|"b"|null`), `results` (`{ a: { votes, percent }, b }` solo
-  si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`. Desde `add-tournaments-phase5` suma `kind` (`"direct"|"league"`)
-  y `window` (`{ opensAt, closesAt, state: "upcoming"|"open"|"closed" }` en un partido de liga, `null` en un directo); un partido cerrado
+  si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`. Desde `add-tournaments-phase5` suma `kind` (`"direct"|"league"|"live"`)
+  y `window` (`{ opensAt, closesAt, state: "upcoming"|"open"|"closed" }` en un partido de liga o un cruce en vivo, `null` en un directo); un partido cerrado
   trae `results` para todos, con sus votos congelados.
 - `PUT /api/duels/{id}/vote` (sesión): `{ side: "a"|"b" }` → `{ duel }` (vota o cambia el voto). `DELETE` retira el voto → `{ duel }`.
-  `RATE_LIMITED` (429) por cuenta. En un partido de liga fuera de su jornada, `409 DUEL_CLOSED` (también al retirar).
+  `RATE_LIMITED` (429) por cuenta. En un partido de liga o un cruce en vivo fuera de su ventana, `409 DUEL_CLOSED` (también al retirar).
 - `GET|POST /api/duels/{id}/comments`: mismos parámetros y respuesta que los comentarios del catálogo, sin `topic`
   (`INVALID_TOPIC` si llega). Cada comentario suma `authorDuelSide` (`"a"|"b"|null`). `404 DUEL_NOT_FOUND`.
 - `GET /api/share/image/duel/{id}`: imagen `story` o `link`, sin reparto ni votos.
@@ -2751,6 +2751,18 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   `403 PERMISSION_DENIED`, `409 SEASON_IN_PROGRESS`, `409 LEAGUE_LIMIT_REACHED`.
 - `PATCH /api/moderation/content/league/{id}`: `{ action: "hide"|"restore", reason }`, como una lista. `404 LEAGUE_NOT_FOUND`.
 - `GET /api/share/image/league/{id}`: tabla de Primera, solo texto (`post`, `story`, `link`).
+
+## Torneos en vivo (`add-tournaments-phase6`, ADR 0086)
+
+- `POST /api/live` (sesión): `{ title, entityType, roundLength: "hour"|"day"|"three_days", startsAt: ISO | null, entries: uuid[] }` (4, 8, 16, 32
+  o 64, en orden de siembra; `startsAt: null` empieza ya y, con fecha, dentro de los próximos 14 días) → `201 { id }`. Errores:
+  `VALIDATION_ERROR` (400), `INVALID_TARGET` (404), `LIVE_NOT_ELIGIBLE` (403, cuenta de menos de 30 días sin `editorial.author`),
+  `LIVE_LIMIT_REACHED` (409, ya tiene uno sin terminar), `SOCIAL_SUSPENSION_ACTIVE` (403).
+- Los cruces se votan por `/api/duels/{id}/vote`; su `kind` es `"live"`.
+- `PATCH /api/moderation/content/live/{id}`: `{ action: "hide"|"restore", reason }`, como una lista. `404 LIVE_NOT_FOUND`.
+- `GET /api/share/image/live/{id}`: el cuadro, solo texto (`post`, `story`, `link`).
+- Los datos de compartir (`GET /api/share/payload/{kind}/{ref}` y los que la página pasa a la hoja) suman `video` en un cuadro o un torneo en vivo con
+  campeón: el guion de textos que el navegador dibuja y graba. `POST /api/share/events` admite `format: "video"`.
 
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 

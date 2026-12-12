@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { shareEvent } from "@/db/schema";
-import { SHARE_CHANNELS, SHARE_FORMATS, SHARE_TARGET_KINDS } from "@/lib/share/kinds";
+import { SHARE_CHANNELS, SHARE_EVENT_FORMATS, SHARE_TARGET_KINDS } from "@/lib/share/kinds";
 import { log } from "@/lib/log";
 
 // Medición de lo que se comparte (spec share-events, D13 de docs/05-features/sharing.md). Solo qué, por
@@ -13,7 +13,7 @@ export const shareEventInputSchema = z.object({
   kind: z.enum(SHARE_TARGET_KINDS),
   ref: z.string().min(1).max(200),
   channel: z.enum(SHARE_CHANNELS),
-  format: z.enum(SHARE_FORMATS),
+  format: z.enum(SHARE_EVENT_FORMATS),
 });
 
 export type ShareEventInput = z.infer<typeof shareEventInputSchema>;

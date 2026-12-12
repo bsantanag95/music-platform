@@ -8,10 +8,12 @@ import {
   hideComment,
   hideLeague,
   hideList,
+  hideLive,
   restoreLeague,
   hideReview,
   restoreComment,
   restoreList,
+  restoreLive,
   restoreReview,
 } from "@/services/moderation";
 import { hideConcert, restoreConcert } from "@/services/concerts/community";
@@ -44,6 +46,10 @@ export const PATCH = withErrorHandling(async (
     // Ligas (add-tournaments-phase5).
     if (action === "hide") await hideLeague(actor.id, targetId, parsed.data.reason);
     else await restoreLeague(actor.id, targetId, parsed.data.reason);
+  } else if (targetTypeParsed.data === "live") {
+    // Torneos en vivo (add-tournaments-phase6).
+    if (action === "hide") await hideLive(actor.id, targetId, parsed.data.reason);
+    else await restoreLive(actor.id, targetId, parsed.data.reason);
   } else {
     if (action === "hide") await hideList(actor.id, targetId, parsed.data.reason);
     else await restoreList(actor.id, targetId, parsed.data.reason);

@@ -42,9 +42,9 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
   const pendingVote = useRef(false);
   const router = useRouter();
 
-  // Partido de liga: la página de la liga lista el voto de quien mira. Refrescar invalida la caché del router del cliente, para que
-  // volver a la liga no muestre la versión de antes del voto.
-  function refreshLeague() {
+  // Partido de liga o cruce en vivo: la página de su liga o torneo lista el voto de quien mira. Refrescar invalida la caché del router
+  // del cliente, para que volver a ella no muestre la versión de antes del voto.
+  function refreshParent() {
     if (duel.window) router.refresh();
   }
 
@@ -64,7 +64,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
       const { duel: next } = await voteDuel(duel.id, side);
       setDuel(next);
       setSkipped(false);
-      refreshLeague();
+      refreshParent();
       if (next.results) {
         setAnnouncement(t("announceVote", { name: next[side].name, percent: next.results[side].percent }));
       }
@@ -83,7 +83,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
       const { duel: next } = await withdrawDuelVote(duel.id);
       setDuel(next);
       setAnnouncement(t("announceWithdrawn"));
-      refreshLeague();
+      refreshParent();
     } catch (error) {
       setErrorCode(error instanceof ApiError ? error.code : "INTERNAL_ERROR");
     } finally {
@@ -147,7 +147,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
           </button>
         )}
       </div>
-      {voted && !locked ? <p className="font-data text-xs text-paper-muted">{t(duel.window ? "league.changeHint" : "changeHint")}</p> : null}
+      {voted && !locked ? <p className="font-data text-xs text-paper-muted">{t(duel.kind === "live" ? "live.changeHint" : duel.window ? "league.changeHint" : "changeHint")}</p> : null}
       {duel.viewerSide ? (
         <>
           <button
@@ -231,7 +231,8 @@ function SideImage({ view, entityType, dimmed }: { view: DuelSideView; entityTyp
   );
 }
 
-function VoteInvite({ duelId, side, name }: { duelId: string; side: DuelSide; name: string }) {
+/** Invitación a entrar para votar un lado; también la usan los cruces de un torneo en vivo. */
+export function VoteInvite({ duelId, side, name }: { duelId: string; side: DuelSide; name: string }) {
   const t = useTranslations("duels.invite");
   const intent = { kind: "duel", id: duelId, side } as const;
   return (

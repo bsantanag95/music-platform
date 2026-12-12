@@ -6,8 +6,10 @@ import { localeHref } from "@/lib/catalog-links";
 import type { ShareFormat, ShareLocale } from "@/lib/share/kinds";
 import { isValidUuid } from "@/lib/validation";
 import { activeUserCondition } from "@/services/auth/account-status";
+import { appDomain } from "@/lib/share/app-url";
+import { bracketScenes } from "@/lib/share/video/storyboard";
 import { getOwnedBracket, getUserBracket, type BracketDetail } from "@/services/laminas/brackets";
-import { shareTranslator } from "../i18n";
+import { shareAppName, shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
 import { clipDescription, downloadName, ifVisible } from "./shared";
 
@@ -57,14 +59,19 @@ export async function loadBracketTarget(id: string, locale: ShareLocale, options
   const handle = `@${owner.username}`;
   const name = owner.displayName?.trim();
   const byline = name ? `${name} · ${handle}` : handle;
-  const championId = bracketChampion(
-    bracketRounds(
-      bracket.items.map((item) => item.id),
-      bracket.picks,
-      bracket.layout,
-    ),
+  const rounds = bracketRounds(
+    bracket.items.map((item) => item.id),
+    bracket.picks,
+    bracket.layout,
   );
-  const champion = championId ? (bracket.items.find((item) => item.id === championId)?.target.title ?? null) : null;
+  const titleOf = new Map(bracket.items.map((item) => [item.id, item.target.title]));
+  const championId = bracketChampion(rounds);
+  const champion = championId ? (titleOf.get(championId) ?? null) : null;
+  const video = bracketScenes(
+    rounds,
+    (itemId) => titleOf.get(itemId) ?? null,
+    (stage) => (stage === "groups" ? t("share.image.video.qualified") : t(`share.image.bracket.stages.${STAGE_KEYS[stage]!}`)),
+  );
   const stages = bracketStages(bracket).map((stage) => ({ label: t(`share.image.bracket.stages.${STAGE_KEYS[stage.participants]!}`), names: stage.names }));
   const participants = t("share.image.bracket.participants", { count: bracket.size });
   const count = bracket.layout === "groups" ? `${participants} · ${t("share.image.bracket.groupsFormat")}` : participants;
@@ -96,5 +103,18 @@ export async function loadBracketTarget(id: string, locale: ShareLocale, options
         stages,
       },
     },
+    ...(video
+      ? {
+          video: {
+            kicker: t("share.image.kicker.bracket"),
+            title: bracket.title,
+            byline,
+            championLabel: t("share.image.bracket.champion"),
+            appName: shareAppName(locale),
+            domain: appDomain(),
+            ...video,
+          },
+        }
+      : {}),
   };
 }

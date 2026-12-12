@@ -1598,6 +1598,19 @@ atómicas desde `src/db/shared-limits.ts`.
   `points_b`, `closed_at`), todo nulo o todo lleno; `chk_league_match_result` exige los puntos de la regla T7.
 - `moderation_action.league_id` (SET NULL) entra en `moderation_action_target_check`; `share_event.target_kind` admite `league`.
 
+## Torneos en vivo (migración `0117`, openspec `add-tournaments-phase6`, ADR 0086)
+
+- `duel.kind` admite `live`; `chk_duel_window` y el trigger `trg_duel_vote_window` valen para todo duelo que no sea `direct`.
+- `live_tournament`: `owner_id` (SET NULL), `title` (1–100), `entity_type`, `size` (4–64, potencia de 2), `round_length`
+  (`hour`/`day`/`three_days`), `status` (`active`/`finished`), `starts_at < ends_at` y moderación (`moderation_status`, como `league`).
+- `live_entry`: arco exclusivo al catálogo (RESTRICT), `ref` generado, `position` 0–63 (siembra), PK `(tournament_id, position)` y
+  `uq_live_entry_ref (tournament_id, ref)`.
+- `live_match`: PK `(tournament_id, round, slot)`, `duel_id` único (RESTRICT) y el resultado congelado (`votes_a`, `votes_b`, `winner_side`,
+  `decided_by` `votes`/`head_to_head`/`rating`/`seed`, `closed_at`), todo nulo o todo lleno (`chk_live_match_result`). Los cruces de una ronda se
+  crean al cerrar la anterior.
+- `moderation_action.live_tournament_id` (SET NULL) entra en `moderation_action_target_check`; `share_event.target_kind` admite `live` y
+  `share_event.format`, `video`.
+
 ## Grupos + eliminación (migración `0115`, openspec `add-tournaments-phase4`, ADR 0084)
 
 - `chk_user_list_lamina_format`: `bracket` admite además `g8`, `g16`, `g32`, `g64` (total de participantes, en grupos de 4).
