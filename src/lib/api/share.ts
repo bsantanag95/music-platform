@@ -1,7 +1,7 @@
 import { apiFetch } from "./client";
 import { lazySchemas } from "./lazy-schemas";
 import type { OwnShareState } from "./schemas/share";
-import type { ShareChannel, ShareFormat, ShareTargetKind } from "@/lib/share/kinds";
+import type { ShareChannel, ShareEventFormat, ShareTargetKind } from "@/lib/share/kinds";
 
 export type { OwnShareState } from "./schemas/share";
 
@@ -14,7 +14,7 @@ export function postShareEvent(input: {
   kind: ShareTargetKind;
   ref: string;
   channel: ShareChannel;
-  format: ShareFormat;
+  format: ShareEventFormat;
 }): void {
   apiFetch("/api/share/events", commonSchemas.NoContentResponseSchema, {
     method: "POST",

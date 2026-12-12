@@ -1,0 +1,43 @@
+## ADDED Requirements
+
+### Requirement: Página del torneo en vivo
+`/live/<id>` SHALL mostrar título, ronda en curso con su cierre y cuenta regresiva, los cruces de la ronda para votar en la misma página, el cuadro
+completo y, terminado, el campeón. El reparto de un cruce abierto SHALL verse solo tras votarlo.
+
+#### Scenario: Votar sin salir
+- **WHEN** alguien con sesión toca un lado de un cruce de la ronda abierta
+- **THEN** su voto queda registrado y ve el reparto sin cambiar de página
+
+#### Scenario: Torneo programado
+- **WHEN** se abre un torneo que todavía no empieza
+- **THEN** se ven los cruces de la primera ronda sin poder votar y cuándo abren
+
+### Requirement: Refresco
+Con una ronda abierta o por abrir, la página SHALL refrescarse sola cada 30 segundos mientras la pestaña esté visible y al llegar la hora de
+cierre o de inicio.
+
+#### Scenario: Cambio de ronda
+- **WHEN** llega la hora de cierre con la página abierta
+- **THEN** aparece la ronda siguiente sin recargar a mano
+
+### Requirement: Alta del torneo en vivo
+`/live/new` SHALL permitir, con sesión y permiso, elegir tipo, duración de las rondas, inicio y participantes en orden de siembra. Sin permiso SHALL
+explicar el motivo en lugar del formulario.
+
+#### Scenario: Sin antigüedad
+- **WHEN** una cuenta de 5 días abre `/live/new`
+- **THEN** ve que hacen falta 30 días y no ve el formulario
+
+### Requirement: En vivo en Jugar
+Jugar SHALL mostrar primero un estante con los torneos en vivo visibles sin terminar.
+
+#### Scenario: Estante
+- **WHEN** hay un torneo en vivo en curso
+- **THEN** aparece en «En vivo» con su ronda
+
+### Requirement: Imagen del torneo en vivo
+El torneo en vivo SHALL compartirse con la imagen del cuadro, solo con texto, en Publicación, Historia y Enlace.
+
+#### Scenario: Compartir
+- **WHEN** se comparte un torneo en vivo
+- **THEN** la imagen muestra las rondas y el campeón o «en juego»

@@ -33,6 +33,7 @@ export function BracketRoundsView({
   onPick,
   matchNote,
   championLabel,
+  showChampion = true,
   layout = "knockout",
 }: {
   items: BracketViewItem[];
@@ -43,6 +44,8 @@ export function BracketRoundsView({
   matchNote?: (match: BracketMatch) => string | null;
   /** Etiqueta del campeón ("Campeón de la comunidad"); sin ella, "Campeón". */
   championLabel?: string;
+  /** `false` si la página ya muestra al campeón aparte (torneos en vivo). */
+  showChampion?: boolean;
 }) {
   const t = useTranslations("laminas.bracket");
   const byId = new Map(items.map((item) => [item.id, item]));
@@ -82,10 +85,12 @@ export function BracketRoundsView({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="flex flex-col gap-0.5">
-        <span className="font-data text-xs uppercase tracking-wider text-paper-muted">{championItem ? (championLabel ?? t("champion")) : t("inPlay")}</span>
-        <span className={`font-display text-2xl ${championItem ? "text-amber" : "text-paper-muted"}`}>{championItem ? championItem.title : "?"}</span>
-      </p>
+      {showChampion ? (
+        <p className="flex flex-col gap-0.5">
+          <span className="font-data text-xs uppercase tracking-wider text-paper-muted">{championItem ? (championLabel ?? t("champion")) : t("inPlay")}</span>
+          <span className={`font-display text-2xl ${championItem ? "text-amber" : "text-paper-muted"}`}>{championItem ? championItem.title : "?"}</span>
+        </p>
+      ) : null}
       {tables.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h3 className="font-display text-lg text-paper">{t("groupsTitle")}</h3>
@@ -144,7 +149,7 @@ export function BracketRoundsView({
           {knockoutPending ? <p className="font-data text-xs text-paper-muted">{t("knockoutPending")}</p> : null}
         </section>
       ) : null}
-      <div className="-mx-4 overflow-x-auto px-4 pb-2">
+      <div className="relative -mx-4 overflow-x-auto px-4 pb-2">
         <ol className="flex min-w-max gap-3">
           {rounds.map((matches) => (
             <li key={matches[0]!.round} className="flex w-52 shrink-0 flex-col gap-2">

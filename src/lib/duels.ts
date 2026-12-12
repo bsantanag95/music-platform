@@ -5,13 +5,20 @@
 export const DUEL_ENTITY_TYPES = ["artist", "release-group", "recording"] as const;
 export type DuelEntityType = (typeof DUEL_ENTITY_TYPES)[number];
 
-/** Tipo de duelo (0116, ADR 0085): el enfrentamiento directo de un par, o un partido de liga con ventana de voto. */
-export const DUEL_KINDS = ["direct", "league"] as const;
+/** Tipo de duelo: el enfrentamiento directo de un par, un partido de liga (0116, ADR 0085) o un cruce de un torneo en vivo (0117, ADR 0086). Los dos últimos, con ventana de voto. */
+export const DUEL_KINDS = ["direct", "league", "live"] as const;
 export type DuelKind = (typeof DUEL_KINDS)[number];
 
 /** Lado de un duelo: `a` y `b` siguen la forma canónica del par (`a_ref < b_ref`), no el orden de creación. */
 export const DUEL_SIDES = ["a", "b"] as const;
 export type DuelSide = (typeof DUEL_SIDES)[number];
+
+/** Columnas de `duel` de cada lado según el tipo de entidad (claves de drizzle). */
+export const DUEL_SIDE_COLUMNS = {
+  artist: { a: "aArtistId", b: "bArtistId" },
+  "release-group": { a: "aReleaseGroupId", b: "bReleaseGroupId" },
+  recording: { a: "aRecordingId", b: "bRecordingId" },
+} as const satisfies Record<DuelEntityType, Record<DuelSide, string>>;
 
 export function isDuelSide(value: unknown): value is DuelSide {
   return value === "a" || value === "b";

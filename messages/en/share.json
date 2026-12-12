@@ -25,6 +25,24 @@
       "story": "Story",
       "post": "Post",
       "square": "Square"
+    },
+    "video": {
+      "title": "Video",
+      "create": "Create video",
+      "hint": "Vertical, about 10 seconds. It is recorded in this browser: keep this tab visible.",
+      "recording": "Recording… {percent}%",
+      "progress": "Recording progress",
+      "cancel": "Cancel",
+      "ready": "Video ready",
+      "preview": "Video preview: {alt}",
+      "download": "Download video",
+      "share": "Share video",
+      "again": "Record again",
+      "webm": "This browser records in WebM; some networks only accept MP4.",
+      "errors": {
+        "hidden": "Recording stopped because this tab was hidden or covered. Try again with the tab in view.",
+        "failed": "The video couldn't be created. Try again."
+      }
     }
   },
   "image": {
@@ -61,7 +79,8 @@
       "duel": "Duel",
       "bracket": "Bracket",
       "tournament": "Tournament",
-      "league": "League"
+      "league": "League",
+      "live": "Live tournament"
     },
     "category": {
       "studio": "Studio album",
@@ -174,6 +193,13 @@
       "table": "Table",
       "points": "pts",
       "firstDivision": "Division 1"
+    },
+    "live": {
+      "open": "Voting now: {stage}",
+      "upcoming": "Not started yet"
+    },
+    "video": {
+      "qualified": "Through from groups"
     }
   },
   "commentTitle": "Comment by {author}",

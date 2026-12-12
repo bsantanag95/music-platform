@@ -32,7 +32,7 @@ imágenes de Next 15.5.22 con AVIF y SVG).
 
 | Header | Valor | Por qué |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'self'`, scripts y estilos propios (`'unsafe-inline'`), imágenes `https:`, `connect-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` | Corta scripts de otros orígenes, plugins, `<base>` ajeno, formularios que envían a otro sitio y que la app se cargue en un iframe ajeno |
+| `Content-Security-Policy` | `default-src 'self'`, scripts y estilos propios (`'unsafe-inline'`), imágenes `https:`, `media-src 'self' blob:` (la vista previa del video que se graba en el navegador, ADR 0086), `connect-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` | Corta scripts de otros orígenes, plugins, `<base>` ajeno, formularios que envían a otro sitio y que la app se cargue en un iframe ajeno |
 | `X-Frame-Options` | `DENY` | Clickjacking en navegadores sin `frame-ancestors` |
 | `X-Content-Type-Options` | `nosniff` | Que el navegador no reinterprete una respuesta como script |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | No filtrar rutas (usuarios, listas) a sitios externos |

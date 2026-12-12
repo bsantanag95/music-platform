@@ -1,6 +1,6 @@
 # Torneos y enfrentamientos directos
 
-**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). ✅ Fase 2 implementada (2026-12-11) en `add-tournaments-phase2` (ADR 0083): torneo compartido, «Arma la tuya», cuadro de la comunidad, página del torneo, sección «Torneos» en artista, disco y canción, y cuadros en el perfil. ✅ Fase 4 implementada (2026-12-11) en `add-tournaments-phase4`: formato grupos + eliminación. ✅ Fase 5 implementada (2026-12-11) en `add-tournaments-phase5` (ADR 0085): ligas comunitarias por jornadas, con temporadas, divisiones, y ascenso y descenso. ✅ Fase 3 implementada (2026-12-11) en `add-tournaments-phase3`: hub «Jugar» (`/play`), duelo destacado en Inicio sin sesión, «Para jugar» con sesión y la imagen «Mi voto». Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
+**Estado:** ✅ Fase 1 implementada (2026-12-10) en `add-tournaments-phase1`: tramo A (duelos y enfrentamientos directos) y tramo B (torneo personal como Lámina del cuadro, con su imagen tipográfica). ✅ Fase 2 implementada (2026-12-11) en `add-tournaments-phase2` (ADR 0083): torneo compartido, «Arma la tuya», cuadro de la comunidad, página del torneo, sección «Torneos» en artista, disco y canción, y cuadros en el perfil. ✅ Fase 4 implementada (2026-12-11) en `add-tournaments-phase4`: formato grupos + eliminación. ✅ Fase 5 implementada (2026-12-11) en `add-tournaments-phase5` (ADR 0085): ligas comunitarias por jornadas, con temporadas, divisiones, y ascenso y descenso. ✅ Fase 3 implementada (2026-12-11) en `add-tournaments-phase3`: hub «Jugar» (`/play`), duelo destacado en Inicio sin sesión, «Para jugar» con sesión y la imagen «Mi voto». ✅ Fase 6 implementada (2026-12-12) en `add-tournaments-phase6` (ADR 0086): torneos en vivo por rondas y video corto del cuadro. Propuesta original 2026-12-09. Documento de dirección: reúne la idea completa antes de abrir cualquier cambio de
 OpenSpec, para que cada cambio posterior parta del mismo contexto. Lo implementado está en el estado de arriba; el resto sigue siendo dirección. Las decisiones de la §11 que
 figuran como **adoptadas** salen de la conversación con el dueño del producto; las **abiertas** se resuelven en la
 auditoría y los mockups, o en el cambio que las implementa, que actualiza esta tabla en el mismo cambio.
@@ -249,7 +249,7 @@ la comunidad acumulada y la marca.
 | T5 | Voto sin cuenta | No se permite · aparte · con tope · confirmado al registrarse | ✅ **Confirmado al registrarse** (fase 1): sin cuenta no se vota; el toque guarda la intención (`?duelo=<id>:<lado>`) y el voto se emite al volver con sesión |
 | T6 | Tipos de participante | Artista, disco, canción · + géneros · + premios | ✅ **Artista, disco y canción**; otros más adelante |
 | T7 | Empate en liga | No existe · por umbral de votos · por diferencia mínima | ✅ **Puntos por margen**: 55 % o más, 3 y 0; de 51 a 54 %, 2 y 1; empate (también 0–0), 1 y 1 (ADR 0085) |
-| T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ⏳ Abierta (propuesta: editorial y antigüedad) |
+| T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ✅ **Equipo editorial, y cuentas con 30 días o más** con un torneo en vivo a la vez (ADR 0086) |
 | T9 | Navegación | Pestaña propia en el header · hub "Jugar" con tier lists y Top N | ✅ **Hub "Jugar"** (fase 3): `/play` con torneos, enfrentamientos, tier lists y Tops; enlace en la barra general |
 | T10 | ¿El duelo muestra su dato en el catálogo? | Solo historial cara a cara · además "% de duelos ganados" en la ficha | ✅ **Sin "% de duelos ganados"** (fase 2): la ficha muestra palmarés y duelos |
 | T11 | Carátulas en cuadros grandes | Fichas tipográficas en rondas tempranas · ADR nuevo | ✅ **Lámina del cuadro solo con texto** (mockup D); caras solo en las imágenes de un duelo |
@@ -286,4 +286,7 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
    en curso), de 1 a 4 divisiones de 4 a 20, jornadas diarias o semanales. Cada partido es un duelo que se vota con su jornada abierta;
    al cerrar reparte puntos (T7) y la tabla se arma sola. El dueño empieza la temporada siguiente con ascenso y descenso. Pendiente:
    avisos de jornada, "Tus duelos de hoy" y la división en la ficha del catálogo.
-6. **Modo en vivo** y video corto, cuando haya masa crítica.
+6. **Modo en vivo** y video corto. ✅ Hecha (ADR 0086): eliminación directa de 4 a 64 con rondas de 1 hora, 1 día o 3 días que votan todos a la
+   vez; avanza el más votado (empate: cara a cara, nota de la casa, siembra). El video de unos 10 s se graba en el navegador, para cuadros y
+   torneos en vivo con campeón. Pendiente: avisos de ronda, grupos en vivo, editar o cancelar un torneo, el palmarés en vivo en la ficha del
+   catálogo y audio en el video.

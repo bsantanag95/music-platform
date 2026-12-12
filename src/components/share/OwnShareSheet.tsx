@@ -8,6 +8,7 @@ import { downloadUrl } from "@/lib/share/channels";
 import type { ShareFormat } from "@/lib/share/kinds";
 import { ShareFormatPicker, ShareImagePreview, ShareSheet, shareFileName } from "./ShareSheet";
 import { ShareTrigger } from "./ShareButton";
+import { ShareVideo } from "./ShareVideo";
 
 // Hoja de lo propio (spec share-sheet, "Compartir algo propio que no es público"). Pide el estado al abrirse, así que
 // mostrar el botón no cuesta ninguna consulta. Lo público usa la hoja normal; lo que no lo es, un aviso con el gesto
@@ -121,6 +122,9 @@ export function OwnShareSheet({
           >
             {t("download")}
           </a>
+          {data.payload.video ? (
+            <ShareVideo kind={kind} refId={refId} video={data.payload.video} alt={data.payload.imageAlt} downloadName={data.payload.downloadName} />
+          ) : null}
         </>
       ) : failed ? null : (
         <p role="status" className="font-body text-sm text-paper-muted">

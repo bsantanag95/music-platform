@@ -457,6 +457,18 @@
   },
   "DUEL_CLOSED": {
     "title": "Voting closed",
-    "description": "This duel’s matchday is not open."
+    "description": "Voting for this duel is not open."
+  },
+  "LIVE_NOT_FOUND": {
+    "title": "Tournament not found",
+    "description": "The live tournament doesn't exist or is no longer available."
+  },
+  "LIVE_LIMIT_REACHED": {
+    "title": "You already have a live tournament",
+    "description": "Wait until your live tournament ends to create another."
+  },
+  "LIVE_NOT_ELIGIBLE": {
+    "title": "Account too new",
+    "description": "To create a live tournament, your account must be at least 30 days old."
   }
 }

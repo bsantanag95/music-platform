@@ -25,6 +25,24 @@
       "story": "Historia",
       "post": "Publicación",
       "square": "Cuadrado"
+    },
+    "video": {
+      "title": "Video",
+      "create": "Crear video",
+      "hint": "Vertical, de unos 10 segundos. Se graba en este navegador: deja esta pestaña a la vista.",
+      "recording": "Grabando… {percent} %",
+      "progress": "Avance de la grabación",
+      "cancel": "Cancelar",
+      "ready": "Video listo",
+      "preview": "Vista previa del video: {alt}",
+      "download": "Descargar video",
+      "share": "Compartir video",
+      "again": "Grabar de nuevo",
+      "webm": "Este navegador graba en WebM; algunas redes solo aceptan MP4.",
+      "errors": {
+        "hidden": "La grabación se cortó porque esta pestaña quedó oculta o tapada. Vuelve a intentarlo con la pestaña a la vista.",
+        "failed": "No se pudo crear el video. Vuelve a intentarlo."
+      }
     }
   },
   "image": {
@@ -61,7 +79,8 @@
       "duel": "Duelo",
       "bracket": "Cuadro",
       "tournament": "Torneo",
-      "league": "Liga"
+      "league": "Liga",
+      "live": "Torneo en vivo"
     },
     "category": {
       "studio": "Álbum de estudio",
@@ -174,6 +193,13 @@
       "table": "Tabla",
       "points": "pts",
       "firstDivision": "Primera"
+    },
+    "live": {
+      "open": "Se vota: {stage}",
+      "upcoming": "Todavía no empieza"
+    },
+    "video": {
+      "qualified": "Pasan de grupos"
     }
   },
   "commentTitle": "Comentario de {author}",

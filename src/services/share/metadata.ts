@@ -120,5 +120,6 @@ export function sharePayloadFor(target: ShareTarget) {
     })),
     imageAlt: target.imageAlt,
     downloadName: target.downloadName,
+    ...(target.video ? { video: target.video } : {}),
   };
 }

@@ -21,7 +21,8 @@ export function contentSecurityPolicy({ dev }) {
     "font-src": ["'self'", "data:"],
     // El cliente solo habla con la API propia; el HMR de `next dev` usa un WebSocket.
     "connect-src": ["'self'", ...(dev ? ["ws:", "wss:"] : [])],
-    "media-src": ["'self'"],
+    // `blob:` para la vista previa del video que graba la hoja de compartir (ADR 0086).
+    "media-src": ["'self'", "blob:"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

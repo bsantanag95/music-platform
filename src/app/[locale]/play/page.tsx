@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { PLAY_GRID, PlayDuelTile, PlayLaminaTile, PlayLeagueTile, PlayTournamentTile, tournamentDisplayTitle } from "@/components/play/PlayTiles";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { PLAY_GRID, PlayDuelTile, PlayLaminaTile, PlayLeagueTile, PlayLiveTile, PlayTournamentTile, tournamentDisplayTitle } from "@/components/play/PlayTiles";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Link } from "@/i18n/navigation";
@@ -18,9 +18,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PlayPage() {
   const session = await resolveSession();
   const viewerId = session?.user.id ?? null;
-  const [t, tCommon, hub] = await Promise.all([getTranslations("duels.play"), getTranslations("common"), getPlayHub(viewerId)]);
+  const [t, tCommon, tBracket, format, hub] = await Promise.all([
+    getTranslations("duels.play"),
+    getTranslations("common"),
+    getTranslations("laminas.bracket"),
+    getFormatter(),
+    getPlayHub(viewerId),
+  ]);
+  const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
   const titles = await Promise.all(hub.tournaments.map((tournament) => tournamentDisplayTitle(tournament)));
-  const empty = hub.tournaments.length === 0 && hub.leagues.length === 0 && hub.duels.length === 0 && hub.laminas.length === 0;
+  const empty = hub.live.length === 0 && hub.tournaments.length === 0 && hub.leagues.length === 0 && hub.duels.length === 0 && hub.laminas.length === 0;
   const create = viewerId ? "/me/cards" : "/auth/login";
   const action = "inline-flex items-center justify-center rounded px-4 py-2 font-display text-sm transition-colors [@media(pointer:coarse)]:min-h-11";
 
@@ -42,6 +49,9 @@ export default async function PlayPage() {
           <Link href={viewerId ? "/leagues/new" : "/auth/login"} className={`${action} border border-ink-border text-paper hover:border-amber`}>
             {t("createLeague")}
           </Link>
+          <Link href={viewerId ? "/live/new" : "/auth/login"} className={`${action} border border-ink-border text-paper hover:border-amber`}>
+            {t("createLive")}
+          </Link>
           <Link href="/search" className={`${action} border border-ink-border text-paper hover:border-amber`}>
             {t("createDuel")}
           </Link>
@@ -50,6 +60,19 @@ export default async function PlayPage() {
       </div>
 
       {empty ? <p className="rounded-xl border border-dashed border-ink-border px-4 py-8 text-center font-body text-paper-muted">{t("empty")}</p> : null}
+
+      {hub.live.length > 0 ? (
+        <section aria-labelledby="play-live" className="flex flex-col gap-5">
+          <SectionHeading id="play-live" title={t("liveTitle")} description={t("liveDescription")} />
+          <ul className={PLAY_GRID}>
+            {hub.live.map((live) => (
+              <li key={live.id}>
+                <PlayLiveTile live={live} t={t} stage={(key) => tBracket(`stages.${key}`)} when={when} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {hub.tournaments.length > 0 ? (
         <section aria-labelledby="play-tournaments" className="flex flex-col gap-5">

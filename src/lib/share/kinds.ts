@@ -36,6 +36,7 @@ export const SHARE_TARGET_KINDS = [
   "bracket",
   "tournament",
   "league",
+  "live",
 ] as const;
 export type ShareTargetKind = (typeof SHARE_TARGET_KINDS)[number];
 
@@ -57,6 +58,10 @@ export type ShareChannel = (typeof SHARE_CHANNELS)[number];
 /** Formatos de imagen: Enlace (1200×630), Historia (1080×1920), Publicación (1080×1350) y Cuadrado (1080×1080). */
 export const SHARE_FORMATS = ["link", "story", "post", "square"] as const;
 export type ShareFormat = (typeof SHARE_FORMATS)[number];
+
+/** Formatos que registra `share_event`: los de imagen y el video del cuadro (add-tournaments-phase6), que no tiene ruta de imagen. */
+export const SHARE_EVENT_FORMATS = [...SHARE_FORMATS, "video"] as const;
+export type ShareEventFormat = (typeof SHARE_EVENT_FORMATS)[number];
 
 export const SHARE_LOCALES = ["es", "en"] as const;
 export type ShareLocale = (typeof SHARE_LOCALES)[number];

@@ -1,0 +1,91 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sampleOf } from "@/test/contract-fixtures";
+import { renderWithIntl } from "@/test/i18n-test-utils";
+import { DuelSchema, type Duel } from "@/lib/api/schemas/duels";
+import type { LiveMatchView } from "@/services/live/live";
+import { remaining } from "./LiveClock";
+import { LiveMatchCard } from "./LiveMatchCard";
+
+const mocks = vi.hoisted(() => {
+  class ApiError extends Error {
+    constructor(readonly code: string) {
+      super(code);
+    }
+  }
+  return { voteDuel: vi.fn(), refresh: vi.fn(), ApiError };
+});
+vi.mock("@/lib/api/duels", () => ({ voteDuel: mocks.voteDuel, withdrawDuelVote: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({ ApiError: mocks.ApiError }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+  useRouter: () => ({ refresh: mocks.refresh }),
+}));
+vi.mock("@/components/share/LazyShareSheet", () => ({ LazyShareSheet: () => null }));
+
+const DUEL = "00000000-0000-4000-8000-0000000000d1";
+const entry = (name: string) => ({ id: name, name, artistName: null, href: "#", imageUrl: null, imageCredit: null, initials: "X", color: "red" });
+
+/** Arriba va el lado `b` del duelo: el orden del cuadro no es el canónico. */
+function match(overrides: Partial<LiveMatchView> = {}): LiveMatchView {
+  return {
+    duelId: DUEL,
+    round: 1,
+    slot: 0,
+    state: "open",
+    sides: [
+      { side: "b", seed: 1, entry: entry("Madonna"), percent: null, suspicious: false },
+      { side: "a", seed: 8, entry: entry("Cher"), percent: null, suspicious: false },
+    ],
+    totalVotes: 3,
+    viewerSide: null,
+    winnerSide: null,
+    decidedBy: null,
+    ...overrides,
+  };
+}
+
+const votedDuel = (): Duel =>
+  DuelSchema.parse(sampleOf(DuelSchema, { id: DUEL, kind: "live", totalVotes: 4, viewerSide: "b", results: { a: { votes: 1, percent: 25 }, b: { votes: 3, percent: 75 } } }));
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("LiveMatchCard (spec live-tournament-page)", () => {
+  it("vota el lado tocado, muestra el reparto y refresca la página", async () => {
+    mocks.voteDuel.mockResolvedValue({ duel: votedDuel() });
+    renderWithIntl(<LiveMatchCard match={match()} authenticated />);
+    await userEvent.click(screen.getByRole("button", { name: "Votar por Madonna" }));
+    expect(mocks.voteDuel).toHaveBeenCalledWith(DUEL, "b");
+    expect(await screen.findByRole("button", { name: "Madonna: 75 %" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("4 votos")).toBeInTheDocument();
+    expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it("sin sesión invita a entrar sin votar", async () => {
+    renderWithIntl(<LiveMatchCard match={match()} authenticated={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Votar por Cher" }));
+    expect(mocks.voteDuel).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("link").some((link) => link.getAttribute("href")?.includes("/auth/"))).toBe(true);
+  });
+
+  it("si la ronda cerró mientras tanto, lo dice y refresca", async () => {
+    mocks.voteDuel.mockRejectedValue(new mocks.ApiError("DUEL_CLOSED"));
+    renderWithIntl(<LiveMatchCard match={match()} authenticated />);
+    await userEvent.click(screen.getByRole("button", { name: "Votar por Madonna" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("La votación de este duelo no está abierta.");
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
+  });
+
+  it("antes de empezar no se puede votar", () => {
+    renderWithIntl(<LiveMatchCard match={match({ state: "upcoming" })} authenticated />);
+    for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+  });
+});
+
+describe("remaining", () => {
+  it("parte el tiempo en días, horas, minutos y segundos, sin negativos", () => {
+    expect(remaining(((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000)).toEqual({ days: 2, hours: 3, minutes: 4, seconds: 5 });
+    expect(remaining(-5_000)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  });
+});

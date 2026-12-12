@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { DuelListItem } from "@/services/duels/duels";
+import { stageKey } from "@/components/laminas/BracketRoundsView";
 import type { LeagueListItem } from "@/services/leagues/leagues";
+import type { LiveListItem } from "@/services/live/live";
 import type { FollowedBracket, PlayLamina, PlayTournament } from "@/services/play/play";
 
 // Fichas de Jugar (openspec: add-tournaments-phase3, specs play-hub y home-play): un duelo, un torneo, una Lámina o un cuadro de
@@ -67,6 +69,27 @@ export function PlayLeagueTile({ league, t }: { league: LeagueListItem; t: PlayT
       <span className="mt-auto flex flex-col gap-0.5 font-data text-xs text-paper-muted">
         <span>{t("leagueSize", { divisions: league.divisions, participants: league.participants })}</span>
         <span>{t("votesWeek", { count: league.recentVotes })}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Torneo en vivo: la ronda que se vota y cuándo cierra, o cuándo empieza. `stage` es el nombre de la ronda por sus participantes. */
+export function PlayLiveTile({ live, t, stage, when }: { live: LiveListItem; t: PlayT; stage: (key: ReturnType<typeof stageKey>) => string; when: (iso: string) => string }) {
+  return (
+    <Link href={`/live/${live.id}`} className={TILE} data-play-live>
+      <span className="font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">{t(`tournamentKind.${live.entityType}`, { count: live.size })}</span>
+      <span className="font-display text-lg font-semibold leading-snug text-paper">{live.title}</span>
+      <span className="mt-auto flex flex-col gap-0.5 font-data text-xs text-paper-muted">
+        {live.participants === null ? (
+          <span>{t("liveStarts", { date: when(live.startsAt) })}</span>
+        ) : (
+          <>
+            <span className="text-amber">{stage(stageKey(live.participants))}</span>
+            <span>{t("liveCloses", { date: when(live.closesAt) })}</span>
+          </>
+        )}
+        <span>{t("votes", { count: live.votes })}</span>
       </span>
     </Link>
   );

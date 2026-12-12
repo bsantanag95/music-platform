@@ -6,6 +6,7 @@ import {
   comment,
   contentReport,
   league,
+  liveTournament,
   moderationAction,
   review,
   userList,
@@ -286,6 +287,29 @@ export async function hideLeague(actorId: string, leagueId: string, reason: stri
 
 export async function restoreLeague(actorId: string, leagueId: string, reason: string): Promise<void> {
   await setLeagueModeration(actorId, leagueId, reason, "restore");
+}
+
+/** Ocultar o restaurar un torneo en vivo (openspec add-tournaments-phase6, ADR 0086), como una liga: sus rondas siguen su calendario. */
+async function setLiveModeration(actorId: string, liveTournamentId: string, reason: string, action: "hide" | "restore"): Promise<void> {
+  await requirePermissionForUser(actorId, "moderation.review_content");
+  const normalized = normalizedReason(reason);
+  await db.transaction(async (tx) => {
+    const [target] = await tx
+      .update(liveTournament)
+      .set({ moderationStatus: action === "hide" ? "hidden" : "visible", moderatedBy: actorId, moderatedAt: new Date(), moderationReason: normalized })
+      .where(eq(liveTournament.id, liveTournamentId))
+      .returning({ id: liveTournament.id });
+    if (!target) throw new ApiError("LIVE_NOT_FOUND", 404, "El torneo en vivo no existe");
+    await tx.insert(moderationAction).values({ actorId, action, liveTournamentId, reason: normalized });
+  });
+}
+
+export async function hideLive(actorId: string, liveTournamentId: string, reason: string): Promise<void> {
+  await setLiveModeration(actorId, liveTournamentId, reason, "hide");
+}
+
+export async function restoreLive(actorId: string, liveTournamentId: string, reason: string): Promise<void> {
+  await setLiveModeration(actorId, liveTournamentId, reason, "restore");
 }
 
 export async function updateReportStatus(

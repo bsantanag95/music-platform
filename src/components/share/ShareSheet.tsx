@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { postShareEvent } from "@/lib/api/share";
+import { ShareVideo } from "./ShareVideo";
 import { SHARE_INTENT_CHANNELS, downloadUrl, intentUrl, withVia } from "@/lib/share/channels";
+import type { VideoStoryboard } from "@/lib/share/video/storyboard";
 import { type ShareChannel, type ShareFormat, type ShareTargetKind } from "@/lib/share/kinds";
 
 // Hoja de compartir (spec share-sheet): vista previa de la imagen Enlace, menú nativo si existe, copiar enlace,
@@ -21,6 +23,8 @@ export interface SharePayload {
   images: Array<{ format: ShareFormat; url: string }>;
   imageAlt: string;
   downloadName: string;
+  /** Guion del video corto: solo en cuadros y torneos en vivo con campeón. */
+  video?: VideoStoryboard;
 }
 
 type CopyState = "idle" | "copied" | "failed";
@@ -225,6 +229,7 @@ export function ShareSheet({
       >
         {t("download")}
       </a>
+      {payload.video ? <ShareVideo kind={payload.kind} refId={payload.ref} video={payload.video} alt={payload.imageAlt} downloadName={payload.downloadName} /> : null}
       {footer}
     </Dialog>
   );

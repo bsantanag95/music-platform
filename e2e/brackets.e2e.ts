@@ -51,6 +51,15 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   await expect(page.getByText("Campeón", { exact: true })).toBeVisible();
   await expect(page.getByText(second).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Semifinales" })).toBeVisible();
+
+  // Video corto (add-tournaments-phase6): se graba en el navegador, en tiempo real (unos 10 s), y queda para descargar.
+  const shareButton = page.getByRole("button", { name: "Compartir", exact: true }).first();
+  await waitForHydration(shareButton);
+  await shareButton.click();
+  await page.getByRole("button", { name: "Crear video" }).click();
+  const video = page.getByRole("link", { name: "Descargar video" });
+  await expect(video).toBeVisible({ timeout: 40_000 });
+  await expect(video).toHaveAttribute("download", /\.(mp4|webm)$/);
 });
 
 // Flujo 8 — «Arma la tuya» sobre el cuadro de otra persona y la página del torneo (feature-map.md, F8; cambio add-tournaments-phase2).

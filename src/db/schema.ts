@@ -31,9 +31,10 @@ import {
   customType,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import type { ShareChannel, ShareFormat, ShareTargetKind } from "../lib/share/kinds";
+import type { ShareChannel, ShareEventFormat, ShareTargetKind } from "../lib/share/kinds";
 import type { DuelEntityType, DuelKind, DuelSide } from "../lib/duels";
 import type { LeagueCadence, LeagueSeasonStatus } from "../lib/leagues/rules";
+import type { LiveDecidedBy, LiveRoundLength, LiveStatus } from "../lib/live/rules";
 import type {
   CatalogReportField,
   ArtistPhotoOrigin,
@@ -339,6 +340,8 @@ export const moderationAction = pgTable(
     concertId: uuid("concert_id").references((): AnyPgColumn => concert.id, { onDelete: "set null" }),
     // Liga moderada (migración 0116).
     leagueId: uuid("league_id").references((): AnyPgColumn => league.id, { onDelete: "set null" }),
+    // Torneo en vivo moderado (migración 0117).
+    liveTournamentId: uuid("live_tournament_id").references((): AnyPgColumn => liveTournament.id, { onDelete: "set null" }),
     reason: text("reason").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -352,7 +355,7 @@ export const moderationAction = pgTable(
     ),
     check(
       "chk_moderation_action_target",
-      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}, ${t.leagueId}) <= 1`,
+      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}, ${t.leagueId}, ${t.liveTournamentId}) <= 1`,
     ),
   ],
 );
@@ -2525,10 +2528,10 @@ export const duel = pgTable(
     check("chk_duel_a_single", sql`num_nonnulls(${t.aArtistId}, ${t.aReleaseGroupId}, ${t.aRecordingId}) = 1`),
     check("chk_duel_b_single", sql`num_nonnulls(${t.bArtistId}, ${t.bReleaseGroupId}, ${t.bRecordingId}) = 1`),
     check("chk_duel_canonical_pair", sql`${t.aRef} < ${t.bRef}`),
-    check("chk_duel_kind", sql`${t.kind} IN ('direct', 'league')`),
+    check("chk_duel_kind", sql`${t.kind} IN ('direct', 'league', 'live')`),
     check(
       "chk_duel_window",
-      sql`(${t.kind} = 'direct' AND ${t.opensAt} IS NULL AND ${t.closesAt} IS NULL) OR (${t.kind} = 'league' AND ${t.opensAt} IS NOT NULL AND ${t.closesAt} IS NOT NULL AND ${t.opensAt} < ${t.closesAt})`,
+      sql`(${t.kind} = 'direct' AND ${t.opensAt} IS NULL AND ${t.closesAt} IS NULL) OR (${t.kind} <> 'direct' AND ${t.opensAt} IS NOT NULL AND ${t.closesAt} IS NOT NULL AND ${t.opensAt} < ${t.closesAt})`,
     ),
     // El trigger trg_duel_vote_window (respaldo de DUEL_CLOSED) vive en la migración.
     // chk_duel_sides_match_type (el lado lleno corresponde a entity_type) vive en la migración.
@@ -3005,7 +3008,7 @@ export const shareEvent = pgTable(
     targetKind: text("target_kind").$type<ShareTargetKind>().notNull(),
     targetRef: text("target_ref").notNull(),
     channel: text("channel").$type<ShareChannel>().notNull(),
-    format: text("format").$type<ShareFormat>().notNull(),
+    format: text("format").$type<ShareEventFormat>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -3013,14 +3016,14 @@ export const shareEvent = pgTable(
     index("idx_share_event_target").on(t.targetKind, t.targetRef),
     check(
       "chk_share_event_target_kind",
-      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year', 'duel', 'bracket', 'tournament', 'league')`,
+      sql`${t.targetKind} IN ('album', 'song', 'artist', 'genre', 'awards', 'award', 'ceremony', 'halls', 'hall', 'hall_class', 'collections', 'collection', 'profile', 'review', 'comment', 'list', 'camino', 'user_collection', 'fingerprint', 'rating', 'listen', 'top', 'discography', 'tier', 'year', 'duel', 'bracket', 'tournament', 'league', 'live')`,
     ),
     check("chk_share_event_target_ref", sql`char_length(${t.targetRef}) BETWEEN 1 AND 200`),
     check(
       "chk_share_event_channel",
       sql`${t.channel} IN ('native', 'copy', 'x', 'whatsapp', 'threads', 'bluesky', 'facebook', 'telegram', 'reddit', 'download')`,
     ),
-    check("chk_share_event_format", sql`${t.format} IN ('link', 'story', 'post', 'square')`),
+    check("chk_share_event_format", sql`${t.format} IN ('link', 'story', 'post', 'square', 'video')`),
   ],
 );
 
@@ -3355,3 +3358,92 @@ export const leagueMatch = pgTable(
 );
 
 export type LeagueMatchRow = typeof leagueMatch.$inferSelect;
+
+// Torneos en vivo (0117, openspec add-tournaments-phase6, ADR 0086): eliminación directa que vota todo el mundo a la vez. Cada cruce
+// es un duelo de tipo `live` con la ventana de su ronda; al cerrar, votos, ganador y criterio quedan congelados en `live_match`.
+export const liveTournament = pgTable(
+  "live_tournament",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: uuid("owner_id").references(() => appUser.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    entityType: text("entity_type").$type<DuelEntityType>().notNull(),
+    size: smallint("size").notNull(),
+    roundLength: text("round_length").$type<LiveRoundLength>().notNull(),
+    status: text("status").$type<LiveStatus>().notNull().default("active"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    moderationStatus: text("moderation_status").$type<"visible" | "hidden">().notNull().default("visible"),
+    moderatedBy: uuid("moderated_by").references(() => appUser.id, { onDelete: "set null" }),
+    moderatedAt: timestamp("moderated_at", { withTimezone: true }),
+    moderationReason: text("moderation_reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_live_tournament_owner")
+      .on(t.ownerId)
+      .where(sql`${t.ownerId} IS NOT NULL`),
+    index("idx_live_tournament_active")
+      .on(t.startsAt)
+      .where(sql`${t.status} = 'active'`),
+    check("chk_live_tournament_title", sql`char_length(${t.title}) BETWEEN 1 AND 100`),
+    check("chk_live_tournament_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
+    check("chk_live_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64)`),
+    check("chk_live_tournament_round_length", sql`${t.roundLength} IN ('hour', 'day', 'three_days')`),
+    check("chk_live_tournament_status", sql`${t.status} IN ('active', 'finished')`),
+    check("chk_live_tournament_window", sql`${t.startsAt} < ${t.endsAt}`),
+    check("chk_live_tournament_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
+  ],
+);
+
+export type LiveTournamentRow = typeof liveTournament.$inferSelect;
+
+export const liveEntry = pgTable(
+  "live_entry",
+  {
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => liveTournament.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    ref: uuid("ref").generatedAlwaysAs(sql`COALESCE(artist_id, release_group_id, recording_id)`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tournamentId, t.position] }),
+    unique("uq_live_entry_ref").on(t.tournamentId, t.ref),
+    index("idx_live_entry_ref").on(t.ref),
+    check("chk_live_entry_single", sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`),
+    check("chk_live_entry_position", sql`${t.position} BETWEEN 0 AND 63`),
+  ],
+);
+
+export const liveMatch = pgTable(
+  "live_match",
+  {
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => liveTournament.id, { onDelete: "cascade" }),
+    round: smallint("round").notNull(),
+    slot: smallint("slot").notNull(),
+    duelId: uuid("duel_id")
+      .notNull()
+      .references(() => duel.id, { onDelete: "restrict" }),
+    votesA: integer("votes_a"),
+    votesB: integer("votes_b"),
+    winnerSide: text("winner_side").$type<DuelSide>(),
+    decidedBy: text("decided_by").$type<LiveDecidedBy>(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tournamentId, t.round, t.slot] }),
+    unique("uq_live_match_duel").on(t.duelId),
+    check("chk_live_match_round", sql`${t.round} BETWEEN 1 AND 6`),
+    check("chk_live_match_slot", sql`${t.slot} BETWEEN 0 AND 31`),
+    // chk_live_match_result (gana quien tiene más votos; con igualdad, un criterio de desempate) vive en la migración.
+  ],
+);
+
+export type LiveMatchRow = typeof liveMatch.$inferSelect;

@@ -17,7 +17,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   terminar. El catálogo es sintético (MBID `e2e00000-0000-4000-8000-*`) y está marcado como ya sincronizado.
 - Red: el servidor de prueba arranca **sin** `MUSICBRAINZ_USER_AGENT`, `WIKIMEDIA_USER_AGENT` ni `LISTENBRAINZ_USER_AGENT`, así que esos
   clientes fallan cerrados y ningún test sale a internet. Las páginas muestran "MusicBrainz no respondió" donde corresponde.
-- Sesión: los flujos F3 a F11 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
+- Sesión: los flujos F3 a F12 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
 - Sin reintentos automáticos: un test inestable se arregla en su causa o se elimina con su motivo.
 - Hidratación: antes de interactuar con un control de cliente, el test espera a que React lo haya hidratado
   (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo. Al escribir en un campo, además comprueba que
@@ -109,6 +109,16 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   volver a la liga por la miga.
 - **Esperado:** la liga abre en la jornada 1 de 3 con su tabla y 2 duelos; el duelo muestra «Temporada 1 · Primera · Jornada 1» y su
   cierre; tras votar se ve el reparto, y la liga marca ese duelo como votado. El cierre y los puntos los cubre el smoke test `leagues`.
+
+### F12 — Crear un torneo en vivo y votar un cruce
+
+- **Entrada:** `/play` → «Crea un torneo en vivo» (sesión del usuario de prueba, con 60 días de antigüedad, y cuatro solistas sembrados).
+  **E2E:** `e2e/live.e2e.ts` (cambio `add-tournaments-phase6`).
+- **Pasos:** nombre, rondas de 1 hora, cuatro solistas con el buscador → «Crear el torneo» → votar en la primera semifinal → recargar →
+  «Comentar».
+- **Esperado:** el torneo abre en semifinales con su cuenta regresiva y 2 cruces; al votar aparece el reparto y sigue tras recargar; el duelo
+  muestra «Torneo en vivo · Semifinales» y su cierre. Las rondas y los desempates los cubre el smoke test `live`. El video corto se graba al final
+  de F7, desde la hoja de compartir del cuadro.
 
 ## Flujos solo manuales (aún sin E2E)
 

@@ -1222,6 +1222,19 @@
       ]
     },
     {
+      "method": "POST",
+      "route": "/api/live",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/live",
+          "name": "CreateLiveResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/live.ts:9"
+      ]
+    },
+    {
       "method": "DELETE",
       "route": "/api/me/account",
       "schemas": [

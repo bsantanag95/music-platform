@@ -101,7 +101,12 @@
     },
     "leagueSeason": "Temporada {number}",
     "leagueSize": "{divisions, plural, one {# división} other {# divisiones}} · {participants} participantes",
-    "votesWeek": "{count, plural, =0 {Sin votos esta semana} one {# voto esta semana} other {# votos esta semana}}"
+    "votesWeek": "{count, plural, =0 {Sin votos esta semana} one {# voto esta semana} other {# votos esta semana}}",
+    "createLive": "Crea un torneo en vivo",
+    "liveTitle": "En vivo",
+    "liveDescription": "Todos votan los mismos cruces a la vez y los más votados avanzan.",
+    "liveCloses": "Cierra el {date}",
+    "liveStarts": "Empieza el {date}"
   },
   "league": {
     "closed": "Votación cerrada",
@@ -199,6 +204,78 @@
       "publicNote": "La liga es pública desde que la creas y la jornada 1 abre enseguida. Puedes tener hasta 3 ligas en curso.",
       "pending": "Creando…",
       "submit": "Crear la liga"
+    }
+  },
+  "live": {
+    "kind": {
+      "artist": "Torneo en vivo de {count} artistas",
+      "release-group": "Torneo en vivo de {count} discos",
+      "recording": "Torneo en vivo de {count} canciones"
+    },
+    "rounds": {
+      "hour": "Rondas de 1 hora",
+      "day": "Rondas de 1 día",
+      "three_days": "Rondas de 3 días"
+    },
+    "roundLength": {
+      "hour": "1 hora",
+      "day": "1 día",
+      "three_days": "3 días"
+    },
+    "openStatus": "{stage} · se vota hasta el {closes}",
+    "upcomingStatus": "Empieza el {opens}",
+    "finishedStatus": "Terminó el {date}",
+    "closesIn": "Cierra en",
+    "startsIn": "Empieza en",
+    "daysAndClock": "{days} d {clock}",
+    "voteHint": "Toca a quien gana. El reparto se ve al votar o al cerrar la ronda; puedes cambiar tu voto hasta entonces.",
+    "upcomingHint": "Estos son los primeros cruces. Se votan cuando empiece el torneo.",
+    "bracketTitle": "Cuadro",
+    "tieRule": "Avanza el más votado. Con empate decide el enfrentamiento directo del par; después, la nota media de la comunidad y, al final, la siembra.",
+    "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
+    "result": "{a} %–{b} % · {count, plural, one {# voto} other {# votos}}",
+    "seed": "Siembra {seed}",
+    "discuss": "Comentar",
+    "suspicious": "Muchos votos de cuentas nuevas (solo lo ves tú porque moderas)",
+    "decidedBy": {
+      "votes": "por votos",
+      "head_to_head": "por enfrentamiento directo",
+      "rating": "por nota media",
+      "seed": "por siembra"
+    },
+    "hidden": "Torneo no disponible",
+    "matchKicker": "Torneo en vivo · {stage}",
+    "advances": "Votación cerrada · avanza {name}, {reason}",
+    "changeHint": "Puedes cambiar o retirar tu voto hasta que cierre la ronda.",
+    "create": {
+      "heading": "Crea un torneo en vivo",
+      "description": "Todo el mundo vota los mismos cruces a la vez. Al cerrar cada ronda avanzan los más votados, hasta el campeón.",
+      "title": "Nombre",
+      "titlePlaceholder": "Mundial del pop 2000s",
+      "type": "Qué se enfrenta",
+      "types": {
+        "artist": "Artistas",
+        "release-group": "Discos",
+        "recording": "Canciones"
+      },
+      "roundLength": "Cada ronda dura",
+      "start": "Empieza",
+      "startNow": "Ahora",
+      "startLater": "En una fecha",
+      "startDate": "Fecha y hora, en los próximos {days} días",
+      "entries": "Participantes (4, 8, 16, 32 o 64)",
+      "seedHint": "El orden es la siembra: los primeros son los favoritos y se cruzan lo más tarde posible.",
+      "sizeReady": "{count} participantes, {rounds} rondas de {length, select, hour {1 hora} day {1 día} other {3 días}}.",
+      "sizeMissing": "{count, plural, =0 {Sin participantes} one {# participante} other {# participantes}}: {missing, plural, one {falta #} other {faltan #}} para un cuadro de {size}.",
+      "publicNote": "El torneo es público y no se puede editar después de crearlo.",
+      "invalid": "Revisa los datos: el inicio debe caer en los próximos {days} días.",
+      "pending": "Creando…",
+      "submit": "Crear el torneo",
+      "ineligible": {
+        "age": "Para crear un torneo en vivo, tu cuenta necesita al menos {days} días.",
+        "limit": "Ya tienes un torneo en vivo sin terminar. Podrás crear otro cuando acabe."
+      },
+      "backToPlay": "Volver a Jugar"
     }
   }
 }

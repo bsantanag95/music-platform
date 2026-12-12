@@ -101,7 +101,12 @@
     },
     "leagueSeason": "Season {number}",
     "leagueSize": "{divisions, plural, one {# division} other {# divisions}} · {participants} entrants",
-    "votesWeek": "{count, plural, =0 {No votes this week} one {# vote this week} other {# votes this week}}"
+    "votesWeek": "{count, plural, =0 {No votes this week} one {# vote this week} other {# votes this week}}",
+    "createLive": "Create a live tournament",
+    "liveTitle": "Live",
+    "liveDescription": "Everyone votes on the same matches at once and the most voted go through.",
+    "liveCloses": "Closes {date}",
+    "liveStarts": "Starts {date}"
   },
   "league": {
     "closed": "Voting closed",
@@ -199,6 +204,78 @@
       "publicNote": "The league is public as soon as you create it and matchday 1 opens right away. You can have up to 3 leagues running.",
       "pending": "Creating…",
       "submit": "Create the league"
+    }
+  },
+  "live": {
+    "kind": {
+      "artist": "Live tournament of {count} artists",
+      "release-group": "Live tournament of {count} albums",
+      "recording": "Live tournament of {count} songs"
+    },
+    "rounds": {
+      "hour": "1-hour rounds",
+      "day": "1-day rounds",
+      "three_days": "3-day rounds"
+    },
+    "roundLength": {
+      "hour": "1 hour",
+      "day": "1 day",
+      "three_days": "3 days"
+    },
+    "openStatus": "{stage} · voting until {closes}",
+    "upcomingStatus": "Starts {opens}",
+    "finishedStatus": "Ended {date}",
+    "closesIn": "Closes in",
+    "startsIn": "Starts in",
+    "daysAndClock": "{days}d {clock}",
+    "voteHint": "Tap the winner. The split shows once you vote or when the round closes; you can change your vote until then.",
+    "upcomingHint": "These are the first matches. Voting opens when the tournament starts.",
+    "bracketTitle": "Bracket",
+    "tieRule": "The most voted goes through. A tie is decided by the pair's head-to-head, then the community average rating and, last, the seeding.",
+    "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
+    "result": "{a}%–{b}% · {count, plural, one {# vote} other {# votes}}",
+    "seed": "Seed {seed}",
+    "discuss": "Comment",
+    "suspicious": "Many votes from new accounts (only you see this because you moderate)",
+    "decidedBy": {
+      "votes": "on votes",
+      "head_to_head": "on head-to-head",
+      "rating": "on average rating",
+      "seed": "on seeding"
+    },
+    "hidden": "Tournament unavailable",
+    "matchKicker": "Live tournament · {stage}",
+    "advances": "Voting closed · {name} goes through, {reason}",
+    "changeHint": "You can change or withdraw your vote until the round closes.",
+    "create": {
+      "heading": "Create a live tournament",
+      "description": "Everyone votes on the same matches at the same time. When each round closes, the most voted go through, all the way to the champion.",
+      "title": "Name",
+      "titlePlaceholder": "2000s pop world cup",
+      "type": "What competes",
+      "types": {
+        "artist": "Artists",
+        "release-group": "Albums",
+        "recording": "Songs"
+      },
+      "roundLength": "Each round lasts",
+      "start": "Starts",
+      "startNow": "Now",
+      "startLater": "On a date",
+      "startDate": "Date and time, within the next {days} days",
+      "entries": "Entrants (4, 8, 16, 32 or 64)",
+      "seedHint": "The order is the seeding: the first ones are the favorites and meet as late as possible.",
+      "sizeReady": "{count} entrants, {rounds} rounds of {length, select, hour {1 hour} day {1 day} other {3 days}}.",
+      "sizeMissing": "{count, plural, =0 {No entrants} one {# entrant} other {# entrants}}: {missing, plural, other {# more}} for a bracket of {size}.",
+      "publicNote": "The tournament is public and can't be edited after you create it.",
+      "invalid": "Check the details: the start must be within the next {days} days.",
+      "pending": "Creating…",
+      "submit": "Create the tournament",
+      "ineligible": {
+        "age": "To create a live tournament, your account must be at least {days} days old.",
+        "limit": "You already have an unfinished live tournament. You can create another when it ends."
+      },
+      "backToPlay": "Back to Play"
     }
   }
 }

@@ -37,6 +37,15 @@ export async function cleanupE2eData(): Promise<void> {
           .where(inArray(schema.leagueEntry.artistId, artists)),
       ),
     );
+  // Los torneos en vivo (F12), igual que las ligas: sus cruces referencian los duelos con RESTRICT.
+  await db
+    .delete(schema.liveTournament)
+    .where(
+      inArray(
+        schema.liveTournament.id,
+        db.select({ id: schema.liveEntry.tournamentId }).from(schema.liveEntry).where(inArray(schema.liveEntry.artistId, artists)),
+      ),
+    );
   const ofSeed = or(
     inArray(schema.duel.aRecordingId, recordings),
     inArray(schema.duel.bRecordingId, recordings),
@@ -149,8 +158,10 @@ export async function seedE2eData(): Promise<SeededData> {
   const other = await registerUser({ username: USER.otherUsername, email: USER.otherEmail, password: USER.password });
   if (!user || !other) throw new Error("No se pudieron crear los usuarios de prueba");
   // Sin onboarding pendiente: de lo contrario el login redirige a /welcome y ensucia los flujos.
+  // Con 60 días de antigüedad: crear un torneo en vivo pide 30 (F12).
+  const createdAt = new Date(now.getTime() - 60 * 24 * 60 * 60_000);
   for (const id of [user.id, other.id]) {
-    await db.update(schema.appUser).set({ onboardedAt: now }).where(eq(schema.appUser.id, id));
+    await db.update(schema.appUser).set({ onboardedAt: now, createdAt }).where(eq(schema.appUser.id, id));
   }
 
   await createList({ theme: "recommendations", ownerId: user.id, entityType: "release-group", title: LIST_TITLE });

@@ -28,8 +28,8 @@ const RATING_COLUMN = {
   recording: rating.recordingId,
 } as const;
 
-/** Nota media de la casa por participante (estrellas), para desempatar cruces sin preferencias. */
-async function houseScores(
+/** Nota media de la casa por participante (estrellas), para desempatar cruces sin preferencias (y los de un torneo en vivo). */
+export async function houseScores(
   tx: Pick<typeof db, "select">,
   entityType: TournamentEntityType,
   refs: readonly string[],

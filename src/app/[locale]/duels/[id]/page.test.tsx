@@ -11,10 +11,12 @@ const mocks = vi.hoisted(() => ({
   resolveTarget: vi.fn(),
   card: vi.fn(),
   leagueContext: vi.fn(),
+  liveContext: vi.fn(),
 }));
 
 vi.mock("@/services/duels/duels", () => ({ getDuel: mocks.getDuel }));
 vi.mock("@/services/leagues/leagues", () => ({ getDuelLeagueContext: mocks.leagueContext }));
+vi.mock("@/services/live/live", () => ({ getDuelLiveContext: mocks.liveContext }));
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.session }));
 vi.mock("@/services/auth/session-avatar", () => ({ loadCommentViewer: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/services/auth/authorization", () => ({ getUserPermissions: vi.fn().mockResolvedValue([]) }));
@@ -114,5 +116,27 @@ describe("DuelPage con un partido de liga (add-tournaments-phase5)", () => {
     expect(mocks.leagueContext).toHaveBeenCalledWith(DUEL);
     expect(screen.getByText(/^matchKicker:1\|division\.1\|2$/)).toBeInTheDocument();
     expect(document.querySelector("[data-duel-window='closed']")?.textContent).toBe("windowClosedPoints:Chappell Roan|3|Sabrina Carpenter|0");
+  });
+});
+
+describe("DuelPage con un cruce de un torneo en vivo (add-tournaments-phase6)", () => {
+  it("muestra la ronda, quién avanza y con qué criterio", async () => {
+    mocks.getDuel.mockResolvedValue({
+      id: DUEL,
+      entityType: "artist",
+      kind: "live",
+      window: { opensAt: "2026-12-01T00:00:00.000Z", closesAt: "2026-12-02T00:00:00.000Z", state: "closed" },
+      a: side("Chappell Roan", "/artist/chappell-roan-1"),
+      b: side("Sabrina Carpenter", "/artist/sabrina-carpenter-2"),
+      totalVotes: 10,
+      viewerSide: null,
+      results: { a: { votes: 5, percent: 50 }, b: { votes: 5, percent: 50 } },
+      createdAt: "2026-12-01T00:00:00.000Z",
+    });
+    mocks.liveContext.mockResolvedValue({ tournamentId: "lv1", title: "Mundial del pop", participants: 4, winnerSide: "b", decidedBy: "rating" });
+    render(await DuelPage(params(DUEL)));
+    expect(mocks.leagueContext).not.toHaveBeenCalled();
+    expect(screen.getByText("matchKicker:stages.semi")).toBeInTheDocument();
+    expect(document.querySelector("[data-duel-window='closed']")?.textContent).toBe("advances:Sabrina Carpenter|decidedBy.rating");
   });
 });
