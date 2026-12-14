@@ -7,7 +7,7 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -24,7 +24,7 @@ import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { compatibleAttributes } from "@/services/collection/vocabulary";
-import type { CollectionEntry, CollectionListResponse } from "@/lib/api/schemas/collection";
+import type { CollectionEntry, CollectionListResponse, WantedListResponse } from "@/lib/api/schemas/collection";
 import type { DiaryAudience } from "@/lib/api/schemas/common";
 import { useCollectionViewMode } from "./use-collection-view-mode";
 import { CollectionModeSwitcher } from "./CollectionModeSwitcher";
@@ -39,9 +39,14 @@ import { EntriesDetailed } from "./EntriesDetailed";
 import { EntriesIndex } from "./EntriesIndex";
 import { CollectionPlaceholder } from "./CollectionPlaceholder";
 import { CollectionFormatSegments } from "./CollectionFormatSegments";
-import { useReportCollectionTotal } from "./CollectionTabs";
+import { CollectionAnswerLine } from "./CollectionAnswerLine";
+import { collectionAnswer } from "./collection-answer";
+import { useUndoOffer } from "./use-undo-offer";
+import { useWantedEntries, type WantedListFilters } from "./use-wanted-entries";
+import { WantedShelf } from "./WantedShelf";
 import {
   PRIORITY_COVERS,
+  WANTED_SECTION_ID,
   groupEntries,
   writeFiltersToUrl,
   type CollectionRowActions,
@@ -60,15 +65,15 @@ const BAR_BUTTON =
 
 type CollectionPages = InfiniteData<CollectionListResponse, number>;
 
-/** Copia recién quitada que el aviso ofrece restaurar. */
-interface UndoState {
-  entry: CollectionEntry;
-  undoing: boolean;
-  failed: boolean;
-}
-
 interface CollectionShelfProps {
   initial: CollectionListResponse;
+  /**
+   * Lo que el dueño anda buscando (primera página, con la misma búsqueda y orden). Su presencia suma a la página la
+   * respuesta del buscador, "Busco N" y la sección "En tu búsqueda". Una colección ajena nunca la recibe.
+   */
+  initialWanted?: WantedListResponse;
+  /** Enlace anterior a la pestaña Busco (`?tab=wanted`): la página baja a la sección. */
+  openWanted?: boolean;
   /**
    * Modo lectura (`/users/[username]/collection`): mismos conteos, buscador y
    * filtros que la colección propia, pero sin edición ni selección. Requiere
@@ -117,8 +122,15 @@ function sameFilters(a: CollectionFiltersState, b: CollectionFiltersState): bool
   );
 }
 
+/** Lo buscado sigue el texto y el orden alfabético; con cualquier otro orden queda por recencia (D8). */
+function toWantedFilters(filters: CollectionFiltersState): WantedListFilters {
+  return { q: filters.q, sort: filters.sort === "alpha" ? "alpha" : "recent" };
+}
+
 export function CollectionShelf({
   initial,
+  initialWanted,
+  openWanted = false,
   readOnly,
   username,
   initialFilters,
@@ -144,7 +156,7 @@ export function CollectionShelf({
   const [bulkBusy, setBulkBusy] = useState(false);
   const [actionError, setActionError] = useState(false);
   const [errorId, setErrorId] = useState<string | null>(null);
-  const [undo, setUndo] = useState<UndoState | null>(null);
+  const { undo, offer: offerUndo, clear: clearUndo, run: runUndo } = useUndoOffer();
   const [announce, setAnnounce] = useState("");
 
   // Debounce del buscador.
@@ -159,15 +171,20 @@ export function CollectionShelf({
   const apiFilters = useMemo(() => toApiFilters(filters), [filters]);
 
   // Los filtros viajan a la URL (sin historial): recargar o compartir abre la misma selección. Las demás claves
-  // (`tab`, `preview`) se conservan.
+  // (`preview`) se conservan; `tab`, de los enlaces a la antigua pestaña Busco, se quita.
   useEffect(() => {
-    writeFiltersToUrl({
-      q: apiFilters.q,
-      format: apiFilters.format,
-      attribute: apiFilters.attribute,
-      sort: apiFilters.sort,
-      group: apiFilters.group,
-    });
+    // Después del montaje: Next instala su `replaceState` en un efecto posterior a este.
+    const id = window.setTimeout(() => {
+      writeFiltersToUrl({
+        q: apiFilters.q,
+        format: apiFilters.format,
+        attribute: apiFilters.attribute,
+        sort: apiFilters.sort,
+        group: apiFilters.group,
+        tab: undefined,
+      });
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [apiFilters]);
   const mineQueryKey = queryKeys.myCollection(apiFilters);
   const queryKey = readOnly
@@ -175,7 +192,7 @@ export function CollectionShelf({
     : mineQueryKey;
   const seeded = sameFilters(filters, seededState);
 
-  const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } =
+  const { data, hasNextPage, isFetching, isFetchingNextPage, fetchNextPage, isError, isPending, isPlaceholderData } =
     useInfiniteQuery<CollectionListResponse, ApiError, CollectionPages, typeof queryKey, number>({
       queryKey,
       queryFn: ({ pageParam }) =>
@@ -194,8 +211,42 @@ export function CollectionShelf({
     [data, seeded, initial.entries],
   );
   const counts = data?.pages[0]?.counts ?? initial.counts;
-  // La cifra de la pestaña Tengo (sin filtros); en el perfil no hay pestañas ni `total`.
-  useReportCollectionTotal("own", readOnly ? undefined : (data?.pages[0]?.total ?? initial.total));
+
+  const showWanted = !readOnly && initialWanted !== undefined;
+  const wanted = useWantedEntries(
+    toWantedFilters(filters),
+    showWanted ? initialWanted : undefined,
+    toWantedFilters(seededState),
+  );
+  const searching = filters.q.trim() !== "";
+  // "¿Ya lo tengo?": solo con los datos de este mismo texto, de las dos listas y sin recargas en curso.
+  const answer = showWanted
+    ? collectionAnswer({
+        q: searchInput,
+        editionFiltered: filters.attribute !== "",
+        settled:
+          searchInput.trim() === filters.q.trim() &&
+          data !== undefined &&
+          !isError &&
+          !isPlaceholderData &&
+          (!isFetching || isFetchingNextPage) &&
+          wanted.firstPage !== undefined &&
+          !wanted.query.isError &&
+          !wanted.query.isPlaceholderData &&
+          (!wanted.query.isFetching || wanted.query.isFetchingNextPage),
+        counts,
+        wanted: wanted.firstPage?.entries.length ?? 0,
+        wantedMore: wanted.firstPage?.hasNext ?? false,
+      })
+    : null;
+
+  // Enlace anterior a la pestaña Busco: una vez dibujadas las dos listas, la página baja a la sección.
+  const pendingScroll = useRef(openWanted);
+  useEffect(() => {
+    if (!pendingScroll.current || !modeReady) return;
+    pendingScroll.current = false;
+    document.getElementById(WANTED_SECTION_ID)?.scrollIntoView();
+  }, [modeReady]);
 
   const groups = useMemo(
     () =>
@@ -213,6 +264,11 @@ export function CollectionShelf({
     () => queryClient.invalidateQueries({ queryKey: ["collection", "mine"], exact: false }),
     [queryClient],
   );
+  // Quitar, agregar o cambiar el formato de una copia también cambia "Ya tienes" en lo que se busca.
+  const invalidateCopies = useCallback(() => {
+    void invalidateMine();
+    void queryClient.invalidateQueries({ queryKey: ["collection", "wanted", "mine"], exact: false });
+  }, [invalidateMine, queryClient]);
 
   const patchLocal = useCallback(
     (mutate: (entry: CollectionEntry) => CollectionEntry | null) => {
@@ -310,7 +366,24 @@ export function CollectionShelf({
       setEditError(true);
     } finally {
       setBusyId(null);
-      void invalidateMine();
+      invalidateCopies();
+    }
+  };
+
+  // Deshacer vuelve a crear la copia con los mismos datos (es una entrada nueva: su fecha de alta cambia). Los
+  // atributos que no aplican al formato quedan fuera: el servidor rechazaría la copia heredada incoherente.
+  const restoreCopy = async (entry: CollectionEntry) => {
+    try {
+      await addCollectionEntry({
+        releaseGroupId: entry.album.id,
+        format: entry.format,
+        attributes: compatibleAttributes(entry.format, entry.attributes),
+        note: entry.note,
+        audience: entry.audience,
+      });
+      setAnnounce(t("restoredAnnouncement", { title: entry.album.title || t("albumUnavailable") }));
+    } finally {
+      invalidateCopies();
     }
   };
 
@@ -323,7 +396,11 @@ export function CollectionShelf({
     try {
       await removeCollectionEntry(entry.id);
       setAnnounce(t("removedAnnouncement", { title: entry.album.title || t("albumUnavailable") }));
-      setUndo({ entry, undoing: false, failed: false });
+      offerUndo({
+        id: `copy-${entry.id}`,
+        message: t("removedToast", { title: entry.album.title || t("albumUnavailable") }),
+        run: () => restoreCopy(entry),
+      });
     } catch (error) {
       const gone = error instanceof ApiError && error.code === "COLLECTION_ENTRY_NOT_FOUND";
       if (!gone && snapshot) {
@@ -332,32 +409,7 @@ export function CollectionShelf({
       }
     } finally {
       setBusyId(null);
-      void invalidateMine();
-    }
-  };
-
-  const clearUndo = useCallback(() => setUndo(null), []);
-
-  // Deshacer vuelve a crear la copia con los mismos datos (es una entrada nueva: su fecha de alta cambia). Los
-  // atributos que no aplican al formato quedan fuera: el servidor rechazaría la copia heredada incoherente.
-  const handleUndo = async () => {
-    if (!undo || undo.undoing) return;
-    const { entry } = undo;
-    setUndo({ ...undo, undoing: true });
-    try {
-      await addCollectionEntry({
-        releaseGroupId: entry.album.id,
-        format: entry.format,
-        attributes: compatibleAttributes(entry.format, entry.attributes),
-        note: entry.note,
-        audience: entry.audience,
-      });
-      setUndo(null);
-      setAnnounce(t("restoredAnnouncement", { title: entry.album.title || t("albumUnavailable") }));
-    } catch {
-      setUndo({ entry, undoing: false, failed: true });
-    } finally {
-      void invalidateMine();
+      invalidateCopies();
     }
   };
 
@@ -438,7 +490,7 @@ export function CollectionShelf({
       setAnnounce(t("bulkRemovedAnnouncement", { count: chosen.length }));
     }
     setBulkBusy(false);
-    void invalidateMine();
+    invalidateCopies();
   };
 
   const clearFilters = () => {
@@ -478,10 +530,26 @@ export function CollectionShelf({
     [entries],
   );
 
-  const emptyBlock = isFiltered ? (
+  const matching = counts.vinyl + counts.cd + counts.cassette + counts.other;
+  const nothingAtAll = !isFiltered && entries.length === 0 && wanted.total === 0;
+  // La sección sobra si no hay nada en ninguna lista, si el texto no encuentra nada en ella o al seleccionar copias.
+  const wantedVisible =
+    showWanted &&
+    !selectionMode &&
+    !nothingAtAll &&
+    (!searching || wanted.entries.length > 0 || wanted.query.isError);
+
+  const emptyBlock = showWanted && searching ? (
+    // La respuesta de arriba ya dice si hay copias; aquí solo falta explicar que el formato elegido las oculta.
+    filters.format && answer && matching > 0 ? (
+      <p className="font-body text-sm text-paper-muted">{t("noneInFormat")}</p>
+    ) : null
+  ) : isFiltered ? (
     <EmptyState title={t("noResultsTitle")} description={t("noResultsDescription")} />
   ) : readOnly ? (
     <EmptyState title={t("profileEmptyTitle")} description={t("profileEmptyDescription")} />
+  ) : showWanted && wanted.total > 0 ? (
+    <p className="font-body text-sm text-paper-muted">{t("emptyLine")}</p>
   ) : (
     <EmptyState
       title={t("emptyTitle")}
@@ -499,35 +567,12 @@ export function CollectionShelf({
 
   return (
     <div className="flex w-full flex-col gap-5">
-      {/* Retrato por formato a la izquierda; modo de vista y "Seleccionar" a la derecha, en la misma fila. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 max-w-full">
-          <CollectionFormatSegments
-            counts={counts}
-            value={filters.format}
-            onChange={(format) => setFilters((current) => ({ ...current, format }))}
-          />
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <div className={modeReady ? "" : "invisible"} aria-hidden={modeReady ? undefined : true}>
-            <CollectionModeSwitcher mode={mode} onChange={setMode} iconsOnly />
-          </div>
-          {!readOnly && entries.length > 0 ? (
-            <button
-              type="button"
-              aria-pressed={selectionMode}
-              onClick={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
-              className={`inline-flex h-10 items-center rounded-md border px-3 font-data text-xs transition-colors [@media(pointer:coarse)]:h-11 ${
-                selectionMode
-                  ? "border-amber bg-amber/10 text-amber"
-                  : "border-ink-border text-paper-muted hover:text-paper"
-              }`}
-            >
-              {selectionMode ? t("selectionDone") : t("selectMode")}
-            </button>
-          ) : null}
-        </div>
-      </div>
+      <CollectionFormatSegments
+        counts={counts}
+        value={filters.format}
+        onChange={(format) => setFilters((current) => ({ ...current, format }))}
+        wanted={showWanted ? { total: wanted.total, linked: wantedVisible } : undefined}
+      />
 
       <CollectionToolbar
         filters={filters}
@@ -535,14 +580,41 @@ export function CollectionShelf({
         searchInput={searchInput}
         onSearchInput={setSearchInput}
         onClear={clearFilters}
-      />
+        placeholder={showWanted ? t("ownSearchPlaceholder") : undefined}
+      >
+        <div className={modeReady ? "" : "invisible"} aria-hidden={modeReady ? undefined : true}>
+          <CollectionModeSwitcher mode={mode} onChange={setMode} iconsOnly />
+        </div>
+        {!readOnly && entries.length > 0 ? (
+          <button
+            type="button"
+            aria-pressed={selectionMode}
+            onClick={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
+            className={`inline-flex h-10 items-center rounded-md border px-3 font-data text-xs transition-colors [@media(pointer:coarse)]:h-11 ${
+              selectionMode
+                ? "border-amber bg-amber/10 text-amber"
+                : "border-ink-border text-paper-muted hover:text-paper"
+            }`}
+          >
+            {selectionMode ? t("selectionDone") : t("selectMode")}
+          </button>
+        ) : null}
+      </CollectionToolbar>
+
+      {showWanted ? (
+        <CollectionAnswerLine
+          q={searchInput}
+          answer={answer}
+          onClearFilters={() => setFilters((current) => ({ ...current, format: "", attribute: "" }))}
+        />
+      ) : null}
 
       <span role="status" aria-live="polite" className="sr-only">
         {announce}
       </span>
 
       {entries.length === 0 && !isPending ? (
-        emptyBlock
+        isError ? null : emptyBlock
       ) : !modeReady ? (
         <CollectionPlaceholder />
       ) : (
@@ -579,16 +651,23 @@ export function CollectionShelf({
         </Button>
       ) : null}
 
+      {showWanted ? (
+        <WantedShelf
+          hidden={!wantedVisible}
+          list={wanted}
+          searching={searching}
+          mode={modeReady ? mode : null}
+          announce={setAnnounce}
+          onUndoable={offerUndo}
+        />
+      ) : null}
+
       {undo ? (
         <UndoToast
-          key={undo.entry.id}
-          message={
-            undo.failed
-              ? t("undoError")
-              : t("removedToast", { title: undo.entry.album.title || t("albumUnavailable") })
-          }
+          key={undo.id}
+          message={undo.failed ? t("undoError") : undo.message}
           undoLabel={t("undo")}
-          onUndo={undo.failed ? undefined : () => void handleUndo()}
+          onUndo={undo.failed ? undefined : () => void runUndo()}
           onExpire={clearUndo}
           undoing={undo.undoing}
         />

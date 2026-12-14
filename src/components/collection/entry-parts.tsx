@@ -35,6 +35,16 @@ export function RemoveError() {
   );
 }
 
+/** Error de "Lo conseguí", junto a la variante que sigue en la búsqueda. */
+export function GotItError() {
+  const t = useTranslations("collection");
+  return (
+    <span role="alert" className="font-data text-xs text-danger">
+      {t("gotItError")}
+    </span>
+  );
+}
+
 /** Candado sobre una copia privada (las demás audiencias no se marcan en la Vitrina). `className` lo ubica. */
 export function PrivateMark({ audience, className }: { audience: DiaryAudience; className: string }) {
   const t = useTranslations("collection");

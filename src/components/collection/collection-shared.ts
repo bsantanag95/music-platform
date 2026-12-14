@@ -35,6 +35,13 @@ export function copyEdition(format: CollectionEntry["format"], saved: Collection
   };
 }
 
+/** Enlace con forma de botón en el pie de una ficha. */
+export const SHEET_LINK =
+  "inline-flex items-center rounded-md border border-ink-border bg-ink-surface px-4 py-2 font-display text-sm font-medium text-paper transition-colors hover:border-amber [@media(pointer:coarse)]:min-h-11";
+
+/** Ancla de la sección "En tu búsqueda" de /me/collection. */
+export const WANTED_SECTION_ID = "en-tu-busqueda";
+
 export function formatCollectionDate(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale, {
     year: "numeric",
@@ -59,7 +66,7 @@ export function entryToFormValue(entry: CollectionEntry): CollectionEntryFormVal
 
 /**
  * Query de la URL con los filtros activos: reemplaza las claves indicadas y
- * conserva las demás (p. ej. `tab`). Un valor `undefined` es el defecto y no se
+ * conserva las demás (p. ej. `preview`). Un valor `undefined` es el defecto y no se
  * escribe. Pura, para poder probarla sin `window`.
  */
 export function filtersQueryString(
@@ -80,7 +87,9 @@ export function writeFiltersToUrl(filters: Record<string, string | undefined>) {
   const query = filtersQueryString(window.location.search, filters);
   const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
   if (next === `${window.location.pathname}${window.location.search}`) return;
-  window.history.replaceState(window.history.state, "", next);
+  // Con `null` Next copia su propio estado y sincroniza el router; con `history.state` toma la llamada como suya, no se
+  // entera y repone la URL anterior en su próxima actualización.
+  window.history.replaceState(null, "", next);
 }
 
 // Acciones de gestión por fila. `null` en modo lectura (perfil ajeno).

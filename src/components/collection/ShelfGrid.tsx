@@ -31,7 +31,7 @@ interface ShelfGridProps {
 // Repisa: cada celda aporta un tramo del borde y el relleno del final completa la última fila (design.md, D4).
 const LEDGE = "border-b-[6px] border-copy-shelf sm:border-b-8";
 // Espacio duro: una línea vacía colapsaría y bajaría la repisa de esa celda.
-const BLANK = "\u00a0";
+export const BLANK = "\u00a0";
 const CAPTION = "flex w-0 min-w-full flex-col gap-0.5 pr-3 pt-2";
 
 // Modo "Vitrina" (openspec: redesign-collection-vitrina-phase1; su valor guardado sigue siendo `shelf`): cada copia
@@ -74,7 +74,7 @@ export function ShelfGrid({
   );
 }
 
-function CopyCaption({
+export function CopyCaption({
   title,
   byline,
   detail,

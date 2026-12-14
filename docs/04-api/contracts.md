@@ -2001,15 +2001,17 @@ Colección propia paginada. Parámetros opcionales, combinables y aplicados en s
 conjunto completo (aditivo en `rework-collection-section`):
 
 - `format`, `attribute` — filtran por un valor cada uno.
-- `q` — búsqueda parcial sin distinguir mayúsculas sobre el **título del álbum y el nombre del
-  artista acreditado** (a diferencia de listas/favoritos, que solo buscan por título).
+- `q` — búsqueda parcial sobre el **título del álbum y el nombre del artista acreditado** (a diferencia de
+  listas/favoritos, que solo buscan por título). Ignora mayúsculas, tildes, apóstrofos y demás signos, y cada
+  palabra debe aparecer en el título o en el artista ("dokken tooth"); un texto que es solo signos se busca
+  tal cual, sin comodines (`redesign-collection-vitrina-phase2`).
 - `sort` — `recent` (default) · `alpha` (título) · `artist` · `format`.
 - `group` — `none` (default, sin agrupar) · `artist` · `format` · `date` (mes de alta). Solo afecta al orden; el
   cliente secciona.
 
 **200 OK:** `{ entries: [...], page, pageSize, hasNext, counts: { vinyl, cd, cassette, other }, total }`.
 `total` (aditivo en `redesign-collection-header-toolbar`) es la cantidad de copias del usuario sin ningún
-filtro: la cifra de la pestaña Tengo. La lectura de perfil (`/api/users/[username]/collection`) no lo trae.
+filtro. La lectura de perfil (`/api/users/[username]/collection`) no lo trae.
 `counts` se calcula tras aplicar `q` y `attribute` pero **ignorando** `format`, de modo que el
 encabezado siempre muestre la distribución completa entre formatos. **400** con `VALIDATION_ERROR`
 si la paginación, un filtro, el orden o la agrupación no son válidos.
@@ -2203,11 +2205,11 @@ vocabulario, un atributo de vinilo con un `format` que no es `vinyl` (sin `forma
 
 ### `GET /api/me/collection/wanted?page=&pageSize=&q=&sort=`
 
-Wishlist propia paginada. `q` busca parcialmente sobre el título del álbum y el artista
-acreditado; `sort` es `recent` (default) o `alpha`. **200 OK:**
+Wishlist propia paginada. `q` busca con el mismo criterio que `GET /api/me/collection`
+(título y artista, sin tildes ni signos); `sort` es `recent` (default) o `alpha`. **200 OK:**
 `{ entries: [...], page, pageSize, hasNext, total }`, donde `total` (aditivo en
-`redesign-collection-header-toolbar`) es la cantidad de entradas del usuario sin filtros (cifra de la pestaña
-Busco). **400** con `VALIDATION_ERROR` si la paginación o el orden no son válidos.
+`redesign-collection-header-toolbar`) es la cantidad de entradas del usuario sin filtros ("Busco N" en
+`/me/collection`). **400** con `VALIDATION_ERROR` si la paginación o el orden no son válidos.
 
 ### `PATCH /api/me/collection/wanted/{entryId}`
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { EDITION_ATTRIBUTES } from "@/services/collection/vocabulary";
 import type { CollectionFormat, EditionAttribute } from "@/services/collection/vocabulary";
@@ -28,7 +28,7 @@ export function collectionFiltersActive(filters: CollectionFiltersState): boolea
 }
 
 /**
- * Filtros que viven detrás de "Filtros" en pantallas angostas (edición, agrupación y orden distintos del defecto).
+ * Filtros que viven detrás de "Filtros" (edición, agrupación y orden distintos del defecto).
  * El buscador y el formato quedan a la vista, así que no cuentan.
  */
 export function toolbarFiltersActive(filters: CollectionFiltersState): number {
@@ -45,6 +45,9 @@ interface CollectionToolbarProps {
   searchInput: string;
   onSearchInput: (value: string) => void;
   onClear: () => void;
+  placeholder?: string;
+  /** Controles al final de la fila: modo de vista y "Seleccionar". */
+  children?: ReactNode;
 }
 
 const SORT_OPTIONS: CollectionSort[] = ["recent", "alpha", "artist", "format"];
@@ -62,23 +65,25 @@ function availableSortOptions(filters: CollectionFiltersState): CollectionSort[]
   return SORT_OPTIONS.filter((option) => option !== filters.group || option === filters.sort);
 }
 
-// Barra de la estantería en una sola fila (openspec: redesign-collection-header-toolbar, D5): buscador (con debounce
-// en el orquestador) y Edición, Agrupar y Orden con la etiqueta dentro. El modo de vista y "Seleccionar" van en la
-// fila del retrato por formato. El formato se elige con los segmentos del encabezado. En pantallas angostas Edición, Agrupar y Orden
-// quedan detrás de "Filtros", que dice cuántos hay activos. Agrupar va antes que Ordenar: define las secciones, y
-// Ordenar solo la secuencia dentro de cada una.
+// Barra de la colección en una sola fila (openspec: redesign-collection-vitrina-phase2, D11): buscador (con debounce en el
+// orquestador), "Filtros", el modo de vista y "Seleccionar". Edición, Agrupar y Orden quedan siempre detrás de "Filtros",
+// que dice cuántos hay activos; el formato se elige con los segmentos del encabezado. Agrupar va antes que Ordenar:
+// define las secciones, y Ordenar solo la secuencia dentro de cada una.
 export function CollectionToolbar({
   filters,
   onChange,
   searchInput,
   onSearchInput,
   onClear,
+  placeholder,
+  children,
 }: CollectionToolbarProps) {
   const t = useTranslations("collection");
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const active = toolbarFiltersActive(filters);
   const isFiltered = collectionFiltersActive(filters);
+  const searchLabel = placeholder ?? t("searchPlaceholder");
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -87,9 +92,9 @@ export function CollectionToolbar({
         autoComplete="off"
         value={searchInput}
         onChange={(event) => onSearchInput(event.target.value)}
-        placeholder={t("searchPlaceholder")}
-        aria-label={t("searchPlaceholder")}
-        className="h-10 min-w-0 flex-1 basis-48 rounded-md border border-ink-border bg-ink-surface px-3.5 font-data text-sm text-paper placeholder:text-paper-muted [@media(pointer:coarse)]:h-11"
+        placeholder={searchLabel}
+        aria-label={searchLabel}
+        className="h-10 min-w-0 flex-1 basis-full sm:basis-48 rounded-md border border-ink-border bg-ink-surface px-3.5 font-data text-sm text-paper placeholder:text-paper-muted [@media(pointer:coarse)]:h-11"
       />
 
       <button
@@ -97,8 +102,8 @@ export function CollectionToolbar({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
-        className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 font-data text-xs transition-colors sm:hidden [@media(pointer:coarse)]:h-11 ${
-          open || active > 0 ? "border-amber text-amber" : "border-ink-border text-paper-muted"
+        className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 font-data text-xs transition-colors [@media(pointer:coarse)]:h-11 ${
+          open || active > 0 ? "border-amber text-amber" : "border-ink-border text-paper-muted hover:text-paper"
         }`}
       >
         {t("filtersButton")}
@@ -110,9 +115,11 @@ export function CollectionToolbar({
         ) : null}
       </button>
 
+      {children ? <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">{children}</div> : null}
+
       <div
         id={panelId}
-        className={`${open ? "flex" : "hidden"} w-full flex-wrap items-center gap-2 sm:flex sm:w-auto`}
+        className={`${open ? "flex" : "hidden"} w-full flex-wrap items-center gap-2`}
       >
         <ToolbarSelect
           label={t("editionLabel")}
@@ -160,7 +167,7 @@ export function CollectionToolbar({
         <button
           type="button"
           onClick={onClear}
-          className="basis-full text-left font-data text-xs text-paper-muted underline decoration-dotted transition-colors hover:text-paper sm:basis-auto [@media(pointer:coarse)]:min-h-11"
+          className="text-left font-data text-xs text-paper-muted underline decoration-dotted transition-colors hover:text-paper [@media(pointer:coarse)]:min-h-11"
         >
           {t("clearFilters")}
         </button>

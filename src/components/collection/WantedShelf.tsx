@@ -1,76 +1,35 @@
 "use client";
 
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQueryClient,
-  type InfiniteData,
-} from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { CoverThumb } from "@/components/catalog/CoverThumb";
-import {
-  addWantedEntries,
-  getMyWantedEntries,
-  removeWantedEntry,
-  updateWantedEntry,
-  type WantedQuery,
-} from "@/lib/api/wanted";
+import { addWantedEntries, removeWantedEntry, updateWantedEntry } from "@/lib/api/wanted";
 import { addCollectionEntry, removeCollectionEntry } from "@/lib/api/collection";
-import { UndoToast } from "@/components/ui/UndoToast";
 import { compatibleAttributes, type CollectionFormat } from "@/services/collection/vocabulary";
 import { ApiError } from "@/lib/api/client";
-import { queryKeys } from "@/lib/query/keys";
-import { albumHref, artistHref } from "@/lib/catalog-links";
-import { ToolbarSelect } from "./ToolbarSelect";
-import { useAdjustCollectionTotal, useReportCollectionTotal } from "./CollectionTabs";
-import { PRIORITY_COVERS, formatCollectionDate, writeFiltersToUrl } from "./collection-shared";
-import { EntryMenu } from "./EntryMenu";
-import { EditionSummary, RemoveError } from "./entry-parts";
-import { GotItButton } from "./GotItButton";
-import { WantedEditSheet } from "./WantedEditSheet";
-import type { WantedVariantFormValue } from "./WantedVariantForm";
-import type { WantedEntry, WantedListResponse, WantedSort } from "@/lib/api/schemas/collection";
+import type { WantedEntry } from "@/lib/api/schemas/collection";
 import type { DiaryAudience } from "@/lib/api/schemas/common";
-
-const PAGE_SIZE = 20;
-
-type WantedPages = InfiniteData<WantedListResponse, number>;
-
-/**
- * Lo que el aviso ofrece deshacer: una variante quitada (vuelve a crearse) o una conseguida (se quita la copia creada
- * en Tengo y vuelve la variante).
- */
-type UndoState =
-  | { kind: "removed"; entry: WantedEntry; undoing: boolean; failed: boolean }
-  | { kind: "gotIt"; entry: WantedEntry; copyId: string; undoing: boolean; failed: boolean };
+import { WANTED_SECTION_ID } from "./collection-shared";
+import type { CollectionViewMode } from "./collection-view-mode";
+import type { UndoOffer } from "./use-undo-offer";
+import type { WantedList, WantedPages } from "./use-wanted-entries";
+import { WantedEditSheet } from "./WantedEditSheet";
+import { WantedGrid } from "./WantedGrid";
+import { WantedRows, type WantedRowActions } from "./WantedRows";
+import { WantedSheet } from "./WantedSheet";
+import type { WantedVariantFormValue } from "./WantedVariantForm";
 
 interface WantedShelfProps {
-  initial: WantedListResponse;
-  initialFilters?: WantedQuery;
-}
-
-interface WantedFiltersState {
-  q: string;
-  sort: WantedSort;
-}
-
-function toFiltersState(params?: WantedQuery): WantedFiltersState {
-  return { q: params?.q ?? "", sort: params?.sort ?? "recent" };
-}
-
-function toApiFilters(filters: WantedFiltersState): Omit<WantedQuery, "page" | "pageSize"> {
-  return {
-    q: filters.q.trim() || undefined,
-    sort: filters.sort === "recent" ? undefined : filters.sort,
-  };
-}
-
-function sameFilters(a: WantedFiltersState, b: WantedFiltersState): boolean {
-  return a.q.trim() === b.q.trim() && a.sort === b.sort;
+  /** Oculta sin desmontar: una acción en curso conserva su error aunque la lista quede vacía un momento. */
+  hidden: boolean;
+  list: WantedList;
+  /** Con un texto buscado la lista es parcial: el total no se muestra junto al título. */
+  searching: boolean;
+  /** Modo de vista de la página; `null` mientras se lee el guardado. */
+  mode: CollectionViewMode | null;
+  announce: (message: string) => void;
+  onUndoable: (offer: UndoOffer) => void;
 }
 
 /** Datos para volver a crear una variante quitada o conseguida. */
@@ -88,65 +47,42 @@ function restoreRequest(entry: WantedEntry) {
   };
 }
 
-// Pestaña "Busco" de /me/collection (openspec: redesign-collection-views): filas compactas como la Lista detallada de
-// Tengo, con "Buscas: …", "Ya tienes: …" cuando el álbum ya está en Tengo, "Lo conseguí" y el mismo menú `⋯` y la misma
-// hoja de edición que Tengo. Sin los modos de visualización ni la selección en lote de Tengo (add-collection-wishlist,
-// D5).
-export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
+// Sección "En tu búsqueda" de /me/collection (openspec: redesign-collection-vitrina-phase2, D1): debajo de las copias,
+// con siluetas en la Vitrina y filas en las otras dos vistas. La consulta, la barra, la URL y el aviso de deshacer son del
+// orquestador (`CollectionShelf`); aquí viven las acciones, la ficha, la edición y "Cargar más".
+export function WantedShelf({ hidden, list, searching, mode, announce, onUndoable }: WantedShelfProps) {
   const t = useTranslations("collection");
-  const locale = useLocale();
   const queryClient = useQueryClient();
-  const adjustTotal = useAdjustCollectionTotal();
-
-  const seededState = useMemo(() => toFiltersState(initialFilters), [initialFilters]);
-  const [filters, setFilters] = useState<WantedFiltersState>(seededState);
-  const [searchInput, setSearchInput] = useState(seededState.q);
+  const { query, queryKey, entries, total } = list;
+  const sectionRef = useRef<HTMLElement>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState(false);
   const [editing, setEditing] = useState<WantedEntry | null>(null);
   const [editError, setEditError] = useState(false);
   const [errorId, setErrorId] = useState<string | null>(null);
   const [gotItErrorId, setGotItErrorId] = useState<string | null>(null);
-  const [undo, setUndo] = useState<UndoState | null>(null);
-  const [announce, setAnnounce] = useState("");
+  // Se guarda el id: la ficha sigue los cambios optimistas de la lista.
+  const [viewing, setViewing] = useState<{ id: string; askFormat: boolean } | null>(null);
+  const closeSheet = useCallback(() => setViewing(null), []);
+  const closeEdit = useCallback(() => setEditing(null), []);
 
+  // Al salir una variante de la lista, el control que tenía el foco desaparece: el foco queda en la sección y no al
+  // principio del documento.
+  const refocus = useRef(false);
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      setFilters((current) => (current.q === searchInput ? current : { ...current, q: searchInput }));
-    }, 300);
-    return () => window.clearTimeout(id);
-  }, [searchInput]);
-
-  const isFiltered = Boolean(filters.q.trim() || filters.sort !== "recent");
-  const apiFilters = useMemo(() => toApiFilters(filters), [filters]);
-
-  // Búsqueda y orden en la URL, junto a `tab=wanted` (que se conserva).
-  useEffect(() => {
-    writeFiltersToUrl({ q: apiFilters.q, sort: apiFilters.sort });
-  }, [apiFilters]);
-  const queryKey = queryKeys.myWanted(apiFilters);
-  const seeded = sameFilters(filters, seededState);
-
-  const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } =
-    useInfiniteQuery<WantedListResponse, ApiError, WantedPages, typeof queryKey, number>({
-      queryKey,
-      queryFn: ({ pageParam }) => getMyWantedEntries({ page: pageParam, pageSize: PAGE_SIZE, ...apiFilters }),
-      initialPageParam: 1,
-      getNextPageParam: (last) => (last?.hasNext ? last.page + 1 : undefined),
-      initialData: seeded ? { pages: [initial], pageParams: [1] } : undefined,
-      staleTime: 15_000,
-      placeholderData: keepPreviousData,
-    });
-
-  const entries = useMemo(
-    () => data?.pages.flatMap((page) => page?.entries ?? []) ?? (seeded ? initial.entries : []),
-    [data, seeded, initial.entries],
-  );
-  // La cifra de la pestaña Busco (sin filtros).
-  useReportCollectionTotal("wanted", data?.pages[0]?.total ?? initial.total);
+    if (!refocus.current) return;
+    refocus.current = false;
+    if (document.activeElement === document.body || document.activeElement === null) {
+      sectionRef.current?.focus({ preventScroll: true });
+    }
+  }, [entries.length]);
 
   const invalidateWanted = useCallback(
     () => queryClient.invalidateQueries({ queryKey: ["collection", "wanted", "mine"], exact: false }),
+    [queryClient],
+  );
+  const invalidateCopies = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["collection", "mine"], exact: false }),
     [queryClient],
   );
 
@@ -180,16 +116,40 @@ export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
     );
   };
 
+  const titleOf = (entry: WantedEntry) => entry.album.title || t("albumUnavailable");
+
+  // Deshacer: la variante se vuelve a crear con los mismos datos (entrada nueva: su fecha de alta cambia). Si se había
+  // conseguido, además se quita la copia que se creó.
+  const restore = async (entry: WantedEntry, copyId: string | null) => {
+    try {
+      if (copyId) {
+        await removeCollectionEntry(copyId).catch((error: unknown) => {
+          if (!(error instanceof ApiError && error.code === "COLLECTION_ENTRY_NOT_FOUND")) throw error;
+        });
+      }
+      await addWantedEntries(restoreRequest(entry));
+      announce(t("wantedRestoredAnnouncement", { title: titleOf(entry) }));
+    } finally {
+      void invalidateWanted();
+      if (copyId) void invalidateCopies();
+    }
+  };
+
   const handleRemove = async (entry: WantedEntry) => {
     const snapshot = queryClient.getQueryData<WantedPages>(queryKey);
     setBusyId(entry.id);
     setActionError(false);
     setErrorId(null);
+    refocus.current = true;
     patchRemove(entry.id);
     try {
       await removeWantedEntry(entry.id);
-      setAnnounce(t("wantedRemovedAnnouncement", { title: entry.album.title || t("albumUnavailable") }));
-      setUndo({ kind: "removed", entry, undoing: false, failed: false });
+      announce(t("wantedRemovedAnnouncement", { title: titleOf(entry) }));
+      onUndoable({
+        id: `wanted-${entry.id}`,
+        message: t("wantedRemovedToast", { title: titleOf(entry) }),
+        run: () => restore(entry, null),
+      });
     } catch (error) {
       const gone = error instanceof ApiError && error.code === "WANTED_ENTRY_NOT_FOUND";
       if (!gone && snapshot) {
@@ -202,10 +162,12 @@ export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
     }
   };
 
-  // "Lo conseguí" (D6): crea la copia en Tengo y quita la variante. Si quitar la variante falla, se borra la copia
-  // recién creada para no dejar las dos. La audiencia de la copia es la por defecto de la colección.
+  // "Lo conseguí": crea la copia en la colección y quita la variante. Si quitar la variante falla, se borra la copia
+  // recién creada para no dejar las dos. La audiencia de la copia es la por defecto de la colección. La vitrina, los
+  // formatos y "Busco N" se ponen al día al invalidar las dos listas.
   const handleGotIt = async (entry: WantedEntry, format: CollectionFormat) => {
     const snapshot = queryClient.getQueryData<WantedPages>(queryKey);
+    setViewing(null);
     setBusyId(entry.id);
     setGotItErrorId(null);
     let copyId: string;
@@ -222,17 +184,19 @@ export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
       setBusyId(null);
       return;
     }
+    refocus.current = true;
     patchRemove(entry.id);
     try {
       await removeWantedEntry(entry.id);
-      adjustTotal("own", 1);
-      setAnnounce(t("gotItAnnouncement", { title: entry.album.title || t("albumUnavailable") }));
-      setUndo({ kind: "gotIt", entry, copyId, undoing: false, failed: false });
+      announce(t("gotItAnnouncement", { title: titleOf(entry) }));
+      onUndoable({
+        id: `got-${entry.id}`,
+        message: t("gotItToast", { title: titleOf(entry) }),
+        run: () => restore(entry, copyId),
+      });
     } catch (error) {
       const gone = error instanceof ApiError && error.code === "WANTED_ENTRY_NOT_FOUND";
-      if (gone) {
-        adjustTotal("own", 1);
-      } else {
+      if (!gone) {
         if (snapshot) queryClient.setQueryData(queryKey, snapshot);
         await removeCollectionEntry(copyId).catch(() => undefined);
         setGotItErrorId(entry.id);
@@ -240,32 +204,7 @@ export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
     } finally {
       setBusyId(null);
       void invalidateWanted();
-      void queryClient.invalidateQueries({ queryKey: ["collection", "mine"], exact: false });
-    }
-  };
-
-  const clearUndo = useCallback(() => setUndo(null), []);
-
-  // Deshacer: una variante quitada se vuelve a crear con los mismos datos (entrada nueva: su fecha de alta cambia);
-  // una conseguida además quita la copia que se había creado en Tengo.
-  const handleUndo = async () => {
-    if (!undo || undo.undoing) return;
-    setUndo({ ...undo, undoing: true });
-    try {
-      if (undo.kind === "gotIt") {
-        await removeCollectionEntry(undo.copyId).catch((error: unknown) => {
-          if (!(error instanceof ApiError && error.code === "COLLECTION_ENTRY_NOT_FOUND")) throw error;
-        });
-        adjustTotal("own", -1);
-      }
-      await addWantedEntries(restoreRequest(undo.entry));
-      setUndo(null);
-      setAnnounce(t("wantedRestoredAnnouncement", { title: undo.entry.album.title || t("albumUnavailable") }));
-    } catch {
-      setUndo({ ...undo, undoing: false, failed: true });
-    } finally {
-      void invalidateWanted();
-      void queryClient.invalidateQueries({ queryKey: ["collection", "mine"], exact: false });
+      void invalidateCopies();
     }
   };
 
@@ -304,165 +243,51 @@ export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
     }
   };
 
-  const clearFilters = () => {
-    setSearchInput("");
-    setFilters({ q: "", sort: "recent" });
+  const openEdit = (entry: WantedEntry) => {
+    setViewing(null);
+    setEditError(false);
+    setEditing(entry);
   };
 
-  const undoMessage = (state: UndoState) => {
-    if (state.failed) return t("undoError");
-    const title = state.entry.album.title || t("albumUnavailable");
-    return state.kind === "gotIt" ? t("gotItToast", { title }) : t("wantedRemovedToast", { title });
+  const actions: WantedRowActions = {
+    busyId,
+    errorId,
+    gotItErrorId,
+    onEdit: openEdit,
+    onRemove: (entry) => void handleRemove(entry),
+    onAudienceChange: (entry, audience) => void handleAudienceChange(entry, audience),
+    onGotIt: (entry, format) => void handleGotIt(entry, format),
   };
+  const viewed = viewing ? entries.find((entry) => entry.id === viewing.id) : undefined;
 
   return (
-    <div className="flex w-full flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          autoComplete="off"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-          aria-label={t("searchPlaceholder")}
-          className="h-10 min-w-0 flex-1 basis-56 rounded-md border border-ink-border bg-ink-surface px-3.5 font-data text-sm text-paper placeholder:text-paper-muted [@media(pointer:coarse)]:h-11"
-        />
-        <ToolbarSelect
-          label={t("sortLabel")}
-          value={filters.sort}
-          onChange={(value) => setFilters((current) => ({ ...current, sort: value as WantedSort }))}
-        >
-          <option value="recent">{t("sort.recent")}</option>
-          <option value="alpha">{t("sort.alpha")}</option>
-        </ToolbarSelect>
-        {isFiltered ? (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="font-data text-xs text-paper-muted underline decoration-dotted transition-colors hover:text-paper [@media(pointer:coarse)]:min-h-11"
-          >
-            {t("clearFilters")}
-          </button>
-        ) : null}
+    <section
+      ref={sectionRef}
+      id={WANTED_SECTION_ID}
+      hidden={hidden}
+      tabIndex={-1}
+      aria-labelledby={`${WANTED_SECTION_ID}-titulo`}
+      className={`mt-6 scroll-mt-24 flex-col gap-4 outline-none ${hidden ? "hidden" : "flex"}`}
+    >
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id={`${WANTED_SECTION_ID}-titulo`} className="font-display text-xl text-paper">
+          {t("wantedHeading")}
+        </h2>
+        {total > 0 && !searching ? <span className="font-data text-xs tabular-nums text-paper-muted">{total}</span> : null}
       </div>
 
-      <span role="status" aria-live="polite" className="sr-only">
-        {announce}
-      </span>
-
-      {entries.length === 0 && !isPending ? (
-        isFiltered ? (
-          <EmptyState title={t("noResultsTitle")} description={t("noResultsDescription")} />
-        ) : (
-          <EmptyState
-            title={t("wantedEmptyTitle")}
-            description={t("wantedEmptyDescription")}
-            action={
-              <Link
-                href="/search"
-                className="rounded-md border border-ink-border bg-ink-surface px-4 py-2 font-data text-sm text-paper transition-colors hover:border-amber"
-              >
-                {t("emptyCta")}
-              </Link>
-            }
-          />
+      {entries.length === 0 ? (
+        query.isError || query.isPending ? null : (
+          <p className="font-body text-sm text-paper-muted">{t("wantedEmptyLine")}</p>
         )
+      ) : mode === null ? null : mode === "shelf" ? (
+        <WantedGrid
+          entries={entries}
+          actions={actions}
+          onView={(entry, askFormat) => setViewing({ id: entry.id, askFormat })}
+        />
       ) : (
-        <ul className="flex flex-col divide-y divide-ink-border border-y border-ink-border">
-          {entries.map((entry, index) => {
-            const title = entry.album.title || t("albumUnavailable");
-            const href = albumHref(entry.album.artistName, entry.album.title, entry.album.id);
-            const busy = busyId === entry.id;
-            const owned = entry.owned ?? [];
-            return (
-              <li key={entry.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 sm:flex-nowrap">
-                <Link href={href} tabIndex={-1} aria-hidden className="shrink-0 overflow-hidden rounded">
-                  <CoverThumb
-                    cover={entry.album.coverThumbUrl}
-                    label=""
-                    className="size-12"
-                    priority={index < PRIORITY_COVERS}
-                  />
-                </Link>
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    <Link href={href} className="font-display text-base text-paper transition-colors hover:text-amber">
-                      {title}
-                    </Link>
-                    {entry.album.artistName ? (
-                      entry.album.artistId ? (
-                        <Link
-                          href={artistHref(entry.album.artistName ?? "", entry.album.artistId)}
-                          className="font-data text-xs text-paper-muted transition-colors hover:text-paper"
-                        >
-                          {entry.album.artistName}
-                        </Link>
-                      ) : (
-                        <span className="font-data text-xs text-paper-muted">{entry.album.artistName}</span>
-                      )
-                    ) : null}
-                    {entry.album.year ? (
-                      <span className="font-data text-xs text-paper-muted">{entry.album.year}</span>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 font-data text-[0.7rem]">
-                    <span className="text-paper-muted">{t("lookingFor")}</span>
-                    {/* "Cualquier formato" no es un dato de la variante: va como texto secundario, sin caja. */}
-                    {entry.format ? (
-                      <span className="rounded border border-ink-border px-1.5 py-0.5 text-paper">
-                        {t(`format.${entry.format}`)}
-                      </span>
-                    ) : (
-                      <span className="text-paper-muted">{t("anyFormat")}</span>
-                    )}
-                    {entry.attributes.map((attribute) => (
-                      <span key={attribute} className="rounded border border-ink-border px-1.5 py-0.5 text-paper-muted">
-                        {t(`attribute.${attribute}`)}
-                      </span>
-                    ))}
-                    {owned[0] ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-petrol/50 px-2 py-0.5 text-petrol-hover">
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="size-3">
-                          <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
-                        </svg>
-                        {t("alreadyHave")} <EditionSummary format={owned[0].format} attributes={owned[0].attributes} />
-                        {owned.length > 1 ? ` (+${owned.length - 1})` : null}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {entry.note ? <p className="font-body text-sm italic text-paper-muted">{entry.note}</p> : null}
-                  {errorId === entry.id ? <RemoveError /> : null}
-                  {gotItErrorId === entry.id ? (
-                    <span role="alert" className="font-data text-xs text-danger">
-                      {t("gotItError")}
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <time dateTime={entry.createdAt} className="font-data text-[0.7rem] text-paper-muted">
-                    {formatCollectionDate(entry.createdAt, locale)}
-                  </time>
-                  <GotItButton format={entry.format} busy={busy} onGotIt={(format) => void handleGotIt(entry, format)} />
-                  <EntryMenu
-                    title={title}
-                    audience={entry.audience}
-                    busy={busy}
-                    showBadge
-                    onEdit={() => {
-                      setEditError(false);
-                      setEditing(entry);
-                    }}
-                    onAudienceChange={(audience) => void handleAudienceChange(entry, audience)}
-                    onRemove={() => void handleRemove(entry)}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <WantedRows entries={entries} actions={actions} />
       )}
 
       {actionError ? (
@@ -471,32 +296,31 @@ export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
         </span>
       ) : null}
 
-      {isError ? (
+      {query.isError ? (
         <span role="alert" className="text-center font-data text-xs text-danger">
-          {t("loadError")}
+          {t("wantedLoadError")}
         </span>
       ) : null}
 
-      {undo ? (
-        <UndoToast
-          key={`${undo.kind}-${undo.entry.id}`}
-          message={undoMessage(undo)}
-          undoLabel={t("undo")}
-          onUndo={undo.failed ? undefined : () => void handleUndo()}
-          onExpire={clearUndo}
-          undoing={undo.undoing}
-        />
-      ) : null}
-
-      {hasNextPage ? (
+      {query.hasNextPage ? (
         <Button
           variant="secondary"
-          disabled={isFetchingNextPage}
-          onClick={() => void fetchNextPage()}
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
           className="self-center"
         >
-          {isFetchingNextPage ? t("loadingMore") : t("loadMore")}
+          {query.isFetchingNextPage ? t("loadingMore") : t("loadMoreWanted")}
         </Button>
+      ) : null}
+
+      {viewed ? (
+        <WantedSheet
+          entry={viewed}
+          askFormat={viewing!.askFormat}
+          onClose={closeSheet}
+          onEdit={openEdit}
+          onGotIt={(entry, format) => void handleGotIt(entry, format)}
+        />
       ) : null}
 
       {editing ? (
@@ -506,13 +330,13 @@ export function WantedShelf({ initial, initialFilters }: WantedShelfProps) {
           busy={busyId === editing.id}
           error={editError}
           onSave={(entry, value) => void handleSaveEdit(entry, value)}
-          onCancel={() => setEditing(null)}
+          onCancel={closeEdit}
           onRemove={(entry) => {
             setEditing(null);
             void handleRemove(entry);
           }}
         />
       ) : null}
-    </div>
+    </section>
   );
 }

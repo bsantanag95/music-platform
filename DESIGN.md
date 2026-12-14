@@ -128,7 +128,7 @@ Scores stay uncolored in running text (save notices, tooltips, notifications), i
 An unscored rating shows a dashed outline in its stars' level color instead of a filled badge. The Ficha floats over cover art, so it carries a small drop shadow to separate it from the image — a functional exception to the no-shadow rule, limited to that badge and its tuning popover.
 
 ### Collection Objects
-The physical collection (`/me/collection`, «Vitrina» view) draws each copy as the object it is: a sleeve with its record showing, a CD case, a cassette, standing on a ledge. These tones belong only to `CollectionObject` and that ledge; they are never surfaces, text or borders elsewhere.
+The physical collection (`/me/collection`, «Vitrina» view) draws each copy as the object it is: a sleeve with its record showing, a CD case, a cassette, standing on a ledge. These tones belong only to `CollectionObject` and that ledge; they are never surfaces, text or borders elsewhere. What the owner is still looking for uses the same shapes as a silhouette (`CollectionSilhouette`): dashed `paper-muted` outline, cover at 35% opacity, no record or sticker, resting on a dashed line instead of the ledge. It adds no tones.
 - **Shelf Wood** (#3a2b1d) — CSS: `--color-copy-shelf`: the ledge.
 - **Case Plastic** (#2a2621) — CSS: `--color-copy-case`: CD and cassette cases.
 - **Record** (#1d1915), **Record Groove** (#2c2721), **Record Edge** (#4a433a) — CSS: `--color-copy-disc`, `--color-copy-disc-groove`, `--color-copy-disc-edge`: the record.

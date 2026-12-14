@@ -387,7 +387,7 @@ entradas heredadas incoherentes se corrigen al editarlas: el formulario avisa y 
 atributos. La regla vive en `src/services/collection/` (no hay `CHECK` en SQL).
 
 **"Lo conseguí"** (`redesign-collection-views`): la colección y la búsqueda siguen siendo independientes; solo una
-acción explícita del dueño en la pestaña Busco pasa una variante a la colección: crea una copia con el formato (si la
+acción explícita del dueño en "En tu búsqueda" pasa una variante a la colección: crea una copia con el formato (si la
 variante buscaba "cualquier formato", el que el dueño elige en ese momento), los atributos que aplican a ese formato y
 la nota, con la audiencia por defecto de la colección, y luego quita la variante. Si quitar la variante falla, se borra
 la copia recién creada. "Deshacer" quita la copia y vuelve a crear la variante.

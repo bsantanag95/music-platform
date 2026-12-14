@@ -61,13 +61,21 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
 - **`/me/collection`** (rework `rework-collection-section`): la estantería personal.
   - **Encabezado** (`redesign-collection-header-toolbar`): título, una línea de descripción y
     **"Añadir copia"**, que abre el diálogo de acciones rápidas del Header ya en la acción Colección
-    (al guardar, el diálogo avisa y la estantería se recarga). Debajo, las pestañas **Tengo N** /
-    **Busco N** con el total sin filtros de cada una; la cifra de la pestaña abierta sigue a lo que
-    se quita, se deshace o se agrega (el estante la informa a `CollectionTabs`).
+    (al guardar, el diálogo avisa y la estantería se recarga). `redesign-collection-vitrina-phase2` retiró las pestañas
+    Tengo / Busco: la página muestra las copias y, debajo, la sección **"En tu búsqueda"** (ver
+    "Wishlist"). Un enlace viejo con `?tab=wanted` baja a la sección y pierde el parámetro.
+  - **"¿Ya lo tengo?"** (`redesign-collection-vitrina-phase2`): un solo buscador consulta las copias y lo buscado, y
+    la página responde en una frase ("Tienes 2 (Vinilo y CD) y buscas 1", "No lo tienes, pero lo estás
+    buscando", "No lo tienes ni lo estás buscando" con enlace al catálogo). La decide `collectionAnswer`
+    y solo afirma lo que sabe: nada mientras una consulta está en curso o si falló, "más de 20" si hay más búsquedas
+    que la primera página y, con un filtro de edición, "Ninguna copia coincide con esos filtros" en vez de "No lo tienes".
+    El texto ignora tildes, apóstrofos y signos, y cada palabra debe estar en el título o en el artista
+    (`albumTextCondition`, sobre `search_text`, ADR 0031).
   - **Retrato por formato que filtra**: segmentos `Todo 13 · Vinilo 3 · CD 10`
     con las cifras de `counts` (ignoran el filtro de formato); tocar uno filtra y uno sin copias
-    no se muestra, salvo que sea el elegido (`polish-collection-page`). El segmento y el modo de
-    vista elegidos usan un estado neutro: el ámbar queda para la pestaña activa. Reemplaza la línea de texto y el selector de formato. Sin barras de
+    no se muestra, salvo que sea el elegido (`polish-collection-page`). El segmento
+    elegido va en ámbar. La fila termina, separada, con **"Busco N"** (total sin filtros): un enlace a la sección, no un
+    filtro. Reemplaza la línea de texto y el selector de formato. Sin barras de
     progreso ni "pendientes".
   - **Tres modos de visualización a elegir** — Vitrina (copias como objetos, antes "Estantería"; el
     valor guardado sigue siendo `shelf`), Lista detallada,
@@ -85,13 +93,15 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
   - **"Revisar edición"**: una copia heredada con un atributo que no va con su formato (un CD con
     "Vinilo de color") lo avisa en el pie y en la ficha, solo a su dueño; ese atributo no llega a la
     pegatina.
-  - **Toolbar** en una sola fila: buscador con debounce (título de álbum **o** artista
-    acreditado), Edición (atributo), Agrupar (sin agrupar —default— / por artista / por formato /
-    por fecha de alta) y Orden (recencia / alfabético / artista / formato), con la etiqueta dentro
-    de cada selector, y al final el conmutador de modo y "Seleccionar". En pantallas angostas
-    Edición, Agrupar y Orden quedan detrás de **"Filtros"**, que muestra cuántos hay activos. Los filtros se escriben en la URL con
+  - **Toolbar** en una sola fila: buscador con debounce (título de álbum **y** artista
+    acreditado), **"Filtros"**, el conmutador de modo y "Seleccionar". Detrás de "Filtros", en todos los anchos
+    (`redesign-collection-vitrina-phase2`), están Edición (atributo), Agrupar (sin agrupar —default— / por artista / por
+    formato / por fecha de alta) y Orden (recencia / alfabético / artista / formato); el botón muestra
+    cuántos hay activos. Los filtros se escriben en la URL con
     `history.replaceState` cuando difieren del default (sin historial ni recarga) y la página los
-    lee al cargar; la pestaña Busco hace lo mismo con su búsqueda y orden.
+    lee al cargar. Formato, edición y agrupación afectan solo a las copias.
+  - **Un solo "Deshacer"** (`useUndoOffer`): el aviso es de la página; una acción nueva en cualquiera de las
+    dos listas reemplaza al anterior.
   - **Gestión** (`redesign-collection-views`): cada copia tiene un menú **`⋯`** con "Editar copia…",
     las tres audiencias y "Quitar" (en la Vitrina, sobre el objeto; en Lista detallada,
     además, una insignia con la audiencia que abre el mismo menú). La edición se abre en una
@@ -105,7 +115,7 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
     ese modo tocar el objeto marca la copia (sin abrir su ficha) y la marcada se resalta.
   - **Vistas** (`redesign-collection-views`): una copia privada lleva un candado en la Vitrina. Lista detallada usa filas compactas separadas por una línea, con "formato ·
     atributos" en una línea de texto, "Añadida el …" y la audiencia como ícono discreto salvo la
-    Privada, que conserva nombre y ámbar (`polish-collection-page`; igual en Busco); el Índice es una
+    Privada, que conserva nombre y ámbar (`polish-collection-page`; igual en "En tu búsqueda"); el Índice es una
     tabla (#, Álbum, Artista, Formato, Edición, Añadida, acciones).
   - **Página** (`refine-collection-page-phase1`): `max-w-6xl` (como Valoraciones; también en la
     colección ajena) con el título a la izquierda, como las demás páginas propias; el modo de vista no salta (marcador neutro hasta leer la
@@ -138,8 +148,8 @@ por `username` ni superficie en el perfil. Desde `expand-feed-coverage` (2026-10
 alta aparece en el **feed de seguidos** (`kind: "wanted"`): las entradas anteriores quedaron
 `private` (era la visibilidad que ya tenían) y las nuevas nacen con la audiencia por defecto del
 usuario o, sin preferencia, `followers` — igual que la colección, el alta no pregunta. La
-audiencia se ve en cada entrada (página de álbum y pestaña "Busco") y se edita desde el panel de
-edición de la pestaña "Busco". "Aplicar a lo existente" (`default-audience`) no toca la
+audiencia se ve en cada entrada (página de álbum y sección "En tu búsqueda") y se edita desde el panel de
+edición de esa sección. "Aplicar a lo existente" (`default-audience`) no toca la
 wishlist. Además, el conteo anónimo "lo buscan" del álbum, con umbral, cuenta todas las entradas
 con independencia de su audiencia (ver `01-domain/business-rules.md`). Tener un
 álbum en la colección y quererlo en la wishlist no son mutuamente excluyentes: ninguna operación
@@ -159,28 +169,30 @@ código, la tabla `wanted_entry` y la API no cambian.
   sin formato, un click, sin formulario) y "Ya la tengo" (deep-link `?collection=have` que abre la
   página de álbum ya en el flujo de "La tengo"). Desde `extend-album-quick-actions` van como
   acciones extra del menú de acciones del disco compartido, junto a "Ver en listas".
-- **`/me/collection`**: segunda pestaña "Busco" (`?tab=wanted`) junto a la existente, con su
-  total en la pestaña y la barra en una fila (buscador + Orden). A
-  diferencia de "Tengo", es una lista simple con búsqueda y orden (recencia/alfabético), sin los
-  tres modos de visualización, filtro por formato/atributo, agrupación ni cambio de audiencia en
-  lote — ver `openspec/changes/add-collection-wishlist/design.md` (decisión D5) para el porqué de
-  no replicar esa superficie completa en la v1. Es también la única vía para **editar** una
-  entrada de deseo ya creada (formato, atributos, nota) — en particular las creadas sin formato
-  desde el alta rápida del menú "···" — ya que ni la página de álbum ni ese menú ofrecen edición,
-  solo alta y baja (mismo criterio que la colección: la edición vive en `/me/collection`). Desde
-  `refine-collection-page-phase1`, quitar ofrece **Deshacer** igual que en Tengo, los controles de
-  cada fila tienen el mismo estilo que los de Tengo y "Cualquier formato" se muestra como texto
-  secundario, no como un dato en caja. Desde `redesign-collection-views` la fila es compacta como la Lista
-  detallada de Tengo ("Buscas: …"), con el mismo menú `⋯` y la misma hoja de edición; muestra **"Ya tienes: CD ·
-  Remasterizada"** cuando el álbum ya está en la colección (`owned` en la API) y ofrece **"Lo conseguí"**, que pasa la
-  variante a Tengo (ver `01-domain/business-rules.md`).
+- **`/me/collection`**, sección **"En tu búsqueda"** (`redesign-collection-vitrina-phase2`; antes, una pestaña "Busco"):
+  debajo de las copias, con su total y su propio "Cargar más". Sigue el texto del buscador común y el orden
+  alfabético; con cualquier otro orden va por recencia. Sin búsquedas queda en una línea; si el texto no encuentra nada en ella, o
+  en modo selección, se oculta. Sin copias pero con búsquedas, el vacío de la colección es una línea; sin ninguna
+  de las dos, un solo estado vacío. No tiene filtros por formato/atributo, agrupación ni acciones en lote.
+  - **Vitrina**: cada variante es la **silueta** de su formato (`CollectionSilhouette`): la misma forma que
+    una copia, en línea discontinua, con la carátula atenuada y sin disco ni pegatina; "cualquier formato" es una funda
+    neutra. Va sobre una línea discontinua, no sobre la repisa. El pie dice el formato o "Ya tienes: …". La silueta abre su
+    **ficha** (`WantedSheet`) con la variante, las copias que ya se tienen, la nota, la fecha y la audiencia.
+  - **Lista detallada e Índice**: filas compactas (`WantedRows`) con "Buscas: …" y **"Ya tienes: CD · Remasterizada"** cuando el
+    álbum ya está en la colección (`owned` en la API).
+  - **"Lo conseguí"** pasa la variante a la colección (ver `01-domain/business-rules.md`): la copia aparece arriba sin
+    recargar. Sin formato, pregunta cuál: en la Vitrina, en la ficha; en las filas, en la propia fila. Ofrece **Deshacer**,
+    igual que "Quitar".
+  - Es la única vía para **editar** una entrada de deseo ya creada (formato, atributos, nota, audiencia), con el mismo menú
+    `⋯` y la misma hoja que una copia: ni la página de álbum ni el menú "···" ofrecen edición. Una colección ajena no
+    muestra la sección, su cifra ni la respuesta del buscador.
 
 ### API de la wishlist
 
 `POST/GET /api/me/collection/wanted`, `PATCH/DELETE /api/me/collection/wanted/{entryId}`. El
 `POST` acepta un lote de 1 a 10 variantes por álbum en una sola operación atómica; el `PATCH`
 edita formato (`null` = "cualquier formato"), atributos o nota de una entrada existente, desde la
-pestaña "Quiero". Detalle en `04-api/contracts.md`. Código de error propio:
+sección "En tu búsqueda". Detalle en `04-api/contracts.md`. Código de error propio:
 `WANTED_ENTRY_NOT_FOUND` (`04-api/errors.md`).
 
 ### Fuera de alcance de la wishlist (v1)
@@ -190,7 +202,7 @@ pestaña "Quiero". Detalle en `04-api/contracts.md`. Código de error propio:
 - ~~Mover una entrada de la wishlist a la colección con un click ("ya la conseguí")~~: llegó en
   `redesign-collection-views` ("Lo conseguí").
 - Contador social ("cuántas personas quieren este disco") y notificaciones de disponibilidad.
-- Paridad completa de vistas/filtros/agrupación con la pestaña "Tengo".
+- Filtros por formato/edición, agrupación y selección en lote de lo buscado.
 
 ## Fuera de alcance
 

@@ -22,6 +22,7 @@ import {
   COLLECTION_PREVIEW_PER_ARTIST,
   COLLECTION_SORTS,
 } from "./types";
+import { albumTextCondition } from "./search-condition";
 import { compatibleAttributes, incompatibleAttributes, normalizeAttributes } from "./vocabulary";
 import type { CollectionFormat, EditionAttribute } from "./vocabulary";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
@@ -54,8 +55,8 @@ function releaseYear(date: string | null | undefined): number | null {
 
 // Nombre del artista principal acreditado del álbum de una entrada. Subquery
 // escalar: no multiplica filas aunque haya varios créditos primarios (toma el de
-// menor `position`). Se usa para el buscador `q` y para ordenar / agrupar por
-// artista. Para la serialización se sigue usando `primaryArtistsFor` (que además
+// menor `position`). Se usa para ordenar / agrupar por artista; el buscador `q`
+// usa `albumTextCondition`. Para la serialización se sigue usando `primaryArtistsFor` (que además
 // resuelve el id del artista para el enlace).
 const PRIMARY_ARTIST_NAME = sql<string | null>`(
   SELECT a.name FROM credit a_c
@@ -103,10 +104,7 @@ function scopeConditions(userId: string, filters: CollectionFilters): SQL[] {
   const conditions: SQL[] = [eq(collectionEntry.userId, userId)];
   const q = filters.q?.trim();
   if (q) {
-    const pattern = `%${q}%`;
-    conditions.push(
-      sql`(${releaseGroup.title} ilike ${pattern} OR ${PRIMARY_ARTIST_NAME} ilike ${pattern})`,
-    );
+    conditions.push(albumTextCondition(q, collectionEntry.releaseGroupId));
   }
   if (filters.attribute) {
     conditions.push(sql`${collectionEntry.attributes} @> ARRAY[${filters.attribute}]::text[]`);
@@ -433,7 +431,7 @@ export async function listOwnCollection(
   };
 }
 
-/** Copias del usuario sin filtros: la cifra de la pestaña Tengo. */
+/** Copias del usuario sin filtros: la cifra "Todo" de la página. */
 export async function countOwnCollection(userId: string): Promise<number> {
   const [row] = await db
     .select({ value: count() })

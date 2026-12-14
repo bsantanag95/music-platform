@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import { CollectionObject } from "./CollectionObject";
+import { CollectionObject, CollectionSilhouette } from "./CollectionObject";
 
 vi.mock("@/components/catalog/CoverThumb", () => ({
   CoverThumb: ({ cover }: { cover: string | null }) => <span data-cover={cover ?? "disco"} />,
@@ -43,5 +43,20 @@ describe("CollectionObject", () => {
 
   it("un atributo de vinilo en un CD no llega a la pegatina", () => {
     expect(draw({ format: "cd", attributes: ["colored-vinyl"] }).textContent).toBe("");
+  });
+});
+
+describe("CollectionSilhouette", () => {
+  it.each([["vinyl"], ["cd"], ["cassette"], ["other"]] as const)("dibuja la forma de %s sin disco ni pegatina", (format) => {
+    const { container } = renderWithIntl(<CollectionSilhouette format={format} cover={null} />);
+    const shape = container.querySelector(`[data-silhouette=${format}]`)!;
+    expect(shape.className).toContain("border-dashed");
+    expect(container.querySelector("[data-disc]")).toBeNull();
+    expect(container).toHaveTextContent("");
+  });
+
+  it("sin formato usa una funda neutra", () => {
+    const { container } = renderWithIntl(<CollectionSilhouette format={null} cover={null} />);
+    expect(container.querySelector("[data-silhouette=any]")).not.toBeNull();
   });
 });

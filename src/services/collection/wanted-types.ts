@@ -63,6 +63,6 @@ export interface WantedPage {
   page: number;
   pageSize: number;
   hasNext: boolean;
-  /** Entradas del usuario sin filtros (cifra de la pestaña Busco). */
+  /** Entradas del usuario sin filtros ("Busco N"). */
   total: number;
 }

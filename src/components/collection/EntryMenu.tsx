@@ -27,8 +27,8 @@ interface EntryMenuProps {
 }
 
 // Menú `⋯` de una copia o una variante buscada (openspec: redesign-collection-views, D1): "Editar copia…", las tres
-// audiencias (`menuitemradio`, la vigente marcada) y "Quitar". Lo comparten las tres vistas de Tengo y la pestaña
-// Busco. Misma mecánica que `FavoriteActions`: Escape, clic fuera o elegir cierran y devuelven el foco al disparador;
+// audiencias (`menuitemradio`, la vigente marcada) y "Quitar". Lo comparten las tres vistas de la colección y lo
+// que se busca. Misma mecánica que `FavoriteActions`: Escape, clic fuera o elegir cierran y devuelven el foco al disparador;
 // las flechas mueven entre opciones. Si a la derecha no hay lugar (la primera columna en un teléfono), se abre hacia
 // el otro lado.
 export function EntryMenu({

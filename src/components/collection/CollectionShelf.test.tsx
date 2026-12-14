@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { CollectionShelf } from "./CollectionShelf";
-import { CollectionTabs } from "./CollectionTabs";
 import { COLLECTION_VIEW_MODE_STORAGE_KEY } from "./collection-view-mode";
 import type { CollectionEntry, CollectionListResponse } from "@/lib/api/schemas/collection";
 
@@ -388,8 +387,8 @@ describe("CollectionShelf", () => {
     expect(coverButton.className).toContain("ring-amber");
   });
 
-  it("escribe los filtros en la URL y conserva la pestaña", async () => {
-    window.history.replaceState(null, "", "/es/me/collection?preview=1");
+  it("escribe los filtros en la URL, conserva las demás claves y quita la antigua pestaña", async () => {
+    window.history.replaceState(null, "", "/es/me/collection?preview=1&tab=wanted");
     mocks.getMyCollection.mockResolvedValue(response([]));
     const user = userEvent.setup();
     renderShelf(response([entry()], { counts: { vinyl: 1, cd: 1, cassette: 0, other: 0 } }));
@@ -403,26 +402,6 @@ describe("CollectionShelf", () => {
     renderShelf(response([entry(), entry()]));
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-  });
-
-  it("informa el total a las pestañas y lo descuenta al quitar", async () => {
-    const only = entry();
-    mocks.removeCollectionEntry.mockResolvedValue(null);
-    mocks.getMyCollection.mockResolvedValue(response([], { total: 0 }));
-    const user = userEvent.setup();
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    renderWithIntl(
-      <QueryClientProvider client={client}>
-        <CollectionTabs active="own" initialTotals={{ own: 1, wanted: 4 }}>
-          <CollectionShelf initial={response([only], { total: 1 })} />
-        </CollectionTabs>
-      </QueryClientProvider>,
-    );
-    // El mock de `Link` no conserva `role="tab"`: se buscan como enlaces.
-    expect(screen.getByRole("link", { name: "Tengo 1" })).toBeInTheDocument();
-    await menuRemove(user);
-    expect(await screen.findByRole("link", { name: "Tengo 0" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Busco 4" })).toBeInTheDocument();
   });
 
   it("en Lista detallada agrupada por artista la fila no repite el artista", async () => {
