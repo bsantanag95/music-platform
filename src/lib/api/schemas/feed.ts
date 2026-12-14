@@ -4,6 +4,7 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { FEED_KINDS } from "../rules/feed";
 import { DiaryAudienceSchema, SocialTargetTypeSchema } from "./common";
 import { FavoriteTargetInfoSchema } from "./favorites";
 import { AuthorSummarySchema, FeedListenEntrySchema } from "./diary";
@@ -15,22 +16,7 @@ import { CollectionFormatSchema } from "./collection";
 // Feed (Fase 5, add-favorites-and-lists)
 // ============================================================
 
-// Tipos filtrables del feed (`?kind=`), compartidos por el servicio
-// (`listFeed`), la ruta y el selector de `/me/feed`. "follow" y
-// "follow-artist" no son filtrables (no tienen título de objetivo).
-export const FEED_KINDS = [
-  "listen",
-  "favorite",
-  "list",
-  "rating",
-  "comment",
-  "review",
-  "collection",
-  "wanted",
-  "camino",
-  // Torneos en vivo y ligas que alguien abre (openspec: add-games-to-activity).
-  "game",
-] as const;
+export { FEED_KINDS };
 export type FeedKind = (typeof FEED_KINDS)[number];
 
 // Tipos filtrables de la actividad de la comunidad ("Recientes" de `/activity`, `GET /api/activity/recent?kind=`):

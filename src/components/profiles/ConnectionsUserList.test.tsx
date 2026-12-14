@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { UNDO_TOAST_MS } from "@/components/ui/UndoToast";
 import { ConnectionsUserList } from "./ConnectionsUserList";
@@ -53,6 +54,25 @@ describe("ConnectionsUserList", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("al volver atrás pide la lista con los filtros de la URL", async () => {
+    mocks.apiFetch.mockResolvedValue({ users: [users[0]], hasNext: false, nextCursor: null, total: 1 });
+    renderWithIntl(
+      <SearchParamsContext.Provider value={new URLSearchParams("q=leo")}>
+        <ConnectionsUserList
+          users={users}
+          authenticated
+          empty={null}
+          paging={{ username: "ana", kind: "followers", total: 3, hasNext: false, nextCursor: null }}
+          filters={{ initial: { q: "", sort: "recent", segment: "all" }, defaultSort: "recent" }}
+        />
+      </SearchParamsContext.Provider>,
+    );
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith("/api/users/ana/connections/followers?q=leo&sort=recent", expect.anything()),
+    );
+    expect(screen.getByRole("searchbox")).toHaveValue("leo");
   });
 
   it("lista vacía: muestra lo que se le pasa", () => {

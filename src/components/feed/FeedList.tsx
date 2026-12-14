@@ -9,8 +9,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FeedActivityList } from "./FeedActivityList";
 import { FeedKindChips } from "./FeedKindChips";
 import { FeedPeopleStrip } from "./FeedPeopleStrip";
+import { parseFeedFilters, type FeedFiltersState } from "./feed-filters";
 import { getFeed, markFeedSeen, type FeedFiltersParams } from "@/lib/api/diary";
 import { queryKeys } from "@/lib/query/keys";
+import { afterRouterMount, replaceSearchParams } from "@/lib/router-url";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import type { AuthorSummary } from "@/lib/api/schemas/diary";
 import type { FeedKind, FeedResponse } from "@/lib/api/schemas/feed";
 
@@ -41,17 +44,6 @@ interface FeedListProps {
   authorsWithNews?: string[];
 }
 
-// Estado de filtros de la UI: `""` es "sin filtrar" para los dos `<select>`
-// (más simple que `undefined` para el valor controlado de un elemento
-// nativo). `author` es el nombre de usuario, que es lo que viaja en la URL. `q` es el valor tal cual lo tipea el usuario, sin debounce — el
-// `useEffect` de abajo es quien lo recorta a la versión que viaja al
-// servidor. Mismo patrón que `DiaryActivityList` (add-diary-filters).
-interface FeedFiltersState {
-  kind: FeedKind | "";
-  author: string;
-  q: string;
-}
-
 const EMPTY_FILTERS: FeedFiltersState = { kind: "", author: "", q: "" };
 
 function toApiFilters(filters: FeedFiltersState, authors: AuthorSummary[]): FeedFiltersParams {
@@ -80,11 +72,7 @@ function writeFiltersToUrl(filters: FeedFiltersState) {
     if (value) params.set(key, value);
     else params.delete(key);
   }
-  const query = params.toString();
-  const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
-  if (next !== `${window.location.pathname}${window.location.search}`) {
-    window.history.replaceState(window.history.state, "", next);
-  }
+  replaceSearchParams(params);
 }
 
 // Feed de actividad: escuchas, favoritos, eventos de listas, ratings y
@@ -107,8 +95,9 @@ export function FeedList({ initial, authors, initialFilters, lastVisitAt = null,
 
   // Fijo durante la vida del componente: es la combinación que resolvió el servidor.
   const [seedFilters] = useState<FeedFiltersState>(() => ({ ...EMPTY_FILTERS, ...initialFilters }));
-  const [filters, setFilters] = useState<FeedFiltersState>(seedFilters);
-  const [searchInput, setSearchInput] = useState(seedFilters.q);
+  const urlFilters = useUrlFilters((params) => parseFeedFilters(params, authors), seedFilters);
+  const [filters, setFilters] = useState<FeedFiltersState>(urlFilters);
+  const [searchInput, setSearchInput] = useState(urlFilters.q);
   const [announcement, setAnnouncement] = useState("");
 
   // Debounce del buscador: espera a que el usuario deje de tipear antes de
@@ -120,9 +109,7 @@ export function FeedList({ initial, authors, initialFilters, lastVisitAt = null,
     return () => window.clearTimeout(timeout);
   }, [searchInput]);
 
-  useEffect(() => {
-    writeFiltersToUrl(filters);
-  }, [filters]);
+  useEffect(() => afterRouterMount(() => writeFiltersToUrl(filters)), [filters]);
 
   const isFiltered = hasActiveFilters(filters);
   const apiFilters = useMemo(() => toApiFilters(filters, authors), [filters, authors]);

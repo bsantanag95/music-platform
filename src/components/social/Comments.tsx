@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/client";
 import { COMMENT_INTENT_HASH, type CommentIntentTarget } from "@/lib/laminas/intent";
 import { createComment, getComments, getRootComment } from "@/lib/api/social";
 import type { CommentSort, CommentTopic, CommentsResponse } from "@/lib/api/schemas/social";
+import { afterRouterMount, replaceUrl } from "@/lib/router-url";
 import { CommentRow, type CommentItem } from "./CommentRow";
 import { CommentThread } from "./CommentThread";
 import { COMMENT_TOPICS as TOPICS, CommentComposer, type ComposerViewer } from "./CommentComposer";
@@ -134,12 +135,14 @@ export function Comments({
   // Vuelta tras autenticarse con la intención de comentar (ADR 0076): `#comentar` abre el formulario, lo lleva a la vista y lo
   // enfoca; el fragmento se quita para que recargar no lo vuelva a abrir.
   useEffect(() => {
-    if (window.location.hash !== `#${COMMENT_INTENT_HASH}`) return;
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
-    if (!authenticated) return;
-    setComposerOpen(true);
-    setComposerFocus((value) => value + 1);
-    document.getElementById(COMMENT_INTENT_HASH)?.scrollIntoView({ block: "start" });
+    return afterRouterMount(() => {
+      if (window.location.hash !== `#${COMMENT_INTENT_HASH}`) return;
+      replaceUrl(`${window.location.pathname}${window.location.search}`);
+      if (!authenticated) return;
+      setComposerOpen(true);
+      setComposerFocus((value) => value + 1);
+      document.getElementById(COMMENT_INTENT_HASH)?.scrollIntoView({ block: "start" });
+    });
   }, [authenticated]);
 
   useEffect(() => {

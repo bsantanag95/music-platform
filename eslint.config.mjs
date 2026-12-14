@@ -16,6 +16,13 @@ const RATE_LIMIT_AWAIT_SELECTOR = {
   message: "consumeAuthAttempt y clearAuthAttempts son asíncronas: van con await (ADR 0067).",
 };
 
+// Next toma como propia una llamada con `history.state` (trae su marca `__NA`) y repone la URL anterior en su próxima
+// actualización: ver `src/lib/router-url.ts`.
+const HISTORY_STATE_SELECTOR = {
+  selector: "CallExpression[callee.property.name=/^(replaceState|pushState)$/][arguments.0.property.name='state']",
+  message: "Cambiá la URL con replaceUrl / replaceSearchParams de @/lib/router-url: con `history.state` Next repone la URL anterior.",
+};
+
 const eslintConfig = [
   ...compat.config({
     extends: ["next/core-web-vitals", "next/typescript"],
@@ -132,6 +139,12 @@ const eslintConfig = [
     // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
     ignores: ["src/db/errors.ts", "src/app/**/route.ts"],
+    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR, HISTORY_STATE_SELECTOR] },
+  },
+  {
+    // Temporal: la colección corrige su escritura de la URL en otra rama (redesign-collection-vitrina-phase2). Al integrarla,
+    // borrar este bloque.
+    files: ["src/components/collection/collection-shared.ts"],
     rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR] },
   },
   {

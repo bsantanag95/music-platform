@@ -23,17 +23,17 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
   usePathname: () => "/me/lists",
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
 }));
 vi.mock("./ListForm", () => ({
-  ListForm: ({ onCreated }: { onCreated: () => void }) => (
-    <button type="button" onClick={onCreated}>
+  ListForm: ({ onCreated }: { onCreated: (list: { id: string }) => void }) => (
+    <button type="button" onClick={() => onCreated({ id: "nueva-1" })}>
       crear
     </button>
   ),
 }));
 
-const mocks = vi.hoisted(() => ({ push: vi.fn() }));
+const mocks = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 const TOTALS = { mine: 14, saved: 4 };
 
 function renderSection(activeTab: "mine" | "saved", children: ReactNode = <p>panel</p>, open = false) {
@@ -78,17 +78,18 @@ describe("ListsSection", () => {
   });
 
   // openspec: redesign-me-lists-toolbar
-  it("Nueva lista abre un diálogo y, creada desde Guardadas, pasa a Mis listas", async () => {
+  it("Nueva lista abre un diálogo y, creada, abre su detalle", async () => {
     renderSection("saved");
     await userEvent.click(screen.getByRole("button", { name: "Nueva lista" }));
     expect(screen.getByRole("dialog", { name: "Nueva lista" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "crear" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(mocks.push).toHaveBeenCalledWith("/me/lists");
+    expect(mocks.push).toHaveBeenCalledWith("/me/lists/nueva-1");
   });
 
-  it("?new=1 abre el diálogo al cargar", () => {
+  it("?new=1 abre el diálogo al cargar y sale de la URL", () => {
     renderSection("mine", <p>panel</p>, true);
     expect(screen.getByRole("dialog", { name: "Nueva lista" })).toBeInTheDocument();
+    expect(mocks.replace).toHaveBeenCalledWith("/me/lists", { scroll: false });
   });
 });

@@ -3,12 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listAllFollowedArtists } from "@/services/social/artist-following";
 import { FollowedArtistList } from "@/components/catalog/FollowedArtistList";
-import {
-  FOLLOWED_ARTIST_SEGMENTS,
-  FOLLOWED_ARTIST_SORTS,
-  type FollowedArtistSegment,
-  type FollowedArtistSort,
-} from "@/components/catalog/followed-artist-filters";
+import { parseFollowedArtistFilters } from "@/components/catalog/followed-artist-filters";
 import { FollowArtistButton } from "@/components/catalog/FollowArtistButton";
 import { FollowedArtistReleasesRail } from "@/components/catalog/FollowedArtistReleasesRail";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -30,15 +25,7 @@ async function FollowedArtistsPage({ searchParams }: { searchParams: SearchParam
   const artists = await listAllFollowedArtists(user.id);
 
   // Filtros de la URL (D4): un orden o segmento desconocido se ignora.
-  const q = typeof params.q === "string" ? params.q : "";
-  const sortParam = typeof params.sort === "string" ? params.sort : "";
-  const sort = (FOLLOWED_ARTIST_SORTS as readonly string[]).includes(sortParam)
-    ? (sortParam as FollowedArtistSort)
-    : undefined;
-  const segmentParam = typeof params.segment === "string" ? params.segment : "";
-  const segment = (FOLLOWED_ARTIST_SEGMENTS as readonly string[]).includes(segmentParam)
-    ? (segmentParam as FollowedArtistSegment)
-    : undefined;
+  const initialFilters = parseFollowedArtistFilters(params);
 
   // Con alguna novedad, riel "Próximos lanzamientos" desde `lg`; sin ninguna, la página conserva su ancho
   // (redesign-artists-rows, D5).
@@ -65,7 +52,7 @@ async function FollowedArtistsPage({ searchParams }: { searchParams: SearchParam
         className={`grid w-full grid-cols-1 gap-10 ${hasRail ? "lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12" : ""}`}
       >
         <div className="min-w-0">
-          <FollowedArtistList initial={artists} initialFilters={{ q, sort, segment }} />
+          <FollowedArtistList initial={artists} initialFilters={initialFilters} />
         </div>
         {hasRail ? <FollowedArtistReleasesRail artists={artists} /> : null}
       </div>

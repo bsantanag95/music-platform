@@ -14,7 +14,7 @@ import { NetworkConvergence } from "@/components/feed/NetworkConvergence";
 import { FeedContextRail } from "@/components/feed/FeedContextRail";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
-import { FEED_KINDS, type FeedKind } from "@/lib/api/schemas/feed";
+import { parseFeedFilters } from "@/components/feed/feed-filters";
 import { withClientMessages } from "@/i18n/client-messages";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -24,10 +24,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-function param(value: string | string[] | undefined): string {
-  return typeof value === "string" ? value : "";
-}
-
 async function FeedPage({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("feed");
   const tCommon = await getTranslations("common");
@@ -35,21 +31,16 @@ async function FeedPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const [authors, lastVisitAt] = await Promise.all([listFeedAuthors(user.id), getFeedSeenAt(user.id)]);
 
-  // Filtros de la URL (refine-feed-page-phase1, D2): un `kind` fuera del enum o un `author` que no es un seguido
-  // aceptado se ignoran en vez de responder un error — es un enlace viejo o editado a mano, no una petición inválida.
-  const kindParam = param(params.kind);
-  const kind = (FEED_KINDS as readonly string[]).includes(kindParam) ? (kindParam as FeedKind) : undefined;
-  const author = authors.find((candidate) => candidate.username === param(params.author));
-  const q = param(params.q).trim();
+  const filters = parseFeedFilters(params, authors);
+  const authorId = authors.find((candidate) => candidate.username === filters.author)?.id;
 
   // Sin visita anterior no hay novedades que marcar (redesign-feed-people, D3).
   const [initial, convergence, authorsWithNews, mostActive] = await Promise.all([
-    listFeed(user.id, null, 20, { kind, authorId: author?.id, q: q || undefined }),
+    listFeed(user.id, null, 20, { kind: filters.kind || undefined, authorId, q: filters.q || undefined }),
     getNetworkConvergenceWithFallback(user.id),
     lastVisitAt ? listAuthorsWithNewActivity(user.id, lastVisitAt) : Promise.resolve([]),
     listMostActiveAuthors(user.id),
   ]);
-  const filters = { kind: kind ?? ("" as const), author: author?.username ?? "", q };
   // Sin módulos en el riel, la página conserva el ancho de lectura en vez de dejar una columna vacía (D5).
   const hasRail = convergence.items.length > 0 || mostActive.length > 0;
 

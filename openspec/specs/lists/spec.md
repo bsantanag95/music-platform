@@ -191,7 +191,9 @@ aplicados en el servidor sobre el conjunto completo de listas propias, no solo s
 cargada. Las **listas fijadas** por el propietario SHALL aparecer primero, y dentro de cada
 grupo (fijadas y no fijadas) el orden SHALL respetar el `sort` solicitado. Sin ningún
 parámetro, el comportamiento SHALL ser equivalente al listado paginado por recencia previo,
-ampliado con `itemCount` y `coverThumbs`. En `/me/lists`, la búsqueda, el tipo, el tema y el orden elegidos SHALL reflejarse
+ampliado con `itemCount` y `coverThumbs`. Un parámetro opcional `emptyLast=true` SHALL dejar, después de las fijadas, las
+listas con elementos antes que las vacías, cada grupo según `sort` y sobre el conjunto completo; `/me/lists` SHALL pedirlo y
+los selectores de "Añadir a lista" SHALL NOT pedirlo. En `/me/lists`, la búsqueda, el tipo, el tema y el orden elegidos SHALL reflejarse
 en la URL (`q`, `type`, `theme`, `sort`, solo cuando difieren del valor por defecto y sin crear entradas de historial) y la página
 SHALL abrirse con esos filtros; un valor inválido SHALL ignorarse. Cada acción de una tarjeta propia SHALL nombrar la
 lista en su nombre accesible. La respuesta SHALL incluir `counts`, cuántas listas propias hay de cada tipo de entidad
@@ -241,6 +243,14 @@ contadas sin `q`, `entityType` ni `theme`, que la página usa como cifras de los
 #### Scenario: Filtrar las listas sin tema
 - **WHEN** el usuario abre `/me/lists?theme=none`
 - **THEN** solo aparecen sus listas sin tema; si no hay ninguna, la página dice que todas tienen tema
+
+#### Scenario: Vacías al final
+- **WHEN** `/me/lists` pide `emptyLast=true` y la lista más reciente del usuario no tiene elementos
+- **THEN** esa lista llega después de todas las no fijadas con elementos, también al paginar
+
+#### Scenario: Fijada vacía
+- **WHEN** una lista fijada no tiene elementos y se pide `emptyLast=true`
+- **THEN** sigue apareciendo entre las fijadas
 
 ### Requirement: Listas ajenas visibles
 El sistema SHALL exponer la lectura de las listas de un usuario por `username`, filtrando por
@@ -302,7 +312,7 @@ semántica de `tablist`/`tab`/`tabpanel`, seguidas de un enlace "Descubrir en Co
 SHALL reflejarse en la URL mediante un parámetro (`?tab=`) para poder enlazarse y para sobrevivir a una recarga; un valor
 de pestaña ausente o inválido SHALL resolver a "Mis listas", y `?tab=discover` SHALL redirigir a `/lists`. El encabezado
 de la sección SHALL mostrar título, descripción y la acción "Nueva lista", visible en las dos pestañas, que abre un
-diálogo con el formulario de creación (`?new=1` lo abre al cargar). Los totales SHALL actualizarse al crear, borrar o
+diálogo con el formulario de creación (`?new=1` lo abre al cargar); al crear una lista SHALL abrirse su detalle. Los totales SHALL actualizarse al crear, borrar o
 dejar de guardar una lista, sin recargar. Sin sesión, la ruta SHALL comportarse como el resto de `/me/*` (redirección a
 inicio de sesión).
 
@@ -328,7 +338,7 @@ inicio de sesión).
 
 #### Scenario: Nueva lista desde Guardadas
 - **WHEN** el usuario está en "Guardadas", pulsa "Nueva lista" y crea "Discos de 2026"
-- **THEN** el diálogo se cierra, pasa a "Mis listas", ve la lista nueva y el total de la pestaña sube en uno
+- **THEN** se abre el detalle de la lista nueva y, al volver a "Mis listas", el total de la pestaña es uno más
 
 ### Requirement: Fijar listas propias
 El sistema SHALL permitir al propietario **fijar** y **desfijar** cada una de sus listas. Una
@@ -519,23 +529,26 @@ eventos de feed y los bloques de Inicio.
 
 ### Requirement: Estantería de Mis listas y Guardadas
 `/me/lists` SHALL mostrar las listas de Mis listas y de Guardadas como una estantería: el mosaico de carátulas a todo el
-ancho de su columna, con el título y los metadatos debajo, en dos columnas en pantallas angostas y cuatro desde `md`. En
-Mis listas, las listas fijadas SHALL agruparse bajo "Fijadas", arriba de "Todas", cuando haya alguna. Cada lista propia
-SHALL tener un menú ⋯ sobre su carátula con "Fijar arriba" o "Desfijar", "Editar datos…" (título, descripción y
-audiencia en un diálogo), "Ver como la ven otros" (solo si no es privada) y "Eliminar lista…". Una lista sin ítems SHALL
-mostrar, en lugar del mosaico, un recuadro que dice qué se puede agregar según su tipo.
+ancho de su columna, con el texto debajo, en dos columnas en pantallas angostas, tres desde `sm` y cinco desde `lg`. Las
+fotos de artistas SHALL ser cuadradas. En Mis listas, las listas fijadas SHALL agruparse bajo "Fijadas", arriba de "Todas",
+cuando haya alguna. Cada tarjeta propia SHALL mostrar el título con el menú ⋯ en la misma fila y una sola línea de datos: la
+cantidad de elementos con su sustantivo y un ícono de quién la ve, con nombre accesible. El menú SHALL ofrecer "Fijar
+arriba" o "Desfijar", "Editar datos…" (título, descripción y audiencia en un diálogo), "Ver como la ven otros" (solo si no
+es privada) y "Eliminar lista…". Las listas propias vacías y no fijadas SHALL agruparse al final, bajo "Por empezar", en
+filas con su título, su tema, un enlace al buscador según el tipo y el menú ⋯. Una lista vacía fijada o guardada SHALL
+mostrar, en lugar del mosaico, un recuadro que dice qué se puede agregar.
 
 #### Scenario: Fijadas arriba
 - **WHEN** el usuario tiene dos listas fijadas entre catorce
-- **THEN** ve "Fijadas" con esas dos y, debajo, "Todas" con las doce restantes
+- **THEN** ve "Fijadas" con esas dos y, debajo, "Todas" con las que tienen elementos
 
 #### Scenario: Editar sin abrir la lista
 - **WHEN** el usuario elige "Editar datos…" en el menú de "80s Rock" y cambia la audiencia a Pública
-- **THEN** el diálogo guarda el cambio y la tarjeta muestra "Pública" sin salir de la página
+- **THEN** el diálogo guarda el cambio y el ícono de la lista pasa a llamarse "Público" sin salir de la página
 
 #### Scenario: Lista vacía
-- **WHEN** una lista de álbumes no tiene ítems
-- **THEN** su tarjeta muestra "Añade el primer álbum" en lugar del mosaico
+- **WHEN** una lista de álbumes propia y no fijada no tiene ítems
+- **THEN** aparece en "Por empezar" con "Buscar álbumes", sin mosaico
 
 ### Requirement: Una lista oculta no se lee desde la vista ajena
 La vista de lectura de una lista ajena SHALL responder `404` si la lista está oculta por moderación, aunque su audiencia

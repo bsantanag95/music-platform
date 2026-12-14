@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import { NextHistory, refreshNextRouter } from "@/test/next-history";
 import { sampleOf } from "@/test/contract-fixtures";
 import { DuelSchema, type Duel } from "@/lib/api/schemas/duels";
 import { DuelCard } from "./DuelCard";
@@ -106,17 +107,21 @@ describe("DuelCard (spec duel-page)", () => {
   });
 
   it("al volver de autenticarse emite el voto de ?votar una sola vez y quita el parámetro", async () => {
-    window.history.replaceState(null, "", `/es/duels/${DUEL}?votar=b`);
     mocks.voteDuel.mockResolvedValue({ duel: voted("b") });
-    renderWithIntl(<DuelCard initial={duel()} authenticated />);
+    renderWithIntl(
+      <NextHistory url={`/es/duels/${DUEL}?votar=b`}>
+        <DuelCard initial={duel()} authenticated />
+      </NextHistory>,
+    );
     await waitFor(() => expect(mocks.voteDuel).toHaveBeenCalledWith(DUEL, "b"));
     expect(mocks.voteDuel).toHaveBeenCalledTimes(1);
-    expect(window.location.search).toBe("");
+    expect(refreshNextRouter()).toBe(`/es/duels/${DUEL}`);
   });
 
-  it("?votar sin sesión no vota", () => {
+  it("?votar sin sesión no vota", async () => {
     window.history.replaceState(null, "", `/es/duels/${DUEL}?votar=a`);
     renderWithIntl(<DuelCard initial={duel()} authenticated={false} />);
+    await waitFor(() => expect(window.location.search).toBe(""));
     expect(mocks.voteDuel).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import { useRouter } from "@/i18n/navigation";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { knownErrorCode } from "./parts";
 import { lazySchemas } from "@/lib/api/lazy-schemas";
+import { afterRouterMount, replaceUrl } from "@/lib/router-url";
 
 const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
@@ -53,7 +54,8 @@ export function SignInCard({
   const [flash, setFlash] = useState<GoogleFlash>(initialFlash);
 
   useEffect(() => {
-    if (initialFlash) window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (!initialFlash) return;
+    return afterRouterMount(() => replaceUrl(window.location.pathname));
   }, [initialFlash]);
 
   async function unlink() {

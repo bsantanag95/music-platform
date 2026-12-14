@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import { NextHistory, refreshNextRouter } from "@/test/next-history";
 import { artistHref } from "@/lib/catalog-links";
 import { DiaryActivityList } from "./DiaryActivityList";
 import { EMPTY_DIARY_FILTERS } from "./diary-filters";
@@ -809,6 +810,20 @@ describe("DiaryActivityList", () => {
       await user.click(screen.getAllByRole("button", { name: "Limpiar filtros" })[0]!);
       await waitFor(() => expect(window.location.search).toBe(""));
       pushState.mockRestore();
+    });
+
+    it("los filtros siguen en la URL tras una actualización del router", async () => {
+      const user = userEvent.setup();
+      mocks.getMyDiary.mockResolvedValue(empty);
+      renderWithQuery(
+        <NextHistory url="/es/me/diary">
+          <DiaryActivityList initial={initial} />
+        </NextHistory>,
+      );
+      await openFilters(user);
+      await user.click(chip("Tipo", "Canciones"));
+      await waitFor(() => expect(window.location.search).toBe("?type=recording"));
+      expect(refreshNextRouter()).toBe("/es/me/diary?type=recording");
     });
 
     it("con filtros sembrados por el servidor usa esa página sin volver a pedirla", () => {

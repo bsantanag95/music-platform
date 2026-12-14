@@ -10,7 +10,7 @@ import { useProgressSection } from "@/components/progress/ProgressSection";
 import { ProgressSortSelect } from "@/components/progress/ProgressSortSelect";
 import { ProgressStateSegments } from "@/components/progress/ProgressStateSegments";
 import { countByState, sortByProgress } from "@/components/progress/progress-list-shared";
-import { DEFAULT_OWN_FILTERS, OWN_SORTS, type OwnFilters } from "@/components/progress/progress-tabs";
+import { DEFAULT_OWN_FILTERS, OWN_SORTS, parseOwnFilters, type OwnFilters } from "@/components/progress/progress-tabs";
 import { useProgressFilters } from "@/components/progress/use-progress-filters";
 import { ApiError } from "@/lib/api/client";
 import { archiveArtistJourney, deleteArtistJourney, unarchiveArtistJourney } from "@/lib/api/artist-journeys";
@@ -56,7 +56,7 @@ export function ArtistJourneyList({ journeys, initialFilters }: ArtistJourneyLis
   const t = useTranslations("artistJourney");
   const { reportTotal, openPrimary } = useProgressSection();
   const [mode, setMode, modeReady] = useArtistJourneyViewMode();
-  const [filters, setFilter] = useProgressFilters(DEFAULT_OWN_FILTERS, initialFilters);
+  const [filters, setFilter] = useProgressFilters(DEFAULT_OWN_FILTERS, parseOwnFilters, initialFilters);
   const [items, setItems] = useState(journeys);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ArtistJourneySummary | null>(null);

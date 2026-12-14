@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import { NextHistory, refreshNextRouter } from "@/test/next-history";
 import { Comments } from "./Comments";
 import type { CommentsResponse } from "@/lib/api/schemas/social";
 
@@ -360,11 +361,14 @@ describe("Comments sin temas (álbum y canción)", () => {
 
   it("#comentar abre y enfoca el formulario y quita el fragmento", async () => {
     Element.prototype.scrollIntoView = vi.fn();
-    window.history.replaceState(null, "", "/album/rg#comentar");
-    renderWithIntl(<Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([])} />);
+    renderWithIntl(
+      <NextHistory url="/album/rg#comentar">
+        <Comments target="release-group" targetId="rg" authenticated userId="me" initial={page([])} />
+      </NextHistory>,
+    );
 
     await waitFor(() => expect(screen.getByLabelText("Comentario")).toHaveFocus());
-    expect(window.location.hash).toBe("");
+    expect(refreshNextRouter()).toBe("/album/rg");
     window.history.replaceState(null, "", "/");
   });
 });
