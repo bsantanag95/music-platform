@@ -155,4 +155,15 @@ describe("lists API (GET /api/me/lists)", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "VALIDATION_ERROR" });
   });
+
+  // openspec: redesign-me-lists-phase2
+  it("pasa emptyLast=true al servicio y rechaza otro valor", async () => {
+    mocks.requireUser.mockResolvedValue(user);
+    mocks.listMyLists.mockResolvedValue(page);
+    await GET(new NextRequest("http://localhost/api/me/lists?emptyLast=true"));
+    expect(mocks.listMyLists).toHaveBeenLastCalledWith(user.id, 1, 20, expect.objectContaining({ emptyLast: true }));
+    const response = await GET(new NextRequest("http://localhost/api/me/lists?emptyLast=1"));
+    expect(response.status).toBe(400);
+    expect(mocks.listMyLists).toHaveBeenCalledTimes(1);
+  });
 });

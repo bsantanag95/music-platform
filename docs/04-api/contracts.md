@@ -1733,7 +1733,7 @@ vocabulario responden **400** `VALIDATION_ERROR`.
 **Tema y "sobre" en las respuestas de lista** (propias, de perfil, públicas, detalle): `theme` (uno de los diez o
 `null` = sin tema) y `subject`: `{ type: "artist", id, name }`, `{ type: "genre", id, slug, name, nameEs }` o `null`.
 
-### `GET /api/me/lists?page=&pageSize=&q=&entityType=&theme=&sort=`
+### `GET /api/me/lists?page=&pageSize=&q=&entityType=&theme=&sort=&emptyLast=`
 
 Lista paginada de las listas propias (cambio `rework-lists-section`). Query params opcionales:
 `q` (búsqueda parcial por título), `entityType` (`artist`/`release-group`/`recording`), `sort`
@@ -1742,7 +1742,10 @@ con `VALIDATION_ERROR`. Las listas **fijadas** aparecen primero. Cada lista incl
 `coverThumbs` (hasta 4 carátulas de sus ítems) y `pinned`. `counts` (cambio `redesign-me-lists-toolbar`) dice cuántas
 listas propias hay de cada tipo, contadas **sin** `q` ni `entityType`: son las cifras de los segmentos de tipo y su suma es
 el total de la pestaña "Mis listas". `theme` (cambio `add-list-themes-phase1`) filtra por tema; `theme=none` devuelve las
-listas sin tema; un valor desconocido se ignora. `unthemedCount` cuenta las listas propias sin tema (el contador de `/me/lists`).
+listas sin tema; un valor desconocido se ignora. `unthemedCount` cuenta las listas propias sin tema (el contador de `/me/lists`). `emptyLast=true`
+(cambio `redesign-me-lists-phase2`) deja, después de las fijadas, las listas con elementos antes que las vacías, cada
+grupo según `sort`; lo pide `/me/lists` y no los selectores de «Añadir a lista». Otro valor que no sea `true` o `false`
+responde `400`.
 
 **200 OK:** `{ lists: [{ id, entityType, title, description, audience, theme, subject, createdAt, updatedAt, itemCount, coverThumbs, pinned }], page, pageSize, hasNext, counts: { artist, "release-group", recording }, unthemedCount }`.
 

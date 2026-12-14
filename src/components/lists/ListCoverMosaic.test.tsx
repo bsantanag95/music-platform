@@ -91,4 +91,10 @@ describe("ListCoverMosaic", () => {
     const { container } = render(<ListCoverMosaic coverThumbs={["a", "b"]} entityType="release-group" />);
     for (const tile of container.querySelectorAll("[data-testid=cover]")) expect(tile.className).not.toContain("rounded-full");
   });
+
+  // openspec: redesign-me-lists-phase2
+  it("con squareArtists las fotos de artistas no se redondean", () => {
+    const { container } = render(<ListCoverMosaic coverThumbs={["a", "b"]} entityType="artist" squareArtists />);
+    for (const cover of container.querySelectorAll("[data-testid=cover]")) expect(cover.className).not.toContain("rounded-full");
+  });
 });

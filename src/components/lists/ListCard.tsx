@@ -45,6 +45,10 @@ interface ListCardProps {
   footer?: ReactNode;
   /** Estantería: texto del recuadro que reemplaza al mosaico cuando la lista no tiene ítems (redesign-me-lists-views, D5). */
   emptyHint?: string;
+  /** Estantería: la acción junto al título en vez de sobre la carátula (Mis listas; redesign-me-lists-phase2, D3). */
+  actionInline?: boolean;
+  /** Fotos de artistas cuadradas (`/me/lists`, D4). */
+  squareArtists?: boolean;
 }
 
 // Tarjeta de una lista: mosaico de portadas + título enlazado + metadatos, con
@@ -73,6 +77,8 @@ export function ListCard({
   previewNames,
   emptyHint,
   footer,
+  actionInline,
+  squareArtists,
 }: ListCardProps) {
   if (layout === "shelf") {
     return (
@@ -90,6 +96,8 @@ export function ListCard({
         className={className}
         emptyHint={emptyHint}
         footer={footer}
+        actionInline={actionInline}
+        squareArtists={squareArtists}
       />
     );
   }
@@ -167,6 +175,8 @@ function ShelfCard({
   className,
   emptyHint,
   footer,
+  actionInline,
+  squareArtists,
 }: Pick<
   ListCardProps,
   | "href"
@@ -182,7 +192,16 @@ function ShelfCard({
   | "className"
   | "emptyHint"
   | "footer"
+  | "actionInline"
+  | "squareArtists"
 >) {
+  const heading = (
+    <h3 className="line-clamp-2 min-w-0 break-words font-display text-sm text-paper">
+      <Link href={href} className="transition-colors hover:text-amber group-hover:text-amber">
+        {title}
+      </Link>
+    </h3>
+  );
   return (
     <article className={`group relative flex min-w-0 flex-col gap-2 ${unavailable ? "opacity-60" : ""} ${className ?? ""}`}>
       <Link href={href} tabIndex={-1} aria-hidden className="block rounded-md transition-opacity group-hover:opacity-90">
@@ -191,21 +210,24 @@ function ShelfCard({
             {emptyHint}
           </span>
         ) : (
-          <ListCoverMosaic coverThumbs={coverThumbs} itemCount={itemCount} entityType={entityType} className="w-full" />
+          <ListCoverMosaic coverThumbs={coverThumbs} itemCount={itemCount} entityType={entityType} squareArtists={squareArtists} className="w-full" />
         )}
       </Link>
-      {action ? (
+      {action && !actionInline ? (
         // Fondo propio para leerse sobre cualquier carátula.
         <div className="absolute right-1.5 top-1.5 [&_button:not([role=menuitem])]:bg-ink/85 [&_button:not([role=menuitem])]:backdrop-blur-sm">{action}</div>
       ) : null}
 
       <div className="flex min-w-0 flex-col gap-0.5">
         {badge ? <div className="flex">{badge}</div> : null}
-        <h3 className="line-clamp-2 break-words font-display text-sm text-paper">
-          <Link href={href} className="transition-colors hover:text-amber group-hover:text-amber">
-            {title}
-          </Link>
-        </h3>
+        {action && actionInline ? (
+          <div className="flex items-start justify-between gap-1">
+            {heading}
+            <div className="-mr-1.5 -mt-1.5 shrink-0">{action}</div>
+          </div>
+        ) : (
+          heading
+        )}
         <div className="flex flex-wrap items-center gap-x-1.5 font-data text-xs text-paper-muted">{meta}</div>
         {footer ? <div className="flex pt-1.5">{footer}</div> : null}
         {subMeta ? (

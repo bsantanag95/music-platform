@@ -52,8 +52,8 @@ export function ListsToolbar({
         onChange={(e) => onSearchInput(e.target.value)}
         placeholder={searchPlaceholder}
         aria-label={searchPlaceholder}
-        // Con filtro de tema, el buscador ocupa su fila: en el ancho actual de la página los cuatro controles no caben en una.
-        className={`${hasThemeFilter ? "basis-full" : ""} min-h-9 min-w-0 flex-[1_1_10rem] rounded-md border border-ink-border bg-ink-surface px-3.5 py-1.5 font-data text-sm text-paper placeholder:text-paper-muted [@media(pointer:coarse)]:min-h-12`}
+        // Con filtro de tema, el buscador ocupa su fila hasta `xl`, donde los cuatro controles ya caben en una.
+        className={`${hasThemeFilter ? "basis-full xl:basis-40" : ""} min-h-9 min-w-0 flex-[1_1_10rem] rounded-md border border-ink-border bg-ink-surface px-3.5 py-1.5 font-data text-sm text-paper placeholder:text-paper-muted [@media(pointer:coarse)]:min-h-12`}
       />
       {counts ? (
         <ListTypeSegments value={filters.entityType} onChange={setType} counts={counts} />

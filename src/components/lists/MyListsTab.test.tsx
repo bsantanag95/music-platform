@@ -138,9 +138,49 @@ describe("MyListsTab", () => {
     expect(within(screen.getByRole("region", { name: "Todas" })).getByText("Suelta")).toBeInTheDocument();
   });
 
-  it("una lista vacía dice qué agregar en lugar del mosaico", () => {
+  // openspec: redesign-me-lists-phase2
+  it("las vacías van en filas bajo 'Por empezar', con el buscador de su tipo", () => {
+    renderTab(
+      response([
+        list({ title: "Con discos" }),
+        list({ id: "a1b2c3d4-0000-4000-8000-000000000002", title: "Sin canciones", entityType: "recording", itemCount: 0 }),
+      ]),
+    );
+    const start = screen.getByRole("region", { name: "Por empezar" });
+    expect(within(start).getByRole("link", { name: "Sin canciones" })).toHaveAttribute("href", "/me/lists/a1b2c3d4-0000-4000-8000-000000000002");
+    expect(within(start).getByRole("link", { name: "Buscar canciones" })).toHaveAttribute("href", "/search?type=song");
+    expect(within(start).getByRole("button", { name: "Poner tema a «Sin canciones»" })).toBeInTheDocument();
+    expect(within(start).getByRole("button", { name: "Acciones para Sin canciones" })).toBeInTheDocument();
+    expect(within(start).queryByText("Con discos")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Todas" })).not.toBeInTheDocument();
+  });
+
+  it("una fijada vacía sigue en 'Fijadas' y no hay 'Por empezar'", () => {
+    renderTab(response([list({ itemCount: 0, pinned: true })]));
+    expect(within(screen.getByRole("region", { name: "Fijadas" })).getByText("Añade el primer álbum")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Por empezar" })).not.toBeInTheDocument();
+  });
+
+  it("la tarjeta dice cuántos hay y quién la ve", () => {
+    renderTab(response([list({ audience: "public" })]));
+    expect(screen.getByText("3 álbumes")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Público" })).toBeInTheDocument();
+  });
+
+  it("pide las vacías al final", async () => {
+    mocks.getMyLists.mockResolvedValue(response([]));
+    renderTab(response([list()]));
+    await userEvent.type(screen.getByPlaceholderText("Buscar en tus listas"), "x");
+    await waitFor(() => expect(mocks.getMyLists).toHaveBeenCalledWith(1, 20, expect.objectContaining({ emptyLast: true })));
+  });
+
+  it("desde una fila se elimina y un fallo se dice en ella", async () => {
+    mocks.deleteList.mockRejectedValue(new Error("x"));
     renderTab(response([list({ itemCount: 0 })]));
-    expect(screen.getByText("Añade el primer álbum")).toBeInTheDocument();
+    await userEvent.click(within(await openMenu()).getByRole("menuitem", { name: "Eliminar lista…" }));
+    await userEvent.click(screen.getByRole("button", { name: "Eliminar lista" }));
+    const start = screen.getByRole("region", { name: "Por empezar" });
+    expect(await within(start).findByRole("alert")).toHaveTextContent("No pudimos eliminar la lista.");
   });
 
   it("editar datos abre un diálogo y guarda sin salir de la página", async () => {

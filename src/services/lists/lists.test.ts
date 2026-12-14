@@ -609,4 +609,30 @@ describe("createList — audiencia del contenido nuevo (spec default-audience)",
 
     expect(values).toHaveBeenCalledWith(expect.objectContaining({ audience: "followers" }));
   });
+
+  // openspec: redesign-me-lists-phase2
+  it("listMyLists solo agrega el orden de las vacías si se lo piden", async () => {
+    // Las claves de `orderBy` de la consulta de la página (la primera).
+    const orderKeys = async (emptyLast?: boolean) => {
+      vi.clearAllMocks();
+      let keys = -1;
+      const page: unknown = new Proxy(
+        {},
+        {
+          get(_t, prop) {
+            if (prop === "then") return (resolve: (rows: unknown[]) => void) => resolve([]);
+            return (...args: unknown[]) => {
+              if (prop === "orderBy") keys = args.length;
+              return page;
+            };
+          },
+        },
+      );
+      mocks.db.select.mockReturnValueOnce(page).mockReturnValue(chain([]));
+      await listMyLists(owner, 1, 20, { emptyLast });
+      return keys;
+    };
+    const plain = await orderKeys();
+    expect(await orderKeys(true)).toBe(plain + 1);
+  });
 });
