@@ -19,7 +19,7 @@ import {
   type TournamentFormat,
 } from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS, type CommunityBasis } from "@/lib/brackets/community";
-import { bracketChampion, bracketLayoutOf, bracketRounds, bracketSizeOf, type BracketFormat } from "@/lib/brackets/seed";
+import { bracketChampion, bracketLayoutOf, bracketRounds, bracketSizeOf, nextOpenMatch, roundMatches, type BracketFormat } from "@/lib/brackets/seed";
 import { listEntityDuels, resolveSides, type DuelSideView, type EntityDuel } from "@/services/duels/duels";
 import { ApiError } from "@/lib/api/errors";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail } from "@/services/laminas/brackets";
@@ -113,8 +113,33 @@ async function blockedOwners(viewerId: string | null, ownerIds: string[]): Promi
   return new Set(rows.map((row) => (row.blockerId === viewerId ? row.blockedId : row.blockerId)));
 }
 
-/** Campeón (ref del catálogo) de cada cuadro, en lote: dos consultas para todos. */
+function groupByList<T extends { listId: string }>(rows: T[]): Map<string, T[]> {
+  const result = new Map<string, T[]>();
+  for (const row of rows) {
+    const own = result.get(row.listId);
+    if (own) own.push(row);
+    else result.set(row.listId, [row]);
+  }
+  return result;
+}
+
+/** Cómo va un cuadro personal. Los participantes van por su referencia del catálogo. */
+export interface BracketProgress {
+  /** Cruces sin ganador, también los que aún no tienen participantes. */
+  remaining: number;
+  champion: string | null;
+  /** El primer cruce por elegir: cuántos quedan en su ronda (o la fase de grupos) y quiénes son. */
+  next: { participants: number | "groups"; a: string; b: string } | null;
+}
+
+/** Campeón (ref del catálogo) de cada cuadro que lo tiene, en lote. */
 export async function bracketChampions(listIds: string[]): Promise<Map<string, string>> {
+  const progress = await bracketProgress(listIds);
+  return new Map([...progress].flatMap(([id, own]) => (own.champion ? [[id, own.champion] as const] : [])));
+}
+
+/** Avance de cada cuadro con las mismas rondas que muestra el editor, en lote: tres consultas para todos. */
+export async function bracketProgress(listIds: string[]): Promise<Map<string, BracketProgress>> {
   if (listIds.length === 0) return new Map();
   const [formats, items, picks] = await Promise.all([
     db.select({ id: userList.id, format: userList.laminaFormat }).from(userList).where(inArray(userList.id, listIds)),
@@ -133,20 +158,27 @@ export async function bracketChampions(listIds: string[]): Promise<Map<string, s
       .where(inArray(bracketPick.listId, listIds)),
   ]);
   const layoutOf = new Map(formats.map((row) => [row.id, bracketLayoutOf(row.format as BracketFormat)]));
-  const champions = new Map<string, string>();
-  for (const listId of listIds) {
-    const own = items.filter((item) => item.listId === listId);
-    const winner = bracketChampion(
-      bracketRounds(
-        own.map((item) => item.id),
-        picks.filter((pick) => pick.listId === listId),
-        layoutOf.get(listId),
-      ),
+  const itemsOf = groupByList(items);
+  const picksOf = groupByList(picks);
+  const result = new Map<string, BracketProgress>();
+  for (const listId of layoutOf.keys()) {
+    const own = itemsOf.get(listId) ?? [];
+    const rounds = bracketRounds(
+      own.map((item) => item.id),
+      picksOf.get(listId) ?? [],
+      layoutOf.get(listId),
     );
-    const ref = own.find((item) => item.id === winner)?.ref;
-    if (ref) champions.set(listId, ref);
+    const refOf = new Map(own.map((item) => [item.id, item.ref]));
+    const open = nextOpenMatch(rounds);
+    result.set(listId, {
+      remaining: rounds.flat().filter((match) => match.winner === null).length,
+      champion: refOf.get(bracketChampion(rounds) ?? "") ?? null,
+      next: open
+        ? { participants: open.round === 0 ? "groups" : roundMatches(rounds, open.round).length * 2, a: refOf.get(open.a!)!, b: refOf.get(open.b!)! }
+        : null,
+    });
   }
-  return champions;
+  return result;
 }
 
 /** La página del torneo; `null` si no existe o ningún cuadro es público y visible (404). */

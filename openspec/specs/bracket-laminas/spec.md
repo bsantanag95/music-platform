@@ -6,7 +6,7 @@ Torneo personal de eliminación directa como Lámina de autor (4 a 64 artistas, 
 ### Requirement: El cuadro como Lámina de autor
 Un cuadro personal SHALL ser una Lámina de autor (`user_list` con `kind = 'bracket'`) de 4, 8, 16, 32 o 64
 participantes de un solo tipo: artistas, discos o canciones. SHALL tener título, dueño y audiencia como las demás
-Láminas, nacer "Solo yo" (lo impone el servidor), aparecer en `/me/cards` y quedar fuera de las superficies de listas
+Láminas, nacer "Solo yo" (lo impone el servidor), aparecer en Mis juegos (`/me/games`) y quedar fuera de las superficies de listas
 comunes. El tamaño SHALL guardarse en la Lámina con un `CHECK` en la base.
 
 #### Scenario: Crear un cuadro de 16 artistas

@@ -38,16 +38,26 @@ export async function TournamentsShell({ view, signedIn, children }: { view: Tou
             <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{view ? t(`tabs.${view}`) : t("pageTitle")}</h1>
             <p className="max-w-[60ch] font-body text-base text-paper-muted">{view ? t(`views.${view}.description`) : t("pageDescription")}</p>
           </div>
-          <CreateMenu
-            label={t("createLabel")}
-            options={[
-              { key: "bracket", href: withSession("/me/cards?nueva=cuadro"), title: t("create.bracket.title"), text: t("create.bracket.text") },
-              { key: "live", href: withSession("/live/new"), title: t("create.live.title"), text: t("create.live.text") },
-              { key: "league", href: withSession("/leagues/new"), title: t("create.league.title"), text: t("create.league.text") },
-              // Un duelo parte de uno de sus lados (ADR 0082): la búsqueda no pide sesión.
-              { key: "duel", href: "/search", title: t("create.duel.title"), text: t("create.duel.text") },
-            ]}
-          />
+          <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
+            {signedIn ? (
+              <Link
+                href="/me/games"
+                className="inline-flex items-center font-display text-sm text-paper-muted underline-offset-4 transition-colors hover:text-paper hover:underline [@media(pointer:coarse)]:min-h-11"
+              >
+                {t("myGames")}
+              </Link>
+            ) : null}
+            <CreateMenu
+              label={t("createLabel")}
+              options={[
+                { key: "bracket", href: withSession("/me/cards?nueva=cuadro"), title: t("create.bracket.title"), text: t("create.bracket.text") },
+                { key: "live", href: withSession("/live/new"), title: t("create.live.title"), text: t("create.live.text") },
+                { key: "league", href: withSession("/leagues/new"), title: t("create.league.title"), text: t("create.league.text") },
+                // Un duelo parte de uno de sus lados (ADR 0082): la búsqueda no pide sesión.
+                { key: "duel", href: "/search", title: t("create.duel.title"), text: t("create.duel.text") },
+              ]}
+            />
+          </div>
         </header>
         <SectionTabs
           label={t("tabsLabel")}

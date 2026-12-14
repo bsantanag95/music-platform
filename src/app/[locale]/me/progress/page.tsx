@@ -1,12 +1,16 @@
+import { getTimeZone } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyArtistJourneys } from "@/services/artist-journeys/artist-journeys";
 import { listMyCaminos } from "@/services/camino/camino";
+import { listDiscographyEntries } from "@/services/laminas/discography";
+import { currentYearIn, listYearsWithListens } from "@/services/laminas/year";
 import { listTrackedLists } from "@/services/lists/saved-lists";
 import { countProgressTabs } from "@/services/progress/progress-counts";
 import { ArtistJourneyList } from "@/components/artist-journey/ArtistJourneyList";
 import { MyCaminosList } from "@/components/camino/MyCaminosList";
 import { TrackedCaminosList } from "@/components/camino/TrackedCaminosList";
 import { ProgressSection } from "@/components/progress/ProgressSection";
+import { ShareSummaries } from "@/components/progress/ShareSummaries";
 import {
   parseFollowingFilters,
   parseOwnFilters,
@@ -17,14 +21,26 @@ import { withClientMessages } from "@/i18n/client-messages";
 
 type RawParams = Record<string, string | string[] | undefined>;
 
-async function loadPanel(tab: ProgressTab, userId: string, params: RawParams) {
+async function loadPanel(tab: ProgressTab, user: { id: string; username: string }, params: RawParams) {
+  const userId = user.id;
   if (tab === "following") {
     return <TrackedCaminosList lists={await listTrackedLists(userId)} initialFilters={parseFollowingFilters(params)} />;
   }
   if (tab === "lists") {
     return <MyCaminosList caminos={await listMyCaminos(userId)} initialFilters={parseOwnFilters(params)} />;
   }
-  return <ArtistJourneyList journeys={await listMyArtistJourneys(userId)} initialFilters={parseOwnFilters(params)} />;
+  const timeZone = await getTimeZone();
+  const [journeys, years, discographies] = await Promise.all([
+    listMyArtistJourneys(userId),
+    listYearsWithListens(userId, timeZone),
+    listDiscographyEntries(userId),
+  ]);
+  return (
+    <>
+      <ArtistJourneyList journeys={journeys} initialFilters={parseOwnFilters(params)} />
+      <ShareSummaries username={user.username} years={years} currentYear={currentYearIn(timeZone)} discographies={discographies} />
+    </>
+  );
 }
 
 // Panel unificado de progreso (openspec: clarify-user-menu-names, capability
@@ -40,7 +56,7 @@ async function ProgressPage({ searchParams }: { searchParams: Promise<RawParams>
   const user = await requirePageUser();
   const params = await searchParams;
   const tab = parseProgressTab(params.tab);
-  const [panel, totals] = await Promise.all([loadPanel(tab, user.id, params), countProgressTabs(user.id)]);
+  const [panel, totals] = await Promise.all([loadPanel(tab, user, params), countProgressTabs(user.id)]);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col px-4 py-10">

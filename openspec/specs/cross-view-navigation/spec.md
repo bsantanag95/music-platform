@@ -129,7 +129,7 @@ columnas», mockups en `mockups/user-menu-2026-12/`) de una altura que no requie
 desplazamiento en una pantalla de 768 px de alto: una **cabecera de identidad** con avatar,
 nombre visible y `@usuario`, y un acceso "Ver perfil" a `/users/{username}` (que sustituye al
 ítem suelto "Perfil"); a la izquierda el grupo titulado **"Tu música"** con Diario,
-Valoraciones, Favoritos, Pendientes, Colección física, Conciertos, Listas, Láminas y Progreso
+Valoraciones, Favoritos, Pendientes, Colección física, Conciertos, Listas, Juegos (`/me/games`) y Progreso
 (`/me/progress`); a la derecha el grupo titulado **"Social"** con Actividad (el feed de
 seguidos, `/me/feed`), Artistas seguidos, Seguidores, Seguidos y Solicitudes, seguido de las
 herramientas de rol y, al pie de esa columna, Ajustes y el cierre de sesión. Cada acceso SHALL
@@ -210,7 +210,7 @@ selector de locale y el cierre de sesión.
 - **THEN** ve una cabecera con su avatar, nombre, `@usuario` y el acceso "Ver perfil" a
   `/users/{username}`, sin un ítem suelto "Perfil"
 - **AND** en la columna izquierda, el rótulo "Tu música" seguido de Diario, Valoraciones,
-  Favoritos, Pendientes, Colección física, Conciertos, Listas, Láminas y Progreso
+  Favoritos, Pendientes, Colección física, Conciertos, Listas, Juegos (`/me/games`) y Progreso
 - **AND** en la columna derecha, el rótulo "Social" seguido de Actividad, Artistas seguidos,
   Seguidores, Seguidos y Solicitudes, y al pie Ajustes y Cerrar sesión
 

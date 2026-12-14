@@ -31,6 +31,12 @@ test("la dirección anterior de Jugar lleva a Torneos", async ({ page }) => {
   await expect(page).toHaveURL(/\/es\/tournaments$/);
 });
 
+test("la página vieja de Láminas lleva a Mis juegos", async ({ page }) => {
+  await page.goto(es("/me/cards"));
+  await expect(page).toHaveURL(/\/es\/me\/games$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Mis juegos" })).toBeVisible();
+});
+
 test("las tier lists tienen su pestaña en Listas y llevan a armar una", async ({ page }) => {
   await page.goto(es("/lists"));
   await page.getByRole("link", { name: "Tier lists y Tops" }).click();

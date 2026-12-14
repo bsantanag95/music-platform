@@ -32,7 +32,7 @@ export type UserMenuIconName =
   | "collection"
   | "concerts"
   | "lists"
-  | "laminas"
+  | "games"
   | "progress"
   | "feed"
   | "artists"
@@ -71,7 +71,7 @@ export type UserMenuLabelKey =
   | "followRequests"
   | "followers"
   | "following"
-  | "laminas"
+  | "games"
   | "lists"
   | "curation"
   | "moderation"
@@ -116,7 +116,8 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
   // Conciertos a los que fue (openspec: add-my-concerts).
   { id: "concerts", href: "/me/concerts", labelKey: "concerts", group: "music", icon: "concerts", surfaces: BOTH },
   { id: "lists", href: "/me/lists", labelKey: "lists", group: "music", icon: "lists", surfaces: BOTH },
-  { id: "laminas", href: "/me/cards", labelKey: "laminas", group: "music", icon: "laminas", surfaces: BOTH },
+  // Las altas y los editores de Láminas siguen en `/me/cards` (openspec: split-play-hub-phase2).
+  { id: "games", href: "/me/games", labelKey: "games", group: "music", icon: "games", surfaces: BOTH },
   // Un solo acceso para recorridos de artista, Caminos y listas seguidas (panel con pestañas).
   { id: "progress", href: "/me/progress", labelKey: "progress", group: "music", icon: "progress", surfaces: BOTH },
 
@@ -267,5 +268,7 @@ export function isCurrentMenuHref(href: string, pathname: string): boolean {
   if (path === href) return true;
   // Ajustes enlaza a su primera pantalla; cualquier pantalla de ajustes cuenta como actual.
   const base = href.startsWith("/me/settings/") ? "/me/settings" : href;
+  // Armar o editar una Lámina es parte de Juegos.
+  if (href === "/me/games" && (path === "/me/cards" || path.startsWith("/me/cards/"))) return true;
   return path.startsWith(`${base}/`);
 }

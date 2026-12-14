@@ -32,7 +32,7 @@ const PATHS: Record<UserMenuIconName, ReactNode> = {
     </>
   ),
   lists: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
-  laminas: (
+  games: (
     <>
       <rect x="3" y="6" width="14" height="15" rx="2" />
       <path d="M7 3h12a2 2 0 0 1 2 2v12" />

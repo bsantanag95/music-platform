@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCreateLive, decideMatch, isSuspicious, liveEnd, resolveStart, roundWindow, validateLiveShape, type LiveTally } from "./rules";
+import { canCreateLive, decideMatch, isSuspicious, liveCalendar, liveEnd, resolveStart, roundWindow, validateLiveShape, type LiveTally } from "./rules";
 
 const START = new Date("2026-12-12T12:00:00Z");
 const HOUR = 60 * 60_000;
@@ -11,6 +11,16 @@ describe("calendario (spec live-tournaments)", () => {
       expect(roundWindow(START, length, 1).opensAt).toEqual(START);
       expect(roundWindow(START, length, 2).opensAt).toEqual(roundWindow(START, length, 1).closesAt);
     }
+  });
+
+  it("el estado y la ronda en curso salen del calendario", () => {
+    const live = { size: 8, roundLength: "hour" as const, status: "active" as const, startsAt: START, endsAt: liveEnd(START, "hour", 8) };
+    const at = (hours: number) => liveCalendar(live, new Date(START.getTime() + hours * HOUR));
+    expect(at(-1)).toMatchObject({ state: "upcoming", participants: null, closesAt: new Date(START.getTime() + HOUR).toISOString() });
+    expect(at(0)).toMatchObject({ state: "open", participants: 8 });
+    expect(at(1.5)).toMatchObject({ state: "open", participants: 4, closesAt: new Date(START.getTime() + 2 * HOUR).toISOString() });
+    expect(at(3)).toMatchObject({ state: "finished", participants: null, closesAt: live.endsAt.toISOString() });
+    expect(liveCalendar({ ...live, status: "finished" }, START).state).toBe("finished");
   });
 
   it("un cuadro de 8 por horas termina a las 3 horas", () => {
