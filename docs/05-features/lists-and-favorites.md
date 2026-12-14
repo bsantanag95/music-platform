@@ -118,8 +118,11 @@ y contenido (propuesta B), con las puertas por tema de A y la pestaña Listas po
   (`curiosities`) y Otro (`other`). Uno por lista. No hay etiquetas libres: con pocas listas se fragmentan y la página
   por tema queda vacía; ampliar el vocabulario es una migración nueva.
 - **Obligatorio al crear** (formulario, panel rápido "Nueva lista" y API), sin preselección; se puede cambiar, no quitar.
-  Las listas anteriores quedan **sin tema** (`NULL`): `/me/lists` avisa cuántas son y deja asignar el tema con un toque.
-  Nunca se deduce del título.
+  Las listas anteriores quedan **sin tema** (`NULL`). Nunca se deduce del título.
+- **En `/me/lists`** (cambio `redesign-me-lists-phase1`): una línea bajo la barra dice cuántas listas hay y cuántas están
+  sin tema, y al pulsarla filtra por ellas; el tema de cada tarjeta (o «+ Tema») abre un menú con los diez temas, que en
+  pantallas angostas es una hoja inferior. La barra filtra además por tema (`?theme=`, con «Sin tema»). Reemplaza al
+  panel que repetía los diez temas por cada lista. No hay «deshacer»: el tema se puede cambiar, no quitar.
 - **Altas del sistema**: Camino y recorrido de artista → Por dónde empezar (el recorrido, con su artista como "sobre");
   Top N y tier list → Ranking personal. Colecciones generadas y borradores editoriales siguen sin tema hasta la fase 2.
 - **"Sobre qué"**: opcional, un artista **o** un género, independiente del contenido ("Pink Floyd, de a poco" trata sobre

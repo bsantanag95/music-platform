@@ -5,6 +5,7 @@ import { FilterSelect } from "@/components/ui/FilterSelect";
 import type { ListEntityType, ListSort, ListTypeCounts } from "@/lib/api/schemas/lists";
 import { entityTypeKey } from "./lists-shared";
 import { ListSortSelect } from "./ListSortSelect";
+import { ListThemeSelect } from "./ListThemeSelect";
 import { ListTypeSegments } from "./ListTypeSegments";
 import type { ListFiltersState } from "./use-list-filters";
 
@@ -21,6 +22,8 @@ interface ListsToolbarProps {
   searchPlaceholder: string;
   /** Cifras por tipo (Mis listas, Guardadas): con ellas el tipo es un control segmentado; sin ellas, un selector. */
   counts?: ListTypeCounts;
+  /** Con ello se ofrece el filtro por tema (solo Mis listas): cuántas listas propias no tienen tema. */
+  unthemedCount?: number;
 }
 
 // Buscador + filtro de tipo + orden de un listado de listas, en una sola fila que se parte en pantallas angostas.
@@ -34,7 +37,9 @@ export function ListsToolbar({
   onClear,
   searchPlaceholder,
   counts,
+  unthemedCount,
 }: ListsToolbarProps) {
+  const hasThemeFilter = unthemedCount !== undefined;
   const t = useTranslations("lists");
   const setType = (v: ListEntityType | "") => onChange((c) => ({ ...c, entityType: v }));
 
@@ -47,7 +52,8 @@ export function ListsToolbar({
         onChange={(e) => onSearchInput(e.target.value)}
         placeholder={searchPlaceholder}
         aria-label={searchPlaceholder}
-        className="min-h-9 min-w-0 flex-[1_1_10rem] rounded-md border border-ink-border bg-ink-surface px-3.5 py-1.5 font-data text-sm text-paper placeholder:text-paper-muted [@media(pointer:coarse)]:min-h-12"
+        // Con filtro de tema, el buscador ocupa su fila: en el ancho actual de la página los cuatro controles no caben en una.
+        className={`${hasThemeFilter ? "basis-full" : ""} min-h-9 min-w-0 flex-[1_1_10rem] rounded-md border border-ink-border bg-ink-surface px-3.5 py-1.5 font-data text-sm text-paper placeholder:text-paper-muted [@media(pointer:coarse)]:min-h-12`}
       />
       {counts ? (
         <ListTypeSegments value={filters.entityType} onChange={setType} counts={counts} />
@@ -66,6 +72,13 @@ export function ListsToolbar({
           ))}
         </FilterSelect>
       )}
+      {hasThemeFilter ? (
+        <ListThemeSelect
+          value={filters.theme}
+          unthemedCount={unthemedCount}
+          onChange={(theme) => onChange((c) => ({ ...c, theme }))}
+        />
+      ) : null}
       <ListSortSelect value={filters.sort} onChange={(sort: ListSort) => onChange((c) => ({ ...c, sort }))} />
       {isFiltered ? (
         <button

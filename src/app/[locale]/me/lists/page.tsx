@@ -7,16 +7,22 @@ import { ListsSection } from "@/components/lists/ListsSection";
 import { parseListsTab } from "@/components/lists/lists-tabs";
 import { MyListsTab } from "@/components/lists/MyListsTab";
 import { SavedListsTab } from "@/components/lists/SavedListsTab";
-import { ListEntityTypeSchema, ListSortSchema } from "@/lib/api/schemas/lists";
+import { ListEntityTypeSchema, ListSortSchema, ListThemeSchema } from "@/lib/api/schemas/lists";
 import { withClientMessages } from "@/i18n/client-messages";
 
 // Filtros de la pestaña leídos de la URL (los escribe `useListFilters`); un valor inválido se ignora.
-function parseListFiltersParams(raw: { q?: string | string[]; type?: string | string[]; sort?: string | string[] }) {
+function parseListFiltersParams(raw: {
+  q?: string | string[];
+  type?: string | string[];
+  theme?: string | string[];
+  sort?: string | string[];
+}) {
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const q = one(raw.q)?.trim().slice(0, 100) || undefined;
   const entityType = ListEntityTypeSchema.safeParse(one(raw.type)).data;
   const sort = ListSortSchema.safeParse(one(raw.sort)).data;
-  return { q, entityType, sort };
+  const theme = one(raw.theme) === "none" ? ("none" as const) : ListThemeSchema.safeParse(one(raw.theme)).data;
+  return { q, entityType, theme, sort };
 }
 
 const sum = (counts: ListTypeCounts) => counts.artist + counts["release-group"] + counts.recording;
@@ -29,6 +35,7 @@ async function ListsPage({
     new?: string | string[];
     q?: string | string[];
     type?: string | string[];
+    theme?: string | string[];
     sort?: string | string[];
   }>;
 }) {
@@ -37,8 +44,15 @@ async function ListsPage({
   // Descubrir vive en Comunidad (openspec: redesign-me-lists-toolbar, D5): un enlace viejo a la pestaña lleva allá.
   if (rawTab === "discover") redirect({ href: "/lists", locale: await getLocale() });
   const tab = parseListsTab(rawTab);
-  const filters = parseListFiltersParams(rawFilters);
-  const initialFilters = { q: filters.q ?? "", entityType: filters.entityType ?? "", sort: filters.sort ?? "recent" } as const;
+  const parsed = parseListFiltersParams(rawFilters);
+  // El tema es un filtro de Mis listas; en Guardadas se ignora (openspec: redesign-me-lists-phase1, D5).
+  const filters = tab === "saved" ? { ...parsed, theme: undefined } : parsed;
+  const initialFilters = {
+    q: filters.q ?? "",
+    entityType: filters.entityType ?? "",
+    theme: filters.theme ?? "",
+    sort: filters.sort ?? "recent",
+  } as const;
 
   let panel;
   let totals;

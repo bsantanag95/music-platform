@@ -82,4 +82,10 @@ describe("SavedListsTab", () => {
     expect(window.location.search).toBe("?tab=saved&type=release-group");
     expect(await screen.findByText("Ninguna de tus listas guardadas coincide con esos filtros.")).toBeInTheDocument();
   });
+
+  // openspec: redesign-me-lists-phase1
+  it("no ofrece filtrar por tema", () => {
+    wrap(<SavedListsTab initial={saved()} />);
+    expect(screen.queryByLabelText("Tema")).not.toBeInTheDocument();
+  });
 });

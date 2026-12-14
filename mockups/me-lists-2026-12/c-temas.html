@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · Temas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="lists.css">
+<style>
+  .lay { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; padding-top: 20px; }
+  .idx { position: sticky; top: 84px; align-self: start; }
+  .idx a { display: flex; align-items: center; gap: 10px; min-height: 40px; font: 500 15px var(--display); color: var(--muted); }
+  .idx a:hover { color: var(--paper); }
+  .idx a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .idx a.n::before { background: none; border: 1px dashed var(--muted); }
+  .idx small { margin-left: auto; font: 400 12px var(--data); }
+  .g { padding-bottom: 36px; scroll-margin-top: 84px; }
+  .gh { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px; }
+  .gh h2 { font: 600 22px var(--display); letter-spacing: -.01em; }
+  .gh small { font: 400 13px var(--data); color: var(--muted); }
+  .gh .btn { margin-left: auto; }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
+  .cards h3 { font: 500 15px/1.25 var(--display); }
+  .rw { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-top: 8px; }
+  .rw .more { margin: -8px -8px -8px 0; }
+  .meta { font: 400 13px var(--data); color: var(--muted); display: flex; gap: 8px; margin-top: 3px; }
+  dialog.one { margin: auto; width: 460px; max-width: calc(100vw - 24px); background: var(--surface); color: var(--paper); border: 1px solid var(--border-2); border-radius: 12px; padding: 20px; }
+  dialog.one::backdrop { background: rgba(0,0,0,.6); }
+  .one .o { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; margin: 14px 0 16px; }
+  .one h3 { font: 600 20px/1.2 var(--display); }
+  .one p, .one .k { font: 400 13px var(--data); color: var(--muted); }
+  .one p { margin-top: 4px; }
+  .one .f { display: flex; justify-content: space-between; margin-top: 14px; }
+  .one .opts { margin: 0 -10px; }
+  @media (max-width: 1023px) {
+    .lay { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .idx { position: static; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+    .idx a { white-space: nowrap; min-height: 44px; }
+    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div id="top"></div>
+<main class="wrap" id="m"></main>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+topBar(); mockBar("c-temas.html");
+const m = document.getElementById("m");
+function paint() {
+  const s = shown();
+  const gr = Object.entries(THEMES).map(([k, [n, c]]) => [k, n, c, s.filter((l) => l.th === k)]).filter((g) => g[3].length);
+  const no = s.filter((l) => !l.th);
+  if (no.length) gr.push(["none", "Sin tema", "", no]);
+  m.innerHTML = `
+    <div class="tools">${searchBox()}${seg()}${sortSel()}</div>
+    <div class="lay">
+      <nav class="idx" aria-label="Temas">${gr.map(([k, n, c, l]) => `<a class="${c ? "" : "n"}" style="--c:${c}" href="#g-${k}">${n} <small>${l.length}</small></a>`).join("")}</nav>
+      <div>${gr.map(([k, n, , l]) => `<section class="g" id="g-${k}"><div class="gh"><h2>${n}</h2><small>${l.length}</small>${k === "none" ? '<button class="btn" id="rev">Poner temas</button>' : ""}</div><div class="cards">${l.map((x) => `<article><a href="#" tabindex="-1" aria-hidden="true">${mos(x)}</a><div class="rw"><h3><a href="#">${x.t}</a></h3>${more(x)}</div><div class="meta">${cnt(x)} ${aud(x)}</div></article>`).join("")}</div></section>`).join("")}</div>
+    </div>
+    <div class="end"></div>`;
+  const r = document.getElementById("rev");
+  if (r) r.onclick = review;
+}
+// Repaso de una lista a la vez: elegir un tema guarda y pasa a la siguiente.
+function review() {
+  const q = LISTS.filter((l) => !l.th), tot = q.length;
+  let i = 0;
+  const d = document.createElement("dialog");
+  d.className = "one";
+  document.body.append(d);
+  const step = () => {
+    if (i >= tot) return d.close();
+    const l = q[i];
+    d.innerHTML = `<span class="k">${i + 1} de ${tot}</span><div class="o">${mos(l)}<div><h3>${l.t}</h3><p>${TYPES[l.ty][0]} · ${cnt(l)}</p></div></div>${opts(null)}<div class="f"><button class="btn" data-x>Cerrar</button><button class="btn" data-n>Saltar</button></div>`;
+  };
+  d.onclick = (e) => {
+    const b = e.target.closest("[data-set]");
+    if (b) { q[i].th = b.dataset.set; i++; step(); }
+    else if (e.target.closest("[data-n]")) { i++; step(); }
+    else if (e.target.closest("[data-x]") || e.target === d) d.close();
+  };
+  d.onclose = () => { d.remove(); paint(); };
+  step();
+  d.showModal();
+}
+paint();
+</script>
+</body>
+</html>

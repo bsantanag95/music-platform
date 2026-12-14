@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Registro</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="lists.css">
+<style>
+  .r { display: grid; grid-template-columns: 32px 56px minmax(0, 1fr) 190px 140px 70px 36px; gap: 14px; align-items: center; min-height: 72px; border-top: 1px solid var(--border); }
+  .r:hover { background: var(--ink-2); }
+  .r.on { background: rgba(232,184,75,.07); }
+  .r.h { min-height: 36px; border: 0; font: 400 12px var(--data); color: var(--muted); }
+  .r.h:hover { background: none; }
+  .r h2 { font: 500 16px/1.3 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r .c { font: 400 13px var(--data); color: var(--muted); display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .r .mos { border-radius: 4px; }
+  input[type=checkbox] { appearance: none; width: 20px; height: 20px; border: 1px solid var(--muted-2); border-radius: 4px; cursor: pointer; display: grid; place-items: center; justify-self: center; }
+  input[type=checkbox]:checked { background: var(--amber); border-color: var(--amber); }
+  input[type=checkbox]:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--amber-ink); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+  .sel { position: sticky; bottom: 70px; z-index: 20; display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 10px; padding: 10px 10px 10px 18px; margin-top: 20px; font: 500 15px var(--display); }
+  .sel span { margin-right: auto; }
+  @media (max-width: 860px) {
+    .r { grid-template-columns: 28px 64px minmax(0, 1fr) 44px; grid-template-rows: auto auto auto; gap: 4px 12px; padding: 12px 0; }
+    .r.h, .r .w { display: none; }
+    .r > input { grid-area: 1 / 1 / 4 / 2; }
+    .r > a { grid-area: 1 / 2 / 4 / 3; align-self: start; }
+    .r h2 { grid-area: 1 / 3; white-space: normal; }
+    .r > .c { grid-area: 2 / 3; }
+    .r > .tt { grid-area: 3 / 3; margin-top: 4px; }
+    .r .more { grid-area: 1 / 4 / 4 / 5; }
+    .sel { flex-wrap: wrap; padding: 10px; }
+    .sel span { width: 100%; }
+    .sel .btn { flex: 1; padding: 0 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="top"></div>
+<main class="wrap" id="m"></main>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+topBar(); mockBar("b-registro.html");
+const m = document.getElementById("m"), on = new Set();
+function paint() {
+  const s = shown(), u = noTheme(), dot = '<span aria-hidden="true">·</span>';
+  m.innerHTML = `
+    <div class="tools">${searchBox()}${seg()}${themeSel()}${sortSel()}</div>
+    <div class="sum"><span>${s.length} ${s.length === 1 ? "lista" : "listas"}</span>${u ? `${dot}<span>${u} sin tema</span>${dot}<button class="lnk" id="all">Seleccionarlas</button>` : ""}</div>
+    <div class="r h" aria-hidden="true"><span></span><span></span><span>Lista</span><span>Tema</span><span>Contenido</span><span>Cambio</span><span></span></div>
+    ${s.map((l) => `<article class="r ${on.has(l.id) ? "on" : ""}"><input type="checkbox" data-id="${l.id}" aria-label="Seleccionar ${l.t}" ${on.has(l.id) ? "checked" : ""}><a href="#" tabindex="-1" aria-hidden="true">${mos(l)}</a><h2><a href="#">${l.t}</a></h2><span class="tt">${chip(l)}</span><span class="c">${cnt(l)} ${aud(l)}</span><span class="c w">${when(l)}</span>${more(l)}</article>`).join("")}
+    ${on.size ? `<div class="sel" role="region" aria-label="Selección"><span>${on.size} ${on.size === 1 ? "seleccionada" : "seleccionadas"}</span><button class="btn amber" id="bt">Poner tema</button><button class="btn">Quién las ve</button><button class="btn" id="no">Cancelar</button></div>` : ""}
+    <div class="end"></div>`;
+  m.querySelectorAll("[data-id]").forEach((c) => {
+    c.onchange = () => {
+      const i = +c.dataset.id;
+      if (on.has(i)) on.delete(i); else on.add(i);
+      paint();
+      m.querySelector(`[data-id="${i}"]`).focus({ preventScroll: true });
+    };
+  });
+  const g = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = () => f(e); };
+  g("all", () => { on.clear(); LISTS.filter((l) => !l.th).forEach((l) => on.add(l.id)); paint(); });
+  g("no", () => { on.clear(); paint(); });
+  g("bt", (e) => pick(e, on.size === 1 ? "Tema para 1 lista" : `Tema para ${on.size} listas`, null, (th) => { const ids = [...on]; on.clear(); assign(ids, th); }));
+}
+paint();
+</script>
+</body>
+</html>
