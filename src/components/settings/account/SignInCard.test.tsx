@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import { NextHistory, refreshNextRouter } from "@/test/next-history";
 import { SignInCard } from "./SignInCard";
 
 const mocks = vi.hoisted(() => {
@@ -94,17 +95,17 @@ describe("SignInCard", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("ya está vinculada a otra cuenta");
   });
 
-  it("consume el aviso del flujo de Google: lo quita de la URL para que una recarga no lo repita", () => {
-    const replaceState = vi.spyOn(window.history, "replaceState");
-    window.history.pushState({}, "", "/es/me/settings/account?google=linked");
+  it("consume el aviso del flujo de Google: lo quita de la URL para que una recarga no lo repita", async () => {
+    renderWithIntl(
+      <NextHistory url="/es/me/settings/account?google=linked">
+        <SignInCard hasPassword googleLinked flash={{ kind: "linked" }} />
+      </NextHistory>,
+    );
 
-    renderWithIntl(<SignInCard hasPassword googleLinked flash={{ kind: "linked" }} />);
-
-    expect(replaceState).toHaveBeenCalledWith(expect.anything(), "", "/es/me/settings/account");
-    expect(window.location.search).toBe("");
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(refreshNextRouter()).toBe("/es/me/settings/account");
     // El aviso sigue visible en esta carga; solo desaparece de la URL.
     expect(screen.getByRole("status")).toHaveTextContent("Google quedó vinculada a tu cuenta.");
-    replaceState.mockRestore();
   });
 
   it("sin aviso no toca la URL", () => {

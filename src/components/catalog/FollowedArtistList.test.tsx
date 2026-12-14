@@ -18,6 +18,7 @@ vi.mock("next/image", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
+  useSearchParams: () => null,
 }));
 
 vi.mock("@/i18n/navigation", () => ({

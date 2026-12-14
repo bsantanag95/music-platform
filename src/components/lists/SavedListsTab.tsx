@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +17,8 @@ import { SaveListButton } from "./SaveListButton";
 import { ListsGrid, entityTypeKey } from "./lists-shared";
 import { ListsToolbar } from "./ListsToolbar";
 import { useListsSection } from "./ListsSection";
-import { useListFilters, type ListFiltersState } from "./use-list-filters";
+import { parseSavedListFilters } from "./list-url-filters";
+import { initialFiltersKey, useListFilters, type ListFiltersState } from "./use-list-filters";
 
 const PAGE_SIZE = 20;
 
@@ -37,9 +38,9 @@ export function SavedListsTab({
   const { reportTotal } = useListsSection();
   const { filters, setFilters, searchInput, setSearchInput, isFiltered, params, clear } = useListFilters(
     initialFilters,
-    { syncUrl: true },
+    { parseUrl: parseSavedListFilters },
   );
-  const [openedKey] = useState(() => JSON.stringify(params));
+  const openedKey = initialFiltersKey(initialFilters);
 
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending, refetch } =
     useInfiniteQuery({

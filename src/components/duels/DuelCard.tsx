@@ -10,6 +10,7 @@ import { voteDuel, withdrawDuelVote } from "@/lib/api/duels";
 import type { Duel, DuelSideView } from "@/lib/api/schemas/duels";
 import { DUEL_VOTE_PARAM, buildIntentAuthHref } from "@/lib/laminas/intent";
 import { isDuelSide, type DuelSide } from "@/lib/duels";
+import { afterRouterMount, replaceUrl } from "@/lib/router-url";
 import { LazyShareSheet } from "@/components/share/LazyShareSheet";
 
 // Duelo vertical de un toque (openspec: add-tournaments-phase1, dirección D de mockups/torneos-2026-12): un lado arriba y otro abajo,
@@ -96,12 +97,14 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
   // Vuelta tras autenticarse con la intención de votar (ADR 0082): se emite una sola vez y se quita el parámetro, para que recargar
   // no vuelva a votar.
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const requested = url.searchParams.get(DUEL_VOTE_PARAM);
-    if (requested === null) return;
-    url.searchParams.delete(DUEL_VOTE_PARAM);
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    if (authenticated && isDuelSide(requested)) void vote(requested);
+    return afterRouterMount(() => {
+      const url = new URL(window.location.href);
+      const requested = url.searchParams.get(DUEL_VOTE_PARAM);
+      if (requested === null) return;
+      url.searchParams.delete(DUEL_VOTE_PARAM);
+      replaceUrl(`${url.pathname}${url.search}${url.hash}`);
+      if (authenticated && isDuelSide(requested)) void vote(requested);
+    });
     // Solo al montar: el parámetro cuenta al llegar a la página.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

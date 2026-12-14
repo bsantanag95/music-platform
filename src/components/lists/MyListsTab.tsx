@@ -29,7 +29,8 @@ import { ListThemeMenu } from "./ListThemeMenu";
 import { ListsGrid, entityTypeKey } from "./lists-shared";
 import { ListsToolbar } from "./ListsToolbar";
 import { useListsSection } from "./ListsSection";
-import { useListFilters, type ListFiltersState } from "./use-list-filters";
+import { parseMyListFilters } from "./list-url-filters";
+import { initialFiltersKey, useListFilters, type ListFiltersState } from "./use-list-filters";
 
 const PAGE_SIZE = 20;
 
@@ -61,7 +62,7 @@ export function MyListsTab({
   const queryClient = useQueryClient();
 
   const { filters, setFilters, searchInput, setSearchInput, isFiltered, params, clear } =
-    useListFilters(initialFilters, { syncUrl: true });
+    useListFilters(initialFilters, { parseUrl: parseMyListFilters });
   const { reportTotal, openNewList } = useListsSection();
   const [editing, setEditing] = useState<MyListsResponse["lists"][number] | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MyListsResponse["lists"][number] | null>(null);
@@ -71,8 +72,8 @@ export function MyListsTab({
   const [announce, setAnnounce] = useState("");
 
   const queryKey = queryKeys.myLists(params);
-  // Clave de los filtros con que se abrió la página: `initial` (leído en el servidor) solo vale para ellos.
-  const [openedKey] = useState(() => JSON.stringify(params));
+  // `initial` (leído en el servidor) solo vale para los filtros con que se resolvió.
+  const openedKey = initialFiltersKey(initialFilters);
 
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } =
     useInfiniteQuery({
@@ -91,7 +92,6 @@ export function MyListsTab({
       },
       // Con filtro de tema, volver a la ventana no recarga: la lista recién clasificada se queda en su lugar.
       refetchOnWindowFocus: !params.theme,
-      // `initial` corresponde a los filtros con que se abrió la página: sirve mientras sigan siendo esos.
       initialData: JSON.stringify(params) === openedKey ? { pages: [initial], pageParams: [1] } : undefined,
       staleTime: 15_000,
       placeholderData: keepPreviousData,

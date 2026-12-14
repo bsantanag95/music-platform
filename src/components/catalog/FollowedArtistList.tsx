@@ -12,6 +12,7 @@ import { FollowedArtistSegments } from "./FollowedArtistSegments";
 import {
   countBySegment,
   inSegment,
+  parseFollowedArtistFilters,
   sortByLatestRelease,
   type FollowedArtistSegment,
   type FollowedArtistSort,
@@ -49,7 +50,7 @@ interface Unfollowed {
 export function FollowedArtistList({ initial, initialFilters }: FollowedArtistListProps) {
   const t = useTranslations("users.artistsFollowed");
   const [mode, setMode, ready] = useFollowedArtistViewMode();
-  const [filters, setFilter] = useProgressFilters(FILTER_DEFAULTS, initialFilters);
+  const [filters, setFilter] = useProgressFilters(FILTER_DEFAULTS, parseFollowedArtistFilters, initialFilters);
   const [items, setItems] = useState(initial);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState(false);

@@ -12,6 +12,7 @@ import { sortByProgress } from "@/components/progress/progress-list-shared";
 import {
   DEFAULT_FOLLOWING_FILTERS,
   FOLLOWING_SORTS,
+  parseFollowingFilters,
   type FollowingFilters,
 } from "@/components/progress/progress-tabs";
 import { useProgressFilters } from "@/components/progress/use-progress-filters";
@@ -55,7 +56,7 @@ export function TrackedCaminosList({ lists: initial, initialFilters }: TrackedCa
   const locale = useLocale();
   const router = useRouter();
   const { reportTotal } = useProgressSection();
-  const [filters, setFilter] = useProgressFilters(DEFAULT_FOLLOWING_FILTERS, initialFilters);
+  const [filters, setFilter] = useProgressFilters(DEFAULT_FOLLOWING_FILTERS, parseFollowingFilters, initialFilters);
   const [items, setItems] = useState(initial);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

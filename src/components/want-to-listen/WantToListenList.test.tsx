@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import { NextHistory, refreshNextRouter } from "@/test/next-history";
 import { WantToListenList } from "./WantToListenList";
 import { OWN_DATA_CHANGED_EVENT } from "@/components/quick-actions/quick-actions-changes";
 import type { WantToListenEntry, WantToListenListResponse } from "@/lib/api/schemas/want-to-listen";
@@ -187,6 +189,28 @@ describe("WantToListenList", () => {
       <WantToListenList initial={{ ...initial, items: [albumEntry], counts: { artist: 0, "release-group": 1 } }} />,
     );
     expect(screen.getByRole("button", { name: /^Artistas\s*0$/ })).toBeDisabled();
+  });
+
+  it("al volver atrás pide la lista con los filtros de la URL", async () => {
+    mocks.getMyWantToListen.mockResolvedValue({ ...initial, items: [artistEntry] });
+    renderWithIntl(
+      <SearchParamsContext.Provider value={new URLSearchParams("type=artist")}>
+        <WantToListenList initial={initial} />
+      </SearchParamsContext.Provider>,
+    );
+    await waitFor(() => expect(mocks.getMyWantToListen).toHaveBeenCalledWith(1, 20, { type: "artist" }));
+    expect(screen.getByRole("button", { name: /^Artistas/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("los filtros siguen en la URL tras una actualización del router", async () => {
+    mocks.getMyWantToListen.mockResolvedValue(initial);
+    renderWithIntl(
+      <NextHistory url="/es/me/want-to-listen">
+        <WantToListenList initial={initial} />
+      </NextHistory>,
+    );
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Orden" }), "alpha");
+    expect(refreshNextRouter()).toBe("/es/me/want-to-listen?sort=alpha");
   });
 
   it("cambiar el orden lo pide al servidor y lo deja en la URL", async () => {

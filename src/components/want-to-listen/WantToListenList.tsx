@@ -16,13 +16,15 @@ import {
   type WantToListenListResponse,
   type WantToListenTargetType,
 } from "@/lib/api/schemas/want-to-listen";
+import { replaceSearchParams } from "@/lib/router-url";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { useJourneyStatuses } from "./use-journey-statuses";
 import { PendingUndoToast } from "./PendingUndoToast";
 import { WantToListenModeSwitcher } from "./WantToListenModeSwitcher";
 import { WantToListenSection } from "./WantToListenSection";
 import { WantToListenSortSelect } from "./WantToListenSortSelect";
 import { WantToListenTypeSegments } from "./WantToListenTypeSegments";
-import { groupWantToListenByType } from "./want-to-listen-shared";
+import { groupWantToListenByType, parseWantToListenFilters } from "./want-to-listen-shared";
 import { useWantToListenViewMode } from "./use-want-to-listen-view-mode";
 
 interface WantToListenListProps {
@@ -65,8 +67,7 @@ function writeFiltersToUrl(filters: WantToListenFilters) {
   params.delete("sort");
   if (filters.type) params.set("type", filters.type);
   if (filters.sort && filters.sort !== "recent") params.set("sort", filters.sort);
-  const query = params.toString();
-  window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  replaceSearchParams(params);
 }
 
 // Listado propio de Want to Listen: dos secciones (artistas, álbumes) — mismo
@@ -81,7 +82,8 @@ export function WantToListenList({ initial, initialFilters = {} }: WantToListenL
   const [mode, setMode, modeReady] = useWantToListenViewMode();
   const [items, setItems] = useState<WantToListenEntry[]>(initial.items);
   const [counts, setCounts] = useState<WantToListenCounts>(initial.counts);
-  const [filters, setFilters] = useState<WantToListenFilters>(initialFilters);
+  const urlFilters = useUrlFilters(parseWantToListenFilters, initialFilters);
+  const [filters, setFilters] = useState<WantToListenFilters>(urlFilters);
   const [page, setPage] = useState(initial.page);
   const [hasNext, setHasNext] = useState(initial.hasNext);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -122,6 +124,15 @@ export function WantToListenList({ initial, initialFilters = {} }: WantToListenL
     } finally {
       if (request === requestRef.current) setRefreshing(false);
     }
+  }, []);
+
+  // Al volver atrás `initial` puede ser de otros filtros que los de la URL: se pide la primera página con los de la URL.
+  const staleInitial =
+    urlFilters.type !== initialFilters.type || (urlFilters.sort ?? "recent") !== (initialFilters.sort ?? "recent");
+  useEffect(() => {
+    if (staleInitial) void reload(urlFilters);
+    // Solo al montar: después, cada cambio de filtros ya pide su página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Lo anotado desde el diálogo global («Añadir pendiente» o «+ Añadir») no pasa por esta lista: al avisar

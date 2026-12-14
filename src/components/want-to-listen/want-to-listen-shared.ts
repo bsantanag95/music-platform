@@ -1,8 +1,17 @@
-import type { WantToListenEntry, WantToListenTargetType } from "@/lib/api/schemas/want-to-listen";
+import { WANT_TO_LISTEN_SORTS } from "@/lib/api/rules/want-to-listen";
+import type { WantToListenEntry, WantToListenFilters, WantToListenTargetType } from "@/lib/api/schemas/want-to-listen";
 import { albumHref, artistHref } from "@/lib/catalog-links";
+import { enumParam, type RawSearchParams } from "@/lib/search-params";
 
 // Orden fijo de secciones: artistas → álbumes.
 export const WANT_TO_LISTEN_TYPE_ORDER: WantToListenTargetType[] = ["artist", "release-group"];
+
+/** Tipo y orden desde la URL; un valor inválido se ignora (la página abre igual, con el defecto). */
+export function parseWantToListenFilters(params: RawSearchParams): WantToListenFilters {
+  const type = enumParam(params.type, WANT_TO_LISTEN_TYPE_ORDER);
+  const sort = enumParam(params.sort, WANT_TO_LISTEN_SORTS);
+  return { ...(type ? { type } : {}), ...(sort ? { sort } : {}) };
+}
 
 export function wantToListenHref(entry: WantToListenEntry): string {
   return entry.targetType === "artist"

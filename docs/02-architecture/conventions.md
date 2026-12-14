@@ -103,6 +103,17 @@ de compatibilidad heredados de v3. El editor los marca vía `suggestCanonicalCla
   evaluar `eslint-plugin-better-tailwindcss` (`no-deprecated-classes`) como decisión aparte.
   Mientras tanto: la pista del editor + corrección oportunista al tocar cada archivo.
 
+## Cambiar la URL sin navegar
+
+Los filtros y los parámetros de un solo uso se escriben con `replaceUrl` / `replaceSearchParams` de `src/lib/router-url.ts`.
+`history.replaceState(history.state, …)` no sirve: Next reconoce su propio estado, no se entera del cambio y repone la URL
+anterior en su próxima actualización (`router.refresh()`); ESLint lo prohíbe. En un efecto que corre al montar, la escritura va
+dentro de `afterRouterMount`, porque Next instala su `replaceState` después de los efectos de los hijos. Un listado con filtros en la URL arranca
+de ella con `useUrlFilters` (`src/lib/use-url-filters.ts`), no de las props: al volver atrás Next monta la página guardada con las
+props de cuando se pidió. La función que valida los parámetros es la misma en la página y en el listado, y los datos iniciales
+solo se usan si se resolvieron con esos filtros. En las pruebas,
+`NextHistory` y `refreshNextRouter` (`src/test/next-history.tsx`) imitan ese comportamiento.
+
 ## Rendimiento del frontend
 
 Medición, resultados y pendientes en `docs/06-operations/frontend-performance.md` (auditoría del 2026-12-04).

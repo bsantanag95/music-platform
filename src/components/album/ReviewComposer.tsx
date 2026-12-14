@@ -33,6 +33,9 @@ const REVEAL_EVENT = "review-composer:reveal";
  */
 export function revealReviewComposer(): boolean {
   if (!document.getElementById(REVIEW_COMPOSER_ANCHOR)) return false;
+  // A propósito con el estado de Next, sin avisar al router: el ancla solo sirve para este salto. Que un `router.refresh()`
+  // (al publicar) la quite evita que recargar vuelva a abrir el editor.
+  // eslint-disable-next-line no-restricted-syntax
   window.history.replaceState(window.history.state, "", `#${REVIEW_COMPOSER_ANCHOR}`);
   window.dispatchEvent(new Event(REVEAL_EVENT));
   return true;
