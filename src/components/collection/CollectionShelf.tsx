@@ -42,6 +42,9 @@ import { CollectionFormatSegments } from "./CollectionFormatSegments";
 import { CollectionAnswerLine } from "./CollectionAnswerLine";
 import { collectionAnswer } from "./collection-answer";
 import { useUndoOffer } from "./use-undo-offer";
+import { readCollectionUrlFilters } from "./collection-url-filters";
+import { afterRouterMount } from "@/lib/router-url";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { useWantedEntries, type WantedListFilters } from "./use-wanted-entries";
 import { WantedShelf } from "./WantedShelf";
 import {
@@ -142,8 +145,9 @@ export function CollectionShelf({
   const [mode, setMode, modeReady] = useCollectionViewMode();
 
   const seededState = useMemo(() => toFiltersState(initialFilters), [initialFilters]);
-  const [filters, setFilters] = useState<CollectionFiltersState>(seededState);
-  const [searchInput, setSearchInput] = useState(seededState.q);
+  const urlFilters = useUrlFilters((params) => toFiltersState(readCollectionUrlFilters(params)), seededState);
+  const [filters, setFilters] = useState<CollectionFiltersState>(urlFilters);
+  const [searchInput, setSearchInput] = useState(urlFilters.q);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<CollectionEntry | null>(null);
@@ -173,8 +177,7 @@ export function CollectionShelf({
   // Los filtros viajan a la URL (sin historial): recargar o compartir abre la misma selección. Las demás claves
   // (`preview`) se conservan; `tab`, de los enlaces a la antigua pestaña Busco, se quita.
   useEffect(() => {
-    // Después del montaje: Next instala su `replaceState` en un efecto posterior a este.
-    const id = window.setTimeout(() => {
+    return afterRouterMount(() => {
       writeFiltersToUrl({
         q: apiFilters.q,
         format: apiFilters.format,
@@ -183,8 +186,7 @@ export function CollectionShelf({
         group: apiFilters.group,
         tab: undefined,
       });
-    }, 0);
-    return () => window.clearTimeout(id);
+    });
   }, [apiFilters]);
   const mineQueryKey = queryKeys.myCollection(apiFilters);
   const queryKey = readOnly

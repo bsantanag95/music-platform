@@ -2,31 +2,22 @@ import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listOwnCollection } from "@/services/collection/collection";
 import { listOwnWanted } from "@/services/collection/wanted";
-import { parseCollectionFilters } from "@/lib/api/collection-filters";
+import type { RawSearchParams } from "@/lib/search-params";
 import { CollectionShelf } from "@/components/collection/CollectionShelf";
+import { readCollectionUrlFilters } from "@/components/collection/collection-url-filters";
 import { AddCopyButton } from "@/components/collection/AddCopyButton";
 import { ShareAction } from "@/components/share/ShareAction";
 import { withClientMessages } from "@/i18n/client-messages";
 
-type SearchParams = Record<string, string | string[] | undefined>;
-
-function toURLSearchParams(searchParams: SearchParams): URLSearchParams {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(searchParams)) {
-    if (typeof value === "string" && value) params.set(key, value);
-  }
-  return params;
-}
-
 async function CollectionPage({
   searchParams,
 }: {
-  searchParams: Promise<SearchParams>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const t = await getTranslations("collection");
   const user = await requirePageUser();
-  const params = toURLSearchParams(await searchParams);
-  const filters = parseCollectionFilters(params);
+  const params = await searchParams;
+  const filters = readCollectionUrlFilters(params);
 
   // Las dos listas con la misma búsqueda; lo buscado solo admite el orden alfabético y la recencia.
   const [initial, initialWanted] = await Promise.all([
@@ -52,7 +43,7 @@ async function CollectionPage({
         initial={initial}
         initialWanted={initialWanted}
         initialFilters={filters}
-        openWanted={params.get("tab") === "wanted"}
+        openWanted={params.tab === "wanted"}
       />
     </main>
   );

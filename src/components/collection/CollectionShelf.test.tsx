@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { NextHistory, refreshNextRouter } from "@/test/next-history";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { CollectionShelf } from "./CollectionShelf";
 import { COLLECTION_VIEW_MODE_STORAGE_KEY } from "./collection-view-mode";
@@ -396,6 +398,35 @@ describe("CollectionShelf", () => {
     await user.click(screen.getByRole("radio", { name: "CD 1" }));
     await waitFor(() => expect(window.location.search).toBe("?preview=1&format=cd"));
     window.history.replaceState(null, "", "/");
+  });
+
+  it("los filtros siguen en la URL tras una actualización del router", async () => {
+    mocks.getMyCollection.mockResolvedValue(response([]));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderWithIntl(
+      <NextHistory url="/es/me/collection?tab=wanted">
+        <QueryClientProvider client={client}>
+          <CollectionShelf initial={response([entry()], { counts: { vinyl: 1, cd: 1, cassette: 0, other: 0 } })} />
+        </QueryClientProvider>
+      </NextHistory>,
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "CD 1" }));
+    await waitFor(() => expect(window.location.search).toBe("?format=cd"));
+    expect(refreshNextRouter()).toBe("/es/me/collection?format=cd");
+  });
+
+  it("al volver atrás pide la lista con los filtros de la URL", async () => {
+    mocks.getMyCollection.mockResolvedValue(response([]));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderWithIntl(
+      <SearchParamsContext.Provider value={new URLSearchParams("format=cd&sort=nada")}>
+        <QueryClientProvider client={client}>
+          <CollectionShelf initial={response([entry()], { counts: { vinyl: 1, cd: 1, cassette: 0, other: 0 } })} />
+        </QueryClientProvider>
+      </SearchParamsContext.Provider>,
+    );
+    await waitFor(() => expect(mocks.getMyCollection).toHaveBeenCalledWith(expect.objectContaining({ format: "cd" })));
+    expect(screen.getByRole("radio", { name: "CD 1" })).toBeChecked();
   });
 
   it("sin agrupar por defecto: una sola sección sin encabezado", () => {

@@ -142,12 +142,6 @@ const eslintConfig = [
     rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR, HISTORY_STATE_SELECTOR] },
   },
   {
-    // Temporal: la colección corrige su escritura de la URL en otra rama (redesign-collection-vitrina-phase2). Al integrarla,
-    // borrar este bloque.
-    files: ["src/components/collection/collection-shared.ts"],
-    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR] },
-  },
-  {
     // Los route handlers leen el cuerpo con tope (`@/lib/http/request-body`, docs/06-operations/security.md):
     // `request.json()` y compañía cargan en memoria lo que llegue, sin límite. Repite la regla de los códigos de
     // Postgres porque `no-restricted-syntax` de este bloque reemplaza la del anterior.
