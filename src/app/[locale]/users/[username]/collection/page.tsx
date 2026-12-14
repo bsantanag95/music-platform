@@ -72,7 +72,7 @@ async function ProfileCollectionPage({ params, searchParams }: PageProps) {
 
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 px-4 py-12">
-      <div className="flex w-full max-w-3xl flex-col gap-6">
+      <div className="flex w-full max-w-6xl flex-col gap-6">
         <Link href={`/users/${profile.username}`} className="font-data text-xs text-paper-muted hover:text-paper">
           @{profile.username}
         </Link>

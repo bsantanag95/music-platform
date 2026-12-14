@@ -171,7 +171,7 @@ entrada.
 - **THEN** la API responde `401` con código `AUTH_REQUIRED`
 
 #### Scenario: Quitar desde la Estantería
-- **WHEN** el dueño abre el menú `⋯` de una ficha en modo Estantería
+- **WHEN** el dueño abre el menú `⋯` de una copia en modo Vitrina
 - **THEN** el menú ofrece "Quitar" además de "Editar copia…" y las audiencias
 
 #### Scenario: Deshacer un quitado
@@ -290,7 +290,8 @@ filtrando por la matriz de visibilidad existente (bloqueos, perfil privado y rel
 seguimiento) aplicada a la audiencia de cada entrada. La superficie de lectura SHALL
 presentarse como la misma estantería que la vista propia —tres tratamientos de ficha y la misma
 agrupación—, en **modo lectura**: sin toolbar de búsqueda/orden, sin edición, sin selección en
-lote y sin quitar. El visitante SHALL poder cambiar el modo de visualización (su preferencia es
+lote y sin quitar. En el modo Vitrina, el visitante SHALL poder abrir la ficha de una copia, que
+SHALL NOT mostrar su audiencia ni acciones de gestión. El visitante SHALL poder cambiar el modo de visualización (su preferencia es
 local y global). La respuesta SHALL aceptar `q` y `sort` e incluir `counts`. Si el visitante no
 tiene permiso, la respuesta SHALL ser una lista vacía y SHALL NOT revelar si el usuario tiene
 colección. Si el `username` no existe, la respuesta SHALL ser `404` con código `USER_NOT_FOUND`.
@@ -321,12 +322,17 @@ colección. Si el `username` no existe, la respuesta SHALL ser `404` con código
 - **WHEN** se consulta la colección de un `username` que no existe
 - **THEN** la API responde `404` con código `USER_NOT_FOUND`
 
+#### Scenario: Ficha en modo lectura
+- **WHEN** un visitante activa una copia en la Vitrina de otra persona
+- **THEN** ve la ficha con formato, edición, nota, fecha de alta y "Ver álbum", sin audiencia ni
+  "Editar copia"
+
 ### Requirement: Modos de visualización de la colección
 El sistema SHALL presentar la colección —propia y en la vista de perfil— en tres modos de
 visualización a elegir por el visitante:
 
-- **Estantería**: cuadrícula de carátulas cuadradas donde predomina lo visual, con el título, el
-  artista con el año del álbum y el formato con su primer atributo al pie de cada ficha.
+- **Vitrina**: las copias dibujadas como objetos físicos sobre una repisa, donde predomina lo visual,
+  con el título, el artista con el año del álbum y el formato al pie de cada una.
 - **Lista detallada**: filas compactas separadas por una línea con carátula, título, artista con
   el año, una línea de texto "formato · atributos", nota, audiencia y la fecha de alta rotulada
   como tal ("Añadida el …"). La audiencia Pública o Seguidores SHALL mostrarse solo como un ícono
@@ -338,14 +344,15 @@ visualización a elegir por el visitante:
 
 La preferencia de modo SHALL guardarse **local por visitante** (no en servidor) y SHALL ser
 **global** a la colección (no una preferencia por página ni por usuario mirado). El modo por
-defecto SHALL ser **Estantería**. Un valor de preferencia inválido o ausente SHALL caer al modo
+defecto SHALL ser **Vitrina**; una preferencia guardada cuando ese modo se llamaba Estantería SHALL
+seguir valiendo. Un valor de preferencia inválido o ausente SHALL caer al modo
 por defecto sin error. El modo SHALL NOT viajar en la URL ni alterar la consulta de datos.
 Hasta leer la preferencia guardada, la superficie SHALL mostrar un marcador neutro en lugar de
 pintar un modo y saltar a otro. Cuando una entrada no tiene carátula resuelta, cualquier modo
 SHALL usar la silueta de disco del sistema en lugar de un recuadro vacío.
 
 #### Scenario: Elegir un modo de visualización
-- **WHEN** el visitante cambia de "Estantería" a "Índice"
+- **WHEN** el visitante cambia de "Vitrina" a "Índice"
 - **THEN** la colección se re-renderiza en ese modo y la preferencia queda guardada localmente
 
 #### Scenario: La preferencia persiste entre páginas y recargas
@@ -355,7 +362,7 @@ SHALL usar la silueta de disco del sistema en lugar de un recuadro vacío.
 
 #### Scenario: Preferencia inicial o corrupta
 - **WHEN** el visitante no tiene preferencia guardada, o el valor guardado no es un modo válido
-- **THEN** la colección se muestra en "Estantería" sin error
+- **THEN** la colección se muestra en "Vitrina" sin error
 
 #### Scenario: Entrada sin carátula
 - **WHEN** una entrada apunta a un álbum sin carátula resuelta
@@ -364,7 +371,7 @@ SHALL usar la silueta de disco del sistema en lugar de un recuadro vacío.
 #### Scenario: Sin salto de modo al cargar
 - **WHEN** el visitante que eligió "Índice" abre la colección
 - **THEN** ve un marcador neutro hasta que se lee su preferencia y luego el Índice, sin pintar
-  antes la Estantería
+  antes la Vitrina
 
 #### Scenario: Año del álbum
 - **WHEN** una copia es de un álbum publicado en 1987
@@ -483,8 +490,8 @@ generar una entrada nueva.
 - **THEN** esa alta no aparece en el feed de nadie
 
 ### Requirement: Página de la colección propia
-La página `/me/collection` SHALL usar el mismo ancho y encabezado alineado a la izquierda que las
-demás páginas propias de biblioteca, con una línea de descripción y, en la pestaña Tengo, la
+La página `/me/collection` SHALL usar un ancho amplio (el mismo que Valoraciones) y el encabezado
+alineado a la izquierda de las demás páginas propias de biblioteca, con una línea de descripción y, en la pestaña Tengo, la
 acción **"Añadir copia"**, que abre el diálogo de acciones rápidas en la acción Colección. Las
 pestañas Tengo y Busco SHALL mostrar el total de cada una y la cifra de la pestaña abierta SHALL
 actualizarse al quitar, deshacer o agregar. La barra de herramientas SHALL ocupar una sola fila
@@ -542,4 +549,75 @@ NOT ofrecer "Deshacer".
 #### Scenario: Marcar todo
 - **WHEN** el dueño pulsa "Seleccionar todo"
 - **THEN** quedan marcadas todas las copias cargadas
+
+### Requirement: La copia como objeto físico
+En el modo Vitrina, el sistema SHALL dibujar cada copia con la forma de su formato, apoyada en una
+repisa y alineada por la base:
+
+- `vinyl`: funda cuadrada con el disco asomado por el costado;
+- `cd`: caja con el lomo a la izquierda de la carátula, más chica que la funda de un vinilo;
+- `cassette`: caja vertical con la carátula arriba;
+- `other`: funda cuadrada sin disco.
+
+Un vinilo con `colored-vinyl` SHALL mostrar el disco en un tono fijo distinto del disco común, sin
+presentarlo como el color real de la copia, y uno con `picture-disc` SHALL mostrar la carátula en
+el disco. La edición SHALL mostrarse como una pegatina sobre el objeto, con el primer atributo
+compatible con el formato y "+N" si hay más. El formato SHALL figurar además como texto al pie: la
+forma SHALL NOT ser la única manera de conocerlo. El dibujo SHALL quedar oculto a lectores de
+pantalla. Con preferencia de movimiento reducido, el objeto SHALL NOT animarse.
+
+#### Scenario: Vinilo y CD se distinguen por la forma
+- **WHEN** la colección tiene un vinilo y un CD del mismo álbum
+- **THEN** el vinilo muestra la funda con el disco asomado y el CD una caja con lomo, más chica, y
+  los dos se apoyan en la misma repisa
+
+#### Scenario: Pegatina de edición
+- **WHEN** una copia tiene los atributos `limited-edition` y `numbered`
+- **THEN** su objeto lleva la pegatina "Edición limitada +1"
+
+#### Scenario: Copia sin atributos
+- **WHEN** una copia no tiene atributos de edición
+- **THEN** su objeto no lleva pegatina
+
+#### Scenario: Vinilo de color
+- **WHEN** una copia en vinilo tiene `colored-vinyl`
+- **THEN** el disco asomado se ve distinto del disco común y la pegatina dice "Vinilo de color"
+
+### Requirement: Ficha de la copia
+En el modo Vitrina, activar el objeto de una copia SHALL abrir una hoja lateral con el objeto en
+grande, el título, el artista y el año, el formato, todos los atributos de edición, la nota si la
+tiene y la fecha de alta. Para el dueño SHALL mostrar además la audiencia y la acción "Editar
+copia", que reemplaza la ficha por la hoja de edición. La ficha SHALL ofrecer "Ver álbum", y el
+título al pie del objeto SHALL seguir enlazando al álbum. Al cerrarse, el foco SHALL volver al
+objeto que la abrió. La ficha SHALL NOT viajar en la URL.
+
+#### Scenario: Ver una copia completa
+- **WHEN** el dueño activa una copia en CD con la nota "Portada con OBI"
+- **THEN** la ficha muestra el formato, la edición, la nota, la fecha de alta y la audiencia
+
+#### Scenario: De la ficha a la edición
+- **WHEN** el dueño pulsa "Editar copia" en la ficha
+- **THEN** la ficha se cierra y se abre la hoja de edición de esa copia
+
+#### Scenario: Cerrar la ficha
+- **WHEN** la persona cierra la ficha con Escape
+- **THEN** el foco vuelve al objeto de esa copia
+
+#### Scenario: Ir al álbum desde el título
+- **WHEN** la persona activa el título al pie del objeto
+- **THEN** navega a la página del álbum sin abrir la ficha
+
+### Requirement: Aviso de edición incoherente
+En el modo Vitrina y en la ficha, una copia propia con un atributo que no corresponde a su formato
+SHALL mostrar "Revisar edición" ("Revisar" al pie en pantallas angostas), y la ficha SHALL nombrar el atributo en conflicto. Ese atributo
+SHALL NOT usarse en la pegatina. En la colección ajena SHALL NOT mostrarse el aviso ni el atributo
+incoherente en el objeto ni en la ficha.
+
+#### Scenario: CD con un atributo de vinilo
+- **WHEN** el dueño ve en la Vitrina un CD heredado con `colored-vinyl`
+- **THEN** el pie dice "Revisar edición" y el objeto no lleva la pegatina "Vinilo de color"
+
+#### Scenario: La misma copia vista por otra persona
+- **WHEN** un visitante ve ese CD en la colección ajena
+- **THEN** no ve el aviso ni el atributo incoherente
 

@@ -35,14 +35,14 @@ export function RemoveError() {
   );
 }
 
-/** Candado sobre la carátula de una copia privada (las demás audiencias no se marcan en la Estantería). */
-export function PrivateMark({ audience }: { audience: DiaryAudience }) {
+/** Candado sobre una copia privada (las demás audiencias no se marcan en la Vitrina). `className` lo ubica. */
+export function PrivateMark({ audience, className }: { audience: DiaryAudience; className: string }) {
   const t = useTranslations("collection");
   if (audience !== "private") return null;
   return (
     <span
       title={t("audience.private")}
-      className="absolute bottom-1.5 left-1.5 inline-flex rounded bg-ink/80 p-1 text-paper"
+      className={`absolute inline-flex rounded bg-ink/80 p-1 text-paper ${className}`}
     >
       <AudienceIcon audience="private" className="size-3" />
       <span className="sr-only">{t("audience.private")}</span>

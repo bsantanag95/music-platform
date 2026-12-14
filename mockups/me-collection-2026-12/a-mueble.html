@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · El mueble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="objects.css">
+<style>
+  /* A · El mueble: las copias viven de canto en cubos, como en casa. */
+  .top { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; }
+  h1 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.02em; line-height: 1.05; }
+  .top p { font-family: var(--data); font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .top .act { margin-left: auto; display: flex; gap: 10px; }
+  .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; margin: 22px 0 18px; }
+  .room { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+  /* Marco y divisiones de la misma madera; el fondo del cubo es más oscuro que la página */
+  .unit { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; border-radius: 6px; background: #3a2b1d; border: 1px solid #52402d; }
+  .cube { position: relative; min-width: 0; height: 300px; background: #100e0c; display: flex; align-items: flex-end; padding: 36px 12px 0; overflow: hidden; border-radius: 2px; }
+  .cube.full { grid-column: 1 / -1; height: 214px; }
+  .plate { position: absolute; left: 12px; top: 10px; display: flex; gap: 8px; align-items: center; font: 12px var(--data); color: var(--muted); }
+  .plate b { color: var(--paper); font-weight: 500; }
+  .row { display: flex; align-items: flex-end; gap: 2px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; width: 100%; padding-top: 16px; }
+  .spine { position: relative; flex: none; border-radius: 2px 2px 0 0; background: var(--c1); color: var(--tx); transition: transform .25s cubic-bezier(.2,.8,.2,1); display: flex; overflow: hidden; border-left: 1px solid rgba(242,237,228,.22); }
+  .spine span { writing-mode: vertical-rl; text-orientation: sideways; align-self: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 12px/1.3 var(--display); padding: 10px 0; max-height: 100%; margin: 0 auto; }
+  .spine small { font: 400 11px/1.3 var(--data); }
+  .spine.vinyl { height: 240px; width: 30px; }
+  .spine.cd { height: 180px; width: 30px; border-top: 5px solid var(--c2); }
+  .spine.cassette { height: 152px; width: 34px; border-top: 22px solid var(--c2); }
+  .spine:hover { transform: translateY(-7px); }
+  .spine[aria-pressed=true] { transform: translateY(-12px); outline: 2px solid var(--amber); outline-offset: -2px; }
+  .spine.dim { opacity: .2; }
+  .front { margin-left: 18px; flex: none; }
+  .gaps .row { gap: 10px; }
+  .gap { flex: none; width: 112px; height: 150px; border: 1px dashed #857a69; border-bottom: 0; border-radius: 2px 2px 0 0; color: var(--muted); display: flex; }
+  .gap span { margin: auto 10px; font: 13px/1.25 var(--display); text-align: left; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .gap:hover { border-color: var(--paper); color: var(--paper); }
+  .gap[aria-pressed=true] { border: 2px solid var(--amber); border-bottom: 0; color: var(--paper); }
+  .gap:last-child { margin-right: 12px; }
+  /* En la mano */
+  .hand { position: sticky; top: 84px; display: grid; gap: 16px; }
+  .hand .stage { min-height: 250px; display: flex; align-items: flex-end; border-bottom: 10px solid #3a2b1d; padding-left: 8px; }
+  .hand h2 { font-size: 22px; line-height: 1.15; letter-spacing: -.01em; }
+  .hand dl { display: grid; grid-template-columns: 76px 1fr; gap: 7px 12px; font-size: 14px; }
+  .hand dt { font: 12px/1.75 var(--data); color: var(--muted); }
+  .hand .acts { display: flex; gap: 8px; }
+  .hand .close { display: none; }
+  @media (max-width: 860px) {
+    .top .act { margin-left: 0; }
+    .bar { grid-template-columns: minmax(0, 1fr) auto; } .bar .sel { display: none; }
+    .room { grid-template-columns: minmax(0, 1fr); }
+    .unit { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; }
+    .cube { height: 286px; } .cube.cdc { height: 232px; } .cube.full { grid-column: auto; } .front { display: none; }
+    .hand { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; top: auto; background: var(--s1); border-top: 1px solid var(--line-2); padding: 16px; display: none; max-height: 82vh; overflow: auto; }
+    .hand.up { display: grid; } .hand .stage { min-height: 170px; } .hand .close { display: grid; position: absolute; right: 10px; top: 10px; }
+  }
+</style>
+</head>
+<body>
+<main class="wide">
+  <div class="top">
+    <div><h1>Colección física</h1><p id="sum"></p></div>
+    <div class="act"><button class="btn btn-line" id="sh"></button><button class="btn btn-amber" id="add"></button></div>
+  </div>
+  <div class="bar"><input type="search" id="s" placeholder="Buscar en el mueble" aria-label="Buscar en el mueble"><button class="btn btn-line" id="so"></button><button class="btn btn-line sel">Seleccionar</button></div>
+  <div class="room"><div class="unit" id="unit"></div><aside class="hand" id="hand" aria-live="polite"></aside></div>
+</main>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (i) => document.getElementById(i);
+$("sum").textContent = `${C.own.length} copias de ${C.artists} artistas, ${C.want.length} huecos por llenar`;
+$("sh").innerHTML = C.ICON.share + "Compartir";
+$("add").innerHTML = C.ICON.plus + "Añadir copia";
+$("so").innerHTML = C.ICON.sort + "Por artista";
+const sorted = [...C.own].sort((a, b) => a.a.localeCompare(b.a) || (a.y ?? 0) - (b.y ?? 0));
+const spine = (e) => `<button class="spine ${e.f}" data-id="${e.id}" aria-pressed="false" aria-label="${C.esc(e.t)}, ${C.esc(e.a)}, ${C.FMT[e.f]}" style="--c1:${e.c1};--c2:${e.c2};--tx:${C.inkOn(e.c1)}"><span>${C.esc(e.t)} <small>${C.esc(e.a)}</small></span></button>`;
+// Un cubo por formato; si un formato no cabe, se parte por inicial de artista.
+function cubes(f, per) {
+  const l = sorted.filter((e) => e.f === f), out = [];
+  for (let i = 0; i < l.length; i += per) out.push(l.slice(i, i + per));
+  return out.map((g, i) => {
+    const [x, y] = [g[0].a[0], g.at(-1).a[0]], r = out.length > 1 ? ` ${x === y ? x : x + "–" + y}` : "";
+    const last = [...g].sort((a, b) => b.on.localeCompare(a.on))[0];
+    // Si sobra sitio, la última copia que entró se pone de frente.
+    const free = g.length <= (f === "vinyl" ? 5 : 6);
+    return `<section class="cube ${f}c" aria-label="${C.FMTS[f]}${r}"><div class="plate">${C.ICON[f]}<b>${C.FMTS[f]}</b>${out.length > 1 ? r : l.length}</div><div class="row">${g.map(spine).join("")}${free ? `<button class="front" data-id="${last.id}" aria-label="Ver ${C.esc(last.t)}">${C.obj(last, f === "vinyl" ? "190px" : f === "cd" ? "150px" : "92px")}</button>` : ""}</div></section>`;
+  }).join("");
+}
+$("unit").innerHTML = cubes("vinyl", 12) + cubes("cd", 11) + cubes("cassette", 11) +
+  `<section class="cube gaps full" aria-label="Huecos: lo que buscas"><div class="plate"><b>Huecos</b>${C.want.length} discos que andas buscando</div><div class="row">${C.want.map((w) => `<button class="gap" data-id="${w.id}" aria-pressed="false" aria-label="Busco ${C.esc(w.t)}"><span>${C.esc(w.t)}</span></button>`).join("")}</div></section>`;
+
+function show(id, user) {
+  const w = C.want.find((e) => e.id === id), e = w || C.own.find((x) => x.id === id);
+  document.querySelectorAll("[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === id));
+  const at = C.attrs(e).join(", "), have = w ? C.have(w) : [];
+  $("hand").innerHTML = `<button class="icon-btn close" aria-label="Cerrar">${C.ICON.close}</button>
+    <div class="stage open" ${w ? 'style="opacity:.5"' : ""}>${C.obj({ ...e, f: e.f || "cd" }, e.f === "vinyl" ? "236px" : "210px", !w)}</div>
+    <div><h2>${C.esc(e.t)}</h2><p class="mono" style="font-size:13px;margin-top:4px">${C.by(e)}</p></div>
+    <dl><dt>${w ? "Buscas" : "Formato"}</dt><dd>${e.f ? C.FMT[e.f] : "Cualquier formato"}</dd>
+    ${at ? `<dt>Edición</dt><dd>${at}</dd>` : ""}${C.bad(e) ? `<dt>Edición</dt><dd class="warn">«Vinilo de color» no va con un CD</dd>` : ""}
+    ${e.n ? `<dt>Nota</dt><dd class="note">${C.esc(e.n)}</dd>` : ""}
+    ${have.length ? `<dt>Ya tienes</dt><dd>${have.map((h) => [C.FMT[h.f], ...C.attrs(h)].join(", ")).join("; ")}</dd>` : ""}
+    <dt>${w ? "Desde" : "Entró"}</dt><dd>${C.date(e.on)}</dd>${w ? "" : `<dt>Lo ven</dt><dd>${C.AUD[e.au]}</dd>`}</dl>
+    <div class="acts">${w ? '<button class="btn btn-line">Lo conseguí</button>' : `<button class="btn btn-line">${C.ICON.edit}Editar</button>`}<button class="btn btn-line">Ver álbum</button><button class="icon-btn" style="height:44px;width:44px" aria-label="Más acciones">${C.ICON.more}</button></div>`;
+  if (user) $("hand").classList.add("up");
+}
+document.body.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-id]");
+  if (b) show(b.dataset.id, true);
+  if (ev.target.closest(".close")) $("hand").classList.remove("up");
+});
+$("s").addEventListener("input", (ev) => document.querySelectorAll(".spine").forEach((b) => b.classList.toggle("dim", ev.target.value.trim() !== "" && !C.match(C.own.find((e) => e.id === b.dataset.id), ev.target.value))));
+show("o11");
+if (C.q.get("open")) show(C.q.get("open"), true);
+</script>
+</body>
+</html>

@@ -127,6 +127,15 @@ Scores stay uncolored in running text (save notices, tooltips, notifications), i
 
 An unscored rating shows a dashed outline in its stars' level color instead of a filled badge. The Ficha floats over cover art, so it carries a small drop shadow to separate it from the image — a functional exception to the no-shadow rule, limited to that badge and its tuning popover.
 
+### Collection Objects
+The physical collection (`/me/collection`, «Vitrina» view) draws each copy as the object it is: a sleeve with its record showing, a CD case, a cassette, standing on a ledge. These tones belong only to `CollectionObject` and that ledge; they are never surfaces, text or borders elsewhere.
+- **Shelf Wood** (#3a2b1d) — CSS: `--color-copy-shelf`: the ledge.
+- **Case Plastic** (#2a2621) — CSS: `--color-copy-case`: CD and cassette cases.
+- **Record** (#1d1915), **Record Groove** (#2c2721), **Record Edge** (#4a433a) — CSS: `--color-copy-disc`, `--color-copy-disc-groove`, `--color-copy-disc-edge`: the record.
+- **Record Label** (#8a7a62) — CSS: `--color-copy-label`: the label and the cassette reels.
+
+Grooves and the case hinge use repeating gradients to depict a real object: the one exception to the flat rule, limited to these drawings, still without shadows. A colored record is always Vintage Teal, because the platform does not store the real color.
+
 ### Named Rules
 **The Rarity Rule.** VU Gold appears on ≤10% of any given screen. Its power comes from being the only thing that glows in the dark. When everything is amber, nothing is. No score level is gold: amber belongs to the stars, and score chips use the semáforo palette, so the rule does not apply to scores.
 **The No-Black Rule.** Never use pure `#000`, pure `#fff`, or the default Tailwind palette. Every color here is earth-tinted; the warmth is the identity.

@@ -49,6 +49,7 @@ import {
 } from "./collection-shared";
 import type { CollectionEntryFormValue } from "./CollectionEntryForm";
 import { CollectionEditSheet } from "./CollectionEditSheet";
+import { CollectionCopySheet } from "./CollectionCopySheet";
 
 const PAGE_SIZE = 20;
 const AUDIENCES: DiaryAudience[] = ["private", "followers", "public"];
@@ -134,6 +135,9 @@ export function CollectionShelf({
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<CollectionEntry | null>(null);
+  // Copia cuya ficha está abierta (Vitrina). Se guarda el id: la ficha sigue los cambios optimistas de la lista.
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const closeCopy = useCallback(() => setViewingId(null), []);
   const [editError, setEditError] = useState(false);
   const [confirmBulkRemove, setConfirmBulkRemove] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -466,6 +470,8 @@ export function CollectionShelf({
   const selection: CollectionSelectionState | null =
     !readOnly && selectionMode ? { active: true, selectedIds, onToggle: toggleSelect } : null;
 
+  const viewing = viewingId ? entries.find((entry) => entry.id === viewingId) : undefined;
+
   const Renderer = mode === "detailed" ? EntriesDetailed : mode === "index" ? EntriesIndex : ShelfGrid;
   const priorityIds = useMemo(
     () => new Set(entries.slice(0, PRIORITY_COVERS).map((entry) => entry.id)),
@@ -546,6 +552,7 @@ export function CollectionShelf({
           selection={selection}
           priorityIds={priorityIds}
           groupedByArtist={filters.group === "artist"}
+          onView={(entry) => setViewingId(entry.id)}
         />
       )}
 
@@ -584,6 +591,21 @@ export function CollectionShelf({
           onUndo={undo.failed ? undefined : () => void handleUndo()}
           onExpire={clearUndo}
           undoing={undo.undoing}
+        />
+      ) : null}
+
+      {viewing ? (
+        <CollectionCopySheet
+          entry={viewing}
+          onClose={closeCopy}
+          onEdit={
+            actions
+              ? (entry) => {
+                  closeCopy();
+                  actions.onEdit(entry);
+                }
+              : null
+          }
         />
       ) : null}
 

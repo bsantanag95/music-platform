@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CollectionEntry } from "@/lib/api/schemas/collection";
-import { filtersQueryString, groupEntries } from "./collection-shared";
+import { copyEdition, filtersQueryString, groupEntries } from "./collection-shared";
 
 describe("filtersQueryString", () => {
   it("escribe solo los filtros con valor y conserva las demás claves", () => {
@@ -44,5 +44,28 @@ describe("groupEntries", () => {
     const groups = groupEntries([make("1", "A"), make("2", "B")], "none", (f) => f, "", () => "");
     expect(groups).toHaveLength(1);
     expect(groups[0]!.heading).toBeNull();
+  });
+});
+
+describe("copyEdition", () => {
+  it("toma el primer atributo como pegatina y cuenta el resto", () => {
+    expect(copyEdition("vinyl", ["limited-edition", "colored-vinyl"])).toMatchObject({
+      sticker: "limited-edition",
+      more: 1,
+      conflicts: [],
+    });
+  });
+
+  it("separa lo que no corresponde al formato", () => {
+    expect(copyEdition("cd", ["colored-vinyl"])).toEqual({
+      attributes: [],
+      sticker: null,
+      more: 0,
+      conflicts: ["colored-vinyl"],
+    });
+  });
+
+  it("sin atributos no hay pegatina", () => {
+    expect(copyEdition("cassette", [])).toMatchObject({ sticker: null, more: 0, conflicts: [] });
   });
 });

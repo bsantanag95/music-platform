@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · El fichero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="objects.css">
+<style>
+  /* C · El fichero: inventario de coleccionista en fichas de papel numeradas. */
+  :root { --card: #e6dcc8; --card2: #d8ccb4; --ci: #221d17; --cm: #5f5546; --red: #a8392c; }
+  .top { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; }
+  h1 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.02em; line-height: 1.05; }
+  .top p { font: 13px var(--data); color: var(--muted); margin-top: 8px; }
+  .top .act { margin-left: auto; display: flex; gap: 10px; }
+  .grid { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 36px; margin-top: 26px; align-items: start; }
+  .idx { position: sticky; top: 84px; display: grid; gap: 14px; min-width: 0; }
+  .idx li button { width: 100%; display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--line); text-align: left; }
+  .idx li button:hover { color: var(--paper); }
+  .idx li span { font: 12px var(--data); }
+  .drawer + .drawer { margin-top: 32px; }
+  .tab { display: inline-flex; gap: 10px; align-items: baseline; background: var(--card2); color: var(--ci); padding: 7px 16px 6px; border-radius: 8px 8px 0 0; font-weight: 600; font-size: 16px; vertical-align: bottom; }
+  .tab span { font: 12px var(--data); color: var(--cm); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; border-top: 3px solid var(--card2); padding-top: 12px; }
+  .fi { display: grid; grid-template-columns: 92px 1fr; gap: 12px 14px; background: var(--card); color: var(--ci); border-radius: 4px; padding: 12px 14px 14px; text-align: left; align-content: start; }
+  .fi:hover { background: #efe7d6; }
+  .fi .hd { grid-column: 1 / -1; display: flex; justify-content: space-between; font: 12px var(--data); color: var(--cm); border-bottom: 1px solid var(--red); padding-bottom: 6px; }
+  .fi .hd b { color: var(--red); font-weight: 500; }
+  .fi img, .fi .na { width: 92px; height: 92px; object-fit: cover; border-radius: 2px; background: #cfc3aa; color: #8d8069; display: grid; place-items: center; }
+  .fi .na svg { width: 70%; }
+  .fi h3 { font-size: 16px; line-height: 1.2; margin-bottom: 6px; text-wrap: balance; }
+  .fi dl { font: 12px/1.6 var(--data); display: grid; grid-template-columns: 62px 1fr; margin-bottom: 6px; }
+  .fi dt { color: var(--cm); }
+  .stamp { display: inline-block; border: 1.5px solid var(--red); color: var(--red); font: 500 11px/1.3 var(--data); padding: 2px 6px; border-radius: 3px; }
+  .wanted { margin-top: 48px; }
+  .wanted h2 { font-size: 24px; letter-spacing: -.01em; margin-bottom: 12px; }
+  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .slip { border: 1px dashed #857a69; border-radius: 4px; padding: 14px; display: grid; gap: 5px; align-content: start; }
+  .slip strong { font-size: 15px; line-height: 1.2; }
+  .slip button { justify-self: start; margin-top: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 6px; font-size: 13px; font-weight: 600; }
+  @media (max-width: 860px) {
+    .top .act { margin-left: 0; }
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 18px; }
+    .idx { position: static; }
+    .idx ul { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .idx li button { border: 1px solid var(--line-2); border-radius: 6px; padding: 0 12px; min-height: 44px; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<main class="wide">
+  <div class="top"><div><h1>Colección física</h1><p id="sum"></p></div><div class="act"><button class="btn btn-line" id="sh"></button><button class="btn btn-amber" id="add"></button></div></div>
+  <div class="grid">
+    <aside class="idx"><input type="search" id="s" placeholder="Buscar ficha" aria-label="Buscar ficha"><ul id="idx"></ul></aside>
+    <div><div id="dr"></div><section class="wanted"><h2>Se busca</h2><div class="slips" id="sl"></div></section></div>
+  </div>
+</main>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (i) => document.getElementById(i), P = (n) => String(n).padStart(3, "0");
+$("sum").textContent = ["vinyl", "cd", "cassette"].filter(C.count).map((f) => `${C.count(f)} ${f === "cd" ? "CD" : C.FMTS[f].toLowerCase()}`).join(" · ") + ` · última ficha n.º ${P(C.own.length)}`;
+$("sh").innerHTML = C.ICON.share + "Compartir";
+$("add").innerHTML = C.ICON.plus + "Añadir copia";
+const card = (e) => {
+  const at = C.attrs(e);
+  return `<button class="fi"><span class="hd"><b>N.º ${P(e.no)}</b><span>${C.date(e.on)}</span></span>${e.c ? `<img src="${e.c}" alt="">` : `<span class="na">${C.disc}</span>`}<div><h3>${C.esc(e.t)}</h3><dl><dt>Formato</dt><dd>${C.FMT[e.f]}</dd>${e.y ? `<dt>Año</dt><dd>${e.y}</dd>` : ""}${e.n ? `<dt>Nota</dt><dd>${C.esc(e.n)}</dd>` : ""}</dl>${C.bad(e) ? '<span class="stamp">Revisar edición</span>' : at.length ? `<span class="stamp">${at[0]}</span>` : ""}</div></button>`;
+};
+function draw() {
+  const g = Object.entries(Object.groupBy(C.own.filter((e) => C.match(e, $("s").value)), (e) => e.a)).sort((a, b) => a[0].localeCompare(b[0]));
+  $("idx").innerHTML = g.map(([a, l], i) => `<li><button data-go="g${i}">${C.esc(a)}<span>${l.length}</span></button></li>`).join("");
+  $("dr").innerHTML = g.map(([a, l], i) => `<section class="drawer" id="g${i}" style="scroll-margin-top:84px"><h2 class="tab">${C.esc(a)}<span>${l.length}</span></h2><div class="cards">${l.sort((x, y) => (x.y ?? 0) - (y.y ?? 0)).map(card).join("")}</div></section>`).join("");
+}
+$("sl").innerHTML = C.want.map((w) => {
+  const h = C.have(w);
+  return `<div class="slip"><strong>${C.esc(w.t)}</strong><span class="mono">${C.by(w)}</span><span class="mono">${[w.f ? C.FMT[w.f] : "Cualquier formato", ...C.attrs(w)].join(" · ")}</span>${h.length ? `<span class="mono" style="color:#7fb5b5">Ya tienes el ${C.FMT[h[0].f]}, ficha n.º ${P(h[0].no)}</span>` : ""}<button>Lo conseguí</button></div>`;
+}).join("");
+$("s").addEventListener("input", draw);
+document.body.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) $(b.dataset.go).scrollIntoView({ behavior: "smooth" }); });
+draw();
+</script>
+</body>
+</html>
