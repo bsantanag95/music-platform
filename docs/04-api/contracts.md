@@ -1285,9 +1285,13 @@ cursor que no emitió el sistema responde `400 VALIDATION_ERROR`. Una entrada cu
 valoración editada) aparece arriba en la próxima carga desde cero.
 
 **Filtros opcionales y combinables:** `kind` ∈ `listen · favorite · list · rating · comment ·
-review · collection · wanted · camino` (`follow` y `follow-artist` no son filtrables);
+review · collection · wanted · camino · game` (`follow` y `follow-artist` no son filtrables);
 `authorId` (UUID de un seguido aceptado); `q` (coincidencia parcial sobre el título del objetivo y
 el artista acreditado; para listas y Caminos, sobre su título).
+
+**Listas, Láminas y juegos** (`add-games-to-activity`): una entrada `kind: "list"` de una Lámina trae `list.lamina: true` y
+`list.laminaKind` (`top · tier · bracket`). Un torneo en vivo o una liga es `{ kind: "game", id, createdAt, game: { type: "live" |
+"league", title, entityType }, author }`, sin `audience` (son siempre públicos), una sola vez y con la fecha de creación.
 
 **200 OK:** `{ entries: [FeedEntry], pageSize, nextCursor, hasNext }` (`nextCursor: string | null`, `null` en la última
 página). **401** con `AUTH_REQUIRED` sin sesión. **400** con `VALIDATION_ERROR` si `pageSize` está fuera de rango, el
@@ -1352,23 +1356,24 @@ La fusión de valoración + reseña + comentario contiguos en una sola fila es s
 
 "Tu rastro reciente" de Inicio y la pestaña "Tú" de `/activity`: la actividad del propio usuario, sin filtro de
 audiencia. Misma paginación por cursor y forma que el feed (`{ entries, pageSize, nextCursor, hasNext }`), con los `kind` `listen · rating · comment · review · follow ·
-follow-artist · collection · wanted · camino` (sin favoritos ni listas).
+follow-artist · collection · wanted · camino · list · game` (sin favoritos). Las listas y Láminas vienen con cualquier
+audiencia; las Láminas sin nada que mostrar y lo oculto por moderación no vienen (`add-games-to-activity`).
 
 ### `GET /api/activity/recent?cursor=&pageSize=&kind=`
 
 "Recientes" de `/activity` y el bloque de actividad de la comunidad de Inicio. **Público**: no
-requiere sesión. Devuelve valoraciones vigentes, comentarios raíz y reseñas de cualquier usuario con
+requiere sesión. Devuelve valoraciones vigentes, comentarios raíz, reseñas y Láminas con audiencia `public` de cualquier usuario con
 perfil `public` y cuenta activa, en orden cronológico descendente. Con sesión excluye a los autores
 con un bloqueo en cualquier dirección.
 
 - `cursor` (opaco, el `nextCursor` de la página anterior; sin él, la primera) y `pageSize` (1–50, por defecto **10**), con la
   misma paginación por cursor que el feed. Un cursor inválido o un `pageSize` fuera de rango responde `400 { code: "VALIDATION_ERROR" }`.
-- `kind` (opcional, `redesign-activity-page`): `rating`, `comment` o `review`. Devuelve solo ese tipo;
-  sin `kind`, los tres. Un valor fuera de esa lista, incluidos otros `kind` del feed como `listen`,
+- `kind` (opcional, `redesign-activity-page`): `rating`, `comment`, `review` o `list` (Láminas). Devuelve solo ese tipo;
+  sin `kind`, los cuatro. Un valor fuera de esa lista, incluidos otros `kind` del feed como `listen`,
   responde `400 { code: "VALIDATION_ERROR" }`.
 
 Responde `200` con la misma forma que el feed (`{ entries, pageSize, nextCursor, hasNext }`), con entradas
-`kind: "rating" | "comment" | "review"`.
+`kind: "rating" | "comment" | "review" | "list"`.
 
 ## Ratings y comentarios
 

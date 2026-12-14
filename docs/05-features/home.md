@@ -87,7 +87,8 @@ Ver "Inicio con sesión — estructura" para la jerarquía completa y los bloque
   `IntersectionObserver` (`ScrollablePreviewList`, eliminado), que atrapaban el gesto en el
   teléfono. Ahora «De quienes sigues» muestra un tramo fijo de tarjetas y «Ver más actividad»
   lleva a `/me/feed`; el rastro salió de Inicio (sigue en `/me/diary`, en el perfil y en la
-  pestaña «Tú» de `/activity`, que usa `GET /api/me/recent-activity`).
+  pestaña «Tú» de `/activity`, que usa `GET /api/me/recent-activity`). Inicio pide a las dos lecturas solo los tipos que
+  muestra (`add-games-to-activity`); en «De quienes sigues», un torneo o liga nuevo va a la línea de resumen.
 - No hizo falta ningún rol/permiso nuevo — "listas públicas recientes" usa el mismo campo
   `audience` que ya expone `userList`.
 - El hero sin sesión monta `HeaderSearch size="hero"` (variante `full`/`large` de

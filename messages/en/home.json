@@ -112,7 +112,8 @@
     "wanted": "{count, plural, one {added an album to their wanted list} other {added # albums to their wanted list}}",
     "favorite": "{count, plural, one {marked a favorite} other {marked # favorites}}",
     "follow": "{count, plural, one {started following one person} other {started following # people}}",
-    "followArtist": "{count, plural, one {started following an artist} other {started following # artists}}"
+    "followArtist": "{count, plural, one {started following an artist} other {started following # artists}}",
+    "game": "{count, plural, one {opened a tournament} other {opened # tournaments}}"
   },
   "communityFirstTitle": "What the community is listening to",
   "communityFirstDescription": "Until you follow someone, this is the latest from the whole community.",
