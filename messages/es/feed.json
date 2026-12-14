@@ -40,7 +40,9 @@
       "favorite": "Favoritos",
       "collection": "Colección",
       "wanted": "En búsqueda",
-      "camino": "Para completar"
+      "camino": "Para completar",
+      "game": "Torneos",
+      "lamina": "Tier lists y tops"
     },
     "emptyFiltered": {
       "title": "Nada de este tipo por ahora",
@@ -126,7 +128,8 @@
     "review": "Reseña",
     "collection": "Colección",
     "wanted": "En búsqueda",
-    "camino": "Lista para completar"
+    "camino": "Lista para completar",
+    "game": "Torneo"
   },
   "context": {
     "first_listen": "Primera escucha",
@@ -178,5 +181,37 @@
   "lamina": {
     "created": "Publicó una Lámina",
     "updated": "Actualizó una Lámina"
+  },
+  "laminaKind": {
+    "top": {
+      "created": "Publicó un Top",
+      "updated": "Actualizó un Top"
+    },
+    "tier": {
+      "created": "Publicó una tier list",
+      "updated": "Actualizó una tier list"
+    },
+    "bracket": {
+      "created": "Publicó un cuadro",
+      "updated": "Actualizó un cuadro"
+    }
+  },
+  "laminaOwn": {
+    "top": {
+      "created": "Armó un Top",
+      "updated": "Actualizó un Top"
+    },
+    "tier": {
+      "created": "Armó una tier list",
+      "updated": "Actualizó una tier list"
+    },
+    "bracket": {
+      "created": "Armó un cuadro",
+      "updated": "Actualizó un cuadro"
+    }
+  },
+  "game": {
+    "live": "Abrió un torneo en vivo",
+    "league": "Empezó una liga"
   }
 }

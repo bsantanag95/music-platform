@@ -28,12 +28,14 @@ export const FEED_KINDS = [
   "collection",
   "wanted",
   "camino",
+  // Torneos en vivo y ligas que alguien abre (openspec: add-games-to-activity).
+  "game",
 ] as const;
 export type FeedKind = (typeof FEED_KINDS)[number];
 
 // Tipos filtrables de la actividad de la comunidad ("Recientes" de `/activity`, `GET /api/activity/recent?kind=`):
-// solo los que esa fuente compone (redesign-activity-page, D4).
-export const COMMUNITY_ACTIVITY_KINDS = ["rating", "comment", "review"] as const;
+// solo los que esa fuente compone (redesign-activity-page, D4). `list` son las Láminas públicas (add-games-to-activity).
+export const COMMUNITY_ACTIVITY_KINDS = ["rating", "comment", "review", "list"] as const;
 export type CommunityActivityKind = (typeof COMMUNITY_ACTIVITY_KINDS)[number];
 
 export const FeedFavoriteSchema = z.object({
@@ -59,6 +61,8 @@ export const FeedListEventSchema = z.object({
     entityType: ListEntityTypeSchema,
     // Una Lámina va en la misma fuente que una lista, con su verbo y su destino.
     lamina: z.boolean().optional(),
+    // Qué Lámina es, para nombrarla en el texto (add-games-to-activity).
+    laminaKind: z.enum(["top", "tier", "bracket"]).optional(),
   }),
   author: AuthorSummarySchema,
 });
@@ -181,6 +185,17 @@ export const FeedCaminoSchema = z.object({
 });
 export type FeedCamino = z.infer<typeof FeedCaminoSchema>;
 
+// Torneo en vivo o liga que alguien abre (openspec: add-games-to-activity). Sin `audience`: son siempre públicos. Una sola entrada,
+// con la fecha de creación; rondas, jornadas y temporadas no generan otra.
+export const FeedGameSchema = z.object({
+  kind: z.literal("game"),
+  id: z.uuid(),
+  createdAt: z.string(),
+  game: z.object({ type: z.enum(["live", "league"]), title: z.string(), entityType: ListEntityTypeSchema }),
+  author: AuthorSummarySchema,
+});
+export type FeedGame = z.infer<typeof FeedGameSchema>;
+
 export const FeedEntrySchema = z.discriminatedUnion("kind", [
   FeedListenEntrySchema,
   FeedFavoriteSchema,
@@ -193,6 +208,7 @@ export const FeedEntrySchema = z.discriminatedUnion("kind", [
   FeedCollectionSchema,
   FeedWantedSchema,
   FeedCaminoSchema,
+  FeedGameSchema,
 ]);
 export type FeedEntry = z.infer<typeof FeedEntrySchema>;
 
@@ -206,7 +222,7 @@ export const FeedResponseSchema = z.object({
 export type FeedResponse = z.infer<typeof FeedResponseSchema>;
 
 // "Tu rastro reciente" de Inicio: mismo contrato de paginación que el feed,
-// pero sin favorite ni list (listMyRecentActivity no incluye esas fuentes).
+// pero sin favorite (listMyRecentActivity no incluye esa fuente).
 export const RecentActivityEntrySchema = z.discriminatedUnion("kind", [
   FeedListenEntrySchema,
   FeedRatingSchema,
@@ -217,6 +233,8 @@ export const RecentActivityEntrySchema = z.discriminatedUnion("kind", [
   FeedCollectionSchema,
   FeedWantedSchema,
   FeedCaminoSchema,
+  FeedListEventSchema,
+  FeedGameSchema,
 ]);
 export type RecentActivityEntry = z.infer<typeof RecentActivityEntrySchema>;
 

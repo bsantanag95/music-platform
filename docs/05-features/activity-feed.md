@@ -415,7 +415,9 @@ columna de autor** (ya sabés que sos vos), con un **hairline izquierdo continuo
 (`border-l`) y las filas indentadas — un margen bajando por tu propio diario. Mismo
 contenido y misma clasificación de peso que "Tu feed". `listMyRecentActivity` suma también
 las altas de colección y de wishlist y los Caminos propios, sin filtro de audiencia (es
-contenido propio), con las mismas queries compartidas que `listFeed`.
+contenido propio), con las mismas queries compartidas que `listFeed`. Desde `add-games-to-activity` suma también las listas,
+Láminas, torneos en vivo y ligas propios (las Láminas sin nada que mostrar no), pero **Inicio pide solo escuchas,
+valoraciones, comentarios y reseñas** para «Última vez».
 
 ### Fechas
 
@@ -457,14 +459,15 @@ Sin sesión, la página muestra una única sección sin pestañas:
   con perfil `public`, sin requerir seguimiento, en orden cronológico paginado. Sin
   recomendación ni señal de popularidad fabricada. Como en el feed de seguidos, los comentarios y
   reseñas ocultos por moderación no aparecen (`redesign-activity-page`: antes ninguna de las dos
-  fuentes los excluía).
+  fuentes los excluía). Suma las tier lists, Tops y cuadros **públicos** (chip «Tier lists y tops»); las listas
+  normales, los torneos en vivo y las ligas quedan fuera (`add-games-to-activity`).
 
 Con sesión, se suman dos fuentes más y las tres pasan a mostrarse como pestañas
 (`ActivityTabs`) en vez de apiladas verticalmente — con las tres secciones completas una
 debajo de otra, la página se volvía demasiado vertical para llegar a la última:
 
-- **Siguiendo** — es **el mismo `listFeed`** que alimenta `/me/feed` (las ocho
-  fuentes, misma presentación con `FeedActivityList`, `variant="feed"`), sin filtros propios.
+- **Siguiendo** — es **el mismo `listFeed`** que alimenta `/me/feed` (con los torneos en vivo y ligas de tus seguidos,
+  chip «Torneos», misma presentación con `FeedActivityList`, `variant="feed"`), sin filtros propios.
 - **Tú** — es **el mismo `listMyRecentActivity`** que alimenta "Tu rastro reciente" de Inicio,
   pero con `variant="own"`: la anatomía de `feed` (celda de carátula) sin autor, para que se lea
   igual que las otras dos pestañas. Inicio sigue con `variant="self"` (riel de línea de tiempo).

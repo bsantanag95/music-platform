@@ -40,6 +40,10 @@ import type { FeedComment, FeedListenEntry, FeedRating, FeedReview } from "@/ser
 
 // Entradas de tu rastro que se leen para «Última vez» (la primera con objetivo de catálogo).
 const LAST_TOUCH_SCAN = 10;
+// Solo lo que Inicio muestra (openspec: add-games-to-activity, D5): con Láminas o torneos en la lectura, «Última vez»
+// podría no encontrar nada y tratar como nueva a una cuenta activa.
+const LAST_TOUCH_KINDS = ["listen", "rating", "comment", "review"] as const;
+const HOME_COMMUNITY_KINDS = ["rating", "comment", "review"] as const;
 // Página del feed para llenar las tarjetas de «De quienes sigues»: los eventos de poco valor no ocupan
 // tarjeta, así que se pide más de lo que se muestra (openspec: redesign-signed-in-home-phase2).
 const FEED_CARDS_SCAN = 30;
@@ -72,13 +76,13 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
   const [following, recentActivity, recentListens, backdropAlbums, resumeList, communityActivity, publicLists, popularComments, homeReleases, personalReleases, featuredCollections, , yearInvitation] =
     await Promise.all([
       listFollowing(user.id, 1, 1),
-      listMyRecentActivity(user.id, null, LAST_TOUCH_SCAN),
+      listMyRecentActivity(user.id, null, LAST_TOUCH_SCAN, { kinds: LAST_TOUCH_KINDS }),
       listMyRecentListens(user.id),
       // Fondo de la cabecera con tus álbumes (personalize-signed-in-hero-backdrop).
       listMyBackdropAlbums(user.id),
       getMostRecentEditedList(user.id),
       // Sin la actividad propia: Inicio ya la muestra en sus bloques (redesign-signed-in-home-phase3).
-      listCommunityActivity(user.id, null, COMMUNITY_CARD_LIMIT, { excludeViewer: true }).then((page) => page.entries),
+      listCommunityActivity(user.id, null, COMMUNITY_CARD_LIMIT, { excludeViewer: true, kinds: HOME_COMMUNITY_KINDS }).then((page) => page.entries.filter((entry) => entry.kind !== "list")),
       listPublicLists(user.id, PUBLIC_LIST_LIMIT),
       listPopularComments(undefined, user.id),
       listHomeReleases(),

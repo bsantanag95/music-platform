@@ -6,6 +6,7 @@ import type { FeedEntry } from "@/lib/api/schemas/feed";
  *
  *   1 Expresivo         — comentario · escucha con nota · reseña · evento de lista
  *                         · evento de Camino (openspec: expand-feed-coverage)
+ *                         · torneo en vivo o liga (openspec: add-games-to-activity)
  *   2 Señal de opinión  — rating de ÁLBUM · favorito de ÁLBUM
  *   3 Presencia cotidiana — rating de canción · favorito de canción/artista · escucha sin nota
  *                         · alta en la colección física · alta en la wishlist
@@ -23,6 +24,7 @@ export function feedEntryTier(entry: FeedEntry): 1 | 2 | 3 | 4 {
     case "review":
     case "list":
     case "camino":
+    case "game":
       return 1;
     case "listen":
       return hasNote(entry) ? 1 : 3;
