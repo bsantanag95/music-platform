@@ -4,6 +4,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useQueryClient,
+  type InfiniteData,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -14,23 +15,26 @@ import {
   getMyLists,
   pinList,
   unpinList,
+  updateList,
 } from "@/lib/api/lists";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { MyListsResponse } from "@/lib/api/schemas/lists";
+import type { ListTheme, MyListsResponse } from "@/lib/api/schemas/lists";
 import { Dialog } from "@/components/ui/Dialog";
 import { DeleteListDialog } from "./DeleteListDialog";
 import { ListMetaForm } from "./ListMetaForm";
 import { MyListCardMenu } from "./MyListCardMenu";
 import { ListCard } from "./ListCard";
-import { ListThemeChip } from "./ListThemeChip";
-import { UnthemedListsNotice } from "./UnthemedListsNotice";
+import { ListThemeMenu } from "./ListThemeMenu";
 import { ListsGrid, entityTypeKey } from "./lists-shared";
 import { ListsToolbar } from "./ListsToolbar";
 import { useListsSection } from "./ListsSection";
 import { useListFilters, type ListFiltersState } from "./use-list-filters";
 
 const PAGE_SIZE = 20;
+
+const SUMMARY_LINK =
+  "min-h-8 text-paper underline decoration-ink-border underline-offset-4 transition-colors hover:text-amber hover:decoration-amber [@media(pointer:coarse)]:min-h-11";
 
 const SECTION_LABEL = "font-data text-xs uppercase tracking-wider text-paper-muted";
 
@@ -53,6 +57,7 @@ export function MyListsTab({
   initialFilters?: Partial<ListFiltersState>;
 }) {
   const t = useTranslations("lists");
+  const tTheme = useTranslations("lists.theme");
   const queryClient = useQueryClient();
 
   const { filters, setFilters, searchInput, setSearchInput, isFiltered, params, clear } =
@@ -62,7 +67,7 @@ export function MyListsTab({
   const [pendingDelete, setPendingDelete] = useState<MyListsResponse["lists"][number] | null>(null);
   const [rowBusyId, setRowBusyId] = useState<string | null>(null);
   // Último fallo de una tarjeta: se muestra bajo ella (D6). Antes un error distinto de "no existe" no decía nada.
-  const [failure, setFailure] = useState<{ id: string; kind: "delete" | "pin" } | null>(null);
+  const [failure, setFailure] = useState<{ id: string; kind: "delete" | "pin" | "theme" } | null>(null);
   const [announce, setAnnounce] = useState("");
 
   const queryKey = queryKeys.myLists(params);
@@ -74,14 +79,25 @@ export function MyListsTab({
       queryKey,
       queryFn: ({ pageParam }) => getMyLists(pageParam, PAGE_SIZE, params),
       initialPageParam: 1,
-      getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
+      // Con filtro de tema, clasificar saca listas del conjunto filtrado en el servidor: pedir "la página siguiente" por
+      // número se saltaría otras. Se cuenta cuántas cargadas siguen cumpliendo el filtro y se pide desde ahí; las
+      // repetidas se descartan abajo (openspec: redesign-me-lists-phase1, D3).
+      getNextPageParam: (last, pages) => {
+        if (!last.hasNext) return undefined;
+        if (!params.theme) return last.page + 1;
+        const wanted = params.theme === "none" ? null : params.theme;
+        const matching = new Set(pages.flatMap((page) => page.lists).filter((list) => list.theme === wanted).map((list) => list.id));
+        return Math.floor(matching.size / PAGE_SIZE) + 1;
+      },
+      // Con filtro de tema, volver a la ventana no recarga: la lista recién clasificada se queda en su lugar.
+      refetchOnWindowFocus: !params.theme,
       // `initial` corresponde a los filtros con que se abrió la página: sirve mientras sigan siendo esos.
       initialData: JSON.stringify(params) === openedKey ? { pages: [initial], pageParams: [1] } : undefined,
       staleTime: 15_000,
       placeholderData: keepPreviousData,
     });
 
-  const lists = data?.pages.flatMap((page) => page.lists) ?? [];
+  const lists = [...new Map((data?.pages.flatMap((page) => page.lists) ?? []).map((list) => [list.id, list])).values()];
   const counts = data?.pages[0]?.counts ?? initial.counts;
   const unthemedCount = data?.pages[0]?.unthemedCount ?? initial.unthemedCount;
 
@@ -124,6 +140,38 @@ export function MyListsTab({
     }
   };
 
+  // Tema desde la tarjeta: se guarda y se actualiza en lo ya cargado, sin volver a pedirlo, así la tarjeta no se mueve
+  // aunque deje de cumplir el filtro (openspec: redesign-me-lists-phase1, D3). Las demás consultas quedan vencidas.
+  const handleTheme = async (list: MyListsResponse["lists"][number], theme: ListTheme) => {
+    setRowBusyId(list.id);
+    setFailure(null);
+    try {
+      await updateList(list.id, { theme });
+      const classified = list.theme === null ? 1 : 0;
+      queryClient.setQueriesData<InfiniteData<MyListsResponse>>(
+        // El selector del panel del álbum comparte el prefijo pero no la forma.
+        { queryKey: ["lists", "mine"], predicate: (query) => query.queryKey[2] !== "picker" },
+        (cached) =>
+          cached?.pages
+            ? {
+                ...cached,
+                pages: cached.pages.map((page) => ({
+                  ...page,
+                  unthemedCount: Math.max(0, page.unthemedCount - classified),
+                  lists: page.lists.map((item) => (item.id === list.id ? { ...item, theme } : item)),
+                })),
+              }
+            : cached,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["lists", "mine"], exact: false, refetchType: "none" });
+      setAnnounce(tTheme("assigned", { title: list.title, theme: tTheme(`names.${theme}`) }));
+    } catch {
+      setFailure({ id: list.id, kind: "theme" });
+    } finally {
+      setRowBusyId(null);
+    }
+  };
+
   // Fijadas arriba, como sección y no como marca (D2): la API ya las devuelve primero.
   const pinned = lists.filter((list) => list.pinned);
   const rest = lists.filter((list) => !list.pinned);
@@ -138,7 +186,14 @@ export function MyListsTab({
       itemCount={list.itemCount}
       entityType={list.entityType}
       emptyHint={t(EMPTY_HINT[list.entityType])}
-      badge={list.theme ? <ListThemeChip theme={list.theme} /> : undefined}
+      footer={
+        <ListThemeMenu
+          listTitle={list.title}
+          theme={list.theme}
+          disabled={rowBusyId === list.id}
+          onSelect={(theme) => void handleTheme(list, theme)}
+        />
+      }
       meta={
         <>
           <span>{t(entityTypeKey(list.entityType))}</span>
@@ -153,7 +208,7 @@ export function MyListsTab({
           <span>{t("saving")}</span>
         ) : failure?.id === list.id ? (
           <span role="alert" className="text-danger">
-            {t(failure.kind === "delete" ? "deleteError" : "pinError")}
+            {failure.kind === "theme" ? tTheme("saveError") : t(failure.kind === "delete" ? "deleteError" : "pinError")}
           </span>
         ) : undefined
       }
@@ -179,16 +234,48 @@ export function MyListsTab({
       onClear={clear}
       searchPlaceholder={t("searchPlaceholder")}
       counts={counts}
+      unthemedCount={unthemedCount}
     />
   );
+
+  const total = counts.artist + counts["release-group"] + counts.recording;
+  const showAllThemes = () => setFilters((current) => ({ ...current, theme: "" }));
+  // "Sin tema" sin nada que mostrar porque ya están todas clasificadas: no es un "sin resultados" (D6).
+  const allThemed = filters.theme === "none" && unthemedCount === 0 && lists.length === 0;
+  // Línea de estado bajo la barra (D1): sin filtros, el total y cuántas faltan clasificar; con "Sin tema", cómo volver.
+  // Con otros filtros no aparece: la API no devuelve el total filtrado y la barra ya ofrece "Limpiar".
+  const summary =
+    allThemed ? null : filters.theme === "none" ? (
+      <>
+        <span>{tTheme("noThemeOnly")}</span>
+        <span aria-hidden>·</span>
+        <button type="button" onClick={showAllThemes} className={SUMMARY_LINK}>
+          {tTheme("showAll")}
+        </button>
+      </>
+    ) : !isFiltered && total > 0 ? (
+      <>
+        <span>{t("listsCount", { count: total })}</span>
+        {unthemedCount > 0 ? (
+          <>
+            <span aria-hidden>·</span>
+            <button type="button" onClick={() => setFilters((current) => ({ ...current, theme: "none" }))} className={SUMMARY_LINK}>
+              {tTheme("unthemedCount", { count: unthemedCount })}
+            </button>
+          </>
+        ) : null}
+      </>
+    ) : null;
+
 
   return (
     <div className="flex flex-col gap-4">
       {/* Sin ninguna lista no hay nada que filtrar: solo el estado vacío con su acción. */}
       {counts.artist + counts["release-group"] + counts.recording > 0 || isFiltered ? toolbar : null}
 
-      {/* Aviso de listas sin tema (openspec: add-list-themes-phase1); no aparece mientras se busca. */}
-      {isFiltered ? null : <UnthemedListsNotice count={unthemedCount} />}
+      {summary ? (
+        <div className="-mt-1 flex flex-wrap items-center gap-x-2 font-data text-xs text-paper-muted">{summary}</div>
+      ) : null}
 
       <span role="status" aria-live="polite" className="sr-only">
         {announce}
@@ -196,10 +283,14 @@ export function MyListsTab({
 
       {lists.length === 0 && !isPending ? (
         <EmptyState
-          title={isFiltered ? t("noResultsTitle") : t("emptyTitle")}
-          description={isFiltered ? t("noResultsDescription") : t("emptyDescription")}
+          title={allThemed ? tTheme("allThemed") : isFiltered ? t("noResultsTitle") : t("emptyTitle")}
+          description={allThemed ? tTheme("allThemedDescription") : isFiltered ? t("noResultsDescription") : t("emptyDescription")}
           action={
-            isFiltered ? undefined : (
+            allThemed ? (
+              <Button variant="secondary" onClick={showAllThemes}>
+                {tTheme("showAll")}
+              </Button>
+            ) : isFiltered ? undefined : (
               <Button variant="secondary" onClick={openNewList}>
                 {t("newList")}
               </Button>

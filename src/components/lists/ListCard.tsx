@@ -41,6 +41,8 @@ interface ListCardProps {
   layout?: "row" | "shelf";
   /** Primeros nombres de la lista, bajo el título de la tarjeta `large` (portada de una destacada única, D7). */
   previewNames?: string[];
+  /** Estantería: control bajo los datos (el tema, en Mis listas; openspec: redesign-me-lists-phase1). */
+  footer?: ReactNode;
   /** Estantería: texto del recuadro que reemplaza al mosaico cuando la lista no tiene ítems (redesign-me-lists-views, D5). */
   emptyHint?: string;
 }
@@ -70,6 +72,7 @@ export function ListCard({
   layout = "row",
   previewNames,
   emptyHint,
+  footer,
 }: ListCardProps) {
   if (layout === "shelf") {
     return (
@@ -86,6 +89,7 @@ export function ListCard({
         unavailable={unavailable}
         className={className}
         emptyHint={emptyHint}
+        footer={footer}
       />
     );
   }
@@ -162,6 +166,7 @@ function ShelfCard({
   unavailable,
   className,
   emptyHint,
+  footer,
 }: Pick<
   ListCardProps,
   | "href"
@@ -176,6 +181,7 @@ function ShelfCard({
   | "unavailable"
   | "className"
   | "emptyHint"
+  | "footer"
 >) {
   return (
     <article className={`group relative flex min-w-0 flex-col gap-2 ${unavailable ? "opacity-60" : ""} ${className ?? ""}`}>
@@ -201,6 +207,7 @@ function ShelfCard({
           </Link>
         </h3>
         <div className="flex flex-wrap items-center gap-x-1.5 font-data text-xs text-paper-muted">{meta}</div>
+        {footer ? <div className="flex pt-1.5">{footer}</div> : null}
         {subMeta ? (
           <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 font-data text-xs text-paper-muted">{subMeta}</div>
         ) : null}

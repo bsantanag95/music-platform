@@ -222,4 +222,78 @@ describe("MyListsTab", () => {
     expect(screen.queryByPlaceholderText("Buscar en tus listas")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nueva lista" })).toBeInTheDocument();
   });
+
+  // openspec: redesign-me-lists-phase1
+  const ID2 = "a1b2c3d4-0000-4000-8000-000000000002";
+  const unthemed = (lists: UserListSummary[], n: number) => ({ ...response(lists), unthemedCount: n });
+
+  it("resume el total y las listas sin tema en una línea, y filtra por ellas", async () => {
+    mocks.getMyLists.mockResolvedValue(unthemed([list()], 1));
+    renderTab(unthemed([list(), list({ id: ID2, title: "Otra", theme: "other" })], 1));
+    expect(screen.getByText("2 listas")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "1 sin tema" }));
+    await waitFor(() =>
+      expect(mocks.getMyLists).toHaveBeenCalledWith(1, 20, expect.objectContaining({ theme: "none" })),
+    );
+    expect(window.location.search).toBe("?theme=none");
+    expect(screen.getByRole("button", { name: "Ver todas" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Tema")).toHaveValue("none");
+  });
+
+  it("clasificar desde la tarjeta la deja en su lugar y baja el contador", async () => {
+    mocks.updateList.mockResolvedValue({});
+    renderTab(unthemed([list(), list({ id: ID2, title: "Otra" })], 2), { initialFilters: { theme: "none" } });
+
+    await userEvent.click(screen.getByRole("button", { name: "Poner tema a «Otra»" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Joyas ocultas" }));
+
+    expect(mocks.updateList).toHaveBeenCalledWith(ID2, { theme: "hidden_gems" });
+    expect(await screen.findByRole("button", { name: "Tema de «Otra»: Joyas ocultas. Cambiar" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Tema")).toHaveTextContent("Sin tema (1)");
+    expect(mocks.getMyLists).not.toHaveBeenCalled();
+  });
+
+  it("si no se puede guardar el tema, la tarjeta conserva el que tenía y lo dice", async () => {
+    mocks.updateList.mockRejectedValue(new Error("x"));
+    renderTab(unthemed([list()], 1));
+
+    await userEvent.click(screen.getByRole("button", { name: "Poner tema a «Discos esenciales»" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Otro" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos guardar el tema. Intenta de nuevo.");
+    expect(screen.getByRole("button", { name: "Poner tema a «Discos esenciales»" })).toBeInTheDocument();
+  });
+
+  it("con el filtro, cargar más no se salta las listas que se corrieron al clasificar", async () => {
+    mocks.updateList.mockResolvedValue({});
+    const page = Array.from({ length: 20 }, (_, i) =>
+      list({ id: `a1b2c3d4-0000-4000-8000-${String(i).padStart(12, "0")}`, title: `Lista ${i}` }),
+    );
+    mocks.getMyLists.mockResolvedValue(unthemed([...page.slice(1), list({ id: ID2 + "x", title: "Nueva" })], 20));
+    renderTab({ ...unthemed(page, 21), hasNext: true }, { initialFilters: { theme: "none" } });
+
+    await userEvent.click(screen.getByRole("button", { name: "Poner tema a «Lista 0»" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Otro" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cargar más" }));
+
+    expect(await screen.findByText("Nueva")).toBeInTheDocument();
+    expect(mocks.getMyLists).toHaveBeenCalledWith(1, 20, expect.objectContaining({ theme: "none" }));
+    expect(screen.getAllByText("Lista 1")).toHaveLength(1);
+  });
+
+  it("con 'Sin tema' y nada por clasificar lo dice, con salida a todas", () => {
+    renderTab(response([]), { initialFilters: { theme: "none" } });
+    expect(screen.getByText("Todas tus listas tienen tema")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver todas" })).toBeInTheDocument();
+  });
+
+  it("'Limpiar filtros' también quita el tema", async () => {
+    mocks.getMyLists.mockResolvedValue(response([list()]));
+    renderTab(response([list({ theme: "other" })]), { initialFilters: { theme: "other" } });
+    await userEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+    expect(screen.getByLabelText("Tema")).toHaveValue("");
+    await waitFor(() => expect(window.location.search).toBe(""));
+  });
 });

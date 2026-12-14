@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis listas (/me/lists): auditoría y propuestas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="lists.css">
+<style>
+  main { padding-top: 48px; }
+  h1 { font: 700 clamp(30px, 4vw, 44px)/1.05 var(--display); letter-spacing: -.02em; }
+  h2 { font: 600 24px var(--display); margin: 52px 0 14px; }
+  h3 { font: 600 19px var(--display); }
+  p, li, td { color: #d6cfc3; }
+  .lead { font-size: 18px; max-width: 68ch; margin-top: 14px; }
+  ol.f { display: grid; gap: 12px; max-width: 78ch; list-style: decimal; padding-left: 24px; }
+  b { color: var(--paper); font-weight: 600; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .three img { width: 100%; height: 240px; object-fit: cover; object-position: top; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 12px; display: block; }
+  .three p { font-size: 15px; margin-top: 6px; }
+  .three .btn { margin-top: 12px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font: 400 13px var(--data); color: var(--muted); }
+  ul.d { display: grid; gap: 10px; max-width: 78ch; list-style: disc; padding-left: 20px; }
+  @media (max-width: 800px) { .three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Mis listas: auditoría y propuestas</h1>
+  <p class="lead">A esta página se viene a encontrar una lista propia, seguir armándola y ordenarlas. Hoy el aviso de temas ocupa la pantalla antes de que aparezca la primera lista. Los mockups usan 15 listas de la base de pruebas: 14 de tu cuenta y una de un usuario de ejemplo. Hay 12 sin tema y 5 vacías.</p>
+
+  <h2>Cuánto mide el aviso hoy</h2>
+  <div class="scroll"><table>
+    <tr><th></th><th>Aviso, al entrar</th><th>Aviso, con «Ver todas»</th><th>La primera lista empieza en</th><th>En A, B y C</th></tr>
+    <tr><td>Escritorio, 1440 px</td><td>894 px, 50 opciones</td><td>1.881 px, 120 opciones</td><td>1.215 px</td><td>334 a 370 px</td></tr>
+    <tr><td>Teléfono, 390 px</td><td>1.686 px, 50 opciones</td><td>3.765 px, 120 opciones</td><td>2.129 px</td><td>426 a 486 px</td></tr>
+  </table></div>
+
+  <h2>Problemas, por prioridad</h2>
+  <ol class="f">
+    <li><b>El aviso crece con cada lista.</b> Repite los diez temas por cada una y no se puede cerrar ni posponer.</li>
+    <li><b>Una lista vacía pesa lo mismo que una llena.</b> Cinco de quince son recuadros grandes sin nada dentro.</li>
+    <li><b>No se puede filtrar por tema.</b> La página pide clasificar, pero después no usa esa clasificación.</li>
+    <li><b>Los títulos no se alinean.</b> El tema va encima del título solo en las listas que lo tienen, y las baja.</li>
+    <li><b>Los datos se parten en dos líneas.</b> «Artistas · 1 elemento · Seguidores» no cabe en la tarjeta.</li>
+    <li><b>El menú se corta en las listas de artistas.</b> Queda en la esquina de un círculo, mitad dentro y mitad fuera.</li>
+    <li><b>La página es más angosta y el título más chico</b> que en las secciones ya rediseñadas.</li>
+  </ol>
+
+  <h2>Tres propuestas</h2>
+  <div class="three">
+    <div><img src="shots/a-1440.png" alt="Propuesta A en escritorio"><h3>A · Estantería (recomendada)</h3><p>El aviso desaparece. Queda «12 sin tema» junto al total, que filtra, y un «+ Tema» en cada tarjeta que abre los diez temas. Las vacías bajan a «Por empezar», con su acción de añadir.</p><a class="btn" href="a-estanteria.html">Abrir A</a></div>
+    <div><img src="shots/b-1440.png" alt="Propuesta B en escritorio"><h3>B · Registro</h3><p>Una fila por lista, con casillas. «Seleccionarlas» marca las que no tienen tema y les pone uno a todas, o a las que se dejen marcadas.</p><a class="btn" href="b-registro.html">Abrir B</a></div>
+    <div><img src="shots/c-1440.png" alt="Propuesta C en escritorio"><h3>C · Temas</h3><p>Las listas se agrupan por tema, con un índice al costado. «Poner temas» las repasa de a una en un diálogo.</p><a class="btn" href="c-temas.html">Abrir C</a></div>
+  </div>
+
+  <h2>Comparación</h2>
+  <div class="scroll"><table>
+    <tr><th></th><th>A · Estantería</th><th>B · Registro</th><th>C · Temas</th></tr>
+    <tr><td><b>A favor</b></td><td>Mantiene las portadas al frente y es el cambio más chico sobre lo actual.</td><td>La mejor para ordenar muchas listas de una vez; muestra la fecha de cada una.</td><td>Da sentido a los temas cuando casi todo está clasificado.</td></tr>
+    <tr><td><b>En contra</b></td><td>Poner doce temas son doce pasos de dos toques.</td><td>Pierde presencia visual y las casillas sobran en el uso diario.</td><td>Con pocos temas puestos deja filas de una sola lista y la página crece.</td></tr>
+    <tr><td><b>Poner tema</b></td><td>Desde la tarjeta</td><td>Por selección, en bloque</td><td>De a una, en un diálogo</td></tr>
+    <tr><td><b>Teléfono</b></td><td>Dos columnas, temas en hoja inferior</td><td>Filas compactas, temas en hoja inferior</td><td>Índice deslizable, diálogo</td></tr>
+  </table></div>
+
+  <h2>Recomendación: A</h2>
+  <p class="lead">Es la más simple para el aviso: no agrega ningún panel y poner un tema nunca es obligatorio. Si con el tiempo hace falta clasificar muchas de una vez, la selección de B se puede sumar encima.</p>
+
+  <h2>Qué cambia de lo ya acordado</h2>
+  <ul class="d">
+    <li>La especificación de temas pide avisar cuántas listas no tienen tema y asignarlo con un toque. A conserva el aviso como enlace, y asignar pasa a dos toques: «+ Tema» y el tema.</li>
+    <li>Las listas de artistas pasan de fotos redondas a cuadradas en esta página. En el resto del sitio siguen redondas salvo que se decida otra cosa.</li>
+    <li>Las listas fijadas no aparecen en los mockups porque la cuenta no tiene ninguna; su sección se mantiene arriba.</li>
+    <li>Separar las vacías necesita que el servidor las ordene al final: hoy la página carga de a veinte.</li>
+  </ul>
+  <div class="end"></div>
+</main>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>mockBar("index.html");</script>
+</body>
+</html>

@@ -1742,7 +1742,7 @@ con `VALIDATION_ERROR`. Las listas **fijadas** aparecen primero. Cada lista incl
 `coverThumbs` (hasta 4 carátulas de sus ítems) y `pinned`. `counts` (cambio `redesign-me-lists-toolbar`) dice cuántas
 listas propias hay de cada tipo, contadas **sin** `q` ni `entityType`: son las cifras de los segmentos de tipo y su suma es
 el total de la pestaña "Mis listas". `theme` (cambio `add-list-themes-phase1`) filtra por tema; `theme=none` devuelve las
-listas sin tema; un valor desconocido se ignora. `unthemedCount` cuenta las listas propias sin tema (aviso de clasificación).
+listas sin tema; un valor desconocido se ignora. `unthemedCount` cuenta las listas propias sin tema (el contador de `/me/lists`).
 
 **200 OK:** `{ lists: [{ id, entityType, title, description, audience, theme, subject, createdAt, updatedAt, itemCount, coverThumbs, pinned }], page, pageSize, hasNext, counts: { artist, "release-group", recording }, unthemedCount }`.
 

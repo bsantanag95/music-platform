@@ -185,16 +185,17 @@ incluyendo por cada lista su título, descripción, tipo de entidad, audiencia, 
 ítems (`itemCount`) y las primeras carátulas disponibles de sus ítems (`coverThumbs`, hasta
 un máximo fijo)** para la representación visual de la tarjeta. La respuesta SHALL aceptar
 parámetros opcionales de **búsqueda por texto sobre el título de la lista (`q`), filtro por
-tipo de entidad (`entityType`) y orden (`sort`, entre recencia y alfabético)**, combinables y
+tipo de entidad (`entityType`), filtro por tema (`theme`, uno del vocabulario o `none` para
+las listas sin tema) y orden (`sort`, entre recencia y alfabético)**, combinables y
 aplicados en el servidor sobre el conjunto completo de listas propias, no solo sobre la página
 cargada. Las **listas fijadas** por el propietario SHALL aparecer primero, y dentro de cada
 grupo (fijadas y no fijadas) el orden SHALL respetar el `sort` solicitado. Sin ningún
 parámetro, el comportamiento SHALL ser equivalente al listado paginado por recencia previo,
-ampliado con `itemCount` y `coverThumbs`. En `/me/lists`, la búsqueda, el tipo y el orden elegidos SHALL reflejarse
-en la URL (`q`, `type`, `sort`, solo cuando difieren del valor por defecto y sin crear entradas de historial) y la página
+ampliado con `itemCount` y `coverThumbs`. En `/me/lists`, la búsqueda, el tipo, el tema y el orden elegidos SHALL reflejarse
+en la URL (`q`, `type`, `theme`, `sort`, solo cuando difieren del valor por defecto y sin crear entradas de historial) y la página
 SHALL abrirse con esos filtros; un valor inválido SHALL ignorarse. Cada acción de una tarjeta propia SHALL nombrar la
 lista en su nombre accesible. La respuesta SHALL incluir `counts`, cuántas listas propias hay de cada tipo de entidad
-contadas sin `q` ni `entityType`, que la página usa como cifras de los segmentos de tipo y como total de la pestaña.
+contadas sin `q`, `entityType` ni `theme`, que la página usa como cifras de los segmentos de tipo y como total de la pestaña.
 
 #### Scenario: Listar listas propias
 - **WHEN** un usuario autenticado abre su página de listas
@@ -232,6 +233,14 @@ contadas sin `q` ni `entityType`, que la página usa como cifras de los segmento
 #### Scenario: Cifras por tipo sin filtros
 - **WHEN** el usuario tiene 7 listas de álbumes, 4 de artistas y 3 de canciones y busca "aor"
 - **THEN** la respuesta trae `counts` 7 / 4 / 3 y la pestaña "Mis listas" muestra 14
+
+#### Scenario: Filtrar por tema
+- **WHEN** el usuario elige "Ranking personal" en el filtro de tema de "Mis listas" y recarga la página
+- **THEN** la URL lleva `?theme=personal_ranking` y solo aparecen sus listas con ese tema
+
+#### Scenario: Filtrar las listas sin tema
+- **WHEN** el usuario abre `/me/lists?theme=none`
+- **THEN** solo aparecen sus listas sin tema; si no hay ninguna, la página dice que todas tienen tema
 
 ### Requirement: Listas ajenas visibles
 El sistema SHALL exponer la lectura de las listas de un usuario por `username`, filtrando por
