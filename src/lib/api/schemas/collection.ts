@@ -118,7 +118,7 @@ export const CollectionListResponseSchema = z.object({
   pageSize: z.number().int(),
   hasNext: z.boolean(),
   counts: CollectionCountsSchema,
-  /** Copias del usuario sin ningún filtro. Solo la lectura propia lo trae (cifra de la pestaña Tengo). */
+  /** Copias del usuario sin ningún filtro. Solo la lectura propia lo trae. */
   total: z.number().int().nonnegative().optional(),
 });
 export type CollectionListResponse = z.infer<typeof CollectionListResponseSchema>;
@@ -216,7 +216,7 @@ export const WantedListResponseSchema = z.object({
   page: z.number().int(),
   pageSize: z.number().int(),
   hasNext: z.boolean(),
-  /** Entradas de deseo del usuario sin ningún filtro (cifra de la pestaña Busco). */
+  /** Entradas de deseo del usuario sin ningún filtro ("Busco N"). */
   total: z.number().int().nonnegative(),
 });
 export type WantedListResponse = z.infer<typeof WantedListResponseSchema>;

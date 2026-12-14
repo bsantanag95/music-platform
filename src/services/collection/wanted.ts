@@ -12,6 +12,7 @@ import type {
   WantedEntry,
 } from "./wanted-types";
 import { WANTED_SORTS, type OwnedCopy } from "./wanted-types";
+import { albumTextCondition } from "./search-condition";
 import { compatibleAttributes, normalizeAttributes } from "./vocabulary";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
 import type { Audience } from "@/services/social/types";
@@ -43,18 +44,6 @@ function releaseYear(date: string | null | undefined): number | null {
 }
 
 
-// Mismo patrón que collection.ts: subquery escalar del artista principal
-// acreditado, para el buscador `q` y el orden alfabético por artista.
-const PRIMARY_ARTIST_NAME = sql<string | null>`(
-  SELECT a.name FROM credit a_c
-  JOIN artist a ON a.id = a_c.artist_id
-  WHERE a_c.release_group_id = ${wantedEntry.releaseGroupId}
-    AND a_c.role = 'primary'
-    AND a_c.recording_id IS NULL
-  ORDER BY a_c.position
-  LIMIT 1
-)`;
-
 function assertPagination(page: number, pageSize: number) {
   if (
     !Number.isInteger(page) ||
@@ -79,10 +68,7 @@ function scopeConditions(userId: string, filters: WantedFilters): SQL[] {
   const conditions: SQL[] = [eq(wantedEntry.userId, userId)];
   const q = filters.q?.trim();
   if (q) {
-    const pattern = `%${q}%`;
-    conditions.push(
-      sql`(${releaseGroup.title} ilike ${pattern} OR ${PRIMARY_ARTIST_NAME} ilike ${pattern})`,
-    );
+    conditions.push(albumTextCondition(q, wantedEntry.releaseGroupId));
   }
   return conditions;
 }
@@ -348,7 +334,7 @@ async function withOwnedCopies(userId: string, entries: WantedEntry[]): Promise<
   return entries.map((entry) => ({ ...entry, owned: byAlbum.get(entry.album.id) ?? [] }));
 }
 
-/** Entradas de deseo del usuario sin filtros: la cifra de la pestaña Busco. */
+/** Entradas de deseo del usuario sin filtros: la cifra "Busco N" de la página. */
 export async function countOwnWanted(userId: string): Promise<number> {
   const [row] = await db
     .select({ value: count() })

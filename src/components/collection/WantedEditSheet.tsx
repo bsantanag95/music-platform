@@ -17,7 +17,7 @@ interface WantedEditSheetProps {
   onRemove: (entry: WantedEntry) => void;
 }
 
-// Hoja lateral de edición de una variante buscada: misma forma que la de Tengo (`CollectionEditSheet`) con el
+// Hoja lateral de edición de una variante buscada: misma forma que la de una copia (`CollectionEditSheet`) con el
 // formulario de la búsqueda ("cualquier formato" y "cualquier edición" incluidos).
 export function WantedEditSheet({ entry, busy, error, onSave, onCancel, onRemove }: WantedEditSheetProps) {
   const t = useTranslations("collection");

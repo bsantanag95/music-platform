@@ -110,12 +110,12 @@ describe("ProfileCollectionPage", () => {
     expect(JSON.parse(shelf.getAttribute("data-filters")!)).toEqual({ q: "Queen", format: "vinyl" });
   });
 
-  it("un filtro inválido en la URL se ignora en vez de romper la página", async () => {
+  it("un filtro inválido en la URL se ignora sin perder los válidos", async () => {
     mocks.getProfileByUsername.mockResolvedValue(accessibleProfile);
 
     const { findByTestId } = render(await run({ sort: "nope", q: "Queen" }));
     await findByTestId("shelf");
-    expect(mocks.listProfileCollection).toHaveBeenCalledWith("ana", null, 1, 20, {});
+    expect(mocks.listProfileCollection).toHaveBeenCalledWith("ana", null, 1, 20, { q: "Queen" });
   });
 
   it("perfil no accesible: no consulta la colección, muestra el aviso de perfil privado", async () => {

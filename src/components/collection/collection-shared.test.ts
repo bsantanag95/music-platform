@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CollectionEntry } from "@/lib/api/schemas/collection";
-import { copyEdition, filtersQueryString, groupEntries } from "./collection-shared";
+import { copyEdition, groupEntries, writeFiltersToUrl } from "./collection-shared";
 
-describe("filtersQueryString", () => {
+describe("writeFiltersToUrl", () => {
+  const filtersQueryString = (current: string, filters: Record<string, string | undefined>) => {
+    window.history.replaceState(null, "", `/es/me/collection${current}`);
+    writeFiltersToUrl(filters);
+    return window.location.search.slice(1);
+  };
   it("escribe solo los filtros con valor y conserva las demás claves", () => {
     expect(filtersQueryString("?tab=wanted", { q: "dokken", sort: undefined })).toBe("tab=wanted&q=dokken");
   });

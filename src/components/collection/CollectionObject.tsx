@@ -33,8 +33,8 @@ const WIDTH: Record<ObjectSize, Record<CollectionFormatValue, string>> = {
 };
 
 /** Ancho de la funda o la caja más lo que asoma el disco: para que el contenedor mida lo mismo que el objeto. */
-export function collectionObjectWidth(format: CollectionFormatValue, size: ObjectSize = "shelf"): string {
-  return WIDTH[size][format];
+export function collectionObjectWidth(format: CollectionFormatValue | null, size: ObjectSize = "shelf"): string {
+  return WIDTH[size][format ?? "other"];
 }
 
 // Una copia dibujada como el objeto que es (openspec: redesign-collection-vitrina-phase1, D1): funda con el disco
@@ -108,8 +108,56 @@ export function CollectionObject({ format, attributes, cover, size = "shelf", pr
       >
         {disc === "picture" && cover ? art("size-full") : null}
       </span>
-      <span className="block overflow-hidden rounded-sm border border-paper/20">{art("aspect-square w-full")}</span>
+      <span className="block overflow-hidden rounded-sm border border-paper/20 bg-ink-surface">{art("aspect-square w-full")}</span>
       {label}
+    </span>
+  );
+}
+
+// Silueta de lo que se busca (openspec: redesign-collection-vitrina-phase2, D4): la misma forma y proporción que la
+// copia, en línea discontinua, con la carátula atenuada y sin disco, pegatina ni color. Sin formato ("cualquier
+// formato") es una funda neutra.
+export function CollectionSilhouette({
+  format,
+  cover,
+  size = "shelf",
+}: {
+  format: CollectionFormatValue | null;
+  cover: string | null;
+  size?: ObjectSize;
+}) {
+  const dash = "border-dashed border-paper-muted/60";
+  const art = (className: string) => (
+    <CoverThumb
+      cover={cover}
+      label=""
+      className={`rounded-none! opacity-35 motion-safe:transition-opacity [@media(hover:hover)]:group-hover/copy:opacity-60 group-focus-visible/copy:opacity-60 ${className}`}
+    />
+  );
+  const frame = `w-full overflow-hidden rounded-sm border-2 ${dash}`;
+
+  if (format === "cd") {
+    return (
+      <span aria-hidden data-silhouette="cd" className={`flex aspect-[1/0.89] ${frame}`}>
+        <span className={`w-[11%] shrink-0 border-r-2 ${dash}`} />
+        {art("h-full min-w-0 flex-1")}
+      </span>
+    );
+  }
+  if (format === "cassette") {
+    return (
+      <span aria-hidden data-silhouette="cassette" className={`flex aspect-[1/1.5] flex-col ${frame}`}>
+        {art("aspect-square w-full")}
+        <span className={`flex flex-1 items-center justify-center gap-[16%] border-t-2 ${dash}`}>
+          <span className={`aspect-square w-[20%] rounded-full border-2 ${dash}`} />
+          <span className={`aspect-square w-[20%] rounded-full border-2 ${dash}`} />
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden data-silhouette={format ?? "any"} className={`block ${frame}`}>
+      {art("aspect-square w-full")}
     </span>
   );
 }

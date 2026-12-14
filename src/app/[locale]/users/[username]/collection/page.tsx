@@ -2,42 +2,25 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { parseCollectionFilters } from "@/lib/api/collection-filters";
+import type { RawSearchParams } from "@/lib/search-params";
 import { resolveSession } from "@/services/auth/sessions";
 import { getProfileByUsername } from "@/services/social/profiles";
 import { listProfileCollection } from "@/services/collection/collection";
-import type { CollectionFilters } from "@/services/collection/types";
 import { CollectionShelf } from "@/components/collection/CollectionShelf";
+import { readCollectionUrlFilters } from "@/components/collection/collection-url-filters";
 import { ShareAction } from "@/components/share/ShareAction";
 import { redirectIfRenamed } from "@/services/profiles/renamed-redirect";
 import { buildAccountShareMetadata } from "@/services/share/metadata";
 import { withClientMessages } from "@/i18n/client-messages";
 
-type SearchParams = Record<string, string | string[] | undefined>;
-
 interface PageProps {
   params: Promise<{ username: string }>;
-  searchParams: Promise<SearchParams>;
+  searchParams: Promise<RawSearchParams>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params;
   return buildAccountShareMetadata("user_collection", username, await getLocale());
-}
-
-// Los filtros llegan en la URL (el "Ver los N" de un artista en el estante del
-// perfil abre esta página con `?q=<artista>`): un valor inválido se ignora en
-// vez de romper una página pública enlazada desde afuera.
-function readFilters(searchParams: SearchParams): CollectionFilters {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(searchParams)) {
-    if (typeof value === "string" && value) params.set(key, value);
-  }
-  try {
-    return parseCollectionFilters(params);
-  } catch {
-    return {};
-  }
 }
 
 // Colección completa de un perfil, de solo lectura — el destino de "Ver toda la
@@ -65,7 +48,8 @@ async function ProfileCollectionPage({ params, searchParams }: PageProps) {
     notFound();
   }
 
-  const filters = readFilters(await searchParams);
+  // El "Ver los N" de un artista en el estante del perfil abre esta página con `?q=<artista>`.
+  const filters = readCollectionUrlFilters(await searchParams);
   const initial = profile.accessible
     ? await listProfileCollection(username, viewerId, 1, 20, filters)
     : null;

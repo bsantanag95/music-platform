@@ -2,6 +2,7 @@ import type { CollectionEntry } from "@/lib/api/schemas/collection";
 import type { DiaryAudience } from "@/lib/api/schemas/common";
 import type { CollectionEntryFormValue } from "./CollectionEntryForm";
 import type { CollectionGrouping } from "@/services/collection/types";
+import { replaceSearchParams } from "@/lib/router-url";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import { compatibleAttributes, incompatibleAttributes } from "@/services/collection/vocabulary";
 
@@ -35,6 +36,13 @@ export function copyEdition(format: CollectionEntry["format"], saved: Collection
   };
 }
 
+/** Enlace con forma de botón en el pie de una ficha. */
+export const SHEET_LINK =
+  "inline-flex items-center rounded-md border border-ink-border bg-ink-surface px-4 py-2 font-display text-sm font-medium text-paper transition-colors hover:border-amber [@media(pointer:coarse)]:min-h-11";
+
+/** Ancla de la sección "En tu búsqueda" de /me/collection. */
+export const WANTED_SECTION_ID = "en-tu-busqueda";
+
 export function formatCollectionDate(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale, {
     year: "numeric",
@@ -58,29 +66,16 @@ export function entryToFormValue(entry: CollectionEntry): CollectionEntryFormVal
 }
 
 /**
- * Query de la URL con los filtros activos: reemplaza las claves indicadas y
- * conserva las demás (p. ej. `tab`). Un valor `undefined` es el defecto y no se
- * escribe. Pura, para poder probarla sin `window`.
+ * Escribe los filtros en la URL sin crear historial: reemplaza las claves indicadas y conserva las demás (`preview`). Un
+ * valor `undefined` es el defecto y no se escribe.
  */
-export function filtersQueryString(
-  currentSearch: string,
-  filters: Record<string, string | undefined>,
-): string {
-  const params = new URLSearchParams(currentSearch);
+export function writeFiltersToUrl(filters: Record<string, string | undefined>) {
+  const params = new URLSearchParams(window.location.search);
   for (const [key, value] of Object.entries(filters)) {
     params.delete(key);
     if (value) params.set(key, value);
   }
-  return params.toString();
-}
-
-// Filtros en la URL sin crear historial: recargar o compartir abre la misma
-// selección (la página los lee al cargar).
-export function writeFiltersToUrl(filters: Record<string, string | undefined>) {
-  const query = filtersQueryString(window.location.search, filters);
-  const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
-  if (next === `${window.location.pathname}${window.location.search}`) return;
-  window.history.replaceState(window.history.state, "", next);
+  replaceSearchParams(params);
 }
 
 // Acciones de gestión por fila. `null` en modo lectura (perfil ajeno).
