@@ -124,6 +124,8 @@ function makeDetail(overrides: Partial<AlbumDetail> = {}): AlbumDetail {
       coverStorageKey: null,
       coverCheckedAt: null,
       coverBlockedAt: null,
+      coverColor: null,
+      coverColorSource: null,
       editionsSyncedAt: null,
       discographyUnlistedAt: null,
       primaryType: null,

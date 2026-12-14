@@ -33,8 +33,9 @@ vi.mock("@/lib/api/collection", () => ({
   updateEntriesAudienceBulk: mocks.updateEntriesAudienceBulk,
 }));
 
-function installStorage() {
-  const map = new Map<string, string>();
+/** Almacenamiento en memoria, con el modo de vista ya guardado si se indica. */
+function installStorage(savedMode?: string) {
+  const map = new Map<string, string>(savedMode ? [[COLLECTION_VIEW_MODE_STORAGE_KEY, savedMode]] : []);
   Object.defineProperty(window, "localStorage", {
     configurable: true,
     value: {
@@ -143,19 +144,20 @@ describe("CollectionShelf", () => {
     expect(await screen.findByText("Sin resultados")).toBeInTheDocument();
   });
 
-  it("en modo Lista detallada muestra formato, atributos y nota", async () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "detailed");
+  it("en modo Lista muestra formato, atributos y nota", async () => {
+    installStorage("list");
     renderShelf(response([entry()]));
-    const row = within(await screen.findByRole("listitem"));
-    expect(row.getByText("Vinilo", { selector: "span" })).toBeInTheDocument();
-    expect(row.getByText("Edición limitada", { selector: "span" })).toBeInTheDocument();
+    await screen.findByRole("table");
+    const row = within(screen.getAllByRole("row")[1]!);
+    expect(row.getByRole("cell", { name: "Vinilo" })).toBeInTheDocument();
+    expect(row.getByRole("cell", { name: "Edición limitada" })).toBeInTheDocument();
     expect(screen.getByText("portada alternativa")).toBeInTheDocument();
     // La fecha de la derecha es la de alta, no la del lanzamiento.
     expect(row.getByText(/^Añadida el /)).toBeInTheDocument();
   });
 
   it("edita una entrada llamando a updateCollectionEntry", async () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "detailed");
+    installStorage("list");
     const only = entry();
     mocks.updateCollectionEntry.mockResolvedValue({ ...only, format: "cd" });
     const user = userEvent.setup();
@@ -176,7 +178,7 @@ describe("CollectionShelf", () => {
   });
 
   it("cambia la audiencia en lote desde el modo selección", async () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "detailed");
+    installStorage("list");
     const a = entry();
     const b = entry();
     mocks.updateEntriesAudienceBulk.mockResolvedValue([a.id, b.id]);
@@ -322,8 +324,8 @@ describe("CollectionShelf", () => {
     expect(screen.queryByRole("button", { name: "Deshacer" })).toBeNull();
   });
 
-  it("el Índice es una tabla con el menú de acciones en cada fila", async () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "index");
+  it("una preferencia de una vista retirada abre la Lista, una tabla con el menú de acciones en cada fila", async () => {
+    installStorage("index");
     renderShelf(response([entry(), entry()]));
     expect(await screen.findByRole("table")).toBeInTheDocument();
     const rows = screen.getAllByRole("row");
@@ -435,15 +437,120 @@ describe("CollectionShelf", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("en Lista detallada agrupada por artista la fila no repite el artista", async () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "detailed");
+  it("en Lista agrupada por artista la fila no repite el artista", async () => {
+    installStorage("list");
     renderShelf(response([entry()]), { initialFilters: { group: "artist" } });
     expect(await screen.findByRole("heading", { name: /Artista 1/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Artista 1" })).toBeNull();
   });
 
+  describe("Lomos", () => {
+    beforeEach(() => installStorage("spines"));
+    const spine = (title: string) => screen.findByRole("button", { name: new RegExp(`^Ver copia: ${title},`) });
+    const ordered = { group: "format", sort: "artist" };
+
+    it("pide formato y artista de a 50, y la cifra de cada repisa es la del servidor", async () => {
+      mocks.getMyCollection.mockResolvedValue(
+        response([entry({ album: { id: "a", title: "Tooth and Nail", coverThumbUrl: null, artistId: null, artistName: "Dokken", year: 1984 } })], {
+          counts: { vinyl: 4, cd: 60, cassette: 0, other: 0 },
+        }),
+      );
+      renderShelf(response([entry({ album: { id: "b", title: "Sembrado", coverThumbUrl: null, artistId: null, artistName: null } })]));
+      expect(await screen.findByRole("button", { name: "Ver copia: Tooth and Nail, Dokken, 1984, Vinilo" })).toBeInTheDocument();
+      expect(mocks.getMyCollection).toHaveBeenCalledWith(expect.objectContaining({ ...ordered, page: 1, pageSize: 50 }));
+      expect(screen.getByRole("heading", { name: /Vinilo\s*4/ })).toBeInTheDocument();
+      expect(screen.queryByText("Sembrado")).toBeNull();
+    });
+
+    it("mientras llega su orden muestra el marcador, no la lista anterior", async () => {
+      mocks.getMyCollection.mockReturnValue(new Promise(() => {}));
+      renderShelf(response([entry()]));
+      expect(await screen.findByTestId("collection-placeholder")).toBeInTheDocument();
+      expect(screen.queryByText("Álbum 1")).toBeNull();
+      expect(screen.getByRole("radio", { name: "Vinilo 1" })).toBeInTheDocument();
+    });
+
+    it("si lo elegido ya es ese orden usa la página que llegó", async () => {
+      renderShelf(response([entry()]), { initialFilters: { group: "format", sort: "artist" } });
+      expect(await spine("Álbum 1")).toBeInTheDocument();
+      expect(mocks.getMyCollection).not.toHaveBeenCalled();
+    });
+
+    it("no ofrece Agrupar ni Orden, no los cuenta y los conserva al volver a Vitrina", async () => {
+      mocks.getMyCollection.mockResolvedValue(response([entry()]));
+      const user = userEvent.setup();
+      renderShelf(response([entry()]), { initialFilters: { sort: "alpha", attribute: "limited-edition" } });
+      await spine("Álbum \\d");
+      await user.click(screen.getByRole("button", { name: "Filtros 1" }));
+      expect(screen.getByText("Lomos ordena por formato y artista.")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Agrupar")).toBeNull();
+      expect(window.location.search).toContain("sort=alpha");
+      await user.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+      await user.click(screen.getByRole("radio", { name: "Vitrina" }));
+      expect(screen.getByLabelText("Ordenar")).toHaveValue("alpha");
+      expect(screen.getByLabelText("Edición")).toHaveValue("");
+      window.history.replaceState(null, "", "/");
+    });
+
+    it("el lomo lleva el color de la carátula, con el texto que se lee mejor", async () => {
+      const album = { id: "a", title: "Claro", coverThumbUrl: "/c", artistId: null, artistName: null, coverColor: "#f5f0e0" };
+      renderShelf(response([entry({ album })]), { initialFilters: ordered as never });
+      expect(await spine("Claro")).toHaveStyle({ backgroundColor: "#f5f0e0", color: "#14120f" });
+    });
+
+    it("abre la ficha, el foco vuelve al lomo, y desde su menú se quita", async () => {
+      const only = entry({ audience: "private" });
+      mocks.removeCollectionEntry.mockRejectedValue(new Error("caída"));
+      mocks.getMyCollection.mockResolvedValue(response([only]));
+      const user = userEvent.setup();
+      renderShelf(response([only]), { initialFilters: ordered as never });
+      const button = await screen.findByRole("button", { name: "Ver copia: Álbum 1, Artista 1, Vinilo, Privado" });
+      await user.click(button);
+      await user.keyboard("{Escape}");
+      expect(button).toHaveFocus();
+      await user.click(button);
+      await menuRemove(user);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos quitar «Álbum 1»");
+    });
+
+    it("al quitar un lomo el foco queda en la lista", async () => {
+      const [a, b] = [entry(), entry()];
+      mocks.removeCollectionEntry.mockResolvedValue(null);
+      mocks.getMyCollection.mockResolvedValue(response([b]));
+      const user = userEvent.setup();
+      renderShelf(response([a, b]), { initialFilters: ordered as never });
+      await user.click(await spine("Álbum 1"));
+      await menuRemove(user);
+      await screen.findByRole("button", { name: "Deshacer" });
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toContainElement(await spine("Álbum 2"));
+    });
+
+    it("en modo selección tocar un lomo lo marca sin abrir la ficha", async () => {
+      const user = userEvent.setup();
+      renderShelf(response([entry()]), { initialFilters: ordered as never });
+      await spine("Álbum 1");
+      await user.click(screen.getByRole("button", { name: "Seleccionar" }));
+      const toggle = screen.getByRole("button", { name: "Seleccionar Álbum 1, Artista 1, Vinilo" });
+      expect(toggle).toHaveAttribute("aria-pressed", "false");
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("en modo lectura no marca las privadas ni ofrece acciones en la ficha", async () => {
+      mocks.getUserCollection.mockResolvedValue(response([entry({ audience: "private" })]));
+      const user = userEvent.setup();
+      renderShelf(response([entry()]), { readOnly: true, username: "nick" });
+      await user.click(await screen.findByRole("button", { name: "Ver copia: Álbum 1, Artista 1, Vinilo" }));
+      expect(mocks.getUserCollection).toHaveBeenCalledWith("nick", expect.objectContaining({ ...ordered, pageSize: 50 }));
+      expect(screen.queryByRole("button", { name: /^Acciones de/ })).toBeNull();
+    });
+  });
+
   it("al editar una copia heredada incoherente avisa y guarda sin el atributo de vinilo", async () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "detailed");
+    installStorage("list");
     const legacy = entry({ format: "cd", attributes: ["colored-vinyl"] });
     mocks.updateCollectionEntry.mockResolvedValue({ ...legacy, attributes: [] });
     const user = userEvent.setup();
@@ -462,7 +569,7 @@ describe("CollectionShelf", () => {
   });
 
   it("agrupa por formato en secciones tituladas", () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "detailed");
+    installStorage("list");
     renderShelf(
       response([entry({ format: "vinyl" }), entry({ format: "cd" })], {
         counts: { vinyl: 1, cd: 1, cassette: 0, other: 0 },

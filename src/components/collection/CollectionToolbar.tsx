@@ -23,15 +23,17 @@ export const EMPTY_COLLECTION_FILTERS: CollectionFiltersState = {
   group: "none",
 };
 
-export function collectionFiltersActive(filters: CollectionFiltersState): boolean {
-  return Boolean(filters.q.trim() || filters.format || toolbarFiltersActive(filters) > 0);
+/** `fixedOrder`: la vista impone agrupación y orden (Lomos), así que los elegidos no cuentan. */
+export function collectionFiltersActive(filters: CollectionFiltersState, fixedOrder = false): boolean {
+  return Boolean(filters.q.trim() || filters.format || toolbarFiltersActive(filters, fixedOrder) > 0);
 }
 
 /**
  * Filtros que viven detrás de "Filtros" (edición, agrupación y orden distintos del defecto).
  * El buscador y el formato quedan a la vista, así que no cuentan.
  */
-export function toolbarFiltersActive(filters: CollectionFiltersState): number {
+export function toolbarFiltersActive(filters: CollectionFiltersState, fixedOrder = false): number {
+  if (fixedOrder) return filters.attribute ? 1 : 0;
   return (
     (filters.attribute ? 1 : 0) +
     (filters.group !== EMPTY_COLLECTION_FILTERS.group ? 1 : 0) +
@@ -46,6 +48,8 @@ interface CollectionToolbarProps {
   onSearchInput: (value: string) => void;
   onClear: () => void;
   placeholder?: string;
+  /** La vista ordena por su cuenta: Agrupar y Orden no se ofrecen ni se cuentan, y el panel lo dice. */
+  fixedOrder?: boolean;
   /** Controles al final de la fila: modo de vista y "Seleccionar". */
   children?: ReactNode;
 }
@@ -76,13 +80,14 @@ export function CollectionToolbar({
   onSearchInput,
   onClear,
   placeholder,
+  fixedOrder = false,
   children,
 }: CollectionToolbarProps) {
   const t = useTranslations("collection");
   const panelId = useId();
   const [open, setOpen] = useState(false);
-  const active = toolbarFiltersActive(filters);
-  const isFiltered = collectionFiltersActive(filters);
+  const active = toolbarFiltersActive(filters, fixedOrder);
+  const isFiltered = collectionFiltersActive(filters, fixedOrder);
   const searchLabel = placeholder ?? t("searchPlaceholder");
 
   return (
@@ -117,10 +122,7 @@ export function CollectionToolbar({
 
       {children ? <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">{children}</div> : null}
 
-      <div
-        id={panelId}
-        className={`${open ? "flex" : "hidden"} w-full flex-wrap items-center gap-2`}
-      >
+      <div id={panelId} className={`${open ? "flex" : "hidden"} w-full flex-wrap items-center gap-2`}>
         <ToolbarSelect
           label={t("editionLabel")}
           value={filters.attribute}
@@ -133,34 +135,40 @@ export function CollectionToolbar({
             </option>
           ))}
         </ToolbarSelect>
-        <ToolbarSelect
-          label={t("groupLabel")}
-          value={filters.group}
-          onChange={(value) => {
-            const group = value as CollectionGrouping;
-            // La opción de orden que coincide con el nuevo grupo deja de tener sentido (ver
-            // `availableSortOptions`): si era la elegida, cae al defecto en vez de quedar elegida pero oculta.
-            const sort = filters.sort === group ? "recent" : filters.sort;
-            onChange({ ...filters, group, sort });
-          }}
-        >
-          {GROUP_OPTIONS.map((option) => (
-            <option key={option} value={option}>
-              {t(`group.${option}`)}
-            </option>
-          ))}
-        </ToolbarSelect>
-        <ToolbarSelect
-          label={t("sortLabel")}
-          value={filters.sort}
-          onChange={(value) => onChange({ ...filters, sort: value as CollectionSort })}
-        >
-          {availableSortOptions(filters).map((option) => (
-            <option key={option} value={option}>
-              {t(`sort.${option}`)}
-            </option>
-          ))}
-        </ToolbarSelect>
+        {fixedOrder ? (
+          <p className="font-data text-xs text-paper-muted">{t("spinesOrder")}</p>
+        ) : (
+          <>
+            <ToolbarSelect
+              label={t("groupLabel")}
+              value={filters.group}
+              onChange={(value) => {
+                const group = value as CollectionGrouping;
+                // La opción de orden que coincide con el nuevo grupo deja de tener sentido (ver
+                // `availableSortOptions`): si era la elegida, cae al defecto en vez de quedar elegida pero oculta.
+                const sort = filters.sort === group ? "recent" : filters.sort;
+                onChange({ ...filters, group, sort });
+              }}
+            >
+              {GROUP_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {t(`group.${option}`)}
+                </option>
+              ))}
+            </ToolbarSelect>
+            <ToolbarSelect
+              label={t("sortLabel")}
+              value={filters.sort}
+              onChange={(value) => onChange({ ...filters, sort: value as CollectionSort })}
+            >
+              {availableSortOptions(filters).map((option) => (
+                <option key={option} value={option}>
+                  {t(`sort.${option}`)}
+                </option>
+              ))}
+            </ToolbarSelect>
+          </>
+        )}
       </div>
 
       {isFiltered ? (

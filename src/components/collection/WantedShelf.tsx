@@ -48,7 +48,7 @@ function restoreRequest(entry: WantedEntry) {
 }
 
 // Sección "En tu búsqueda" de /me/collection (openspec: redesign-collection-vitrina-phase2, D1): debajo de las copias,
-// con siluetas en la Vitrina y filas en las otras dos vistas. La consulta, la barra, la URL y el aviso de deshacer son del
+// con siluetas en Vitrina y Lomos y filas en la Lista. La consulta, la barra, la URL y el aviso de deshacer son del
 // orquestador (`CollectionShelf`); aquí viven las acciones, la ficha, la edición y "Cargar más".
 export function WantedShelf({ hidden, list, searching, mode, announce, onUndoable }: WantedShelfProps) {
   const t = useTranslations("collection");
@@ -280,7 +280,7 @@ export function WantedShelf({ hidden, list, searching, mode, announce, onUndoabl
         query.isError || query.isPending ? null : (
           <p className="font-body text-sm text-paper-muted">{t("wantedEmptyLine")}</p>
         )
-      ) : mode === null ? null : mode === "shelf" ? (
+      ) : mode === null ? null : mode !== "list" ? (
         <WantedGrid
           entries={entries}
           actions={actions}

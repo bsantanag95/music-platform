@@ -35,6 +35,7 @@ interface WantedRow {
   albumTitle: string | null;
   albumCover: string | null;
   albumDate?: string | null;
+  albumYear?: number | null;
 }
 
 /** Año a partir de `first_release_date` (`YYYY-MM-DD`, a veces parcial). */
@@ -135,7 +136,7 @@ function serializeEntry(
       coverThumbUrl: row.albumCover,
       artistId: primaryArtist?.id ?? null,
       artistName: primaryArtist?.name ?? null,
-      year: releaseYear(row.albumDate),
+      year: releaseYear(row.albumDate) ?? row.albumYear ?? null,
     },
   };
 }
@@ -152,6 +153,7 @@ const entrySelection = {
   albumTitle: releaseGroup.title,
   albumCover: releaseGroup.coverThumbUrl,
   albumDate: releaseGroup.firstReleaseDate,
+  albumYear: releaseGroup.firstReleaseYear,
 } as const;
 
 function normalizeVariant(variant: NewWantedVariant): {

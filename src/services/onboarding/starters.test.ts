@@ -33,6 +33,8 @@ function localRow(index: number, id: string) {
     coverThumbUrl: null,
     coverCheckedAt: null,
     coverBlockedAt: null,
+    coverColor: null,
+    coverColorSource: null,
   };
 }
 

@@ -86,6 +86,7 @@
   "undo": "Undo",
   "undoError": "We couldn't undo that. Try again.",
   "removeError": "We couldn't remove it. Try again.",
+  "removeErrorNamed": "We couldn't remove “{title}”. Try again.",
   "incompatibleNotice": "{count, plural, one {“{attributes}” only applies to vinyl. It will be removed when you save.} other {“{attributes}” only apply to vinyl. They will be removed when you save.}}",
   "saveEdit": "Save changes",
   "cancelEdit": "Cancel",
@@ -112,11 +113,12 @@
     "format": "By format",
     "date": "By date added"
   },
+  "spinesOrder": "Spines are sorted by format and artist.",
   "viewModeLabel": "View mode",
   "viewMode": {
     "shelf": "Display",
-    "detailed": "Detailed list",
-    "index": "Index"
+    "spines": "Spines",
+    "list": "List"
   },
   "albumUnavailable": "Album unavailable",
   "unknownArtist": "Unknown artist",

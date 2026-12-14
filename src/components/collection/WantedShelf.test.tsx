@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   updateWantedEntry: vi.fn(),
 }));
 
-const viewMode = vi.hoisted(() => ({ current: "detailed" as string }));
+const viewMode = vi.hoisted(() => ({ current: "list" as string }));
 vi.mock("./use-collection-view-mode", () => ({
   useCollectionViewMode: () => [viewMode.current, () => {}, true],
 }));
@@ -84,7 +84,7 @@ function copies(entries: CollectionEntry[], overrides: Partial<CollectionListRes
 /** Monta la página propia completa: la sección no tiene barra, URL ni aviso de deshacer propios. */
 function renderPage(
   wanted: WantedListResponse,
-  { own = copies([]), mode = "detailed", ...props }: { own?: CollectionListResponse; mode?: CollectionViewMode } & Partial<
+  { own = copies([]), mode = "list", ...props }: { own?: CollectionListResponse; mode?: CollectionViewMode } & Partial<
     Parameters<typeof CollectionShelf>[0]
   > = {},
 ) {

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { releaseGroup, type ReleaseGroupRow } from "@/db/schema";
 import { COVER_MIRROR } from "@/lib/config/cover-mirror";
 import { getStorageProvider, StorageConfigError } from "@/services/storage";
+import { dominantColorFromImage } from "@/services/images/dominant-color";
 import { coverThumbUrl, fetchCoverThumb } from "../cover-art";
 import { log } from "@/lib/log";
 
@@ -97,6 +98,9 @@ export async function mirrorCover(
       coverStorageKey: storageKey,
       coverThumbUrl: url,
       coverCheckedAt: new Date(),
+      // Los bytes ya están aquí: el color del lomo sale sin otra descarga (openspec: redesign-collection-vitrina-phase3).
+      coverColor: await dominantColorFromImage(bytes),
+      coverColorSource: url,
     })
     .where(eq(releaseGroup.id, rg.id));
 
@@ -203,6 +207,8 @@ export async function takedownCover(
       coverThumbUrl: null,
       coverStorageKey: null,
       coverBlockedAt: new Date(),
+      coverColor: null,
+      coverColorSource: null,
     })
     .where(eq(releaseGroup.id, rg.id));
 
@@ -231,7 +237,13 @@ export async function revalidateCover(
     if (rg.coverStorageKey) await deleteCoverObject(rg.coverStorageKey);
     await db
       .update(releaseGroup)
-      .set({ coverThumbUrl: null, coverStorageKey: null, coverCheckedAt: new Date() })
+      .set({
+        coverThumbUrl: null,
+        coverStorageKey: null,
+        coverCheckedAt: new Date(),
+        coverColor: null,
+        coverColorSource: null,
+      })
       .where(eq(releaseGroup.id, rg.id));
     return "missing";
   }
@@ -254,7 +266,13 @@ export async function revalidateCover(
 
   await db
     .update(releaseGroup)
-    .set({ coverStorageKey: newKey, coverThumbUrl: url, coverCheckedAt: new Date() })
+    .set({
+      coverStorageKey: newKey,
+      coverThumbUrl: url,
+      coverCheckedAt: new Date(),
+      coverColor: await dominantColorFromImage(fetched.bytes),
+      coverColorSource: url,
+    })
     .where(eq(releaseGroup.id, rg.id));
 
   if (rg.coverStorageKey) await deleteCoverObject(rg.coverStorageKey);

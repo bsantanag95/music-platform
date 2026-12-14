@@ -20,6 +20,8 @@ export interface CollectionEntry {
     artistName: string | null;
     /** Año de la primera publicación del álbum (`first_release_date`); `null` si no se conoce. */
     year?: number | null;
+    /** Color dominante de la carátula vigente, para el lomo; `null` sin carátula o sin calcular. */
+    coverColor?: string | null;
   };
 }
 

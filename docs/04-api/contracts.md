@@ -1988,8 +1988,11 @@ Vocabulario de `attributes`: `limited-edition`, `numbered`, `first-press`, `reis
 `box-set`, `regional-edition`, `bonus-tracks`, `extra-disc`, `signed`, `promo`.
 
 Forma de `entry`: `{ id, format, attributes: [...], note, audience, createdAt, updatedAt,
-album: { id, title, coverThumbUrl, artistId, artistName, year? } }`. `album.year` (aditivo en
-`redesign-collection-views`) es el año de `first_release_date`, o `null` si no se conoce.
+album: { id, title, coverThumbUrl, artistId, artistName, year?, coverColor? } }`. `album.year` (aditivo en
+`redesign-collection-views`) es el año de `first_release_date` o, si no hay fecha completa, `first_release_year`; `null` si no
+se conoce. `album.coverColor` (aditivo en `redesign-collection-vitrina-phase3`) es el color dominante de la carátula vigente
+(`#rrggbb`), ajustado para llevar texto encima; `null` sin carátula o si aún no se calculó: la respuesta no lo espera, se calcula
+después y aparece en una lectura posterior.
 
 ### `POST /api/me/collection`
 
@@ -2008,7 +2011,7 @@ conjunto completo (aditivo en `rework-collection-section`):
   listas/favoritos, que solo buscan por título). Ignora mayúsculas, tildes, apóstrofos y demás signos, y cada
   palabra debe aparecer en el título o en el artista ("dokken tooth"); un texto que es solo signos se busca
   tal cual, sin comodines (`redesign-collection-vitrina-phase2`).
-- `sort` — `recent` (default) · `alpha` (título) · `artist` · `format`.
+- `sort` — `recent` (default) · `alpha` (título) · `artist` (y, dentro de cada artista, año y título; sin año al final) · `format`.
 - `group` — `none` (default, sin agrupar) · `artist` · `format` · `date` (mes de alta). Solo afecta al orden; el
   cliente secciona.
 

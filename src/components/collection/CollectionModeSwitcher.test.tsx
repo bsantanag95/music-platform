@@ -13,15 +13,15 @@ describe("CollectionModeSwitcher", () => {
       "aria-checked",
       "true",
     );
-    expect(screen.getByRole("radio", { name: "Índice" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: "Lomos" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("cambia de modo al hacer clic", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     renderWithIntl(<CollectionModeSwitcher mode="shelf" onChange={onChange} />);
-    await user.click(screen.getByRole("radio", { name: "Lista detallada" }));
-    expect(onChange).toHaveBeenCalledWith("detailed");
+    await user.click(screen.getByRole("radio", { name: "Lista" }));
+    expect(onChange).toHaveBeenCalledWith("list");
   });
 
   it("navega con las flechas del teclado", async () => {
@@ -30,6 +30,6 @@ describe("CollectionModeSwitcher", () => {
     renderWithIntl(<CollectionModeSwitcher mode="shelf" onChange={onChange} />);
     screen.getByRole("radio", { name: "Vitrina" }).focus();
     await user.keyboard("{ArrowRight}");
-    expect(onChange).toHaveBeenCalledWith("detailed");
+    expect(onChange).toHaveBeenCalledWith("spines");
   });
 });

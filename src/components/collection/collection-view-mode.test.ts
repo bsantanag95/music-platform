@@ -4,8 +4,13 @@ import { DEFAULT_COLLECTION_VIEW_MODE, parseCollectionViewMode } from "./collect
 describe("parseCollectionViewMode", () => {
   it("acepta los modos válidos", () => {
     expect(parseCollectionViewMode("shelf")).toBe("shelf");
-    expect(parseCollectionViewMode("detailed")).toBe("detailed");
-    expect(parseCollectionViewMode("index")).toBe("index");
+    expect(parseCollectionViewMode("spines")).toBe("spines");
+    expect(parseCollectionViewMode("list")).toBe("list");
+  });
+
+  it("lee las vistas retiradas como Lista", () => {
+    expect(parseCollectionViewMode("detailed")).toBe("list");
+    expect(parseCollectionViewMode("index")).toBe("list");
   });
 
   it("cae al default ante un valor inválido, nulo o vacío", () => {

@@ -536,6 +536,11 @@ la carátula y ninguno de los ~25 lectores del read-model cambia. La resolución
   equivale a "resuelta" (ver `coverResolved` en `04-api/contracts.md`).
 - `cover_blocked_at` (`TIMESTAMPTZ`, nullable): retiro a pedido; un álbum marcado no se vuelve a
   resolver, espejar ni mostrar por hotlink.
+- `cover_color` (`TEXT`, nullable, `CHECK` `^#[0-9a-f]{6}$`) y `cover_color_source` (`TEXT`, nullable), migración `0118`: color
+  dominante de la miniatura, para los lomos de la colección física, y la URL de la que salió. **Solo vale si el origen es igual a
+  `cover_thumb_url`** (`currentCoverColor`): así un cambio de carátula lo invalida sin que cada escritor lo limpie. Origen al día
+  con color nulo = imagen ilegible, no se reintenta. El retiro borra las dos. Dato derivado: se calcula al listar una colección,
+  al espejar o con `scripts/backfill-cover-color.ts`.
 
 Con el espejo habilitado (storage configurado **y** `COVER_ART_TAKEDOWN_EMAIL`), la resolución
 hace un `GET` que sigue las redirecciones de CAA, convierte a WebP ≤250 px y guarda la clave y la

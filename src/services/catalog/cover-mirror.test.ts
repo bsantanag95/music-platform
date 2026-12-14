@@ -135,6 +135,8 @@ describe("mirrorCover", () => {
 
     expect(result).toBe(`https://cdn.example.com/${call.key}`);
     expect(chain.setValues[0]).toMatchObject({ coverStorageKey: call.key, coverThumbUrl: result });
+    // El color del lomo sale de los mismos bytes y apunta a la URL guardada.
+    expect(chain.setValues[0]).toMatchObject({ coverColor: expect.stringMatching(/^#[0-9a-f]{6}$/), coverColorSource: result });
   });
 
   it("no amplía una fuente más chica que 250 px", async () => {
@@ -188,6 +190,7 @@ describe("takedownCover", () => {
       coverThumbUrl: null,
       coverStorageKey: null,
     });
+    expect(chain.setValues[0]).toMatchObject({ coverColor: null, coverColorSource: null });
     expect((chain.setValues[0] as { coverBlockedAt: unknown }).coverBlockedAt).toBeInstanceOf(Date);
   });
 
@@ -245,7 +248,10 @@ describe("revalidateCover", () => {
     expect(result).toBe("updated");
     expect(provider.putCalls).toHaveLength(1);
     expect(provider.deleteCalls).toEqual(["old.webp"]);
-    expect(chain.setValues[0]).toMatchObject({ coverStorageKey: provider.putCalls[0]!.key });
+    expect(chain.setValues[0]).toMatchObject({
+      coverStorageKey: provider.putCalls[0]!.key,
+      coverColor: expect.stringMatching(/^#[0-9a-f]{6}$/),
+    });
     vi.unstubAllGlobals();
   });
 });
