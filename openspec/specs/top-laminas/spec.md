@@ -37,7 +37,7 @@ seguir las reglas de las listas.
 - **THEN** el archivo incluye sus Láminas con sus ítems
 
 ### Requirement: Editor
-`/me/laminas` SHALL listar las Láminas propias y `/me/laminas/<id>` SHALL permitir buscar y quitar ítems, ordenarlos con controles operables con
+Mis juegos (`/me/games`) SHALL listar las Láminas propias y `/me/cards/<id>` SHALL permitir buscar y quitar ítems, ordenarlos con controles operables con
 teclado y toque, y cambiar título, formato, audiencia y notas. Bajar a un formato con menos lugares SHALL avisar qué ítems se quitan antes de
 guardar. Subir, bajar y quitar un ítem SHALL ofrecerse en un menú por fila (sin «Subir» en el primero ni «Bajar» en el último), de modo que a
 375 px el título se lea entero o en dos líneas. Cada ítem con valoración SHALL mostrar su nota en una sola forma: el puntaje detallado si
@@ -261,7 +261,7 @@ las fuentes SHALL ir en dos columnas sin dejar una opción suelta en otra fila. 
 el editor.
 
 #### Scenario: Mismos nombres
-- **WHEN** una persona abre las dos altas en `/me/laminas`
+- **WHEN** una persona abre las dos altas en `/me/cards?nueva=top`
 - **THEN** ambas dicen «Qué incluye» y ofrecen «Discos» y «Canciones» como segmentos
 
 #### Scenario: Texto de ejemplo según el formato

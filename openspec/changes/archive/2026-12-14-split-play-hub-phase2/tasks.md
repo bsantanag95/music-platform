@@ -22,7 +22,7 @@
 - [x] 4.1 Mensajes es/en; `pnpm run i18n:client-messages` y `pnpm run api:contracts`
 - [x] 4.2 Ayuda (es/en) y su fecha: dónde están las Láminas, los juegos y los resúmenes
 - [x] 4.3 `tournaments.md`, `sharing.md`, `feature-map.md`, `docs/README.md` si corresponde
-- [ ] 4.4 Purpose de `progress-hub` (hoy "TBD") y `my-games` al archivar
+- [x] 4.4 Purpose de `progress-hub` (hoy "TBD") y `my-games` al archivar
 
 ## 5. Verificación
 
