@@ -7,6 +7,7 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -24,9 +25,10 @@ import { Dialog } from "@/components/ui/Dialog";
 import { DeleteListDialog } from "./DeleteListDialog";
 import { ListMetaForm } from "./ListMetaForm";
 import { MyListCardMenu } from "./MyListCardMenu";
+import { AudienceIcon } from "./AudienceIcon";
 import { ListCard } from "./ListCard";
 import { ListThemeMenu } from "./ListThemeMenu";
-import { ListsGrid, entityTypeKey } from "./lists-shared";
+import { emptyListSearch, ListsGrid } from "./lists-shared";
 import { ListsToolbar } from "./ListsToolbar";
 import { useListsSection } from "./ListsSection";
 import { useListFilters, type ListFiltersState } from "./use-list-filters";
@@ -37,6 +39,13 @@ const SUMMARY_LINK =
   "min-h-8 text-paper underline decoration-ink-border underline-offset-4 transition-colors hover:text-amber hover:decoration-amber [@media(pointer:coarse)]:min-h-11";
 
 const SECTION_LABEL = "font-data text-xs uppercase tracking-wider text-paper-muted";
+
+// La cantidad dice también el tipo (openspec: redesign-me-lists-phase2, D3).
+const COUNT_KEY = {
+  "release-group": "countAlbum",
+  artist: "countArtist",
+  recording: "countSong",
+} as const;
 
 // Lo que se puede agregar a una lista vacía, según su tipo (openspec: redesign-me-lists-views, D5).
 const EMPTY_HINT = {
@@ -77,7 +86,7 @@ export function MyListsTab({
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } =
     useInfiniteQuery({
       queryKey,
-      queryFn: ({ pageParam }) => getMyLists(pageParam, PAGE_SIZE, params),
+      queryFn: ({ pageParam }) => getMyLists(pageParam, PAGE_SIZE, { ...params, emptyLast: true }),
       initialPageParam: 1,
       // Con filtro de tema, clasificar saca listas del conjunto filtrado en el servidor: pedir "la página siguiente" por
       // número se saltaría otras. Se cuenta cuántas cargadas siguen cumpliendo el filtro y se pide desde ahí; las
@@ -172,9 +181,63 @@ export function MyListsTab({
     }
   };
 
-  // Fijadas arriba, como sección y no como marca (D2): la API ya las devuelve primero.
+  // Fijadas arriba, como sección y no como marca (D2): la API ya las devuelve primero. De las demás, las vacías van al
+  // final en filas, bajo "Por empezar" (openspec: redesign-me-lists-phase2, D2).
   const pinned = lists.filter((list) => list.pinned);
-  const rest = lists.filter((list) => !list.pinned);
+  const rest = lists.filter((list) => !list.pinned && list.itemCount > 0);
+  const toStart = lists.filter((list) => !list.pinned && list.itemCount === 0);
+
+  const themeMenu = (list: MyListsResponse["lists"][number]) => (
+    <ListThemeMenu
+      listTitle={list.title}
+      theme={list.theme}
+      disabled={rowBusyId === list.id}
+      onSelect={(theme) => void handleTheme(list, theme)}
+    />
+  );
+
+  const menu = (list: MyListsResponse["lists"][number]) => (
+    <MyListCardMenu
+      list={list}
+      ownerUsername={ownerUsername}
+      onTogglePin={() => void handlePin(list.id, list.pinned)}
+      onEdit={() => setEditing(list)}
+      onDelete={() => setPendingDelete(list)}
+    />
+  );
+
+  const status = (list: MyListsResponse["lists"][number]) =>
+    rowBusyId === list.id && failure === null ? (
+      <span>{t("saving")}</span>
+    ) : failure?.id === list.id ? (
+      <span role="alert" className="text-danger">
+        {failure.kind === "theme" ? tTheme("saveError") : t(failure.kind === "delete" ? "deleteError" : "pinError")}
+      </span>
+    ) : undefined;
+
+  const row = (list: MyListsResponse["lists"][number]) => {
+    const search = emptyListSearch(list.entityType);
+    return (
+      <li key={list.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-border py-2.5">
+        <div className="flex min-w-0 basis-full flex-col sm:basis-0 sm:flex-1">
+          <h3 className="line-clamp-2 break-words font-display text-sm text-paper">
+            <Link href={`/me/lists/${list.id}`} className="transition-colors hover:text-amber">
+              {list.title}
+            </Link>
+          </h3>
+          <span className="font-data text-xs text-paper-muted empty:hidden">{status(list)}</span>
+        </div>
+        {themeMenu(list)}
+        <Link
+          href={search.href}
+          className="ml-auto inline-flex min-h-8 items-center whitespace-nowrap font-display text-sm text-amber transition-colors hover:text-amber-hover sm:ml-0 [@media(pointer:coarse)]:min-h-11"
+        >
+          {t(search.labelKey)}
+        </Link>
+        {menu(list)}
+      </li>
+    );
+  };
 
   const card = (list: MyListsResponse["lists"][number]) => (
     <ListCard
@@ -186,41 +249,17 @@ export function MyListsTab({
       itemCount={list.itemCount}
       entityType={list.entityType}
       emptyHint={t(EMPTY_HINT[list.entityType])}
-      footer={
-        <ListThemeMenu
-          listTitle={list.title}
-          theme={list.theme}
-          disabled={rowBusyId === list.id}
-          onSelect={(theme) => void handleTheme(list, theme)}
-        />
-      }
+      actionInline
+      squareArtists
+      footer={themeMenu(list)}
       meta={
         <>
-          <span>{t(entityTypeKey(list.entityType))}</span>
-          <span aria-hidden>·</span>
-          <span>{t("itemsCount", { count: list.itemCount })}</span>
-          <span aria-hidden>·</span>
-          <span>{t(`audience.${list.audience}`)}</span>
+          <span>{t(COUNT_KEY[list.entityType], { count: list.itemCount })}</span>
+          <AudienceIcon audience={list.audience} label={t(`audience.${list.audience}`)} />
         </>
       }
-      subMeta={
-        rowBusyId === list.id && failure === null ? (
-          <span>{t("saving")}</span>
-        ) : failure?.id === list.id ? (
-          <span role="alert" className="text-danger">
-            {failure.kind === "theme" ? tTheme("saveError") : t(failure.kind === "delete" ? "deleteError" : "pinError")}
-          </span>
-        ) : undefined
-      }
-      action={
-        <MyListCardMenu
-          list={list}
-          ownerUsername={ownerUsername}
-          onTogglePin={() => void handlePin(list.id, list.pinned)}
-          onEdit={() => setEditing(list)}
-          onDelete={() => setPendingDelete(list)}
-        />
-      }
+      subMeta={status(list)}
+      action={menu(list)}
     />
   );
 
@@ -304,7 +343,7 @@ export function MyListsTab({
               <h2 id="my-lists-pinned" className={SECTION_LABEL}>
                 {t("pinnedSection")}
               </h2>
-              <ListsGrid cols="shelf">{pinned.map(card)}</ListsGrid>
+              <ListsGrid cols="mine">{pinned.map(card)}</ListsGrid>
             </section>
           ) : null}
           {rest.length > 0 ? (
@@ -314,7 +353,18 @@ export function MyListsTab({
                   {t("allSection")}
                 </h2>
               ) : null}
-              <ListsGrid cols="shelf">{rest.map(card)}</ListsGrid>
+              <ListsGrid cols="mine">{rest.map(card)}</ListsGrid>
+            </section>
+          ) : null}
+          {toStart.length > 0 ? (
+            <section aria-labelledby="my-lists-start" className="flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h2 id="my-lists-start" className={SECTION_LABEL}>
+                  {t("startSection")}
+                </h2>
+                <p className="font-body text-sm text-paper-muted">{t("startDescription")}</p>
+              </div>
+              <ul className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">{toStart.map(row)}</ul>
             </section>
           ) : null}
         </div>

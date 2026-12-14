@@ -11,6 +11,8 @@ export interface ListFiltersParams {
   sort?: ListSort;
   /** `none` = listas sin tema (solo `/api/me/lists`). */
   theme?: ListTheme | "none";
+  /** Las listas sin elementos, al final (solo `/api/me/lists`). */
+  emptyLast?: boolean;
 }
 
 function listFiltersQuery(filters: ListFiltersParams = {}): string {
@@ -19,6 +21,7 @@ function listFiltersQuery(filters: ListFiltersParams = {}): string {
   if (filters.entityType) params.set("entityType", filters.entityType);
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.theme) params.set("theme", filters.theme);
+  if (filters.emptyLast) params.set("emptyLast", "true");
   const query = params.toString();
   return query ? `&${query}` : "";
 }

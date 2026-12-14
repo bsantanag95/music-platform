@@ -166,6 +166,12 @@ Plan en tres fases:
 
 ## Sección `/me/lists` (cambio `rework-lists-section`)
 
+**Estantería actual** (cambio `redesign-me-lists-phase2`): página `max-w-6xl` con 2, 3 o 5 columnas. Cada tarjeta propia
+lleva el título con su menú ⋯ y una línea de datos (cantidad con su sustantivo e ícono de audiencia); las fotos de
+artistas son cuadradas solo aquí. Las listas propias vacías y no fijadas van al final, en filas bajo «Por empezar», con
+un enlace al buscador según el tipo (`/search?type=`). Crear una lista abre su detalle, y el detalle vacío ofrece el mismo
+enlace. Donde lo que sigue diga otra cosa sobre columnas, tarjetas o listas vacías, vale esto.
+
 **Estado:** ✅ Implementado, salvo la integración al feed de las listas seguidas (ver abajo).
 `/me/lists` dejó de ser "una lista de listas" y pasa a ser un **apartado con navegación
 interna propia**. Mantiene el mundo visual vigente ("The Vinyl Listening Room", `DESIGN.md`)

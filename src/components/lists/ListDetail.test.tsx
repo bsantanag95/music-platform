@@ -66,6 +66,12 @@ describe("ListDetail", () => {
     expect(screen.getByRole("link", { name: "Rumours" })).toBeInTheDocument();
   });
 
+  // openspec: redesign-me-lists-phase2
+  it("lista vacía lleva al buscador de su tipo", () => {
+    renderWithIntl(<ListDetail initial={detail({ items: [], itemCount: 0 })} />);
+    expect(screen.getByRole("link", { name: "Buscar álbumes" })).toHaveAttribute("href", "/search?type=album");
+  });
+
   it("lista vacía muestra el estado vacío", () => {
     renderWithIntl(<ListDetail initial={detail({ items: [], itemCount: 0 })} />);
     expect(screen.getByText("Esta lista todavía no tiene elementos.")).toBeInTheDocument();
