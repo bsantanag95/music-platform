@@ -239,7 +239,52 @@ describe("CollectionShelf", () => {
     expect(screen.getByText("Sin colección")).toBeInTheDocument();
   });
 
-  it("en la Estantería ofrece Quitar y Deshacer vuelve a crear la copia con sus datos", async () => {
+  it("en la Vitrina, el objeto abre la ficha de la copia y el foco vuelve al cerrarla", async () => {
+    const user = userEvent.setup();
+    renderShelf(response([entry({ attributes: ["limited-edition", "numbered"] })]));
+    const object = await screen.findByRole("button", { name: "Ver copia: Álbum 1, Vinilo, Edición limitada +1" });
+    await user.click(object);
+    const sheet = within(await screen.findByRole("dialog", { name: "Álbum 1" }));
+    expect(sheet.getByText("Edición limitada, Numerada")).toBeInTheDocument();
+    expect(sheet.getByText("portada alternativa")).toBeInTheDocument();
+    expect(sheet.getByText("Seguidores")).toBeInTheDocument();
+    expect(sheet.getByRole("link", { name: "Ver álbum" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(object).toHaveFocus();
+  });
+
+  it("de la ficha se pasa a la hoja de edición", async () => {
+    const user = userEvent.setup();
+    renderShelf(response([entry()]));
+    await user.click(await screen.findByRole("button", { name: /^Ver copia: Álbum 1/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Editar copia" }));
+    expect(await screen.findByRole("button", { name: "Guardar cambios" })).toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("una copia incoherente avisa al dueño en el pie y en la ficha", async () => {
+    const user = userEvent.setup();
+    renderShelf(response([entry({ format: "cd", attributes: ["colored-vinyl"] })]));
+    await user.click(await screen.findByRole("button", { name: "Ver copia: Álbum 1, CD" }));
+    expect(screen.getAllByText("Revisar edición")).toHaveLength(2);
+    expect(screen.getByText(/«Vinilo de color» no corresponde a CD/)).toBeInTheDocument();
+  });
+
+  it("en modo lectura la ficha no muestra audiencia, edición ni el atributo incoherente", async () => {
+    const user = userEvent.setup();
+    renderShelf(response([entry({ format: "cd", attributes: ["colored-vinyl"] })]), { readOnly: true, username: "nick" });
+    await user.click(await screen.findByRole("button", { name: "Ver copia: Álbum 1, CD" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText("portada alternativa")).toBeInTheDocument();
+    expect(sheet.getByRole("link", { name: "Ver álbum" })).toBeInTheDocument();
+    expect(sheet.queryByText("Seguidores")).toBeNull();
+    expect(sheet.queryByRole("button", { name: "Editar copia" })).toBeNull();
+    expect(screen.queryByText("Revisar edición")).toBeNull();
+    expect(sheet.queryByText(/Vinilo de color/)).toBeNull();
+  });
+
+  it("en la Vitrina ofrece Quitar y Deshacer vuelve a crear la copia con sus datos", async () => {
     const only = entry();
     mocks.removeCollectionEntry.mockResolvedValue(null);
     mocks.addCollectionEntry.mockResolvedValue({ ...only, id: "restaurada" });

@@ -9,7 +9,7 @@ describe("CollectionModeSwitcher", () => {
     renderWithIntl(<CollectionModeSwitcher mode="shelf" onChange={vi.fn()} />);
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(3);
-    expect(screen.getByRole("radio", { name: "Estantería" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "Vitrina" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
@@ -28,7 +28,7 @@ describe("CollectionModeSwitcher", () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     renderWithIntl(<CollectionModeSwitcher mode="shelf" onChange={onChange} />);
-    screen.getByRole("radio", { name: "Estantería" }).focus();
+    screen.getByRole("radio", { name: "Vitrina" }).focus();
     await user.keyboard("{ArrowRight}");
     expect(onChange).toHaveBeenCalledWith("detailed");
   });

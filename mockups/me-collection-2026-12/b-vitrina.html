@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · La vitrina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="objects.css">
+<style>
+  /* B · La vitrina: cada copia se dibuja como el objeto que es y se apoya en una repisa. */
+  .top { display: flex; flex-wrap: wrap; align-items: end; gap: 18px 24px; }
+  h1 { font-size: clamp(30px, 4.4vw, 52px); letter-spacing: -.03em; line-height: 1; }
+  .top .act { margin-left: auto; display: flex; gap: 10px; }
+  .fmts { display: flex; gap: 28px; margin-top: 26px; border-bottom: 1px solid var(--line); }
+  .fmts button { display: flex; align-items: center; gap: 9px; min-height: 48px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 15px; white-space: nowrap; }
+  .fmts button b { font-weight: 600; }
+  .fmts button:hover { color: var(--paper); }
+  .fmts button[aria-pressed=true] { color: var(--paper); border-color: var(--amber); }
+  .fmts .seek { margin-left: auto; }
+  .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; margin: 18px 0 8px; }
+  .seg { display: flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
+  .seg button { height: 42px; padding: 0 14px; font-size: 14px; color: var(--muted); }
+  .seg button[aria-pressed=true] { background: var(--s2); color: var(--paper); }
+  .answer { min-height: 26px; font-size: 15px; color: var(--muted); }
+  .answer b { color: var(--paper); font-weight: 600; }
+  /* Repisa: cada celda aporta un tramo del borde; el relleno completa la última fila */
+  .shelf { display: flex; flex-wrap: wrap; row-gap: 26px; }
+  .it { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; text-align: left; }
+  .it .stand { display: flex; align-items: flex-end; padding-right: 26px; border-bottom: 8px solid #3a2b1d; width: 100%; }
+  .it.fill { flex: 999 1 0; } .it.fill .cap { visibility: hidden; }
+  .run { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 22px 0; } .run > .sp { margin-right: 2px; }
+  .run.sh { border-bottom: 8px solid #3a2b1d; margin-top: 12px; } .lab { display: flex; gap: 8px; align-items: center; margin: 22px 0 0; font-size: 15px; color: var(--muted); } .lab b { color: var(--paper); font-weight: 600; }
+  .ls { width: 100%; border-collapse: collapse; } .ls td, .ls th { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .ls th, .ls .m { font: 12px var(--data); color: var(--muted); } .ls tr[data-id] { cursor: pointer; } .ls tr[data-id]:hover td { background: var(--s1); }
+  .cap { display: block; padding: 10px 20px 0 0; width: 0; min-width: 100%; }
+  .cap strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cap > span { display: block; font: 12px/1.5 var(--data); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .it:hover strong { color: var(--amber-2); }
+  /* Busco: solo la silueta, con la carátula apagada */
+  .seekh { display: flex; align-items: baseline; gap: 12px; margin: 56px 0 6px; scroll-margin-top: 84px; }
+  .seekh h2 { font-size: 24px; letter-spacing: -.01em; }
+  .wants .stand { border-bottom: 1px dashed #857a69; }
+  .ghost { width: 140px; height: 140px; border: 1px dashed #857a69; border-bottom: 0; padding: 8px 8px 0; }
+  .ghost img { width: 100%; height: 100%; object-fit: cover; opacity: .38; filter: grayscale(.7); }
+  .it:hover .ghost img { opacity: .8; filter: none; }
+  .cap > .ok { color: #7fb5b5; }
+  .got { margin-top: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 6px; font-size: 13px; font-weight: 600; }
+  .got:hover { border-color: var(--amber); color: var(--amber); }
+  /* Ficha de la copia */
+  .sheet { position: fixed; z-index: 60; right: 0; top: 0; bottom: 0; width: min(460px, 100vw); background: var(--s1); border-left: 1px solid var(--line-2); padding: 22px 28px; display: none; overflow: auto; }
+  .sheet.up { display: block; }
+  .sheet .stage { padding: 26px 0 0; border-bottom: 8px solid #3a2b1d; margin: 20px 0; display: flex; align-items: flex-end; }
+  .sheet h2 { font-size: 26px; line-height: 1.1; letter-spacing: -.02em; }
+  .sheet dl { display: grid; grid-template-columns: 90px 1fr; gap: 9px 12px; margin: 18px 0 22px; font-size: 15px; }
+  .sheet dt { font: 12px/1.9 var(--data); color: var(--muted); }
+  @media (max-width: 860px) {
+    .top .act { margin-left: 0; width: 100%; } .top .act .btn-amber { flex: 1; }
+    .fmts { gap: 22px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-top: 14px; } .fmts .seek { margin-left: 0; }
+    .bar { grid-template-columns: minmax(0, 1fr) auto; margin-top: 14px; } .bar .sel { display: none; } .bar .seg { grid-column: 1 / -1; } .bar .seg button { flex: 1; }
+    .it .stand { padding-right: 12px; } .ls .o { display: none; } .shelf { row-gap: 20px; } .cap { padding-right: 12px; }
+    .ghost { width: 104px; height: 104px; }
+    .hype { left: 5px; bottom: 5px; padding: 2px 5px; max-width: calc(100% - 10px); }
+  }
+</style>
+</head>
+<body>
+<main class="wide">
+  <div class="top"><h1>Colección física</h1><div class="act"><button class="btn btn-line" id="sh" aria-label="Compartir"></button><button class="btn btn-amber" id="add"></button></div></div>
+  <div class="fmts" id="fmts" role="group" aria-label="Formato"></div>
+  <div class="bar">
+    <input type="search" id="s" placeholder="¿Ya lo tengo? Álbum o artista" aria-label="Buscar entre lo que tienes y lo que buscas">
+    <button class="btn btn-line" id="so" aria-label="Ordenar"></button>
+    <div class="seg" id="seg" role="group" aria-label="Vista"><button data-v="v" aria-pressed="true">Vitrina</button><button data-v="l" aria-pressed="false">Lomos</button><button data-v="t" aria-pressed="false">Lista</button></div>
+    <button class="btn btn-line sel">Seleccionar</button>
+  </div>
+  <p class="answer" id="ans" aria-live="polite"></p>
+  <div id="own"></div>
+  <div class="seekh" id="seek"><h2>Andas buscando</h2><span class="mono" id="wn"></span></div>
+  <div class="shelf wants" id="want"></div>
+</main>
+<aside class="sheet" id="sheet" aria-label="Ficha de la copia"></aside>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (i) => document.getElementById(i), small = matchMedia("(max-width: 860px)").matches;
+$("sh").innerHTML = C.ICON.share + (small ? "" : "Compartir");
+$("add").innerHTML = C.ICON.plus + "Añadir copia";
+$("so").innerHTML = C.ICON.sort + (small ? "" : "Recientes");
+const W = small ? { vinyl: "136px", cd: "112px", cassette: "84px" } : { vinyl: "208px", cd: "164px", cassette: "112px" };
+const FILL = '<span class="it fill" aria-hidden="true"><span class="stand"></span><span class="cap"><strong>&nbsp;</strong><span>&nbsp;</span><span>&nbsp;</span></span></span>';
+const FILLW = FILL.replace('&nbsp;</span></span></span>', '&nbsp;</span><button class="got" tabindex="-1">x</button></span></span>');
+let view = { l: "l", t: "t" }[C.q.get("v")] || "v";
+const spine = (e) => `<button class="sp ${e.f}" data-id="${e.id}" aria-label="${C.esc(e.t)}, ${C.esc(e.a)}, ${C.FMT[e.f]}" style="--c1:${e.c1};--c2:${e.c2};--tx:${C.inkOn(e.c1)}"><span>${C.esc(e.t)} <small>${C.esc(e.a)}</small></span></button>`;
+const VIEWS = {
+  v: (l) => '<div class="shelf">' + l.map((e) => `<button class="it" data-id="${e.id}"><span class="stand">${C.obj(e, W[e.f])}</span><span class="cap"><strong>${C.esc(e.t)}</strong><span>${C.by(e)}</span>${C.bad(e) ? '<span class="warn">Revisar edición</span>' : `<span>${C.FMT[e.f]}</span>`}</span></button>`).join("") + FILL + "</div>",
+  // Lomos: una repisa por formato, por artista y año, como se guardan en casa.
+  l: (l) => ["vinyl", "cd", "cassette"].map((k) => [k, l.filter((e) => e.f === k).sort((a, b) => a.a.localeCompare(b.a) || (a.y ?? 0) - (b.y ?? 0))]).filter(([, g]) => g.length).map(([k, g]) => `<p class="lab">${C.ICON[k]}<b>${C.FMTS[k]}</b>${g.length}</p><div class="run sh">${g.map(spine).join("")}</div>`).join(""),
+  t: (l) => '<table class="ls"><thead><tr><th>Álbum</th><th class="o">Artista</th><th>Formato</th><th class="o">Edición</th><th class="o">Entró</th></tr></thead><tbody>' + l.map((e) => `<tr data-id="${e.id}"><td>${C.esc(e.t)}</td><td class="o">${C.esc(e.a)}</td><td class="m">${C.FMT[e.f]}</td><td class="m o">${C.bad(e) ? '<span class="warn">Revisar</span>' : C.attrs(e).join(", ")}</td><td class="m o">${C.date(e.on)}</td></tr>`).join("") + "</tbody></table>",
+};
+let f = "all";
+function draw() {
+  const q = $("s").value.trim();
+  const tabs = [["all", "Todo", C.own.length], ...["vinyl", "cd", "cassette"].filter(C.count).map((k) => [k, C.FMTS[k], C.count(k)])];
+  $("fmts").innerHTML = tabs.map(([k, l, n]) => `<button data-f="${k}" aria-pressed="${k === f}">${C.ICON[k] || ""}<b>${n}</b>${l}</button>`).join("") + `<button class="seek" data-seek><b>${C.want.length}</b>${small ? "Busco" : "Por conseguir"}</button>`;
+  const l = C.own.filter((e) => (f === "all" || e.f === f) && C.match(e, q)), w = C.want.filter((e) => C.match(e, q));
+  const fm = [...new Set(l.map((e) => C.FMT[e.f]))].join(" y ");
+  $("ans").innerHTML = !q ? "" : l.length ? `<b>Tienes ${l.length}</b> (${fm})${w.length ? ` y buscas ${w.length}` : ""}.` : w.length ? `<b>No lo tienes</b>, pero lo estás buscando.` : `<b>No lo tienes</b> ni lo estás buscando.`;
+  $("own").innerHTML = VIEWS[view](l);
+  document.querySelectorAll("#seg button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === view));
+  $("wn").textContent = `${w.length} ${w.length === 1 ? "disco" : "discos"}`;
+  $("want").innerHTML = w.map((e) => {
+    const h = C.have(e);
+    return `<div class="it"><span class="stand"><span class="ghost"><img src="${e.c}" alt=""></span></span><span class="cap"><strong>${C.esc(e.t)}</strong><span>${C.by(e)}</span>${h.length ? `<span class="ok">Tienes: ${C.FMT[h[0].f]}</span>` : `<span>Cualquier formato</span>`}<button class="got">Lo conseguí</button></span></div>`;
+  }).join("") + FILLW;
+}
+function open(id) {
+  const e = C.own.find((x) => x.id === id), at = C.attrs(e).join(", ");
+  $("sheet").innerHTML = `<button class="icon-btn" data-x aria-label="Cerrar">${C.ICON.close}</button>
+    <div class="stage open">${C.obj(e, e.f === "vinyl" ? (small ? "240px" : "300px") : e.f === "cd" ? "270px" : "180px")}</div>
+    <h2>${C.esc(e.t)}</h2><p class="mono" style="font-size:13px;margin-top:6px">${C.by(e)}</p>
+    <dl><dt>Formato</dt><dd>${C.FMT[e.f]}</dd><dt>Edición</dt><dd>${C.bad(e) ? '<span class="warn">«Vinilo de color» no va con un CD</span>' : at || "Sin detalle"}</dd><dt>Nota</dt><dd>${e.n ? `<span class="note">${C.esc(e.n)}</span>` : '<span class="link-mono">Añadir nota</span>'}</dd><dt>Entró</dt><dd>${C.date(e.on)}</dd><dt>Lo ven</dt><dd>${C.AUD[e.au]}</dd></dl>
+    <div style="display:flex;gap:8px"><button class="btn btn-line">${C.ICON.edit}Editar copia</button><button class="btn btn-line">Ver álbum</button><button class="icon-btn" style="width:44px;height:44px" aria-label="Más acciones">${C.ICON.more}</button></div>`;
+  $("sheet").classList.add("up");
+  $("sheet").querySelector("[data-x]").focus({ focusVisible: false });
+}
+document.body.addEventListener("click", (ev) => {
+  const t = ev.target.closest("[data-f],[data-v],[data-id],[data-x],[data-seek]");
+  if (!t) return;
+  if (t.dataset.v) { view = t.dataset.v; draw(); }
+  else if (t.dataset.f) { f = t.dataset.f; draw(); }
+  else if (t.dataset.id) open(t.dataset.id);
+  else if ("x" in t.dataset) $("sheet").classList.remove("up");
+  else $("seek").scrollIntoView({ behavior: "smooth" });
+});
+addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("sheet").classList.remove("up"); });
+$("s").addEventListener("input", draw);
+if (C.q.get("q")) $("s").value = C.q.get("q");
+draw();
+if (C.q.get("open")) open(C.q.get("open"));
+</script>
+</body>
+</html>

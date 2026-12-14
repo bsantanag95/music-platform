@@ -46,6 +46,12 @@
   "actionsFor": "Actions for {title}",
   "actionsMenuLabel": "Copy actions",
   "audienceBadgeLabel": "Who sees it: {audience}. Change",
+  "viewCopy": "View copy: {title}, {details}",
+  "viewAlbum": "View album",
+  "closeCopy": "Close",
+  "reviewEdition": "Check edition",
+  "reviewEditionShort": "Check",
+  "reviewEditionDetail": "{count, plural, one {“{attributes}” doesn’t match {format}.} other {“{attributes}” don’t match {format}.}}",
   "addedOn": "Added {date}",
   "editCopy": "Edit copy…",
   "editCopyTitle": "Edit copy",
@@ -112,7 +118,7 @@
   },
   "viewModeLabel": "View mode",
   "viewMode": {
-    "shelf": "Shelf",
+    "shelf": "Display",
     "detailed": "Detailed list",
     "index": "Index"
   },

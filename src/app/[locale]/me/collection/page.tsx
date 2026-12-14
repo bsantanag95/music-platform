@@ -50,8 +50,8 @@ async function CollectionPage({
   }
 
   return (
-    // Mismo ancho y título a la izquierda que Calificaciones, Favoritos, Diario y Pendientes.
-    <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-12">
+    // Ancho amplio, como Valoraciones, y título a la izquierda como las demás páginas propias.
+    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="font-display text-2xl text-paper">{t("title")}</h1>

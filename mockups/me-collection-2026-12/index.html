@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colección física (/me/collection): auditoría y propuestas (2026-12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  main.wrap { padding-top: 48px; padding-bottom: 40px; max-width: 1180px; }
+  h1 { font-size: clamp(30px, 4vw, 46px); letter-spacing: -.02em; line-height: 1.05; text-wrap: balance; }
+  .lead { margin-top: 12px; font-family: var(--body); font-size: 18px; color: var(--muted); max-width: 72ch; }
+  h2 { margin-top: 56px; font-size: 24px; }
+  h3 { font-size: 19px; }
+  p, li { font-family: var(--body); font-size: 16px; color: #d6cfc3; max-width: 78ch; }
+  .cmp { margin-top: 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .cmp figcaption { margin-top: 6px; font: 12px var(--data); color: var(--muted); }
+  .cmp img, .opt img { width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  ol.find { margin-top: 16px; display: grid; gap: 14px; list-style: decimal; padding-left: 24px; }
+  ol.find b { font-family: var(--display); font-weight: 600; color: var(--paper); }
+  .opt { margin-top: 26px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 26px; border-top: 1px solid var(--line); }
+  .opt > div { display: grid; gap: 12px; justify-items: start; }
+  .opt ul { display: grid; gap: 6px; list-style: disc; padding-left: 18px; }
+  .opt ul li { font-size: 15px; }
+  .opt .s { font: 12px var(--data); color: var(--muted); }
+  .rec { color: var(--amber); font: 12px var(--data); }
+  table { margin-top: 16px; width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; font: 15px/1.45 var(--body); color: #d6cfc3; }
+  th { font: 500 12px var(--data); color: var(--muted); }
+  td:first-child { font-family: var(--display); color: var(--paper); }
+  code { font-family: var(--data); font-size: 13px; color: var(--paper); }
+  a.t { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 860px) { .cmp { grid-template-columns: 1fr 1fr; } .opt { grid-template-columns: minmax(0, 1fr); } .tw { overflow-x: auto; } }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><span class="brand"><i>♪</i>music-platform</span><span class="mono" style="margin-left:auto">Colección física · 2026-12</span></div></header>
+<main class="wrap">
+  <h1>Tu colección física debería parecer una colección física</h1>
+  <p class="lead">Auditoría de <code>/me/collection</code> en el <code>main</code> actual, a 1440 y 375 px, y tres propuestas construidas con tus 13 copias y tus 6 búsquedas reales de la BD de pruebas.</p>
+
+  <h2>Por qué se parece a las demás</h2>
+  <p style="margin-top:8px">Quita el título y no sabrías en cuál estás. Las páginas de «Tu música» comparten columna, encabezado, barra de filtros, cuadrícula y filas. Valoraciones ya se separó con su escala de color; a Colección le falta su propia idea.</p>
+  <div class="cmp">
+    <figure><img src="shots/hoy-tengo.jpg" alt="Colección física hoy: cuadrícula de carátulas cuadradas"><figcaption>Colección, hoy</figcaption></figure>
+    <figure><img src="shots/hoy-busco.jpg" alt="Pestaña Busco hoy: filas"><figcaption>Busco, hoy</figcaption></figure>
+    <figure><img src="shots/hoy-favoritos.jpg" alt="Favoritos hoy, vacío"><figcaption>Favoritos (usuario de prueba, vacío)</figcaption></figure>
+    <figure><img src="shots/hoy-valoraciones.jpg" alt="Valoraciones hoy, con su escala"><figcaption>Valoraciones, con su escala</figcaption></figure>
+  </div>
+
+  <h2>Para qué sirve esta página</h2>
+  <p style="margin-top:8px">Es la única de «Tu música» que habla de objetos. Las demás dicen qué oíste, qué te gustó o qué quieres oír; esta dice qué tienes en casa, en qué formato y en qué edición. Responde a tres preguntas: qué tengo, cuál es esta copia y, en una tienda, si ya lo tengo.</p>
+
+  <h2>Problemas encontrados</h2>
+  <ol class="find">
+    <li><b>El formato no se ve.</b> Un vinilo y un CD son el mismo cuadrado. Lo único que los distingue es una tercera línea gris de 11 px.</li>
+    <li><b>La edición se pierde.</b> «Edición limitada» o «Con bonus tracks» es lo que hace especial a una copia. Está en esa misma línea y se corta («Edición limit…»).</li>
+    <li><b>Tres filas de controles antes del primer disco, cuatro en el móvil.</b> Pestañas, formatos, vistas y búsqueda con tres selectores, para 13 copias. En el móvil la primera carátula empieza a 536 px.</li>
+    <li><b>Tengo y Busco no se hablan.</b> Son pestañas con buscadores separados. Para saber si ya tienes o buscas un disco hay que preguntar dos veces.</li>
+    <li><b>Busco pierde la portada.</b> Seis filas con miniaturas de 48 px y seis botones ámbar iguales. Compiten entre sí y no transmiten las ganas de encontrarlos.</li>
+    <li><b>No hay ficha de la copia.</b> Tocar una carátula lleva al álbum. La nota «Portada con OBI» no aparece en la estantería.</li>
+    <li><b>Tres vistas que dicen lo mismo.</b> Estantería, Lista detallada e Índice cambian la densidad, pero ninguna enseña algo que las otras no.</li>
+    <li><b>Hay un dato incoherente sin aviso.</b> «Alone Again» es un CD marcado como «Vinilo de color». Solo se descubre al editarlo.</li>
+  </ol>
+
+  <h2>Tres propuestas</h2>
+  <p style="margin-top:8px">Las tres mantienen colores, tipografías y funciones actuales. Todas son navegables. La barra inferior cambia entre tus 13 copias y una colección simulada de 31 (discos reales, copias inventadas) para ver cómo crecen.</p>
+
+  <section class="opt">
+    <a href="b-vitrina.html"><img src="shots/b-1440.webp" alt="Propuesta B: copias dibujadas como objetos sobre repisas"></a>
+    <div><span class="rec">Recomendada</span><h3>B · La vitrina</h3>
+      <p>Cada copia se dibuja como el objeto que es: funda con el disco asomado, caja de CD con su lomo, casete. Se apoyan en una repisa y el vinilo es más grande que el CD. La edición es una pegatina de tienda.</p>
+      <ul><li>El formato se reconoce sin leer y la carátula sigue mandando.</li><li>Se ve bien con 13 copias y con 31; para cientos está la vista Lomos.</li><li>El buscador responde «¿Ya lo tengo?» mirando a la vez lo que tienes y lo que buscas.</li><li>Al tocar una copia se abre su ficha, con nota y edición.</li></ul>
+      <p class="s">En contra: caben algo menos copias por fila y las filas no alinean en columnas. La pegatina tapa un poco de carátula y en el móvil a veces se corta.</p>
+      <a class="btn btn-line" href="b-vitrina.html">Abrir B</a> </div>
+  </section>
+
+  <section class="opt">
+    <a href="a-mueble.html"><img src="shots/a-1440.webp" alt="Propuesta A: mueble de cubos con los discos de canto"></a>
+    <div><h3>A · El mueble</h3>
+      <p>Un mueble de cubos con los discos de canto, ordenados por formato y artista, como en casa. Sacas un lomo y queda a la derecha, en la mano. Lo que buscas son huecos vacíos.</p>
+      <ul><li>Es la imagen más personal y la que más copias muestra por pantalla.</li><li>Los huecos explican «Busco» sin palabras.</li></ul>
+      <p class="s">En contra: casi no se ven carátulas, y leer títulos en vertical cansa. Con pocas copias el mueble se ve vacío. El color de cada lomo hay que calcularlo a partir de la carátula.</p>
+      <a class="btn btn-line" href="a-mueble.html">Abrir A</a></div>
+  </section>
+
+  <section class="opt">
+    <a href="c-fichero.html"><img src="shots/c-1440.webp" alt="Propuesta C: fichas de papel numeradas por artista"></a>
+    <div><h3>C · El fichero</h3>
+      <p>El inventario de un coleccionista: fichas de papel numeradas, separadores por artista y la edición como sello.</p>
+      <ul><li>Es la que mejor muestra los datos de cada copia (número, entrada, nota).</li><li>El índice de artistas ayuda mucho en colecciones grandes.</li></ul>
+      <p class="s">En contra: es más archivo que disfrute. Mucho papel claro sobre un sitio oscuro, y la página es la más larga. El vinilo y el CD vuelven a ser iguales.</p>
+      <a class="btn btn-line" href="c-fichero.html">Abrir C</a></div>
+  </section>
+
+  <h2>Comparación</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Criterio</th><th>A · Mueble</th><th>B · Vitrina</th><th>C · Fichero</th></tr></thead>
+    <tbody>
+      <tr><td>Identidad propia</td><td>Muy alta</td><td>Alta</td><td>Alta</td></tr>
+      <tr><td>Reconocer el formato</td><td>Por el tamaño del lomo</td><td>Al instante, por la forma</td><td>Leyendo</td></tr>
+      <tr><td>Disfrutar las carátulas</td><td>Poco</td><td>Mucho</td><td>Medio</td></tr>
+      <tr><td>Con pocas copias</td><td>Se ve vacío</td><td>Bien</td><td>Bien</td></tr>
+      <tr><td>Con cientos de copias</td><td>Muy bien</td><td>Bien, con la vista Lomos</td><td>Bien, con el índice</td></tr>
+      <tr><td>En el móvil</td><td>Correcto</td><td>Muy bien</td><td>Largo</td></tr>
+      <tr><td>Coste</td><td>Alto</td><td>Medio</td><td>Medio</td></tr>
+    </tbody></table></div>
+
+  <h2>Recomendación: B, con los lomos de A como segunda vista</h2>
+  <p style="margin-top:8px">La vitrina es la vista de siempre y resuelve el problema principal: se ve qué objeto es cada copia. Las vistas pasan a decir cosas distintas: <b>Vitrina</b> para mirar, <a class="t" href="b-vitrina.html?n=31&v=l">Lomos</a> para una colección grande ordenada como en casa, y <a class="t" href="b-vitrina.html?v=t">Lista</a> para consultar datos. Ya están las tres dentro del mockup B.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Fase</th><th>Qué incluye</th></tr></thead>
+    <tbody>
+      <tr><td>1 · Los objetos</td><td>Vinilo, CD, casete y «otro» dibujados sobre la repisa, pegatina de edición, ancho mayor, ficha de la copia al tocarla y aviso «Revisar edición».</td></tr>
+      <tr><td>2 · Tengo y Busco juntos</td><td>Una sola página con los buscados como siluetas, buscador común que responde «¿Ya lo tengo?» y barra de dos filas.</td></tr>
+      <tr><td>3 · Lomos</td><td>Color del lomo calculado de la carátula y guardado, vista Lomos, y Lista que fusiona Detallada e Índice. La misma vitrina en el perfil ajeno, en modo lectura.</td></tr>
+    </tbody></table></div>
+  <h2>A decidir si seguimos con B</h2>
+  <ol class="find">
+    <li><b>Vinilo de color:</b> hoy solo se guarda que es «de color», no cuál. En el mockup toma un color de la carátula, lo que puede no coincidir con tu disco. Alternativa: un color neutro hasta que exista ese dato.</li>
+    <li><b>Tamaños:</b> la diferencia entre vinilo y CD está suavizada; en la realidad el CD mide menos de la mitad.</li>
+    <li><b>Sistema de diseño:</b> los surcos y la repisa necesitan una excepción en <code>DESIGN.md</code>, que hoy pide superficies planas.</li>
+  </ol>
+</main>
+</body>
+</html>

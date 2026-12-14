@@ -3,7 +3,7 @@ import type { DiaryAudience } from "@/lib/api/schemas/common";
 import type { CollectionEntryFormValue } from "./CollectionEntryForm";
 import type { CollectionGrouping } from "@/services/collection/types";
 import { albumHref, artistHref } from "@/lib/catalog-links";
-import { compatibleAttributes } from "@/services/collection/vocabulary";
+import { compatibleAttributes, incompatibleAttributes } from "@/services/collection/vocabulary";
 
 export function collectionAlbumHref(entry: CollectionEntry): string {
   return albumHref(entry.album.artistName, entry.album.title, entry.album.id);
@@ -18,6 +18,21 @@ export function collectionArtistHref(entry: CollectionEntry): string | null {
 /** "Artista · 1987", solo el artista o solo el año, según lo que se conozca. */
 export function albumByline(album: { artistName: string | null; year?: number | null }): string {
   return [album.artistName, album.year ?? null].filter((part) => part !== null && part !== "").join(" · ");
+}
+
+/**
+ * Edición de una copia tal como se muestra en la Vitrina: los atributos que van con su formato, el primero como
+ * pegatina y cuántos más hay. `conflicts` son los de una copia heredada que no le corresponden (un CD con "Vinilo de
+ * color"): no se muestran como edición, se avisa al dueño.
+ */
+export function copyEdition(format: CollectionEntry["format"], saved: CollectionEntry["attributes"] | readonly string[]) {
+  const attributes = compatibleAttributes(format, saved);
+  return {
+    attributes,
+    sticker: attributes[0] ?? null,
+    more: Math.max(0, attributes.length - 1),
+    conflicts: incompatibleAttributes(format, saved),
+  };
 }
 
 export function formatCollectionDate(iso: string, locale: string): string {

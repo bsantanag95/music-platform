@@ -46,6 +46,12 @@
   "actionsFor": "Acciones de {title}",
   "actionsMenuLabel": "Acciones de la copia",
   "audienceBadgeLabel": "Quién la ve: {audience}. Cambiar",
+  "viewCopy": "Ver copia: {title}, {details}",
+  "viewAlbum": "Ver álbum",
+  "closeCopy": "Cerrar",
+  "reviewEdition": "Revisar edición",
+  "reviewEditionShort": "Revisar",
+  "reviewEditionDetail": "{count, plural, one {«{attributes}» no corresponde a {format}.} other {«{attributes}» no corresponden a {format}.}}",
   "addedOn": "Añadida el {date}",
   "editCopy": "Editar copia…",
   "editCopyTitle": "Editar copia",
@@ -112,7 +118,7 @@
   },
   "viewModeLabel": "Modo de visualización",
   "viewMode": {
-    "shelf": "Estantería",
+    "shelf": "Vitrina",
     "detailed": "Lista detallada",
     "index": "Índice"
   },

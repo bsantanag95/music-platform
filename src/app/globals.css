@@ -47,6 +47,16 @@
   --color-list-theme-year-review: #e3a3a3;
   --color-list-theme-curiosities: #b9b39a;
   --color-list-theme-other: #a89e8e;
+
+  /* Objetos de la colección física (openspec: redesign-collection-vitrina-phase1): repisa, caja y disco. Solo para
+     `CollectionObject` y la Vitrina. */
+  --color-copy-shelf: #3a2b1d;
+  --color-copy-case: #2a2621;
+  --color-copy-disc: #1d1915;
+  --color-copy-disc-groove: #2c2721;
+  --color-copy-disc-edge: #4a433a;
+  --color-copy-label: #8a7a62;
+
   --font-display: var(--font-display-raw), system-ui, sans-serif;
   --font-body: var(--font-body-raw), Georgia, serif;
   --font-data: var(--font-data-raw), ui-monospace, monospace;
@@ -54,6 +64,25 @@
   --radius-sm: 4px;
   --radius: 6px;
   --radius-lg: 10px;
+}
+
+/* Superficies de los objetos de la colección física: los surcos del disco y el lomo estriado de la caja de CD. Única
+   excepción a la regla de superficies planas, acotada a `CollectionObject` (DESIGN.md). Un vinilo de color usa petróleo
+   fijo: la plataforma no sabe de qué color es la copia. */
+@layer components {
+  .copy-disc {
+    background:
+      radial-gradient(circle, var(--color-ink) 0 2.5%, var(--color-copy-label) 3% 17%, transparent 17.5%),
+      repeating-radial-gradient(circle, var(--color-copy-disc-groove) 0 1.5px, var(--color-copy-disc) 1.5px 3.2px);
+  }
+  .copy-disc-color {
+    background:
+      radial-gradient(circle, var(--color-ink) 0 2.5%, var(--color-paper) 3% 17%, transparent 17.5%),
+      repeating-radial-gradient(circle, var(--color-petrol-hover) 0 1.5px, var(--color-petrol) 1.5px 3.2px);
+  }
+  .copy-hinge {
+    background: repeating-linear-gradient(0deg, var(--color-ink-border) 0 2px, var(--color-copy-disc) 2px 5px);
+  }
 }
 
 /* Confirmación de las acciones del diálogo "Añadir" (ActionNotice): la tarjeta entra

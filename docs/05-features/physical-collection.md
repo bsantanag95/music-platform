@@ -69,9 +69,22 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
     no se muestra, salvo que sea el elegido (`polish-collection-page`). El segmento y el modo de
     vista elegidos usan un estado neutro: el ámbar queda para la pestaña activa. Reemplaza la línea de texto y el selector de formato. Sin barras de
     progreso ni "pendientes".
-  - **Tres modos de visualización a elegir** — Estantería (grilla de carátulas), Lista detallada,
+  - **Tres modos de visualización a elegir** — Vitrina (copias como objetos, antes "Estantería"; el
+    valor guardado sigue siendo `shelf`), Lista detallada,
     Índice —, con preferencia local por visitante (`localStorage`), global (misma mecánica que el
     detalle de lista). Ante la ausencia de carátula, silueta de disco.
+  - **Vitrina** (`redesign-collection-vitrina-phase1`): cada copia se dibuja como el objeto que es
+    (`CollectionObject`), apoyada en una repisa continua y alineada por la base: funda con el disco
+    asomado (vinilo), caja con lomo (CD, más chica), caja vertical (casete) o funda sola (otro). El
+    primer atributo que corresponde al formato va como pegatina, con "+N"; el pie dice el título
+    (enlace al álbum), "artista · año" y el formato. Un vinilo de color usa un petróleo fijo porque no
+    se guarda su color; un picture disc muestra la carátula en el disco.
+  - **Ficha de la copia** (`CollectionCopySheet`): tocar el objeto abre una hoja lateral con el
+    objeto en grande, formato, edición completa, nota, fecha de alta y audiencia, más "Ver álbum" y
+    "Editar copia". En una colección ajena no muestra audiencia ni edición. No va en la URL.
+  - **"Revisar edición"**: una copia heredada con un atributo que no va con su formato (un CD con
+    "Vinilo de color") lo avisa en el pie y en la ficha, solo a su dueño; ese atributo no llega a la
+    pegatina.
   - **Toolbar** en una sola fila: buscador con debounce (título de álbum **o** artista
     acreditado), Edición (atributo), Agrupar (sin agrupar —default— / por artista / por formato /
     por fecha de alta) y Orden (recencia / alfabético / artista / formato), con la etiqueta dentro
@@ -80,7 +93,7 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
     `history.replaceState` cuando difieren del default (sin historial ni recarga) y la página los
     lee al cargar; la pestaña Busco hace lo mismo con su búsqueda y orden.
   - **Gestión** (`redesign-collection-views`): cada copia tiene un menú **`⋯`** con "Editar copia…",
-    las tres audiencias y "Quitar" (en la Estantería, sobre la carátula; en Lista detallada,
+    las tres audiencias y "Quitar" (en la Vitrina, sobre el objeto; en Lista detallada,
     además, una insignia con la audiencia que abre el mismo menú). La edición se abre en una
     **hoja lateral** (a la derecha en pantallas anchas, desde abajo en móviles) con el mismo
     formulario que el alta y los atributos agrupados (Edición, Soporte, Región y contenido, Otros);
@@ -89,15 +102,13 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
     lectores de pantalla y, si falla, el error aparece junto a esa copia. Modo "Seleccionar" +
     barra fija en una fila: "Seleccionar todo" (lo cargado), cambio de audiencia en lote y
     **quitar en lote con confirmación** (sin deshacer; una baja por copia, como en Favoritos); en
-    ese modo tocar la carátula marca la copia (sin abrir el álbum) y la marcada se resalta.
-  - **Vistas** (`redesign-collection-views`): el pie de cada copia dice "artista · año"
-    (`album.year`) y "formato · primer atributo +N"; una copia privada lleva un candado en la
-    Estantería. Lista detallada usa filas compactas separadas por una línea, con "formato ·
+    ese modo tocar el objeto marca la copia (sin abrir su ficha) y la marcada se resalta.
+  - **Vistas** (`redesign-collection-views`): una copia privada lleva un candado en la Vitrina. Lista detallada usa filas compactas separadas por una línea, con "formato ·
     atributos" en una línea de texto, "Añadida el …" y la audiencia como ícono discreto salvo la
     Privada, que conserva nombre y ámbar (`polish-collection-page`; igual en Busco); el Índice es una
     tabla (#, Álbum, Artista, Formato, Edición, Añadida, acciones).
-  - **Página** (`refine-collection-page-phase1`): `max-w-4xl` con el título a la izquierda, como
-    las demás páginas propias; el modo de vista no salta (marcador neutro hasta leer la
+  - **Página** (`refine-collection-page-phase1`): `max-w-6xl` (como Valoraciones; también en la
+    colección ajena) con el título a la izquierda, como las demás páginas propias; el modo de vista no salta (marcador neutro hasta leer la
     preferencia); el Índice muestra los controles en la fila, sin ocultarlos hasta el hover; en
     Lista detallada agrupada por artista la fila no repite el artista; con puntero grueso los
     controles miden 44 px; las seis primeras carátulas cargan con prioridad.
