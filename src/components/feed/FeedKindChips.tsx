@@ -13,17 +13,20 @@ export function FeedKindChips({
   active,
   onChange,
   fadeOverflow = false,
+  labels,
 }: {
   kinds: readonly FeedKind[];
   active: FeedKind | undefined;
   onChange: (kind: FeedKind | undefined) => void;
   fadeOverflow?: boolean;
+  /** Etiqueta propia de un tipo en una pestaña: en Recientes, `list` son solo Láminas. */
+  labels?: Partial<Record<FeedKind, string>>;
 }) {
   const t = useTranslations("feed");
   const { ref, fadeEnd } = useOverflowFade<HTMLDivElement>();
   const options: { kind: FeedKind | undefined; label: string }[] = [
     { kind: undefined, label: t("community.chips.all") },
-    ...kinds.map((kind) => ({ kind, label: t(`community.chips.${kind}`) })),
+    ...kinds.map((kind) => ({ kind, label: labels?.[kind] ?? t(`community.chips.${kind}`) })),
   ];
   return (
     <div

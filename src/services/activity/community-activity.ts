@@ -1,6 +1,6 @@
 // Actividad reciente de la comunidad (cambio add-community-activity-surface):
-// ratings vigentes, comentarios y reseñas de álbum de cualquier usuario con
-// perfil público, sin requerir relación de seguimiento. Alimenta la sección
+// ratings vigentes, comentarios, reseñas de álbum y Láminas públicas
+// (add-games-to-activity) de cualquier usuario con perfil público, sin requerir relación de seguimiento. Alimenta la sección
 // "Recientes" de `/activity` y el preview de tamaño fijo de Inicio.
 //
 // Composición heterogénea (tres fuentes) paginada por cursor, como `listFeed`
@@ -9,14 +9,18 @@
 
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, artist, comment, rating, recording, releaseGroup, review } from "@/db/schema";
+import { appUser, artist, comment, rating, recording, releaseGroup, review, userList } from "@/db/schema";
 import { rootCommentsOnly } from "@/services/social/comment-roots";
 import { assertPageSize, beforeCursor, decodeFeedCursor, pageByCursor, sortKeySql, withKeys } from "@/services/feed/cursor";
 import {
   PRIMARY_ARTIST_ID_SQL,
   PRIMARY_ARTIST_SQL,
+  LAMINA_HAS_CONTENT,
+  listEventFeedEntry,
+  listEventFeedQuery,
   type FeedAuthor,
   type FeedComment,
+  type FeedListEvent,
   type FeedRating,
   type FeedReview,
 } from "@/services/feed/feed";
@@ -45,7 +49,7 @@ function targetType(
 }
 
 export interface CommunityActivityPage {
-  entries: (FeedRating | FeedComment | FeedReview)[];
+  entries: (FeedRating | FeedComment | FeedReview | FeedListEvent)[];
   pageSize: number;
   /** Cursor de la página siguiente (opaco), o `null` en la última. */
   nextCursor: string | null;
@@ -53,8 +57,10 @@ export interface CommunityActivityPage {
 }
 
 export interface CommunityActivityFilters {
-  // Una sola fuente (redesign-activity-page, D4): las otras dos ni se consultan.
+  // Una sola fuente (redesign-activity-page, D4): las otras ni se consultan.
   kind?: CommunityActivityKind;
+  /** Fuentes a componer; sin él, todas. Inicio pide solo las que muestra (openspec: add-games-to-activity, D5). */
+  kinds?: readonly CommunityActivityKind[];
   /**
    * Excluye la actividad del propio lector (openspec: redesign-signed-in-home-phase3): Inicio ya muestra lo
    * propio en sus bloques. `/activity` no lo pasa (tiene la pestaña «Tú» aparte).
@@ -81,9 +87,10 @@ export async function listCommunityActivity(
       : PUBLIC_PROFILE;
 
   const perSource = pageSize + 1;
-  const include = (kind: CommunityActivityKind) => !filters.kind || filters.kind === kind;
+  const include = (kind: CommunityActivityKind) =>
+    (!filters.kind || filters.kind === kind) && (!filters.kinds || filters.kinds.includes(kind));
 
-  const [ratings, comments, reviews] = await Promise.all([
+  const [ratings, comments, reviews, laminas] = await Promise.all([
     !include("rating") ? [] : db
       .select({
         id: rating.id,
@@ -186,6 +193,20 @@ export async function listCommunityActivity(
       .where(and(eq(review.moderationStatus, "visible"), visibility(review.userId), beforeCursor(review.updatedAt, review.id, cursor)))
       .orderBy(desc(review.updatedAt), desc(review.id))
       .limit(perSource),
+
+    // Solo Láminas públicas con algo que mostrar: las listas normales tienen su página en `/lists`.
+    !include("list")
+      ? []
+      : listEventFeedQuery(
+          and(
+            eq(userList.audience, "public"),
+            eq(userList.moderationStatus, "visible"),
+            LAMINA_HAS_CONTENT,
+            visibility(userList.ownerId),
+          ),
+          perSource,
+          cursor,
+        ),
   ]);
 
   const ratingEntries = withKeys(ratings, (row): FeedRating => ({
@@ -243,6 +264,11 @@ export async function listCommunityActivity(
     author: author(row.authorId, row.authorUsername, row.authorDisplayName),
   }));
 
-  const page = pageByCursor<FeedRating | FeedComment | FeedReview>([ratingEntries, commentEntries, reviewEntries], pageSize);
+  const laminaEntries = withKeys(laminas, listEventFeedEntry);
+
+  const page = pageByCursor<FeedRating | FeedComment | FeedReview | FeedListEvent>(
+    [ratingEntries, commentEntries, reviewEntries, laminaEntries],
+    pageSize,
+  );
   return { entries: page.entries, pageSize, nextCursor: page.nextCursor, hasNext: page.hasNext };
 }

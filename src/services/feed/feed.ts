@@ -15,6 +15,8 @@ import {
   review,
   userFollow,
   userList,
+  liveTournament,
+  league,
   wantedEntry,
 } from "@/db/schema";
 import type { CommentTopic } from "@/db/schema";
@@ -90,7 +92,22 @@ export interface FeedListEvent {
   event: "created" | "updated";
   audience: Audience;
   createdAt: string;
-  list: { id: string; title: string; entityType: "artist" | "release-group" | "recording"; lamina?: boolean };
+  list: {
+    id: string;
+    title: string;
+    entityType: "artist" | "release-group" | "recording";
+    lamina?: boolean;
+    laminaKind?: "top" | "tier" | "bracket";
+  };
+  author: FeedAuthor;
+}
+
+/** Torneo en vivo o liga abierto por alguien (openspec: add-games-to-activity). */
+export interface FeedGame {
+  kind: "game";
+  id: string;
+  createdAt: string;
+  game: { type: "live" | "league"; title: string; entityType: "artist" | "release-group" | "recording" };
   author: FeedAuthor;
 }
 
@@ -240,7 +257,8 @@ export type FeedEntry =
   | FeedFollowArtist
   | FeedCollection
   | FeedWanted
-  | FeedCamino;
+  | FeedCamino
+  | FeedGame;
 
 // Fuente única en `lib/api/schemas` (también la usa el selector de tipo de
 // `/me/feed`, en el cliente).
@@ -551,6 +569,117 @@ export function caminoCompletedFeedQuery(where: SQL | undefined, limit: number, 
     .limit(limit);
 }
 
+// ---------------------------------------------------------------------------
+// Listas, Láminas, torneos en vivo y ligas (openspec: add-games-to-activity). Las comparten `listFeed`,
+// `listCommunityActivity` y `listMyRecentActivity`: cada caller pasa su `where`.
+// ---------------------------------------------------------------------------
+
+/**
+ * La Lámina tiene algo que mostrar: un Top con algún puesto, una tier list con algún disco en un nivel (la bandeja no
+ * se muestra) y un cuadro siempre, porque nace completo.
+ */
+export const LAMINA_HAS_CONTENT = or(
+  and(eq(userList.kind, "top"), sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id")`),
+  and(
+    eq(userList.kind, "tier"),
+    sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id" AND i.tier IS NOT NULL)`,
+  ),
+  eq(userList.kind, "bracket"),
+)!;
+
+/** Listas y Láminas, una entrada por lista, fechada en su último cambio. */
+export function listEventFeedQuery(where: SQL | undefined, limit: number, cursor: FeedCursor | null = null) {
+  return db
+    .select({
+      id: userList.id,
+      sortAt: sortKeySql(userList.updatedAt),
+      entityType: userList.entityType,
+      title: userList.title,
+      kind: userList.kind,
+      audience: userList.audience,
+      createdAt: userList.createdAt,
+      updatedAt: userList.updatedAt,
+      authorId: userList.ownerId,
+      authorUsername: appUser.username,
+      authorDisplayName: appUser.displayName,
+    })
+    .from(userList)
+    .leftJoin(appUser, eq(userList.ownerId, appUser.id))
+    .where(and(where, beforeCursor(userList.updatedAt, userList.id, cursor)))
+    .orderBy(desc(userList.updatedAt), desc(userList.id))
+    .limit(limit);
+}
+
+type ListEventRow = Awaited<ReturnType<typeof listEventFeedQuery>>[number];
+
+export function listEventFeedEntry(row: ListEventRow): FeedListEvent {
+  const laminaKind = row.kind === "top" || row.kind === "tier" || row.kind === "bracket" ? row.kind : undefined;
+  return {
+    kind: "list",
+    id: row.id,
+    event: row.updatedAt > row.createdAt ? "updated" : "created",
+    audience: row.audience as Audience,
+    createdAt: row.updatedAt.toISOString(),
+    list: {
+      id: row.id,
+      title: row.title,
+      entityType: row.entityType as "artist" | "release-group" | "recording",
+      ...(laminaKind ? { lamina: true, laminaKind } : {}),
+    },
+    author: { id: row.authorId ?? "", username: row.authorUsername ?? "", displayName: row.authorDisplayName },
+  };
+}
+
+export function liveFeedQuery(where: SQL | undefined, limit: number, cursor: FeedCursor | null = null) {
+  return db
+    .select({
+      id: liveTournament.id,
+      sortAt: sortKeySql(liveTournament.createdAt),
+      title: liveTournament.title,
+      entityType: liveTournament.entityType,
+      createdAt: liveTournament.createdAt,
+      authorId: liveTournament.ownerId,
+      authorUsername: appUser.username,
+      authorDisplayName: appUser.displayName,
+    })
+    .from(liveTournament)
+    .leftJoin(appUser, eq(liveTournament.ownerId, appUser.id))
+    .where(and(where, eq(liveTournament.moderationStatus, "visible"), beforeCursor(liveTournament.createdAt, liveTournament.id, cursor)))
+    .orderBy(desc(liveTournament.createdAt), desc(liveTournament.id))
+    .limit(limit);
+}
+
+export function leagueFeedQuery(where: SQL | undefined, limit: number, cursor: FeedCursor | null = null) {
+  return db
+    .select({
+      id: league.id,
+      sortAt: sortKeySql(league.createdAt),
+      title: league.title,
+      entityType: league.entityType,
+      createdAt: league.createdAt,
+      authorId: league.ownerId,
+      authorUsername: appUser.username,
+      authorDisplayName: appUser.displayName,
+    })
+    .from(league)
+    .leftJoin(appUser, eq(league.ownerId, appUser.id))
+    .where(and(where, eq(league.moderationStatus, "visible"), beforeCursor(league.createdAt, league.id, cursor)))
+    .orderBy(desc(league.createdAt), desc(league.id))
+    .limit(limit);
+}
+
+type GameRow = Awaited<ReturnType<typeof liveFeedQuery>>[number];
+
+export function gameFeedEntry(type: "live" | "league", row: GameRow): FeedGame {
+  return {
+    kind: "game",
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    game: { type, title: row.title, entityType: row.entityType },
+    author: { id: row.authorId ?? "", username: row.authorUsername ?? "", displayName: row.authorDisplayName },
+  };
+}
+
 interface AlbumSourceRow {
   id: string;
   format: string | null;
@@ -787,6 +916,8 @@ export async function listFeed(
     wanteds,
     caminosCreated,
     caminosCompleted,
+    lives,
+    leagues,
   ] = await Promise.all([
     includeKind("listen")
       ? db
@@ -872,49 +1003,22 @@ export async function listFeed(
       : Promise.resolve([]),
 
     includeKind("list")
-      ? db
-          .select({
-            id: userList.id,
-            sortAt: sortKeySql(userList.updatedAt),
-            entityType: userList.entityType,
-            title: userList.title,
-            kind: userList.kind,
-            audience: userList.audience,
-            createdAt: userList.createdAt,
-            updatedAt: userList.updatedAt,
-            authorId: userList.ownerId,
-            authorUsername: appUser.username,
-            authorDisplayName: appUser.displayName,
-          })
-          .from(userList)
-          .leftJoin(appUser, eq(userList.ownerId, appUser.id))
-          .where(
-            and(
-              beforeCursor(userList.updatedAt, userList.id, cursor),
-              inArray(userList.ownerId, authorIds),
-              inArray(userList.audience, ["followers", "public"]),
-              // Una Lámina se anuncia como una lista nueva, con al menos un ítem (add-top-n-lamina-phase1).
-              or(
-                eq(userList.kind, "standard"),
-                and(eq(userList.kind, "top"), sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id")`),
-                // Una tier list, con al menos un disco en un nivel: la bandeja no se muestra (add-tier-list-lamina-phase1).
-                and(
-                  eq(userList.kind, "tier"),
-                  sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id" AND i.tier IS NOT NULL)`,
-                ),
-                // Un cuadro nace completo (add-tournaments-phase1): se anuncia como las demás Láminas.
-                eq(userList.kind, "bracket"),
-              ),
-              // Una lista oculta por moderación no se anuncia (expand-feed-coverage).
-              eq(userList.moderationStatus, "visible"),
-              // Las colecciones generadas de /explore no son actividad de nadie (automate-explore-collections).
-              notGeneratedCollectionCondition(),
-              BLOCKED_SQL(viewerId, userList.ownerId),
-              ...(searchPattern ? [ilike(userList.title, searchPattern)] : []),
-            ),
-          )
-          .orderBy(desc(userList.updatedAt), desc(userList.id))
-          .limit(perSource)
+      ? listEventFeedQuery(
+          and(
+            inArray(userList.ownerId, authorIds),
+            inArray(userList.audience, ["followers", "public"]),
+            // Una Lámina se anuncia como una lista nueva, con al menos un ítem (add-top-n-lamina-phase1).
+            or(eq(userList.kind, "standard"), LAMINA_HAS_CONTENT),
+            // Una lista oculta por moderación no se anuncia (expand-feed-coverage).
+            eq(userList.moderationStatus, "visible"),
+            // Las colecciones generadas de /explore no son actividad de nadie (automate-explore-collections).
+            notGeneratedCollectionCondition(),
+            BLOCKED_SQL(viewerId, userList.ownerId),
+            ...(searchPattern ? [ilike(userList.title, searchPattern)] : []),
+          ),
+          perSource,
+          cursor,
+        )
       : Promise.resolve([]),
 
     // rating/comment no tienen columna de audiencia propia: se tratan como
@@ -1164,6 +1268,31 @@ export async function listFeed(
           cursor,
         )
       : Promise.resolve([]),
+
+    // Torneos en vivo y ligas que abren los seguidos (openspec: add-games-to-activity).
+    includeKind("game")
+      ? liveFeedQuery(
+          and(
+            inArray(liveTournament.ownerId, authorIds),
+            BLOCKED_SQL(viewerId, liveTournament.ownerId),
+            ...(searchPattern ? [ilike(liveTournament.title, searchPattern)] : []),
+          ),
+          perSource,
+          cursor,
+        )
+      : Promise.resolve([]),
+
+    includeKind("game")
+      ? leagueFeedQuery(
+          and(
+            inArray(league.ownerId, authorIds),
+            BLOCKED_SQL(viewerId, league.ownerId),
+            ...(searchPattern ? [ilike(league.title, searchPattern)] : []),
+          ),
+          perSource,
+          cursor,
+        )
+      : Promise.resolve([]),
   ]);
 
   const author = (id: string, username: string | null, displayName: string | null): FeedAuthor => ({
@@ -1223,20 +1352,7 @@ export async function listFeed(
     };
   });
 
-  const listEntries = withKeys(lists, (row): FeedEntry => ({
-    kind: "list",
-    id: row.id,
-    event: row.updatedAt > row.createdAt ? "updated" : "created",
-    audience: row.audience as Audience,
-    createdAt: row.updatedAt.toISOString(),
-    list: {
-      id: row.id,
-      title: row.title,
-      entityType: row.entityType as "artist" | "release-group" | "recording",
-      ...(row.kind === "top" || row.kind === "tier" || row.kind === "bracket" ? { lamina: true } : {}),
-    },
-    author: author(row.authorId, row.authorUsername, row.authorDisplayName),
-  }));
+  const listEntries = withKeys(lists, (row): FeedEntry => listEventFeedEntry(row));
 
   const ratingEntries = withKeys(ratings, (row): FeedEntry => {
     const type: "artist" | "release-group" | "recording" = row.artistId
@@ -1335,8 +1451,14 @@ export async function listFeed(
     ...withKeys(caminosCompleted, (row): FeedEntry => caminoFeedEntry(row, "completed", row.at!)),
   ];
 
+  const gameEntries = [
+    ...withKeys(lives, (row): FeedEntry => gameFeedEntry("live", row)),
+    ...withKeys(leagues, (row): FeedEntry => gameFeedEntry("league", row)),
+  ];
+
   const page = pageByCursor(
     [
+      gameEntries,
       listenEntries,
       favoriteEntries,
       listEntries,

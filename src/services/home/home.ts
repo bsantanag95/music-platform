@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { ApiError } from "@/lib/api/errors";
@@ -19,6 +19,8 @@ import {
   userList,
   userListItem,
   wantedEntry,
+  league,
+  liveTournament,
 } from "@/db/schema";
 import type { CommentTopic } from "@/db/schema";
 import { rootCommentsOnly } from "@/services/social/comment-roots";
@@ -31,6 +33,12 @@ import {
   collectionFeedQuery,
   wantedFeedEntry,
   wantedFeedQuery,
+  LAMINA_HAS_CONTENT,
+  listEventFeedEntry,
+  listEventFeedQuery,
+  liveFeedQuery,
+  leagueFeedQuery,
+  gameFeedEntry,
   PRIMARY_ARTIST_ID_SQL,
   PRIMARY_ARTIST_SQL,
   RECORDING_ALBUM_ID_SQL,
@@ -44,6 +52,7 @@ import type {
   FeedComment,
   FeedFollow,
   FeedFollowArtist,
+  FeedGame,
   FeedListEvent,
   FeedListenEntry,
   FeedRating,
@@ -51,6 +60,7 @@ import type {
   FeedWanted,
 } from "@/services/feed/feed";
 import type { Audience } from "@/services/social/types";
+import type { RecentActivityEntry } from "@/lib/api/schemas/feed";
 import { activeUserCondition } from "@/services/auth/account-status";
 import { assertPageSize, beforeCursor, decodeFeedCursor, pageByCursor, sortKeySql, withKeys } from "@/services/feed/cursor";
 import { COMMENT_LIKE_COUNT_SQL, thresholdedLikeCount } from "@/services/social/comment-likes";
@@ -242,10 +252,15 @@ export async function listMyRecentListens(userId: string, limit = 8): Promise<Ho
  * cada fuente lee `pageSize + 1` filas anteriores al cursor y la fusión usa la
  * misma clave `(fecha, id)`.
  */
+type RecentKind = RecentActivityEntry["kind"];
+
 export async function listMyRecentActivity(
   userId: string,
   cursorParam: string | null = null,
   pageSize = 5,
+  // Fuentes a componer; sin él, todas. Inicio pide solo las que muestra: si las Láminas o los torneos ocuparan las
+  // primeras posiciones, «Última vez» no encontraría nada y trataría la cuenta como nueva (add-games-to-activity, D5).
+  options: { kinds?: readonly RecentKind[] } = {},
 ): Promise<{
   entries: (
     | FeedListenEntry
@@ -257,6 +272,8 @@ export async function listMyRecentActivity(
     | FeedCollection
     | FeedWanted
     | FeedCamino
+    | FeedListEvent
+    | FeedGame
   )[];
   pageSize: number;
   /** Cursor de la página siguiente (opaco), o `null` en la última. */
@@ -267,6 +284,8 @@ export async function listMyRecentActivity(
   const cursor = decodeFeedCursor(cursorParam);
   const perSource = pageSize + 1;
   const followedUser = alias(appUser, "followed_user");
+  const include = (kind: RecentKind) => !options.kinds || options.kinds.includes(kind);
+  const skipped: [] = [];
 
   const [
     listens,
@@ -279,8 +298,13 @@ export async function listMyRecentActivity(
     wanteds,
     caminosCreated,
     caminosCompleted,
+    lists,
+    lives,
+    leagues,
   ] = await Promise.all([
-    db
+    !include("listen")
+      ? skipped
+      : db
       .select({
         id: listenEntry.id,
         sortAt: sortKeySql(listenEntry.createdAt),
@@ -312,8 +336,9 @@ export async function listMyRecentActivity(
       .where(and(eq(listenEntry.userId, userId), beforeCursor(listenEntry.createdAt, listenEntry.id, cursor)))
       .orderBy(desc(listenEntry.createdAt), desc(listenEntry.id))
       .limit(perSource),
-
-    db
+    !include("rating")
+      ? skipped
+      : db
       .select({
         id: rating.id,
         sortAt: sortKeySql(rating.updatedAt),
@@ -343,8 +368,9 @@ export async function listMyRecentActivity(
       .where(and(eq(rating.userId, userId), beforeCursor(rating.updatedAt, rating.id, cursor)))
       .orderBy(desc(rating.updatedAt), desc(rating.id))
       .limit(perSource),
-
-    db
+    !include("comment")
+      ? skipped
+      : db
       .select({
         id: comment.id,
         sortAt: sortKeySql(comment.createdAt),
@@ -373,8 +399,9 @@ export async function listMyRecentActivity(
       .where(and(rootCommentsOnly(), isNull(comment.duelId), eq(comment.userId, userId), beforeCursor(comment.createdAt, comment.id, cursor)))
       .orderBy(desc(comment.createdAt), desc(comment.id))
       .limit(perSource),
-
-    db
+    !include("review")
+      ? skipped
+      : db
       .select({
         id: review.id,
         sortAt: sortKeySql(review.updatedAt),
@@ -405,7 +432,9 @@ export async function listMyRecentActivity(
 
     // Actividad propia: sin regla de visibilidad (siempre visible para el
     // propio lector), a diferencia de la misma fuente en `listFeed`.
-    db
+    !include("follow")
+      ? skipped
+      : db
       .select({
         id: userFollow.id,
         sortAt: sortKeySql(userFollow.updatedAt),
@@ -425,7 +454,9 @@ export async function listMyRecentActivity(
 
     // Actividad propia: sin regla de visibilidad (un artista no tiene perfil
     // privado, y es la actividad del propio lector).
-    db
+    !include("follow-artist")
+      ? skipped
+      : db
       .select({
         id: artistFollow.id,
         sortAt: sortKeySql(artistFollow.createdAt),
@@ -444,10 +475,33 @@ export async function listMyRecentActivity(
 
     // Colección, wishlist y Caminos propios (openspec: expand-feed-coverage):
     // mismas fuentes que `listFeed`, sin filtro de audiencia (contenido propio).
-    collectionFeedQuery(eq(collectionEntry.userId, userId), perSource, cursor),
-    wantedFeedQuery(eq(wantedEntry.userId, userId), perSource, cursor),
-    caminoCreatedFeedQuery(and(...caminoBaseConditions([userId])), perSource, cursor),
-    caminoCompletedFeedQuery(and(...caminoBaseConditions([userId])), perSource, cursor),
+    !include("collection")
+      ? skipped
+      : collectionFeedQuery(eq(collectionEntry.userId, userId), perSource, cursor),
+    !include("wanted")
+      ? skipped
+      : wantedFeedQuery(eq(wantedEntry.userId, userId), perSource, cursor),
+    !include("camino")
+      ? skipped
+      : caminoCreatedFeedQuery(and(...caminoBaseConditions([userId])), perSource, cursor),
+    !include("camino")
+      ? skipped
+      : caminoCompletedFeedQuery(and(...caminoBaseConditions([userId])), perSource, cursor),
+    // Listas, Láminas y torneos propios (add-games-to-activity): con cualquier audiencia, porque solo los ve su dueño.
+    // Una Lámina sin nada que mostrar no aparece; lo oculto por moderación tampoco.
+    !include("list")
+      ? skipped
+      : listEventFeedQuery(
+          and(
+            eq(userList.ownerId, userId),
+            eq(userList.moderationStatus, "visible"),
+            or(eq(userList.kind, "standard"), LAMINA_HAS_CONTENT),
+          ),
+          perSource,
+          cursor,
+        ),
+    !include("game") ? skipped : liveFeedQuery(eq(liveTournament.ownerId, userId), perSource, cursor),
+    !include("game") ? skipped : leagueFeedQuery(eq(league.ownerId, userId), perSource, cursor),
   ]);
 
   const listenEntries = withKeys(listens, (row): FeedListenEntry => ({
@@ -550,7 +604,9 @@ export async function listMyRecentActivity(
     | FeedFollowArtist
     | FeedCollection
     | FeedWanted
-    | FeedCamino;
+    | FeedCamino
+    | FeedListEvent
+    | FeedGame;
   const page = pageByCursor<RecentEntry>(
     [
       listenEntries,
@@ -563,6 +619,9 @@ export async function listMyRecentActivity(
       withKeys(wanteds, (row) => wantedFeedEntry(row)),
       withKeys(caminosCreated, (row) => caminoFeedEntry(row, "created", row.at!)),
       withKeys(caminosCompleted, (row) => caminoFeedEntry(row, "completed", row.at!)),
+      withKeys(lists, listEventFeedEntry),
+      withKeys(lives, (row) => gameFeedEntry("live", row)),
+      withKeys(leagues, (row) => gameFeedEntry("league", row)),
     ],
     pageSize,
   );

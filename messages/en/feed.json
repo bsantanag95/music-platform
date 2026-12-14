@@ -40,7 +40,9 @@
       "favorite": "Favorites",
       "collection": "Collection",
       "wanted": "Wanted",
-      "camino": "To complete"
+      "camino": "To complete",
+      "game": "Tournaments",
+      "lamina": "Tier lists and tops"
     },
     "emptyFiltered": {
       "title": "Nothing of this type yet",
@@ -126,7 +128,8 @@
     "review": "Review",
     "collection": "Collection",
     "wanted": "Looking for",
-    "camino": "List to complete"
+    "camino": "List to complete",
+    "game": "Tournament"
   },
   "context": {
     "first_listen": "First listen",
@@ -178,5 +181,37 @@
   "lamina": {
     "created": "Published a Card",
     "updated": "Updated a Card"
+  },
+  "laminaKind": {
+    "top": {
+      "created": "Published a Top",
+      "updated": "Updated a Top"
+    },
+    "tier": {
+      "created": "Published a tier list",
+      "updated": "Updated a tier list"
+    },
+    "bracket": {
+      "created": "Published a bracket",
+      "updated": "Updated a bracket"
+    }
+  },
+  "laminaOwn": {
+    "top": {
+      "created": "Made a Top",
+      "updated": "Updated a Top"
+    },
+    "tier": {
+      "created": "Made a tier list",
+      "updated": "Updated a tier list"
+    },
+    "bracket": {
+      "created": "Made a bracket",
+      "updated": "Updated a bracket"
+    }
+  },
+  "game": {
+    "live": "Opened a live tournament",
+    "league": "Started a league"
   }
 }

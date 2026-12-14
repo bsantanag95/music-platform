@@ -19,11 +19,11 @@ export function tabFromParam(value: string | null | undefined): ActivitySource {
 }
 
 // Tipos que ofrece cada pestaña como chips (`?kind=`, redesign-activity-page, fase 2), en el orden en que se muestran.
-// "Recientes" solo compone valoraciones, comentarios y reseñas; "Siguiendo" suma escuchas y listas de entre los tipos
-// que ya filtra `/api/me/feed`. "Tú" reutiliza el rastro de Inicio, que no filtra.
+// "Recientes" compone valoraciones, comentarios, reseñas y Láminas públicas (`list`); "Siguiendo" suma escuchas, listas y
+// torneos de entre los tipos que ya filtra `/api/me/feed`. "Tú" reutiliza el rastro de Inicio, que no filtra.
 export const ACTIVITY_FILTER_KINDS = {
-  recent: ["review", "comment", "rating"],
-  "from-following": ["review", "comment", "rating", "listen", "list"],
+  recent: ["review", "comment", "rating", "list"],
+  "from-following": ["review", "comment", "rating", "listen", "list", "game"],
   own: [],
 } as const satisfies Record<ActivitySource, readonly FeedKind[]>;
 

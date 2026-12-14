@@ -35,6 +35,7 @@ export const SUMMARY_KINDS = [
   "favorite",
   "follow",
   "followArtist",
+  "game",
 ] as const;
 export type SummaryKind = (typeof SUMMARY_KINDS)[number];
 
@@ -73,6 +74,8 @@ function summaryKind(entry: FeedEntry): SummaryKind | null {
       return "follow";
     case "follow-artist":
       return "followArtist";
+    case "game":
+      return "game";
   }
 }
 

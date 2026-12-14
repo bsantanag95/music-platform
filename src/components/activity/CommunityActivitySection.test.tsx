@@ -174,12 +174,12 @@ describe("CommunityActivitySection", () => {
   describe("filtros por tipo (redesign-activity-page, fase 2)", () => {
     const one = { entries: [entry], nextCursor: null, pageSize: 10, hasNext: false };
 
-    it("'Recientes' ofrece Todo, Reseñas, Comentarios y Valoraciones, con Todo seleccionado", () => {
+    it("'Recientes' ofrece Todo, Reseñas, Comentarios, Valoraciones y Tier lists y tops, con Todo seleccionado", () => {
       render(<CommunityActivitySection source="recent" initial={one} />);
 
       const group = screen.getByRole("group", { name: "Filtrar por tipo" });
       const chips = [...group.querySelectorAll("button")];
-      expect(chips.map((chip) => chip.textContent)).toEqual(["Todo", "Reseñas", "Comentarios", "Valoraciones"]);
+      expect(chips.map((chip) => chip.textContent)).toEqual(["Todo", "Reseñas", "Comentarios", "Valoraciones", "Tier lists y tops"]);
       expect(screen.getByRole("button", { name: "Todo" })).toHaveAttribute("aria-pressed", "true");
     });
 
@@ -187,6 +187,7 @@ describe("CommunityActivitySection", () => {
       const { unmount } = render(<CommunityActivitySection source="from-following" initial={one} />);
       expect(screen.getByRole("button", { name: "Escuchas" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Listas" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Torneos" })).toBeInTheDocument();
       unmount();
 
       render(<CommunityActivitySection source="own" initial={one} />);

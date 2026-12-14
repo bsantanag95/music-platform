@@ -132,7 +132,13 @@ export function CommunityActivitySection({
         // de borde a borde; desde `lg` vuelven a su lugar, porque la fila entra completa y el riel ya es fijo
         // (redesign-activity-phase1). Al vivir dentro de la sección, dejan de estar fijos cuando la lista termina.
         <div className="sticky top-[4.3125rem] z-10 -mx-4 border-b border-ink-border bg-ink/90 px-4 py-2.5 backdrop-blur-md supports-[backdrop-filter]:bg-ink/75 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
-          <FeedKindChips kinds={kinds} active={kind} onChange={setKind} fadeOverflow />
+          <FeedKindChips
+            kinds={kinds}
+            active={kind}
+            onChange={setKind}
+            fadeOverflow
+            labels={source === "recent" ? { list: t("community.chips.lamina") } : undefined}
+          />
         </div>
       ) : null}
 
