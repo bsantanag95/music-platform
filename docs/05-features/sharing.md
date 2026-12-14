@@ -311,8 +311,8 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
     pasa a «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve al estante sin crear nada al
     volver (ADR 0079).
   - **Pendiente (fase 2):** comparar tiers (la tuya contra la comunidad o contra otra persona, en la línea de «Tú
-    vs. otra persona», §4.4), tiers de la comunidad en géneros, décadas y premios, y tier lists en la actividad y en
-    Inicio.
+    vs. otra persona», §4.4), tiers de la comunidad en géneros, décadas y premios. Las tier lists ya salen en la actividad
+    (`add-games-to-activity`) y en Inicio.
 
 ### 4.3b Cuadro — *de autor* (`add-tournaments-phase1`, tramo B)
 

@@ -72,16 +72,31 @@ const reviewRow = (id: string, date: string) => ({
   authorDisplayName: author.displayName,
 });
 
-// listCommunityActivity consulta rating, comment, review en ese orden (Promise.all).
-function mockSources(ratings: unknown[], comments: unknown[], reviews: unknown[]) {
+// listCommunityActivity consulta rating, comment, review y Láminas en ese orden (Promise.all).
+function mockSources(ratings: unknown[], comments: unknown[], reviews: unknown[], laminas: unknown[] = []) {
   mocks.db.select
     .mockReturnValueOnce(sourceQuery(ratings))
     .mockReturnValueOnce(sourceQuery(comments))
-    .mockReturnValueOnce(sourceQuery(reviews));
+    .mockReturnValueOnce(sourceQuery(reviews))
+    .mockReturnValueOnce(sourceQuery(laminas));
 }
 
+const laminaRow = (id: string, date: string) => ({
+  id,
+  title: "Mis años 70",
+  entityType: "release-group",
+  kind: "tier",
+  audience: "public",
+  createdAt: new Date(date),
+  updatedAt: new Date(date),
+  authorId: author.id,
+  authorUsername: author.username,
+  authorDisplayName: author.displayName,
+});
+
 describe("listCommunityActivity", () => {
-  beforeEach(() => vi.clearAllMocks());
+  // `mockReset`: un test que no consume todas sus fuentes no debe dejarlas en cola para el siguiente.
+  beforeEach(() => mocks.db.select.mockReset());
 
   it("fusiona ratings, comentarios y reseñas ordenados por fecha descendente", async () => {
     mockSources(
@@ -122,6 +137,49 @@ describe("listCommunityActivity", () => {
 
     expect(result.entries).toHaveLength(10);
     expect(result.hasNext).toBe(true);
+  });
+
+  // openspec: add-games-to-activity
+  it("mezcla las Láminas públicas por fecha y nombra su tipo", async () => {
+    mockSources(
+      [ratingRow("00000000-0000-4000-8000-000000000003", "2026-01-01T00:00:00Z")],
+      [],
+      [],
+      [laminaRow("00000000-0000-4000-8000-000000000006", "2026-01-05T00:00:00Z")],
+    );
+
+    const result = await listCommunityActivity(null, null, 10);
+
+    expect(result.entries.map((entry) => entry.kind)).toEqual(["list", "rating"]);
+    expect(result.entries[0]).toMatchObject({ list: { lamina: true, laminaKind: "tier" }, audience: "public" });
+  });
+
+  it("solo consulta las Láminas con audiencia pública, visibles y con contenido", async () => {
+    const wheres: SQL[] = [];
+    const where = vi.fn((condition: SQL) => {
+      wheres.push(condition);
+      return { orderBy: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })) };
+    });
+    const chain = { innerJoin: vi.fn(() => chain), leftJoin: vi.fn(() => chain), where };
+    mocks.db.select.mockReturnValueOnce({ from: vi.fn(() => chain) });
+
+    await listCommunityActivity(null, null, 10, { kind: "list" });
+
+    expect(mocks.db.select).toHaveBeenCalledTimes(1);
+    const query = new PgDialect().sqlToQuery(wheres[0]!);
+    expect(query.sql).toContain('"audience" = $');
+    expect(query.sql).toContain('"moderation_status" = $');
+    expect(query.sql).toContain("i.tier IS NOT NULL");
+    expect(query.params).toContain("public");
+    expect(query.params).not.toContain("standard");
+  });
+
+  it("con `kinds` solo compone las fuentes pedidas", async () => {
+    mockSources([], [], []);
+
+    await listCommunityActivity(null, null, 10, { kinds: ["rating", "comment", "review"] });
+
+    expect(mocks.db.select).toHaveBeenCalledTimes(3);
   });
 
   it("valida la paginación", async () => {
@@ -166,7 +224,7 @@ describe("listCommunityActivity", () => {
       const chain = { innerJoin: vi.fn(() => chain), leftJoin: vi.fn(() => chain), where };
       return { from: vi.fn(() => chain) };
     };
-    mocks.db.select.mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing());
+    for (let i = 0; i < 4; i++) mocks.db.select.mockReturnValueOnce(capturing());
 
     await listCommunityActivity(null, null, 10);
 
@@ -180,7 +238,7 @@ describe("listCommunityActivity", () => {
   });
 
   // openspec: redesign-signed-in-home-phase3
-  it("con excludeViewer deja fuera al propio lector en las tres fuentes; sin él, no", async () => {
+  it("con excludeViewer deja fuera al propio lector en todas las fuentes; sin él, no", async () => {
     const dialect = new PgDialect();
     const viewer = "00000000-0000-4000-8000-0000000000aa";
     const run = async (excludeViewer: boolean) => {
@@ -195,14 +253,14 @@ describe("listCommunityActivity", () => {
         const chain = { innerJoin: vi.fn(() => chain), leftJoin: vi.fn(() => chain), where };
         return { from: vi.fn(() => chain) };
       };
-      mocks.db.select.mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing()).mockReturnValueOnce(capturing());
+      for (let i = 0; i < 4; i++) mocks.db.select.mockReturnValueOnce(capturing());
       await listCommunityActivity(viewer, null, 10, { excludeViewer });
       return wheres.map((w) => dialect.sqlToQuery(w));
     };
 
     const excluded = await run(true);
-    expect(excluded).toHaveLength(3);
-    for (const query of excluded) expect(query.sql).toMatch(/"user_id" <> \$/);
+    expect(excluded).toHaveLength(4);
+    for (const query of excluded) expect(query.sql).toMatch(/"(user|owner)_id" <> \$/);
     for (const query of await run(false)) expect(query.sql).not.toContain("<>");
   });
 });

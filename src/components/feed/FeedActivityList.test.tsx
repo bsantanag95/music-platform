@@ -1205,3 +1205,41 @@ describe("bloques intercalados (redesign-activity-phase3)", () => {
     expect(container.querySelectorAll(":scope > ul > li")).toHaveLength(6);
   });
 });
+
+describe("Láminas, torneos en vivo y ligas (add-games-to-activity)", () => {
+  const tier: FeedEntry = {
+    kind: "list",
+    id: "00000000-0000-4000-8000-0000000000e1",
+    event: "created",
+    audience: "private",
+    createdAt: "2026-08-03T20:00:00Z",
+    list: { id: "00000000-0000-4000-8000-0000000000e1", title: "Mis años 70", entityType: "release-group", lamina: true, laminaKind: "tier" },
+    author,
+  };
+  const game = (type: "live" | "league"): FeedEntry => ({
+    kind: "game",
+    id: `00000000-0000-4000-8000-00000000000${type === "live" ? "a" : "b"}`,
+    createdAt: "2026-08-02T20:00:00Z",
+    game: { type, title: type === "live" ? "Copa de discos" : "Liga de canciones", entityType: "release-group" },
+    author,
+  });
+
+  it("nombra el tipo de Lámina; en el rastro propio dice que se armó y muestra la audiencia", () => {
+    const { unmount } = renderWithIntl(<FeedActivityList entries={[tier]} />);
+    expect(screen.getByText(/Publicó una tier list/)).toBeInTheDocument();
+    unmount();
+
+    renderWithIntl(<FeedActivityList entries={[tier]} variant="own" />);
+    expect(screen.getByText(/Armó una tier list/)).toBeInTheDocument();
+    expect(screen.getByText("Privado", { exact: false })).toBeInTheDocument();
+  });
+
+  it("un torneo en vivo y una liga enlazan a su página", () => {
+    renderWithIntl(<FeedActivityList entries={[game("live"), game("league")]} />);
+
+    expect(screen.getByText(/Abrió un torneo en vivo/)).toBeInTheDocument();
+    expect(screen.getByText(/Empezó una liga/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Copa de discos" })).toHaveAttribute("href", expect.stringContaining("/live/"));
+    expect(screen.getByRole("link", { name: "Liga de canciones" })).toHaveAttribute("href", expect.stringContaining("/leagues/"));
+  });
+});

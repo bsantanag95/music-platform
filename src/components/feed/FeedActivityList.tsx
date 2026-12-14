@@ -611,7 +611,8 @@ function ReviewCard({
   );
 }
 
-function actionLabel(entry: FeedEntry, t: FeedT): string {
+// `own`: el rastro propio. Ahí una Lámina privada no se «publicó», así que se dice que se armó.
+function actionLabel(entry: FeedEntry, t: FeedT, own = false): string {
   switch (entry.kind) {
     case "listen":
       return t(`context.${entry.listenContext}`);
@@ -625,7 +626,10 @@ function actionLabel(entry: FeedEntry, t: FeedT): string {
       // El título ya no va acá: pasa a ser su propio titular (ver `ReviewKicker`).
       return t("reviewVerb");
     case "list":
+      if (entry.list.laminaKind) return t(`${own ? "laminaOwn" : "laminaKind"}.${entry.list.laminaKind}.${entry.event}`);
       return entry.list.lamina ? t(`lamina.${entry.event}`) : t(`list.${entry.event}`);
+    case "game":
+      return t(`game.${entry.game.type}`);
     case "follow":
       return t("followVerb");
     case "follow-artist":
@@ -745,6 +749,14 @@ function targetLink(
       artistHref: null,
     };
   }
+  if (entry.kind === "game") {
+    return {
+      href: entry.game.type === "live" ? `/live/${entry.id}` : `/leagues/${entry.id}`,
+      label: entry.game.title,
+      artist: null,
+      artistHref: null,
+    };
+  }
   if (entry.kind === "camino") {
     return {
       href: `/users/${encodeURIComponent(entry.author.username)}/caminos/${entry.camino.id}`,
@@ -785,7 +797,7 @@ function targetLink(
 }
 
 function coverForEntry(entry: FeedEntry): string | null {
-  if (entry.kind === "list" || entry.kind === "follow" || entry.kind === "follow-artist" || entry.kind === "camino") {
+  if (entry.kind === "list" || entry.kind === "follow" || entry.kind === "follow-artist" || entry.kind === "camino" || entry.kind === "game") {
     return null;
   }
   const type = entry.kind === "favorite" ? entry.targetType : entry.target.type;
@@ -847,7 +859,7 @@ function MetaLine({
               {icon}
             </span>
           ) : null}
-          {label ?? actionLabel(entry, t)}
+          {label ?? actionLabel(entry, t, hideAuthor)}
         </MetaUnit>
         {audience ? <MetaUnit separator>{audience}</MetaUnit> : null}
         {commentTopic ? (

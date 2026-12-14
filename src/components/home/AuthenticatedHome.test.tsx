@@ -281,7 +281,14 @@ describe("AuthenticatedHome — parte baja", () => {
   it("pide la comunidad sin la actividad propia", async () => {
     withFollows();
     await AuthenticatedHome({ user });
-    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith("u1", null, 7, { excludeViewer: true });
+    expect(communityActivity.listCommunityActivity).toHaveBeenCalledWith("u1", null, 7, {
+      excludeViewer: true,
+      kinds: ["rating", "comment", "review"],
+    });
+    // «Última vez» no puede quedar tapada por Láminas ni torneos (add-games-to-activity).
+    expect(home.listMyRecentActivity).toHaveBeenCalledWith("u1", null, 10, {
+      kinds: ["listen", "rating", "comment", "review"],
+    });
   });
 
   it("«Mejor valorados» solo para una cuenta sin actividad", async () => {

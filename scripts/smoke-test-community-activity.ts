@@ -4,7 +4,8 @@ export {};
 // "Con más conversación esta semana" (`listTrendingConversations`: umbral de personas distintas, comentarios raíz,
 // contenido oculto, cuenta desactivada, perfil privado, bloqueo por lector, ventana de 7 días, tiempo de la lectura sin
 // caché), el filtro `kind` de "Recientes" (`listCommunityActivity`) y que "Recientes" y el feed (`listFeed`) no muestran
-// comentarios ni reseñas ocultos por moderación.
+// comentarios ni reseñas ocultos por moderación. Suma (add-games-to-activity) las Láminas en "Recientes" y los torneos en
+// vivo y ligas en el feed y en el rastro propio (`listMyRecentActivity`).
 // Escribe usuarios `smoke_act_*` y álbumes sintéticos (MBID `5e0ce000-0000-4000-8000-0000000ac0xx`) y los borra al
 // terminar (también si falla). Si se interrumpió, limpiar con
 //   DELETE FROM app_user WHERE username LIKE 'smoke_act_%';
@@ -17,7 +18,20 @@ import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { db } from "../src/db";
-import { appUser, comment, rating, releaseGroup, review, userBlock, userFollow } from "../src/db/schema";
+import {
+  appUser,
+  comment,
+  league,
+  liveTournament,
+  rating,
+  releaseGroup,
+  review,
+  userBlock,
+  userFollow,
+  userList,
+  userListItem,
+} from "../src/db/schema";
+import { listMyRecentActivity } from "../src/services/home/home";
 import {
   TRENDING_LIMIT,
   listTrendingConversations,
@@ -222,6 +236,99 @@ async function main() {
       "al restaurarla, la reseña vuelve al feed",
     );
 
+    console.log("Láminas, torneos en vivo y ligas");
+    await db.insert(userFollow).values({ followerId: viewer.id, followedId: replier.id, status: "accepted" });
+    const lamina = (ownerId: string, title: string, audience: string, extra: { moderationStatus?: "hidden" } = {}) => ({
+      ownerId,
+      entityType: "release-group" as const,
+      kind: "tier" as const,
+      tierLabels: ["S", "A", "B", "C", "D", "E", "F"],
+      title: `Smoke ${title} ${suffix}`,
+      audience: audience as "public" | "followers" | "private",
+      ...extra,
+    });
+    const lists = await db
+      .insert(userList)
+      .values([
+        lamina(replier.id, "pública", "public"),
+        lamina(replier.id, "seguidores", "followers"),
+        lamina(replier.id, "privada", "private"),
+        lamina(replier.id, "oculta", "public", { moderationStatus: "hidden" }),
+        lamina(replier.id, "vacía", "public"),
+      ])
+      .returning();
+    const [publicList, followersList, privateList, hiddenList, emptyList] = lists;
+    await db.insert(userListItem).values(
+      [publicList, followersList, privateList, hiddenList].map((list) => ({
+        listId: list!.id,
+        releaseGroupId: popular.id,
+        position: 1,
+        tier: 0,
+      })),
+    );
+    // En la bandeja (sin nivel): la tier list sigue sin nada que mostrar.
+    await db.insert(userListItem).values({ listId: emptyList!.id, releaseGroupId: popular.id, position: 1 });
+    const [liveGame] = await db
+      .insert(liveTournament)
+      .values({
+        ownerId: replier.id,
+        title: `Smoke en vivo ${suffix}`,
+        entityType: "release-group",
+        size: 4,
+        roundLength: "day",
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + DAY_MS),
+      })
+      .returning();
+    const [leagueGame] = await db
+      .insert(league)
+      .values({ ownerId: replier.id, title: `Smoke liga ${suffix}`, entityType: "release-group", cadence: "daily", promotionSpots: 1 })
+      .returning();
+
+    const recentLists = await listCommunityActivity(null, null, 50, { kind: "list" });
+    const recentListIds = new Set(recentLists.entries.map((entry) => entry.id));
+    check(recentListIds.has(publicList!.id), "Recientes muestra la tier list pública");
+    for (const [list, why] of [
+      [followersList, "de seguidores"],
+      [privateList, "privada"],
+      [hiddenList, "oculta por moderación"],
+      [emptyList, "vacía"],
+    ] as const) {
+      check(!recentListIds.has(list!.id), `Recientes no muestra la tier list ${why}`);
+    }
+
+    const followerFeed = await listFeed(viewer.id, null, 50);
+    const followerIds = new Set(followerFeed.entries.map((entry) => entry.id));
+    check(followerIds.has(publicList!.id) && followerIds.has(followersList!.id), "el feed muestra la pública y la de seguidores");
+    check(!followerIds.has(privateList!.id), "el feed no muestra la privada");
+    const games = await listFeed(viewer.id, null, 50, { kind: "game" });
+    check(
+      games.entries.map((entry) => entry.id).sort().join() === [liveGame!.id, leagueGame!.id].sort().join(),
+      "con kind=game, el feed trae solo el torneo en vivo y la liga",
+    );
+
+    const own = new Set((await listMyRecentActivity(replier.id, null, 50)).entries.map((entry) => entry.id));
+    check(own.has(privateList!.id), "el rastro propio incluye la tier list privada");
+    check(!own.has(emptyList!.id) && !own.has(hiddenList!.id), "sin la vacía ni la oculta");
+    check(own.has(liveGame!.id) && own.has(leagueGame!.id), "incluye el torneo en vivo y la liga creados");
+    const lastTouch = await listMyRecentActivity(replier.id, null, 50, { kinds: ["listen", "rating", "comment", "review"] });
+    check(
+      lastTouch.entries.every((entry) => entry.kind !== "list" && entry.kind !== "game"),
+      "con los tipos de Inicio no aparecen Láminas ni torneos",
+    );
+
+    await db.update(league).set({ moderationStatus: "hidden" }).where(sql`${league.id} = ${leagueGame!.id}`);
+    check(
+      !(await listFeed(viewer.id, null, 50, { kind: "game" })).entries.some((entry) => entry.id === leagueGame!.id),
+      "una liga oculta sale del feed",
+    );
+    await db.insert(userBlock).values({ blockerId: replier.id, blockedId: viewer.id });
+    check(
+      !(await listCommunityActivity(viewer.id, null, 50, { kind: "list" })).entries.some((entry) => entry.id === publicList!.id),
+      "con bloqueo, Recientes no muestra la tier list",
+    );
+    check((await listFeed(viewer.id, null, 50, { kind: "game" })).entries.length === 0, "ni el feed su torneo");
+
     console.log("OK");
   } finally {
     await cleanup();
@@ -229,6 +336,9 @@ async function main() {
 }
 
 async function cleanup() {
+  // Torneos y ligas quedan con dueño nulo al borrar el usuario: se borran primero, por título.
+  await db.delete(liveTournament).where(like(liveTournament.title, "Smoke en vivo %"));
+  await db.delete(league).where(like(league.title, "Smoke liga %"));
   await db.delete(appUser).where(like(appUser.username, "smoke_act_%"));
   await db.delete(releaseGroup).where(sql`${releaseGroup.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
 }

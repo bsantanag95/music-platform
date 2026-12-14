@@ -172,6 +172,8 @@ El torneo tiene su propia página con el cuadro, los grupos o la tabla, y cada d
 | **Inicio con sesión** | "Tus duelos de hoy" (jornadas de las ligas y torneos que sigues) y los torneos de la gente que sigues. |
 | **Actividad y notificaciones** | "X terminó su mundial: ganó *OK Computer*", "Empieza la jornada 5", "Tu torneo ya tiene 10 jugadas". |
 
+De la fila de actividad solo está hecho el anuncio al crear (`add-games-to-activity`): quien te sigue ve que abriste un torneo en vivo o una liga. Resultados, jornadas y cuentas de jugadas siguen pendientes.
+
 ---
 
 ## 8. Compartir: TikTok y X como motor

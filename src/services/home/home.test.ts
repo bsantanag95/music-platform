@@ -279,6 +279,42 @@ describe("servicio de datos de Inicio", () => {
       expect(result).toMatchObject({ nextCursor: null, pageSize: 5, hasNext: false });
     });
 
+    // openspec: add-games-to-activity
+    it("suma listas, Láminas, torneos en vivo y ligas propios; con `kinds` no los consulta", async () => {
+      const gameRow = (id: string, date: string) => ({
+        id,
+        title: "Copa de discos",
+        entityType: "release-group",
+        createdAt: new Date(date),
+        authorId: author.id,
+        authorUsername: author.username,
+        authorDisplayName: author.displayName,
+      });
+      const listRow = {
+        ...gameRow("00000000-0000-4000-8000-000000000030", "2026-03-01T00:00:00Z"),
+        kind: "tier",
+        audience: "private",
+        updatedAt: new Date("2026-03-01T00:00:00Z"),
+      };
+      // Las fuentes de colección, wishlist y Caminos quedan en el valor por defecto (vacío).
+      for (let i = 0; i < 10; i++) mocks.db.select.mockReturnValueOnce(emptyQuery());
+      mocks.db.select
+        .mockReturnValueOnce(sourceQuery([listRow]))
+        .mockReturnValueOnce(sourceQuery([gameRow("00000000-0000-4000-8000-000000000031", "2026-03-02T00:00:00Z")]))
+        .mockReturnValueOnce(sourceQuery([]));
+
+      const result = await listMyRecentActivity(author.id, null, 5);
+
+      expect(result.entries).toMatchObject([
+        { kind: "game", game: { type: "live", title: "Copa de discos" } },
+        { kind: "list", audience: "private", list: { laminaKind: "tier" } },
+      ]);
+
+      mocks.db.select.mockClear();
+      await listMyRecentActivity(author.id, null, 5, { kinds: ["listen", "rating", "comment", "review"] });
+      expect(mocks.db.select).toHaveBeenCalledTimes(4);
+    });
+
     it("incluye las reseñas propias, fechadas por su última edición", async () => {
       mocks.db.select
         .mockReturnValueOnce(sourceQuery([listenRow("00000000-0000-4000-8000-000000000020", "2026-02-01T00:00:00Z")]))

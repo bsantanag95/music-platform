@@ -112,7 +112,8 @@
     "wanted": "{count, plural, one {anotó un disco en su búsqueda} other {anotó # discos en su búsqueda}}",
     "favorite": "{count, plural, one {marcó un favorito} other {marcó # favoritos}}",
     "follow": "{count, plural, one {empezó a seguir a una persona} other {empezó a seguir a # personas}}",
-    "followArtist": "{count, plural, one {empezó a seguir a un artista} other {empezó a seguir a # artistas}}"
+    "followArtist": "{count, plural, one {empezó a seguir a un artista} other {empezó a seguir a # artistas}}",
+    "game": "{count, plural, one {abrió un torneo} other {abrió # torneos}}"
   },
   "communityFirstTitle": "Lo que se escucha en la comunidad",
   "communityFirstDescription": "Mientras no sigas a nadie, esto es lo más reciente de toda la comunidad.",
