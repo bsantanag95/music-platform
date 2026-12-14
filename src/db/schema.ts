@@ -842,6 +842,10 @@ export const releaseGroup = pgTable(
     coverCheckedAt: timestamp("cover_checked_at", { withTimezone: true }),
     // Retiro a pedido: bloquea resolución, espejo y hotlink.
     coverBlockedAt: timestamp("cover_blocked_at", { withTimezone: true }),
+    // Color dominante de la miniatura y URL de la que salió (migración 0118, openspec: redesign-collection-vitrina-phase3).
+    // Solo vale si el origen es `coverThumbUrl`: leerlo con `currentCoverColor` (`services/catalog/cover-color.ts`).
+    coverColor: text("cover_color"),
+    coverColorSource: text("cover_color_source"),
     // Fecha de lanzamiento canónica del release-group (migración 0016):
     // derivada de `first-release-date` de MusicBrainz sobre TODAS las
     // ediciones, no de la edición ingerida. `firstReleaseDate` solo se

@@ -50,6 +50,8 @@ const attack = {
   coverThumbUrl: ATTACK_COVER,
   coverCheckedAt: null,
   coverBlockedAt: null,
+  coverColor: null,
+  coverColorSource: null,
 } as ReleaseGroupRow;
 
 beforeEach(() => vi.clearAllMocks());

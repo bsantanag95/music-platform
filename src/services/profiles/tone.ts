@@ -1,7 +1,8 @@
-import sharp from "sharp";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { releaseGroup, userShowcase } from "@/db/schema";
+import { INK, contrastRatio, hslToHex, rgbToHsl } from "@/lib/color";
+import { samplePixels } from "@/services/images/pixels";
 import { fetchImageBytes } from "@/services/share/images";
 
 // Tono del perfil (spec social-profiles, "Tono del perfil"; openspec:
@@ -11,8 +12,6 @@ import { fetchImageBytes } from "@/services/share/images";
 // guarda en `user_showcase.profile_tone`; visitar el perfil nunca analiza imágenes.
 // `null` = el perfil usa el ámbar. Mismo cálculo validado en el mockup D2.
 
-/** Fondo del sitio (`--color-ink`), contra el que se mide el contraste. */
-const INK = "#14120f";
 const MIN_CONTRAST = 3;
 const SAMPLE_SIDE = 48;
 const HUE_BINS = 12;
@@ -21,50 +20,6 @@ const MIN_WEIGHT = 20;
 const MIN_SATURATION = 0.18;
 const BASE_LIGHTNESS = 0.64;
 const MAX_LIGHTNESS = 0.8;
-
-function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h: number;
-  if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
-  else if (max === gn) h = (bn - rn) / d + 2;
-  else h = (rn - gn) / d + 4;
-  return [h * 60, s, l];
-}
-
-function hslToHex(h: number, s: number, l: number): string {
-  const a = s * Math.min(l, 1 - l);
-  const channel = (n: number) => {
-    const k = (n + h / 30) % 12;
-    const value = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(value * 255)
-      .toString(16)
-      .padStart(2, "0");
-  };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
-}
-
-/** Relación de contraste WCAG entre dos colores hex. */
-export function contrastRatio(a: string, b: string): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
 
 /**
  * Tono a partir de píxeles RGB crudos (3 bytes por píxel). Puro: es lo que se prueba.
@@ -105,16 +60,8 @@ export function toneFromPixels(rgb: Uint8Array | Buffer): string | null {
 
 /** Tono de una imagen (bytes de cualquier formato que lea `sharp`); `null` si no se puede leer. */
 export async function toneFromImage(bytes: Buffer): Promise<string | null> {
-  try {
-    const { data } = await sharp(bytes)
-      .resize(SAMPLE_SIDE, SAMPLE_SIDE, { fit: "cover" })
-      .removeAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    return toneFromPixels(data);
-  } catch {
-    return null;
-  }
+  const pixels = await samplePixels(bytes, SAMPLE_SIDE);
+  return pixels ? toneFromPixels(pixels) : null;
 }
 
 export type ToneRefresh =

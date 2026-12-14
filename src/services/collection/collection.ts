@@ -22,6 +22,7 @@ import {
   COLLECTION_PREVIEW_PER_ARTIST,
   COLLECTION_SORTS,
 } from "./types";
+import { currentCoverColor, scheduleCoverColors } from "@/services/catalog/cover-color";
 import { albumTextCondition } from "./search-condition";
 import { compatibleAttributes, incompatibleAttributes, normalizeAttributes } from "./vocabulary";
 import type { CollectionFormat, EditionAttribute } from "./vocabulary";
@@ -44,6 +45,9 @@ interface EntryRow {
   albumTitle: string | null;
   albumCover: string | null;
   albumDate?: string | null;
+  albumYear?: number | null;
+  coverColor?: string | null;
+  coverColorSource?: string | null;
 }
 
 /** Año a partir de `first_release_date` (`YYYY-MM-DD`, a veces parcial). */
@@ -129,7 +133,14 @@ function orderClauses(sort: CollectionSort, group: CollectionGrouping): SQL[] {
       case "alpha":
         return [asc(sql`lower(${releaseGroup.title})`), desc(collectionEntry.id)];
       case "artist":
-        return [asc(artistOrder), desc(collectionEntry.id)];
+        // Los discos de un artista van por año y título; sin año, al final.
+        return [
+          asc(artistOrder),
+          sql`${releaseGroup.firstReleaseYear} asc nulls last`,
+          sql`${releaseGroup.firstReleaseDate} asc nulls last`,
+          asc(sql`lower(${releaseGroup.title})`),
+          desc(collectionEntry.id),
+        ];
       case "format":
         return [asc(FORMAT_RANK), desc(collectionEntry.createdAt), desc(collectionEntry.id)];
       default:
@@ -188,6 +199,21 @@ async function serializePage(rows: EntryRow[]): Promise<CollectionEntry[]> {
   return rows.map((row) => serializeEntry(row, artists.get(row.releaseGroupId) ?? null));
 }
 
+function coverColumns(row: EntryRow) {
+  return {
+    releaseGroupId: row.releaseGroupId,
+    coverThumbUrl: row.albumCover,
+    coverColor: row.coverColor ?? null,
+    coverColorSource: row.coverColorSource ?? null,
+  };
+}
+
+/** Página lista para responder; los colores de carátula que falten se calculan después. */
+async function serializeListing(rows: EntryRow[]): Promise<CollectionEntry[]> {
+  scheduleCoverColors(rows.map(coverColumns));
+  return serializePage(rows);
+}
+
 function serializeEntry(
   row: EntryRow,
   primaryArtist: { id: string; name: string } | null,
@@ -206,7 +232,8 @@ function serializeEntry(
       coverThumbUrl: row.albumCover,
       artistId: primaryArtist?.id ?? null,
       artistName: primaryArtist?.name ?? null,
-      year: releaseYear(row.albumDate),
+      year: releaseYear(row.albumDate) ?? row.albumYear ?? null,
+      coverColor: currentCoverColor(coverColumns(row)),
     },
   };
 }
@@ -223,6 +250,9 @@ const entrySelection = {
   albumTitle: releaseGroup.title,
   albumCover: releaseGroup.coverThumbUrl,
   albumDate: releaseGroup.firstReleaseDate,
+  albumYear: releaseGroup.firstReleaseYear,
+  coverColor: releaseGroup.coverColor,
+  coverColorSource: releaseGroup.coverColorSource,
 } as const;
 
 const EMPTY_COUNTS: CollectionCounts = { vinyl: 0, cd: 0, cassette: 0, other: 0 };
@@ -422,7 +452,7 @@ export async function listOwnCollection(
   const total = await countOwnCollection(userId);
 
   return {
-    entries: await serializePage(rows.slice(0, pageSize)),
+    entries: await serializeListing(rows.slice(0, pageSize)),
     page,
     pageSize,
     hasNext: rows.length > pageSize,
@@ -476,7 +506,7 @@ export async function listProfileCollection(
   const counts = await collectionCounts(scope);
 
   return {
-    entries: await serializePage(rows.slice(0, pageSize)),
+    entries: await serializeListing(rows.slice(0, pageSize)),
     page,
     pageSize,
     hasNext: rows.length > pageSize,

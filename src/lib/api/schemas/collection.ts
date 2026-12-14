@@ -48,6 +48,8 @@ export const CollectionAlbumSchema = z.object({
   artistName: z.string().nullable(),
   /** Año de la primera publicación del álbum (aditivo en redesign-collection-views). */
   year: z.number().int().nullable().optional(),
+  /** Color dominante de la carátula vigente, `#rrggbb` (aditivo en redesign-collection-vitrina-phase3). */
+  coverColor: z.string().regex(/^#[0-9a-f]{6}$/).nullable().optional(),
 });
 export type CollectionAlbum = z.infer<typeof CollectionAlbumSchema>;
 

@@ -63,6 +63,8 @@ function rgRow(overrides: Partial<ReleaseGroupRow>): ReleaseGroupRow {
     coverStorageKey: null,
     coverCheckedAt: null,
     coverBlockedAt: null,
+    coverColor: null,
+    coverColorSource: null,
     firstReleaseDate: null,
     firstReleaseYear: null,
     editionsSyncedAt: null,

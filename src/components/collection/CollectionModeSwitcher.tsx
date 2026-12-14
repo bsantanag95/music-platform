@@ -13,17 +13,15 @@ const ICONS: Record<CollectionViewMode, React.ReactNode> = {
       <rect x="9" y="9" width="5" height="5" rx="0.6" />
     </svg>
   ),
-  detailed: (
+  spines: (
     <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4">
-      <rect x="1.5" y="2.5" width="4" height="4" rx="0.6" />
-      <rect x="1.5" y="9.5" width="4" height="4" rx="0.6" />
-      <line x1="7.5" y1="4" x2="14.5" y2="4" />
-      <line x1="7.5" y1="6" x2="12" y2="6" />
-      <line x1="7.5" y1="11" x2="14.5" y2="11" />
-      <line x1="7.5" y1="13" x2="12" y2="13" />
+      <rect x="2" y="2" width="3" height="11" rx="0.4" />
+      <rect x="6.5" y="4.5" width="3" height="8.5" rx="0.4" />
+      <rect x="11" y="2" width="3" height="11" rx="0.4" />
+      <line x1="1" y1="15" x2="15" y2="15" />
     </svg>
   ),
-  index: (
+  list: (
     <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4">
       <line x1="2" y1="4" x2="14" y2="4" />
       <line x1="2" y1="8" x2="14" y2="8" />

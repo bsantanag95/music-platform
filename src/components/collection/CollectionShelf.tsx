@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQueryClient,
-  type InfiniteData,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -23,9 +18,10 @@ import {
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import { UndoToast } from "@/components/ui/UndoToast";
-import { compatibleAttributes } from "@/services/collection/vocabulary";
+import { compatibleAttributes, type CollectionFormat } from "@/services/collection/vocabulary";
 import type { CollectionEntry, CollectionListResponse, WantedListResponse } from "@/lib/api/schemas/collection";
 import type { DiaryAudience } from "@/lib/api/schemas/common";
+import type { CollectionViewMode } from "./collection-view-mode";
 import { useCollectionViewMode } from "./use-collection-view-mode";
 import { CollectionModeSwitcher } from "./CollectionModeSwitcher";
 import {
@@ -35,8 +31,8 @@ import {
   type CollectionFiltersState,
 } from "./CollectionToolbar";
 import { ShelfGrid } from "./ShelfGrid";
-import { EntriesDetailed } from "./EntriesDetailed";
-import { EntriesIndex } from "./EntriesIndex";
+import { SpineShelf } from "./SpineShelf";
+import { EntriesList } from "./EntriesList";
 import { CollectionPlaceholder } from "./CollectionPlaceholder";
 import { CollectionFormatSegments } from "./CollectionFormatSegments";
 import { CollectionAnswerLine } from "./CollectionAnswerLine";
@@ -60,6 +56,8 @@ import { CollectionEditSheet } from "./CollectionEditSheet";
 import { CollectionCopySheet } from "./CollectionCopySheet";
 
 const PAGE_SIZE = 20;
+/** En Lomos caben muchas más copias por pantalla: el máximo de la API. */
+const SPINES_PAGE_SIZE = 50;
 const AUDIENCES: DiaryAudience[] = ["private", "followers", "public"];
 
 // Botones de la barra de selección: una fila, cada uno sin partirse.
@@ -151,7 +149,7 @@ export function CollectionShelf({
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<CollectionEntry | null>(null);
-  // Copia cuya ficha está abierta (Vitrina). Se guarda el id: la ficha sigue los cambios optimistas de la lista.
+  // Copia cuya ficha está abierta (Vitrina y Lomos). Se guarda el id: la ficha sigue los cambios optimistas de la lista.
   const [viewingId, setViewingId] = useState<string | null>(null);
   const closeCopy = useCallback(() => setViewingId(null), []);
   const [editError, setEditError] = useState(false);
@@ -171,8 +169,18 @@ export function CollectionShelf({
     return () => window.clearTimeout(id);
   }, [searchInput]);
 
-  const isFiltered = collectionFiltersActive(filters);
+  // Lomos siempre ordena por formato y artista (openspec: redesign-collection-vitrina-phase3, D2): pide su propia lista sin
+  // tocar lo elegido, que sigue en la URL y vuelve al cambiar de vista.
+  const spines = modeReady && mode === "spines";
+  const isFiltered = collectionFiltersActive(filters, spines);
   const apiFilters = useMemo(() => toApiFilters(filters), [filters]);
+  const listFilters = useMemo<CollectionFiltersState>(
+    () => (spines ? { ...filters, group: "format", sort: "artist" } : filters),
+    [filters, spines],
+  );
+  const listApiFilters = useMemo(() => toApiFilters(listFilters), [listFilters]);
+  // Si lo elegido ya es ese orden, Lomos reutiliza la misma lista. El tamaño va en la clave: las páginas no se mezclan.
+  const pageSize = spines && !sameFilters(listFilters, filters) ? SPINES_PAGE_SIZE : PAGE_SIZE;
 
   // Los filtros viajan a la URL (sin historial): recargar o compartir abre la misma selección. Las demás claves
   // (`preview`) se conservan; `tab`, de los enlaces a la antigua pestaña Busco, se quita.
@@ -188,31 +196,39 @@ export function CollectionShelf({
       });
     });
   }, [apiFilters]);
-  const mineQueryKey = queryKeys.myCollection(apiFilters);
+  const mineQueryKey = useMemo(
+    () => [...queryKeys.myCollection(listApiFilters), pageSize] as const,
+    [listApiFilters, pageSize],
+  );
   const queryKey = readOnly
-    ? (["collection", "user", username, preview, apiFilters] as const)
+    ? (["collection", "user", username, preview, listApiFilters, pageSize] as const)
     : mineQueryKey;
-  const seeded = sameFilters(filters, seededState);
+  const seeded = pageSize === PAGE_SIZE && sameFilters(listFilters, seededState);
 
   const { data, hasNextPage, isFetching, isFetchingNextPage, fetchNextPage, isError, isPending, isPlaceholderData } =
     useInfiniteQuery<CollectionListResponse, ApiError, CollectionPages, typeof queryKey, number>({
       queryKey,
       queryFn: ({ pageParam }) =>
         readOnly && username
-          ? getUserCollection(username, { page: pageParam, pageSize: PAGE_SIZE, preview, ...apiFilters })
-          : getMyCollection({ page: pageParam, pageSize: PAGE_SIZE, ...apiFilters }),
+          ? getUserCollection(username, { page: pageParam, pageSize, preview, ...listApiFilters })
+          : getMyCollection({ page: pageParam, pageSize, ...listApiFilters }),
       initialPageParam: 1,
       getNextPageParam: (last) => (last?.hasNext ? last.page + 1 : undefined),
       initialData: seeded ? { pages: [initial], pageParams: [1] } : undefined,
       staleTime: 15_000,
-      placeholderData: keepPreviousData,
+      // Al cambiar de filtro se ve la lista anterior; al entrar o salir de Lomos no, porque su orden sería falso (D3).
+      placeholderData: (previous, query) => (query?.queryKey.at(-1) === pageSize ? previous : undefined),
     });
 
   const entries = useMemo(
     () => data?.pages.flatMap((page) => page?.entries ?? []) ?? (seeded ? initial.entries : []),
     [data, seeded, initial.entries],
   );
-  const counts = data?.pages[0]?.counts ?? initial.counts;
+  // Mientras llega otra lista (entrar a Lomos), las cifras siguen siendo las últimas conocidas.
+  const freshCounts = data?.pages[0]?.counts;
+  const [knownCounts, setKnownCounts] = useState(initial.counts);
+  if (freshCounts && freshCounts !== knownCounts) setKnownCounts(freshCounts);
+  const counts = freshCounts ?? knownCounts;
 
   const showWanted = !readOnly && initialWanted !== undefined;
   const wanted = useWantedEntries(
@@ -254,13 +270,24 @@ export function CollectionShelf({
     () =>
       groupEntries(
         entries,
-        filters.group,
+        listFilters.group,
         (format) => t(`format.${format}`),
         t("unknownArtist"),
         (iso) => new Date(iso).toLocaleDateString(locale, { month: "long", year: "numeric" }),
       ),
-    [entries, filters.group, t, locale],
+    [entries, listFilters.group, t, locale],
   );
+
+  // Al quitar una copia, el control que tenía el foco desaparece: el foco queda en la lista y no al principio del documento.
+  const listRef = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    if (document.activeElement === document.body || document.activeElement === null) {
+      listRef.current?.focus({ preventScroll: true });
+    }
+  }, [entries.length]);
 
   const invalidateMine = useCallback(
     () => queryClient.invalidateQueries({ queryKey: ["collection", "mine"], exact: false }),
@@ -394,6 +421,7 @@ export function CollectionShelf({
     setBusyId(entry.id);
     setActionError(false);
     setErrorId(null);
+    refocus.current = true;
     patchLocal((item) => (item.id === entry.id ? null : item));
     try {
       await removeCollectionEntry(entry.id);
@@ -497,7 +525,17 @@ export function CollectionShelf({
 
   const clearFilters = () => {
     setSearchInput("");
-    setFilters(EMPTY_COLLECTION_FILTERS);
+    // En Lomos, la agrupación y el orden elegidos no están a la vista: no se borran.
+    setFilters((current) =>
+      spines ? { ...EMPTY_COLLECTION_FILTERS, group: current.group, sort: current.sort } : EMPTY_COLLECTION_FILTERS,
+    );
+  };
+
+  // Cada vista carga páginas distintas: lo marcado en una podría no estar en la otra.
+  const changeMode = (next: CollectionViewMode) => {
+    setMode(next);
+    setSelectedIds(new Set());
+    setConfirmBulkRemove(false);
   };
 
   const loadMore = () => {
@@ -526,46 +564,42 @@ export function CollectionShelf({
 
   const viewing = viewingId ? entries.find((entry) => entry.id === viewingId) : undefined;
 
-  const Renderer = mode === "detailed" ? EntriesDetailed : mode === "index" ? EntriesIndex : ShelfGrid;
-  const priorityIds = useMemo(
-    () => new Set(entries.slice(0, PRIORITY_COVERS).map((entry) => entry.id)),
-    [entries],
-  );
+  const Renderer = mode === "list" ? EntriesList : ShelfGrid;
+  const failed = spines && errorId ? entries.find((entry) => entry.id === errorId) : undefined;
+  const priorityIds = useMemo(() => new Set(entries.slice(0, PRIORITY_COVERS).map((entry) => entry.id)), [entries]);
 
   const matching = counts.vinyl + counts.cd + counts.cassette + counts.other;
   const nothingAtAll = !isFiltered && entries.length === 0 && wanted.total === 0;
   // La sección sobra si no hay nada en ninguna lista, si el texto no encuentra nada en ella o al seleccionar copias.
   const wantedVisible =
-    showWanted &&
-    !selectionMode &&
-    !nothingAtAll &&
-    (!searching || wanted.entries.length > 0 || wanted.query.isError);
+    showWanted && !selectionMode && !nothingAtAll && (!searching || wanted.entries.length > 0 || wanted.query.isError);
 
-  const emptyBlock = showWanted && searching ? (
-    // La respuesta de arriba ya dice si hay copias; aquí solo falta explicar que el formato elegido las oculta.
-    filters.format && answer && matching > 0 ? (
-      <p className="font-body text-sm text-paper-muted">{t("noneInFormat")}</p>
-    ) : null
-  ) : isFiltered ? (
-    <EmptyState title={t("noResultsTitle")} description={t("noResultsDescription")} />
-  ) : readOnly ? (
-    <EmptyState title={t("profileEmptyTitle")} description={t("profileEmptyDescription")} />
-  ) : showWanted && wanted.total > 0 ? (
-    <p className="font-body text-sm text-paper-muted">{t("emptyLine")}</p>
-  ) : (
-    <EmptyState
-      title={t("emptyTitle")}
-      description={t("emptyDescription")}
-      action={
-        <Link
-          href="/search"
-          className="rounded-md border border-ink-border bg-ink-surface px-4 py-2 font-data text-sm text-paper transition-colors hover:border-amber"
-        >
-          {t("emptyCta")}
-        </Link>
-      }
-    />
-  );
+  const emptyBlock =
+    showWanted && searching ? (
+      // La respuesta de arriba ya dice si hay copias; aquí solo falta explicar que el formato elegido las oculta.
+      filters.format && answer && matching > 0 ? (
+        <p className="font-body text-sm text-paper-muted">{t("noneInFormat")}</p>
+      ) : null
+    ) : isFiltered ? (
+      <EmptyState title={t("noResultsTitle")} description={t("noResultsDescription")} />
+    ) : readOnly ? (
+      <EmptyState title={t("profileEmptyTitle")} description={t("profileEmptyDescription")} />
+    ) : showWanted && wanted.total > 0 ? (
+      <p className="font-body text-sm text-paper-muted">{t("emptyLine")}</p>
+    ) : (
+      <EmptyState
+        title={t("emptyTitle")}
+        description={t("emptyDescription")}
+        action={
+          <Link
+            href="/search"
+            className="rounded-md border border-ink-border bg-ink-surface px-4 py-2 font-data text-sm text-paper transition-colors hover:border-amber"
+          >
+            {t("emptyCta")}
+          </Link>
+        }
+      />
+    );
 
   return (
     <div className="flex w-full flex-col gap-5">
@@ -583,11 +617,12 @@ export function CollectionShelf({
         onSearchInput={setSearchInput}
         onClear={clearFilters}
         placeholder={showWanted ? t("ownSearchPlaceholder") : undefined}
+        fixedOrder={spines}
       >
         <div className={modeReady ? "" : "invisible"} aria-hidden={modeReady ? undefined : true}>
-          <CollectionModeSwitcher mode={mode} onChange={setMode} iconsOnly />
+          <CollectionModeSwitcher mode={mode} onChange={changeMode} iconsOnly />
         </div>
-        {!readOnly && entries.length > 0 ? (
+        {!readOnly && (entries.length > 0 || isPending) ? (
           <button
             type="button"
             aria-pressed={selectionMode}
@@ -615,20 +650,38 @@ export function CollectionShelf({
         {announce}
       </span>
 
-      {entries.length === 0 && !isPending ? (
-        isError ? null : emptyBlock
-      ) : !modeReady ? (
-        <CollectionPlaceholder />
-      ) : (
-        <Renderer
-          groups={groups}
-          actions={actions}
-          selection={selection}
-          priorityIds={priorityIds}
-          groupedByArtist={filters.group === "artist"}
-          onView={(entry) => setViewingId(entry.id)}
-        />
-      )}
+      <div ref={listRef} tabIndex={-1} className="outline-none">
+        {entries.length === 0 && !isPending ? (
+          isError ? null : (
+            emptyBlock
+          )
+        ) : !modeReady || isPending ? (
+          <CollectionPlaceholder />
+        ) : spines ? (
+          <SpineShelf
+            // El total de cada repisa es el del servidor, no lo cargado.
+            groups={groups.map((group) => ({ ...group, count: counts[group.key as CollectionFormat] }))}
+            showPrivate={!readOnly}
+            selection={selection}
+            onView={(entry) => setViewingId(entry.id)}
+          />
+        ) : (
+          <Renderer
+            groups={groups}
+            actions={actions}
+            selection={selection}
+            priorityIds={priorityIds}
+            groupedByArtist={filters.group === "artist"}
+            onView={(entry) => setViewingId(entry.id)}
+          />
+        )}
+      </div>
+
+      {failed ? (
+        <span role="alert" className="text-center font-data text-xs text-danger">
+          {t("removeErrorNamed", { title: failed.album.title || t("albumUnavailable") })}
+        </span>
+      ) : null}
 
       {actionError ? (
         <span role="alert" className="text-center font-data text-xs text-danger">
@@ -643,12 +696,7 @@ export function CollectionShelf({
       ) : null}
 
       {hasNextPage ? (
-        <Button
-          variant="secondary"
-          disabled={isFetchingNextPage}
-          onClick={loadMore}
-          className="self-center"
-        >
+        <Button variant="secondary" disabled={isFetchingNextPage} onClick={loadMore} className="self-center">
           {isFetchingNextPage ? t("loadingMore") : t("loadMore")}
         </Button>
       ) : null}
@@ -675,20 +723,7 @@ export function CollectionShelf({
         />
       ) : null}
 
-      {viewing ? (
-        <CollectionCopySheet
-          entry={viewing}
-          onClose={closeCopy}
-          onEdit={
-            actions
-              ? (entry) => {
-                  closeCopy();
-                  actions.onEdit(entry);
-                }
-              : null
-          }
-        />
-      ) : null}
+      {viewing ? <CollectionCopySheet entry={viewing} onClose={closeCopy} actions={actions} /> : null}
 
       {editing ? (
         <CollectionEditSheet

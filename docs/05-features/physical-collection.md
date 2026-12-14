@@ -4,7 +4,7 @@
 `add-collection-wishlist` · Estado: ✅ implementado**
 
 Opción por álbum para declarar y presumir el coleccionismo en soporte físico. En la página propia
-`/me/collection` es **la estantería personal** (tres modos de vista, toolbar de búsqueda / orden /
+`/me/collection` es **la estantería personal** (Vitrina, Lomos y Lista, toolbar de búsqueda / orden /
 agrupación, edición de cada copia y cambio de audiencia en lote); en el perfil ajeno se hereda esa
 estantería en modo lectura. Decisión de producto en `00-product/product_philosophy.md` §6.6; plan
 de diseño y alcance de la sección en `openspec/changes/archive/*-rework-collection-section/`.
@@ -77,19 +77,30 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
     elegido va en ámbar. La fila termina, separada, con **"Busco N"** (total sin filtros): un enlace a la sección, no un
     filtro. Reemplaza la línea de texto y el selector de formato. Sin barras de
     progreso ni "pendientes".
-  - **Tres modos de visualización a elegir** — Vitrina (copias como objetos, antes "Estantería"; el
-    valor guardado sigue siendo `shelf`), Lista detallada,
-    Índice —, con preferencia local por visitante (`localStorage`), global (misma mecánica que el
-    detalle de lista). Ante la ausencia de carátula, silueta de disco.
+  - **Tres modos de visualización a elegir** (`redesign-collection-vitrina-phase3`) — **Vitrina** (copias como objetos; valor guardado
+    `shelf`), **Lomos** (`spines`) y **Lista** (`list`) —, con preferencia local por visitante (`localStorage`), global. Las dos
+    vistas retiradas, Lista detallada e Índice (`detailed`, `index`), se leen como Lista. Sin carátula, silueta de disco.
   - **Vitrina** (`redesign-collection-vitrina-phase1`): cada copia se dibuja como el objeto que es
     (`CollectionObject`), apoyada en una repisa continua y alineada por la base: funda con el disco
     asomado (vinilo), caja con lomo (CD, más chica), caja vertical (casete) o funda sola (otro). El
     primer atributo que corresponde al formato va como pegatina, con "+N"; el pie dice el título
     (enlace al álbum), "artista · año" y el formato. Un vinilo de color usa un petróleo fijo porque no
     se guarda su color; un picture disc muestra la carátula en el disco.
-  - **Ficha de la copia** (`CollectionCopySheet`): tocar el objeto abre una hoja lateral con el
-    objeto en grande, formato, edición completa, nota, fecha de alta y audiencia, más "Ver álbum" y
-    "Editar copia". En una colección ajena no muestra audiencia ni edición. No va en la URL.
+  - **Lomos** (`SpineShelf`): las copias de canto, una repisa por formato con el total del servidor. Siempre ordena por formato,
+    artista, año y título sobre toda la colección: pide su propia consulta (`group=format&sort=artist`, de a 50) sin tocar lo
+    elegido, que sigue en la URL y vuelve al cambiar de vista. En "Filtros" no ofrece Agrupar ni Orden, y lo dice. El alto y
+    el grosor dependen del formato; el texto va en vertical y se corta, y el nombre accesible lleva título, artista, año y
+    formato. Una copia privada lleva candado (solo su dueño). Tocar un lomo abre su ficha o, al seleccionar, lo marca.
+  - **Color del lomo**: el que más superficie ocupa en la carátula (`dominant-color.ts`), negros y blancos incluidos, ajustado para
+    que el texto se lea a 4,5:1. Se guarda en `release_group` con la URL de la que salió y solo vale mientras esa sea la
+    carátula vigente; un retiro lo borra. Se calcula después de responder, al listar una colección, o al espejar la carátula;
+    mientras tanto el lomo es neutro. No pretende ser el color real del disco. Colecciones anteriores:
+    `scripts/backfill-cover-color.ts`.
+  - **Lista** (`EntriesList`): una tabla con miniatura, álbum con año y nota, artista, formato, edición, fecha de alta y acciones.
+    Bajo 768 px, artista, formato, edición y fecha pasan bajo el título. Agrupada por artista, la fila no lo repite.
+  - **Ficha de la copia** (`CollectionCopySheet`): tocar el objeto o el lomo abre una hoja lateral con el
+    objeto en grande, formato, edición completa, nota, fecha de alta y audiencia, más "Ver álbum",
+    "Editar copia" y el menú `⋯`. En una colección ajena no muestra audiencia ni acciones. No va en la URL.
   - **"Revisar edición"**: una copia heredada con un atributo que no va con su formato (un CD con
     "Vinilo de color") lo avisa en el pie y en la ficha, solo a su dueño; ese atributo no llega a la
     pegatina.
@@ -103,30 +114,26 @@ color» es solo para vinilo. Se quitará al guardar.") y guarda sin el atributo.
   - **Un solo "Deshacer"** (`useUndoOffer`): el aviso es de la página; una acción nueva en cualquiera de las
     dos listas reemplaza al anterior.
   - **Gestión** (`redesign-collection-views`): cada copia tiene un menú **`⋯`** con "Editar copia…",
-    las tres audiencias y "Quitar" (en la Vitrina, sobre el objeto; en Lista detallada,
-    además, una insignia con la audiencia que abre el mismo menú). La edición se abre en una
+    las tres audiencias y "Quitar" (en la Vitrina, sobre el objeto; en la Lista, con una insignia de
+    audiencia que abre el mismo menú; en Lomos, solo dentro de la ficha). La edición se abre en una
     **hoja lateral** (a la derecha en pantallas anchas, desde abajo en móviles) con el mismo
     formulario que el alta y los atributos agrupados (Edición, Soporte, Región y contenido, Otros);
     guarda de forma optimista. "Quitar" ofrece **Deshacer** durante 6 s (vuelve a crear la copia
     con los mismos datos: es una entrada nueva y su fecha de alta cambia); el quitado se anuncia a
-    lectores de pantalla y, si falla, el error aparece junto a esa copia. Modo "Seleccionar" +
+    lectores de pantalla y, si falla, el error aparece junto a esa copia (en Lomos, bajo las repisas con el nombre del álbum). Modo "Seleccionar" +
     barra fija en una fila: "Seleccionar todo" (lo cargado), cambio de audiencia en lote y
     **quitar en lote con confirmación** (sin deshacer; una baja por copia, como en Favoritos); en
     ese modo tocar el objeto marca la copia (sin abrir su ficha) y la marcada se resalta.
-  - **Vistas** (`redesign-collection-views`): una copia privada lleva un candado en la Vitrina. Lista detallada usa filas compactas separadas por una línea, con "formato ·
-    atributos" en una línea de texto, "Añadida el …" y la audiencia como ícono discreto salvo la
-    Privada, que conserva nombre y ámbar (`polish-collection-page`; igual en "En tu búsqueda"); el Índice es una
-    tabla (#, Álbum, Artista, Formato, Edición, Añadida, acciones).
+  - **Marcas de audiencia**: una copia privada lleva un candado en Vitrina y Lomos; en la Lista, la audiencia es un ícono
+    discreto salvo la Privada, que conserva nombre y ámbar (igual en "En tu búsqueda").
   - **Página** (`refine-collection-page-phase1`): `max-w-6xl` (como Valoraciones; también en la
     colección ajena) con el título a la izquierda, como las demás páginas propias; el modo de vista no salta (marcador neutro hasta leer la
-    preferencia); el Índice muestra los controles en la fila, sin ocultarlos hasta el hover; en
-    Lista detallada agrupada por artista la fila no repite el artista; con puntero grueso los
+    preferencia); con puntero grueso los
     controles miden 44 px; las seis primeras carátulas cargan con prioridad.
-- **Perfil de usuario** (`/users/[username]`): la misma estantería en **modo lectura** (sin
-  toolbar, sin edición, sin selección; el conmutador de modos sí está disponible), filtrada por
+- **Perfil de usuario** (`/users/[username]`, con una muestra, y `/users/[username]/collection`, completa): la misma
+  colección en **modo lectura** (con las tres vistas, el buscador y los filtros; sin edición, selección ni candados), filtrada por
   la matriz de visibilidad (bloqueo, perfil privado, relación de seguimiento) aplicada a la
-  audiencia de cada entrada. Sin permiso, la sección no revela si el usuario tiene colección. No
-  hay ruta `/users/[username]/collection` dedicada (igual criterio que favoritos).
+  audiencia de cada entrada. Sin permiso, la sección no revela si el usuario tiene colección.
 
 ## API
 
@@ -174,11 +181,11 @@ código, la tabla `wanted_entry` y la API no cambian.
   alfabético; con cualquier otro orden va por recencia. Sin búsquedas queda en una línea; si el texto no encuentra nada en ella, o
   en modo selección, se oculta. Sin copias pero con búsquedas, el vacío de la colección es una línea; sin ninguna
   de las dos, un solo estado vacío. No tiene filtros por formato/atributo, agrupación ni acciones en lote.
-  - **Vitrina**: cada variante es la **silueta** de su formato (`CollectionSilhouette`): la misma forma que
+  - **Vitrina y Lomos**: cada variante es la **silueta** de su formato (`CollectionSilhouette`): la misma forma que
     una copia, en línea discontinua, con la carátula atenuada y sin disco ni pegatina; "cualquier formato" es una funda
     neutra. Va sobre una línea discontinua, no sobre la repisa. El pie dice el formato o "Ya tienes: …". La silueta abre su
     **ficha** (`WantedSheet`) con la variante, las copias que ya se tienen, la nota, la fecha y la audiencia.
-  - **Lista detallada e Índice**: filas compactas (`WantedRows`) con "Buscas: …" y **"Ya tienes: CD · Remasterizada"** cuando el
+  - **Lista**: filas compactas (`WantedRows`) con "Buscas: …" y **"Ya tienes: CD · Remasterizada"** cuando el
     álbum ya está en la colección (`owned` en la API).
   - **"Lo conseguí"** pasa la variante a la colección (ver `01-domain/business-rules.md`): la copia aparece arriba sin
     recargar. Sin formato, pregunta cuál: en la Vitrina, en la ficha; en las filas, en la propia fila. Ofrece **Deshacer**,

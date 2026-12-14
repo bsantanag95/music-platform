@@ -4,9 +4,8 @@ import sharp from "sharp";
 vi.mock("@/db", () => ({ db: {} }));
 vi.mock("@/services/share/images", () => ({ fetchImageBytes: vi.fn() }));
 
-import { contrastRatio, toneFromImage, toneFromPixels } from "./tone";
-
-const INK = "#14120f";
+import { INK, contrastRatio } from "@/lib/color";
+import { toneFromImage, toneFromPixels } from "./tone";
 
 function solid(r: number, g: number, b: number, n = 48 * 48): Uint8Array {
   const out = new Uint8Array(n * 3);

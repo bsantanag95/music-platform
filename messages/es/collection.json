@@ -86,6 +86,7 @@
   "undo": "Deshacer",
   "undoError": "No pudimos deshacer. Intenta de nuevo.",
   "removeError": "No pudimos quitarla. Intenta de nuevo.",
+  "removeErrorNamed": "No pudimos quitar «{title}». Intenta de nuevo.",
   "incompatibleNotice": "{count, plural, one {«{attributes}» es solo para vinilo. Se quitará al guardar.} other {«{attributes}» son solo para vinilo. Se quitarán al guardar.}}",
   "saveEdit": "Guardar cambios",
   "cancelEdit": "Cancelar",
@@ -112,11 +113,12 @@
     "format": "Por formato",
     "date": "Por fecha de alta"
   },
+  "spinesOrder": "Lomos ordena por formato y artista.",
   "viewModeLabel": "Modo de visualización",
   "viewMode": {
     "shelf": "Vitrina",
-    "detailed": "Lista detallada",
-    "index": "Índice"
+    "spines": "Lomos",
+    "list": "Lista"
   },
   "albumUnavailable": "Álbum no disponible",
   "unknownArtist": "Sin artista",

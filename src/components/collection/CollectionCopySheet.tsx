@@ -6,19 +6,20 @@ import { Button } from "@/components/ui/Button";
 import { AudienceIcon } from "@/components/favorites/FavoriteActions";
 import type { CollectionEntry } from "@/lib/api/schemas/collection";
 import { CollectionObject, collectionObjectWidth } from "./CollectionObject";
+import { EntryMenu } from "./EntryMenu";
 import { ObjectSheet, type ObjectSheetRow } from "./ObjectSheet";
-import { SHEET_LINK, albumByline, collectionAlbumHref, copyEdition, formatCollectionDate } from "./collection-shared";
+import { SHEET_LINK, albumByline, collectionAlbumHref, copyEdition, formatCollectionDate, type CollectionRowActions } from "./collection-shared";
 
 interface CollectionCopySheetProps {
   entry: CollectionEntry;
   onClose: () => void;
-  /** `null` en modo lectura (colección ajena): sin audiencia, edición ni avisos. */
-  onEdit: ((entry: CollectionEntry) => void) | null;
+  /** `null` en modo lectura (colección ajena): sin audiencia, acciones ni avisos. */
+  actions: CollectionRowActions | null;
 }
 
 // Ficha de una copia (openspec: redesign-collection-vitrina-phase1, D5 y D6): el objeto en grande con su edición
-// completa, la nota y la fecha de alta. "Editar copia" la reemplaza por la hoja de edición.
-export function CollectionCopySheet({ entry, onClose, onEdit }: CollectionCopySheetProps) {
+// completa, la nota y la fecha de alta. Lleva el menú `⋯` de la copia: en Lomos es el único lugar donde cabe. "Editar copia" la reemplaza por la hoja de edición.
+export function CollectionCopySheet({ entry, onClose, actions }: CollectionCopySheetProps) {
   const t = useTranslations("collection");
   const locale = useLocale();
   const { attributes, conflicts } = copyEdition(entry.format, entry.attributes);
@@ -28,7 +29,7 @@ export function CollectionCopySheet({ entry, onClose, onEdit }: CollectionCopySh
   if (attributes.length > 0) rows.push({ term: t("editionLabel"), value: names(attributes) });
   if (entry.note) rows.push({ term: t("noteLabel"), value: entry.note, note: true });
   rows.push({ term: t("indexAdded"), value: formatCollectionDate(entry.createdAt, locale) });
-  if (onEdit) {
+  if (actions) {
     rows.push({
       term: t("audienceLabel"),
       value: (
@@ -65,15 +66,40 @@ export function CollectionCopySheet({ entry, onClose, onEdit }: CollectionCopySh
           <Link href={collectionAlbumHref(entry)} className={SHEET_LINK}>
             {t("viewAlbum")}
           </Link>
-          {onEdit ? (
-            <Button variant="secondary" onClick={() => onEdit(entry)} className="[@media(pointer:coarse)]:min-h-11">
-              {t("editCopyTitle")}
-            </Button>
+          {actions ? (
+            // En un teléfono los dos bajan juntos a una segunda línea.
+            <div className="flex items-center gap-1 max-sm:ml-auto">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onClose();
+                  actions.onEdit(entry);
+                }}
+                className="[@media(pointer:coarse)]:min-h-11"
+              >
+                {t("editCopyTitle")}
+              </Button>
+              <EntryMenu
+                title={entry.album.title || t("albumUnavailable")}
+                audience={entry.audience}
+                busy={actions.busyId === entry.id}
+                dropUp
+                onEdit={() => {
+                  onClose();
+                  actions.onEdit(entry);
+                }}
+                onAudienceChange={(audience) => actions.onAudienceChange(entry, audience)}
+                onRemove={() => {
+                  onClose();
+                  actions.onRemove(entry);
+                }}
+              />
+            </div>
           ) : null}
         </>
       }
     >
-      {onEdit && conflicts.length > 0 ? (
+      {actions && conflicts.length > 0 ? (
         <p className="rounded-md border border-amber/40 px-3 py-2 font-data text-xs text-paper">
           <span className="text-amber">{t("reviewEdition")}</span>:{" "}
           {t("reviewEditionDetail", {

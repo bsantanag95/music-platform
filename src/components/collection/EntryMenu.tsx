@@ -14,21 +14,23 @@ interface EntryMenuProps {
   audience: DiaryAudience;
   busy?: boolean;
   /**
-   * Disparador con la audiencia además del `⋯` (Lista detallada). Pública y Seguidores son solo un ícono discreto (con el
+   * Disparador con la audiencia además del `⋯` (Lista). Pública y Seguidores son solo un ícono discreto (con el
    * nombre al pasar el cursor): repetida en cada fila, la insignia con texto no informaba nada. Privada conserva el
    * nombre y el ámbar, como el candado de la Estantería.
    */
   showBadge?: boolean;
   /** Disparador sobre una carátula: fondo oscuro semitransparente para leerse sobre cualquier imagen. */
   overlay?: boolean;
+  /** Abre hacia arriba: al pie de la ficha no hay lugar debajo. */
+  dropUp?: boolean;
   onEdit: () => void;
   onAudienceChange: (audience: DiaryAudience) => void;
   onRemove: () => void;
 }
 
 // Menú `⋯` de una copia o una variante buscada (openspec: redesign-collection-views, D1): "Editar copia…", las tres
-// audiencias (`menuitemradio`, la vigente marcada) y "Quitar". Lo comparten las tres vistas de la colección y lo
-// que se busca. Misma mecánica que `FavoriteActions`: Escape, clic fuera o elegir cierran y devuelven el foco al disparador;
+// audiencias (`menuitemradio`, la vigente marcada) y "Quitar". Lo comparten la Vitrina y la Lista de la colección y lo
+// que se busca, y la ficha de la copia. Misma mecánica que `FavoriteActions`: Escape, clic fuera o elegir cierran y devuelven el foco al disparador;
 // las flechas mueven entre opciones. Si a la derecha no hay lugar (la primera columna en un teléfono), se abre hacia
 // el otro lado.
 export function EntryMenu({
@@ -37,6 +39,7 @@ export function EntryMenu({
   busy,
   showBadge = false,
   overlay = false,
+  dropUp = false,
   onEdit,
   onAudienceChange,
   onRemove,
@@ -144,9 +147,9 @@ export function EntryMenu({
           id={menuId}
           role="menu"
           aria-label={t("actionsMenuLabel")}
-          className={`absolute top-full z-20 mt-1 min-w-52 rounded-lg border border-ink-border bg-ink-surface p-1 shadow-lg shadow-black/40 ${
-            alignLeft ? "left-0" : "right-0"
-          }`}
+          className={`absolute z-20 min-w-52 rounded-lg border border-ink-border bg-ink-surface p-1 shadow-lg shadow-black/40 ${
+            dropUp ? "bottom-full mb-1" : "top-full mt-1"
+          } ${alignLeft ? "left-0" : "right-0"}`}
         >
           <button
             type="button"

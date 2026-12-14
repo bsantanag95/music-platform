@@ -9,8 +9,8 @@ function installStorage(impl: Partial<Storage>) {
   Object.defineProperty(window, "localStorage", { configurable: true, value: impl });
 }
 
-function memoryStorage() {
-  const map = new Map<string, string>();
+function memoryStorage(savedMode?: string) {
+  const map = new Map<string, string>(savedMode ? [[COLLECTION_VIEW_MODE_STORAGE_KEY, savedMode]] : []);
   return {
     getItem: (k: string) => map.get(k) ?? null,
     setItem: (k: string, v: string) => void map.set(k, v),
@@ -30,9 +30,9 @@ describe("useCollectionViewMode", () => {
   });
 
   it("respeta una preferencia guardada válida", () => {
-    window.localStorage.setItem(COLLECTION_VIEW_MODE_STORAGE_KEY, "index");
+    installStorage(memoryStorage("spines"));
     const { result } = renderHook(() => useCollectionViewMode());
-    expect(result.current[0]).toBe("index");
+    expect(result.current[0]).toBe("spines");
   });
 
   it("ignora un valor guardado inválido", () => {
@@ -56,9 +56,9 @@ describe("useCollectionViewMode", () => {
 
   it("persiste el nuevo modo al actualizar", () => {
     const { result } = renderHook(() => useCollectionViewMode());
-    act(() => result.current[1]("detailed"));
-    expect(result.current[0]).toBe("detailed");
-    expect(window.localStorage.getItem(COLLECTION_VIEW_MODE_STORAGE_KEY)).toBe("detailed");
+    act(() => result.current[1]("list"));
+    expect(result.current[0]).toBe("list");
+    expect(window.localStorage.getItem(COLLECTION_VIEW_MODE_STORAGE_KEY)).toBe("list");
   });
 
   it("no rompe si el almacenamiento lanza", () => {
@@ -72,7 +72,7 @@ describe("useCollectionViewMode", () => {
     });
     const { result } = renderHook(() => useCollectionViewMode());
     expect(result.current[0]).toBe("shelf");
-    act(() => result.current[1]("index"));
-    expect(result.current[0]).toBe("index");
+    act(() => result.current[1]("spines"));
+    expect(result.current[0]).toBe("spines");
   });
 });

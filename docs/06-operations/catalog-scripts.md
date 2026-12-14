@@ -226,6 +226,19 @@ request por cada disco `studio` que ningún artista cubrió (stubs de aparicione
 `category` en las filas que cambian y lista cada cambio. Las ingestas nuevas ya aplican la
 regla (`mapReleaseGroupCategory`); el script se corre una vez por base.
 
+## `scripts/backfill-cover-color.ts`
+
+Calcula el color de las carátulas de los álbumes que están en alguna colección física (`release_group.cover_color`, migración `0118`,
+cambio `redesign-collection-vitrina-phase3`), para que la vista Lomos no empiece en gris. Los demás se calculan solos al listar una
+colección o al espejar la carátula. Idempotente: solo toca lo que falta o salió de una carátula anterior.
+
+```bash
+npx tsx --env-file=.env scripts/backfill-cover-color.ts --dry-run
+npx tsx --env-file=.env scripts/backfill-cover-color.ts
+```
+
+Una carátula que no se puede descargar no guarda nada y se reintenta; una imagen ilegible queda marcada y no.
+
 ## `scripts/backfill-profile-tone.ts`
 
 Calcula el tono de los perfiles que ya tienen álbum definitorio (`user_showcase.profile_tone`,

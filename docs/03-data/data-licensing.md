@@ -62,6 +62,10 @@ reevaluación (riesgo 9) y las decisiones completas están en
 `docs/02-architecture/adr/0018-espejo-de-caratulas.md`. Los gates de monetización de abajo siguen
 vigentes.
 
+**Color derivado de la carátula** (cambio `redesign-collection-vitrina-phase3`): de cada miniatura se guarda un único color, el que
+más superficie ocupa, para pintar los lomos de la colección física. No permite reconstruir la imagen, no se presenta como el color
+real del disco y un retiro a pedido lo borra junto con la copia.
+
 **Imágenes para compartir (cambio `add-share-foundation`, ADR 0049):** las imágenes de 1200×630 que
 acompañan un enlace compartido usan las mismas miniaturas, bajo estas condiciones adicionales:
 
