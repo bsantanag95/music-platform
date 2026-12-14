@@ -152,7 +152,6 @@ void runSmoke({
     check(fromFollowed.length === 2 && fromFollowed.includes(tier!.id), "«De quienes sigo» solo trae los de cuentas que sigue");
     const featured = await community.getFeaturedTierList(zoe.id);
     check(featured !== null && featured.placedCount >= 2, "la destacada es de las que más ítems ubicaron");
-    check(!(await ranked(null, { excludeId: tier!.id })).includes(tier!.id), "la destacada no se repite en el listado");
     const card = (await community.listCommunityRankings(null, {}, { limit: DEEP })).find((entry) => entry.id === tier!.id);
     check(card?.kind === "tier" && card.placedCount === 2 && card.preview[0]?.label === "S", "la tarjeta lleva sus primeros niveles");
 

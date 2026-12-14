@@ -55,14 +55,14 @@ beforeEach(() => {
 });
 
 describe("CommunityTierListsPage", () => {
-  it("destaca una tier list, la saca del listado y muestra las dos clases de tarjeta", async () => {
+  it("destaca una tier list sin sacarla del listado y muestra las dos clases de tarjeta", async () => {
     mocks.featured.mockResolvedValue(tier("f1", "Mi década"));
     mocks.count.mockResolvedValue(2);
-    mocks.list.mockResolvedValue([tier("t1", "Discos de Robyn"), top("p1", "Top de Madonna")]);
+    mocks.list.mockResolvedValue([tier("f1", "Mi década"), tier("t1", "Discos de Robyn"), top("p1", "Top de Madonna")]);
     await render();
-    expect(mocks.list).toHaveBeenCalledWith(null, expect.objectContaining({ excludeId: "f1" }), { offset: 0 });
-    expect(screen.getByRole("link", { name: "Mi década" })).toHaveAttribute("href", "/users/ana/cards/f1");
+    expect(screen.getAllByRole("link", { name: "Mi década" })).toHaveLength(2);
     const list = screen.getByRole("region", { name: "Lo último de la comunidad" });
+    expect(within(list).getByRole("link", { name: "Mi década" })).toHaveAttribute("href", "/users/ana/cards/f1");
     expect(within(list).getByRole("link", { name: "Discos de Robyn" })).toHaveAttribute("href", "/users/ana/cards/t1");
     expect(within(list).getByRole("link", { name: "Top de Madonna" })).toBeInTheDocument();
     expect(within(list).getByText("Ray of Light")).toBeInTheDocument();
@@ -77,12 +77,14 @@ describe("CommunityTierListsPage", () => {
     expect(screen.getByText(/Todavía nadie publicó/)).toBeInTheDocument();
   });
 
-  it("los filtros se combinan, se conservan al paginar y ocultan la destacada", async () => {
+  it("los filtros se combinan, se conservan al paginar y no quitan la destacada ni la invitación", async () => {
     mocks.session.mockResolvedValue({ user: { id: "u1" } });
     mocks.count.mockResolvedValue(30);
+    mocks.featured.mockResolvedValue(tier("f1", "Mi década"));
     mocks.list.mockResolvedValue([tier("t1", "Discos de Robyn")]);
     await render({ format: "tier", from: "following" });
-    expect(mocks.featured).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Mi década" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Arma tu tier list" })).toBeInTheDocument();
     expect(mocks.list).toHaveBeenCalledWith("u1", expect.objectContaining({ format: "tier", following: true }), { offset: 0 });
     expect(screen.getByText("30 resultados")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Siguiente" })).toHaveAttribute("href", "/lists/tier-lists?format=tier&from=following&page=2");

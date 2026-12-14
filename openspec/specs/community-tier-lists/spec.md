@@ -29,7 +29,7 @@ MUST leerse por lote, sin una consulta por tarjeta.
 - **THEN** no aparece, tampoco para quien la sigue
 
 #### Scenario: Más de una página
-- **WHEN** hay 30 elementos públicos además de la destacada
+- **WHEN** hay 30 elementos públicos
 - **THEN** la primera página muestra 24 y la segunda los 6 restantes
 
 #### Scenario: Todo en la bandeja
@@ -52,13 +52,18 @@ ignorarse. Sin resultados, la página MUST ofrecer quitar los filtros.
 
 ### Requirement: Destacada y acceso para armar
 
-En la primera página sin filtros, la página SHALL destacar una tier list: de las visibles actualizadas en los últimos 30 días, la que ubicó más
-ítems y, en empate, la más reciente. MUST NOT repetirse en el listado y MUST NOT presentarse como la más vista. A su lado MUST invitar a armar una
+En la primera página, con filtros o sin ellos, la página SHALL destacar una tier list: de las visibles actualizadas en los últimos 30 días, la que ubicó más
+ítems y, en empate, la más reciente. MUST seguir también en el listado, para que
+quitar los filtros nunca muestre menos que aplicarlos, y MUST NOT presentarse como la más vista. Cambiar un filtro MUST NOT mover la página. A su lado MUST invitar a armar una
 tier list o un Top; con sesión lleva a `/me/cards` con ese formulario primero, y sin ella, a entrar. Sin destacada, la invitación ocupa todo el ancho.
 
 #### Scenario: Sin tier lists recientes
 - **WHEN** ninguna tier list pública se actualizó en los últimos 30 días
 - **THEN** no hay destacada y la invitación sigue visible
+
+#### Scenario: Ir y volver de un filtro
+- **WHEN** alguien elige "Discos" y vuelve a "Discos y canciones"
+- **THEN** la destacada y la invitación siguen arriba, los filtros quedan donde estaban en la pantalla y el listado incluye la destacada
 
 #### Scenario: Armar la propia
 - **WHEN** alguien con sesión toca "Arma tu tier list"

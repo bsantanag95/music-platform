@@ -40,8 +40,6 @@ export interface RankingFilters {
   following?: boolean;
   /** Sin las de quien mira (Inicio). */
   excludeOwn?: boolean;
-  /** La destacada, para no repetirla en el listado. */
-  excludeId?: string;
 }
 
 /** Tiene algo que mostrar: en una tier list, ubicado en un nivel. */
@@ -55,7 +53,6 @@ function conditions(readerId: string | null, filters: RankingFilters): (SQL | un
     ...publicListBaseConditions(readerId, filters.format ?? RANKING_FORMATS),
     hasContent,
     filters.entityType ? eq(userList.entityType, filters.entityType) : undefined,
-    filters.excludeId ? sql`${userList.id} <> ${filters.excludeId}` : undefined,
     filters.excludeOwn && readerId ? sql`${userList.ownerId} <> ${readerId}` : undefined,
     filters.following && readerId
       ? inArray(

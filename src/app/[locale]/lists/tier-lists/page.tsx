@@ -39,12 +39,13 @@ export default async function CommunityTierListsPage({ searchParams }: TierLists
   const following = readerId !== null && query.from === "following";
   const filtered = Boolean(format || entityType || following);
 
-  // Sin filtros, la destacada queda fuera del listado en todas las páginas: así ninguna ficha se repite ni se salta al avanzar.
-  const featured = filtered ? null : await getFeaturedTierList(readerId);
-  const filters = { format, entityType, following, excludeId: featured?.id };
+  const filters = { format, entityType, following };
   const total = await countCommunityRankings(readerId, filters);
   const { page, pages, offset } = resolveListingPage(parseListingPage(query.page), total);
-  const [rankings, t, tCommon] = await Promise.all([
+  // La destacada no depende de los filtros ni sale del listado: si el bloque de arriba apareciera y desapareciera al filtrar, la página
+  // cambiaría de alto y saltaría, y «Todo» mostraría menos que un filtro.
+  const [featured, rankings, t, tCommon] = await Promise.all([
+    page === 1 ? getFeaturedTierList(readerId) : null,
     total > 0 ? listCommunityRankings(readerId, filters, { offset }) : [],
     getTranslations("laminas.community"),
     getTranslations("common"),
@@ -53,7 +54,6 @@ export default async function CommunityTierListsPage({ searchParams }: TierLists
   const params = { format, type: entityType, from: following ? "following" : undefined };
   const build = (form: "tier" | "top") => (readerId ? `/me/cards?nueva=${form}` : "/auth/login");
   const action = "inline-flex min-h-10 items-center justify-center rounded px-4 py-2 font-display text-sm transition-colors [@media(pointer:coarse)]:min-h-11";
-  const showFeatured = featured !== null && page === 1;
 
   return (
     // Mismo contenedor y escala que `/lists`: al cambiar de pestaña, el título y las pestañas no se mueven.
@@ -65,9 +65,9 @@ export default async function CommunityTierListsPage({ searchParams }: TierLists
       </div>
       <ListsSectionTabs current="rankings" />
 
-      {!filtered && page === 1 ? (
-        <div className={`grid w-full gap-6 ${showFeatured ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
-          {showFeatured ? <FeaturedTierList tierList={featured} /> : null}
+      {page === 1 ? (
+        <div className={`grid w-full gap-6 ${featured ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+          {featured ? <FeaturedTierList tierList={featured} /> : null}
           <section aria-labelledby="rankings-cta" className="flex flex-col justify-center gap-4 rounded-xl bg-ink-surface p-5 sm:p-7" data-rankings-cta>
             <h2 id="rankings-cta" className="text-balance font-display text-2xl font-bold tracking-tight text-paper">
               {t("ctaTitle")}
@@ -132,7 +132,7 @@ export default async function CommunityTierListsPage({ searchParams }: TierLists
               {t("clearFilters")}
             </Link>
           </div>
-        ) : featured ? null : (
+        ) : (
           <p className="rounded-xl border border-dashed border-ink-border px-4 py-10 text-center font-body text-paper-muted">{t("empty")}</p>
         )}
         <PageNav
