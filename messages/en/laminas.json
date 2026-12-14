@@ -469,7 +469,10 @@
     "qualified": "Through",
     "standingsLabel": "Group {letter} table",
     "seedsHintGroups": "The order is the seeding: groups are drawn from pots (each group gets one of every four). Changing it redraws the groups.",
-    "lostMatch": "lost this match"
+    "lostMatch": "lost this match",
+    "toTier": "Sort them in a tier list",
+    "toTierPending": "Building…",
+    "toTierFailed": "The tier list could not be built. Try again."
   },
   "tournament": {
     "play": "Make your own",
@@ -557,5 +560,23 @@
     "next": "Next",
     "pageOf": "Page {page} of {pages}"
   },
-  "shareSummaries": "To share"
+  "shareSummaries": "To share",
+  "home": {
+    "following": {
+      "title": "Tier lists from people you follow",
+      "description": "How they sort their albums and songs."
+    },
+    "community": {
+      "title": "Community tier lists",
+      "description": "The latest ones others sorted."
+    },
+    "own": {
+      "title": "Build your tier list",
+      "description": "Your ratings already say almost everything: just sort them."
+    },
+    "seeAll": "See tier lists",
+    "almost": "You rated {rated} of {total} albums by {artist}. Your tier list is almost done.",
+    "sort": "Sort them",
+    "almostAll": "You rated all {total} albums by {artist}. Your tier list is almost done."
+  }
 }

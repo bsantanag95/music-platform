@@ -8,8 +8,11 @@ const mocks = vi.hoisted(() => ({ homePlay: vi.fn(), featured: vi.fn(), getDuel:
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
-  const messages = { duels: (await import("../../../messages/es/duels.json")).default };
-  return { getTranslations: async (namespace: string) => createTranslator({ locale: "es", messages, namespace: namespace as never }) };
+  const messages = { duels: (await import("../../../messages/es/duels.json")).default, laminas: (await import("../../../messages/es/laminas.json")).default };
+  return {
+    getTranslations: async (namespace: string) => createTranslator({ locale: "es", messages, namespace: namespace as never }),
+    getFormatter: async () => ({ dateTime: () => "hoy 21:00" }),
+  };
 });
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -36,6 +39,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("HomePlay", () => {
   it("muestra duelos sin votar y cuadros de quienes sigue", async () => {
     mocks.homePlay.mockResolvedValue({
+      live: null,
       duels: [{ id: "d1", entityType: "artist", a: side("x", "Chappell Roan"), b: side("y", "Sabrina Carpenter"), totalVotes: 2, viewerSide: null }],
       brackets: [{ id: "b1", title: "Mundial del pop", username: "ana", displayName: null, champion: null }],
     });
@@ -47,8 +51,22 @@ describe("HomePlay", () => {
     expect(within(section).getByText("En juego")).toBeInTheDocument();
   });
 
+  it("el torneo en vivo alcanza para mostrar la sección, con su ronda y su cierre", async () => {
+    mocks.homePlay.mockResolvedValue({
+      live: { id: "l1", title: "Copa del synthpop", entityType: "artist", size: 8, participants: 4, state: "open", startsAt: "2026-12-13T00:00:00Z", closesAt: "2026-12-14T00:00:00Z", votes: 12 },
+      duels: [],
+      brackets: [],
+    });
+    renderWithIntl((await HomePlay({ userId: "u1" }))!);
+    const section = screen.getByRole("region", { name: "Para jugar" });
+    expect(within(section).getByRole("heading", { name: "Se vota ahora" })).toBeInTheDocument();
+    const tile = within(section).getByRole("link", { name: /Copa del synthpop/ });
+    expect(tile).toHaveAttribute("href", "/live/l1");
+    expect(tile).toHaveTextContent("hoy 21:00");
+  });
+
   it("sin nada que mostrar no hay sección", async () => {
-    mocks.homePlay.mockResolvedValue({ duels: [], brackets: [] });
+    mocks.homePlay.mockResolvedValue({ live: null, duels: [], brackets: [] });
     expect(await HomePlay({ userId: "u1" })).toBeNull();
   });
 });

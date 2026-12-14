@@ -41,7 +41,7 @@ export interface ArtistTierListSummary {
 }
 
 /** El ítem tiene a ese artista como crédito principal, sobre el disco o la canción. */
-function creditedTo(artistId: string): SQL {
+function creditedTo(artistId: string | SQL): SQL {
   return sql`exists (
     select 1 from ${credit}
     where ${credit.artistId} = ${artistId}
@@ -60,7 +60,7 @@ function creditedTo(artistId: string): SQL {
  * El costo crece con las tier lists del artista, no con las del sitio. Límite conocido: un artista con miles (3 334 de 10 000 en la medición)
  * tarda ~400 ms en el conteo y en la página, porque se filtran todas antes de ordenar; si llega a pasar, materializar la pertenencia.
  */
-export function tierListOfArtistCondition(artistId: string, { includeTray }: { includeTray: boolean }): SQL {
+export function tierListOfArtistCondition(artistId: string | SQL, { includeTray }: { includeTray: boolean }): SQL {
   const counted = includeTray ? sql`true` : sql`${userListItem.tier} is not null`;
   const placedOnly = includeTray ? sql`true` : sql`i.tier is not null`;
   return sql`${userList.id} in (

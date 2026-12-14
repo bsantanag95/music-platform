@@ -469,7 +469,10 @@
     "qualified": "Pasa",
     "standingsLabel": "Tabla del grupo {letter}",
     "seedsHintGroups": "El orden es la siembra: los grupos se arman por bombos (cada grupo con uno de cada cuatro). Cambiarla rearma los grupos.",
-    "lostMatch": "perdió este duelo"
+    "lostMatch": "perdió este duelo",
+    "toTier": "Ordénalos en una tier list",
+    "toTierPending": "Armando…",
+    "toTierFailed": "No se pudo armar la tier list. Inténtalo de nuevo."
   },
   "tournament": {
     "play": "Arma la tuya",
@@ -557,5 +560,23 @@
     "next": "Siguiente",
     "pageOf": "Página {page} de {pages}"
   },
-  "shareSummaries": "Para compartir"
+  "shareSummaries": "Para compartir",
+  "home": {
+    "following": {
+      "title": "Tier lists de quienes sigues",
+      "description": "Cómo ordenan sus discos y canciones."
+    },
+    "community": {
+      "title": "Tier lists de la comunidad",
+      "description": "Lo último que ordenaron los demás."
+    },
+    "own": {
+      "title": "Arma tu tier list",
+      "description": "Tus notas ya dicen casi todo: solo falta ordenarlas."
+    },
+    "seeAll": "Ver tier lists",
+    "almost": "Valoraste {rated} de los {total} discos de {artist}. Tu tier list ya está casi hecha.",
+    "sort": "Ordénalos",
+    "almostAll": "Valoraste los {total} discos de {artist}. Tu tier list ya está casi hecha."
+  }
 }

@@ -9,6 +9,7 @@ import {
   IDS,
   LIST_TITLE,
   RIVAL_BRACKET_TITLE,
+  RIVAL_TIER_TITLE,
   TRACK_TITLES,
   USER,
   groupArtistMbid,
@@ -175,6 +176,14 @@ export async function seedE2eData(): Promise<SeededData> {
     { round: 2, slot: 0, winner: s3 },
   ]);
   await updateBracket(rival.id, other.id, { audience: "public" });
+
+  // F9: una tier list pública de la otra persona, con dos canciones ubicadas.
+  const [rivalTier] = await db
+    .insert(schema.userList)
+    .values({ ownerId: other.id, entityType: "recording", title: RIVAL_TIER_TITLE, audience: "public", kind: "tier", tierLabels: ["S", "A", "B", "C", "D", "E", "F"], theme: "personal_ranking" })
+    .returning();
+  if (!rivalTier) throw new Error("No se pudo crear la tier list de prueba");
+  await db.insert(schema.userListItem).values(recordingIds.slice(0, 2).map((recordingId, i) => ({ listId: rivalTier.id, recordingId, position: i + 1, tier: i })));
 
   // F9: un duelo entre la tercera y la cuarta canción con el voto de la otra persona, para Torneos e Inicio. F6 usa la primera y
   // la segunda: no chocan.

@@ -187,6 +187,11 @@ lote. Lo que falta terminar lleva a su editor; lo terminado, a su página públi
 list con ítems en la bandeja; un Top incompleto no, porque puede quedarse así a propósito. `/me/cards` solo sirve para armar: sin `nueva` ni `desde`
 válidos va a Mis juegos. Las derivadas (tu año, tus discografías) están en «Para compartir», al pie de la pestaña Discografías de `/me/progress`.
 
+**Entradas que sugieren armar una tier list** (`split-play-hub-phase3`, 2026-12-13): en Inicio, el aviso de discografía casi valorada (`home.md`); y
+al completar un cuadro de discos o canciones, «Ordénalos en una tier list» crea una privada con los mismos participantes, cada uno en el nivel de **la
+nota de su dueño** (el resultado del cuadro no decide niveles; lo no valorado queda en la bandeja). No se ofrece en cuadros de artistas ni en los de 64,
+que superan el máximo de 50 de una tier list.
+
 **Rutas** (en inglés, por `conventions.md`; la UI en inglés las llama *Cards*): `/me/cards` (armar) y `/me/cards/<id>` (editor), `/users/<usuario>/cards/<id>` (página
 pública) y `/api/me/cards/...`. Antes se llamaban `/laminas`: `next.config.mjs` redirige las tres rutas de página viejas con `308`, para que los enlaces ya
 compartidos sigan funcionando. El nombre interno (carpetas `laminas/`, namespace de mensajes `laminas`, claves JSON `{ laminas }`) no cambia: no es una URL.

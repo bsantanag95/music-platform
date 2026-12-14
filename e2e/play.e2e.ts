@@ -3,7 +3,7 @@
 // entrar para votar, sin votar.
 
 import { expect, test } from "./lib/test";
-import { RIVAL_BRACKET_TITLE, TRACK_TITLES } from "./lib/fixtures";
+import { RIVAL_BRACKET_TITLE, RIVAL_TIER_TITLE, TRACK_TITLES } from "./lib/fixtures";
 import { waitForHydration } from "./lib/hydration";
 import { es } from "./lib/paths";
 
@@ -51,6 +51,14 @@ test("Inicio con sesión ofrece un duelo sin votar en «Para jugar»", async ({ 
   await page.goto(es("/"));
   const section = page.getByRole("region", { name: "Para jugar" });
   await expect(section.getByRole("link", { name: new RegExp(third) })).toBeVisible();
+});
+
+test("Inicio con sesión muestra tier lists de la comunidad si no sigue a nadie", async ({ page }) => {
+  await page.goto(es("/"));
+  const section = page.getByRole("region", { name: "Tier lists de la comunidad" });
+  await section.getByRole("link", { name: RIVAL_TIER_TITLE }).click();
+  await expect(page).toHaveURL(/\/es\/users\/e2e_vecina\/cards\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1, name: RIVAL_TIER_TITLE })).toBeVisible();
 });
 
 test.describe("sin sesión", () => {

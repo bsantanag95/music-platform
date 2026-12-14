@@ -76,7 +76,7 @@
     "featuredDescription": "Toca a quien gana. Para votar, entra o crea tu cuenta: tu voto se guarda al volver.",
     "seeAll": "Ver todo en Torneos",
     "homeTitle": "Para jugar",
-    "homeDescription": "Duelos que todavía no votaste y cuadros de gente que sigues.",
+    "homeDescription": "Torneos y duelos que esperan tu voto, y cuadros de gente que sigues.",
     "homeDuels": "Duelos para votar",
     "homeBrackets": "Cuadros de quienes sigues",
     "leaguesTitle": "Ligas",
@@ -149,7 +149,8 @@
     "liveNow": "En vivo ahora",
     "liveGo": "Ver el torneo",
     "liveEnded": "Terminó el {date}",
-    "myGames": "Mis juegos"
+    "myGames": "Mis juegos",
+    "homeLive": "Se vota ahora"
   },
   "league": {
     "closed": "Votación cerrada",
