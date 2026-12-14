@@ -1,4 +1,5 @@
 import type { FollowedArtistDto, FollowedArtistRelease } from "@/lib/api/schemas/profiles";
+import { enumParam, singleParam, type RawSearchParams } from "@/lib/search-params";
 
 // Órdenes y segmentos de "Artistas que sigo". Módulo sin "use client" para que lo importen la página (validación de
 // `?sort=` y `?segment=`) y los componentes de cliente (refine-artists-page-phase1, D4; redesign-artists-toolbar).
@@ -9,6 +10,21 @@ export const FOLLOWED_ARTIST_SORTS: readonly FollowedArtistSort[] = ["recent", "
 export type FollowedArtistSegment = "all" | "news" | "groups" | "solo";
 
 export const FOLLOWED_ARTIST_SEGMENTS: readonly FollowedArtistSegment[] = ["all", "news", "groups", "solo"];
+
+export interface FollowedArtistFilters extends Record<string, string> {
+  q: string;
+  sort: FollowedArtistSort;
+  segment: FollowedArtistSegment;
+}
+
+/** Filtros de la URL; un orden o segmento desconocido se ignora (queda el defecto). */
+export function parseFollowedArtistFilters(params: RawSearchParams): FollowedArtistFilters {
+  return {
+    q: singleParam(params.q) ?? "",
+    sort: enumParam(params.sort, FOLLOWED_ARTIST_SORTS) ?? "recent",
+    segment: enumParam(params.segment, FOLLOWED_ARTIST_SEGMENTS) ?? "all",
+  };
+}
 
 // Grupos: grupo, orquesta o coro; solistas: persona. El resto de los tipos solo cuenta en "Todos" (D4).
 const GROUP_TYPES = new Set(["group", "orchestra", "choir"]);

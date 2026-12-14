@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { useProgressFilters } from "@/components/progress/use-progress-filters";
-import type {
-  ConnectionSegment,
-  ConnectionSegmentCounts,
-  ConnectionSort,
+import {
+  parseConnectionFilters,
+  type ConnectionFilterValues,
+  type ConnectionSegmentCounts,
+  type ConnectionSort,
 } from "@/services/social/connection-filters";
 import { ConnectionRow, type ConnectionUser } from "./ConnectionRow";
 import { ConnectionsToolbar } from "./ConnectionsToolbar";
@@ -29,8 +30,6 @@ interface ConnectionsPaging {
   hasNext: boolean;
   nextCursor: string | null;
 }
-
-type ConnectionFilterValues = { q: string; sort: ConnectionSort; segment: ConnectionSegment };
 
 interface ConnectionsFilters {
   initial: ConnectionFilterValues;
@@ -61,6 +60,10 @@ interface Deferred {
   /** La fila salió de la lista (y en qué lugar estaba) o solo cambió su relación. */
   index: number | null;
   failed: boolean;
+}
+
+function connectionFilterKey({ q, sort, segment }: ConnectionFilterValues): string {
+  return `${q}\u0000${sort}\u0000${segment}`;
 }
 
 function commitRequest(deferred: Deferred, keepalive = false): Promise<unknown> {
@@ -99,6 +102,10 @@ export function ConnectionsUserList({
   const [cursor, setCursor] = useState(paging?.nextCursor ?? null);
   const [values, setFilter] = useProgressFilters<ConnectionFilterValues>(
     { q: "", sort: filters?.defaultSort ?? "recent", segment: "all" },
+    (params) =>
+      filters
+        ? parseConnectionFilters(params, { defaultSort: filters.defaultSort, isOwn: filters.segmentCounts !== undefined })
+        : {},
     filters?.initial,
   );
   const [searchInput, setSearchInput] = useState(values.q);
@@ -240,8 +247,9 @@ export function ConnectionsUserList({
 
   // Un filtro nuevo pide la primera página y reemplaza la lista; un Deshacer pendiente se envía antes, y una respuesta
   // de un filtro anterior se descarta.
-  const filterKey = `${values.q}\u0000${values.sort}\u0000${values.segment}`;
-  const loadedKey = useRef(filterKey);
+  const filterKey = connectionFilterKey(values);
+  // Arranca en los filtros con que llegaron `users`: al volver atrás los de la URL pueden ser otros y se piden.
+  const loadedKey = useRef(connectionFilterKey(filters?.initial ?? values));
   useEffect(() => {
     if (loadedKey.current === filterKey) return;
     loadedKey.current = filterKey;

@@ -1,31 +1,16 @@
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyWantToListen } from "@/services/want-to-listen/want-to-listen";
-import { WantToListenFiltersSchema, type WantToListenFilters } from "@/lib/api/schemas/want-to-listen";
 import { AddPendingButton } from "@/components/want-to-listen/AddPendingButton";
 import { WantToListenList } from "@/components/want-to-listen/WantToListenList";
+import { parseWantToListenFilters } from "@/components/want-to-listen/want-to-listen-shared";
+import type { RawSearchParams } from "@/lib/search-params";
 import { withClientMessages } from "@/i18n/client-messages";
-
-type SearchParams = Record<string, string | string[] | undefined>;
-
-// Tipo y orden desde la URL; un valor inválido se ignora (la página abre igual, con el defecto).
-function parseWantToListenFilters(searchParams: SearchParams): WantToListenFilters {
-  const pick = (key: string): string | undefined => {
-    const value = searchParams[key];
-    return typeof value === "string" && value ? value : undefined;
-  };
-  const type = WantToListenFiltersSchema.shape.type.safeParse(pick("type"));
-  const sort = WantToListenFiltersSchema.shape.sort.safeParse(pick("sort"));
-  return {
-    ...(type.success && type.data ? { type: type.data } : {}),
-    ...(sort.success && sort.data ? { sort: sort.data } : {}),
-  };
-}
 
 async function WantToListenPage({
   searchParams,
 }: {
-  searchParams: Promise<SearchParams>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const t = await getTranslations("wantToListen");
   const user = await requirePageUser();

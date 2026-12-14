@@ -3,7 +3,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import { NextHistory, refreshNextRouter } from "@/test/next-history";
 import { FeedList } from "./FeedList";
 import type { AuthorSummary } from "@/lib/api/schemas/diary";
 import type { FeedEntry, FeedResponse } from "@/lib/api/schemas/feed";
@@ -174,6 +176,31 @@ describe("FeedList", () => {
     expect(screen.getByPlaceholderText("Buscar por artista, álbum o canción")).toHaveValue("kid");
     expect(screen.getByText("Currents")).toBeInTheDocument();
     expect(mocks.getFeed).not.toHaveBeenCalled();
+  });
+
+  it("al volver atrás usa los filtros de la URL y no siembra con los datos sin filtrar", async () => {
+    window.history.replaceState(null, "", "/es/me/feed?kind=review");
+    mocks.getFeed.mockResolvedValue({ entries: [comment()], nextCursor: null, pageSize: 20, hasNext: false });
+    renderWithQuery(
+      <SearchParamsContext.Provider value={new URLSearchParams("kind=review")}>
+        <FeedList initial={initial} authors={authors} />
+      </SearchParamsContext.Provider>,
+    );
+    expect(chip("Reseñas")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(mocks.getFeed).toHaveBeenCalledWith(null, 20, expect.objectContaining({ kind: "review" })));
+    expect(window.location.search).toBe("?kind=review");
+  });
+
+  it("los filtros siguen en la URL tras una actualización del router", async () => {
+    mocks.getFeed.mockResolvedValue({ entries: [comment()], nextCursor: null, pageSize: 20, hasNext: false });
+    renderWithQuery(
+      <NextHistory url="/es/me/feed">
+        <FeedList initial={initial} authors={authors} />
+      </NextHistory>,
+    );
+    await userEvent.click(chip("Reseñas"));
+    await waitFor(() => expect(window.location.search).toBe("?kind=review"));
+    expect(refreshNextRouter()).toBe("/es/me/feed?kind=review");
   });
 
   it("escribe los filtros activos en la URL sin crear historial", async () => {

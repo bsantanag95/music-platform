@@ -13,8 +13,7 @@ import {
 } from "@/services/social/following";
 import {
   defaultConnectionSort,
-  parseConnectionSegment,
-  parseConnectionSort,
+  parseConnectionFilters,
 } from "@/services/social/connection-filters";
 import { relationsFor } from "@/services/social/relations";
 import { countSharedAlbums } from "@/services/profiles/affinity";
@@ -94,15 +93,12 @@ export async function ProfileConnectionsView({
   const { session, viewerId, profile } = await loadConnectionsProfile(username, `/connections/${kind}`);
   const isOwn = profile.relation === "self";
 
-  // Filtros de la URL (D1, D2): un orden o segmento desconocido se ignora; el segmento solo existe para el dueño.
   const defaultSort = defaultConnectionSort(kind, isOwn);
-  const q = typeof searchParams.q === "string" ? searchParams.q : "";
-  const sort = parseConnectionSort(searchParams.sort) ?? defaultSort;
-  const segment = isOwn ? (parseConnectionSegment(searchParams.segment) ?? "all") : "all";
+  const initialFilters = parseConnectionFilters(searchParams, { defaultSort, isOwn });
 
   const summary = profile.accessible ? await getConnectionsSummary(profile.id) : null;
   const page = profile.accessible
-    ? await listConnectionsPage(profile.id, kind, { q, sort, segment })
+    ? await listConnectionsPage(profile.id, kind, initialFilters)
     : { users: [], hasNext: false, nextCursor: null, total: 0 };
   const ids = page.users.map((user) => user.id);
   // Panel lateral desde `lg`; sin contenido, la página conserva su ancho (enrich-connections-rows, D3).
@@ -181,7 +177,7 @@ export async function ProfileConnectionsView({
                   hasNext: page.hasNext,
                   nextCursor: page.nextCursor,
                 }}
-                filters={{ initial: { q, sort, segment }, defaultSort, segmentCounts }}
+                filters={{ initial: initialFilters, defaultSort, segmentCounts }}
               />
             </>
           )}

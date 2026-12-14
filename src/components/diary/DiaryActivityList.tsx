@@ -18,6 +18,7 @@ import { DiaryFilterBar } from "./DiaryFilterBar";
 import {
   EMPTY_DIARY_FILTERS,
   dateValue,
+  filtersFromSearchParams,
   filtersToSearchParams,
   hasActiveFilters,
   toApiFilters,
@@ -37,6 +38,8 @@ import {
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
+import { afterRouterMount, replaceSearchParams } from "@/lib/router-url";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import type { DiaryListResponse, ListenEntry } from "@/lib/api/schemas/diary";
 
 const PAGE_SIZE = 20;
@@ -128,8 +131,9 @@ export function DiaryActivityList({ initial, initialFilters = EMPTY_DIARY_FILTER
   const timeZone = useTimeZone() ?? "UTC";
   const queryClient = useQueryClient();
 
-  const [filters, setFilters] = useState<DiaryFiltersState>(initialFilters);
-  const [searchInput, setSearchInput] = useState(initialFilters.q);
+  const urlFilters = useUrlFilters(filtersFromSearchParams, initialFilters);
+  const [filters, setFilters] = useState<DiaryFiltersState>(urlFilters);
+  const [searchInput, setSearchInput] = useState(urlFilters.q);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [shareEntryId, setShareEntryId] = useState<string | null>(null);
@@ -169,11 +173,9 @@ export function DiaryActivityList({ initial, initialFilters = EMPTY_DIARY_FILTER
   // Los filtros viven en la URL (D7) con `replaceState`: sin volver a renderizar
   // el servidor ni sumar una entrada al historial por cada cambio.
   useEffect(() => {
-    const current = new URLSearchParams(window.location.search);
-    const next = filtersToSearchParams(filters, current);
-    if (next.toString() === current.toString()) return;
-    const query = next.toString();
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    return afterRouterMount(() =>
+      replaceSearchParams(filtersToSearchParams(filters, new URLSearchParams(window.location.search))),
+    );
   }, [filters]);
 
   useEffect(() => {
