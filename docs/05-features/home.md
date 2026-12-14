@@ -130,8 +130,14 @@ entró) seguido de los mismos bloques de descubrimiento. Este cambio cierra su j
    ni rachas — recibimiento, no panel de progreso (anti-feature "sin gamificación").
 2. **Invitación de Tu año en discos** (`YearInvitationCard`), solo del 1 de diciembre al 15 de
    enero.
-   - **Para jugar** (`add-tournaments-phase3`), antes de «La comunidad»: hasta 3 duelos populares que la persona no votó y hasta 4
+   - **Para jugar** (`add-tournaments-phase3`), antes de «La comunidad»: el torneo en vivo en curso que termina antes
+     (`split-play-hub-phase3`), hasta 3 duelos populares que la persona no votó y hasta 4
      cuadros públicos recientes de quienes sigue, sin los de torneos que ya jugó. Sin nada que mostrar no hay sección.
+   - **Tier lists** (`HomeTierLists`, `split-play-hub-phase3`), después de «Para jugar»: hasta 3 tier lists recientes de quienes sigue o, si
+     no hay ninguna, de la comunidad sin las propias; el título dice de quiénes son y nunca se mezclan. Debajo, como máximo un **aviso de
+     discografía casi valorada**: al menos 5 discos de la sección principal y el 80 % de ella, con la última nota en los últimos 30 días y
+     sin tier list propia de ese artista; «Ordénalos» la arma en un toque. Se ve aunque no haya estante. Reglas en
+     `src/services/home/tier-lists.ts`. Solo cuenta artistas con la discografía sincronizada: sin eso no se conoce el total.
 3. **Accesos rápidos** (`QuickLinks`, dentro de la cabecera): diario, favoritos, listas,
    colección física y progreso (`/me/progress`, que reúne recorridos de artista, Caminos y
    listas seguidas) — todos de la biblioteca propia; la búsqueda ya vive en el Header. Son cinco

@@ -76,7 +76,7 @@
     "featuredDescription": "Tap who wins. To vote, sign in or create your account: your vote is saved when you come back.",
     "seeAll": "See everything in Tournaments",
     "homeTitle": "Up for a game",
-    "homeDescription": "Duels you haven't voted on yet and brackets from people you follow.",
+    "homeDescription": "Tournaments and head-to-heads waiting for your vote, and brackets from people you follow.",
     "homeDuels": "Duels to vote on",
     "homeBrackets": "Brackets from people you follow",
     "leaguesTitle": "Leagues",
@@ -149,7 +149,8 @@
     "liveNow": "Live now",
     "liveGo": "See the tournament",
     "liveEnded": "Ended {date}",
-    "myGames": "My games"
+    "myGames": "My games",
+    "homeLive": "Voting now"
   },
   "league": {
     "closed": "Voting closed",

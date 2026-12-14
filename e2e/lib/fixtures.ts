@@ -33,6 +33,8 @@ export const LIST_TITLE = "Lista E2E de Prueba";
 
 /** Cuadro público de la otra persona (F8). */
 export const RIVAL_BRACKET_TITLE = "Mundial E2E de la vecina";
+/** Tier list pública de la otra persona, para el estante de Inicio (F9). */
+export const RIVAL_TIER_TITLE = "Tier list E2E de la vecina";
 
 /** F10: ocho artistas sueltos y un cuadro de grupos privado del usuario de prueba, sin elecciones (add-tournaments-phase4). */
 export const GROUP_ARTISTS = Array.from({ length: 8 }, (_, index) => `Solista E2E ${index + 1}`);

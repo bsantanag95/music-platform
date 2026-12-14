@@ -7,7 +7,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 // Juego del cuadro (spec bracket-laminas): elegir con teclado, lo que se anuncia, resolver por notas, el aviso al cambiar una
 // elección temprana y la vuelta atrás si el servidor la rechaza. En jsdom la pila (teléfono) y la quiniela (escritorio) conviven.
 
-const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn() }));
+const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn(), createTier: vi.fn() }));
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
@@ -19,6 +19,7 @@ vi.mock("@/lib/api/laminas", () => ({
   resetBracketPicks: mocks.reset,
   updateBracket: mocks.update,
   deleteLamina: mocks.del,
+  createTierList: mocks.createTier,
 }));
 vi.mock("@/components/share/OwnShareSheet", () => ({ OwnShareButton: () => null }));
 
@@ -149,5 +150,36 @@ describe("BracketEditor", () => {
     await user.click(screen.getByRole("button", { name: "Cuadro" }));
     expect(screen.getByText("La eliminación empieza cuando todos los grupos estén decididos.")).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Grupo A" })).toHaveTextContent("Pasa");
+  });
+
+  // Ordenar los participantes al terminar (split-play-hub-phase3).
+  const won: BracketDetail["picks"] = [
+    { round: 1, slot: 0, winner: itemId(1), automatic: false },
+    { round: 1, slot: 1, winner: itemId(2), automatic: false },
+    { round: 2, slot: 0, winner: itemId(1), automatic: false },
+  ];
+  const toTier = { name: "Ordénalos en una tier list" };
+
+  it("completo, arma una tier list con los mismos participantes y abre su editor", async () => {
+    mocks.createTier.mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce({ id: "t1" });
+    const user = userEvent.setup();
+    renderWithIntl(<BracketEditor initial={bracket({ picks: won })} ownerUsername="ana" />);
+    await user.click(screen.getByRole("button", toTier));
+    expect(await screen.findByText("No se pudo armar la tier list. Inténtalo de nuevo.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", toTier));
+    expect(mocks.createTier).toHaveBeenLastCalledWith({
+      title: "Cuadro de Banda",
+      entityType: "release-group",
+      source: { type: "picked", targetIds: [1, 2, 3, 4].map((n) => item(n).target.id) },
+    });
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/me/cards/t1"));
+  });
+
+  it.each([
+    ["sin campeón", bracket()],
+    ["de artistas", bracket({ picks: won, entityType: "artist" })],
+  ])("%s no ofrece la tier list", (_name, initial) => {
+    renderWithIntl(<BracketEditor initial={initial} ownerUsername="ana" />);
+    expect(screen.queryByRole("button", toTier)).not.toBeInTheDocument();
   });
 });

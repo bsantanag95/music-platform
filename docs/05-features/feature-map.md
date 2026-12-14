@@ -70,8 +70,9 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 - **Entrada:** `/es/me/games`, con sesión. **E2E:** `e2e/brackets.e2e.ts`.
 - **Pasos:** «Crear» → «Cuadro»; en «Nuevo cuadro», «Canciones», tamaño «4» y «A mano»; buscar cuatro canciones en «Buscar una canción» y elegirlas → «Armar cuadro»;
-  en el editor, «Elige a <canción>», «Resolver la ronda por mis notas» y la final; «Pública» → «Publicar» → «Ver página».
+  en el editor, «Elige a <canción>», «Resolver la ronda por mis notas» y la final; «Ordénalos en una tier list» y volver; «Pública» → «Publicar» → «Ver página».
 - **Esperado:** el editor `/es/me/cards/<id>` marca cada elección; al elegir la final aparece «¡Cuadro completo!» y persiste al recargar;
+  «Ordénalos en una tier list» abre el editor de una tier list nueva con las cuatro canciones (`split-play-hub-phase3`);
   la página pública `/es/users/<usuario>/cards/<id>` muestra «Campeón» con la canción elegida y las rondas.
 
 ### F8 — Jugar el cuadro de otra persona y ver el torneo
@@ -85,12 +86,13 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 ### F9 — Torneos, tier lists e Inicio
 
-- **Entrada:** Inicio, con sesión y sin ella. **E2E:** `e2e/play.e2e.ts` (cambios `add-tournaments-phase3` y `split-play-hub-phase1`).
+- **Entrada:** Inicio, con sesión y sin ella. **E2E:** `e2e/play.e2e.ts` (cambios `add-tournaments-phase3` y `split-play-hub-phase1` y `-phase3`).
 - **Pasos:** con sesión, «Torneos» en la barra → pestaña «Enfrentamientos» → pestaña «Cuadros» → el torneo de `e2e_vecina`; abrir `/play`; en Listas, pestaña «Tier lists y
-  Tops» → «Arma tu tier list»; en Inicio, «Para jugar». Sin sesión, en Inicio, tocar un lado del «Duelo del momento».
+  Tops» → «Arma tu tier list»; en Inicio, «Para jugar» y «Tier lists de la comunidad» → la de `e2e_vecina`. Sin sesión, en Inicio, tocar un lado del «Duelo del momento».
 - **Esperado:** `/es/duels` lista el duelo de la tercera y la cuarta canción; `/es/tournaments/brackets` lista el torneo
   sembrado, que abre `/es/tournaments/<id>`; `/es/play` redirige a Torneos; «Arma tu tier list» abre `/es/me/cards?nueva=tier` con ese formulario
-  primero; `/es/me/cards` redirige a Mis juegos; «Para jugar» ofrece ese duelo (sin votar); sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear cuenta» y no vota.
+  primero; `/es/me/cards` redirige a Mis juegos; «Para jugar» ofrece ese duelo (sin votar); sin seguir a nadie, Inicio
+  muestra las tier lists de la comunidad, que abren su página pública; sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear cuenta» y no vota.
 
 ### F10 — Jugar un cuadro de grupos
 

@@ -9,7 +9,7 @@ import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
 import type { ListingQuery } from "@/lib/listing";
 import { getDuel, listPopularDuels, resolveSides, type DuelListItem, type DuelSideView, type DuelView } from "@/services/duels/duels";
 import { listActiveLeagues, type LeagueListItem } from "@/services/leagues/leagues";
-import { getLivePage, listLiveTournaments, type LivePage } from "@/services/live/live";
+import { getLivePage, listLiveTournaments, type LiveListItem, type LivePage } from "@/services/live/live";
 import { notBlockedByReader } from "@/services/lists/discovery";
 import { bracketChampions, hasPage, originTitle, publicBracket } from "@/services/tournaments/tournaments";
 
@@ -83,10 +83,16 @@ export async function countPlayTournaments(entityType?: TournamentEntityType): P
   return db.$count(tournament, and(hasPage(), entityType ? eq(tournament.entityType, entityType) : undefined));
 }
 
-/** El torneo en vivo destacado: el que ya empezó y termina antes, con los cruces de su ronda. `null` si no hay ninguno. */
-async function getFeaturedLive(viewerId: string | null): Promise<LivePage | null> {
+/** El torneo en vivo que ya empezó y termina antes: los que están en curso van primero. */
+async function findOpenLive(): Promise<LiveListItem | null> {
   const [first] = await listLiveTournaments(1);
-  if (first?.state !== "open") return null;
+  return first?.state === "open" ? first : null;
+}
+
+/** El torneo en vivo destacado, con los cruces de su ronda. `null` si no hay ninguno. */
+async function getFeaturedLive(viewerId: string | null): Promise<LivePage | null> {
+  const first = await findOpenLive();
+  if (!first) return null;
   const page = await getLivePage(first.id, viewerId);
   return page?.current?.state === "open" ? page : null;
 }
@@ -167,12 +173,14 @@ export async function listFollowedBrackets(viewerId: string, limit = HOME_PLAY_B
 }
 
 export interface HomePlay {
+  /** El torneo en vivo que se vota ahora y termina antes. */
+  live: LiveListItem | null;
   duels: DuelListItem[];
   brackets: FollowedBracket[];
 }
 
-/** "Para jugar" de Inicio con sesión: duelos que no votó y cuadros de quienes sigue. */
+/** "Para jugar" de Inicio con sesión: el torneo en vivo en curso, duelos que no votó y cuadros de quienes sigue. */
 export async function getHomePlay(viewerId: string): Promise<HomePlay> {
-  const [duels, brackets] = await Promise.all([listPopularDuels(HOME_PLAY_DUELS, { unvotedBy: viewerId }), listFollowedBrackets(viewerId)]);
-  return { duels, brackets };
+  const [live, duels, brackets] = await Promise.all([findOpenLive(), listPopularDuels(HOME_PLAY_DUELS, { unvotedBy: viewerId }), listFollowedBrackets(viewerId)]);
+  return { live, duels, brackets };
 }

@@ -27,6 +27,7 @@ import { BracketRoundsView, stageKey } from "./BracketRoundsView";
 type BracketPick = SeedPick & { automatic?: boolean };
 import { SEGMENT_ROW, segmentOption } from "./form-parts";
 import { LaminaFinishPanel, type LaminaAudience } from "./LaminaFinishPanel";
+import { TierFromBracketButton } from "./TierFromBracketButton";
 
 // Editor y juego de un cuadro propio (spec bracket-laminas, dirección D): en el teléfono, una pila de duelos (el próximo cruce, dos
 // botones grandes); en escritorio, la quiniela de la ronda en curso. Cada elección se ve al instante con las reglas puras de
@@ -286,6 +287,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
           <div className="flex flex-col gap-2 rounded border border-amber/40 bg-ink-surface p-4">
             <h2 className="font-display text-lg text-paper">{t("doneTitle")}</h2>
             <p className="font-body text-sm text-paper-muted">{t("doneText", { name: nameOf(champion) })}</p>
+            <TierFromBracketButton bracket={bracket} />
           </div>
         )
       ) : null}

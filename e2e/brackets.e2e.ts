@@ -46,6 +46,16 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   await page.reload();
   await expect(page.getByRole("heading", { name: "¡Cuadro completo!" })).toBeVisible();
 
+  // Los mismos participantes, ordenados en una tier list propia (split-play-hub-phase3); después se vuelve al cuadro.
+  const toTier = page.getByRole("button", { name: "Ordénalos en una tier list" });
+  await waitForHydration(toTier);
+  const bracketUrl = page.url();
+  await toTier.click();
+  await expect(page).not.toHaveURL(bracketUrl);
+  await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Sin escuchar / sin valorar").first()).toBeVisible();
+  await page.goto(bracketUrl);
+
   const publicOption = page.getByRole("button", { name: "Pública", exact: true });
   await waitForHydration(publicOption);
   await publicOption.click();

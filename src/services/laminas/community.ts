@@ -38,6 +38,8 @@ export interface RankingFilters {
   entityType?: RankingEntityType;
   /** Solo de cuentas que sigue quien mira; sin sesión se ignora. */
   following?: boolean;
+  /** Sin las de quien mira (Inicio). */
+  excludeOwn?: boolean;
   /** La destacada, para no repetirla en el listado. */
   excludeId?: string;
 }
@@ -54,6 +56,7 @@ function conditions(readerId: string | null, filters: RankingFilters): (SQL | un
     hasContent,
     filters.entityType ? eq(userList.entityType, filters.entityType) : undefined,
     filters.excludeId ? sql`${userList.id} <> ${filters.excludeId}` : undefined,
+    filters.excludeOwn && readerId ? sql`${userList.ownerId} <> ${readerId}` : undefined,
     filters.following && readerId
       ? inArray(
           userList.ownerId,

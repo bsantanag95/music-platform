@@ -10,6 +10,7 @@ import { HomePlay } from "@/components/play/HomePlay";
 import { selectHomeFeedCards } from "@/components/home/home-feed-cards";
 import { ResumeList } from "@/components/home/ResumeList";
 import { HomeReleases } from "@/components/home/HomeReleases";
+import { HomeTierLists } from "@/components/home/HomeTierLists";
 import { PopularComments } from "@/components/home/PopularComments";
 import { PeopleCard } from "@/components/home/PeopleCard";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
@@ -203,8 +204,11 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
           </section>
         ) : null}
 
-        {/* Para jugar (add-tournaments-phase3): duelos sin votar y cuadros de quienes sigue. */}
+        {/* Para jugar (add-tournaments-phase3): lo que se vota en vivo, duelos sin votar y cuadros de quienes sigue. */}
         <HomePlay userId={user.id} />
+
+        {/* Ordenar el gusto propio va aparte de votar (split-play-hub-phase3). */}
+        <HomeTierLists userId={user.id} />
 
         {/* La comunidad como en la portada: con seguidos, la actividad en tarjetas (2/3) y los paneles al
             costado; sin seguidos las tarjetas ya están arriba y quedan solo los paneles. */}
