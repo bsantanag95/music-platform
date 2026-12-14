@@ -35,4 +35,4 @@
 ## 6. Cierre
 
 - [ ] 6.1 Recorrido en el navegador a 1280, 768 y 390 px, es/en
-- [ ] 6.2 `pnpm run verify -- --full` con los smokes `community-activity`, `social`, `play` y `my-games`
+- [x] 6.2 `pnpm run verify -- --full` con los smokes `community-activity`, `social`, `play` y `my-games`
