@@ -15,6 +15,11 @@ function parseEnumParam<T extends string>(
   return value as T;
 }
 
+/** `true` o `false`; ausente es `false` y cualquier otro valor, un error. */
+export function parseBooleanParam(searchParams: URLSearchParams, key: string): boolean {
+  return parseEnumParam(searchParams, key, ["true", "false"] as const) === "true";
+}
+
 /**
  * Tema de la query string (openspec: add-list-themes-phase1). Un valor fuera del vocabulario se ignora, como pide
  * la spec de `/lists`; `none` (listas sin tema) solo vale si el llamador lo permite: la superficie propia.

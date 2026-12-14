@@ -12,6 +12,8 @@ interface ListCoverMosaicProps {
   itemCount?: number;
   /** Tipo de la lista: con tres imágenes y ningún ítem más, la cuarta celda muestra su ícono. */
   entityType?: "artist" | "release-group" | "recording";
+  /** `/me/lists`: las fotos de artistas cuadradas, como las carátulas de al lado (openspec: redesign-me-lists-phase2, D4). */
+  squareArtists?: boolean;
 }
 
 /** Disposición de cada imagen según cuántas haya: una sola llena la caja; dos, mitades; tres y cuatro, una grilla de 2×2. */
@@ -33,14 +35,14 @@ const LAYOUT: Record<number, { grid: string; tiles: string[] }> = {
 //
 // Una imagen que no carga (Cover Art Archive o el optimizador fallan de forma intermitente) se descarta y el mosaico se
 // reacomoda con las que sí cargaron: antes quedaba un disco gris en un cuadrante, que a 48 px se lee como un hueco.
-export function ListCoverMosaic({ coverThumbs, className = "", itemCount, entityType }: ListCoverMosaicProps) {
+export function ListCoverMosaic({ coverThumbs, className = "", itemCount, entityType, squareArtists = false }: ListCoverMosaicProps) {
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const covers = coverThumbs.filter((cover) => !failed.has(cover)).slice(0, 4);
   const layout = LAYOUT[covers.length];
   const remaining = itemCount !== undefined ? itemCount - covers.length : 0;
   // Las fotos de artistas van en círculo, como en el resto de la app (redesign-lists-page): sin las líneas de 1 px entre
   // celdas, que alrededor de un círculo se leen como una cuadrícula vacía.
-  const round = entityType === "artist" && covers.length > 0;
+  const round = entityType === "artist" && !squareArtists && covers.length > 0;
 
   return (
     <div

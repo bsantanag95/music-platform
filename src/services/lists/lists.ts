@@ -39,6 +39,8 @@ export interface ListFilters {
   sort?: ListSort;
   /** Tema; `none` = listas sin tema (solo en la superficie propia, para clasificarlas). */
   theme?: ListTheme | "none";
+  /** Las listas sin elementos, después de las que tienen (solo `listMyLists`). */
+  emptyLast?: boolean;
 }
 
 /** De qué trata una lista (openspec: add-list-themes-phase1): un artista o un género. */
@@ -514,7 +516,12 @@ export async function listMyLists(
     eq(userList.kind, "standard"),
     ...listFilterConditions({ q, entityType, theme }),
   ];
-  const sortOrder = listSortOrder(sort);
+  // Vacías al final (openspec: redesign-me-lists-phase2, D1): se ordena en SQL para que la paginación sea correcta. Lo
+  // pide "Mis listas"; los selectores de "Añadir a lista" no, o una lista recién creada quedaría al fondo.
+  const emptyOrder = filters?.emptyLast
+    ? [asc(sql`not exists (select 1 from ${userListItem} where ${userListItem.listId} = ${userList.id})`)]
+    : [];
+  const sortOrder = [...emptyOrder, ...listSortOrder(sort)];
 
   const rowsQuery = db
     .select({

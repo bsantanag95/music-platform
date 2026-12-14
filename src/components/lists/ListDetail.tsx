@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Link } from "@/i18n/navigation";
 import { ListDetailHeader } from "./ListDetailHeader";
 import { ListItemsView } from "./ListItemsView";
+import { emptyListSearch } from "./lists-shared";
 import { ShareOfferToast } from "@/components/share/ShareOfferToast";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { addItemToList, removeItemFromList, reorderListItems } from "@/lib/api/lists";
@@ -111,7 +112,18 @@ export function ListDetail({ initial, saveCount }: ListDetailProps) {
       />
 
       {list.items.length === 0 ? (
-        <EmptyState title={t("noItems")} description={t("emptyItemsHint")} />
+        <EmptyState
+          title={t("noItems")}
+          description={t("emptyItemsHint")}
+          action={
+            <Link
+              href={emptyListSearch(list.entityType).href}
+              className="inline-flex min-h-9 items-center rounded-md border border-ink-border px-3.5 font-display text-sm text-paper transition-colors hover:border-amber hover:text-amber [@media(pointer:coarse)]:min-h-11"
+            >
+              {t(emptyListSearch(list.entityType).labelKey)}
+            </Link>
+          }
+        />
       ) : (
         <ListItemsView
           items={list.items}

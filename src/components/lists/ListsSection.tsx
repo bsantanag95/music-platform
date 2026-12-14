@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -57,6 +58,12 @@ export function ListsSection({
   const [totals, setTotals] = useState(initialTotals);
   const [newListOpen, setNewListOpen] = useState(initialNewListOpen);
 
+  // `?new=1` se consume al abrir: si quedara en el historial, volver desde la lista creada reabriría el diálogo. Se hace
+  // con el router y no con `history.replaceState`: al volver atrás, Next restaura la página que guardó, con el diálogo.
+  useEffect(() => {
+    if (initialNewListOpen) router.replace(pathname, { scroll: false });
+  }, [initialNewListOpen, pathname, router]);
+
   const reportTotal = useCallback(
     (tab: ListsTab, total: number) =>
       setTotals((current) =>
@@ -87,7 +94,7 @@ export function ListsSection({
       <div className="flex w-full flex-col gap-5">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-2xl text-paper">{t("title")}</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{t("title")}</h1>
             <p className="font-body text-sm text-paper-muted">
               {t("description")}
             </p>
@@ -162,14 +169,15 @@ export function ListsSection({
       >
         <ListForm
           bare
-          onCreated={() => {
+          onCreated={(list) => {
             setNewListOpen(false);
             void queryClient.invalidateQueries({
               queryKey: ["lists", "mine"],
               exact: false,
             });
-            // Desde Guardadas, la lista nueva está en Mis listas (D3).
-            if (activeTab !== "mine") router.push("/me/lists");
+            // Se abre su detalle: vacía, quedaría al final de Mis listas, fuera de la vista (openspec:
+            // redesign-me-lists-phase2, D6).
+            router.push(`/me/lists/${list.id}`);
           }}
           onCancel={() => setNewListOpen(false)}
         />
