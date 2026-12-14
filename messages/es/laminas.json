@@ -1,11 +1,9 @@
 {
   "title": "Láminas",
   "description": "Tu gusto como imagen: un ranking armado por ti, listo para compartir.",
-  "noLaminas": "Todavía no tienes Láminas.",
-  "back": "← Láminas",
+  "back": "← Mis juegos",
   "viewPage": "Ver página",
   "edit": "Editar",
-  "itemCount": "{count, plural, one {# ítem} other {# ítems}}",
   "itemsHeading": "{count} de {capacity}",
   "empty": "Busca abajo lo primero que quieres poner.",
   "full": "Ya está completa. Quita algo para agregar otro.",
@@ -118,7 +116,7 @@
     "rated": "{count, plural, one {# disco valorado} other {# discos valorados}}",
     "missing": "{count, plural, one {Te falta # disco valorado para ver esta Lámina.} other {Te faltan # discos valorados para ver esta Lámina.}}",
     "noYear": "Sin año",
-    "sectionTitle": "Tus discografías",
+    "sectionTitle": "Tus discografías valoradas",
     "sectionDescription": "Tu lectura de la carrera de un artista, disco por disco.",
     "views": {
       "label": "Vista",
@@ -228,10 +226,6 @@
       "genreYear": "{kind, select, recording {Mis canciones} other {Mis discos}} de {genre} de {year}",
       "genreDecade": "{kind, select, recording {Mis canciones} other {Mis discos}} de {genre} de los {decade}"
     },
-    "itemCount": {
-      "release-group": "{count, plural, one {# disco} other {# discos}}",
-      "recording": "{count, plural, one {# canción} other {# canciones}}"
-    },
     "addSearch": {
       "release-group": "Agregar un disco",
       "recording": "Agregar una canción"
@@ -267,8 +261,8 @@
     "statsNote": "Según el diario. Un disco nuevo es uno con una primera escucha ese año; un artista descubierto, uno que se escuchó por primera vez ese año.",
     "emptyMonth": "Sin discos este mes.",
     "monthDiscs": "{month}: {count, plural, one {# disco} other {# discos}}",
-    "sectionTitle": "Tus años",
-    "sectionDescription": "Tu año en discos, mes por mes, desde tu diario.",
+    "sectionTitle": "Tu año en discos",
+    "sectionDescription": "Mes por mes, desde tu diario.",
     "inProgressShort": "{year}, hasta ahora",
     "topTitle": "Mi Top 5",
     "edit": {
@@ -412,7 +406,6 @@
       }
     },
     "format": "Cuadro de {size}",
-    "itemCount": "{count, plural, one {# participante} other {# participantes}}",
     "tabs": {
       "label": "Vista del cuadro",
       "play": "Jugar",
@@ -563,5 +556,6 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "pageOf": "Página {page} de {pages}"
-  }
+  },
+  "shareSummaries": "Para compartir"
 }

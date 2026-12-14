@@ -46,6 +46,32 @@ export function liveEnd(start: Date, length: LiveRoundLength, size: number): Dat
   return roundWindow(start, length, roundCount(size)).closesAt;
 }
 
+/** En qué está un torneo en vivo según su calendario. */
+export interface LiveCalendar {
+  state: "open" | "upcoming" | "finished";
+  /** Participantes que quedan en la ronda en curso; `null` si todavía no empieza o ya terminó. */
+  participants: number | null;
+  startsAt: string;
+  /** Cierre de la ronda en curso (de la primera si no empezó; de la última si terminó). */
+  closesAt: string;
+}
+
+/** El estado sale del calendario, sin cerrar rondas: sirve para listados. */
+export function liveCalendar(
+  live: { size: number; roundLength: LiveRoundLength; status: LiveStatus; startsAt: Date; endsAt: Date },
+  now: Date,
+): LiveCalendar {
+  const state = live.status !== "active" || live.endsAt <= now ? "finished" : live.startsAt <= now ? "open" : "upcoming";
+  const elapsed = Math.floor((now.getTime() - live.startsAt.getTime()) / roundLengthMs(live.roundLength));
+  const round = Math.min(Math.max(elapsed + 1, 1), roundCount(live.size));
+  return {
+    state,
+    participants: state === "open" ? live.size / 2 ** (round - 1) : null,
+    startsAt: live.startsAt.toISOString(),
+    closesAt: (state === "finished" ? live.endsAt : roundWindow(live.startsAt, live.roundLength, state === "open" ? round : 1).closesAt).toISOString(),
+  };
+}
+
 export type LiveShapeProblem = "title" | "size" | "duplicate";
 
 /** El primer problema de un alta, o `null` si es válida. */

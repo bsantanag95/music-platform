@@ -44,13 +44,19 @@ describe("user-menu-items", () => {
       "collection",
       "concerts",
       "lists",
-      "laminas",
+      "games",
       "progress",
     ]);
     expect(idsOf("social")).toEqual(["feed", "artists", "followers", "following", "followRequests"]);
     expect(items.find((i) => i.id === "progress")?.href).toBe("/me/progress");
     expect(items.map((i) => i.id)).not.toContain("artistJourneys");
     expect(items.map((i) => i.id)).not.toContain("caminos");
+  });
+
+  it("Juegos se marca también al armar o editar una Lámina", () => {
+    for (const path of ["/me/games", "/me/cards", "/me/cards/abc"]) expect(isCurrentMenuHref("/me/games", path)).toBe(true);
+    expect(isCurrentMenuHref("/me/games", "/me/cardsx")).toBe(false);
+    expect(isCurrentMenuHref("/me/progress", "/me/cards")).toBe(false);
   });
 
   it("common tiene la cadena de solicitudes pendientes en ambos locales", () => {

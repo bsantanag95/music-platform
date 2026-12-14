@@ -181,7 +181,13 @@ sistema visual de la §5. Se dividen en dos clases (decisión de modelo en §8 D
 **Dónde se ven las de la comunidad:** las tier lists y los Tops públicos, en la pestaña «Tier lists y Tops» de Listas (`/lists/tier-lists`,
 `split-play-hub-phase1`), con filtros y una destacada; los cuadros, en Torneos. `/me/cards?nueva=cuadro|tier|top` abre ese formulario primero.
 
-**Rutas** (en inglés, por `conventions.md`; la UI en inglés las llama *Cards*): `/me/cards` y `/me/cards/<id>` (editor), `/users/<usuario>/cards/<id>` (página
+**Dónde están las propias** (`split-play-hub-phase2`, 2026-12-13): en Mis juegos (`/me/games`, «Juegos» en el menú), junto con las ligas, los torneos en vivo
+y los enfrentamientos creados. `src/services/play/my-games.ts` ordena las cuatro fuentes por su última modificación con un `UNION ALL` y lee el detalle por
+lote. Lo que falta terminar lleva a su editor; lo terminado, a su página pública. El aviso de arriba recuerda el último cuadro sin campeón o la última tier
+list con ítems en la bandeja; un Top incompleto no, porque puede quedarse así a propósito. `/me/cards` solo sirve para armar: sin `nueva` ni `desde`
+válidos va a Mis juegos. Las derivadas (tu año, tus discografías) están en «Para compartir», al pie de la pestaña Discografías de `/me/progress`.
+
+**Rutas** (en inglés, por `conventions.md`; la UI en inglés las llama *Cards*): `/me/cards` (armar) y `/me/cards/<id>` (editor), `/users/<usuario>/cards/<id>` (página
 pública) y `/api/me/cards/...`. Antes se llamaban `/laminas`: `next.config.mjs` redirige las tres rutas de página viejas con `308`, para que los enlaces ya
 compartidos sigan funcionando. El nombre interno (carpetas `laminas/`, namespace de mensajes `laminas`, claves JSON `{ laminas }`) no cambia: no es una URL.
 
@@ -305,7 +311,7 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 
 ### 4.3b Cuadro — *de autor* (`add-tournaments-phase1`, tramo B)
 
-- Torneo personal de eliminación directa (`docs/05-features/tournaments.md`): artistas, discos o canciones; 4 a 64. Se arma en `/me/cards`
+- Torneo personal de eliminación directa (`docs/05-features/tournaments.md`): artistas, discos o canciones; 4 a 64. Se arma en `/me/cards?nueva=cuadro`
   («Nuevo cuadro»), se juega en su editor (pila de duelos en el teléfono, quiniela por ronda en escritorio) y se publica con el paso común.
 - Página pública `/users/<u>/cards/<id>`: las rondas como planilla, ganadores resaltados y el campeón (o «En juego»).
 - Tipo de objetivo `bracket` (Publicación, Historia, Enlace): **solo texto**, ninguna carátula ni foto, así un cuadro de 64 no choca con el
@@ -611,7 +617,7 @@ Cada cambio parte de este documento y abre con el repaso en detalle de las decis
 6. **`add-year-in-discs`** ("Tu año en discos", §4.4.1), dividido en tres fases (2026-11-07). Derivado del diario con curaduría, marca por año como la
    discografía, el año en curso existe siempre ("hasta ahora").
    - **`add-year-in-discs-phase1`** ✅ implementado — página por mes, cifras, marca por año con la zona del dueño (`0087`), imagen Enlace e Historia en
-     el marco común (cifras y hasta 4 carátulas, ADR 0049), entradas desde el diario y `/me/cards`.
+     el marco común (cifras y hasta 4 carátulas, ADR 0049), entradas desde el diario y `/me/cards` (desde `split-play-hub-phase2`, en Progreso).
    - **`add-year-in-discs-phase2`** ✅ implementado — Top 5 del año prellenado por la nota y editable, ocultar discos (fuera también de las cifras),
      imagen Publicación e Historia con el Top 5 y los doce meses, hasta 10 carátulas por ADR 0051 (`0088`).
    - **`add-year-in-discs-phase3`** ✅ implementado — invitación de diciembre (tarjeta en Inicio y en el diario del 1 de diciembre al 15 de enero, y un

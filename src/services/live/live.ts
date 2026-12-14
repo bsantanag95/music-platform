@@ -13,11 +13,11 @@ import {
   LIVE_SUSPICION,
   canCreateLive,
   isSuspicious,
+  liveCalendar,
   liveEnd,
   resolveStart,
-  roundLengthMs,
-  roundWindow,
   validateLiveShape,
+  type LiveCalendar,
   type LiveDecidedBy,
   type LiveRoundLength,
   type LiveStatus,
@@ -297,17 +297,11 @@ export async function getDuelLiveContext(duelId: string): Promise<DuelLiveContex
 }
 
 /** Un torneo en vivo en los listados de Torneos. */
-export interface LiveListItem {
+export interface LiveListItem extends LiveCalendar {
   id: string;
   title: string;
   entityType: DuelEntityType;
   size: number;
-  state: "open" | "upcoming" | "finished";
-  /** Participantes que quedan en la ronda en curso; `null` si todavía no empieza o ya terminó. */
-  participants: number | null;
-  startsAt: string;
-  /** Cierre de la ronda en curso (de la primera si no empezó; de la última si terminó). */
-  closesAt: string;
   votes: number;
 }
 
@@ -339,7 +333,7 @@ export async function listLiveTournaments(
       roundLength: liveTournament.roundLength,
       startsAt: liveTournament.startsAt,
       endsAt: liveTournament.endsAt,
-      rank,
+      status: liveTournament.status,
       votes: sql<number>`(SELECT count(*)::int FROM duel_vote v JOIN live_match m ON m.duel_id = v.duel_id WHERE m.tournament_id = "live_tournament"."id")`,
     })
     .from(liveTournament)
@@ -352,21 +346,13 @@ export async function listLiveTournaments(
     )
     .limit(limit)
     .offset(offset);
-  const now = Date.now();
-  return rows.map((row) => {
-    const state = (["open", "upcoming", "finished"] as const)[row.rank]!;
-    // La ronda sale del calendario: el estante no cierra rondas.
-    const round = Math.min(Math.max(Math.floor((now - row.startsAt.getTime()) / roundLengthMs(row.roundLength)) + 1, 1), roundCount(row.size));
-    return {
-      id: row.id,
-      title: row.title,
-      entityType: row.entityType,
-      size: row.size,
-      state,
-      participants: state === "open" ? row.size / 2 ** (round - 1) : null,
-      startsAt: row.startsAt.toISOString(),
-      closesAt: (state === "finished" ? row.endsAt : roundWindow(row.startsAt, row.roundLength, state === "open" ? round : 1).closesAt).toISOString(),
-      votes: row.votes,
-    };
-  });
+  const now = new Date();
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    entityType: row.entityType,
+    size: row.size,
+    ...liveCalendar(row, now),
+    votes: row.votes,
+  }));
 }

@@ -148,7 +148,8 @@
     "pageOf": "Página {page} de {pages}",
     "liveNow": "En vivo ahora",
     "liveGo": "Ver el torneo",
-    "liveEnded": "Terminó el {date}"
+    "liveEnded": "Terminó el {date}",
+    "myGames": "Mis juegos"
   },
   "league": {
     "closed": "Votación cerrada",
@@ -319,5 +320,83 @@
       },
       "backToPlay": "Volver a Torneos"
     }
+  },
+  "games": {
+    "title": "Mis juegos",
+    "description": "Todo lo que armaste o creaste, en un solo lugar.",
+    "tabsLabel": "Tipo de juego",
+    "tabs": {
+      "all": "Todo",
+      "brackets": "Cuadros",
+      "rankings": "Tier lists y Tops",
+      "leagues": "Ligas",
+      "live": "En vivo",
+      "duels": "Enfrentamientos"
+    },
+    "kinds": {
+      "bracket": "Cuadro",
+      "tier": "Tier list",
+      "league": "Liga",
+      "live": "En vivo",
+      "duel": "Enfrentamiento"
+    },
+    "duelTitle": "{a} o {b}",
+    "hidden": "Oculta por moderación",
+    "status": {
+      "remaining": "{count, plural, one {Falta # cruce} other {Faltan # cruces}}",
+      "champion": "Campeón: {name}",
+      "tier": "{placed, plural, =0 {Sin nada ubicado} one {# ubicado} other {# ubicados}}",
+      "tierTray": "{placed, plural, =0 {Sin nada ubicado} one {# ubicado} other {# ubicados}}, {tray} en la bandeja",
+      "top": "{filled} de {capacity} puestos",
+      "season": "Temporada {number}",
+      "matchday": "jornada {number} de {total}",
+      "seasonFinished": "Terminó la temporada {number}",
+      "starts": "Empieza el {date}",
+      "closes": "cierra el {date}",
+      "ended": "Terminó el {date}",
+      "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}"
+    },
+    "actions": {
+      "continue": "Seguir armando",
+      "continueTier": "Seguir ordenando",
+      "share": "Ver y compartir",
+      "edit": "Abrir el editor",
+      "table": "Ver la tabla",
+      "follow": "Seguir la ronda",
+      "view": "Ver el torneo",
+      "votes": "Ver votos y comentarios"
+    },
+    "pending": {
+      "bracket": "{count, plural, one {Te queda # cruce} other {Te quedan # cruces}} en {title}",
+      "tier": "{count, plural, one {Te queda # ítem} other {Te quedan # ítems}} por ubicar en {title}",
+      "next": "{stage}: sigue {a} contra {b}.",
+      "action": "Seguir"
+    },
+    "create": {
+      "tier": {
+        "title": "Tier list",
+        "text": "Discos o canciones en niveles, de S a F."
+      },
+      "top": {
+        "title": "Top",
+        "text": "Tus 5, 9 o 10 favoritos, en orden."
+      }
+    },
+    "empty": "Todavía no armaste nada. Enfrenta a tus artistas, ordena una discografía o crea algo para que voten los demás.",
+    "emptyTab": {
+      "brackets": "Todavía no armaste ningún cuadro.",
+      "rankings": "Todavía no armaste ninguna tier list ni un Top.",
+      "leagues": "Todavía no creaste ninguna liga.",
+      "live": "Todavía no creaste ningún torneo en vivo.",
+      "duels": "Todavía no creaste ningún enfrentamiento."
+    },
+    "createFor": {
+      "brackets": "Arma un cuadro",
+      "rankings": "Arma una tier list",
+      "leagues": "Crea una liga",
+      "live": "Crea un torneo en vivo",
+      "duels": "Busca a quién enfrentar"
+    },
+    "progressNote": "Tu año en discos y tus discografías para compartir están en <link>Progreso</link>."
   }
 }

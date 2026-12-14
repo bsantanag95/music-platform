@@ -406,7 +406,7 @@ export function BracketEditor({ initial, ownerUsername }: { initial: BracketDeta
         danger
         onConfirm={() => {
           setConfirmDelete(false);
-          void deleteLamina(bracket.id).then(() => router.push("/me/cards"));
+          void deleteLamina(bracket.id).then(() => router.push("/me/games"));
         }}
         onCancel={() => setConfirmDelete(false)}
       />

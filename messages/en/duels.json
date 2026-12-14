@@ -148,7 +148,8 @@
     "pageOf": "Page {page} of {pages}",
     "liveNow": "Live now",
     "liveGo": "See the tournament",
-    "liveEnded": "Ended {date}"
+    "liveEnded": "Ended {date}",
+    "myGames": "My games"
   },
   "league": {
     "closed": "Voting closed",
@@ -319,5 +320,83 @@
       },
       "backToPlay": "Back to Tournaments"
     }
+  },
+  "games": {
+    "title": "My games",
+    "description": "Everything you built or created, in one place.",
+    "tabsLabel": "Type of game",
+    "tabs": {
+      "all": "All",
+      "brackets": "Brackets",
+      "rankings": "Tier lists & Tops",
+      "leagues": "Leagues",
+      "live": "Live",
+      "duels": "Head-to-heads"
+    },
+    "kinds": {
+      "bracket": "Bracket",
+      "tier": "Tier list",
+      "league": "League",
+      "live": "Live",
+      "duel": "Head-to-head"
+    },
+    "duelTitle": "{a} or {b}",
+    "hidden": "Hidden by moderation",
+    "status": {
+      "remaining": "{count, plural, one {# match left} other {# matches left}}",
+      "champion": "Champion: {name}",
+      "tier": "{placed, plural, =0 {Nothing placed} other {# placed}}",
+      "tierTray": "{placed, plural, =0 {Nothing placed} other {# placed}}, {tray} in the tray",
+      "top": "{filled} of {capacity} spots",
+      "season": "Season {number}",
+      "matchday": "matchday {number} of {total}",
+      "seasonFinished": "Season {number} is over",
+      "starts": "Starts {date}",
+      "closes": "closes {date}",
+      "ended": "Ended {date}",
+      "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}"
+    },
+    "actions": {
+      "continue": "Keep building",
+      "continueTier": "Keep sorting",
+      "share": "View and share",
+      "edit": "Open the editor",
+      "table": "View the table",
+      "follow": "Follow the round",
+      "view": "View the tournament",
+      "votes": "View votes and comments"
+    },
+    "pending": {
+      "bracket": "{count, plural, one {# match left} other {# matches left}} in {title}",
+      "tier": "{count, plural, one {# item left} other {# items left}} to place in {title}",
+      "next": "{stage}: next up, {a} against {b}.",
+      "action": "Continue"
+    },
+    "create": {
+      "tier": {
+        "title": "Tier list",
+        "text": "Albums or songs in tiers, from S to F."
+      },
+      "top": {
+        "title": "Top",
+        "text": "Your 5, 9 or 10 favorites, in order."
+      }
+    },
+    "empty": "You haven't built anything yet. Pit your artists against each other, sort a discography or create something for others to vote on.",
+    "emptyTab": {
+      "brackets": "You haven't built a bracket yet.",
+      "rankings": "You haven't built a tier list or a Top yet.",
+      "leagues": "You haven't created a league yet.",
+      "live": "You haven't created a live tournament yet.",
+      "duels": "You haven't created a head-to-head yet."
+    },
+    "createFor": {
+      "brackets": "Build a bracket",
+      "rankings": "Build a tier list",
+      "leagues": "Create a league",
+      "live": "Create a live tournament",
+      "duels": "Find someone to pit"
+    },
+    "progressNote": "Your year in albums and the discographies you can share are in <link>Progress</link>."
   }
 }

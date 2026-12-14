@@ -68,8 +68,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 ### F7 — Armar un cuadro, jugarlo y publicarlo
 
-- **Entrada:** `/es/me/cards`, con sesión. **E2E:** `e2e/brackets.e2e.ts`.
-- **Pasos:** en «Nuevo cuadro», «Canciones», tamaño «4» y «A mano»; buscar cuatro canciones en «Buscar una canción» y elegirlas → «Armar cuadro»;
+- **Entrada:** `/es/me/games`, con sesión. **E2E:** `e2e/brackets.e2e.ts`.
+- **Pasos:** «Crear» → «Cuadro»; en «Nuevo cuadro», «Canciones», tamaño «4» y «A mano»; buscar cuatro canciones en «Buscar una canción» y elegirlas → «Armar cuadro»;
   en el editor, «Elige a <canción>», «Resolver la ronda por mis notas» y la final; «Pública» → «Publicar» → «Ver página».
 - **Esperado:** el editor `/es/me/cards/<id>` marca cada elección; al elegir la final aparece «¡Cuadro completo!» y persiste al recargar;
   la página pública `/es/users/<usuario>/cards/<id>` muestra «Campeón» con la canción elegida y las rondas.
@@ -90,13 +90,13 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   Tops» → «Arma tu tier list»; en Inicio, «Para jugar». Sin sesión, en Inicio, tocar un lado del «Duelo del momento».
 - **Esperado:** `/es/duels` lista el duelo de la tercera y la cuarta canción; `/es/tournaments/brackets` lista el torneo
   sembrado, que abre `/es/tournaments/<id>`; `/es/play` redirige a Torneos; «Arma tu tier list» abre `/es/me/cards?nueva=tier` con ese formulario
-  primero; «Para jugar» ofrece ese duelo (sin votar); sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear cuenta» y no vota.
+  primero; `/es/me/cards` redirige a Mis juegos; «Para jugar» ofrece ese duelo (sin votar); sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear cuenta» y no vota.
 
 ### F10 — Jugar un cuadro de grupos
 
-- **Entrada:** `/me/cards`, el cuadro sembrado «Grupos E2E de prueba» (ocho artistas, grupos + eliminación, sin elecciones). **E2E:**
-  `e2e/brackets.e2e.ts` (cambio `add-tournaments-phase4`).
-- **Pasos:** «Resolver el grupo por mis notas» en el grupo A y en el B → «Resolver la ronda por mis notas» en semifinales → elegir en la final →
+- **Entrada:** Mis juegos (`/me/games`), el cuadro sembrado «Grupos E2E de prueba» (ocho artistas, grupos + eliminación, sin elecciones).
+  **E2E:** `e2e/brackets.e2e.ts` (cambios `add-tournaments-phase4` y `split-play-hub-phase2`).
+- **Pasos:** pestaña «Cuadros» → su tarjeta, con los cruces que faltan; «Resolver el grupo por mis notas» en el grupo A y en el B → «Resolver la ronda por mis notas» en semifinales → elegir en la final →
   pestaña «Cuadro».
 - **Esperado:** el editor juega un grupo a la vez; tras los grupos aparecen las semifinales (primero contra segundo de otro grupo); el cuadro
   queda completo; la tabla del grupo A marca a sus dos clasificados con «Pasa».

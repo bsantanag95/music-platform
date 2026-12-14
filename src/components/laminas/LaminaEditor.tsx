@@ -79,7 +79,7 @@ export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail
   return (
     <section className="flex w-full flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/me/cards" className="font-data text-xs text-paper-muted transition-colors hover:text-amber">
+        <Link href="/me/games" className="font-data text-xs text-paper-muted transition-colors hover:text-amber">
           {t("back")}
         </Link>
         {/* Sin «Ver página» ni «Compartir» mientras se arma: aparecen al publicar (openspec: add-lamina-publish-step). */}
@@ -282,7 +282,7 @@ export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail
         danger
         onConfirm={() => {
           setConfirmDelete(false);
-          void deleteLamina(lamina.id).then(() => router.push("/me/cards"));
+          void deleteLamina(lamina.id).then(() => router.push("/me/games"));
         }}
         onCancel={() => setConfirmDelete(false)}
       />

@@ -8,7 +8,12 @@ import { es, seedPaths } from "./lib/paths";
 
 test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo publica", async ({ page }) => {
   const [first, second, third, fourth] = TRACK_TITLES as [string, string, string, string];
-  await page.goto(es("/me/cards"));
+  await page.goto(es("/me/games"));
+  const create = page.getByRole("button", { name: "Crear" });
+  await waitForHydration(create);
+  await create.click();
+  await page.getByRole("link", { name: /^Cuadro/ }).first().click();
+  await expect(page).toHaveURL(/\/es\/me\/cards\?nueva=cuadro$/);
   const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Nuevo cuadro" }) });
   const songs = form.getByRole("button", { name: "Canciones", exact: true });
   await waitForHydration(songs);
@@ -105,8 +110,12 @@ test("juega el cuadro de otra persona con «Arma la tuya» y ve el torneo", asyn
 // grupos de ocho artistas sin elecciones: resuelve los dos grupos por sus notas (sin notas, gana la siembra), la eliminación se abre con
 // primero contra segundo de otro grupo, la juega hasta el campeón y ve las tablas en la vista del cuadro.
 test("juega un cuadro de grupos: grupos, eliminación y tablas", async ({ page }) => {
-  await page.goto(es("/me/cards"));
-  await page.getByRole("link", { name: new RegExp(GROUPS_BRACKET_TITLE) }).first().click();
+  await page.goto(es("/me/games"));
+  await page.getByRole("link", { name: "Cuadros", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/me\/games\?tab=brackets$/);
+  const card = page.getByRole("link", { name: new RegExp(GROUPS_BRACKET_TITLE) });
+  await expect(card).toContainText("Faltan 15 cruces");
+  await card.click();
   await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
   await expect(page.getByText("Grupos + eliminación · 8")).toBeVisible();
 

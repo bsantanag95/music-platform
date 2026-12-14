@@ -3,6 +3,7 @@ import ProgressPage from "./page";
 
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn().mockResolvedValue((key: string) => key),
+  getTimeZone: vi.fn().mockResolvedValue("America/Lima"),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={String(href)}>{children}</a>,
@@ -15,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   listMyCaminos: vi.fn(),
   listTrackedLists: vi.fn(),
   countProgressTabs: vi.fn(),
+  listYearsWithListens: vi.fn(),
+  listDiscographyEntries: vi.fn(),
 }));
 vi.mock("@/services/auth/page-auth", () => ({ requirePageUser: () => mocks.requirePageUser() }));
 vi.mock("@/services/artist-journeys/artist-journeys", () => ({
@@ -27,6 +30,8 @@ vi.mock("@/services/progress/progress-counts", () => ({
 vi.mock("@/services/lists/saved-lists", () => ({
   listTrackedLists: (...a: unknown[]) => mocks.listTrackedLists(...a),
 }));
+vi.mock("@/services/laminas/year", () => ({ listYearsWithListens: mocks.listYearsWithListens, currentYearIn: () => 2026 }));
+vi.mock("@/services/laminas/discography", () => ({ listDiscographyEntries: mocks.listDiscographyEntries }));
 vi.mock("@/components/artist-journey/ArtistJourneyList", () => ({
   ArtistJourneyList: () => <div data-testid="discographies" />,
 }));
@@ -35,7 +40,7 @@ vi.mock("@/components/camino/TrackedCaminosList", () => ({
   TrackedCaminosList: () => <div data-testid="following" />,
 }));
 
-const user = { id: "u1" };
+const user = { id: "u1", username: "ana" };
 
 // Busca en el árbol devuelto por la página el listado que recibe `initialFilters`.
 function findInitialFilters(node: unknown): unknown {
@@ -65,6 +70,8 @@ describe("ProgressPage", () => {
     mocks.listMyCaminos.mockResolvedValue([]);
     mocks.listTrackedLists.mockResolvedValue([]);
     mocks.countProgressTabs.mockResolvedValue({ discographies: 3, lists: 2, following: 1 });
+    mocks.listYearsWithListens.mockResolvedValue([]);
+    mocks.listDiscographyEntries.mockResolvedValue([]);
   });
 
   it("sin ?tab=, carga solo Discografías", async () => {
@@ -72,6 +79,17 @@ describe("ProgressPage", () => {
     expect(mocks.listMyArtistJourneys).toHaveBeenCalledWith("u1");
     expect(mocks.listMyCaminos).not.toHaveBeenCalled();
     expect(mocks.listTrackedLists).not.toHaveBeenCalled();
+  });
+
+  it("los resúmenes para compartir se leen solo en Discografías", async () => {
+    await run();
+    expect(mocks.listYearsWithListens).toHaveBeenCalledWith("u1", "America/Lima");
+    expect(mocks.listDiscographyEntries).toHaveBeenCalledWith("u1");
+    vi.clearAllMocks();
+    await run({ tab: "lists" });
+    await run({ tab: "following" });
+    expect(mocks.listYearsWithListens).not.toHaveBeenCalled();
+    expect(mocks.listDiscographyEntries).not.toHaveBeenCalled();
   });
 
   it("un tab desconocido cae a Discografías", async () => {
