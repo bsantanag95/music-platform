@@ -75,6 +75,9 @@ la URL. Los demás parámetros no cambian de nombre.
 `history.state` Next toma la llamada como propia, no actualiza su URL y la repone en la siguiente actualización (se vio volver
 `?tab=wanted` tras "Lo conseguí"). La escritura va después del montaje, cuando Next ya instaló su versión.
 
+Tras integrar `main`, la escritura usa `replaceSearchParams` y `afterRouterMount` (`src/lib/router-url.ts`), y los filtros
+arrancan de la URL (`useUrlFilters`) con la misma función en la página y en el listado (`readCollectionUrlFilters`).
+
 **D11 · "Filtros" recogidos siempre.** Edición, Agrupar y Orden pasan a estar detrás de "Filtros" en todos los anchos, con la
 cuenta de activos y "Limpiar filtros" a la vista. Es el mecanismo que ya usa el móvil. La colección ajena usa la misma barra,
 con el texto de buscador actual y sin "Busco".

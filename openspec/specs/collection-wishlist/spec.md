@@ -144,9 +144,9 @@ operaciones SHALL eliminar ni modificar entradas de la otra.
 
 ### Requirement: Editar y quitar una entrada de deseo propia
 El sistema SHALL permitir al dueño de una entrada de deseo editar su formato, sus atributos y su
-nota desde el listado propio (pestaña "Quiero" de `/me/collection`), y eliminarla por su
+nota desde el listado propio (sección "En tu búsqueda" de `/me/collection`), y eliminarla por su
 identificador desde la página de álbum y desde ese mismo listado. En el listado propio, cada
-entrada SHALL ofrecer el mismo menú `⋯` que la pestaña Tengo ("Editar…", audiencias y
+entrada SHALL ofrecer el mismo menú `⋯` que una copia ("Editar…", audiencias y
 "Quitar"), y la edición SHALL abrirse en la misma hoja lateral. La edición SHALL aceptar
 `format: null` para volver a "cualquier formato". Editar o quitar una entrada que no existe o que
 no pertenece al usuario SHALL responder `404` sin revelar su existencia. Tras quitar desde el
@@ -155,8 +155,8 @@ la variante con el mismo álbum, formato, atributos, nota y audiencia; si quitar
 SHALL mostrarse junto a esa entrada.
 
 #### Scenario: Editar el formato y los atributos de una entrada propia
-- **WHEN** el dueño de una entrada de deseo cambia su formato y sus atributos desde la pestaña
-  "Quiero"
+- **WHEN** el dueño de una entrada de deseo cambia su formato y sus atributos desde la sección
+  "En tu búsqueda"
 - **THEN** la entrada queda actualizada con los nuevos valores y la superficie refleja el cambio
 
 #### Scenario: Volver una entrada a "cualquier formato"
@@ -180,24 +180,23 @@ SHALL mostrarse junto a esa entrada.
 - **THEN** la API responde `401` con código `AUTH_REQUIRED`
 
 #### Scenario: Deshacer un quitado en la pestaña Busco
-- **WHEN** el dueño quita una variante desde la pestaña Busco y pulsa "Deshacer"
+- **WHEN** el dueño quita una variante desde "En tu búsqueda" y pulsa "Deshacer"
 - **THEN** la variante vuelve con el mismo álbum, formato, atributos, nota y audiencia
 
 ### Requirement: Listado propio de la wishlist
 El sistema SHALL permitir al usuario autenticado ver su wishlist completa, paginada, ordenada por
 recencia por defecto, mostrando por entrada el álbum (con su carátula cuando exista), su artista,
 el formato (o "cualquier formato" cuando esté ausente), los atributos y la nota. El sistema SHALL
-aceptar búsqueda por texto (`q`) sobre el título del álbum y el nombre del artista acreditado
-(coincidencia parcial sin distinguir mayúsculas), y orden (`sort`) entre recencia (default) y
+aceptar búsqueda por texto (`q`) sobre el título del álbum y el nombre del artista acreditado, y orden (`sort`) entre recencia (default) y
 alfabético por título. La respuesta SHALL incluir el total de entradas del usuario sin filtros
-(`total`), que la pestaña Busco muestra junto a su nombre. La wishlist SHALL NOT tener ninguna
+(`total`), que la página muestra en "Busco N". La wishlist SHALL NOT tener ninguna
 vista pública ni de terceros por `username`: solo el dueño puede listarla. Su única exposición
 individual fuera del listado propio es el feed de actividad de seguidos, según la audiencia de
 cada entrada (ver "Audiencia de la entrada de deseo"). El listado propio SHALL mostrar la
 audiencia de cada entrada.
 
 #### Scenario: Ver la wishlist propia
-- **WHEN** un usuario autenticado abre la pestaña "Quiero" de su colección
+- **WHEN** un usuario autenticado abre su colección
 - **THEN** ve sus entradas de deseo paginadas, con la carátula del álbum cuando está disponible
 
 #### Scenario: Buscar por título de álbum
@@ -205,8 +204,8 @@ audiencia de cada entrada.
 - **THEN** ve únicamente las entradas cuyo álbum coincide parcialmente con ese texto
 
 #### Scenario: Wishlist vacía
-- **WHEN** un usuario sin entradas de deseo abre la pestaña "Quiero"
-- **THEN** ve un estado vacío localizado y no un error técnico
+- **WHEN** un usuario sin entradas de deseo abre su colección
+- **THEN** la sección muestra un estado vacío localizado y no un error técnico
 
 #### Scenario: Sesión requerida para listar
 - **WHEN** una request sin sesión pide el listado propio de la wishlist
@@ -218,7 +217,7 @@ audiencia de cada entrada.
 
 #### Scenario: Total en la pestaña
 - **WHEN** el usuario tiene 6 entradas de deseo y busca un título que deja 1
-- **THEN** la respuesta trae `total: 6` y la pestaña sigue diciendo "Busco 6"
+- **THEN** la respuesta trae `total: 6` y la fila de formatos sigue diciendo "Busco 6"
 
 ### Requirement: Rótulo "En tu búsqueda"
 
@@ -251,8 +250,8 @@ Cada entrada de deseo SHALL tener una audiencia entre `private`, `followers` y `
 crear entradas, el lote SHALL aceptar una audiencia única para todas sus variantes, resuelta con
 la precedencia de `default-audience` (explícita, preferencia del usuario, default del tipo
 `followers`); el alta rápida del menú del álbum, sin formulario, SHALL usar esa misma
-resolución. El dueño SHALL poder cambiar la audiencia de una entrada desde la pestaña "Busco" de
-`/me/collection`. Las entradas creadas antes de esta capacidad SHALL quedar `private`. Una
+resolución. El dueño SHALL poder cambiar la audiencia de una entrada desde la sección "En tu búsqueda"
+de `/me/collection`. Las entradas creadas antes de esta capacidad SHALL quedar `private`. Una
 audiencia fuera del vocabulario SHALL responder `400` con código `VALIDATION_ERROR`. La acción
 "Aplicar a lo existente" de `default-audience` SHALL NOT modificar la audiencia de la wishlist.
 
@@ -269,7 +268,7 @@ audiencia fuera del vocabulario SHALL responder `400` con código `VALIDATION_ER
 - **THEN** la entrada nace `followers`
 
 #### Scenario: Cambiar la audiencia desde el listado propio
-- **WHEN** el dueño cambia una entrada de `followers` a `private` en la pestaña "Busco"
+- **WHEN** el dueño cambia una entrada de `followers` a `private` en "En tu búsqueda"
 - **THEN** la entrada queda `private` y deja de aparecer en el feed de sus seguidores
 
 #### Scenario: Audiencia inválida
@@ -278,11 +277,12 @@ audiencia fuera del vocabulario SHALL responder `400` con código `VALIDATION_ER
 - **THEN** la API responde `400` con código `VALIDATION_ERROR` y no modifica nada
 
 ### Requirement: Pasar una variante a la colección ("Lo conseguí")
-En la pestaña Busco, el dueño SHALL poder indicar que consiguió una variante. Esta acción
+En la sección "En tu búsqueda", el dueño SHALL poder indicar que consiguió una variante. Esta acción
 explícita SHALL crear una copia en la colección con el formato, los atributos que apliquen a ese
 formato y la nota de la variante —con la audiencia por defecto del dueño para la colección— y
 SHALL quitar la variante de la búsqueda. Si la variante no tiene formato, la superficie SHALL
-pedir el formato antes de crear la copia. Si la variante no se puede quitar, la copia recién
+pedir el formato antes de crear la copia (en la Vitrina, en la ficha; en las otras vistas, en la
+fila). La copia nueva SHALL aparecer entre las copias de la misma página, si los filtros la admiten. Si la variante no se puede quitar, la copia recién
 creada SHALL borrarse y la superficie SHALL avisar. La superficie SHALL ofrecer "Deshacer", que
 quita la copia y vuelve a crear la variante. Fuera de esta acción, la colección y la búsqueda
 siguen siendo señales independientes.
@@ -294,13 +294,13 @@ siguen siendo señales independientes.
 
 #### Scenario: Conseguir una variante sin formato
 - **WHEN** el dueño pulsa "Lo conseguí" en una variante en "cualquier formato"
-- **THEN** la fila le pide elegir vinilo, CD, cassette u otro y, al elegir, crea la copia en ese
+- **THEN** la superficie le pide elegir vinilo, CD, cassette u otro y, al elegir, crea la copia en ese
   formato
 
 #### Scenario: Falla al quitar la variante
 - **WHEN** la copia se crea pero la variante no se puede quitar
-- **THEN** la copia recién creada se borra, la variante sigue en la búsqueda y la fila avisa del
-  error
+- **THEN** la copia recién creada se borra, la variante sigue en la búsqueda y la superficie avisa del
+  error junto a ella
 
 #### Scenario: Deshacer "Lo conseguí"
 - **WHEN** el dueño pulsa "Deshacer" tras "Lo conseguí"
@@ -308,14 +308,72 @@ siguen siendo señales independientes.
 
 ### Requirement: Copias que ya se tienen
 El listado propio de la wishlist SHALL indicar, por entrada, las copias del mismo álbum que el
-dueño ya tiene en su colección (formato y atributos), y la pestaña Busco SHALL mostrarlo como
+dueño ya tiene en su colección (formato y atributos), y la sección "En tu búsqueda" SHALL mostrarlo como
 "Ya tienes" junto a la entrada.
 
 #### Scenario: Álbum ya en la colección
 - **WHEN** el dueño busca otra edición de un álbum que ya tiene en CD remasterizado
-- **THEN** la entrada de Busco dice "Ya tienes: CD · Remasterizada"
+- **THEN** la entrada dice "Ya tienes: CD · Remasterizada"
 
 #### Scenario: Álbum que no se tiene
 - **WHEN** el dueño busca un álbum que no está en su colección
 - **THEN** la entrada no muestra "Ya tienes"
+
+### Requirement: Sección "En tu búsqueda"
+Las entradas de deseo SHALL mostrarse en `/me/collection`, debajo de las copias, en una sección "En
+tu búsqueda" con su total (sin la cifra mientras hay un texto buscado, porque la lista es parcial). La sección SHALL seguir el texto del buscador común y el orden
+alfabético; con cualquier otro orden SHALL usar la recencia. SHALL paginarse por separado de las
+copias. Si no hay entradas, SHALL quedar en una línea que explica cómo agregarlas; con una
+búsqueda activa sin coincidencias, SHALL ocultarse. La colección ajena SHALL NOT mostrar la
+sección ni su cifra.
+
+#### Scenario: Buscar afecta a las dos listas
+- **WHEN** el dueño escribe "dokken" en el buscador
+- **THEN** la sección muestra solo lo que busca de Dokken
+
+#### Scenario: Orden que no aplica
+- **WHEN** el dueño ordena su colección por formato
+- **THEN** lo buscado se muestra por recencia
+
+#### Scenario: Sin rastro en la colección ajena
+- **WHEN** un visitante abre la colección de una persona que busca 6 álbumes
+- **THEN** no ve la sección, la cifra ni la respuesta del buscador
+
+### Requirement: Lo buscado como silueta
+En el modo Vitrina, cada entrada de deseo SHALL dibujarse como la silueta de su formato: la misma
+forma que una copia, en línea discontinua, con la carátula atenuada, y sin apoyarse en la repisa.
+"Cualquier formato" SHALL usar una funda neutra. Al pie SHALL ir el título (enlace al álbum), el
+artista con el año y el formato, o "Ya tienes: …" si hay copias de ese álbum, además de "Lo
+conseguí". La silueta SHALL NOT ser la única forma de saber que falta: la sección y el texto lo
+dicen. En Lista detallada e Índice, las entradas SHALL mostrarse como filas compactas.
+
+#### Scenario: Silueta de un CD
+- **WHEN** el dueño busca un álbum en CD
+- **THEN** la sección muestra la caja del CD en línea discontinua con la carátula atenuada
+
+#### Scenario: Cambiar a Lista detallada
+- **WHEN** el dueño elige Lista detallada
+- **THEN** sus copias y lo que busca se muestran como filas
+
+### Requirement: Ficha de lo buscado
+En el modo Vitrina, activar una silueta SHALL abrir una hoja lateral con lo que se busca (formato y
+edición), las copias que ya tiene de ese álbum, la nota, la fecha de alta y la audiencia, con las
+acciones "Lo conseguí", "Editar" y "Ver álbum". Al cerrarse, el foco SHALL volver a la silueta.
+
+#### Scenario: Ver una búsqueda completa
+- **WHEN** el dueño activa la silueta de una variante con la nota "solo la japonesa"
+- **THEN** la ficha muestra el formato, la edición, "Ya tienes" si corresponde, la nota y la fecha
+
+#### Scenario: Cerrar la ficha de lo buscado
+- **WHEN** el dueño cierra la ficha con Escape
+- **THEN** el foco vuelve a la silueta
+
+### Requirement: Búsqueda de lo buscado sin tildes ni signos
+La búsqueda por texto del listado propio de la wishlist SHALL usar el mismo criterio que la
+colección: sin distinguir mayúsculas, tildes ni signos, y con cada palabra en el título o en el
+artista acreditado.
+
+#### Scenario: Texto sin tilde en lo buscado
+- **WHEN** el dueño busca "beyonce" y tiene en su búsqueda un álbum de Beyoncé
+- **THEN** la entrada aparece
 

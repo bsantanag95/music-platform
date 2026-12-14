@@ -211,7 +211,7 @@ carátula cuando exista), su artista, el formato, los atributos y la nota. El si
 aceptar, combinables y aplicados en servidor sobre el conjunto completo:
 
 - **búsqueda por texto** (`q`) sobre el título del álbum y el nombre del artista acreditado
-  (coincidencia parcial sin distinguir mayúsculas);
+  (ver "Búsqueda de la colección sin tildes ni signos");
 - **filtro por formato** y **filtro por atributo** (un valor cada uno);
 - **orden** (`sort`): recencia (default), alfabético por título, por artista, o por formato;
 - **agrupación** (`group`): sin agrupar (`none`, default), por artista, por formato o por mes de
@@ -223,7 +223,8 @@ encabezado muestre siempre la distribución entre formatos, y el **total** de co
 sin ningún filtro (`total`). El encabezado SHALL presentar el conteo como **segmentos por
 formato** (Todo y los cuatro formatos, cada uno con su cifra) que filtran al elegirlos; un
 formato sin copias SHALL NOT mostrarse, salvo que sea el formato elegido (para poder salir de él). El segmento
-elegido SHALL usar un estado neutro, no el color de acento, que queda para la pestaña activa. El encabezado SHALL NOT incluir barras de
+elegido SHALL usar el color de acento. En la página propia, la fila SHALL terminar con un acceso
+"Busco N", separado de los formatos, que lleva a la sección "En tu búsqueda" sin filtrar. El encabezado SHALL NOT incluir barras de
 progreso, pendientes ni insignias de completitud.
 
 #### Scenario: Ver la colección propia
@@ -491,16 +492,19 @@ generar una entrada nueva.
 
 ### Requirement: Página de la colección propia
 La página `/me/collection` SHALL usar un ancho amplio (el mismo que Valoraciones) y el encabezado
-alineado a la izquierda de las demás páginas propias de biblioteca, con una línea de descripción y, en la pestaña Tengo, la
-acción **"Añadir copia"**, que abre el diálogo de acciones rápidas en la acción Colección. Las
-pestañas Tengo y Busco SHALL mostrar el total de cada una y la cifra de la pestaña abierta SHALL
-actualizarse al quitar, deshacer o agregar. La barra de herramientas SHALL ocupar una sola fila
-en pantallas anchas; en pantallas angostas los filtros de edición, agrupación y orden SHALL
-quedar detrás de un botón "Filtros" que indica cuántos hay activos. Los filtros activos de cada
-pestaña (pestaña, búsqueda, formato, atributo, orden y agrupación) SHALL escribirse en la URL
+alineado a la izquierda de las demás páginas propias de biblioteca, con una línea de descripción y la acción **"Añadir copia"**, que
+abre el diálogo de acciones rápidas en la acción Colección. La página SHALL mostrar, sin pestañas,
+las copias del dueño y debajo la sección "En tu búsqueda"; las cifras de ambas SHALL actualizarse al
+quitar, deshacer, agregar o conseguir. La barra SHALL tener dos filas: los formatos con "Busco N", y
+el buscador con "Filtros", la vista y "Seleccionar". En todos los anchos, los filtros de edición,
+agrupación y orden SHALL quedar detrás de "Filtros", que indica cuántos hay activos. El formato, la
+edición y la agrupación SHALL afectar solo a las copias; en modo selección la sección "En tu
+búsqueda" SHALL ocultarse. La página SHALL mostrar un solo aviso de "Deshacer" a la vez. Un enlace
+anterior con `tab=wanted` SHALL abrir la página en esa sección. Los filtros activos
+(búsqueda, formato, atributo, orden y agrupación) SHALL escribirse en la URL
 cuando difieren del valor por defecto, sin recargar la página, de modo que una recarga o un
 enlace copiado muestren la misma selección. Con puntero grueso, los controles de cada entrada,
-las pestañas, el conmutador de modo y la barra de selección SHALL medir al menos 44 px de alto.
+los formatos, el conmutador de modo y la barra de selección SHALL medir al menos 44 px de alto.
 En modo selección, tocar la ficha de una copia SHALL marcarla o desmarcarla (sin abrir el álbum)
 y la copia marcada SHALL distinguirse visualmente.
 
@@ -518,11 +522,11 @@ y la copia marcada SHALL distinguirse visualmente.
 
 #### Scenario: Pestañas con total
 - **WHEN** el dueño tiene 13 copias y 6 variantes en búsqueda
-- **THEN** las pestañas dicen "Tengo 13" y "Busco 6"
+- **THEN** la fila de formatos dice "Todo 13" y "Busco 6", sin pestañas
 
 #### Scenario: La cifra sigue a los cambios
-- **WHEN** el dueño quita una copia en Tengo
-- **THEN** la pestaña pasa a "Tengo 12" sin recargar, y vuelve a 13 si deshace
+- **WHEN** el dueño quita una copia
+- **THEN** la fila pasa a "Todo 12" sin recargar, y vuelve a 13 si deshace
 
 #### Scenario: Añadir una copia desde la página
 - **WHEN** el dueño pulsa "Añadir copia" y agrega un álbum en vinilo desde el diálogo
@@ -532,6 +536,18 @@ y la copia marcada SHALL distinguirse visualmente.
 - **WHEN** el dueño abre la página en una pantalla angosta con un atributo filtrado
 - **THEN** ve el buscador y un botón "Filtros 1" que despliega edición, agrupación y orden
 
+#### Scenario: Enlace anterior a la pestaña Busco
+- **WHEN** el dueño abre `/me/collection?tab=wanted`
+- **THEN** la página muestra la sección "En tu búsqueda" y la URL queda sin `tab`
+
+#### Scenario: Filtrar por formato no toca lo buscado
+- **WHEN** el dueño elige el formato Vinilo
+- **THEN** la vitrina muestra solo vinilos y "En tu búsqueda" sigue igual
+
+#### Scenario: Colección vacía con búsquedas
+- **WHEN** el dueño no tiene copias y busca 3 álbumes
+- **THEN** ve una línea que dice que aún no agregó copias y, debajo, sus 3 búsquedas
+
 ### Requirement: Quitar varias copias a la vez
 En el modo selección de `/me/collection`, el dueño SHALL poder marcar todas las copias cargadas
 de una vez y quitar las marcadas tras confirmarlo. Si alguna no se puede quitar, la colección
@@ -540,7 +556,7 @@ NOT ofrecer "Deshacer".
 
 #### Scenario: Quitar tres copias
 - **WHEN** el dueño marca tres copias, pulsa "Quitar" en la barra y lo confirma
-- **THEN** las tres dejan la colección y la pestaña Tengo descuenta tres
+- **THEN** las tres dejan la colección y la cifra "Todo" descuenta tres
 
 #### Scenario: Cancelar el quitado en lote
 - **WHEN** el dueño pulsa "Quitar" en la barra y luego "Cancelar"
@@ -620,4 +636,61 @@ incoherente en el objeto ni en la ficha.
 #### Scenario: La misma copia vista por otra persona
 - **WHEN** un visitante ve ese CD en la colección ajena
 - **THEN** no ve el aviso ni el atributo incoherente
+
+### Requirement: Buscador común "¿Ya lo tengo?"
+En `/me/collection`, un único buscador SHALL buscar a la vez en las copias del dueño y en lo que
+anda buscando. Con texto en el buscador y las dos consultas resueltas para ese texto, la página
+SHALL responder en una frase si lo tiene (cuántas copias y en qué formatos) y si lo está buscando.
+La respuesta SHALL anunciarse a lectores de pantalla. La página SHALL NOT mostrar la respuesta
+mientras alguna consulta esté en curso o haya fallado, y SHALL NOT decir "No lo tienes" si hay un
+filtro de edición activo: en ese caso SHALL decir que ninguna copia coincide con los filtros y
+ofrecer quitarlos. Si no lo tiene ni lo busca, SHALL ofrecer buscar el texto en el catálogo. En la
+colección ajena SHALL NOT existir esta respuesta.
+
+#### Scenario: Lo tiene y lo busca en otra edición
+- **WHEN** el dueño busca "tooth and nail", que tiene en vinilo y en CD y busca en cassette
+- **THEN** la página responde "Tienes 2 (Vinilo y CD) y buscas 1" y muestra las copias y la
+  variante buscada
+
+#### Scenario: No lo tiene pero lo busca
+- **WHEN** el dueño busca un álbum que solo está en su búsqueda
+- **THEN** la página responde "No lo tienes, pero lo estás buscando"
+
+#### Scenario: Ni lo tiene ni lo busca
+- **WHEN** el dueño busca un álbum que no está en ninguna de las dos
+- **THEN** la página responde "No lo tienes ni lo estás buscando" y ofrece buscarlo en el catálogo
+
+#### Scenario: Con un filtro de edición activo
+- **WHEN** el dueño tiene un álbum sin atributos, filtra por `limited-edition` y busca su título
+- **THEN** la página dice que ninguna copia coincide con esos filtros y ofrece quitarlos, sin
+  afirmar que no lo tiene
+
+#### Scenario: Mientras busca
+- **WHEN** el dueño cambia el texto y la respuesta del servidor aún no llega
+- **THEN** la página no muestra la respuesta del texto anterior
+
+#### Scenario: Falla una de las consultas
+- **WHEN** la consulta de lo buscado falla
+- **THEN** la página muestra el error de carga y no responde si lo tiene o lo busca
+
+### Requirement: Búsqueda de la colección sin tildes ni signos
+La búsqueda por texto (`q`) de la colección, propia y ajena, SHALL ignorar mayúsculas, tildes,
+apóstrofos y demás signos, y SHALL exigir que cada palabra aparezca en el título del álbum o en el
+nombre del artista acreditado. El conteo por formato SHALL usar la misma condición que el listado.
+
+#### Scenario: Texto sin tilde
+- **WHEN** el dueño busca "beyonce" y tiene un álbum de Beyoncé
+- **THEN** la copia aparece
+
+#### Scenario: Apóstrofo distinto
+- **WHEN** el dueño busca "guns n' roses" y el catálogo escribe "Guns N’ Roses"
+- **THEN** sus copias de ese artista aparecen
+
+#### Scenario: Artista y título juntos
+- **WHEN** el dueño busca "dokken tooth" y tiene "Tooth and Nail" de Dokken
+- **THEN** la copia aparece
+
+#### Scenario: Texto que es solo signos
+- **WHEN** el dueño busca "%"
+- **THEN** solo aparecen las copias cuyo título o artista contienen ese signo, no toda la colección
 
