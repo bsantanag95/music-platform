@@ -45,7 +45,9 @@ cambiar las estrellas (4★ con 78 pasó a 4★ con 89).
   (cambio `surface-detailed-score-input`): una casilla «/100» junto a las estrellas, que se guarda con
   Enter o al salir (Escape o una cifra fuera de 1–100 se descartan), y, con estrellas y sin puntaje,
   las cifras de su banda debajo (un clic guarda). El panel ofrece además «?» (tabla de tramos),
-  destacar y quitar la nota; en el menú «…», «Opciones de la nota» abre el diálogo.
+  destacar y quitar la nota; en el menú «…», «Opciones de la nota» abre el diálogo. El panel «Valorar» de cada pista
+  de la lista de canciones del álbum lleva lo mismo (cambio `add-track-score-input`): casilla «/100» (guarda solo
+  `{ detailedScore }`, el servidor deriva las estrellas) y, con estrellas y sin puntaje, las cifras de su banda.
 - **Diálogo con deslizador** (cambio `refine-detailed-score-dialog`; «Mis valoraciones» y las opciones
   del menú «…»): con estrellas se limita a su tramo (4★ → 86–90) y guardar no las cambia; sin estrellas va
   de 1 a 100 con una fila de estrellas en vivo. La API de valoración acepta `{ detailedScore }` solo

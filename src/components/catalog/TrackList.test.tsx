@@ -291,6 +291,57 @@ describe("TrackList", () => {
     expect(screen.queryByRole("button", { name: /Guardar/ })).not.toBeInTheDocument();
   });
 
+  function openRate() {
+    fireEvent.click(screen.getByRole("button", { name: "Acciones de Uno" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: tracksEs.menu.rate }));
+  }
+
+  it("escribir un puntaje 1–100 guarda solo el puntaje y la fila toma las estrellas derivadas", async () => {
+    mocks.saveRating.mockResolvedValue({ rating: { stars: 4, detailedScore: 88 } });
+    renderList([makeTrack(1, 1, "Uno")], { authenticated: true });
+    openRate();
+
+    const input = screen.getByRole("textbox", { name: "Tu puntuación de 1 a 100" });
+    fireEvent.change(input, { target: { value: "88" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("recording", "rec-1-1", { detailedScore: 88 }));
+    expect(screen.getAllByRole("img", { name: "Tu nota: 4,0 estrellas" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("textbox", { name: "Tu puntuación de 1 a 100" })).toHaveValue("88");
+  });
+
+  it("con estrellas y sin puntaje ofrece las cifras de la banda y un clic guarda el puntaje", async () => {
+    mocks.saveRating.mockResolvedValue({ rating: { stars: 3, detailedScore: 75 } });
+    renderList([makeTrack(1, 1, "Uno")], { authenticated: true, ownRatings: { "rec-1-1": { stars: 3, detailedScore: null } } });
+    openRate();
+
+    fireEvent.click(screen.getByRole("button", { name: "Puntuar 75" }));
+
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("recording", "rec-1-1", { detailedScore: 75 }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Puntuar 75" })).not.toBeInTheDocument());
+  });
+
+  it("con puntaje vigente la casilla lo muestra y no hay cifras de la banda", () => {
+    renderList([makeTrack(1, 1, "Uno")], { authenticated: true, ownRatings: { "rec-1-1": { stars: 4, detailedScore: 90 } } });
+    openRate();
+
+    expect(screen.getByRole("textbox", { name: "Tu puntuación de 1 a 100" })).toHaveValue("90");
+    expect(screen.queryByRole("button", { name: /^Puntuar/ })).not.toBeInTheDocument();
+  });
+
+  it("si falla el guardado del puntaje, la nota vuelve al valor anterior y se muestra el error", async () => {
+    mocks.saveRating.mockRejectedValue(new Error("red"));
+    renderList([makeTrack(1, 1, "Uno")], { authenticated: true, ownRatings: { "rec-1-1": { stars: 2, detailedScore: null } } });
+    openRate();
+
+    const input = screen.getByRole("textbox", { name: "Tu puntuación de 1 a 100" });
+    fireEvent.change(input, { target: { value: "95" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(tracksEs.actionError));
+    expect(screen.getByRole("radio", { name: "2,0 estrellas" })).toBeChecked();
+  });
+
   it("al cambiar a estrellas incoherentes con el puntaje lo quita y avisa", async () => {
     mocks.saveRating.mockResolvedValue({ rating: { stars: 3, detailedScore: null } });
     renderList([makeTrack(1, 1, "Uno")], {
