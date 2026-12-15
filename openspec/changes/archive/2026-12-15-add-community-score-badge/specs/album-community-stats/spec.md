@@ -35,7 +35,7 @@ ni enlace de comentarios, ni histograma.
 - **WHEN** ninguna lista visible contiene el álbum
 - **THEN** el bloque no muestra tarjeta ni enlace de listas
 
-#### Scenario: Nota 1–100 de la comunidad
+#### Scenario: Sin media del puntaje detallado
 - **WHEN** un álbum tiene 128 valoraciones con puntaje detallado
 - **THEN** la franja muestra la media en estrellas y ninguna celda `/100`; la nota 1–100 de la comunidad va en la insignia de la cabecera (`community-score-badge`)
 
