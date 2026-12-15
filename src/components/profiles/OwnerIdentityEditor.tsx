@@ -17,9 +17,12 @@ const profilesSchemas = lazySchemas(() => import("@/lib/api/schemas/profiles"));
 
 type Field = "bio" | "location" | "timezone" | "country";
 
-// Estado de los pronombres en el editor (spec profile-personal-info, "Pronombres"):
-// ninguno, una clave de la lista o «Otro» con su texto libre.
+// Estado de los pronombres en el editor (spec profile-personal-info, "Pronombres"): una
+// clave de la lista o «Otro» con su texto libre. `none` es «sin pronombres» (el interruptor
+// apagado, que es el estado por defecto); `""` es el interruptor encendido sin haber elegido
+// todavía: no hay nada que guardar hasta que se elija una opción.
 type PronounChoice = "none" | PronounSet | "other";
+type PronounSelection = PronounSet | "other" | "";
 
 interface OwnerIdentityEditorProps extends EditorHostCallbacks {
   initial: {
@@ -45,13 +48,13 @@ interface OwnerIdentityEditorProps extends EditorHostCallbacks {
 const validZone = (zone: string) => (isValidTimezone(zone) ? zone : "");
 
 const FIELDS: Field[] = ["bio", "location", "timezone", "country"];
-const PRONOUN_CHOICES: PronounChoice[] = ["none", ...PRONOUN_SETS, "other"];
+const PRONOUN_CHOICES = [...PRONOUN_SETS, "other"] as const;
 
 // Un país guardado que ya no esté en la lista se trata como "sin país".
 const validCountry = (code: string) => (isValidCountry(code) ? code : "");
 
 // Estado inicial de los pronombres: la clave de la lista manda; sin ella, un texto libre
-// (incluido uno anterior a la lista) es «Otro»; sin ninguno, «Sin especificar».
+// (incluido uno anterior a la lista) es «Otro»; sin ninguno, «sin pronombres» (apagado).
 function initialPronouns(initial: OwnerIdentityEditorProps["initial"]): { choice: PronounChoice; other: string } {
   if (isPronounSet(initial.pronounSet)) return { choice: initial.pronounSet, other: "" };
   const text = (initial.pronouns ?? "").trim();
@@ -74,7 +77,14 @@ export function OwnerIdentityEditor({ initial, name, onSaved, onDirtyChange }: O
     country: validCountry(initial.country ?? ""),
   });
   const [values, setValues] = useState<Record<Field, string>>(startValues);
-  const [pronounChoice, setPronounChoice] = useState<PronounChoice>(() => initialPronouns(initial).choice);
+  // Los pronombres son opcionales y arrancan APAGADOS: la persona los activa aquí y elige.
+  // Apagar el interruptor no pierde lo elegido mientras se edita (se puede volver a encender),
+  // pero al guardar con el interruptor apagado se borran.
+  const [usePronouns, setUsePronouns] = useState(() => initialPronouns(initial).choice !== "none");
+  const [pronounSelection, setPronounSelection] = useState<PronounSelection>(() => {
+    const { choice } = initialPronouns(initial);
+    return choice === "none" ? "" : choice;
+  });
   const [pronounOther, setPronounOther] = useState(() => initialPronouns(initial).other);
   // Lo último persistido: arranca en `initial` y se actualiza al guardar, para
   // que tras guardar el editor deje de contar como "con cambios sin guardar".
@@ -87,12 +97,14 @@ export function OwnerIdentityEditor({ initial, name, onSaved, onDirtyChange }: O
 
   const hasZone = values.timezone !== "";
   const otherText = pronounOther.trim();
+  // Lo que se guardaría: apagado, o encendido sin elegir todavía, es «sin pronombres».
+  const pronounChoice: PronounChoice = usePronouns && pronounSelection !== "" ? pronounSelection : "none";
   const pronounsDirty =
     pronounChoice !== baselinePronouns.choice || (pronounChoice === "other" && otherText !== baselinePronouns.other);
   const dirty =
     FIELDS.some((field) => values[field].trim() !== baseline[field]) || pronounsDirty || showLocalTime !== baselineShow;
   // «Otro» sin texto no se puede guardar: el editor lo dice en vez de enviar algo inválido.
-  const otherMissing = pronounChoice === "other" && otherText === "";
+  const otherMissing = usePronouns && pronounSelection === "other" && otherText === "";
   useReportDirty(dirty, onDirtyChange);
 
   async function save(): Promise<boolean> {
@@ -105,8 +117,8 @@ export function OwnerIdentityEditor({ initial, name, onSaved, onDirtyChange }: O
       ) as Record<Field, string>;
       // Sin zona la hora local no significa nada: se apaga sola.
       const show = trimmed.timezone !== "" && showLocalTime;
-      // Tres estados de pronombres: ninguno borra ambos, una clave de la lista borra el
-      // texto libre y «Otro» envía el texto.
+      // Tres estados de pronombres: ninguno (apagado) borra ambos, una clave de la lista borra
+      // el texto libre y «Otro» envía el texto.
       const pronounBody =
         pronounChoice === "none"
           ? { pronounSet: null, pronouns: null }
@@ -164,39 +176,62 @@ export function OwnerIdentityEditor({ initial, name, onSaved, onDirtyChange }: O
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="edit-pronouns" className="font-display text-sm text-paper-muted">
-            {t("edit.pronounsLabel")}
-          </label>
-          <select
-            id="edit-pronouns"
-            value={pronounChoice}
+        <label className="flex items-center gap-2 font-body text-sm text-paper-muted">
+          <input
+            type="checkbox"
+            checked={usePronouns}
             onChange={(event) => {
-              setPronounChoice(event.target.value as PronounChoice);
+              setUsePronouns(event.target.checked);
               setStatus("idle");
             }}
-            className="rounded border border-ink-border bg-ink-surface px-3 py-2 font-body text-paper"
-          >
-            {PRONOUN_CHOICES.map((choice) => (
-              <option key={choice} value={choice}>
-                {t(`edit.pronounOption.${choice}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        {pronounChoice === "other" && (
-          <Input
-            label={t("edit.pronounOtherLabel")}
-            value={pronounOther}
-            maxLength={PROFILE_IDENTITY_LIMITS.pronouns}
-            error={otherMissing ? t("edit.pronounOtherRequired") : undefined}
-            onChange={(event) => {
-              setPronounOther(event.target.value);
-              setStatus("idle");
-            }}
+            className="accent-amber"
           />
+          {t("edit.usePronouns")}
+        </label>
+        {usePronouns && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="edit-pronouns" className="font-display text-sm text-paper-muted">
+                {t("edit.pronounsLabel")}
+              </label>
+              <select
+                id="edit-pronouns"
+                value={pronounSelection}
+                onChange={(event) => {
+                  setPronounSelection(event.target.value as PronounSelection);
+                  setStatus("idle");
+                }}
+                className="rounded border border-ink-border bg-ink-surface px-3 py-2 font-body text-paper"
+              >
+                <option value="" disabled>
+                  {t("edit.pronounChoose")}
+                </option>
+                {PRONOUN_CHOICES.map((choice) => (
+                  <option key={choice} value={choice}>
+                    {t(`edit.pronounOption.${choice}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {pronounSelection === "other" && (
+              <Input
+                label={t("edit.pronounOtherLabel")}
+                value={pronounOther}
+                maxLength={PROFILE_IDENTITY_LIMITS.pronouns}
+                error={otherMissing ? t("edit.pronounOtherRequired") : undefined}
+                onChange={(event) => {
+                  setPronounOther(event.target.value);
+                  setStatus("idle");
+                }}
+              />
+            )}
+            {pronounSelection === "" ? (
+              <p className="font-body text-xs text-paper-muted">{t("edit.pronounChooseHint")}</p>
+            ) : (
+              <PronounExample choice={pronounSelection} name={name ?? t("edit.pronounExampleName")} />
+            )}
+          </>
         )}
-        <PronounExample choice={pronounChoice} name={name ?? t("edit.pronounExampleName")} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -276,7 +311,7 @@ export function OwnerIdentityEditor({ initial, name, onSaved, onDirtyChange }: O
 // "Ejemplo de los pronombres en el editor"). Es una ILUSTRACIÓN: el posesivo en inglés y
 // el sujeto en español cambian con la opción; sin lista (o con «Otro») usa la forma neutra.
 // La interfaz no conjuga con los pronombres: solo se muestran en el perfil.
-function PronounExample({ choice, name }: { choice: PronounChoice; name: string }) {
+function PronounExample({ choice, name }: { choice: PronounSelection; name: string }) {
   const t = useTranslations("users");
   const key = isPronounSet(choice) ? choice : "neutral";
   return (

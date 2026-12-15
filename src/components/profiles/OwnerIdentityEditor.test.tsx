@@ -135,32 +135,44 @@ describe("OwnerIdentityEditor", () => {
   });
 
   describe("pronombres (spec profile-personal-info)", () => {
+    const toggle = () => screen.getByLabelText("Mostrar mis pronombres en el perfil") as HTMLInputElement;
     const select = () => screen.getByLabelText("Pronombres") as HTMLSelectElement;
     const other = () => screen.getByLabelText("Tus pronombres") as HTMLInputElement;
     const example = () => screen.getByText("Ejemplo").parentElement!;
     const sentBody = () => JSON.parse((mocks.apiFetch.mock.calls[0]![2] as RequestInit).body as string);
+    const save = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Guardar" }));
 
-    it("ofrece sin especificar, la lista cerrada y «Otro»", () => {
+    it("arrancan apagados: sin lista ni ejemplo hasta que la persona los activa", () => {
       renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} />);
+      expect(toggle()).not.toBeChecked();
+      expect(screen.queryByLabelText("Pronombres")).not.toBeInTheDocument();
+      expect(screen.queryByText("Ejemplo")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+    });
+
+    it("al activarlos ofrece la lista cerrada y «Otro», sin elegir ninguna", async () => {
+      const user = userEvent.setup();
+      renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} />);
+      await user.click(toggle());
+
       expect(Array.from(select().options).map((option) => option.text)).toEqual([
-        "Sin especificar",
+        "Elige una opción",
         "Él",
         "Ella",
         "Elle",
         "Otro…",
       ]);
-      expect(select()).toHaveValue("none");
-    });
-
-    it("sin pronombres el ejemplo usa la forma neutra y lo dice", () => {
-      renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} name="Ana" />);
-      expect(example()).toHaveTextContent("Ana agregó Pride a su lista de «Pendientes». Lo escuchó por primera vez esta semana.");
-      expect(example()).toHaveTextContent("la interfaz usa la forma neutra");
+      expect(select()).toHaveValue("");
+      // Activar sin elegir no cambia nada que guardar, y lo dice.
+      expect(screen.getByText(/Elige una opción para mostrarlos/)).toBeInTheDocument();
+      expect(screen.queryByText("Ejemplo")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
     });
 
     it("el ejemplo cambia en vivo con la opción y usa el nombre visible", async () => {
       const user = userEvent.setup();
       renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} name="Fran" />);
+      await user.click(toggle());
 
       await user.selectOptions(select(), "she");
       expect(example()).toHaveTextContent("Fran agregó Pride a su lista de «Pendientes». Ella lo escuchó");
@@ -176,6 +188,7 @@ describe("OwnerIdentityEditor", () => {
     it("en inglés el ejemplo usa el posesivo que corresponde", async () => {
       const user = userEvent.setup();
       renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} name="Ana" />, "en");
+      await user.click(screen.getByLabelText("Show my pronouns on my profile"));
       const englishSelect = screen.getByLabelText("Pronouns") as HTMLSelectElement;
       const englishExample = () => screen.getByText("Example").parentElement!;
 
@@ -190,6 +203,7 @@ describe("OwnerIdentityEditor", () => {
     it("«Otro» muestra su campo, usa la forma neutra y NO deja guardar sin texto", async () => {
       const user = userEvent.setup();
       renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} />);
+      await user.click(toggle());
 
       await user.selectOptions(select(), "other");
       expect(other()).toBeInTheDocument();
@@ -205,6 +219,7 @@ describe("OwnerIdentityEditor", () => {
     it("«Otro» limita el texto a 40 caracteres", async () => {
       const user = userEvent.setup();
       renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} />);
+      await user.click(toggle());
       await user.selectOptions(select(), "other");
       expect(other()).toHaveAttribute("maxlength", "40");
     });
@@ -214,8 +229,9 @@ describe("OwnerIdentityEditor", () => {
       mocks.apiFetch.mockResolvedValue({ user: {} });
       renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} />);
 
+      await user.click(toggle());
       await user.selectOptions(select(), "she");
-      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      await save(user);
 
       await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled());
       expect(sentBody()).toMatchObject({ pronounSet: "she", pronouns: null });
@@ -226,29 +242,55 @@ describe("OwnerIdentityEditor", () => {
       mocks.apiFetch.mockResolvedValue({ user: {} });
       renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} />);
 
+      await user.click(toggle());
       await user.selectOptions(select(), "other");
       await user.type(other(), "  ellx  ");
-      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      await save(user);
 
       await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled());
       expect(sentBody()).toMatchObject({ pronounSet: "other", pronouns: "ellx" });
     });
 
-    it("volver a «Sin especificar» envía null en los dos campos", async () => {
+    it("guardar otro campo con los pronombres apagados no envía pronombres", async () => {
       const user = userEvent.setup();
       mocks.apiFetch.mockResolvedValue({ user: {} });
-      renderWithIntl(<OwnerIdentityEditor initial={{ ...emptyInitial, pronounSet: "he" }} />);
-      expect(select()).toHaveValue("he");
+      renderWithIntl(<OwnerIdentityEditor initial={emptyInitial} />);
 
-      await user.selectOptions(select(), "none");
-      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      await user.type(screen.getByLabelText("Bio"), "Colecciono casetes");
+      await save(user);
 
       await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled());
       expect(sentBody()).toMatchObject({ pronounSet: null, pronouns: null });
     });
 
-    it("un texto libre anterior a la lista arranca como «Otro» con ese texto", () => {
+    it("apagar el interruptor borra los pronombres guardados", async () => {
+      const user = userEvent.setup();
+      mocks.apiFetch.mockResolvedValue({ user: {} });
+      renderWithIntl(<OwnerIdentityEditor initial={{ ...emptyInitial, pronounSet: "he" }} />);
+      expect(toggle()).toBeChecked();
+      expect(select()).toHaveValue("he");
+
+      await user.click(toggle());
+      expect(screen.queryByLabelText("Pronombres")).not.toBeInTheDocument();
+      await save(user);
+
+      await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled());
+      expect(sentBody()).toMatchObject({ pronounSet: null, pronouns: null });
+    });
+
+    it("apagar y volver a encender antes de guardar conserva la elección y no cuenta como cambio", async () => {
+      const user = userEvent.setup();
+      renderWithIntl(<OwnerIdentityEditor initial={{ ...emptyInitial, pronounSet: "she" }} />);
+      await user.click(toggle());
+      expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+      await user.click(toggle());
+      expect(select()).toHaveValue("she");
+      expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+    });
+
+    it("un texto libre anterior a la lista arranca activado como «Otro» con ese texto", () => {
       renderWithIntl(<OwnerIdentityEditor initial={{ ...emptyInitial, pronouns: "she/they" }} />);
+      expect(toggle()).toBeChecked();
       expect(select()).toHaveValue("other");
       expect(other()).toHaveValue("she/they");
       // Sin tocar nada no hay cambios que guardar.

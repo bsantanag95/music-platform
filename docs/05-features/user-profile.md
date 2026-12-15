@@ -65,10 +65,15 @@ usuario, email y contraseña): todo empieza vacío, se edita desde Ajustes → P
 |---|---|---|
 | **País** | `app_user.country`: código ISO de dos letras de una lista cerrada (`src/lib/personal-info.ts`, 249 códigos + `XK`) | Nombre en el idioma de la ruta (`Intl.DisplayNames`, sin dependencias); **sin bandera emoji** (Windows no la dibuja) |
 | **Ciudad o región** | `app_user.location` (texto libre ≤80); es el campo de siempre, solo cambió la etiqueta. Los valores anteriores se conservan | «Ciudad, País · Miembro desde … · hora local», al inicio de la línea de datos de la Placa; con solo uno de los dos, ese solo |
-| **Pronombres** | Tres estados en dos columnas: sin especificar (`NULL`/`NULL`), de la lista (`pronoun_set` = `he` \| `she` \| `they`) o «Otro» (`pronouns` con el texto). `CHECK` de exclusión: nunca los dos | Etiqueta junto al nombre: «él», «ella», «elle» en español y «he/him», «she/her», «they/them» en inglés (según el idioma de **quien mira**); «Otro» muestra el texto tal cual |
+| **Pronombres** | Opt-in, **apagados por defecto**. Tres estados en dos columnas: sin pronombres (`NULL`/`NULL`), de la lista (`pronoun_set` = `he` \| `she` \| `they`) o «Otro» (`pronouns` con el texto). `CHECK` de exclusión: nunca los dos | Etiqueta junto al nombre: «él», «ella», «elle» en español y «he/him», «she/her», «they/them» en inglés (según el idioma de **quien mira**); «Otro» muestra el texto tal cual |
+
+En Ajustes → Perfil los pronombres son un interruptor («Mostrar mis pronombres en el perfil»), apagado
+para quien no tiene ninguno: solo al encenderlo aparece la lista (él, ella, elle, «Otro…»), sin opción
+elegida; encendido sin elegir no hay nada que guardar. Apagarlo y guardar borra ambas columnas (no hay
+opción «Sin especificar»). Quien ya tenía pronombres lo ve encendido. No hay migración ni cambio de API.
 
 Los pronombres libres que ya existían **no se migran**: quedan como «Otro» con su texto. El editor
-muestra debajo del selector una frase de **ejemplo en vivo** (en inglés cambia el posesivo,
+muestra debajo del selector (con el interruptor encendido y una opción elegida) una frase de **ejemplo en vivo** (en inglés cambia el posesivo,
 *his / her / their*; en español, donde «su» no varía, el sujeto). Es una **ilustración**: la interfaz no
 conjuga con los pronombres, que solo se muestran en el perfil (copia por persona casi no hay, y usarlos
 en tarjetas de perfiles sin acceso los filtraría).

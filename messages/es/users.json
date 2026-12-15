@@ -360,6 +360,9 @@
     "bioLabel": "Bio",
     "bioPlaceholder": "Una línea sobre ti y tu relación con la música",
     "pronounsLabel": "Pronombres",
+    "usePronouns": "Mostrar mis pronombres en el perfil",
+    "pronounChoose": "Elige una opción",
+    "pronounChooseHint": "Elige una opción para mostrarlos. Si no eliges ninguna, no se muestra nada.",
     "locationLabel": "Ciudad o región",
     "timezoneLabel": "Zona horaria",
     "linksHeading": "Enlaces",
@@ -415,7 +418,6 @@
     "countryNoResults": "Ningún país coincide con «{query}».",
     "countryResults": "{count, plural, one {# país} other {# países}}",
     "pronounOption": {
-      "none": "Sin especificar",
       "he": "Él",
       "she": "Ella",
       "they": "Elle",
