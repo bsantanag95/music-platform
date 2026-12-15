@@ -207,7 +207,7 @@ function item(id: string, section: ArtistDiscographyView["sections"][number]["ke
     kinds: ["album"],
     isEp: false,
     concertVideo: false,
-    community: { average: null, count: 0 },
+    community: { average: null, score: null, count: 0 },
     primaryArtist: null,
   };
 }

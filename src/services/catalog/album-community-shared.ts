@@ -84,6 +84,33 @@ export function summarizeRatings(
   };
 }
 
+/** Nota de la comunidad de una pista (solo existe con al menos 5 valoraciones). */
+export interface TrackCommunityRating {
+  count: number;
+  averageStars: number;
+  score: number;
+}
+
+/** Agrupa las filas por grabación y estrellas en la valoración de cada pista que llega al umbral (función pura). */
+export function summarizeTrackRatings(
+  rows: (StarsScoreRow & { recordingId: string | null })[],
+  min = COMMUNITY_MIN_COUNT,
+): Record<string, TrackCommunityRating> {
+  const byTrack = new Map<string, StarsScoreRow[]>();
+  for (const row of rows) {
+    if (row.recordingId) byTrack.set(row.recordingId, [...(byTrack.get(row.recordingId) ?? []), row]);
+  }
+  const result: Record<string, TrackCommunityRating> = {};
+  for (const [recordingId, trackRows] of byTrack) {
+    const score = communityScore(trackRows, min);
+    if (score === null) continue;
+    const count = trackRows.reduce((sum, row) => sum + row.n, 0);
+    const stars = trackRows.reduce((sum, row) => sum + Number(row.stars) * row.n, 0);
+    result[recordingId] = { count, averageStars: stars / count, score };
+  }
+  return result;
+}
+
 /** Reacciones "fuertes" que cuentan para la marca de favorita de la comunidad. */
 export const STRONG_REACTIONS = ["loved", "obsessed"] as const;
 

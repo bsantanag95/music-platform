@@ -49,7 +49,7 @@ function item(id: string): ArtistDiscographyItem {
     kinds: ["album"],
     isEp: false,
     concertVideo: false,
-    community: { average: null, count: 0 },
+    community: { average: null, score: null, count: 0 },
     primaryArtist: null,
   };
 }

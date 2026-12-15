@@ -441,6 +441,11 @@
     "users.unfollow"
   ],
   "(catalog)/album/[id]/(tabs)/page": [
+    "catalog.album.community.format.label",
+    "catalog.album.community.format.score",
+    "catalog.album.community.format.stars",
+    "catalog.album.community.scoreLabel",
+    "catalog.album.community.scoreTitle",
     "catalog.album.creditsLabel",
     "catalog.album.discLabel",
     "catalog.album.durationLabel",
@@ -488,6 +493,8 @@
     "catalog.album.tracks.cancel",
     "catalog.album.tracks.close",
     "catalog.album.tracks.communityFavorite",
+    "catalog.album.tracks.communityNone",
+    "catalog.album.tracks.communityToggle",
     "catalog.album.tracks.discSummary",
     "catalog.album.tracks.editOwnRating",
     "catalog.album.tracks.favoriteToggle",
@@ -1123,6 +1130,11 @@
     "catalog.artist.lineup.moreLabel"
   ],
   "(catalog)/artist/[id]/(tabs)/page": [
+    "catalog.album.community.format.label",
+    "catalog.album.community.format.score",
+    "catalog.album.community.format.stars",
+    "catalog.album.community.scoreLabel",
+    "catalog.album.community.scoreTitle",
     "catalog.album.relation.detail.delete",
     "catalog.album.relation.detail.deleteConfirm",
     "catalog.album.relation.detail.deleteMessage",
@@ -1150,6 +1162,7 @@
     "catalog.albumActions.signIn",
     "catalog.albumActions.signInPrompt",
     "catalog.artist.discography.actionsColumn",
+    "catalog.artist.discography.barLabels.average",
     "catalog.artist.discography.barLabels.filter",
     "catalog.artist.discography.barLabels.grouping",
     "catalog.artist.discography.barLabels.view",
