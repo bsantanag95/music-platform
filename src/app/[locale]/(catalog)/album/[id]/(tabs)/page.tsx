@@ -14,6 +14,7 @@ import {
   loadAlbumPersonnel,
   loadAlbumSegment,
   loadCommunityFavorites,
+  loadTrackCommunityRatings,
   loadPersonalState,
   loadSession,
 } from "../album-data";
@@ -43,8 +44,9 @@ async function AlbumSongsPage({ params }: AlbumSongsPageProps) {
   });
   const session = await loadSession();
   const userId = session?.user.id ?? null;
-  const [communityFavorites, personal, editions, personnel, albumHref] = await Promise.all([
+  const [communityFavorites, communityRatings, personal, editions, personnel, albumHref] = await Promise.all([
     loadCommunityFavorites(detail.releaseGroup.id),
+    loadTrackCommunityRatings(detail.releaseGroup.id),
     userId ? loadPersonalState(userId, detail.releaseGroup.id) : Promise.resolve(null),
     loadAlbumEditions(detail.releaseGroup.id),
     loadAlbumPersonnel(detail.releaseGroup.id),
@@ -78,6 +80,7 @@ async function AlbumSongsPage({ params }: AlbumSongsPageProps) {
         favoriteIds={personal ? [...personal.favoriteRecordingIds] : []}
         ownRatings={personal ? Object.fromEntries(personal.ownTrackRatings) : {}}
         songwriters={songwriters}
+        communityRatings={communityRatings}
       />
       <EditionExtraTracks
         releaseGroupId={detail.releaseGroup.id}

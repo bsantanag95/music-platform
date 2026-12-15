@@ -10,6 +10,7 @@ import { SongComposition, SongRecordingCredits, hasCompositionBlock, hasRecordin
 import { SongOnDisc } from "@/components/song/SongOnDisc";
 import { GenreChips } from "@/components/genres/GenreChips";
 import { getSongGenres } from "@/services/genres/display";
+import { CommunityScoreBadge } from "@/components/ratings/CommunityScoreBadge";
 import { SongCommunity, SongFacts, SongIdentity, SongRateInvite } from "@/components/song/SongHeader";
 import { SongRelationPanel } from "@/components/song/SongRelationPanel";
 import { SongTrackStrip } from "@/components/song/SongTrackStrip";
@@ -191,7 +192,11 @@ async function SongPage({ params }: SongPageProps) {
           )}
         </div>
         <div className="min-w-0 self-center sm:self-start">
-          <SongIdentity title={detail.recording.title} artists={primaryArtists} />
+          <SongIdentity
+            title={detail.recording.title}
+            artists={primaryArtists}
+            badge={<CommunityScoreBadge score={stats.ratings.communityScore} count={stats.ratings.count} />}
+          />
         </div>
         <div className="col-span-2 flex min-w-0 flex-col gap-4 sm:col-span-1 sm:col-start-2">
           <SongFacts

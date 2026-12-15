@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { AlbumCommunityText } from "@/components/ratings/community-format";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import { countryName } from "@/components/artist/artist-format";
 import { formatStars } from "@/components/album/album-format";
@@ -59,7 +60,7 @@ export function ResultsTable(props: Props) {
   // Una sola clase de color por celda: con dos, gana la que Tailwind genere después.
   const color = (column: Column) => (marked(column) ? "text-amber" : "text-paper-muted");
 
-  const cells = (values: Record<string, string | null>) =>
+  const cells = (values: Record<string, React.ReactNode>) =>
     columns.slice(1).map((column) => (
       <td key={column.key} className={`${cellClass} ${color(column)}`}>
         {values[column.key] ?? "—"}
@@ -129,9 +130,13 @@ export function ResultsTable(props: Props) {
                       category: t(`artist.categories.${album.category}`),
                       year: album.year !== null ? String(album.year) : null,
                       community:
-                        album.community?.average != null
-                          ? `${formatStars(album.community.average, locale)} · ${album.community.count}`
-                          : null,
+                        album.community?.average != null ? (
+                          <AlbumCommunityText
+                            average={album.community.average}
+                            score={album.community.score}
+                            count={album.community.count}
+                          />
+                        ) : null,
                       yours: album.yourStars != null ? formatStars(album.yourStars, locale) : null,
                     })}
                   </tr>

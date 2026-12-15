@@ -24,7 +24,7 @@ interface AlbumCardProps {
   /** Artista principal, en una línea bajo el título. */
   artistName?: string;
   /** Cifra del riel sobre la carátula ("★ 4,3", "12 reseñas"): lo que ubica al disco en esa sección. */
-  stat?: string;
+  stat?: React.ReactNode;
 }
 
 // Tarjeta de álbum de Explorar. Usa `Link` de next-intl para preservar el locale activo. El

@@ -52,7 +52,7 @@ const album: AlbumSearchResult = {
   coverResolved: false,
   year: 1977,
   cached: false,
-  community: { average: 4.4, count: 12 },
+  community: { average: 4.4, score: null, count: 12 },
   yourStars: 4.5,
 };
 

@@ -3,6 +3,7 @@ import type { DiscographyRow } from "./ingest-discography";
 
 vi.mock("@/db", () => ({ db: {} }));
 const { buildDiscographyView, compareByYear, pickBestRated } = await import("./artist-discography-view");
+const { summarizeRatingsByAlbum } = await import("./album-community-shared");
 
 function row(id: string, overrides: Partial<DiscographyRow> = {}): DiscographyRow {
   return {
@@ -35,7 +36,7 @@ function row(id: string, overrides: Partial<DiscographyRow> = {}): DiscographyRo
   };
 }
 
-const noRatings = new Map<string, { average: number; count: number }>();
+const noRatings = new Map<string, { average: number; score: number | null; count: number }>();
 const noArtists = new Map<string, { id: string; name: string }>();
 
 describe("buildDiscographyView", () => {
@@ -72,28 +73,28 @@ describe("buildDiscographyView", () => {
     const view = buildDiscographyView(
       [row("many"), row("few")],
       new Map([
-        ["many", { average: 4.2, count: 12 }],
-        ["few", { average: 5, count: 3 }],
+        ["many", { average: 4.2, score: null, count: 12 }],
+        ["few", { average: 5, score: null, count: 3 }],
       ]),
       noArtists,
     );
     const items = view.sections[0]!.items;
-    expect(items.find((i) => i.id === "many")?.community).toEqual({ average: 4.2, count: 12 });
-    expect(items.find((i) => i.id === "few")?.community).toEqual({ average: null, count: 3 });
+    expect(items.find((i) => i.id === "many")?.community).toEqual({ average: 4.2, score: null, count: 12 });
+    expect(items.find((i) => i.id === "few")?.community).toEqual({ average: null, score: null, count: 3 });
   });
 
   it("marca como mejor valorado el de mayor media de Principal; ninguno si nadie llega a 5", () => {
     const withRatings = buildDiscographyView(
       [row("dsotm"), row("animals"), row("live", { secondaryTypes: ["Live"] })],
       new Map([
-        ["dsotm", { average: 4.6, count: 40 }],
-        ["animals", { average: 4.4, count: 30 }],
-        ["live", { average: 4.9, count: 50 }],
+        ["dsotm", { average: 4.6, score: null, count: 40 }],
+        ["animals", { average: 4.4, score: null, count: 30 }],
+        ["live", { average: 4.9, score: null, count: 50 }],
       ]),
       noArtists,
     );
     expect(withRatings.bestRatedId).toBe("dsotm");
-    expect(buildDiscographyView([row("a")], new Map([["a", { average: 5, count: 4 }]]), noArtists).bestRatedId).toBeNull();
+    expect(buildDiscographyView([row("a")], new Map([["a", { average: 5, score: null, count: 4 }]]), noArtists).bestRatedId).toBeNull();
   });
 
   it("las apariciones indican el artista principal del disco", () => {
@@ -122,11 +123,25 @@ describe("buildDiscographyView", () => {
 describe("helpers", () => {
   it("pickBestRated desempata por cantidad de valoraciones", () => {
     const item = (id: string, average: number | null, count: number) =>
-      ({ id, community: { average, count } }) as Parameters<typeof pickBestRated>[0][number];
+      ({ id, community: { average, score: null, count } }) as Parameters<typeof pickBestRated>[0][number];
     expect(pickBestRated([item("a", 4.5, 10), item("b", 4.5, 20), item("c", null, 100)])).toBe("b");
   });
 
   it("compareByYear deja sin año al final", () => {
     expect(compareByYear({ year: null, title: "a" }, { year: 1999, title: "b" })).toBeGreaterThan(0);
+  });
+});
+
+describe("summarizeRatingsByAlbum", () => {
+  it("agrupa por disco: media de estrellas, nota de la comunidad y cantidad", () => {
+    const summary = summarizeRatingsByAlbum([
+      { releaseGroupId: "a", stars: "4.0", n: 5, scored: 1, scoreSum: 90 },
+      { releaseGroupId: "a", stars: "5.0", n: 5, scored: 0, scoreSum: 0 },
+      { releaseGroupId: "b", stars: "3.0", n: 2, scored: 0, scoreSum: 0 },
+    ]);
+    // a: (4 · 88 + 90 + 5 · 98) / 10 = 93,2 → 93; media de estrellas 4,5.
+    expect(summary.get("a")).toEqual({ average: 4.5, score: 93, count: 10 });
+    // b: bajo el umbral, sin nota.
+    expect(summary.get("b")).toEqual({ average: 3, score: null, count: 2 });
   });
 });

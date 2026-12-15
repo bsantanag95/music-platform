@@ -27,16 +27,21 @@ export function trackNumber(track: { discNumber: number; position: number }, mul
 interface SongIdentityProps {
   title: string;
   artists: { artistId: string; name: string; joinPhrase: string | null }[];
+  /** Insignia de la nota de la comunidad (add-community-score-badge): arriba a la derecha, junto al rótulo. */
+  badge?: React.ReactNode;
 }
 
-export function SongIdentity({ title, artists }: SongIdentityProps) {
+export function SongIdentity({ title, artists, badge = null }: SongIdentityProps) {
   const t = useTranslations("catalog.song");
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
-        {/* La posición y el disco los nombran la tira y las migas (polish-song-credits-strip). */}
-        {t("kicker")}
-      </p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
+          {/* La posición y el disco los nombran la tira y las migas (polish-song-credits-strip). */}
+          {t("kicker")}
+        </p>
+        {badge}
+      </div>
       <h1 className="font-display text-[clamp(1.875rem,3.4vw,2.75rem)] font-bold leading-none tracking-tight text-paper [overflow-wrap:anywhere]">
         {title}
       </h1>

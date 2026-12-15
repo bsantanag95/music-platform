@@ -42,7 +42,7 @@ function item(id: string, overrides: Partial<ArtistDiscographyItem> = {}): Artis
     kinds: ["album"],
     isEp: false,
     concertVideo: false,
-    community: { average: null, count: 0 },
+    community: { average: null, score: null, count: 0 },
     primaryArtist: null,
     ...overrides,
   };
@@ -136,7 +136,7 @@ describe("ArtistDiscography", () => {
 
   it("grilla: EP en su bloque, Mejor valorado y marcas personales", () => {
     renderDiscography({
-      sections: [{ key: "main", items: [item("ep", { isEp: true }), item("dsotm", { community: { average: 4.6, count: 40 } })] }],
+      sections: [{ key: "main", items: [item("ep", { isEp: true }), item("dsotm", { community: { average: 4.6, score: null, count: 40 } })] }],
       bestRatedId: "dsotm",
       marks: { ...EMPTY_DISCOGRAPHY_MARKS, listened: ["ep"], stars: { dsotm: 4.5 }, favorites: ["dsotm"], pending: ["ep"] },
     });
@@ -261,7 +261,7 @@ describe("ArtistDiscography", () => {
   it("tabla: tipo traducido, media con umbral y artista principal en Apariciones", () => {
     renderDiscography({
       sections: [
-        { key: "live", items: [item("p", { kinds: ["album", "live"], community: { average: 4.3, count: 41 } }), item("u", { kinds: ["album", "live"], community: { average: null, count: 3 } })] },
+        { key: "live", items: [item("p", { kinds: ["album", "live"], community: { average: 4.3, score: null, count: 41 } }), item("u", { kinds: ["album", "live"], community: { average: null, score: null, count: 3 } })] },
         { key: "appearances", items: [item("f", { kinds: ["single"], primaryArtist: { id: "o", name: "Otra banda" } })] },
       ],
       activeSection: "live",
@@ -356,7 +356,7 @@ describe("ArtistDiscography", () => {
 
     it("con sesión y algún disco sobre el umbral muestra las dos", () => {
       renderDiscography({
-        sections: [{ key: "live", items: [item("x"), item("y", { community: { average: 4.2, count: 9 } })] }],
+        sections: [{ key: "live", items: [item("x"), item("y", { community: { average: 4.2, score: null, count: 9 } })] }],
         activeSection: "live",
         marks: EMPTY_DISCOGRAPHY_MARKS,
       });
@@ -367,9 +367,9 @@ describe("ArtistDiscography", () => {
 
 describe("orden de la tabla (extend-album-quick-actions)", () => {
   const rows = [
-    item("a", { title: "Aaa", year: 1985, community: { average: 3.9, count: 8 } }),
-    item("b", { title: "Bbb", year: null, community: { average: null, count: 2 } }),
-    item("c", { title: "Ccc", year: 1981, community: { average: 4.6, count: 12 } }),
+    item("a", { title: "Aaa", year: 1985, community: { average: 3.9, score: null, count: 8 } }),
+    item("b", { title: "Bbb", year: null, community: { average: null, score: null, count: 2 } }),
+    item("c", { title: "Ccc", year: 1981, community: { average: 4.6, score: null, count: 12 } }),
   ];
   const titles = () => screen.getAllByRole("row").slice(1).map((row) => within(row).getByRole("link").textContent);
 
@@ -631,5 +631,46 @@ describe("videos de concierto (add-concert-videos-phase1)", () => {
     expect(card("Disco a")).toHaveClass("opacity-35");
     expect(card("Disco b")).not.toHaveClass("opacity-35");
     expect(screen.getByText("Disco a")).toBeVisible();
+  });
+});
+
+describe("formato de la media (add-community-score-toggle)", () => {
+  const rows = [
+    item("a", { title: "Aaa", year: 1985, community: { average: 3.9, score: 80, count: 8 } }),
+    item("b", { title: "Bbb", year: 1983, community: { average: null, score: null, count: 2 } }),
+    item("c", { title: "Ccc", year: 1981, community: { average: 4.6, score: 93, count: 12 } }),
+  ];
+  const format = () => screen.getByRole("group", { name: "Formato de la nota de la comunidad" });
+
+  function renderTable() {
+    renderDiscography({ sections: [{ key: "live", items: rows }], activeSection: "live" });
+  }
+
+  it("por defecto en estrellas y sin columna nueva al pasar a 1–100", () => {
+    renderTable();
+    const headerCount = screen.getAllByRole("columnheader").length;
+    expect(within(format()).getByRole("button", { name: "Estrellas" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryAllByTestId("community-score-badge")).toHaveLength(0);
+    fireEvent.click(within(format()).getByRole("button", { name: "1–100" }));
+    expect(screen.getAllByRole("columnheader")).toHaveLength(headerCount);
+    const badges = screen.getAllByTestId("community-score-badge");
+    // Cada nota aparece también en la segunda línea del título (móvil), oculta con CSS desde la tableta.
+    expect([...new Set(badges.map((badge) => badge.textContent))]).toEqual(["93", "80"]);
+  });
+
+  it("recuerda el formato y ordena Media por la nota", () => {
+    renderTable();
+    fireEvent.click(within(format()).getByRole("button", { name: "1–100" }));
+    expect(window.localStorage.getItem("community-rating-format")).toBe("score");
+    fireEvent.click(screen.getByRole("button", { name: d.columns.average }));
+    const titles = screen.getAllByRole("row").slice(1).map((row) => within(row).getByRole("link").textContent);
+    expect(titles).toEqual(["Ccc", "Aaa", "Bbb"]);
+  });
+
+  it("un disco bajo el umbral muestra el guion en los dos formatos", () => {
+    renderTable();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    fireEvent.click(within(format()).getByRole("button", { name: "1–100" }));
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 });

@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { db } from "@/db";
 import { artist, credit, favorite, listenEntry, rating, userList, userListItem, wantToListenEntry } from "@/db/schema";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
-import { COMMUNITY_MIN_COUNT } from "./album-community-shared";
+import { COMMUNITY_MIN_COUNT, summarizeRatingsByAlbum } from "./album-community-shared";
 import { isCoverResolved } from "./cover-resolution";
 import { DISCOGRAPHY_SECTIONS, discographySection, type DiscographySection } from "./discography-sections";
 import { isConcertVideo } from "@/lib/watch-links";
@@ -28,8 +28,8 @@ export interface ArtistDiscographyItem {
   isEp: boolean;
   /** Video de concierto: con edición en video y tipo secundario «Live» (openspec: add-concert-videos-phase1). */
   concertVideo: boolean;
-  /** Media de estrellas solo con al menos 5 valoraciones; siempre la cantidad. */
-  community: { average: number | null; count: number };
+  /** Media de estrellas y nota 1–100 (`community-score-badge`) solo con al menos 5 valoraciones; siempre la cantidad. */
+  community: { average: number | null; score: number | null; count: number };
   /** Artista principal del disco, en Apariciones. */
   primaryArtist: { id: string; name: string } | null;
 }
@@ -80,7 +80,7 @@ export function pickBestRated(items: ArtistDiscographyItem[]): string | null {
 /** Arma la vista desde filas ya leídas (función pura). */
 export function buildDiscographyView(
   rows: DiscographyRow[],
-  ratings: Map<string, { average: number; count: number }>,
+  ratings: Map<string, { average: number; score: number | null; count: number }>,
   primaryArtists: Map<string, { id: string; name: string }>,
 ): ArtistDiscographyView {
   const bySection = new Map<DiscographySection, ArtistDiscographyItem[]>();
@@ -103,7 +103,11 @@ export function buildDiscographyView(
       kinds: kindsOf(row),
       isEp: row.primaryType === "EP",
       concertVideo: isConcertVideo({ hasVideo: row.hasVideo, secondaryTypes: row.secondaryTypes }),
-      community: { average: stats && count >= COMMUNITY_MIN_COUNT ? stats.average : null, count },
+      community: {
+        average: stats && count >= COMMUNITY_MIN_COUNT ? stats.average : null,
+        score: stats && count >= COMMUNITY_MIN_COUNT ? stats.score : null,
+        count,
+      },
       primaryArtist: section === "appearances" ? (primaryArtists.get(row.id) ?? null) : null,
     };
     bySection.set(section, [...(bySection.get(section) ?? []), item]);
@@ -132,12 +136,14 @@ export async function getArtistDiscography(artistId: string): Promise<ArtistDisc
       : db
           .select({
             releaseGroupId: rating.releaseGroupId,
-            average: sql<number>`avg(${rating.stars})::float`,
-            count: sql<number>`count(*)::int`,
+            stars: rating.stars,
+            n: sql<number>`count(*)::int`,
+            scored: sql<number>`count(${rating.detailedScore})::int`,
+            scoreSum: sql<number>`coalesce(sum(${rating.detailedScore}), 0)::int`,
           })
           .from(rating)
           .where(inArray(rating.releaseGroupId, ids))
-          .groupBy(rating.releaseGroupId),
+          .groupBy(rating.releaseGroupId, rating.stars),
     appearanceIds.length === 0
       ? Promise.resolve([])
       : db
@@ -147,9 +153,7 @@ export async function getArtistDiscography(artistId: string): Promise<ArtistDisc
           .where(and(inArray(credit.releaseGroupId, appearanceIds), eq(credit.position, 0))),
   ]);
 
-  const ratings = new Map(
-    ratingRows.flatMap((r) => (r.releaseGroupId ? [[r.releaseGroupId, { average: r.average, count: r.count }] as const] : [])),
-  );
+  const ratings = summarizeRatingsByAlbum(ratingRows);
   const primaryArtists = new Map(
     primaryRows.flatMap((r) => (r.releaseGroupId ? [[r.releaseGroupId, { id: r.id, name: r.name }] as const] : [])),
   );

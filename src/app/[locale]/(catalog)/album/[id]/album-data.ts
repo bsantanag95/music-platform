@@ -1,6 +1,10 @@
 import { cache } from "react";
 import { getAlbumDetail } from "@/services/catalog/album-detail";
-import { getAlbumCommunityStats, getCommunityFavoriteRecordings } from "@/services/catalog/album-community";
+import {
+  getAlbumCommunityStats,
+  getCommunityFavoriteRecordings,
+  getTrackCommunityRatings,
+} from "@/services/catalog/album-community";
 import { getAlbumPersonalExtras } from "@/services/catalog/album-personal";
 import { getDiscographyStrip } from "@/services/catalog/album-neighbors";
 import { getAlbumEditions } from "@/services/catalog/album-editions";
@@ -54,6 +58,10 @@ async function recordingIdsOf(releaseGroupId: string): Promise<string[]> {
 
 export const loadCommunityFavorites = cache(async (releaseGroupId: string) =>
   getCommunityFavoriteRecordings(await recordingIdsOf(releaseGroupId)),
+);
+
+export const loadTrackCommunityRatings = cache(async (releaseGroupId: string) =>
+  getTrackCommunityRatings(await recordingIdsOf(releaseGroupId)),
 );
 
 /** Ediciones del álbum con sellos y variantes (openspec: enrich-album-editions-and-credits). */

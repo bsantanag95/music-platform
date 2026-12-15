@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   loadCanCurate: vi.fn(),
   loadCommunityStats: vi.fn(),
   loadCommunityFavorites: vi.fn(),
+  loadTrackCommunityRatings: vi.fn(),
   loadDiscographyStrip: vi.fn(),
   loadPersonalState: vi.fn(),
   loadAlbumEditions: vi.fn(),
@@ -56,6 +57,7 @@ vi.mock("../album-data", () => ({
   loadCanCurate: mocks.loadCanCurate,
   loadCommunityStats: mocks.loadCommunityStats,
   loadCommunityFavorites: mocks.loadCommunityFavorites,
+  loadTrackCommunityRatings: mocks.loadTrackCommunityRatings,
   loadDiscographyStrip: mocks.loadDiscographyStrip,
   loadPersonalState: mocks.loadPersonalState,
   loadAlbumEditions: mocks.loadAlbumEditions,
@@ -221,7 +223,7 @@ const PERSONNEL = {
 };
 
 const stats = {
-  ratings: { count: 0, averageStars: null, averageDetailedScore: null, histogram: null },
+  ratings: { count: 0, averageStars: null, communityScore: null, histogram: null },
   reviewCount: 17,
   collectors: { kind: "exact", value: 0 },
   seekers: { kind: "exact", value: 0 },
@@ -239,6 +241,7 @@ beforeEach(() => {
   mocks.loadSession.mockResolvedValue(null);
   mocks.loadCommunityStats.mockResolvedValue(stats);
   mocks.loadCommunityFavorites.mockResolvedValue(new Set());
+  mocks.loadTrackCommunityRatings.mockResolvedValue({});
   mocks.loadDiscographyStrip.mockResolvedValue(null);
   mocks.loadAlbumEditions.mockResolvedValue(NO_EDITIONS);
   mocks.loadAlbumPersonnel.mockResolvedValue(null);

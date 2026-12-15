@@ -9,6 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { albumHref } from "@/lib/catalog-links";
 import type { AlbumSearchResult } from "@/services/catalog/search/types";
 import type { ResultHighlight } from "@/services/catalog/search/filters";
+import { AlbumCommunityText } from "@/components/ratings/community-format";
 import { MetaLine } from "./MetaLine";
 import { CoverThumb } from "../CoverThumb";
 import { LazyCoverImage } from "../LazyCoverImage";
@@ -60,13 +61,12 @@ export function AlbumRow({ album, highlight = [] }: { album: AlbumSearchResult; 
       {average !== null || yours !== null ? (
         <span className="flex shrink-0 flex-col items-end gap-0.5 font-data text-xs">
           {average !== null ? (
-            <span className="text-paper-muted" title={t("search.results.albums.communityTitle", { count: album.community?.count ?? 0 })}>
-              <span aria-hidden>★ </span>
-              {t("search.results.albums.community", {
-                average: formatStars(average, locale),
-                count: album.community?.count ?? 0,
-              })}
-            </span>
+            <AlbumCommunityText
+              average={average}
+              score={album.community?.score ?? null}
+              count={album.community?.count ?? 0}
+              className="text-paper-muted"
+            />
           ) : null}
           {yours !== null ? (
             <span className="text-amber">{t("search.results.albums.yours", { stars: formatStars(yours, locale) })}</span>

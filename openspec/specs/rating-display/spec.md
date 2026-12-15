@@ -175,8 +175,8 @@ sin puntaje SHALL mostrarse sin color fuera de la biblioteca propia.
 El puntaje SHALL mostrarse sin color por nivel en: el texto corrido (avisos de guardado, tooltips, notificaciones y
 frases dentro de un párrafo, como el de la columna "Tú" de la discografía), las etiquetas accesibles y el texto
 alternativo, y los controles para elegir un puntaje (el deslizador del diálogo y sus botones), que son opciones y no
-notas; el valor ya elegido sí va en su ficha. Las medias de la comunidad SHALL seguir mostrándose con estrellas, sin convertirse a un puntaje 1–100 ni
-colorearse.
+notas; el valor ya elegido sí va en su ficha. La media de estrellas de la comunidad SHALL mostrarse con estrellas, sin ficha ni color; la nota de la comunidad en 1–100 va
+en su propia insignia (`community-score-badge`), con el borde en el color de su nivel.
 
 #### Scenario: Aviso de guardado
 - **WHEN** una persona guarda 4,5 estrellas con puntaje 86 desde las acciones rápidas
@@ -188,6 +188,6 @@ colorearse.
   pasar de un nivel a otro
 
 #### Scenario: Media de la comunidad
-- **WHEN** la cabecera de un álbum muestra la media de la comunidad
-- **THEN** la muestra con estrellas, sin ficha ni color por valor
+- **WHEN** la cabecera de un álbum muestra la media de estrellas de la comunidad
+- **THEN** la muestra con estrellas, sin ficha ni color por valor; la nota 1–100 de la comunidad va aparte, en su insignia
 

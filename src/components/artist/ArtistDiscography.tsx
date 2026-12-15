@@ -21,6 +21,12 @@ import {
 } from "./discography-filter";
 import { AlbumQuickActions, type DiscMarks } from "@/components/catalog/AlbumQuickActions";
 import { SEGMENT_GROUP, SEGMENT_OPTION } from "@/components/ui/segmented";
+import { CommunityScoreBadge } from "@/components/ratings/CommunityScoreBadge";
+import {
+  CommunityFormatToggle,
+  useCommunityFormat,
+  type CommunityFormat,
+} from "@/components/ratings/community-format";
 import { DiscCover } from "./DiscCover";
 
 // Discografía de la página de artista (openspec: redesign-artist-page, capability
@@ -264,6 +270,7 @@ export function ArtistDiscography({
   const [activeSection, selectSection] = useActiveSection(initialSection, sections);
   const [view, setView] = useSectionView(activeSection);
   const [chosenGrouping, setGrouping] = useGrouping();
+  const [communityFormat, setCommunityFormat] = useCommunityFormat();
   const active = sections.find((s) => s.key === activeSection);
   const defaultSection = sections[0]?.key ?? "main";
   const [discMarks, setDiscMarks] = useState<Record<string, DiscMarks>>(() => (marks ? marksByDisc(marks) : {}));
@@ -495,6 +502,11 @@ export function ArtistDiscography({
             </div>
             </OptionGroup>
           )}
+          {!result && active.items.some((item) => item.community.average !== null) && (
+            <OptionGroup label={t("barLabels.average")}>
+              <CommunityFormatToggle format={communityFormat} onChange={setCommunityFormat} />
+            </OptionGroup>
+          )}
           {!result && (
             <OptionGroup label={t("barLabels.view")}>
             <div role="group" aria-label={t("viewLabel")} className={SEGMENT_GROUP}>
@@ -545,6 +557,7 @@ export function ArtistDiscography({
                 items: group.items,
               }))}
               actions={actions}
+              communityFormat={communityFormat}
             />
           )}
         </div>
@@ -561,6 +574,7 @@ export function ArtistDiscography({
               showEpBadge={activeSection === "main" && gridBlocks.length === 1}
               withDecades={grouping === "decade"}
               actions={actions}
+              communityFormat={communityFormat}
             />
           ))}
         </div>
@@ -578,6 +592,7 @@ export function ArtistDiscography({
             items: block.items,
           }))}
           actions={actions}
+          communityFormat={communityFormat}
         />
       )}
     </section>
@@ -658,6 +673,7 @@ function DiscographyGrid({
   showEpBadge,
   withDecades,
   actions,
+  communityFormat,
 }: {
   artistName: string;
   items: ArtistDiscographyItem[];
@@ -670,6 +686,7 @@ function DiscographyGrid({
   /** Agrupación por década elegida: los discos llegan ordenados por año y un separador marca cada cambio de década. */
   withDecades: boolean;
   actions: DiscActions;
+  communityFormat: CommunityFormat;
 }) {
   const t = useTranslations("catalog.artist.discography");
   const locale = useLocale();
@@ -746,7 +763,11 @@ function DiscographyGrid({
                   {[
                     item.year,
                     item.concertVideo ? t("videoFilter.mark") : null,
-                    best && item.community.average !== null ? `★ ${formatStars(item.community.average, locale)}` : null,
+                    best && item.community.average !== null
+                      ? communityFormat === "score" && item.community.score !== null
+                        ? `${item.community.score}/100`
+                        : `★ ${formatStars(item.community.average, locale)}`
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -875,10 +896,12 @@ function DiscographyTable({
   artistName,
   groups,
   actions,
+  communityFormat,
 }: {
   artistName: string;
   groups: TableGroup[];
   actions: DiscActions;
+  communityFormat: CommunityFormat;
 }) {
   const t = useTranslations("catalog.artist.discography");
   const locale = useLocale();
@@ -887,7 +910,7 @@ function DiscographyTable({
   const sortValue: Record<SortKey, (item: ArtistDiscographyItem) => number | string | null> = {
     year: (item) => item.year,
     title: (item) => item.title,
-    average: (item) => item.community.average,
+    average: (item) => (communityFormat === "score" ? item.community.score : item.community.average),
     you: (item) => actions.marksOf(item.id)?.stars ?? null,
   };
   // La columna "Tú" desempata por el puntaje detallado propio dentro de las mismas estrellas
@@ -926,7 +949,12 @@ function DiscographyTable({
   // Con menos de 5 valoraciones, un "—" atenuado: "< 5 notas" en cada fila era ruido y
   // "notas" chocaba con las notas de la comunidad de la misma página.
   const average = (item: ArtistDiscographyItem) =>
-    item.community.average !== null ? (
+    item.community.average !== null && communityFormat === "score" && item.community.score !== null ? (
+      <span className="inline-flex items-center gap-1.5">
+        <CommunityScoreBadge score={item.community.score} count={item.community.count} size="sm" />
+        <span className="text-paper-muted">({item.community.count})</span>
+      </span>
+    ) : item.community.average !== null ? (
       t("communityValue", { average: formatStars(item.community.average, locale), count: item.community.count })
     ) : (
       <span title={t("fewRatingsLabel")}>

@@ -25,16 +25,21 @@ interface AlbumIdentityProps {
   artists: AlbumArtistCredit[];
   /** Año del primer lanzamiento: acompaña al tipo de obra en la línea de contexto (openspec: modernize-album-page-phase1). */
   year?: number | null;
+  /** Insignia de la nota de la comunidad (add-community-score-badge): arriba a la derecha, junto al tipo de obra. */
+  badge?: React.ReactNode;
 }
 
-export function AlbumIdentity({ title, category, artists, year = null }: AlbumIdentityProps) {
+export function AlbumIdentity({ title, category, artists, year = null, badge = null }: AlbumIdentityProps) {
   const t = useTranslations("catalog.album");
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <p className="font-data text-xs uppercase tracking-wider text-paper/70">
-        {t(`workType.${category}`)}
-        {year !== null ? ` · ${year}` : null}
-      </p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="font-data text-xs uppercase tracking-wider text-paper/70">
+          {t(`workType.${category}`)}
+          {year !== null ? ` · ${year}` : null}
+        </p>
+        {badge}
+      </div>
       <h1 className="font-display text-[clamp(2.25rem,5.6vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.04em] text-paper [overflow-wrap:anywhere]">
         {title}
       </h1>

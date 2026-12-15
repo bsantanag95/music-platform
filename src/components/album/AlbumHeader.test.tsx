@@ -12,6 +12,13 @@ vi.mock("@/i18n/navigation", () => ({
 const album = catalogEs.album;
 
 describe("AlbumIdentity", () => {
+  it("dibuja la insignia que recibe junto al tipo de obra", () => {
+    renderWithIntl(
+      <AlbumIdentity title="Meddle" category="studio" artists={[]} badge={<span data-testid="badge">91</span>} />,
+    );
+    expect(screen.getByTestId("badge")).toBeInTheDocument();
+  });
+
   it("muestra el tipo de obra como antetítulo, también para un álbum de estudio", () => {
     renderWithIntl(<AlbumIdentity title="Meddle" category="studio" artists={[]} />);
     expect(screen.getByText(album.workType.studio)).toBeInTheDocument();
@@ -108,7 +115,7 @@ function makeStats(overrides: Partial<AlbumCommunityStats> = {}): AlbumCommunity
     ratings: {
       count: 1204,
       averageStars: 4.6,
-      averageDetailedScore: 89.2,
+      communityScore: 89,
       histogram: [0, 0, 1, 2, 3, 5, 8, 20, 40, 30],
     },
     reviewCount: 38,
@@ -124,7 +131,7 @@ describe("CommunityStats", () => {
     const { container } = renderWithIntl(
       <CommunityStats
         stats={makeStats({
-          ratings: { count: 0, averageStars: null, averageDetailedScore: null, histogram: null },
+          ratings: { count: 0, averageStars: null, communityScore: null, histogram: null },
           reviewCount: 0,
           collectors: { kind: "exact", value: 0 },
           seekers: { kind: "exact", value: 0 },
@@ -140,7 +147,7 @@ describe("CommunityStats", () => {
     renderWithIntl(
       <CommunityStats
         stats={makeStats({
-          ratings: { count: 0, averageStars: null, averageDetailedScore: null, histogram: null },
+          ratings: { count: 0, averageStars: null, communityScore: null, histogram: null },
           reviewCount: 0,
           listCount: 0,
         })}
@@ -167,7 +174,7 @@ describe("CommunityStats", () => {
     renderWithIntl(
       <CommunityStats
         stats={makeStats({
-          ratings: { count: 4, averageStars: null, averageDetailedScore: null, histogram: null },
+          ratings: { count: 4, averageStars: null, communityScore: null, histogram: null },
           collectors: { kind: "fewer", threshold: 5 },
           seekers: { kind: "exact", value: 0 },
           listCount: 0,
@@ -191,7 +198,7 @@ describe("CommunityStats", () => {
 
 describe("comentarios en Comunidad (redesign-comment-box-phase3)", () => {
   const empty = makeStats({
-    ratings: { count: 0, averageStars: null, averageDetailedScore: null, histogram: null },
+    ratings: { count: 0, averageStars: null, communityScore: null, histogram: null },
     reviewCount: 0,
     collectors: { kind: "exact", value: 0 },
     seekers: { kind: "exact", value: 0 },

@@ -771,7 +771,8 @@
       "barLabels": {
         "filter": "Filtrar",
         "grouping": "Agrupar",
-        "view": "Vista"
+        "view": "Vista",
+        "average": "Media"
       },
       "tier": {
         "heading": "Tier de la comunidad",
@@ -889,6 +890,13 @@
       "histogramMin": "½★",
       "histogramMax": "5★",
       "fewerShort": "<{threshold}",
+      "format": {
+        "label": "Formato de la nota de la comunidad",
+        "stars": "Estrellas",
+        "score": "1–100"
+      },
+      "scoreLabel": "Nota de la comunidad: {score} sobre 100",
+      "scoreTitle": "Nota de la comunidad · {count, plural, one {# valoración} other {# valoraciones}}",
       "appearsInLists": "{count, plural, one {Aparece en # lista} other {Aparece en # listas}}",
       "commentsLink": "{count, plural, one {# comentario} other {# comentarios}}"
     },
@@ -904,6 +912,8 @@
       "discSummary": "{tracks, plural, one {# pista} other {# pistas}} · {duration}",
       "total": "{tracks, plural, one {# pista} other {# pistas}}",
       "versionOf": "versión de {title}",
+      "communityToggle": "Nota de la comunidad",
+      "communityNone": "Menos de 5 valoraciones",
       "communityFavorite": "Favorita de la comunidad",
       "youListened": "La escuchaste",
       "menuLabel": "Acciones de {title}",

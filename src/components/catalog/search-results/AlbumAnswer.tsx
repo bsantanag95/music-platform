@@ -1,7 +1,6 @@
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { albumHref } from "@/lib/catalog-links";
-import { formatStars } from "@/components/album/album-format";
 import type { AlbumSearchResult } from "@/services/catalog/search/types";
 import type { TracklistPreview } from "@/services/catalog/search/tracklist-preview";
 import { coverageLevel } from "@/services/catalog/search/coverage";
@@ -9,6 +8,7 @@ import { sameTitleAsQuery } from "@/services/catalog/search/same-title";
 import { tokenize } from "@/services/catalog/search/normalize";
 import { normalizeSearchText } from "@/services/catalog/search/normalize";
 import { ResultCover } from "./ResultCover";
+import { AlbumCommunityText } from "@/components/ratings/community-format";
 import { MetaLine } from "./MetaLine";
 
 // Ficha del disco buscado en Álbumes (openspec: redesign-search-phase2, design D3): carátula grande (miniatura de 250 px,
@@ -50,8 +50,6 @@ export function AlbumAnswer({
   tracks: TracklistPreview | null;
 }) {
   const t = useTranslations("catalog");
-  const locale = useLocale();
-  const average = album.community?.average ?? null;
   const href = albumHref(album.artistName, album.title, album.id);
   return (
     <section aria-labelledby={`album-answer-${album.id}`} className="flex flex-col">
@@ -78,12 +76,12 @@ export function AlbumAnswer({
                 { text: album.year !== null ? String(album.year) : null },
               ]}
             />
-            {average !== null ? (
-              <span className="font-data text-xs text-paper-muted" title={t("search.results.albums.communityTitle", { count: album.community?.count ?? 0 })}>
-                <span aria-hidden className="text-amber">★ </span>
-                {t("search.results.albums.community", { average: formatStars(average, locale), count: album.community?.count ?? 0 })}
-              </span>
-            ) : null}
+            <AlbumCommunityText
+              average={album.community?.average ?? null}
+              score={album.community?.score ?? null}
+              count={album.community?.count ?? 0}
+              className="font-data text-xs text-paper-muted"
+            />
           </div>
           {tracks ? (
             <ol className="grid grid-cols-1 gap-x-6 gap-y-1 font-body text-sm text-paper-muted sm:grid-cols-2">

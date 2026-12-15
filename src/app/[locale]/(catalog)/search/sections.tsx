@@ -77,6 +77,7 @@ import {
 } from "@/services/catalog/search/filters";
 import { ResultsViewSwitch } from "@/components/catalog/advanced-search/ResultsView";
 import { ResultsTable } from "@/components/catalog/advanced-search/ResultsTable";
+import { CommunityFormatSwitch } from "@/components/ratings/community-format";
 import type { SearchType } from "@/services/catalog/search/types";
 import { UserResults } from "@/components/catalog/search-results/UserResults";
 
@@ -499,6 +500,11 @@ async function AlbumRemote({
         )
       ) : (
         <div className="flex flex-col gap-4">
+          {response.results.some((album) => album.community?.average != null) ? (
+            <div className="flex justify-end">
+              <CommunityFormatSwitch />
+            </div>
+          ) : null}
           {advanced && highlight ? (
             <ResultsViewSwitch
               list={<AlbumList albums={response.results} authenticated={authenticated} highlight={highlight} />}

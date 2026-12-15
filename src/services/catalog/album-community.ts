@@ -7,6 +7,7 @@ import {
   STRONG_REACTIONS,
   pickCommunityFavorites,
   summarizeRatings,
+  summarizeTrackRatings,
   thresholdCount,
   type AlbumCommunityStats,
 } from "./album-community-shared";
@@ -24,12 +25,16 @@ export async function getAlbumCommunityStats(releaseGroupId: string): Promise<Al
         .select({
           count: sql<number>`count(*)::int`,
           averageStars: sql<number | null>`avg(${rating.stars})::float`,
-          averageDetailedScore: sql<number | null>`avg(${rating.detailedScore})::float`,
         })
         .from(rating)
         .where(eq(rating.releaseGroupId, releaseGroupId)),
       db
-        .select({ stars: rating.stars, n: sql<number>`count(*)::int` })
+        .select({
+          stars: rating.stars,
+          n: sql<number>`count(*)::int`,
+          scored: sql<number>`count(${rating.detailedScore})::int`,
+          scoreSum: sql<number>`coalesce(sum(${rating.detailedScore}), 0)::int`,
+        })
         .from(rating)
         .where(eq(rating.releaseGroupId, releaseGroupId))
         .groupBy(rating.stars),
@@ -51,7 +56,7 @@ export async function getAlbumCommunityStats(releaseGroupId: string): Promise<Al
       countPublicListsContainingItem({ type: "release-group", id: releaseGroupId }),
     ]);
 
-  const aggregate = aggregateRows[0] ?? { count: 0, averageStars: null, averageDetailedScore: null };
+  const aggregate = aggregateRows[0] ?? { count: 0, averageStars: null };
   return {
     ratings: summarizeRatings(aggregate, histogramRows),
     reviewCount: reviewRows[0]?.n ?? 0,
@@ -59,6 +64,26 @@ export async function getAlbumCommunityStats(releaseGroupId: string): Promise<Al
     seekers: thresholdCount(seekerRows[0]?.n ?? 0),
     listCount,
   };
+}
+
+/**
+ * Nota de la comunidad de cada pista de un álbum (solo las que llegan al umbral de valoraciones): una consulta
+ * agrupada por grabación y estrellas (openspec: add-community-score-toggle).
+ */
+export async function getTrackCommunityRatings(recordingIds: string[]) {
+  if (recordingIds.length === 0) return {};
+  const rows = await db
+    .select({
+      recordingId: rating.recordingId,
+      stars: rating.stars,
+      n: sql<number>`count(*)::int`,
+      scored: sql<number>`count(${rating.detailedScore})::int`,
+      scoreSum: sql<number>`coalesce(sum(${rating.detailedScore}), 0)::int`,
+    })
+    .from(rating)
+    .where(inArray(rating.recordingId, recordingIds))
+    .groupBy(rating.recordingId, rating.stars);
+  return summarizeTrackRatings(rows);
 }
 
 /**

@@ -44,7 +44,7 @@ function disc(id: string): ArtistDiscographyItem {
     kinds: ["album"],
     isEp: false,
     concertVideo: false,
-    community: { average: 4.8, count: 12 },
+    community: { average: 4.8, score: null, count: 12 },
     primaryArtist: null,
   };
 }

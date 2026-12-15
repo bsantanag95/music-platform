@@ -60,6 +60,7 @@ vi.mock("@/services/discovery/discovery", () => ({
   listFeaturedCollections: vi.fn().mockResolvedValue([]),
   albumArtistNames: vi.fn().mockResolvedValue({}),
 }));
+vi.mock("@/services/catalog/album-ratings", () => ({ getAlbumsCommunity: vi.fn().mockResolvedValue(new Map()) }));
 vi.mock("@/lib/config/discovery", () => ({ isExploreEnabled: vi.fn(() => true) }));
 vi.mock("@/services/activity/community-activity", () => ({
   listCommunityActivity: vi.fn().mockResolvedValue({ entries: [], nextCursor: null, pageSize: 6, hasNext: false }),

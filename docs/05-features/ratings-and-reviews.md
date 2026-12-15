@@ -129,6 +129,22 @@ Cambio `redesign-album-page` (2026-09):
   en el propio panel, con o sin estrellas previas (ver "Entrada en cualquier orden");
   cambiar las estrellas descarta
   el puntaje detallado y lo avisa, en lugar de chocar con el `CHECK` de `rating`.
+- **Nota de la comunidad 1–100** (`add-community-score-badge`, ADR 0088): insignia circular arriba a la derecha de la
+  identidad del álbum y de la canción, solo el número con el borde del color del nivel. Es el promedio de las valoraciones
+  donde cada una aporta su puntaje detallado o, sin él, el centro de su banda (`scoreCenterForStars`); entero y solo
+  desde 5 valoraciones (bajo el umbral no se dibuja nada). La franja de comunidad sigue con la media en estrellas.
+- **Formato de la nota de la comunidad en los listados** (`add-community-score-toggle`): en las canciones de un álbum, la
+  opción «Nota de la comunidad» (apagada por defecto) muestra por pista la media en estrellas o la nota 1–100 (solo con 5
+  valoraciones; si no, «–»); en la tabla de discografía del artista, la columna «Media» (y la media de la grilla) se cambia
+  entre estrellas y 1–100 sin columna nueva, y con 1–100 ordena por la nota. El formato (`community-rating-format` en
+  `localStorage`, por defecto estrellas) es el mismo en ambos listados; la opción de pistas se guarda aparte
+  (`track-community-visible`). Datos: `getTrackCommunityRatings` y `community.score` de `ArtistDiscographyItem`.
+- **Tarjetas de álbum y búsqueda** (`add-community-score-cards`): el riel «Mejor valorados» (Explorar, Inicio) y los resultados de
+  búsqueda de álbumes (destacado, lista y tabla avanzada) muestran la media en estrellas o la nota 1–100 con el mismo
+  formato compartido y su selector (encabezado del riel; sobre los resultados). El formato vive en un almacén externo
+  (`useSyncExternalStore`) para que un selector actualice todas las cifras de la página. Datos: `getAlbumsCommunity`
+  (`album-ratings.ts`), `community.score` en el resultado de búsqueda de álbumes. El riel sin encabezado de Inicio (cuenta
+  nueva) sigue el formato guardado sin selector propio.
 - La pestaña **Reseñas** (`/album/{id}/reviews`) muestra un **índice** compacto: título (o,
   sin título, un extracto del inicio del cuerpo), estrellas vigentes del autor, autor y
   fecha, ordenable por más recientes, mejor nota y peor nota (`?sort=recent|best|worst`).
