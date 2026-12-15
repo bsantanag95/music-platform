@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { collectionSegment } from "@/lib/catalog-links";
@@ -127,8 +128,13 @@ describe("detalle de una colección generada", () => {
   });
 
   it("una lista que el servicio no puede devolver es 404", async () => {
-    mocks.getUserListDetail.mockRejectedValue(new Error("LIST_NOT_FOUND"));
+    mocks.getUserListDetail.mockRejectedValue(new ApiError("LIST_NOT_FOUND", 404, "x"));
     await expect(run("es", collectionSegment("Novedades esenciales", LIST_ID))).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("un fallo de la base no es un 404: sube al límite de error", async () => {
+    mocks.getUserListDetail.mockRejectedValue(new Error("connect ECONNREFUSED"));
+    await expect(run("es", collectionSegment("Novedades esenciales", LIST_ID))).rejects.toThrow("ECONNREFUSED");
   });
 
   it("no decide el contexto: pide a presentCollection con la plantilla, el período, la familia y los discos en orden", async () => {

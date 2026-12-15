@@ -228,16 +228,6 @@ export function ThresholdedTileValue({ count }: { count: ThresholdedCount }) {
   );
 }
 
-export function StatTile({ label, value, detail }: { label: string; value: React.ReactNode; detail?: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded border border-ink-border bg-ink-surface px-3 py-2">
-      <span className="font-data text-xs text-paper-muted">{label}</span>
-      <span className="font-display text-lg text-paper">{value}</span>
-      {detail && <span className="font-data text-xs text-paper-muted">{detail}</span>}
-    </div>
-  );
-}
-
 function RatingHistogram({ histogram }: { histogram: number[] }) {
   const t = useTranslations("catalog.album.community");
   const locale = useLocale();

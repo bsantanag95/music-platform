@@ -23,6 +23,14 @@ const HISTORY_STATE_SELECTOR = {
   message: "Cambiá la URL con replaceUrl / replaceSearchParams de @/lib/router-url: con `history.state` Next repone la URL anterior.",
 };
 
+// Un `catch` que responde `notFound()` ante cualquier error convierte una base caída en «no existe» (404), sin registro y con el
+// riesgo de que un buscador retire la página: antes va `rethrowUnexpected(error)` (`src/lib/api/expected-error.ts`).
+const NOT_FOUND_CATCH_SELECTOR = {
+  selector:
+    "CatchClause:has(CallExpression[callee.name='notFound']):not(:has(ThrowStatement)):not(:has(CallExpression[callee.name='rethrowUnexpected']))",
+  message: "Antes de notFound() llamá a rethrowUnexpected(error) de @/lib/api/expected-error: solo un rechazo del servicio es un 404.",
+};
+
 const eslintConfig = [
   ...compat.config({
     extends: ["next/core-web-vitals", "next/typescript"],
@@ -139,7 +147,7 @@ const eslintConfig = [
     // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
     ignores: ["src/db/errors.ts", "src/app/**/route.ts"],
-    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR, HISTORY_STATE_SELECTOR] },
+    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR, HISTORY_STATE_SELECTOR, NOT_FOUND_CATCH_SELECTOR] },
   },
   {
     // Los route handlers leen el cuerpo con tope (`@/lib/http/request-body`, docs/06-operations/security.md):

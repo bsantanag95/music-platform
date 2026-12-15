@@ -73,14 +73,6 @@ export function groupedAttributes(
   })).filter((group) => group.attributes.length > 0);
 }
 
-export const COLLECTION_NOTE_MAX = 140;
-
-const EDITION_ATTRIBUTE_SET = new Set<string>(EDITION_ATTRIBUTES);
-
-export function isEditionAttribute(value: string): value is EditionAttribute {
-  return EDITION_ATTRIBUTE_SET.has(value);
-}
-
 // Atributos de soporte/prensado exclusivos de vinilo: no tiene sentido
 // ofrecerlos con Formato = CD/Cassette/Otro.
 const VINYL_ONLY_ATTRIBUTES = new Set<EditionAttribute>([

@@ -52,6 +52,12 @@ Resumen normativo:
 - Los route handlers devuelven `{ error, code }` ante errores y los códigos estables se documentan
   en `docs/04-api/errors.md`. El frontend usa `code` para localizar el mensaje y nunca muestra el
   texto crudo de `error`.
+- **Una página solo responde `notFound()` ante un rechazo del servicio.** En el `catch` va primero `rethrowUnexpected(error)`
+  (`src/lib/api/expected-error.ts`): deja pasar los `ApiError` 4xx y vuelve a lanzar lo demás, que llega al límite de error y al
+  registro. Sin eso, una base caída respondía «no existe» (404). ESLint lo exige.
+- **Un error que se absorbe a propósito se registra** (`log.warn` si es una degradación esperable, `log.error` si no), salvo que el
+  comentario diga por qué no importa (almacenamiento del navegador, cancelar un cuerpo que ya no se lee).
+- **Toda salida a otro servicio lleva timeout** (`AbortSignal.timeout`, o el del SDK): el de `fetch` por defecto es de 5 minutos.
 
 ## Internacionalización (i18n)
 

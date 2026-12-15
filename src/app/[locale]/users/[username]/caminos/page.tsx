@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { readPageParam } from "@/lib/api/pagination";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -34,7 +35,8 @@ async function ProfileCaminosPage({ params, searchParams }: PageProps) {
   let profile;
   try {
     profile = await getProfileByUsername(username, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     await redirectIfRenamed(username, "/caminos");
     notFound();
   }

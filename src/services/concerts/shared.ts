@@ -6,7 +6,7 @@
 // Fase 3 (add-shared-concerts-phase3, ADR 0059): cada concierto lleva su gira y su festival; la página de un festival
 // reúne sus días y escenarios y su cartel; "Estuve ahí" copia la gira al recuerdo que crea.
 
-import { and, asc, count, countDistinct, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, concert, concertEntry, concertPerformer, concertSeries } from "@/db/schema";
 import { countingAttendees, countingAttendeesByConcert, evaluateConfirmation, missingConfirmations, type Executor } from "./confirmation";
@@ -627,10 +627,4 @@ export async function unattendConcert(userId: string, concertId: string): Promis
     .where(and(eq(concertEntry.userId, userId), eq(concertEntry.concertId, concertId)))
     .returning({ id: concertEntry.id });
   return { removed: unlinked.length > 0 ? "unlinked" : "none" };
-}
-
-/** Cuántos conciertos compartidos visibles tiene un artista (para tests y el estado vacío). */
-export async function countArtistConcerts(artistRef: { id: string; mbid: string | null }): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(concert).where(and(PUBLIC_CONCERT, performedBy(artistRef)));
-  return Number(row?.n ?? 0);
 }

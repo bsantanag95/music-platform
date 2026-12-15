@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { log } from "@/lib/log";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { ApiError } from "@/lib/api/errors";
 import { requireUser } from "@/services/auth/authorization";
@@ -108,7 +109,9 @@ export const PUT = withErrorHandling(async (request: Request) => {
     .where(eq(appUser.id, user.id));
 
   if (previousAvatarId) {
-    await imageService.deleteImage(previousAvatarId).catch(() => {});
+    await imageService.deleteImage(previousAvatarId).catch((error) => {
+      log.error("[avatar] no se pudo borrar la foto del storage: queda huérfana", { error, imageId: previousAvatarId });
+    });
   }
 
   const avatarUrl = imageService.resolveUrl(imageRow!);
@@ -135,7 +138,9 @@ export const DELETE = withErrorHandling(async () => {
     .where(eq(appUser.id, user.id));
 
   if (previousAvatarId) {
-    await imageService.deleteImage(previousAvatarId).catch(() => {});
+    await imageService.deleteImage(previousAvatarId).catch((error) => {
+      log.error("[avatar] no se pudo borrar la foto del storage: queda huérfana", { error, imageId: previousAvatarId });
+    });
   }
 
   return NextResponse.json({ avatarUrl: null });

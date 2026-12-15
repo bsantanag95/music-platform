@@ -101,6 +101,17 @@ void runSmoke({
         "VALIDATION_ERROR",
       "con menos de 4 participantes se rechaza",
     );
+    check(
+      (await errorCode(() =>
+        brackets.createBracket(ana.id, { title: "x", entityType: "artist", size: 4, source: { type: "picked", targetIds: [...ids.slice(0, 4), randomUUID()] } }),
+      )) === "VALIDATION_ERROR",
+      "un participante que no existe se rechaza",
+    );
+    check(
+      (await errorCode(() => brackets.createBracket(ana.id, { title: "x", entityType: "recording", size: 4, source: { type: "picked", targetIds: ids } }))) ===
+        "VALIDATION_ERROR",
+      "un participante de otro tipo se rechaza",
+    );
 
     // Elecciones: semifinales 1–4 y 2–3.
     const [s1, s2, s3, s4] = created.items.map((item) => item.id) as [string, string, string, string];

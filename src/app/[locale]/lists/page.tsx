@@ -54,7 +54,6 @@ async function CommunityListsPage({
 }) {
   const t = await getTranslations("lists");
   const tCommon = await getTranslations("common");
-  const tCamino = await getTranslations("camino");
   const session = await resolveSession();
   const viewerId = session?.user.id ?? null;
   const canSave = viewerId !== null;

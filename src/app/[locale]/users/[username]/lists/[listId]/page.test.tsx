@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { collectionHref, listSegment } from "@/lib/catalog-links";
 import UserListDetailPage from "./page";
@@ -83,14 +84,14 @@ describe("UserListDetailPage", () => {
   });
 
   it("perfil inexistente → redirectIfRenamed y notFound", async () => {
-    mocks.getProfileByUsername.mockRejectedValue(new Error("USER_NOT_FOUND"));
+    mocks.getProfileByUsername.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "x"));
     await expect(run()).rejects.toThrow("NEXT_NOT_FOUND");
     expect(mocks.redirectIfRenamed).toHaveBeenCalledWith("ana", `/lists/${SEGMENT}`);
   });
 
   it("lista no visible → notFound", async () => {
     mocks.getProfileByUsername.mockResolvedValue({ id: "ana", username: "ana", displayName: null, relation: "none" });
-    mocks.getUserListDetail.mockRejectedValue(new Error("LIST_NOT_FOUND"));
+    mocks.getUserListDetail.mockRejectedValue(new ApiError("LIST_NOT_FOUND", 404, "x"));
     await expect(run()).rejects.toThrow("NEXT_NOT_FOUND");
   });
 

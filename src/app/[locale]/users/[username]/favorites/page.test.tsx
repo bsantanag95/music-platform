@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import ProfileFavoritesPage from "./page";
@@ -55,12 +56,12 @@ describe("ProfileFavoritesPage", () => {
   });
 
   it("perfil inexistente → notFound", async () => {
-    mocks.getProfileByUsername.mockRejectedValue(new Error("USER_NOT_FOUND"));
+    mocks.getProfileByUsername.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "x"));
     await expect(run()).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("perfil inexistente: antes de notFound consulta si es el usuario anterior de alguien", async () => {
-    mocks.getProfileByUsername.mockRejectedValue(new Error("USER_NOT_FOUND"));
+    mocks.getProfileByUsername.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "x"));
     await expect(run("besantanag95")).rejects.toThrow("NEXT_NOT_FOUND");
     expect(redirectIfRenamed).toHaveBeenCalledWith("besantanag95", "/favorites");
   });

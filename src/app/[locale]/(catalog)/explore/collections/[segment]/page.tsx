@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -61,7 +62,8 @@ async function CollectionDetailPage({ params }: CollectionDetailPageProps) {
   let list;
   try {
     list = await getUserListDetail(CURATOR_USERNAME, parsed.id, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     notFound();
   }
 

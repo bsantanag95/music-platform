@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import UserCaminoDetailPage from "./page";
 
@@ -70,7 +71,7 @@ describe("UserCaminoDetailPage", () => {
   });
 
   it("perfil inexistente → notFound", async () => {
-    mocks.getProfileByUsername.mockRejectedValue(new Error("USER_NOT_FOUND"));
+    mocks.getProfileByUsername.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "x"));
     await expect(run()).rejects.toThrow("NEXT_NOT_FOUND");
   });
 

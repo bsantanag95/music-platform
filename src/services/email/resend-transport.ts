@@ -13,6 +13,9 @@ import type { EmailMessage, EmailTransport } from "./types";
  */
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
+/** Un proveedor que no responde falla aquí, no a los 5 minutos de undici: hay rutas que esperan el envío. */
+const SEND_TIMEOUT_MS = 10_000;
+
 export type ResendConfig = {
   apiKey: string;
   from: string;
@@ -35,6 +38,7 @@ export function createResendTransport(config: ResendConfig): EmailTransport {
           html: message.html,
           ...(message.headers ? { headers: message.headers } : {}),
         }),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
       if (!response.ok) throw new EmailDeliveryError(response.status);
     },

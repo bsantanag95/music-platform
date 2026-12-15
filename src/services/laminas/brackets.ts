@@ -16,7 +16,7 @@
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, artist, bracketPick, rating, release, tournament, tournamentEntry, track, userList, userListItem } from "@/db/schema";
+import { appUser, artist, bracketPick, rating, recording, release, releaseGroup, tournament, tournamentEntry, track, userList, userListItem } from "@/db/schema";
 import { isUniqueViolation } from "@/db/errors";
 import { scheduleBackground } from "@/lib/background";
 import { ApiError } from "@/lib/api/errors";
@@ -37,7 +37,7 @@ import { compareByYear } from "@/services/catalog/artist-discography-view";
 import { findOrIngestOwnDiscography, readArtistDiscography } from "@/services/catalog/ingest-discography";
 import { isMainDisc } from "@/services/laminas/discography";
 import { findVisibleLamina, notFound, type LaminaRow, type LaminaScore } from "@/services/laminas/laminas";
-import { listItems, normalizeTitle, resolveListTarget, type UserListItemEntry } from "@/services/lists/lists";
+import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { recomputeTournament } from "@/services/tournaments/recompute";
 import type { Audience } from "@/services/social/types";
@@ -142,11 +142,10 @@ async function discographySongs(artistId: string): Promise<string[]> {
 }
 
 async function assertTargets(entityType: BracketEntityType, targetIds: readonly string[]): Promise<void> {
-  for (const targetId of targetIds) {
-    await resolveListTarget(entityType, targetId).catch(() => {
-      throw invalid("Algún participante no existe o no es del tipo del cuadro");
-    });
-  }
+  const table = entityType === "artist" ? artist : entityType === "recording" ? recording : releaseGroup;
+  const rows = await db.select({ id: table.id }).from(table).where(inArray(table.id, [...targetIds]));
+  const found = new Set(rows.map((row) => row.id));
+  if (targetIds.some((id) => !found.has(id.toLowerCase()))) throw invalid("Algún participante no existe o no es del tipo del cuadro");
 }
 
 async function requireOwnedBracket(id: string, ownerId: string): Promise<LaminaRow> {

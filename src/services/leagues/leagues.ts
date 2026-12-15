@@ -532,9 +532,3 @@ export async function listActiveLeagues(limit: number, { offset = 0, entityType 
     .offset(offset);
   return rows;
 }
-
-/** Título de una liga visible (metadatos e imagen). */
-export async function getLeagueTitle(id: string): Promise<string | null> {
-  const target = await loadLeague(id);
-  return target && !target.hidden ? target.title : null;
-}

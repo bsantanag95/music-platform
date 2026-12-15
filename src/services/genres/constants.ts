@@ -37,9 +37,6 @@ export const GENRE_ABOUT_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 /** Largo aproximado del primer párrafo de "Sobre el género". */
 export const GENRE_ABOUT_EXCERPT_CHARS = 600;
 
-/** Revalidación de los agregados públicos si hubiera que cachearlos (design D14). */
-export const GENRE_AGGREGATES_REVALIDATE_SECONDS = 300;
-
 // --- Descubrimiento de artistas (openspec: add-genre-artist-discovery) ---
 // Se ajustan sin migración. El umbral de discografía corta NO se relaja para compensar la falta de
 // datos: lo que falta (discografías sin explorar) se completa, no se reinterpreta.

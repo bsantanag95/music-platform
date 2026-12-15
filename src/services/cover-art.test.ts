@@ -31,6 +31,7 @@ describe("resolveCoverThumbUrl", () => {
     ];
     expect(input).toBe(EXPECTED_URL);
     expect(init).toMatchObject({ method: "HEAD", redirect: "manual" });
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("trata los redirects (3xx) como carátula existente", async () => {

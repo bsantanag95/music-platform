@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import type { Metadata } from "next";
 import { cache, Suspense, type CSSProperties, type ReactNode } from "react";
 import { getProfileTone } from "@/services/profiles/showcase";
@@ -77,7 +78,8 @@ async function UserProfilePage({ params, searchParams }: UserProfilePageProps) {
   let profile;
   try {
     profile = await getProfileViewCached(username, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     await redirectIfRenamed(username, "");
     notFound();
   }

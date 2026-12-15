@@ -14,6 +14,9 @@ import type {
   OAuthTokenResponse,
 } from "./types";
 
+/** Sin tope, un Google que no responde dejaría colgada la vuelta del inicio de sesión (undici espera 5 minutos). */
+const TOKEN_TIMEOUT_MS = 10_000;
+
 const JWKS = createRemoteJWKSet(new URL(GOOGLE_JWKS_URL));
 
 export class GoogleOAuthAdapter extends BaseAuthProviderAdapter {
@@ -51,6 +54,7 @@ export class GoogleOAuthAdapter extends BaseAuthProviderAdapter {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString(),
+      signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
     });
 
     if (!response.ok) {

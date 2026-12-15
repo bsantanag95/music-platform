@@ -2,6 +2,7 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, session, shareEvent } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { log } from "@/lib/log";
 import { requireRecentAuth } from "./recent-auth";
 import type { ResolvedSession } from "./sessions";
 import { imageService } from "@/services/storage";
@@ -115,6 +116,8 @@ export async function deleteAccount(
   }
 
   if (avatarImageId) {
-    await imageService.deleteImage(avatarImageId).catch(() => {});
+    await imageService.deleteImage(avatarImageId).catch((error) => {
+      log.error("[avatar] no se pudo borrar la foto del storage: queda huérfana", { error, imageId: avatarImageId });
+    });
   }
 }

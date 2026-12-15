@@ -5,13 +5,10 @@
 import { ApiError } from "@/lib/api/errors";
 import type { ReleaseGroupCategoryValue } from "../ingest-release-group";
 import { fromSearchParams, hasCriteria, parseCriteria, type SearchCriteria } from "./filters";
-import type { ArtistTypeFilter } from "./mb-query";
 import type { CatalogSearchType, SearchType } from "./types";
 
 export const SEARCH_TYPES: readonly SearchType[] = ["artist", "album", "song", "user"];
 export const DEFAULT_SEARCH_TYPE: SearchType = "artist";
-
-const CATEGORIES: readonly ReleaseGroupCategoryValue[] = ["studio", "single_ep", "compilation", "live_other"];
 
 // Valores de las pestañas anteriores (Todo/Artistas/Álbumes) en enlaces viejos.
 const LEGACY_TYPES: Record<string, SearchType> = {
@@ -30,18 +27,6 @@ export function parseSearchType(value: string | string[] | null | undefined): Se
   if (!raw) return DEFAULT_SEARCH_TYPE;
   if ((SEARCH_TYPES as readonly string[]).includes(raw)) return raw as SearchType;
   return LEGACY_TYPES[raw] ?? DEFAULT_SEARCH_TYPE;
-}
-
-export function parseArtistTypeFilter(value: string | string[] | null | undefined): ArtistTypeFilter | undefined {
-  const raw = first(value);
-  // `person` es el valor anterior a Solista (openspec: split-person-search-types).
-  if (raw === "person") return "solo";
-  return raw === "group" || raw === "solo" || raw === "other" ? raw : undefined;
-}
-
-export function parseCategory(value: string | string[] | null | undefined): ReleaseGroupCategoryValue | undefined {
-  const raw = first(value);
-  return (CATEGORIES as readonly string[]).includes(raw ?? "") ? (raw as ReleaseGroupCategoryValue) : undefined;
 }
 
 /** Década como primer año ("1970"); descarta valores que no son múltiplo de 10. */

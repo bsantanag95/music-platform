@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { genre, releaseGroup, releaseGroupEffectiveGenre, type GenreRow } from "@/db/schema";
 import { isFamilyKey, type FamilyKey } from "./families";
@@ -172,16 +172,6 @@ export async function albumDescriptors(releaseGroupIds: string[]): Promise<Map<s
   const namesByAlbum = new Map<string, string[]>();
   for (const row of descriptorGenres) namesByAlbum.set(row.releaseGroupId, [...(namesByAlbum.get(row.releaseGroupId) ?? []), row.name]);
   return new Map(albums.map((a) => [a.id, descriptorsOf(namesByAlbum.get(a.id) ?? [], a.secondaryTypes)]));
-}
-
-/** Nombres localizados de varios géneros de estilo por slug (identidad musical, etc.). */
-export async function genreNamesBySlug(slugs: readonly string[], locale: GenreLocale): Promise<Map<string, string>> {
-  if (slugs.length === 0) return new Map();
-  const rows = await db
-    .select({ slug: genre.slug, name: genre.name, nameEs: genre.nameEs })
-    .from(genre)
-    .where(and(inArray(genre.slug, [...slugs]), ne(genre.kind, "hidden")));
-  return new Map(rows.map((r) => [r.slug, genreDisplayName(r, locale)]));
 }
 
 /**

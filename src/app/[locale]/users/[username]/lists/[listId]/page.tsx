@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -45,7 +46,8 @@ async function UserListDetailPage({ params }: PageProps) {
   let profile;
   try {
     profile = await getProfileByUsername(username, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     await redirectIfRenamed(username, `/lists/${segment}`);
     notFound();
   }
@@ -59,7 +61,8 @@ async function UserListDetailPage({ params }: PageProps) {
   let list;
   try {
     list = await getUserListDetail(username, listId, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     notFound();
   }
 

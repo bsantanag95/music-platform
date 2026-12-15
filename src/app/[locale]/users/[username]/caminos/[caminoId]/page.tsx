@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -38,7 +39,8 @@ async function UserCaminoDetailPage({ params }: PageProps) {
   let profile;
   try {
     profile = await getProfileByUsername(username, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     await redirectIfRenamed(username, `/caminos/${caminoId}`);
     notFound();
   }
