@@ -14,7 +14,8 @@ import { StarRatingInput } from "@/components/social/StarRatingInput";
 import { createListenEntry, updateListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
 import { deleteRating, saveRating } from "@/lib/api/social";
-import { isScoreCoherent } from "@/lib/rating-range";
+import { isScoreCoherent, starsFromScore } from "@/lib/rating-range";
+import { ScoreInput, ScoreStrip } from "@/components/ratings/ScoreField";
 import type { ListenEntry, ListenReaction } from "@/lib/api/schemas/diary";
 import { LISTEN_REACTIONS } from "@/services/diary/types";
 import { formatDuration, formatStars, summarizeDurations } from "@/components/album/album-format";
@@ -261,6 +262,34 @@ export function TrackList({
       if (score !== null && !keepScore) {
         setStatus({ key, message: t("scoreDropped", { score, stars: formatStars(value, locale) }) });
       }
+    } catch {
+      if (ratingSeq.current.get(key) !== seq) return;
+      setRatings((current) => {
+        const next = { ...current };
+        if (previous) next[track.recordingId] = previous;
+        else delete next[track.recordingId];
+        return next;
+      });
+      setStatus({ key, message: t("actionError"), error: true });
+    }
+  }
+
+  // El puntaje 1–100 se guarda solo: el servidor deriva las estrellas (openspec: add-track-score-input). Lo que
+  // devuelve el servidor manda; las estrellas derivadas del cliente son solo el valor optimista.
+  async function rateTrackScore(track: AlbumTrack, score: number) {
+    const key = trackKey(track);
+    const seq = (ratingSeq.current.get(key) ?? 0) + 1;
+    ratingSeq.current.set(key, seq);
+    const previous = ratings[track.recordingId];
+    setRatings((current) => ({ ...current, [track.recordingId]: { stars: starsFromScore(score), detailedScore: score } }));
+    setStatus(null);
+    try {
+      const { rating } = await saveRating("recording", track.recordingId, { detailedScore: score });
+      if (ratingSeq.current.get(key) !== seq) return;
+      setRatings((current) => ({
+        ...current,
+        [track.recordingId]: { stars: rating.stars, detailedScore: rating.detailedScore },
+      }));
     } catch {
       if (ratingSeq.current.get(key) !== seq) return;
       setRatings((current) => {
@@ -566,6 +595,14 @@ export function TrackList({
                               legend={t("starsLegend", { title: track.title })}
                               valueLabel={starsLabel}
                             />
+                            <ScoreInput
+                              score={
+                                own?.detailedScore != null && isScoreCoherent(own.stars, own.detailedScore)
+                                  ? own.detailedScore
+                                  : null
+                              }
+                              onSave={(score) => rateTrackScore(track, score)}
+                            />
                             {own && (
                               <button
                                 type="button"
@@ -576,6 +613,9 @@ export function TrackList({
                               </button>
                             )}
                           </div>
+                        )}
+                        {openPanel.kind === "rate" && own && own.detailedScore === null && (
+                          <ScoreStrip stars={own.stars} onPick={(score) => void rateTrackScore(track, score)} />
                         )}
                         {openPanel.kind === "addToList" && (
                           <AddToListPanel

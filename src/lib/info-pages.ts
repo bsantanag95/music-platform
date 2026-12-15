@@ -41,7 +41,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-13 cubre Mis juegos (split-play-hub-phase2) y la tier list desde un cuadro completo (split-play-hub-phase3).
   // 2026-12-14: tier lists, Tops, cuadros, torneos en vivo y ligas en Actividad (add-games-to-activity), también en Privacidad.
   // 2026-12-14 cubre además cómo poner el puntaje desde el panel (surface-detailed-score-input).
-  // 2026-12-15 cubre la nota de la comunidad en 1–100: cabecera, listados, tarjetas y búsqueda (add-community-score-badge/-toggle/-cards).
+  // 2026-12-15 cubre la nota de la comunidad en 1–100: cabecera, listados, tarjetas y búsqueda (add-community-score-badge/-toggle/-cards) y poner el puntaje a una pista (add-track-score-input).
   help: { namespace: "info", path: "/help", updated: "2026-12-15", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
