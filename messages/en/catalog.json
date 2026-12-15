@@ -957,8 +957,6 @@
       "rating": "Rating",
       "starsLegend": "Your star rating",
       "starsValue": "{stars} stars",
-      "detailAdd": "Add a detailed score",
-      "detailEdit": "Detailed score {score}: change, highlight or delete",
       "clearRating": "Remove rating",
       "clearRatingTitle": "Remove your rating?",
       "clearRatingMessage": "Your stars and detailed score for this item will be deleted.",
@@ -1014,7 +1012,10 @@
         "delete": "Delete rating",
         "deleteTitle": "Delete your rating?",
         "deleteMessage": "The stars and detailed score for this album will be deleted.",
-        "deleteConfirm": "Delete"
+        "deleteConfirm": "Delete",
+        "inputLabel": "Your score from 1 to 100",
+        "stripHint": "{stars}★ goes from {min} to {max}",
+        "pick": "Score {score}"
       },
       "picker": {
         "label": "Your lists and lists to complete",
@@ -1646,7 +1647,8 @@
     "signIn": "Sign in",
     "saveError": "We couldn't save the change. Try again.",
     "loadError": "We could not load your marks for this record.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "ratingOptions": "Rating options"
   },
   "genres": {
     "families": {

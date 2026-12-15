@@ -12,6 +12,7 @@ import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { scoreRange, starsFromScore } from "@/lib/rating-range";
 import { formatStars } from "./album-format";
 import { ScoreChip } from "@/components/ratings/ScoreChip";
+import { ScoreBandsTable } from "@/components/ratings/ScoreField";
 
 // Diálogo de la valoración propia del panel "Tu relación" (openspec:
 // refine-detailed-score-dialog). El puntaje se elige con un deslizador: con estrellas se
@@ -22,8 +23,6 @@ import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 const FULL_RANGE = { min: 1, max: 100 };
 const PAGE_STEP = 10;
-// Los diez tramos de la ayuda: ½★ (1–10) … 5★ (91–100).
-const BANDS = Array.from({ length: 10 }, (_, index) => (index + 1) / 2);
 
 interface RatingDetailDialogProps {
   open: boolean;
@@ -133,33 +132,7 @@ export function RatingDetailDialog({ open, onClose, target, own, onChange }: Rat
             <div id={helpId} className="flex flex-col gap-2 rounded border border-ink-border p-3 font-body text-sm text-paper-muted">
               <p>{t("helpIntro")}</p>
               {!own && <p>{t("helpNoStars")}</p>}
-              <table className="w-full font-data text-xs">
-                <caption className="sr-only">{t("helpCaption")}</caption>
-                <thead>
-                  <tr className="text-left">
-                    <th scope="col" className="py-1 font-normal">{t("helpStars")}</th>
-                    <th scope="col" className="py-1 font-normal">{t("helpPoints")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {BANDS.map((stars) => {
-                    const band = scoreRange(stars);
-                    const isCurrent = own?.stars === stars;
-                    return (
-                      <tr
-                        key={stars}
-                        aria-current={isCurrent ? "true" : undefined}
-                        className={isCurrent ? "font-medium text-paper" : undefined}
-                      >
-                        <td className="py-0.5">{formatStars(stars, locale)}★</td>
-                        <td className="py-0.5">
-                          {band.min}–{band.max}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <ScoreBandsTable stars={own?.stars} />
             </div>
           )}
 

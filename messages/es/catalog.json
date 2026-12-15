@@ -957,8 +957,6 @@
       "rating": "Nota",
       "starsLegend": "Tu nota en estrellas",
       "starsValue": "{stars} estrellas",
-      "detailAdd": "Agregar puntuación detallada",
-      "detailEdit": "Puntuación detallada {score}: cambiar, destacar o borrar",
       "clearRating": "Quitar nota",
       "clearRatingTitle": "¿Quitar tu nota?",
       "clearRatingMessage": "Se borrarán las estrellas y la puntuación detallada de este contenido.",
@@ -1014,7 +1012,10 @@
         "delete": "Borrar nota",
         "deleteTitle": "¿Borrar tu nota?",
         "deleteMessage": "Se borrarán las estrellas y la puntuación detallada de este álbum.",
-        "deleteConfirm": "Borrar"
+        "deleteConfirm": "Borrar",
+        "inputLabel": "Tu puntuación de 1 a 100",
+        "stripHint": "{stars}★ va de {min} a {max}",
+        "pick": "Puntuar {score}"
       },
       "picker": {
         "label": "Tus listas y listas para completar",
@@ -1646,7 +1647,8 @@
     "signIn": "Iniciar sesión",
     "saveError": "No pudimos guardar el cambio. Intenta de nuevo.",
     "loadError": "No pudimos cargar tus marcas de este disco.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "ratingOptions": "Opciones de la nota"
   },
   "genres": {
     "families": {

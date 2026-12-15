@@ -6,18 +6,17 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ListenEntryForm } from "@/components/diary/ListenEntryForm";
 import { AlbumListPicker, type PickerMembership } from "@/components/album/AlbumListPicker";
 import { Field, HeartIcon, ToggleChip, Value, linkButton } from "@/components/album/AlbumRelationPanel";
-import { RatingDetailDialog } from "@/components/album/RatingDetailDialog";
+import { ScoreHelp, ScoreInput, ScoreStrip } from "@/components/ratings/ScoreField";
 import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { formatStars } from "@/components/album/album-format";
 import { StarRatingInput } from "@/components/social/StarRatingInput";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { createListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
-import { deleteRating, getRatings, saveRating } from "@/lib/api/social";
-import { isScoreCoherent } from "@/lib/rating-range";
+import { deleteRating, getRatings, highlightRating, saveRating, unhighlightRating } from "@/lib/api/social";
+import { isScoreCoherent, starsFromScore } from "@/lib/rating-range";
 import type { ListenEntry, ListenReaction } from "@/lib/api/schemas/diary";
 import type { RatingsResponse } from "@/lib/api/schemas/social";
-import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Panel "Tu relación" de la página de canción (openspec: redesign-song-page, capability
 // `song-personal-panel`). Mismo lenguaje que el panel del álbum, con las filas que aplican a
@@ -42,14 +41,6 @@ interface SongRelationPanelProps {
 const panelClass = "flex flex-col gap-3 rounded border border-ink-border bg-ink-surface p-4";
 const divider = "border-t border-ink-border";
 
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="font-body text-sm text-paper-muted">{label}</span>
-      <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">{children}</span>
-    </div>
-  );
-}
 
 export function SongRelationPanel({ recordingId, state }: SongRelationPanelProps) {
   const t = useTranslations("catalog.song.relation");
@@ -83,7 +74,6 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
   const [stars, setStars] = useState(state.ratings.own?.stars ?? null);
   const [ratingBusy, setRatingBusy] = useState(false);
   const [ratingNotice, setRatingNotice] = useState<string | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [listens, setListens] = useState(state.listens);
   const [loggedEntry, setLoggedEntry] = useState<ListenEntry | null>(null);
@@ -142,6 +132,46 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
     }
   }
 
+  // El puntaje se guarda solo: el servidor deriva las estrellas (openspec: surface-detailed-score-input, D2).
+  async function rateScore(score: number) {
+    const seq = ++ratingSeq.current;
+    const previous = own?.stars ?? null;
+    setStars(starsFromScore(score));
+    setRatingBusy(true);
+    setRatingNotice(null);
+    setError(false);
+    try {
+      await saveRating("recording", recordingId, { detailedScore: score });
+      const updated = await getRatings("recording", recordingId);
+      if (seq !== ratingSeq.current) return;
+      applyRatings(updated);
+    } catch {
+      if (seq !== ratingSeq.current) return;
+      setStars(previous);
+      setError(true);
+    } finally {
+      if (seq === ratingSeq.current) setRatingBusy(false);
+    }
+  }
+
+  async function toggleHighlight() {
+    if (!own) return;
+    const seq = ++ratingSeq.current;
+    setRatingBusy(true);
+    setError(false);
+    try {
+      await (own.isHighlighted ? unhighlightRating(own.id) : highlightRating(own.id));
+      const updated = await getRatings("recording", recordingId);
+      if (seq !== ratingSeq.current) return;
+      applyRatings(updated);
+    } catch {
+      if (seq !== ratingSeq.current) return;
+      setError(true);
+    } finally {
+      if (seq === ratingSeq.current) setRatingBusy(false);
+    }
+  }
+
   // Borra la valoración propia (estrellas y puntuación detallada) como si nunca se hubiera hecho.
   function clearRating() {
     setClearOpen(false);
@@ -186,7 +216,9 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
     }
   };
 
-  const detailedScore = own?.detailedScore ?? null;
+  // Un puntaje que ya no cabe en las estrellas elegidas (guardándose) no se muestra.
+  const detailedScore =
+    stars !== null && own?.detailedScore != null && isScoreCoherent(stars, own.detailedScore) ? own.detailedScore : null;
   const lastDate = listens.lastAt
     ? format.dateTime(new Date(listens.lastAt), { day: "numeric", month: "short" })
     : null;
@@ -205,23 +237,38 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
       />
 
       <div className={`flex flex-col gap-1 pt-3 ${divider}`}>
-        <Row label={tAlbum("rating")}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="font-body text-sm text-paper-muted">{tAlbum("rating")}</span>
+          <ScoreHelp stars={stars} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <StarRatingInput
             value={stars}
             onChange={(value) => void rate(value)}
             legend={tAlbum("starsLegend")}
             valueLabel={(value) => tAlbum("starsValue", { stars: formatStars(value, locale) })}
           />
-          <button
-            type="button"
-            disabled={ratingBusy}
-            aria-label={detailedScore !== null ? tAlbum("detailEdit", { score: detailedScore }) : tAlbum("detailAdd")}
-            onClick={() => setDetailOpen(true)}
-            className={`inline-flex h-10 min-w-10 items-center justify-center rounded border border-ink-border font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:min-w-8 ${detailedScore !== null ? "px-1" : "px-1.5"}`}
-          >
-            {detailedScore !== null ? <ScoreChip score={detailedScore} /> : "+"}
-          </button>
-          {own && (
+          <ScoreInput score={detailedScore} onSave={rateScore} />
+        </div>
+        {ratingNotice && (
+          <p role="status" className="font-data text-xs text-paper-muted">
+            {ratingNotice}
+          </p>
+        )}
+        {stars !== null && detailedScore === null && (
+          <ScoreStrip stars={stars} onPick={(score) => void rateScore(score)} disabled={ratingBusy} />
+        )}
+        {own && (
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <button
+              type="button"
+              disabled={ratingBusy}
+              aria-pressed={own.isHighlighted ?? false}
+              onClick={() => void toggleHighlight()}
+              className="font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
+            >
+              {own.isHighlighted ? tAlbum("detail.unhighlight") : tAlbum("detail.highlight")}
+            </button>
             <button
               type="button"
               disabled={ratingBusy}
@@ -230,25 +277,8 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
             >
               {tAlbum("clearRating")}
             </button>
-          )}
-          {own && <OwnShareButton kind="rating" refId={own.id} />}
-        </Row>
-        {ratingNotice && (
-          <p role="status" className="font-data text-xs text-paper-muted">
-            {ratingNotice}
-          </p>
-        )}
-        {detailOpen && (
-          <RatingDetailDialog
-            open
-            onClose={() => setDetailOpen(false)}
-            target={target}
-            own={own ?? undefined}
-            onChange={(updated) => {
-              setRatingNotice(null);
-              applyRatings(updated);
-            }}
-          />
+            <OwnShareButton kind="rating" refId={own.id} />
+          </div>
         )}
         <ConfirmDialog
           open={clearOpen}
