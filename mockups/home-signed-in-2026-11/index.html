@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inicio con sesión · Auditoría y tres direcciones — music-platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f6f5f2; --card: #fff; --tx: #17161a; --tx-2: #4b4a50; --tx-3: #6b6a70; --line: #e2e0da; --ok: #1f7a4d; --no: #b23a2e; --hi: #2433d1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--tx); font: 16px/1.6 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--hi); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+  header.doc { padding: 64px 0 36px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: clamp(32px, 4.2vw, 52px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; max-width: 24ch; }
+  .intro { margin-top: 16px; font-size: 19px; color: var(--tx-2); max-width: 68ch; }
+  .meta { margin-top: 18px; font: 500 13px "Geist Mono", monospace; color: var(--tx-3); display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(246,245,242,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; }
+  nav.toc a { white-space: nowrap; color: var(--tx-2); text-decoration: none; font-size: 14px; font-weight: 500; padding: 6px 12px; border-radius: 8px; }
+  nav.toc a:hover { background: #ebe9e3; color: var(--tx); }
+  nav.toc a.cta { background: var(--tx); color: #fff; }
+  section { padding: 64px 0 0; }
+  h2 { font-size: clamp(26px, 2.6vw, 36px); letter-spacing: -.02em; line-height: 1.1; font-weight: 700; }
+  h2 + p { margin-top: 10px; color: var(--tx-2); max-width: 72ch; font-size: 17px; }
+  h3 { font-size: 19px; letter-spacing: -.01em; font-weight: 650; }
+  .shots { margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .shots.two { grid-template-columns: 1.6fr 1fr; }
+  figure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: 10px 14px; font-size: 14px; color: var(--tx-3); border-top: 1px solid var(--line); }
+  .stats { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .stat b { display: block; font-size: 28px; letter-spacing: -.02em; line-height: 1.1; }
+  .stat span { font-size: 14px; color: var(--tx-2); }
+  .issues { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .issue { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .issue h3 { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .sev { font: 500 12px "Geist Mono", monospace; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .sev.alta { background: #fbe4e1; color: var(--no); }
+  .sev.media { background: #fdf0d6; color: #8a5a00; }
+  .issue ul { margin-top: 10px; padding-left: 18px; color: var(--tx-2); font-size: 15px; }
+  .issue li + li { margin-top: 6px; }
+  .issue li b { color: var(--tx); font-weight: 600; }
+  .criteria { margin-top: 24px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+  .criteria li { list-style: none; padding: 16px 0; border-top: 1px solid var(--line); }
+  .criteria h3 { font-size: 17px; }
+  .criteria p { color: var(--tx-2); font-size: 15px; margin-top: 4px; }
+  .props { margin-top: 24px; display: grid; gap: 24px; }
+  .prop { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .prop .imgs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .prop .imgs a { display: block; position: relative; }
+  .prop .imgs a + a { border-left: 1px solid var(--line); }
+  .prop .imgs img { display: block; width: 100%; height: auto; }
+  .prop .imgs span { position: absolute; left: 10px; top: 10px; font: 500 12px "Geist Mono", monospace; background: rgba(0,0,0,.75); color: #fff; padding: 3px 8px; border-radius: 6px; }
+  .prop .body { padding: 26px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; }
+  .prop h3 { font-size: 24px; letter-spacing: -.02em; }
+  .prop .thesis { color: var(--tx-2); margin-top: 8px; }
+  .open { margin-top: 16px; display: inline-flex; gap: 8px; }
+  .open a { background: var(--tx); color: #fff; text-decoration: none; padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; }
+  .open a.alt { background: #e9e6df; color: var(--tx); }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 14px; }
+  .pc h4 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .pc .pro h4 { color: var(--ok); } .pc .con h4 { color: var(--no); }
+  .pc ul { padding-left: 16px; color: var(--tx-2); }
+  .pc li + li { margin-top: 4px; }
+  table { margin-top: 24px; width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
+  th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: #efede8; font-size: 13px; font-weight: 600; color: var(--tx-2); }
+  td.s { font: 500 14px "Geist Mono", monospace; white-space: nowrap; }
+  .rec { margin-top: 24px; background: var(--tx); color: #f4f3ef; border-radius: 16px; padding: clamp(28px, 4vw, 44px); display: grid; grid-template-columns: 1fr 1.4fr; gap: 40px; }
+  .rec h3 { font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -.02em; line-height: 1.1; }
+  .rec p, .rec li { color: #cfcdc7; }
+  .rec ul { padding-left: 18px; margin-top: 10px; }
+  .rec li + li { margin-top: 8px; }
+  .rec b { color: #fff; }
+  .rec a { color: #ffcd5e; }
+  .notes { margin: 56px 0 80px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--tx-3); max-width: 92ch; }
+  .notes p + p { margin-top: 8px; }
+  .mock-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; display: flex; gap: 4px; padding: 5px; background: #17161a; color: #f6f5f2; border-radius: 999px; font-size: 13px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); white-space: nowrap; max-width: calc(100vw - 16px); overflow-x: auto; }
+  .mock-bar a { padding: 7px 12px; border-radius: 999px; color: inherit; text-decoration: none; }
+  .mock-bar a[aria-current="page"] { background: #f6f5f2; color: #17161a; }
+  @media (max-width: 900px) {
+    .shots, .shots.two, .issues, .criteria, .prop .body, .rec, .pc { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body data-page="index.html">
+<header class="doc">
+  <div class="wrap">
+    <h1>Inicio con sesión: auditoría y tres direcciones de modernización</h1>
+    <p class="intro">El Inicio que ve quien ya tiene cuenta, en dos situaciones: una cuenta con uso real (@besantanag95) y una cuenta recién creada. Tres mockups completos, cada uno con los dos estados, que replantean la composición y las prioridades con la identidad y las tipografías actuales.</p>
+    <p class="meta"><span>17 nov 2026</span><span>main 15d05a57 · localhost</span><span>Revisado a 1440, 1024, 820 y 390 px</span></p>
+  </div>
+</header>
+<nav class="toc" aria-label="Contenido"><div class="wrap"><a href="#usada">Cuenta con uso</a><a href="#nueva">Cuenta nueva</a><a href="#criterios">Criterios</a><a href="#propuestas">Propuestas</a><a href="#comparacion">Comparación</a><a href="#recomendacion">Recomendación</a><a class="cta" href="c-continuidad.html">Abrir la recomendada</a></div></nav>
+
+<main class="wrap">
+  <section id="usada" aria-labelledby="h-usada">
+    <h2 id="h-usada">Estado actual · cuenta con uso</h2>
+    <p>El Inicio con sesión no recibió el rediseño de la portada pública: sigue en la columna de 768 px, con siete secciones del mismo peso, dos de ellas con su propio scroll dentro de la página.</p>
+    <div class="shots two">
+      <figure><img src="shots/actual-usada-1.jpg" alt="Inicio actual de la cuenta con uso a 1440 px: panel de saludo con accesos rápidos y el feed de quienes sigues en una caja con scroll propio"><figcaption>1440 px. Saludo con «Última vez» y cinco accesos (uno huérfano, «Colección …» cortado); el feed va en una caja con scroll propio.</figcaption></figure>
+      <figure><img src="shots/actual-usada-2.jpg" alt="Tu rastro reciente con eventos de listas y Retoma una lista apuntando a una lista vacía"><figcaption>«Tu rastro» en otra caja con scroll; «Retoma una lista» propone una lista vacía.</figcaption></figure>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>53 %</b><span>del ancho usado a 1440 px (columna de 768 px)</span></div>
+      <div class="stat"><b>2</b><span>áreas con scroll propio dentro de la página (feed 512 px, rastro 320 px con 838 px dentro)</span></div>
+      <div class="stat"><b>195 · 45</b><span>textos de 12 px frente a textos de 14 px; los 7 títulos miden 20 px</span></div>
+      <div class="stat"><b>6 de 13</b><span>entradas del rastro son «Armó una lista para completar»</span></div>
+    </div>
+    <div class="issues">
+      <article class="issue"><h3>Estructura <span class="sev alta">Alta</span></h3><ul>
+        <li><b>Columna de 768 px</b> y siete secciones con el mismo título de 20 px: nada destaca y la página no se parece a la portada pública nueva.</li>
+        <li><b>Scroll dentro del scroll</b>: el feed y el rastro son cajas con barra propia. En el teléfono atrapan el gesto y esconden contenido.</li>
+      </ul></article>
+      <article class="issue"><h3>Contenido de poco valor <span class="sev alta">Alta</span></h3><ul>
+        <li>«Tu rastro» se llena de <b>«Armó una lista para completar»</b> y de «siguió a…», y repite «Última vez» del panel de arriba.</li>
+        <li>«Retoma una lista» propone <b>una lista vacía</b> (90s Hard Rock Albums).</li>
+        <li>Tus propias valoraciones y tu propio comentario aparecen en «Actividad de la comunidad» y «Comentarios populares».</li>
+      </ul></article>
+      <article class="issue"><h3>La acción principal no está <span class="sev alta">Alta</span></h3><ul>
+        <li>El producto se basa en <b>registrar una escucha sin fricción</b>, pero en el Inicio no hay forma de hacerlo: solo el «+ Añadir» de la cabecera.</li>
+        <li>«Última vez» enlaza al disco, pero no ofrece «lo volví a escuchar».</li>
+      </ul></article>
+      <article class="issue"><h3>Componentes y responsive <span class="sev media">Media</span></h3><ul>
+        <li>Cinco accesos en rejilla de dos: «Progreso» queda solo y «Colección física» se corta a 1440 px.</li>
+        <li>Lanzamientos sigue siendo el riel con flechas; abre en «Populares» con la invitación a seguir artistas.</li>
+        <li>En el teléfono el panel de saludo mide 332 px y el primer viewport es solo saludo y accesos.</li>
+      </ul></article>
+    </div>
+  </section>
+
+  <section id="nueva" aria-labelledby="h-nueva">
+    <h2 id="h-nueva">Estado actual · cuenta recién creada</h2>
+    <p>Una cuenta de prueba registrada en local (<code>smoke_home_f12b4a</code>). Antes de ver un solo disco aparecen cuatro cajas de instrucciones, con seis botones que compiten entre sí.</p>
+    <div class="shots two">
+      <figure><img src="shots/actual-nueva.png" alt="Inicio actual de una cuenta nueva a 1440 px: saludo con texto vacío, aviso de verificar email, completa tu perfil y todavía no sigues a nadie, apilados"><figcaption>1440 px. Cuatro bloques de instrucciones apilados antes de cualquier contenido.</figcaption></figure>
+      <figure><img src="shots/actual-nueva-movil.png" alt="La misma página a 390 px, con las instrucciones ocupando más de un viewport"><figcaption>390 px. ~1100 px de instrucciones antes del primer disco.</figcaption></figure>
+    </div>
+    <div class="issues">
+      <article class="issue"><h3>Cuatro llamados a la vez <span class="sev alta">Alta</span></h3><ul>
+        <li>Texto vacío del saludo, <b>verificar email</b>, <b>completa tu perfil</b> y <b>no sigues a nadie</b>: cuatro cajas, seis botones («Reenviar correo», «Empezar», «Buscar gente», «Explorar catálogo»…).</li>
+        <li>«Busca un artista y marca tu primera escucha» aparece <b>dos veces</b>.</li>
+      </ul></article>
+      <article class="issue"><h3>Menos descubrimiento que sin sesión <span class="sev alta">Alta</span></h3><ul>
+        <li>La persona que acaba de registrarse ve <b>menos catálogo</b> que un visitante anónimo: ni colecciones ni mejor valorados, solo filas densas de la comunidad debajo de los avisos.</li>
+        <li>Los accesos rápidos llevan a diario, favoritos, listas y colección, <b>todos vacíos</b>.</li>
+      </ul></article>
+      <article class="issue"><h3>Detalles <span class="sev media">Media</span></h3><ul>
+        <li>El nombre de usuario largo se corta en el saludo («@smoke_home…»).</li>
+        <li>Los lanzamientos invitan a seguir artistas y repiten otro llamado más.</li>
+      </ul></article>
+      <article class="issue"><h3>Lo que funciona <span class="sev media">Bien</span></h3><ul>
+        <li>El tono no presiona: no hay rachas, conteos ni medallas, y el onboarding está en prosa.</li>
+        <li>Sin desbordes horizontales a ningún ancho.</li>
+      </ul></article>
+    </div>
+  </section>
+
+  <section id="criterios" aria-labelledby="h-crit">
+    <h2 id="h-crit">Criterios de las propuestas</h2>
+    <p>Las tres conservan los bloques actuales y respetan las reglas del producto (sin rachas ni conteos de progreso, notas según <code>rating-display</code>, descubrimiento por personas). Usan la identidad y las tipografías actuales, como se decidió para la portada.</p>
+    <ul class="criteria">
+      <li><h3>Registrar una escucha desde el Inicio</h3><p>La acción que define el producto tiene que estar en el primer viewport, con o sin historial.</p></li>
+      <li><h3>Sin scroll dentro del scroll</h3><p>Listas de longitud fija con «Ver más», nunca cajas con barra propia.</p></li>
+      <li><h3>Agrupar lo de poco valor</h3><p>Eventos de listas y seguimientos en una línea discreta; escuchas, notas y reseñas mandan.</p></li>
+      <li><h3>Un solo llamado para la cuenta nueva</h3><p>Primeros pasos en un bloque, con un solo botón principal; los avisos de cuenta en una línea.</p></li>
+      <li><h3>Al menos el descubrimiento del visitante anónimo</h3><p>Quien se registra no puede ver menos catálogo que quien no tiene cuenta.</p></li>
+      <li><h3>Ancho y jerarquía de la portada nueva</h3><p>Contenedor de ~1400 px y títulos de 24–40 px, para que Inicio no cambie de sistema al iniciar sesión.</p></li>
+    </ul>
+  </section>
+
+  <section id="propuestas" aria-labelledby="h-props">
+    <h2 id="h-props">Las tres propuestas</h2>
+    <p>Cada mockup tiene los dos estados: usa la barra inferior para cambiar entre «Cuenta con uso» y «Cuenta nueva». Los datos son los de tu cuenta local; algunas escuchas y valores son de ejemplo para completar los bloques.</p>
+    <div class="props">
+      <article class="prop">
+        <div class="imgs"><a href="a-escritorio.html"><img src="shots/a-used.png" alt="Propuesta A con cuenta con uso"><span>Cuenta con uso</span></a><a href="a-escritorio.html?estado=nueva"><img src="shots/a-new.png" alt="Propuesta A con cuenta nueva"><span>Cuenta nueva</span></a></div>
+        <div class="body">
+          <div><h3>A · Escritorio</h3><p class="thesis">El feed de quienes sigues ocupa la columna ancha, sin caja de scroll, con las opiniones agrupadas y los eventos de listas en una línea discreta. Lo propio vive en una columna lateral fija: «Última vez» con «Registrar otra escucha», tu rastro resumido, una lista para retomar con discos y los lanzamientos. Para la cuenta nueva, un único bloque de tres primeros pasos y la comunidad debajo.</p><div class="open"><a href="a-escritorio.html">Abrir A</a><a class="alt" href="a-escritorio.html?estado=nueva">Cuenta nueva</a></div></div>
+          <div class="pc"><div class="pro"><h4>Ventajas</h4><ul><li>La más eficiente para quien sigue a mucha gente: el feed manda.</li><li>Lo propio siempre a la vista al bajar.</li><li>Patrón conocido (redes, Letterboxd).</li></ul></div><div class="con"><h4>Desventajas</h4><ul><li>Con poco feed la columna principal queda corta.</li><li>En el teléfono hay que reordenar la columna lateral.</li><li>Registrar una escucha sigue siendo secundario.</li></ul></div></div>
+        </div>
+      </article>
+      <article class="prop">
+        <div class="imgs"><a href="b-diario.html"><img src="shots/b-used.png" alt="Propuesta B con cuenta con uso"><span>Cuenta con uso</span></a><a href="b-diario.html?estado=nueva"><img src="shots/b-new.png" alt="Propuesta B con cuenta nueva"><span>Cuenta nueva</span></a></div>
+        <div class="body">
+          <div><h3>B · Diario primero</h3><p class="thesis">«¿Qué escuchaste hoy?» abre la página con el buscador para registrar una escucha y los contextos (primera escucha, repetición, redescubrimiento). A la derecha, «Última vez» con «Lo volví a escuchar». Debajo, lo último que escuchaste como estante de carátulas, el feed y tus listas abiertas. La cuenta nueva recibe ocho discos reconocibles con «Lo escuché» y los avisos en una sola línea.</p><div class="open"><a href="b-diario.html">Abrir B</a><a class="alt" href="b-diario.html?estado=nueva">Cuenta nueva</a></div></div>
+          <div class="pc"><div class="pro"><h4>Ventajas</h4><ul><li>Pone en primer plano el principio del producto: presencia sin fricción.</li><li>El mejor primer minuto para la cuenta nueva: un toque y ya hay diario.</li><li>Las listas abiertas invitan a completarlas.</li></ul></div><div class="con"><h4>Desventajas</h4><ul><li>Lo social baja: el feed queda en el segundo tramo.</li><li>«Lo escuché» de un toque exige una regla nueva (sin contexto, fecha de hoy).</li><li>El estante puede repetir el diario.</li></ul></div></div>
+        </div>
+      </article>
+      <article class="prop">
+        <div class="imgs"><a href="c-continuidad.html"><img src="shots/c-used.png" alt="Propuesta C con cuenta con uso"><span>Cuenta con uso</span></a><a href="c-continuidad.html?estado=nueva"><img src="shots/c-new.png" alt="Propuesta C con cuenta nueva"><span>Cuenta nueva</span></a></div>
+        <div class="body">
+          <div><h3>C · Continuidad</h3><p class="thesis">El mismo sistema de la portada pública nueva: saludo grande sobre el mosaico, cinco accesos en fila y «Última vez» con «Registrar una escucha». Luego, el feed en tarjetas, «Sigue donde lo dejaste» junto al horario de lanzamientos, el mosaico de colecciones y la comunidad. La cuenta nueva ve tres primeros pasos en el hero y el mismo descubrimiento que un visitante.</p><div class="open"><a href="c-continuidad.html">Abrir C</a><a class="alt" href="c-continuidad.html?estado=nueva">Cuenta nueva</a></div></div>
+          <div class="pc"><div class="pro"><h4>Ventajas</h4><ul><li>Reutiliza lo ya construido (encabezados, tarjetas, mosaico, horario): menor coste.</li><li>Iniciar sesión no cambia de sistema visual.</li><li>La cuenta nueva ve al menos tanto catálogo como sin sesión.</li></ul></div><div class="con"><h4>Desventajas</h4><ul><li>La página más larga de las tres.</li><li>El feed en tarjetas muestra menos entradas por pantalla.</li><li>Registrar escucha es un botón, no un campo.</li></ul></div></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="comparacion" aria-labelledby="h-comp">
+    <h2 id="h-comp">Comparación</h2>
+    <p>Valoración de 1 a 5 contra los problemas detectados en los dos estados.</p>
+    <table>
+      <thead><tr><th>Criterio</th><th>A · Escritorio</th><th>B · Diario</th><th>C · Continuidad</th></tr></thead>
+      <tbody>
+        <tr><td>Registrar una escucha desde el Inicio</td><td class="s">3</td><td class="s">5</td><td class="s">4</td></tr>
+        <tr><td>Lectura del feed de quienes sigues</td><td class="s">5</td><td class="s">3</td><td class="s">4</td></tr>
+        <tr><td>Primer minuto de la cuenta nueva</td><td class="s">4</td><td class="s">5</td><td class="s">4</td></tr>
+        <tr><td>Descubrimiento para la cuenta nueva</td><td class="s">3</td><td class="s">3</td><td class="s">5</td></tr>
+        <tr><td>Coherencia con la portada pública</td><td class="s">2</td><td class="s">3</td><td class="s">5</td></tr>
+        <tr><td>Teléfono</td><td class="s">3</td><td class="s">5</td><td class="s">4</td></tr>
+        <tr><td>Coste de implementación</td><td class="s">Medio</td><td class="s">Medio-alto</td><td class="s">Bajo-medio</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="recomendacion" aria-labelledby="h-rec">
+    <div class="rec">
+      <div><h3 id="h-rec">Recomendación: C · Continuidad, con el campo de registro de B</h3></div>
+      <div>
+        <p><b>C resuelve los problemas de los dos estados reutilizando lo que la portada pública ya tiene</b>: contenedor ancho, títulos grandes, tarjetas de actividad, mosaico de colecciones y horario de lanzamientos. Iniciar sesión deja de cambiar el sistema visual, y la cuenta nueva ve al menos el mismo descubrimiento que un visitante.</p>
+        <ul>
+          <li><b>Tomar de B el campo «¿Qué escuchaste hoy?»</b> en el hero de C, en lugar del botón: es la acción que define el producto y la que más ayuda a la cuenta nueva.</li>
+          <li><b>Tomar de A la regla del feed</b>: sin caja con scroll, opiniones agrupadas y eventos de listas o seguimientos en una línea discreta, también en «Tu rastro».</li>
+          <li><b>Arreglar con cualquier dirección</b>: «Retoma una lista» no debe proponer listas vacías; tu propia actividad no debería aparecer como «comunidad»; los avisos de la cuenta nueva van en una sola línea.</li>
+          <li><b>Para más adelante</b>: «Lo escuché» de un toque (de B) necesita una decisión de producto sobre qué contexto y fecha registra.</li>
+        </ul>
+        <p style="margin-top:14px"><a href="c-continuidad.html">Abrir la propuesta C →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="notes">
+    <p><b>Sobre los mockups.</b> Páginas estáticas que no modifican el sitio. Nombres, feed, rastro y listas vienen de la cuenta local @besantanag95. Algunas escuchas del estante, los promedios de «Mejor valorados» y los textos de los pasos son de ejemplo. Las carátulas son miniaturas de 250 px del Cover Art Archive y del espejo local, y del mosaico del hero.</p>
+    <p>La cuenta nueva auditada es una cuenta de prueba local (<code>smoke_home_f12b4a</code>) creada para esta auditoría.</p>
+  </div>
+</main>
+<script src="base.js"></script>
+</body>
+</html>
