@@ -1,7 +1,7 @@
 # artist-awards-tab Specification
 
 ## Purpose
-Mostrar en la página del artista los premios que lo reconocen como intérprete (por él, sus discos o sus grabaciones), agrupados por ceremonia en su propia pestaña y resumidos en la ficha de la cabecera.
+Mostrar en la página del artista los premios que lo reconocen como intérprete (por él, sus discos o sus grabaciones), agrupados por ceremonia en su propia pestaña.
 ## Requirements
 ### Requirement: Pestaña Premios del artista
 
@@ -29,14 +29,4 @@ su URL SHALL responder 404.
 
 - **WHEN** una persona abre `/artist/{id}/awards` de un artista sin nominaciones
 - **THEN** recibe 404 y la barra de pestañas no muestra Premios
-
-### Requirement: Premios en la ficha del artista
-
-Con alguna nominación, la ficha de la cabecera SHALL sumar una fila "Premios" con las mismas cifras del resumen y un
-enlace "Ver →" a la pestaña Premios.
-
-#### Scenario: Fila de la ficha
-
-- **WHEN** una persona abre Bad Bunny
-- **THEN** la ficha dice "Premios: 29 ganados · 54 nominaciones · Ver →"
 
