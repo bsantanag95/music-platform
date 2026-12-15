@@ -221,7 +221,7 @@ const PERSONNEL = {
 };
 
 const stats = {
-  ratings: { count: 0, averageStars: null, averageDetailedScore: null, histogram: null },
+  ratings: { count: 0, averageStars: null, communityScore: null, histogram: null },
   reviewCount: 17,
   collectors: { kind: "exact", value: 0 },
   seekers: { kind: "exact", value: 0 },

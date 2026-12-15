@@ -6,6 +6,7 @@ import { formatReleaseDate, isUpcomingRelease } from "@/components/album/album-f
 import { GenreChips } from "@/components/genres/GenreChips";
 import { getAlbumGenres } from "@/services/genres/display";
 import { AlbumCover } from "@/components/catalog/AlbumCover";
+import { CommunityScoreBadge } from "@/components/ratings/CommunityScoreBadge";
 import { AlbumFacts, AlbumIdentity, AlbumRateInvite, CommunityStats } from "@/components/album/AlbumHeader";
 import { AlbumSleeve, AlbumStage } from "@/components/album/AlbumStage";
 import { AlbumRelationPanel } from "@/components/album/AlbumRelationPanel";
@@ -178,6 +179,7 @@ async function AlbumLayout({ children, modal, params }: AlbumLayoutProps) {
                   category={detail.releaseGroup.category as "studio" | "compilation" | "live_other" | "single_ep"}
                   artists={detail.primaryArtists}
                   year={detail.releaseGroup.firstReleaseYear}
+                  badge={<CommunityScoreBadge score={stats.ratings.communityScore} count={stats.ratings.count} />}
                 />
                 <AlbumFacts
                   releaseGroupId={releaseGroupId}

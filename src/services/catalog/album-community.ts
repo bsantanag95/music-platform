@@ -24,12 +24,16 @@ export async function getAlbumCommunityStats(releaseGroupId: string): Promise<Al
         .select({
           count: sql<number>`count(*)::int`,
           averageStars: sql<number | null>`avg(${rating.stars})::float`,
-          averageDetailedScore: sql<number | null>`avg(${rating.detailedScore})::float`,
         })
         .from(rating)
         .where(eq(rating.releaseGroupId, releaseGroupId)),
       db
-        .select({ stars: rating.stars, n: sql<number>`count(*)::int` })
+        .select({
+          stars: rating.stars,
+          n: sql<number>`count(*)::int`,
+          scored: sql<number>`count(${rating.detailedScore})::int`,
+          scoreSum: sql<number>`coalesce(sum(${rating.detailedScore}), 0)::int`,
+        })
         .from(rating)
         .where(eq(rating.releaseGroupId, releaseGroupId))
         .groupBy(rating.stars),
@@ -51,7 +55,7 @@ export async function getAlbumCommunityStats(releaseGroupId: string): Promise<Al
       countPublicListsContainingItem({ type: "release-group", id: releaseGroupId }),
     ]);
 
-  const aggregate = aggregateRows[0] ?? { count: 0, averageStars: null, averageDetailedScore: null };
+  const aggregate = aggregateRows[0] ?? { count: 0, averageStars: null };
   return {
     ratings: summarizeRatings(aggregate, histogramRows),
     reviewCount: reviewRows[0]?.n ?? 0,
