@@ -121,12 +121,12 @@ El control SHALL ser un grupo de opciones accesible por teclado (flechas para ca
 Cada valor de estrellas tiene su propio tramo de puntaje detallado, así que al cambiar las
 estrellas el puntaje vigente deja de ser coherente. En ese caso el panel SHALL guardar la
 valoración sin puntaje detallado y SHALL avisar de forma accesible qué puntaje se quitó,
-para que el usuario pueda afinar de nuevo desde el diálogo.
+y SHALL mostrar las cifras de la banda nueva para afinar otra vez.
 
 #### Scenario: Puntaje incoherente
 
-- **WHEN** un usuario con 5★ · 95 elige 3★
-- **THEN** se guarda 3★ sin puntaje detallado y el panel avisa que se quitó el 95
+- **WHEN** un usuario con 5★ · 98 elige 3★
+- **THEN** se guarda 3★ sin puntaje detallado, el panel avisa que se quitó el 98 y ofrece las cifras 71 a 80
 
 ### Requirement: Registro de escucha con confirmación
 
@@ -209,60 +209,6 @@ puntaje descartado ni cerrar un diálogo abierto del panel.
   guardado
 - **THEN** el panel muestra 3★ y mantiene el aviso de que se quitó el 95
 
-### Requirement: Puntaje detallado con deslizador
-Junto a las estrellas, el panel SHALL ofrecer una acción compacta, siempre habilitada, que
-muestra el puntaje detallado vigente como `86/100` (o un indicador de "agregar" si no hay) y
-abre un diálogo modal con un deslizador para elegir el puntaje y, cuando ya hay una
-valoración, con destacar/quitar de destacadas y borrar la valoración.
-
-- **Con estrellas**, el deslizador SHALL limitarse al tramo de esas estrellas (4★ → 86–90) y
-  guardar NO SHALL cambiar las estrellas; el diálogo SHALL mostrar las estrellas vigentes y
-  su tramo.
-- **Sin estrellas**, el deslizador SHALL ir de 1 a 100 y el diálogo SHALL mostrar una fila de
-  estrellas que se actualiza en vivo con las estrellas que corresponden al valor; al guardar,
-  las estrellas SHALL ser las que devuelve el servidor.
-
-El diálogo SHALL mostrar el valor elegido de forma destacada (`86/100`, o `—/100` antes de
-elegir) con los extremos del rango, y SHALL ofrecer botones `−` y `+` que ajustan de a 1
-dentro del rango. El deslizador SHALL ser operable con teclado (flechas ±1; Re Pág / Av Pág
-±10) y anunciar el valor y sus estrellas a lectores de pantalla. "Guardar" SHALL habilitarse
-solo cuando el valor elegido difiere del vigente. Guardar SHALL enviar solo el puntaje. El
-diálogo SHALL ofrecer un botón de ayuda `?` que muestra y oculta, dentro del diálogo, una
-explicación breve (el puntaje es opcional y afina las estrellas) y la tabla de tramos (½★ =
-1–20 … 5★ = 96–100, `detailed-score`), con el tramo de las estrellas vigentes resaltado. El diálogo SHALL
-cerrarse con Escape y devolver el foco a la acción que lo abrió. La misma acción y el mismo
-diálogo SHALL usarse en el panel de la canción.
-
-#### Scenario: Deslizador acotado con estrellas
-- **WHEN** un usuario con 4★ abre el diálogo
-- **THEN** el deslizador va de 86 a 90, y al guardar 88 el panel muestra 4★ y `88/100`
-
-#### Scenario: Puntuar sin estrellas previas
-- **WHEN** un usuario que no valoró el álbum abre el diálogo y lleva el deslizador a 92
-- **THEN** la fila de estrellas del diálogo muestra 4½, y al guardar el panel muestra 4,5
-  estrellas y `92/100`
-
-#### Scenario: Guardar requiere elegir
-- **WHEN** un usuario abre el diálogo y no mueve el deslizador ni usa `−` / `+`
-- **THEN** "Guardar" está deshabilitado
-
-#### Scenario: Ajuste fino con botones
-- **WHEN** el deslizador está en 80 con 4★ y el usuario pulsa `+`
-- **THEN** el valor sigue en 80 y `+` está deshabilitado
-
-#### Scenario: Ayuda
-- **WHEN** un usuario con 4★ pulsa `?`
-- **THEN** el diálogo muestra la explicación y la tabla de tramos con la fila 4★ (86–90)
-  resaltada, y al pulsar `?` de nuevo se oculta
-
-#### Scenario: Borrar la valoración
-- **WHEN** un usuario confirma "Borrar nota" en el diálogo
-- **THEN** se borran estrellas y puntaje detallado y las estrellas del panel quedan vacías
-
-#### Scenario: Acciones de la valoración sin valoración
-- **WHEN** un usuario sin valoración abre el diálogo
-- **THEN** no se ofrecen "Destacar" ni "Borrar nota"
-
 ### Requirement: Disposición del panel como la del artista
 
 El panel "Tu relación" del álbum SHALL seguir la disposición del panel del artista:
@@ -284,4 +230,29 @@ para los conmutadores activos y las estrellas.
 - **WHEN** un usuario tiene 3 escuchas del álbum, la última el 12 de septiembre
 - **THEN** la fila Escuchas muestra la acción "+ Registrar" junto a la etiqueta y debajo
   "3 · última 12 sep"
+
+### Requirement: Puntaje detallado a la vista
+
+La fila de la nota SHALL mostrar siempre, junto a las estrellas, una casilla «/100» con el puntaje vigente sobre el
+color de su nivel, o vacía («––») si no hay. Escribir un entero de 1 a 100 y confirmar con Enter o al salir de la
+casilla SHALL guardar solo el puntaje; las estrellas SHALL ser las de su banda. Escape SHALL descartar lo escrito.
+Una entrada vacía, no entera o fuera de 1–100 SHALL descartarse sin guardar. Con estrellas y sin puntaje, el panel
+SHALL mostrar debajo las cifras de la banda de esas estrellas, y elegir una SHALL guardarla de inmediato. Si el
+guardado falla, SHALL restaurarse el valor anterior y mostrarse un error. Con valoración, el panel SHALL ofrecer
+destacarla o quitarla de destacadas y borrarla. El panel SHALL ofrecer la tabla de bandas desde un botón «?».
+
+#### Scenario: Escribir el puntaje sin estrellas
+
+- **WHEN** una persona sin valoración escribe 93 en la casilla y pulsa Enter
+- **THEN** se guarda, las estrellas muestran 4½ y la casilla muestra 93
+
+#### Scenario: Elegir de la banda
+
+- **WHEN** una persona marca 4★
+- **THEN** aparecen las cifras 86 a 90, y al elegir 88 la casilla muestra 88 y la tira se oculta
+
+#### Scenario: Entrada inválida
+
+- **WHEN** una persona con 88 escribe 140 y sale de la casilla
+- **THEN** no se guarda nada y la casilla vuelve a 88
 
