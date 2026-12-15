@@ -42,7 +42,7 @@ export const AlbumSearchResultSchema = z.object({
   cached: z.boolean(),
   coverThumbUrl: z.string().nullable(),
   coverResolved: z.boolean(),
-  community: z.object({ average: z.number().nullable(), count: z.number().int() }).optional(),
+  community: z.object({ average: z.number().nullable(), score: z.number().int().nullable(), count: z.number().int() }).optional(),
   yourStars: z.number().nullable().optional(),
   genre: z.object({ slug: z.string(), name: z.string(), nameEs: z.string().nullable() }).nullable().optional(),
   artistCountry: z.string().nullable().optional(),

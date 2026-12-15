@@ -521,6 +521,8 @@
     "catalog.album.tracks.total",
     "catalog.album.tracks.versionOf",
     "catalog.album.tracks.youListened",
+    "catalog.search.results.albums.community",
+    "catalog.search.results.albums.communityTitle",
     "catalog.versionAttributes",
     "lists.byOwner",
     "lists.containingEmptyDescription",
@@ -1233,7 +1235,9 @@
     "catalog.report.release.types.other",
     "catalog.report.release.types.single",
     "catalog.report.release.year",
-    "catalog.report.sourceRequired"
+    "catalog.report.sourceRequired",
+    "catalog.search.results.albums.community",
+    "catalog.search.results.albums.communityTitle"
   ],
   "(catalog)/artist/[id]/lists/page": [
     "lists.byOwner",
@@ -1397,6 +1401,11 @@
     "catalog.explore.scrollPrev"
   ],
   "(catalog)/explore/page": [
+    "catalog.album.community.format.label",
+    "catalog.album.community.format.score",
+    "catalog.album.community.format.stars",
+    "catalog.album.community.scoreLabel",
+    "catalog.album.community.scoreTitle",
     "catalog.album.relation.addDetails",
     "catalog.album.relation.addToCollection",
     "catalog.album.relation.chooseLists",
@@ -1526,6 +1535,8 @@
     "catalog.genres.votes.title",
     "catalog.genres.votes.voteDown",
     "catalog.genres.votes.voteUp",
+    "catalog.search.results.albums.community",
+    "catalog.search.results.albums.communityTitle",
     "catalog.social.cancel",
     "catalog.social.delete",
     "catalog.social.deleteReviewConfirm",
@@ -2047,6 +2058,11 @@
     "catalog.explore.scrollPrev"
   ],
   "(catalog)/search/advanced/page": [
+    "catalog.album.community.format.label",
+    "catalog.album.community.format.score",
+    "catalog.album.community.format.stars",
+    "catalog.album.community.scoreLabel",
+    "catalog.album.community.scoreTitle",
     "catalog.album.relation.addDetails",
     "catalog.album.relation.addToCollection",
     "catalog.album.relation.chooseLists",
@@ -2466,6 +2482,11 @@
     "users.unfollow"
   ],
   "(catalog)/search/page": [
+    "catalog.album.community.format.label",
+    "catalog.album.community.format.score",
+    "catalog.album.community.format.stars",
+    "catalog.album.community.scoreLabel",
+    "catalog.album.community.scoreTitle",
     "catalog.album.relation.addDetails",
     "catalog.album.relation.addToCollection",
     "catalog.album.relation.chooseLists",
@@ -6682,6 +6703,11 @@
     "auth.verifyEmailStripTitle",
     "auth.verifyEmailWelcomeDescription",
     "auth.verifyEmailWelcomeTitle",
+    "catalog.album.community.format.label",
+    "catalog.album.community.format.score",
+    "catalog.album.community.format.stars",
+    "catalog.album.community.scoreLabel",
+    "catalog.album.community.scoreTitle",
     "catalog.album.relation.addDetails",
     "catalog.album.relation.addToCollection",
     "catalog.album.relation.chooseLists",
@@ -6803,6 +6829,8 @@
     "catalog.genres.votes.title",
     "catalog.genres.votes.voteDown",
     "catalog.genres.votes.voteUp",
+    "catalog.search.results.albums.community",
+    "catalog.search.results.albums.communityTitle",
     "catalog.social.cancel",
     "catalog.social.delete",
     "catalog.social.deleteReviewConfirm",

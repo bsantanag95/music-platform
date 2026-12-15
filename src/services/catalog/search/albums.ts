@@ -330,7 +330,7 @@ export async function searchAlbums(
     entry.rank.level = coverageLevel(text, entry.result.title, entry.artistNames);
     entry.rank.activity = activity.get(entry.result.id) ?? 0;
     entry.rank.known = explored.get(entry.result.id) ?? 0;
-    entry.result.community = community.get(entry.result.id) ?? { average: null, count: 0 };
+    entry.result.community = community.get(entry.result.id) ?? { average: null, score: null, count: 0 };
   }
   const ranked = sortByRank(filtered);
 
@@ -392,7 +392,7 @@ async function catalogAlbums(
         year: row.firstReleaseYear,
         cached: withContent.has(row.id),
         ...coverFields(row),
-        community: community.get(row.id) ?? { average: null, count: 0 },
+        community: community.get(row.id) ?? { average: null, score: null, count: 0 },
         genre: genres.get(row.id) ?? null,
         artistCountry: countries.get(row.id) ?? null,
       };

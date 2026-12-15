@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { DiscographyRow } from "./ingest-discography";
 
 vi.mock("@/db", () => ({ db: {} }));
-const { buildDiscographyView, compareByYear, pickBestRated, summarizeDiscRatings } = await import("./artist-discography-view");
+const { buildDiscographyView, compareByYear, pickBestRated } = await import("./artist-discography-view");
+const { summarizeRatingsByAlbum } = await import("./album-community-shared");
 
 function row(id: string, overrides: Partial<DiscographyRow> = {}): DiscographyRow {
   return {
@@ -131,9 +132,9 @@ describe("helpers", () => {
   });
 });
 
-describe("summarizeDiscRatings", () => {
+describe("summarizeRatingsByAlbum", () => {
   it("agrupa por disco: media de estrellas, nota de la comunidad y cantidad", () => {
-    const summary = summarizeDiscRatings([
+    const summary = summarizeRatingsByAlbum([
       { releaseGroupId: "a", stars: "4.0", n: 5, scored: 1, scoreSum: 90 },
       { releaseGroupId: "a", stars: "5.0", n: 5, scored: 0, scoreSum: 0 },
       { releaseGroupId: "b", stars: "3.0", n: 2, scored: 0, scoreSum: 0 },

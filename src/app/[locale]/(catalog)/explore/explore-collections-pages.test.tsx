@@ -31,6 +31,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/services/discovery/collections/summaries", () => ({ listCollectionSummaries: mocks.listCollectionSummaries }));
 vi.mock("@/db", () => ({ db: {} }));
+vi.mock("@/services/catalog/album-ratings", () => ({ getAlbumsCommunity: vi.fn().mockResolvedValue(new Map()) }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: () => null }));
 vi.mock("@/lib/config/discovery", () => ({ isExploreEnabled: mocks.isExploreEnabled }));
 vi.mock("@/services/auth/authorization", () => ({ getCurrentUser: vi.fn().mockResolvedValue(null) }));

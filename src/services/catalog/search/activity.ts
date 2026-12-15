@@ -9,7 +9,7 @@
 
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { COMMUNITY_MIN_COUNT } from "@/services/catalog/album-community-shared";
+import { getAlbumsCommunity } from "@/services/catalog/album-ratings";
 
 export type ActivityKind = "artist" | "release-group" | "recording";
 
@@ -128,23 +128,10 @@ export async function primaryDiscCounts(artistIds: string[]): Promise<Map<string
 }
 
 /**
- * Media de estrellas de la comunidad por disco, con el umbral del álbum (openspec: refine-search-results-phase3): con
- * menos de 5 valoraciones la media es `null`, como en la ficha del álbum y la discografía.
+ * Media de estrellas y nota 1–100 de la comunidad por disco, con el umbral del álbum (openspec: refine-search-results-phase3,
+ * add-community-score-cards): con menos de 5 valoraciones ambas son `null`, como en la ficha del álbum y la discografía.
  */
-export async function albumCommunity(ids: string[]): Promise<Map<string, { average: number | null; count: number }>> {
-  const unique = [...new Set(ids)];
-  if (unique.length === 0) return new Map();
-  const rows = (await db.execute(sql`
-    SELECT release_group_id AS id, count(*)::int AS count, avg(stars)::float AS average
-    FROM rating WHERE release_group_id IN ${idList(unique)}
-    GROUP BY release_group_id`)) as unknown as { id: string; count: number; average: number }[];
-  return new Map(
-    rows.map((row) => {
-      const count = Number(row.count);
-      return [row.id, { count, average: count >= COMMUNITY_MIN_COUNT ? Math.round(Number(row.average) * 10) / 10 : null }];
-    }),
-  );
-}
+export const albumCommunity = getAlbumsCommunity;
 
 /** Nota propia de quien busca en cada disco de la página; solo con sesión. */
 export async function viewerStars(userId: string, ids: string[]): Promise<Map<string, number>> {

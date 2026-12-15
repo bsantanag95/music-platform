@@ -139,6 +139,12 @@ Cambio `redesign-album-page` (2026-09):
   entre estrellas y 1–100 sin columna nueva, y con 1–100 ordena por la nota. El formato (`community-rating-format` en
   `localStorage`, por defecto estrellas) es el mismo en ambos listados; la opción de pistas se guarda aparte
   (`track-community-visible`). Datos: `getTrackCommunityRatings` y `community.score` de `ArtistDiscographyItem`.
+- **Tarjetas de álbum y búsqueda** (`add-community-score-cards`): el riel «Mejor valorados» (Explorar, Inicio) y los resultados de
+  búsqueda de álbumes (destacado, lista y tabla avanzada) muestran la media en estrellas o la nota 1–100 con el mismo
+  formato compartido y su selector (encabezado del riel; sobre los resultados). El formato vive en un almacén externo
+  (`useSyncExternalStore`) para que un selector actualice todas las cifras de la página. Datos: `getAlbumsCommunity`
+  (`album-ratings.ts`), `community.score` en el resultado de búsqueda de álbumes. El riel sin encabezado de Inicio (cuenta
+  nueva) sigue el formato guardado sin selector propio.
 - La pestaña **Reseñas** (`/album/{id}/reviews`) muestra un **índice** compacto: título (o,
   sin título, un extracto del inicio del cuerpo), estrellas vigentes del autor, autor y
   fecha, ordenable por más recientes, mejor nota y peor nota (`?sort=recent|best|worst`).

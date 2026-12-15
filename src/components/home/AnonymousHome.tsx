@@ -10,7 +10,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { PeopleCard } from "@/components/home/PeopleCard";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import {
   ensureReleaseCalendarFresh,
   listHomeReleases,
@@ -21,7 +21,7 @@ import { listCommunityActivity } from "@/services/activity/community-activity";
 import { albumArtistNames, listFeaturedCollections, listTopRated } from "@/services/discovery/discovery";
 import { CURATOR_USERNAME } from "@/services/discovery/constants";
 import { isExploreEnabled } from "@/lib/config/discovery";
-import { albumCategoryLabels, topRatedStats } from "@/components/home/top-rated";
+import { albumCategoryLabels, topRatedRail } from "@/components/home/top-rated";
 
 /** Entradas de actividad en tarjetas: la primera va a lo ancho y las otras seis llenan tres filas de dos. */
 export const ACTIVITY_CARD_LIMIT = 7;
@@ -34,11 +34,7 @@ export const PUBLIC_LIST_LIMIT = 6;
 // lanzamientos como horario, funciones y el cierre (Fase 3). Cada sección usa
 // `SectionHeading`. Ver docs/05-features/home.md.
 export async function AnonymousHome() {
-  const [tHome, tCat, locale] = await Promise.all([
-    getTranslations("home"),
-    getTranslations("catalog.artist"),
-    getLocale(),
-  ]);
+  const [tHome, tCat] = await Promise.all([getTranslations("home"), getTranslations("catalog.artist")]);
   const exploreEnabled = isExploreEnabled();
 
   const [
@@ -66,7 +62,7 @@ export async function AnonymousHome() {
   // El riel de mejor valorados muestra el artista y el promedio de estrellas (lo que ordena el
   // ranking), como en /explore.
   const topRatedArtists = topRated.length > 0 ? await albumArtistNames(topRated.map((album) => album.id)) : {};
-  const topRatedRailStats = topRatedStats(topRated, locale);
+  const topRatedCommunity = await topRatedRail(topRated);
 
   const totalComments =
     popularComments.artist.length + popularComments["release-group"].length + popularComments.recording.length;
@@ -113,7 +109,8 @@ export async function AnonymousHome() {
               layout="scroll"
               headerless
               artistNames={topRatedArtists}
-              stats={topRatedRailStats}
+              stats={topRatedCommunity.stats}
+              headerActions={topRatedCommunity.headerActions}
             />
           </section>
         ) : null}

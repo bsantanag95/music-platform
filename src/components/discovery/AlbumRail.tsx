@@ -26,7 +26,9 @@ interface AlbumRailProps {
   /** Artista principal por id de álbum (línea bajo el título). */
   artistNames?: Record<string, string>;
   /** Cifra del riel por id de álbum, sobre la carátula ("★ 4,3", "12 reseñas"). */
-  stats?: Record<string, string>;
+  stats?: Record<string, React.ReactNode>;
+  /** Controles a la derecha del encabezado (el selector de formato de la nota de la comunidad). */
+  headerActions?: React.ReactNode;
   /**
    * Sin encabezado visible: el riel va dentro de otra sección que ya lo tiene (la pestaña de álbumes de "Popular ahora"). El
    * título queda para los lectores de pantalla y las flechas siguen a la vista.
@@ -53,6 +55,7 @@ export function AlbumRail({
   dateLabels,
   artistNames,
   stats,
+  headerActions,
   headerless = false,
   headingSize = "default",
 }: AlbumRailProps) {
@@ -63,7 +66,14 @@ export function AlbumRail({
       {heading}
     </h3>
   ) : (
-    <SectionHeader heading={heading} description={description} seeAll={seeAll} headingId={headingId} size={headingSize} />
+    <SectionHeader
+      heading={heading}
+      description={description}
+      seeAll={seeAll}
+      actions={headerActions}
+      headingId={headingId}
+      size={headingSize}
+    />
   );
 
   if (layout === "scroll") {

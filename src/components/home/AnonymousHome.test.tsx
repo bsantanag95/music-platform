@@ -45,6 +45,7 @@ vi.mock("@/services/discovery/discovery", () => ({
   albumArtistNames: vi.fn().mockResolvedValue({}),
 }));
 vi.mock("@/lib/config/discovery", () => ({ isExploreEnabled: vi.fn().mockReturnValue(true) }));
+vi.mock("@/services/catalog/album-ratings", () => ({ getAlbumsCommunity: vi.fn().mockResolvedValue(new Map()) }));
 vi.mock("@/components/discovery/AlbumRail", () => ({ AlbumRail: () => null }));
 
 function includesType(node: unknown, type: unknown): boolean {
@@ -130,7 +131,7 @@ describe("AnonymousHome", () => {
     return findProps(element.props?.children, type);
   }
 
-  it("mejor valorados va en riel con el artista y el promedio de estrellas", async () => {
+  it("mejor valorados va en riel con el artista, la cifra y el selector de formato", async () => {
     vi.mocked(discovery.listTopRated).mockResolvedValue([{ ...album, avgStars: 4.25, ratingCount: 5 }]);
     vi.mocked(discovery.albumArtistNames).mockResolvedValue({ [album.id]: "Radiohead" });
 
@@ -139,7 +140,10 @@ describe("AnonymousHome", () => {
     const rail = findProps(element, AlbumRail)!;
     expect(rail.layout).toBe("scroll");
     expect(rail.artistNames).toEqual({ [album.id]: "Radiohead" });
-    expect(rail.stats).toEqual({ [album.id]: "★ 4,3" });
+    // La cifra la dibuja `CommunityStat` (estrellas o 1–100 según el formato elegido); aquí solo sus datos.
+    const stat = (rail.stats as Record<string, React.ReactElement<{ averageStars: number; score: number | null }>>)[album.id]!;
+    expect(stat.props).toEqual({ averageStars: 4.25, score: null });
+    expect(rail.headerActions).toBeTruthy();
   });
 
   it("los lanzamientos van como horario y el cierre ofrece explorar si está habilitado", async () => {
