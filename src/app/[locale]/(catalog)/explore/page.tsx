@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
+import { topRatedRail } from "@/components/home/top-rated";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { ReleaseTimetable } from "@/components/discovery/ReleaseTimetable";
 import type { HomeRelease } from "@/services/home/home";
@@ -372,9 +373,8 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
   const railArtistNames = await albumArtistNames(
     [explore.newReleases, explore.upcoming, explore.topRated, explore.popular.albums?.items ?? []].flat().map((album) => album.id),
   );
-  const starsFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  // Cifra que ubica a cada disco en su riel, sobre la carátula: el promedio en "Mejor valorados".
-  const topRatedStats = Object.fromEntries(explore.topRated.map((album) => [album.id, `★ ${starsFormat.format(album.avgStars)}`]));
+  // Cifra que ubica a cada disco en su riel, sobre la carátula: el promedio en "Mejor valorados" (estrellas o 1–100 a elección).
+  const topRatedCommunity = await topRatedRail(explore.topRated);
   const hasPopular = Boolean(explore.popular.albums || explore.popular.artists || explore.popular.songs);
   // Géneros: las seis primeras familias principales en grande y el resto (las secundarias al final) en el índice.
   const familyEntry = (bucket: FamilyBucket): FamilyEntry => ({
@@ -487,7 +487,8 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
         description={t("topRatedDescription", { min: MIN_RATINGS_PER_ALBUM })}
         albums={explore.topRated}
         artistNames={railArtistNames}
-        stats={topRatedStats}
+        stats={topRatedCommunity.stats}
+        headerActions={topRatedCommunity.headerActions}
         categoryLabels={categoryLabels}
         coverLabel={coverLabel}
       />

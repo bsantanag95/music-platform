@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { CommunityActivity } from "@/components/home/CommunityActivity";
 import { PublicLists } from "@/components/home/PublicLists";
 import { FeedPreview } from "@/components/home/FeedPreview";
@@ -14,7 +14,7 @@ import { HomeTierLists } from "@/components/home/HomeTierLists";
 import { PopularComments } from "@/components/home/PopularComments";
 import { PeopleCard } from "@/components/home/PeopleCard";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
-import { albumCategoryLabels, topRatedStats } from "@/components/home/top-rated";
+import { albumCategoryLabels, topRatedRail } from "@/components/home/top-rated";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
 import { albumArtistNames, listFeaturedCollections, listTopRated } from "@/services/discovery/discovery";
 import { CURATOR_USERNAME } from "@/services/discovery/constants";
@@ -66,11 +66,7 @@ interface AuthenticatedHomeProps {
 // comunidad en tarjetas si no sigue a nadie— (phase2); y lanzamientos como horario, colecciones curadas,
 // «Mejor valorados» solo para una cuenta sin actividad y «La comunidad» sin la actividad propia (phase3).
 export async function AuthenticatedHome({ user, onboardingPending, emailVerified }: AuthenticatedHomeProps) {
-  const [tHome, tCat, locale] = await Promise.all([
-    getTranslations("home"),
-    getTranslations("catalog.artist"),
-    getLocale(),
-  ]);
+  const [tHome, tCat] = await Promise.all([getTranslations("home"), getTranslations("catalog.artist")]);
   const exploreEnabled = isExploreEnabled();
 
   const [following, recentActivity, recentListens, backdropAlbums, resumeList, communityActivity, publicLists, popularComments, homeReleases, personalReleases, featuredCollections, , yearInvitation] =
@@ -118,6 +114,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
   const isNewAccount = lastTouch === null;
   const topRated = isNewAccount ? await listTopRated() : [];
   const topRatedArtists = topRated.length > 0 ? await albumArtistNames(topRated.map((album) => album.id)) : {};
+  const topRatedCommunity = await topRatedRail(topRated);
 
   // Tu valoración del objetivo de «Última vez», en forma de fila: si la entrada ya es una
   // valoración trae sus datos; si no, una consulta por el índice único (usuario, objetivo).
@@ -184,7 +181,7 @@ export async function AuthenticatedHome({ user, onboardingPending, emailVerified
               layout="scroll"
               headerless
               artistNames={topRatedArtists}
-              stats={topRatedStats(topRated, locale)}
+              stats={topRatedCommunity.stats}
             />
           </section>
         ) : null}

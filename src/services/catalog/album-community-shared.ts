@@ -84,6 +84,30 @@ export function summarizeRatings(
   };
 }
 
+/** Media de estrellas, nota de la comunidad y cantidad de un disco; media y nota sin umbral (lo aplica quien lo muestra). */
+export interface AlbumRatingStats {
+  average: number;
+  score: number | null;
+  count: number;
+}
+
+/** Agrupa las filas por disco y estrellas en media, nota de la comunidad y cantidad por disco (función pura). */
+export function summarizeRatingsByAlbum(
+  rows: (StarsScoreRow & { releaseGroupId: string | null })[],
+): Map<string, AlbumRatingStats> {
+  const byDisc = new Map<string, StarsScoreRow[]>();
+  for (const row of rows) {
+    if (row.releaseGroupId) byDisc.set(row.releaseGroupId, [...(byDisc.get(row.releaseGroupId) ?? []), row]);
+  }
+  return new Map(
+    [...byDisc].map(([id, discRows]) => {
+      const count = discRows.reduce((sum, row) => sum + row.n, 0);
+      const stars = discRows.reduce((sum, row) => sum + Number(row.stars) * row.n, 0);
+      return [id, { average: stars / count, score: communityScore(discRows), count }];
+    }),
+  );
+}
+
 /** Nota de la comunidad de una pista (solo existe con al menos 5 valoraciones). */
 export interface TrackCommunityRating {
   count: number;

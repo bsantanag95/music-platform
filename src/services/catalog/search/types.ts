@@ -76,7 +76,7 @@ export interface AlbumSearchResult {
    * Media de la comunidad con su cantidad (openspec: refine-search-results-phase3); `average` es `null` con menos
    * de 5 valoraciones (umbral del álbum).
    */
-  community?: { average: number | null; count: number };
+  community?: { average: number | null; score: number | null; count: number };
   /** Nota de quien busca, si tiene sesión y valoró el disco. */
   yourStars?: number | null;
   /**

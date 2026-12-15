@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { db } from "@/db";
 import { artist, credit, favorite, listenEntry, rating, userList, userListItem, wantToListenEntry } from "@/db/schema";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
-import { COMMUNITY_MIN_COUNT, communityScore, type StarsScoreRow } from "./album-community-shared";
+import { COMMUNITY_MIN_COUNT, summarizeRatingsByAlbum } from "./album-community-shared";
 import { isCoverResolved } from "./cover-resolution";
 import { DISCOGRAPHY_SECTIONS, discographySection, type DiscographySection } from "./discography-sections";
 import { isConcertVideo } from "@/lib/watch-links";
@@ -125,23 +125,6 @@ export function buildDiscographyView(
   };
 }
 
-/** Agrupa las filas por disco y estrellas en media, nota de la comunidad y cantidad por disco (función pura). */
-export function summarizeDiscRatings(
-  rows: (StarsScoreRow & { releaseGroupId: string | null })[],
-): Map<string, { average: number; score: number | null; count: number }> {
-  const byDisc = new Map<string, StarsScoreRow[]>();
-  for (const row of rows) {
-    if (row.releaseGroupId) byDisc.set(row.releaseGroupId, [...(byDisc.get(row.releaseGroupId) ?? []), row]);
-  }
-  return new Map(
-    [...byDisc].map(([id, discRows]) => {
-      const count = discRows.reduce((sum, row) => sum + row.n, 0);
-      const stars = discRows.reduce((sum, row) => sum + Number(row.stars) * row.n, 0);
-      return [id, { average: stars / count, score: communityScore(discRows), count }];
-    }),
-  );
-}
-
 export async function getArtistDiscography(artistId: string): Promise<ArtistDiscographyView> {
   const rows = await readArtistDiscography(artistId);
   const ids = rows.map((row) => row.id);
@@ -170,7 +153,7 @@ export async function getArtistDiscography(artistId: string): Promise<ArtistDisc
           .where(and(inArray(credit.releaseGroupId, appearanceIds), eq(credit.position, 0))),
   ]);
 
-  const ratings = summarizeDiscRatings(ratingRows);
+  const ratings = summarizeRatingsByAlbum(ratingRows);
   const primaryArtists = new Map(
     primaryRows.flatMap((r) => (r.releaseGroupId ? [[r.releaseGroupId, { id: r.id, name: r.name }] as const] : [])),
   );
