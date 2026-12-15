@@ -2,6 +2,8 @@
 // (openspec: redesign-album-page). Sin acceso a base de datos: los consumen tanto el
 // servicio (`album-community.ts`) como los componentes de la cabecera.
 
+import { scoreCenterForStars } from "@/lib/rating-range";
+
 /** Mínimo de valoraciones para mostrar media e histograma, y de personas para mostrar un conteo exacto. */
 export const COMMUNITY_MIN_COUNT = 5;
 
@@ -14,11 +16,34 @@ export const STAR_VALUES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const;
  */
 export type ThresholdedCount = { kind: "exact"; value: number } | { kind: "fewer"; threshold: number };
 
+/** Valoraciones agrupadas por estrellas, con cuántas traen puntaje detallado y la suma de esos puntajes. */
+export interface StarsScoreRow {
+  stars: string | number;
+  n: number;
+  scored: number;
+  scoreSum: number;
+}
+
+/**
+ * Nota de la comunidad 1–100 (openspec: add-community-score-badge D1): promedio donde cada valoración aporta su puntaje
+ * detallado o, si solo tiene estrellas, el centro de su banda; entero. `null` por debajo del umbral.
+ */
+export function communityScore(rows: StarsScoreRow[], min = COMMUNITY_MIN_COUNT): number | null {
+  const count = rows.reduce((sum, row) => sum + row.n, 0);
+  if (count < min) return null;
+  const total = rows.reduce(
+    (sum, row) => sum + row.scoreSum + (row.n - row.scored) * scoreCenterForStars(Number(row.stars)),
+    0,
+  );
+  return Math.min(100, Math.max(1, Math.round(total / count)));
+}
+
 export interface AlbumRatingSummary {
   count: number;
   /** `null` por debajo del umbral. */
   averageStars: number | null;
-  averageDetailedScore: number | null;
+  /** Nota de la comunidad 1–100; `null` por debajo del umbral. */
+  communityScore: number | null;
   /** Una cifra por valor de `STAR_VALUES`; `null` por debajo del umbral. */
   histogram: number[] | null;
 }
@@ -44,17 +69,17 @@ export function buildHistogram(rows: { stars: string | number; n: number }[]): n
 }
 
 export function summarizeRatings(
-  aggregate: { count: number; averageStars: number | null; averageDetailedScore: number | null },
-  histogramRows: { stars: string | number; n: number }[],
+  aggregate: { count: number; averageStars: number | null },
+  histogramRows: StarsScoreRow[],
   min = COMMUNITY_MIN_COUNT,
 ): AlbumRatingSummary {
   if (aggregate.count < min) {
-    return { count: aggregate.count, averageStars: null, averageDetailedScore: null, histogram: null };
+    return { count: aggregate.count, averageStars: null, communityScore: null, histogram: null };
   }
   return {
     count: aggregate.count,
     averageStars: aggregate.averageStars,
-    averageDetailedScore: aggregate.averageDetailedScore,
+    communityScore: communityScore(histogramRows, min),
     histogram: buildHistogram(histogramRows),
   };
 }

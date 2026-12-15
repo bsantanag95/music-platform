@@ -129,6 +129,10 @@ Cambio `redesign-album-page` (2026-09):
   en el propio panel, con o sin estrellas previas (ver "Entrada en cualquier orden");
   cambiar las estrellas descarta
   el puntaje detallado y lo avisa, en lugar de chocar con el `CHECK` de `rating`.
+- **Nota de la comunidad 1–100** (`add-community-score-badge`, ADR 0088): insignia circular arriba a la derecha de la
+  identidad del álbum y de la canción, solo el número con el borde del color del nivel. Es el promedio de las valoraciones
+  donde cada una aporta su puntaje detallado o, sin él, el centro de su banda (`scoreCenterForStars`); entero y solo
+  desde 5 valoraciones (bajo el umbral no se dibuja nada). La franja de comunidad sigue con la media en estrellas.
 - La pestaña **Reseñas** (`/album/{id}/reviews`) muestra un **índice** compacto: título (o,
   sin título, un extracto del inicio del cuerpo), estrellas vigentes del autor, autor y
   fecha, ordenable por más recientes, mejor nota y peor nota (`?sort=recent|best|worst`).

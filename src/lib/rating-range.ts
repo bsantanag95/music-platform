@@ -57,6 +57,15 @@ export function scoreForStars(stars: number): number {
 }
 
 /**
+ * Centro de la banda de unas estrellas: lo que aporta a la nota de la comunidad una valoración sin puntaje detallado
+ * (openspec: add-community-score-badge D1). Puede ser fraccionario (½★ → 10,5); quien promedia redondea al final.
+ */
+export function scoreCenterForStars(stars: number): number {
+  const { min, max } = scoreRange(stars);
+  return (min + max) / 2;
+}
+
+/**
  * Lleva una media de estrellas (continua, ½–5) a la escala 1–100 interpolando entre los puntos medios de las bandas
  * (openspec: rescale-detailed-score-bands D5). Con los puntos medios, el corte entre dos niveles cae entre dos valores
  * de estrellas, y una media exacta de 4 queda en el mismo nivel que una valoración de 4★.

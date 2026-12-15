@@ -889,6 +889,8 @@
       "histogramMin": "½★",
       "histogramMax": "5★",
       "fewerShort": "<{threshold}",
+      "scoreLabel": "Community score: {score} out of 100",
+      "scoreTitle": "Community score · {count, plural, one {# rating} other {# ratings}}",
       "appearsInLists": "{count, plural, one {Appears in # list} other {Appears in # lists}}",
       "commentsLink": "{count, plural, one {# comment} other {# comments}}"
     },

@@ -9,6 +9,7 @@ vi.mock("@/services/lists/discovery", () => ({ countPublicListsContainingItem: m
 
 const {
   buildHistogram,
+  communityScore,
   getAlbumCommunityStats,
   getCommunityFavoriteRecordings,
   pickCommunityFavorites,
@@ -57,24 +58,45 @@ describe("thresholdCount", () => {
 
 describe("summarizeRatings", () => {
   const rows = [
-    { stars: "5.0", n: 3 },
-    { stars: "0.5", n: 2 },
+    { stars: "5.0", n: 3, scored: 0, scoreSum: 0 },
+    { stars: "0.5", n: 2, scored: 0, scoreSum: 0 },
   ];
 
   it("con 4 valoraciones devuelve el conteo sin media ni histograma", () => {
-    expect(summarizeRatings({ count: 4, averageStars: 3.9, averageDetailedScore: 80 }, rows)).toEqual({
+    expect(summarizeRatings({ count: 4, averageStars: 3.9 }, rows)).toEqual({
       count: 4,
       averageStars: null,
-      averageDetailedScore: null,
+      communityScore: null,
       histogram: null,
     });
   });
 
   it("con 5 valoraciones devuelve media e histograma completo", () => {
-    const summary = summarizeRatings({ count: 5, averageStars: 3.2, averageDetailedScore: 64 }, rows);
+    const summary = summarizeRatings({ count: 5, averageStars: 3.2 }, rows);
     expect(summary.averageStars).toBe(3.2);
-    expect(summary.averageDetailedScore).toBe(64);
+    // 3 de 5★ sin afinar (98) y 2 de ½★ sin afinar (10,5): (3·98 + 2·10,5) / 5 = 63,0.
+    expect(summary.communityScore).toBe(63);
     expect(summary.histogram).toEqual([2, 0, 0, 0, 0, 0, 0, 0, 0, 3]);
+  });
+});
+
+describe("communityScore", () => {
+  it("promedia el puntaje de quien afinó y el centro de banda de quien no", () => {
+    // 4 valoraciones de 4★ sin afinar (88) y una de 4★ con 90 → (4·88 + 90) / 5 = 88,4.
+    expect(communityScore([{ stars: "4.0", n: 5, scored: 1, scoreSum: 90 }])).toBe(88);
+  });
+
+  it("es nula bajo el umbral", () => {
+    expect(communityScore([{ stars: "5.0", n: 4, scored: 4, scoreSum: 396 }])).toBeNull();
+  });
+
+  it("5 valoraciones de 5★ sin afinar dan 98", () => {
+    expect(communityScore([{ stars: "5.0", n: 5, scored: 0, scoreSum: 0 }])).toBe(98);
+  });
+
+  it("nunca sale de 1–100", () => {
+    expect(communityScore([{ stars: "0.5", n: 5, scored: 5, scoreSum: 5 }])).toBe(1);
+    expect(communityScore([{ stars: "5.0", n: 5, scored: 5, scoreSum: 500 }])).toBe(100);
   });
 });
 
@@ -87,10 +109,10 @@ describe("buildHistogram", () => {
 describe("getAlbumCommunityStats", () => {
   it("combina los agregados y aplica los umbrales", async () => {
     queueSelects(
-      [{ count: 12, averageStars: 4.25, averageDetailedScore: 86.5 }],
+      [{ count: 12, averageStars: 4.25 }],
       [
-        { stars: "4.0", n: 5 },
-        { stars: "4.5", n: 7 },
+        { stars: "4.0", n: 5, scored: 2, scoreSum: 180 },
+        { stars: "4.5", n: 7, scored: 0, scoreSum: 0 },
       ],
       [{ n: 3 }],
       [{ n: 2 }],
@@ -103,7 +125,8 @@ describe("getAlbumCommunityStats", () => {
     expect(stats.ratings).toEqual({
       count: 12,
       averageStars: 4.25,
-      averageDetailedScore: 86.5,
+      // 4★: 180 + 3·88 = 444; 4,5★: 7·93 = 651; (444 + 651) / 12 = 91,25.
+      communityScore: 91,
       histogram: [0, 0, 0, 0, 0, 0, 0, 5, 7, 0],
     });
     expect(stats.reviewCount).toBe(3);
@@ -115,7 +138,7 @@ describe("getAlbumCommunityStats", () => {
 
   it("cuenta personas distintas: el conteo llega ya agregado por usuario", async () => {
     // Una persona con dos copias es una sola fila en count(distinct user_id).
-    queueSelects([{ count: 0, averageStars: null, averageDetailedScore: null }], [], [{ n: 0 }], [{ n: 5 }], [{ n: 5 }]);
+    queueSelects([{ count: 0, averageStars: null }], [], [{ n: 0 }], [{ n: 5 }], [{ n: 5 }]);
     mocks.countLists.mockResolvedValue(0);
 
     const stats = await getAlbumCommunityStats("rg-1");

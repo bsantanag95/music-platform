@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquetas · el puntaje 1–100 con protagonismo</title>
+<style>
+  :root { --ink:#14120f; --surface:#1f1b17; --border:#2e2a24; --paper:#f2ede4; --muted:#a89e8e; --amber:#e8b84b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper); font:15px/1.5 system-ui,sans-serif; padding:24px; max-width:1180px; margin-inline:auto; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:36px 0 6px; } h3 { font-size:14px; margin:0 0 4px; }
+  p { margin:0 0 8px; color:var(--muted); font-size:13px; } small { color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; margin-top:8px; }
+  th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; } td b { color:var(--paper); }
+  .tag { font-size:11px; border:1px solid var(--border); border-radius:99px; padding:0 7px; color:var(--muted); white-space:nowrap; }
+  .tag.ok { color:#86c96a; border-color:#86c96a; } .tag.no { color:#e0614f; border-color:#e0614f; } .tag.mid { color:var(--amber); border-color:var(--amber); }
+  .toolbar { display:flex; gap:8px; margin:10px 0 14px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; font-size:12.5px; color:var(--paper); background:none; border:1px solid var(--border); border-radius:6px; padding:3px 10px; cursor:pointer; }
+  button[aria-pressed=true] { border-color:var(--amber); color:var(--amber); }
+  .grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:20px; align-items:start; }
+  .frame { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:16px; }
+  .hero { display:grid; grid-template-columns:84px 1fr auto; gap:14px; align-items:start; }
+  .cover { width:84px; height:84px; border-radius:4px; background:linear-gradient(135deg,#3a342d,#1a1713); border:1px solid var(--border); }
+  .title { font-size:22px; font-weight:600; line-height:1.15; } .artist { color:var(--amber); font-size:14px; }
+  .meta { font:11.5px ui-monospace,monospace; color:var(--muted); margin-top:6px; }
+  .chip { display:inline-flex; align-items:baseline; gap:2px; border-radius:6px; padding:1px 7px; font:600 13px ui-monospace,monospace; }
+  .chip small { font-weight:400; font-size:.7em; color:inherit; opacity:.8; }
+  .stamp { display:flex; flex-direction:column; align-items:center; border-radius:8px; padding:8px 14px 6px; min-width:96px; }
+  .stamp b { font:700 40px/1 ui-monospace,monospace; } .stamp b small { font-size:14px; font-weight:400; opacity:.8; color:inherit; }
+  .stamp span { font:11px ui-monospace,monospace; margin-top:4px; opacity:.85; }
+  .stamp.empty { background:none; border:1px dashed var(--border); color:var(--muted); }
+  .strip { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; border:1px solid var(--border); border-radius:6px; margin-top:12px; }
+  .strip > div { padding:8px 12px; border-left:1px solid var(--border); } .strip > div:first-child { border-left:0; }
+  .strip .v { font-size:19px; font-weight:600; display:block; } .strip .l { font:11.5px ui-monospace,monospace; color:var(--muted); }
+  .stars { color:var(--amber); letter-spacing:1px; }
+  .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .dual { display:flex; gap:10px; }
+  .mini { width:100%; font-size:12.5px; } .mini td, .mini th { padding:5px 6px; }
+  .dim { opacity:.55; }
+</style>
+</head>
+<body>
+<h1>El puntaje 1–100 con protagonismo</h1>
+<p>Auditoría de dónde vive hoy el 1–100, y tres maneras de subirlo al nivel de las estrellas. Lo nuevo central: <b style="color:var(--paper)">la nota de la comunidad en 1–100</b>, arriba a la derecha de cada álbum y canción.</p>
+
+<h2>1 · Dónde está hoy el 1–100</h2>
+<table>
+  <tr><th>Lugar</th><th>Qué muestra</th><th>Rol hoy</th></tr>
+  <tr><td><b>Panel «Tu relación»</b> (álbum y canción), menú «…» de un disco</td><td>Casilla «/100» propia + tira de cifras (cambio de la semana pasada)</td><td><span class="tag ok">entrada a la par de las estrellas</span></td></tr>
+  <tr><td><b>Cabecera del álbum y de la canción</b> · franja de comunidad</td><td>Solo <b>Media ★ 4,3</b>, nº de valoraciones, coleccionistas. <b>Nada en 1–100</b></td><td><span class="tag no">ausente</span></td></tr>
+  <tr><td><b>Tabla de la discografía</b> (columna Media) y tarjetas «★ 4,3»</td><td>Media de la comunidad solo en estrellas; «Tú» muestra tu nota</td><td><span class="tag no">ausente (comunidad)</span></td></tr>
+  <tr><td><b>Explora / Mejor valorados</b>, género, búsqueda, tarjetas de álbum</td><td>Orden y cifras en estrellas</td><td><span class="tag no">ausente</span></td></tr>
+  <tr><td><b>Lista de canciones del álbum</b>, compositor de reseñas, láminas «Valora lo que falta»</td><td>Solo estrellas para puntuar</td><td><span class="tag no">no se puede puntuar en 1–100</span></td></tr>
+  <tr><td><b>Mi biblioteca de valoraciones</b> (/me/ratings)</td><td>Ficha de color, bandeja «Por afinar», gráfico por niveles</td><td><span class="tag ok">protagonista</span></td></tr>
+  <tr><td><b>Actividad, Inicio, perfiles, reseñas</b></td><td>Estrellas + ficha de color; en la forma compacta <b>86/100 reemplaza</b> a las estrellas</td><td><span class="tag mid">secundario</span></td></tr>
+  <tr><td><b>Tier lists, Tops, láminas</b></td><td>Niveles S–F por puntaje; la ficha aparece solo si se activa</td><td><span class="tag mid">interno, poco visible</span></td></tr>
+  <tr><td><b>Torneos</b> (siembra)</td><td>Ordena por <code>estrellas×1000 + puntaje</code>; el usuario no lo ve</td><td><span class="tag mid">invisible</span></td></tr>
+  <tr><td><b>Tier de la comunidad del artista</b></td><td>Convierte la media de estrellas a 1–100 solo para elegir el nivel S–F</td><td><span class="tag mid">calculado, no mostrado</span></td></tr>
+</table>
+<p style="margin-top:10px">Hallazgo clave: <b style="color:var(--paper)">la comunidad no tiene 1–100 en ninguna parte</b>. El contrato guarda <code>averageDetailedScore</code> pero promedia solo a quienes afinaron (sesgado) y la spec actual prohíbe mostrarlo. Hace falta una definición nueva.</p>
+
+<h2>2 · Cómo se calcula «la nota de la comunidad»</h2>
+<table>
+  <tr><th>Opción</th><th>Cómo</th><th>Problema</th></tr>
+  <tr><td>a) Promedio de los puntajes detallados</td><td>lo que existe hoy</td><td>solo cuentan quienes afinaron; con 40 valoraciones y 3 afinadas, dice 3 votos</td></tr>
+  <tr><td><b>b) Cada valoración aporta su puntaje, o el centro de su banda si no afinó</b> <span class="tag ok">recomendada</span></td><td><code>avg(coalesce(detailed, centro de banda))</code>, mínimo 5 valoraciones</td><td>mezcla real con estimado; se aclara en una nota «incluye valoraciones solo con estrellas»</td></tr>
+  <tr><td>c) Convertir la media de estrellas</td><td>lo que ya hace el tier del artista (<code>scoreForAverageStars</code>)</td><td>ignora los puntajes finos; no distingue un 4★ de 86 de uno de 90</td></tr>
+</table>
+
+<h2>3 · Cabecera del álbum y la canción: tres propuestas</h2>
+<div class="toolbar">
+  <small>Estado de la comunidad:</small>
+  <button data-state="many" aria-pressed="true">128 valoraciones</button>
+  <button data-state="few" aria-pressed="false">3 valoraciones (bajo el umbral)</button>
+  <button data-state="none" aria-pressed="false">sin valoraciones</button>
+  <small style="margin-left:12px">Tu nota:</small>
+  <button data-own="yes" aria-pressed="true">88</button>
+  <button data-own="no" aria-pressed="false">sin nota</button>
+</div>
+<div class="grid3" id="variants"></div>
+
+<h2>4 · Dónde más subirlo (aplica a cualquiera de las tres)</h2>
+<div class="grid3">
+  <div class="frame"><h3>Discografía · columna «Media»</h3><p>La media pasa de «★ 4,3» a la ficha 91 con las estrellas pequeñas al lado; ordenable.</p>
+    <table class="mini" id="disco"></table></div>
+  <div class="frame"><h3>Tarjetas de álbum / Explora</h3><p>La ficha de la comunidad en la esquina de la carátula, solo con ≥ 5 valoraciones.</p>
+    <div class="row" id="cards"></div></div>
+  <div class="frame"><h3>Puntuar en la lista de canciones</h3><p>Hoy solo estrellas. Se añade la casilla «/100» compacta al abrir la fila (como en el panel).</p>
+    <div id="track"></div></div>
+</div>
+
+<script>
+const COLORS = [[91,'#2fae5a'],[81,'#86c96a'],[71,'#b3cd4c'],[61,'#e6d94f'],[51,'#ec9a45'],[21,'#e0614f'],[1,'#b2352f']];
+const paint = n => { const c = COLORS.find(x => n >= x[0])[1]; return `background:${c};color:${n <= 20 ? '#f2ede4' : '#14120f'}`; };
+const chip = (n, big) => `<span class="chip" style="${paint(n)}${big ? ';font-size:17px;padding:3px 9px' : ''}">${n}<small>/100</small></span>`;
+const stars = (s) => `<span class="stars">${'★'.repeat(Math.floor(s))}${s % 1 ? '½' : ''}</span>`;
+let st = { state: 'many', own: 'yes' };
+
+const comm = () => ({ many: { score: 91, avg: 4.3, n: 128 }, few: { score: null, avg: null, n: 3 }, none: { score: null, avg: null, n: 0 } })[st.state];
+const hero = (right, below) => `<div class="hero"><div class="cover"></div><div><div class="title">The Albums</div><div class="artist">Bon Jovi</div><div class="meta">2017 · 195 pistas</div></div><div>${right}</div></div>${below}`;
+const ownLine = () => st.own === 'yes' ? `<div class="row" style="margin-top:10px"><small>Tu nota</small> ${stars(4)} ${chip(88)}</div>` : '';
+
+function stampFull(c) {
+  if (c.score) return `<div class="stamp" style="${paint(c.score)}"><b>${c.score}<small>/100</small></b><span>Comunidad · ${c.n}</span></div>`;
+  return `<div class="stamp empty"><b style="font-size:30px">—</b><span>${c.n ? `faltan ${5 - c.n} valoraciones` : 'sin valoraciones'}</span></div>`;
+}
+function variantA(c) {
+  const right = c.score || st.noneShown !== false ? stampFull(c) : '';
+  const below = `<div class="strip"><div><span class="v">${c.avg ? '★ ' + String(c.avg).replace('.', ',') : '—'}</span><span class="l">media en estrellas</span></div><div><span class="v">${c.n}</span><span class="l">valoraciones</span></div><div><span class="v">212</span><span class="l">la tienen</span></div></div>` + ownLine();
+  return hero(right, below);
+}
+function variantB(c) {
+  const first = c.score
+    ? `<div style="${paint(c.score)};border-radius:6px 0 0 6px"><span class="v" style="font-size:26px;font-family:ui-monospace,monospace">${c.score}<small style="font-size:12px;font-weight:400">/100</small></span><span class="l" style="color:inherit;opacity:.85">comunidad</span></div>`
+    : `<div><span class="v dim">—</span><span class="l">comunidad</span></div>`;
+  const strip = `<div class="strip">${first}<div><span class="v">${c.avg ? '★ ' + String(c.avg).replace('.', ',') : '—'}</span><span class="l">media</span></div><div><span class="v">${c.n}</span><span class="l">valoraciones</span></div><div><span class="v">212</span><span class="l">la tienen</span></div></div>`;
+  return hero('', strip + ownLine());
+}
+function variantC(c) {
+  const duo = `<div class="dual">${c.score ? `<div class="stamp" style="${paint(c.score)}"><b>${c.score}</b><span>Comunidad</span></div>` : `<div class="stamp empty"><b style="font-size:26px">—</b><span>Comunidad</span></div>`}${st.own === 'yes' ? `<div class="stamp" style="${paint(88)}"><b>88</b><span>Tú</span></div>` : `<div class="stamp empty"><b style="font-size:26px">+</b><span>Tú</span></div>`}</div>`;
+  const below = `<div class="strip"><div><span class="v">${c.avg ? '★ ' + String(c.avg).replace('.', ',') : '—'}</span><span class="l">media en estrellas</span></div><div><span class="v">${c.n}</span><span class="l">valoraciones</span></div><div><span class="v">212</span><span class="l">la tienen</span></div></div>`;
+  return hero(duo, below);
+}
+function render() {
+  const c = comm();
+  const defs = [
+    ['A · Sello en la esquina', 'La nota de la comunidad como sello de color arriba a la derecha de la cabecera. Es lo primero que se ve; las estrellas quedan como detalle en la franja.', variantA],
+    ['B · Primera celda de la franja', 'Sin elemento nuevo: la franja de comunidad abre con una celda grande en el color del nivel. Más discreto y más barato de implementar.', variantB],
+    ['C · Comunidad frente a Tú', 'Dos sellos juntos: comunidad y tu nota. Es la que más protagonismo da y la que invita a puntuar (el sello «+» abre la casilla). Ocupa el espacio de las acciones de arriba a la derecha.', variantC],
+  ];
+  document.getElementById('variants').innerHTML = defs.map(([t, d, f]) => `<div><h3>${t}</h3><p>${d}</p><div class="frame">${f(c)}</div></div>`).join('');
+  document.getElementById('disco').innerHTML = `<tr><th>Disco</th><th>Media</th><th>Tú</th></tr>` + [['The Albums', 91, 88], ['Slippery', 84, null], ['Keep the Faith', 78, 80], ['Lost Highway', null, null]]
+    .map(([t, m, y]) => `<tr><td>${t}</td><td>${m ? chip(m) : '<span class="dim">—</span>'}</td><td>${y ? chip(y) : '<span class="dim">—</span>'}</td></tr>`).join('');
+  document.getElementById('cards').innerHTML = [['The Albums', 91], ['Slippery', 84], ['Lost Highway', null]].map(([t, m]) => `<div style="width:92px"><div class="cover" style="width:92px;height:92px;position:relative">${m ? `<span class="chip" style="${paint(m)};position:absolute;right:4px;top:4px">${m}</span>` : ''}</div><small>${t}</small></div>`).join('');
+  document.getElementById('track').innerHTML = `<table class="mini"><tr><td>1 · Runaway</td><td>${stars(4)}</td><td>${chip(88)}</td></tr><tr><td>2 · Roulette</td><td>${stars(3.5)}</td><td><span class="chip" style="border:1px dashed var(--border);color:var(--muted)">––<small>/100</small></span></td></tr></table>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.state) st.state = b.dataset.state;
+  if (b.dataset.own) st.own = b.dataset.own;
+  document.querySelectorAll('button[data-state]').forEach(x => x.setAttribute('aria-pressed', x.dataset.state === st.state));
+  document.querySelectorAll('button[data-own]').forEach(x => x.setAttribute('aria-pressed', x.dataset.own === st.own));
+  render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { albumHref, artistHref, songSegment } from "@/lib/catalog-links";
 import { encodeId } from "@/lib/slug";
@@ -205,7 +205,7 @@ function discTracks(total: number, at: number, discs = 1) {
 }
 
 const STATS = {
-  ratings: { count: 128, averageStars: 4.3 },
+  ratings: { count: 128, averageStars: 4.3, communityScore: 88 },
   reactions: { count: 60, top: "obsessed" },
   favorites: { kind: "exact", value: 41 },
   listCount: 23,
@@ -254,6 +254,15 @@ describe("página de canción", () => {
     await expect(SongPage({ params: Promise.resolve({ id: RID }) })).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
+  it("muestra la nota de la comunidad en la insignia y no la dibuja bajo el umbral", async () => {
+    await renderPage();
+    expect(screen.getByRole("img", { name: "Nota de la comunidad: 88 sobre 100" })).toHaveTextContent("88");
+    cleanup();
+    mocks.loadSongCommunity.mockResolvedValue({ ...STATS, ratings: { count: 3, averageStars: null, communityScore: null } });
+    await renderPage();
+    expect(screen.queryByTestId("community-score-badge")).not.toBeInTheDocument();
+  });
+
   it("tarjeta: antetítulo, ficha en dos columnas con disco y pista, y comunidad", async () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "November Rain" })).toBeInTheDocument();
@@ -274,7 +283,7 @@ describe("página de canción", () => {
 
   it("comunidad con poca actividad: una línea con las cantidades en lugar de tarjetas vacías", async () => {
     mocks.loadSongCommunity.mockResolvedValue({
-      ratings: { count: 1, averageStars: null },
+      ratings: { count: 1, averageStars: null, communityScore: null },
       reactions: { count: 0, top: null },
       favorites: { kind: "exact", value: 0 },
       listCount: 0,
@@ -288,7 +297,7 @@ describe("página de canción", () => {
     const { listComments } = await import("@/services/social");
     vi.mocked(listComments).mockResolvedValueOnce({ comments: [], page: 1, pageSize: 20, hasNext: false, total: 1 });
     mocks.loadSongCommunity.mockResolvedValue({
-      ratings: { count: 0, averageStars: null },
+      ratings: { count: 0, averageStars: null, communityScore: null },
       reactions: { count: 0, top: null },
       favorites: { kind: "exact", value: 0 },
       listCount: 0,
@@ -301,7 +310,7 @@ describe("página de canción", () => {
 
   it("comunidad con algún dato: la franja del álbum, sin celdas vacías ni guiones", async () => {
     mocks.loadSongCommunity.mockResolvedValue({
-      ratings: { count: 3, averageStars: null },
+      ratings: { count: 3, averageStars: null, communityScore: null },
       reactions: { count: 2, top: null },
       favorites: { kind: "exact", value: 12 },
       listCount: 0,
@@ -320,7 +329,7 @@ describe("página de canción", () => {
 
   it("sin ninguna actividad ni listas, la tarjeta no dibuja el bloque de comunidad", async () => {
     mocks.loadSongCommunity.mockResolvedValue({
-      ratings: { count: 0, averageStars: null },
+      ratings: { count: 0, averageStars: null, communityScore: null },
       reactions: { count: 0, top: null },
       favorites: { kind: "exact", value: 0 },
       listCount: 0,
