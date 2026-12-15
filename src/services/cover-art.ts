@@ -67,7 +67,11 @@ export async function resolveCoverThumbUrl(releaseGroupMbid: string): Promise<st
   if (!releaseGroupMbid) return null;
   const url = coverThumbUrl(releaseGroupMbid);
   try {
-    const response = await fetch(url, { method: "HEAD", redirect: "manual" });
+    const response = await fetch(url, {
+      method: "HEAD",
+      redirect: "manual",
+      signal: AbortSignal.timeout(COVER_MIRROR.headTimeoutMs),
+    });
     return response.status >= 200 && response.status < 400 ? url : null;
   } catch {
     return null;

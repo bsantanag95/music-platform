@@ -1,5 +1,6 @@
 import { buildIntentDestination } from "@/lib/laminas/intent";
 import { NextRequest, NextResponse } from "next/server";
+import { log } from "@/lib/log";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { GoogleOAuthAdapter, getGoogleOAuthConfig } from "@/services/auth/providers";
 import { consumeOAuthFlowCookies, isAccountIntent, resolveLocale, type OAuthFlowState } from "@/services/auth/oauth-flow";
@@ -109,13 +110,15 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   let tokenResponse;
   try {
     tokenResponse = await adapter.exchangeCode(code, flowState.codeVerifier);
-  } catch {
+  } catch (error) {
+    log.warn("[oauth] Google no canjeó el código", { error });
     return errorRedirect(locale, "OAUTH_CALLBACK_INVALID");
   }
   let claims;
   try {
     claims = await adapter.validateIdToken(tokenResponse.idToken, flowState.nonce);
-  } catch {
+  } catch (error) {
+    log.warn("[oauth] no se pudo validar el id_token de Google", { error });
     return errorRedirect(locale, "OAUTH_TOKEN_INVALID");
   }
 

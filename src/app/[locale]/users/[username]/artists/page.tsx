@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -28,7 +29,8 @@ export default async function ProfileArtistsPage({ params }: PageProps) {
   let profile;
   try {
     profile = await getProfileByUsername(username, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     await redirectIfRenamed(username, "/artists");
     notFound();
   }

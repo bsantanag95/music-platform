@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import ProfileArtistsPage from "./page";
@@ -59,8 +60,14 @@ describe("ProfileArtistsPage", () => {
   });
 
   it("perfil inexistente → notFound", async () => {
-    mocks.getProfileByUsername.mockRejectedValue(new Error("USER_NOT_FOUND"));
+    mocks.getProfileByUsername.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "x"));
     await expect(run()).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("un fallo de la base no es un 404: sube al límite de error", async () => {
+    mocks.getProfileByUsername.mockRejectedValue(new Error("connect ECONNREFUSED"));
+    await expect(run()).rejects.toThrow("ECONNREFUSED");
+    expect(notFound).not.toHaveBeenCalled();
   });
 
   it("perfil accesible: pide página 1 de hasta 50 y renderiza una celda por artista", async () => {

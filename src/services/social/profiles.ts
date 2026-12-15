@@ -1,6 +1,6 @@
 import { and, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, userFollow } from "@/db/schema";
+import { appUser } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import {
   PROFILE_VISIBILITIES,
@@ -193,24 +193,6 @@ async function followerCounts(ids: string[]): Promise<Map<string, number>> {
     )})
     GROUP BY f.followed_id`);
   return new Map(rows.map((row) => [row.id, Number(row.n)]));
-}
-
-export async function isApprovedFollower(
-  ownerId: string,
-  candidateId: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: userFollow.id })
-    .from(userFollow)
-    .where(
-      and(
-        eq(userFollow.followerId, candidateId),
-        eq(userFollow.followedId, ownerId),
-        eq(userFollow.status, "accepted"),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
 }
 
 function serializeOwnProfile(user: {

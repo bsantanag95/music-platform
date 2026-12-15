@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -108,7 +109,7 @@ describe("ProfileConnectionsView", () => {
   });
 
   it("perfil inexistente → notFound", async () => {
-    mocks.getProfileByUsername.mockRejectedValue(new Error("USER_NOT_FOUND"));
+    mocks.getProfileByUsername.mockRejectedValue(new ApiError("USER_NOT_FOUND", 404, "x"));
     await expect(ProfileConnectionsView({ username: "ana", kind: "followers" })).rejects.toThrow("NEXT_NOT_FOUND");
   });
 

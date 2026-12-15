@@ -33,6 +33,7 @@ describe("createResendTransport", () => {
     const [url, init] = call;
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.method).toBe("POST");
+    expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
     expect(init.headers).toEqual({
       Authorization: "Bearer re_123",
       "Content-Type": "application/json",

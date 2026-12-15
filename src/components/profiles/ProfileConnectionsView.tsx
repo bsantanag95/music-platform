@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -30,7 +31,8 @@ export async function loadConnectionsProfile(username: string, path: string) {
   const viewerId = session?.user.id ?? null;
   try {
     return { session, viewerId, profile: await getProfileByUsername(username, viewerId) };
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     await redirectIfRenamed(username, path);
     notFound();
   }

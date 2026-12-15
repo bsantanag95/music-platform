@@ -21,6 +21,9 @@ export function createS3Driver(
     endpoint,
     region: "auto",
     credentials: { accessKeyId, secretAccessKey },
+    // El SDK no pone tope: un almacenamiento que no responde retendría la subida del avatar o la tarea de carátulas sin fin.
+    // Sin `throwOnRequestTimeout` el SDK solo avisa en consola y sigue esperando.
+    requestHandler: { connectionTimeout: 5_000, requestTimeout: 15_000, throwOnRequestTimeout: true },
   });
 
   return {

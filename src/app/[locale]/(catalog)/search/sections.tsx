@@ -32,7 +32,9 @@ import { displayCount } from "@/services/catalog/search/display-count";
 import { getCurrentUser } from "@/services/auth/authorization";
 import { SearchErrorState } from "@/components/catalog/SearchErrorState";
 import { searchHref } from "@/components/catalog/search-types";
+import { ApiError } from "@/lib/api/errors";
 import { artistHref } from "@/lib/catalog-links";
+import { log } from "@/lib/log";
 import {
   BroadQueryHint,
   CatalogOnlyNotice,
@@ -103,6 +105,14 @@ interface SectionProps {
   advanced?: boolean;
 }
 
+/**
+ * La sección responde con su estado de error en vez de tumbar la página, así que el fallo no llega a `onRequestError`: se
+ * registra aquí. Un `ApiError` es una degradación esperable (MusicBrainz no respondió); lo demás es un fallo propio.
+ */
+function logSearchFailure(type: SearchType, error: unknown): void {
+  log[error instanceof ApiError ? "warn" : "error"]("[search] la búsqueda falló", { type, error });
+}
+
 // ---------- Artistas
 
 export async function ArtistSection({
@@ -122,7 +132,8 @@ export async function ArtistSection({
   let local: ArtistSearchResponse;
   try {
     local = await searchArtists(query, { filters: artistFilters(criteria), localOnly: true });
-  } catch {
+  } catch (error) {
+    logSearchFailure("artist", error);
     return <SearchErrorState />;
   }
 
@@ -201,7 +212,8 @@ async function ArtistRemote({
       filters: artistFilters(criteria),
       catalog: artistCatalogFilters(criteria),
     });
-  } catch {
+  } catch (error) {
+    logSearchFailure("artist", error);
     return <SearchErrorState query={query} />;
   }
 
@@ -434,7 +446,8 @@ async function AlbumRemote({
   try {
     response = await searchAlbums(query, { ...albumOptions(criteria), catalog: albumCatalogFilters(criteria), decade });
     response = { ...response, results: await withViewerStars(response.results, viewerId ?? null) };
-  } catch {
+  } catch (error) {
+    logSearchFailure("album", error);
     return <SearchErrorState query={query} />;
   }
   const empty = response.results.length === 0;
@@ -567,7 +580,8 @@ async function SongRemote({
   let response: SongSearchResponse;
   try {
     response = await searchSongs(query, { filters: songFilters(criteria) });
-  } catch {
+  } catch (error) {
+    logSearchFailure("song", error);
     return <SearchErrorState query={query} />;
   }
   const empty = response.results.length === 0;

@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -31,7 +32,8 @@ async function ProfileDiaryPage({ params }: PageProps) {
   let profile;
   try {
     profile = await getProfileByUsername(username, viewerId);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     await redirectIfRenamed(username, "/diary");
     notFound();
   }

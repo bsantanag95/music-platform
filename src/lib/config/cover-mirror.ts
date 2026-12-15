@@ -17,9 +17,10 @@ export const COVER_MIRROR = {
   revalidateDays: 90,
   /** Timeout del `GET` que sigue las redirecciones de CAA. */
   fetchTimeoutMs: 8_000,
+  /** Timeout del `HEAD` del detalle, que bloquea el render (~0,8 s normal): agotado, la página sale sin carátula. */
+  headTimeoutMs: 4_000,
   /** Requests concurrentes del backfill (no martillar archive.org). */
   backfillConcurrency: 2,
 } as const;
 
 export const NEGATIVE_RETRY_MS = COVER_MIRROR.negativeRetryDays * DAY_MS;
-export const REVALIDATE_MS = COVER_MIRROR.revalidateDays * DAY_MS;

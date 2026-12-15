@@ -1,3 +1,4 @@
+import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { getOwnedList } from "@/services/lists/lists";
@@ -16,7 +17,8 @@ async function ListDetailPage({ params }: { params: Promise<{ listId: string }> 
   let list;
   try {
     list = await getOwnedList(listId, user.id);
-  } catch {
+  } catch (error) {
+    rethrowUnexpected(error);
     notFound();
   }
 

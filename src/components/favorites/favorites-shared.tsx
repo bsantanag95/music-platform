@@ -37,13 +37,6 @@ export function sectionTitleKey(
   return "sectionSongs";
 }
 
-export function countForType(
-  counts: { artist: number; "release-group": number; recording: number },
-  type: SocialTargetType,
-): number {
-  return counts[type];
-}
-
 export interface FavoriteGroup {
   type: SocialTargetType;
   favorites: Favorite[];
