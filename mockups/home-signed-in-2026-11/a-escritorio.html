@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Escritorio — Inicio con sesión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  /* A · Escritorio: el feed manda en la columna ancha; lo propio vive en una columna lateral fija. */
+  .greet { padding: 28px 0 22px; border-bottom: 1px solid var(--line); }
+  .greet .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .greet h1 { font-family: var(--display); font-weight: 500; font-size: clamp(22px, 2vw, 28px); letter-spacing: -.01em; }
+  .greet h1 a { color: var(--amber); }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+  .quick a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--data); font-size: 13px; color: var(--paper); background: var(--s1); }
+  .quick a:hover { border-color: rgba(232,184,75,.6); color: var(--amber); }
+  .quick svg { width: 16px; height: 16px; color: var(--muted); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; padding-top: 32px; padding-bottom: 96px; align-items: start; }
+  aside.side { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 28px; }
+
+  /* Feed */
+  .feed { display: flex; flex-direction: column; }
+  .entry { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 18px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+  .entry:first-child { padding-top: 4px; }
+  .entry .cv { width: 72px; }
+  .who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--data); font-size: 13px; color: var(--muted); }
+  .who b { color: var(--paper); font-weight: 500; }
+  .who .av { width: 22px; height: 22px; font-size: 10px; }
+  .entry h3 { font-family: var(--display); font-weight: 500; font-size: 19px; margin-top: 6px; line-height: 1.2; }
+  .entry h3 span { color: var(--muted); font-weight: 400; font-size: 15px; font-family: var(--body); }
+  .entry .acts { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; align-items: center; }
+  .entry blockquote { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--petrol); font-size: 16px; color: var(--paper); }
+  .entry blockquote small { display: block; color: var(--muted); font-size: 14px; }
+  .entry.quiet { grid-template-columns: 72px minmax(0, 1fr); padding: 12px 0; }
+  .entry.quiet .cv { width: 40px; margin-left: 32px; }
+  .entry.quiet p { font-family: var(--data); font-size: 13px; color: var(--muted); align-self: center; }
+  .entry.quiet p b { color: var(--paper); font-weight: 500; }
+  .more { margin-top: 18px; }
+
+  .community { margin-top: 56px; }
+  .crow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .ccard { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--s1); }
+  .ccard .cv { width: 56px; }
+  .ccard p { font-family: var(--data); font-size: 12px; color: var(--muted); }
+  .ccard h4 { font-family: var(--display); font-weight: 500; font-size: 15px; line-height: 1.2; margin: 3px 0; }
+
+  /* Columna lateral */
+  .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--s1); padding: 18px; }
+  .panel h2 { font-family: var(--display); font-weight: 500; font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .panel h2 a { font-family: var(--data); font-size: 12px; color: var(--muted); font-weight: 400; }
+  .last { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .last .cv { width: 88px; }
+  .last small { font-family: var(--data); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .last h3 { font-family: var(--display); font-weight: 500; font-size: 18px; line-height: 1.2; margin: 4px 0; }
+  .last .btn { margin-top: 14px; width: 100%; }
+  .trail li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: center; }
+  .trail li:first-child { border-top: 0; padding-top: 0; }
+  .trail .cv { width: 40px; border-radius: 4px; }
+  .trail p { font-size: 14px; line-height: 1.3; }
+  .trail small { display: block; font-family: var(--data); font-size: 12px; color: var(--muted); }
+  .resume { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .mos { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 64px; height: 64px; border-radius: 6px; overflow: hidden; }
+  .mos .cv { border-radius: 0; aspect-ratio: auto; width: 100%; height: 100%; }
+  .resume h3 { font-family: var(--display); font-weight: 500; font-size: 16px; }
+  .resume p { font-family: var(--data); font-size: 12px; color: var(--muted); }
+  .rel li { display: grid; grid-template-columns: 52px 40px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .rel li:first-child { border-top: 0; padding-top: 0; }
+  .rel .d { font-family: var(--data); font-size: 12px; color: var(--muted); }
+  .rel .cv { width: 40px; border-radius: 4px; }
+  .rel p { font-size: 14px; line-height: 1.25; }
+  .rel small { display: block; color: var(--muted); font-size: 13px; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 12px; }
+  .note a { color: var(--amber); }
+
+  /* Cuenta nueva */
+  .steps { border: 1px solid var(--line); border-radius: 14px; background: var(--s1); padding: 28px; }
+  .steps h2 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 2.2vw, 30px); letter-spacing: -.02em; }
+  .steps > p { color: var(--muted); margin-top: 6px; max-width: 56ch; }
+  .steps ol { margin-top: 22px; display: grid; gap: 14px; counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: 10px; background: var(--ink); border: 1px solid var(--line); }
+  .steps li::before { counter-increment: s; content: counter(s); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; color: var(--amber); border: 1px solid rgba(232,184,75,.4); }
+  .steps h3 { font-family: var(--display); font-weight: 500; font-size: 17px; }
+  .steps li p { font-size: 15px; color: var(--muted); margin-top: 2px; }
+  .steps .field { margin-top: 12px; display: flex; gap: 8px; }
+  .steps .field label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 7px; color: var(--muted); font-family: var(--data); font-size: 14px; background: var(--s1); }
+  .steps .field svg { width: 16px; height: 16px; }
+  .steps .acts { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .notice { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; border: 1px solid rgba(232,184,75,.35); border-radius: 12px; padding: 14px; background: var(--s1); }
+  .notice i { width: 36px; height: 36px; border-radius: 50%; background: rgba(232,184,75,.12); display: grid; place-items: center; color: var(--amber); font-style: normal; }
+  .notice h3 { font-family: var(--display); font-weight: 500; font-size: 15px; }
+  .notice p { font-size: 14px; color: var(--muted); }
+  .notice a { display: inline-block; margin-top: 6px; font-family: var(--data); font-size: 13px; color: var(--amber); }
+  .colls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .coll { border: 1px solid var(--line); border-radius: 10px; background: var(--s1); padding: 12px; }
+  .coll .fan { display: flex; margin-bottom: 10px; }
+  .coll .fan .cv { width: 56px; border: 2px solid var(--s1); margin-left: -22px; }
+  .coll .fan .cv:first-child { margin-left: 0; }
+  .coll h4 { font-family: var(--display); font-weight: 500; font-size: 15px; line-height: 1.2; }
+  .coll p { font-family: var(--data); font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    aside.side { position: static; display: grid; grid-template-columns: 1fr 1fr; }
+    .crow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .colls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .greet .wrap { flex-direction: column; align-items: flex-start; gap: 14px; }
+    .quick { flex-wrap: nowrap; overflow-x: auto; width: calc(100% + 2 * var(--pad)); margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad) 4px; scrollbar-width: none; }
+    .quick a { flex: none; }
+    aside.side { grid-template-columns: minmax(0, 1fr); }
+    /* En el teléfono lo propio va primero: «Última vez» sube sobre el feed. */
+    .layout { display: flex; flex-direction: column; align-items: stretch; }
+    aside.side { display: contents; }
+    aside.side > * { order: 2; }
+    aside.side > .panel:not(.later), aside.side > .notice { order: 0; }
+    .layout > div { order: 1; }
+    .entry { grid-template-columns: 56px minmax(0, 1fr); gap: 14px; }
+    .entry .cv { width: 56px; }
+    .entry.quiet { grid-template-columns: 56px minmax(0, 1fr); }
+    .entry.quiet .cv { margin-left: 16px; }
+    .crow { grid-template-columns: minmax(0, 1fr); }
+    .steps { padding: 20px; }
+    .steps .field { flex-direction: column; }
+  }
+</style>
+</head>
+<body data-page="a-escritorio.html">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-diary" viewBox="0 0 24 24"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 8h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></g></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h10"/></g></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="bar">
+    <a class="logo" href="#"><i>♪</i><span class="name">music-platform</span></a>
+    <nav aria-label="Principal"><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Comunidad</a></nav>
+    <span class="search"><svg><use href="#i-search"/></svg>Buscar artistas</span>
+    <div class="right">
+      <span class="data lang" style="font-size:12px;color:var(--muted)">ES · EN</span>
+      <a class="add" href="#">+ Añadir</a>
+      <span class="icon only-narrow"><svg><use href="#i-search"/></svg></span>
+      <span class="icon"><svg><use href="#i-bell"/></svg></span>
+      <span class="me"><span class="av only-used">B</span><span class="av only-new">S</span><span class="only-used">besantanag95</span><span class="only-new">smoke_home_f12b4a</span></span>
+      <span class="icon only-narrow"><svg><use href="#i-menu"/></svg></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="greet" aria-label="Saludo">
+    <div class="wrap">
+      <h1 class="only-used">Buenas noches, <a href="#">@besantanag95</a></h1>
+      <h1 class="only-new">Te damos la bienvenida, <a href="#">@smoke_home_f12b4a</a></h1>
+      <nav class="quick only-used" aria-label="Tu biblioteca">
+        <a href="#"><svg><use href="#i-diary"/></svg>Diario</a>
+        <a href="#"><svg><use href="#i-heart"/></svg>Favoritos</a>
+        <a href="#"><svg><use href="#i-list"/></svg>Listas</a>
+        <a href="#"><svg><use href="#i-disc"/></svg>Colección física</a>
+        <a href="#"><svg><use href="#i-path"/></svg>Progreso</a>
+      </nav>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <!-- Columna principal -->
+    <div>
+      <!-- CUENTA CON USO: el feed de quienes sigues, sin caja con scroll propio -->
+      <section class="only-used" aria-labelledby="h-feed">
+        <div class="sh"><div><h2 id="h-feed">De quienes sigues</h2></div><a class="see" href="#">Ver toda la actividad →</a></div>
+        <ul class="feed">
+          <li class="entry"><i class="cv" data-cover="mbf"></i><div>
+            <p class="who"><span class="av">N</span><b>Nombre Cambiado</b> · hace 2 meses</p>
+            <h3>Man’s Best Friend <span>· Sabrina Carpenter</span></h3>
+            <div class="acts"><span class="rate"><span data-stars="4.5"></span><b>4,5</b></span><span class="chip amb">Favorito</span><span class="chip">Primera escucha</span><span class="chip">Colección · CD</span></div>
+          </div></li>
+          <li class="entry"><i class="cv" data-cover="newjersey"></i><div>
+            <p class="who"><span class="av">T</span><b>@taxix95882</b> · valoró y reseñó · hace 2 meses</p>
+            <h3>New Jersey <span>· Geographer</span></h3>
+            <div class="acts"><span class="rate"><span data-stars="5"></span><b>5,0</b></span></div>
+            <blockquote>Perfect!<small>Leer la reseña completa →</small></blockquote>
+          </div></li>
+          <li class="entry"><i class="cv" data-cover="too-fast"></i><div>
+            <p class="who"><span class="av">N</span><b>Nombre Cambiado</b> · primera escucha · hace 2 meses</p>
+            <h3>Too Fast for Love <span>· Mötley Crüe</span></h3>
+            <div class="acts"><span class="chip">Me gustó</span></div>
+          </div></li>
+          <li class="entry"><i class="cv" data-cover="feelgood"></i><div>
+            <p class="who"><span class="av">N</span><b>Nombre Cambiado</b> · primera escucha · hace 2 meses</p>
+            <h3>Dr. Feelgood <span>· Mötley Crüe</span></h3>
+          </div></li>
+          <li class="entry quiet"><i class="cv disc"></i><p><b>Nombre Cambiado</b> armó una lista para completar: AAAAAAAAAa · hace 2 meses</p></li>
+        </ul>
+        <a class="btn btn-line more" href="#">Ver más de quienes sigues</a>
+      </section>
+
+      <!-- CUENTA NUEVA: un solo bloque de primeros pasos, sin cajas apiladas -->
+      <section class="steps only-new" aria-labelledby="h-steps">
+        <h2 id="h-steps">Tu Inicio se arma con lo que hagas</h2>
+        <p>Tres pasos y esta página se llena de lo tuyo y de la gente que sigas. Ninguno es obligatorio.</p>
+        <ol>
+          <li><div><h3>Registra un disco que hayas escuchado</h3><p>Sin valorar ni reseñar: solo que lo escuchaste.</p>
+            <div class="field"><label><svg><use href="#i-search"/></svg>¿Qué escuchaste últimamente?</label><a class="btn btn-primary" href="#">Buscar</a></div></div></li>
+          <li><div><h3>Sigue a alguien</h3><p>Verás aquí lo que escucha, valora y comenta.</p>
+            <div class="acts"><a class="btn btn-line" href="#">Buscar gente</a></div></div></li>
+          <li><div><h3>Cuenta qué música te gusta</h3><p>Tus géneros y artistas de cabecera, para tu perfil.</p>
+            <div class="acts"><a class="btn btn-line" href="#">Completar mi perfil</a></div></div></li>
+        </ol>
+      </section>
+
+      <section class="community" aria-labelledby="h-com">
+        <div class="sh"><div><h2 id="h-com" class="only-used">También en la comunidad</h2><h2 class="only-new">Lo que se escucha en la comunidad</h2></div><a class="see" href="#">Ver todo →</a></div>
+        <div class="crow">
+          <article class="ccard"><i class="cv" data-cover="okcomputer"></i><div><p>@besantanag95000</p><h4>OK Computer</h4><span class="compact">99/100</span></div></article>
+          <article class="ccard"><i class="cv" data-cover="thebends"></i><div><p>@besantanag95000</p><h4>The Bends</h4><span class="compact">97/100</span></div></article>
+          <article class="ccard"><i class="cv" data-cover="inrainbows"></i><div><p>@besantanag95000</p><h4>In Rainbows</h4><span class="compact">80/100</span></div></article>
+          <article class="ccard only-new"><i class="cv" data-cover="pablohoney"></i><div><p>@besantanag95000</p><h4>Pablo Honey</h4><span class="compact">58/100</span></div></article>
+          <article class="ccard only-new"><i class="cv" data-cover="too-fast"></i><div><p>@besantanag95</p><h4>Too Fast for Love</h4><span class="compact">77/100</span></div></article>
+          <article class="ccard only-new"><i class="cv" data-cover="mbf"></i><div><p>Nombre Cambiado</p><h4>Man’s Best Friend</h4><span class="compact">4,5</span></div></article>
+        </div>
+      </section>
+
+      <section class="community only-new" aria-labelledby="h-colls">
+        <div class="sh"><div><h2 id="h-colls">Colecciones para empezar</h2><p>Selecciones curadas para tu primera escucha.</p></div><a class="see" href="#">Ver todas →</a></div>
+        <div class="colls">
+          <a class="coll" href="#"><div class="fan"><i class="cv" data-cover="w16"></i><i class="cv" data-cover="w8"></i><i class="cv" data-cover="w19"></i></div><h4>Novedades esenciales</h4><p>12 álbumes</p></a>
+          <a class="coll" href="#"><div class="fan"><i class="cv" data-cover="w24"></i><i class="cv" data-cover="w29"></i><i class="cv" data-cover="w21"></i></div><h4>Un disco por década</h4><p>8 álbumes</p></a>
+          <a class="coll" href="#"><div class="fan"><i class="cv" data-cover="w5"></i><i class="cv" data-cover="w6"></i><i class="cv" data-cover="w23"></i></div><h4>Para entrar a Hip hop</h4><p>9 álbumes</p></a>
+          <a class="coll" href="#"><div class="fan"><i class="cv" data-cover="w31"></i><i class="cv" data-cover="w17"></i><i class="cv" data-cover="w11"></i></div><h4>Cumplen años en noviembre</h4><p>12 álbumes</p></a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Columna lateral -->
+    <aside class="side" aria-label="Lo tuyo">
+      <section class="panel only-used" aria-labelledby="h-last">
+        <h2 id="h-last">Última vez <a href="#">hace 5 días</a></h2>
+        <div class="last"><i class="cv" data-cover="too-fast"></i><div><small>Valoraste</small><h3>Too Fast for Love</h3><p class="muted" style="font-size:14px">Mötley Crüe</p><span class="rate" style="margin-top:6px"><span data-stars="4"></span><b>77/100</b></span></div></div>
+        <a class="btn btn-line" href="#">Registrar otra escucha</a>
+      </section>
+
+      <section class="notice only-new" aria-label="Verifica tu email"><i>✉</i><div><h3>Verifica tu email</h3><p>Te ayuda a recuperar la cuenta si olvidas la contraseña.</p><a href="#">Reenviar correo</a></div></section>
+
+      <section class="panel only-used later" aria-labelledby="h-trail">
+        <h2 id="h-trail">Tu rastro <a href="#">Ver diario</a></h2>
+        <ul class="trail">
+          <li><i class="cv" data-cover="too-fast"></i><p>Valoraste <b>Too Fast for Love</b><small>hace 5 días · 77/100</small></p></li>
+          <li><i class="cv" data-cover="feelgood"></i><p>Escuchaste 6 discos, entre ellos <b>Dr. Feelgood</b><small>hace 3 semanas</small></p></li>
+          <li><i class="cv" data-cover="bonjovi"></i><p>Primera escucha de <b>Bon Jovi</b><small>hace 1 mes · privado</small></p></li>
+          <li><i class="cv disc"></i><p>Armaste 6 listas para completar<small>hace 1 mes</small></p></li>
+        </ul>
+      </section>
+
+      <section class="panel only-used later" aria-labelledby="h-resume">
+        <h2 id="h-resume">Retoma una lista <a href="#">Ver todas</a></h2>
+        <a class="resume" href="#"><span class="mos"><i class="cv" data-cover="hysteria"></i><i class="cv disc"></i><i class="cv disc"></i><i class="cv disc"></i></span><div><h3>2000 Rock/Metal</h3><p>Álbumes · 1 disco · para completar</p></div></a>
+      </section>
+
+      <section class="panel later" aria-labelledby="h-rel">
+        <h2 id="h-rel">Lanzamientos <a href="#">Calendario</a></h2>
+        <ul class="rel">
+          <li><span class="d">13 nov</span><i class="cv" data-cover="u2"></i><p>Carnaval de Luz<small>U2</small></p></li>
+          <li><span class="d">12 nov</span><i class="cv" data-cover="eminem"></i><p>Infinite EP<small>Eminem</small></p></li>
+          <li><span class="d">20 nov</span><i class="cv" data-cover="toro"></i><p>Unusua<small>Toro y Moi · próximo</small></p></li>
+          <li><span class="d">6 nov</span><i class="cv" data-cover="kol"></i><p>O My Beloved<small>Kings of Leon</small></p></li>
+        </ul>
+        <p class="note">Populares. Sigue artistas y aquí verás los tuyos. <a href="#">Buscar artistas</a></p>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="base.js"></script>
+</body>
+</html>

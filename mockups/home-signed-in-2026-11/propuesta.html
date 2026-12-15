@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta elegida — Inicio con sesión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  /* C · Continuidad: el mismo sistema que la portada pública nueva (contenedor ancho, títulos de
+     sección grandes, tarjetas, mosaico y horario), con lo propio arriba. */
+  .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+  .hero::before { content: ""; position: absolute; inset: 0; background: url(wall.webp) center / cover; opacity: .12; -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 95%); mask-image: linear-gradient(90deg, transparent 35%, #000 95%); }
+  .hero .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding-top: 44px; padding-bottom: 44px; align-items: center; }
+  .hero h1 { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4vw, 60px); line-height: 1; letter-spacing: -.03em; }
+  .hero h1 span { color: var(--amber); }
+  .hero .sub { margin-top: 12px; color: var(--muted); font-size: 18px; max-width: 42ch; }
+  .tiles { margin-top: 26px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; max-width: 640px; }
+  .tiles a { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(31,27,23,.85); font-family: var(--display); font-size: 14px; }
+  .tiles a:hover { border-color: rgba(232,184,75,.6); color: var(--amber); }
+  .tiles svg { width: 20px; height: 20px; color: var(--muted); }
+  .resume-big { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 22px; align-items: center; padding: 20px; border: 1px solid var(--line-2); border-radius: 16px; background: rgba(31,27,23,.92); backdrop-filter: blur(8px); }
+  .resume-big .cv { width: 180px; border-radius: 10px; box-shadow: 0 24px 48px -24px rgba(0,0,0,.9); }
+  .resume-big small { font-family: var(--data); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .resume-big h2 { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.1; margin: 6px 0 2px; }
+  .resume-big .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+
+  .body { display: flex; flex-direction: column; gap: 72px; padding-top: 56px; padding-bottom: 104px; }
+  .sh h2 { font-size: clamp(28px, 2.6vw, 40px); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .card { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); }
+  .card.wide { grid-column: span 2; grid-template-columns: 112px minmax(0, 1fr); }
+  .card .cv { width: 80px; }
+  .card.wide .cv { width: 112px; }
+  .card .who { font-family: var(--data); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+  .card .who b { color: var(--paper); font-weight: 500; }
+  .card h3 { font-family: var(--display); font-weight: 500; font-size: 17px; line-height: 1.2; margin: 4px 0; }
+  .card h3 span { color: var(--muted); font-family: var(--body); font-weight: 400; font-size: 14px; }
+  .card q { display: block; margin-top: 6px; font-size: 15px; color: var(--muted); }
+  .card .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+  .tt li { display: grid; grid-template-columns: 64px 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .tt .d { font-family: var(--data); font-size: 12px; color: var(--muted); }
+  .tt .cv { width: 40px; border-radius: 4px; }
+  .tt p { font-family: var(--display); font-size: 15px; line-height: 1.25; }
+  .tt small { display: block; color: var(--muted); font-family: var(--body); font-size: 14px; }
+  .st { font-family: var(--data); font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--s2); color: var(--muted); }
+  .st.next { background: rgba(232,184,75,.15); color: var(--amber); }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 8px; gap: 2px; }
+  .seg span { font-family: var(--data); font-size: 12px; padding: 5px 10px; border-radius: 6px; color: var(--muted); }
+  .seg .on { background: var(--s2); color: var(--paper); }
+  .trail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .trail a { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--s1); }
+  .trail .cv { width: 100%; border-radius: 6px; }
+  .trail h4 { font-family: var(--display); font-weight: 500; font-size: 14px; margin-top: 8px; line-height: 1.2; }
+  .trail p { font-family: var(--data); font-size: 12px; color: var(--muted); }
+
+  .mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 13rem 13rem; gap: 14px; }
+  .tile { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); position: relative; overflow: hidden; }
+  .tile.big { grid-column: span 2; grid-row: span 2; }
+  .tile .grid4 { position: absolute; inset: 16px 16px auto 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile .fan { position: absolute; top: 16px; left: 16px; display: flex; }
+  .tile .fan .cv { width: 84px; margin-left: -34px; border: 2px solid var(--s1); }
+  .tile .fan .cv:first-child { margin-left: 0; }
+  .tile h3 { font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.15; position: relative; }
+  .tile.big h3 { font-size: 28px; }
+  .tile p { font-family: var(--data); font-size: 12px; color: var(--muted); position: relative; }
+  .people { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); }
+  .people i { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; color: var(--amber); font-style: normal; border: 1px solid var(--line); }
+
+  /* Cuenta nueva */
+  .steps { margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 720px; }
+  .step { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(31,27,23,.9); display: flex; flex-direction: column; gap: 6px; }
+  .step b { font-family: var(--display); font-size: 13px; color: var(--amber); }
+  .step h3 { font-family: var(--display); font-weight: 500; font-size: 16px; line-height: 1.2; }
+  .step p { font-size: 14px; color: var(--muted); }
+  .step .btn { margin-top: auto; min-height: 40px; }
+  .verify { margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .verify a { color: var(--amber); font-family: var(--data); font-size: 13px; }
+  .welcome-art { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; transform: rotate(-3deg); }
+  .welcome-art .cv { border-radius: 8px; box-shadow: 0 16px 30px -16px rgba(0,0,0,.9); }
+
+  @media (max-width: 1100px) {
+    .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .welcome-art { display: none; }
+  }
+  @media (max-width: 720px) {
+    .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 30%; overflow-x: auto; scrollbar-width: none; }
+    .resume-big { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 14px; }
+    .resume-big .cv { width: 104px; }
+    .resume-big h2 { font-size: 20px; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .card.wide { grid-column: auto; grid-template-columns: 80px minmax(0, 1fr); }
+    .card.wide .cv { width: 80px; }
+    .trail { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 42%; overflow-x: auto; scrollbar-width: none; }
+    .mosaic { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
+    .mosaic .tile { flex: 0 0 78%; min-height: 15rem; scroll-snap-align: start; }
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    .tt li { grid-template-columns: 52px 36px minmax(0, 1fr); }
+    .tt .cv { width: 36px; }
+    .tt .st { grid-column: 3; justify-self: start; }
+    .sh { flex-wrap: wrap; }
+  }
+
+  /* Propuesta elegida: C + el campo de registro de B + «Lo último que escuchaste» de B + la regla del feed de A. */
+  .hero .wrap { align-items: start; }
+  .hi { font-family: var(--data); font-size: 14px; color: var(--muted); }
+  .hi a { color: var(--amber); }
+  .hero h1.q { margin-top: 8px; }
+  .composer { margin-top: 20px; display: flex; gap: 10px; max-width: 640px; }
+  .composer label { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 12px; background: rgba(31,27,23,.95); color: var(--muted); font-size: 17px; }
+  .composer label svg { width: 20px; height: 20px; }
+  .ctx { margin-top: 10px; font-family: var(--data); font-size: 13px; color: var(--muted); max-width: 60ch; }
+  .tiles { margin-top: 22px; }
+  .shelf { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: none; }
+  .shelf li { scroll-snap-align: start; }
+  .shelf .cv { width: 100%; border-radius: 8px; }
+  .shelf h3 { font-family: var(--display); font-weight: 500; font-size: 15px; line-height: 1.2; margin-top: 10px; }
+  .shelf p { font-size: 13px; color: var(--muted); }
+  .shelf .meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .shelf .when { font-family: var(--data); font-size: 12px; color: var(--muted); }
+  .grouped { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 10px; font-family: var(--data); font-size: 13px; color: var(--muted); }
+  .grouped b { color: var(--paper); font-weight: 500; }
+  .grouped a { color: var(--amber); }
+  .more { margin-top: 16px; display: flex; justify-content: center; }
+  .lst { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); }
+  .mos { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 64px; height: 64px; border-radius: 6px; overflow: hidden; }
+  .mos .cv { border-radius: 0; aspect-ratio: auto; width: 100%; height: 100%; }
+  .lst h4 { font-family: var(--display); font-weight: 500; font-size: 16px; }
+  .lst p { font-family: var(--data); font-size: 12px; color: var(--muted); }
+  .lst .go { font-family: var(--data); font-size: 13px; color: var(--amber); white-space: nowrap; }
+  .next-steps { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 15px; color: var(--muted); }
+  .next-steps a { font-family: var(--data); font-size: 13px; color: var(--amber); }
+  @media (max-width: 720px) {
+    .shelf { grid-auto-columns: 42%; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad) 6px; }
+  }
+</style>
+</head>
+<body data-page="propuesta.html">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-diary" viewBox="0 0 24 24"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 8h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></g></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h10"/></g></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/></g></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="bar">
+    <a class="logo" href="#"><i>♪</i><span class="name">music-platform</span></a>
+    <nav aria-label="Principal"><a href="#">Explorar</a><a href="#">Listas</a><a href="#">Comunidad</a></nav>
+    <span class="search"><svg><use href="#i-search"/></svg>Buscar artistas</span>
+    <div class="right">
+      <span class="data lang" style="font-size:12px;color:var(--muted)">ES · EN</span>
+      <a class="add" href="#">+ Añadir</a>
+      <span class="icon only-narrow"><svg><use href="#i-search"/></svg></span>
+      <span class="icon"><svg><use href="#i-bell"/></svg></span>
+      <span class="me"><span class="av only-used">B</span><span class="av only-new">S</span><span class="only-used">besantanag95</span><span class="only-new">smoke_home_f12b4a</span></span>
+      <span class="icon only-narrow"><svg><use href="#i-menu"/></svg></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h-hero">
+    <div class="wrap">
+      <div class="only-used">
+        <p class="hi">Buenas noches, <a href="#">besantanag95</a></p>
+        <h1 id="h-hero" class="q">¿Qué escuchaste hoy?</h1>
+        <div class="composer"><label><svg><use href="#i-search"/></svg>Busca un disco o una canción</label></div>
+        <p class="ctx">Eliges el disco y lo anotas; el contexto y la valoración son opcionales.</p>
+        <nav class="tiles" aria-label="Tu biblioteca">
+          <a href="#"><svg><use href="#i-diary"/></svg>Diario</a>
+          <a href="#"><svg><use href="#i-heart"/></svg>Favoritos</a>
+          <a href="#"><svg><use href="#i-list"/></svg>Listas</a>
+          <a href="#"><svg><use href="#i-disc"/></svg>Colección</a>
+          <a href="#"><svg><use href="#i-path"/></svg>Progreso</a>
+        </nav>
+      </div>
+      <article class="resume-big only-used" aria-label="Última vez">
+        <i class="cv" data-cover="too-fast"></i>
+        <div>
+          <small>Última vez · hace 5 días</small>
+          <h2>Too Fast for Love</h2>
+          <p class="muted">Mötley Crüe</p>
+          <span class="rate" style="margin-top:8px"><span data-stars="4"></span><b>77/100</b></span>
+          <div class="acts"><a class="btn btn-line" href="#">Lo volví a escuchar</a><a class="btn btn-ghost" href="#">Ver disco</a></div>
+        </div>
+      </article>
+
+      <div class="only-new">
+        <p class="hi">Te damos la bienvenida, <a href="#">smoke_home_f12b4a</a></p>
+        <h1 class="q">¿Qué escuchaste hoy?</h1>
+        <div class="composer"><label><svg><use href="#i-search"/></svg>Busca un disco o una canción</label></div>
+        <p class="ctx">Tu Inicio se llena con lo que anotas y con la gente que sigues. Un disco que conozcas basta para empezar.</p>
+        <p class="next-steps">También puedes <a href="#">buscar gente para seguir</a><a href="#">completar tu perfil musical</a></p>
+        <p class="verify">Te enviamos un correo para verificar tu email. <a href="#">Reenviar</a></p>
+      </div>
+      <div class="welcome-art only-new" aria-hidden="true">
+        <i class="cv" data-cover="w24"></i><i class="cv" data-cover="w12"></i><i class="cv" data-cover="w19"></i><i class="cv" data-cover="w21"></i>
+        <i class="cv" data-cover="w8"></i><i class="cv" data-cover="w15"></i><i class="cv" data-cover="w16"></i><i class="cv" data-cover="w17"></i>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap body">
+    <!-- Lo último que escuchaste (de B): antes del feed -->
+    <section class="only-used" aria-labelledby="h-shelf">
+      <div class="sh"><div><h2 id="h-shelf">Lo último que escuchaste</h2><p>Tu diario, sin abrir el diario.</p></div><a class="see" href="#">Ver diario →</a></div>
+      <ul class="shelf">
+        <li><i class="cv" data-cover="too-fast"></i><h3>Too Fast for Love</h3><p>Mötley Crüe</p><div class="meta"><span class="compact">77/100</span><span class="when">· 5 días</span></div></li>
+        <li><i class="cv" data-cover="feelgood"></i><h3>Dr. Feelgood</h3><p>Mötley Crüe</p><div class="meta"><span class="chip">Primera escucha</span><span class="when">3 sem.</span></div></li>
+        <li><i class="cv" data-cover="shout"></i><h3>Shout at the Devil</h3><p>Mötley Crüe</p><div class="meta"><span class="chip">Repetición</span><span class="when">1 mes</span></div></li>
+        <li><i class="cv" data-cover="bonjovi"></i><h3>Bon Jovi</h3><p>Bon Jovi</p><div class="meta"><span class="chip">Primera escucha</span><span class="when">1 mes</span></div></li>
+        <li><i class="cv" data-cover="hysteria"></i><h3>Hysteria</h3><p>Def Leppard</p><div class="meta"><span class="compact">4,5</span><span class="when">· 2 meses</span></div></li>
+        <li><i class="cv" data-cover="pyromania"></i><h3>Pyromania</h3><p>Def Leppard</p><div class="meta"><span class="chip">Redescubrimiento</span><span class="when">2 meses</span></div></li>
+      </ul>
+    </section>
+
+    <!-- De quienes sigues (con uso) / Comunidad (nueva) -->
+    <section aria-labelledby="h-feed">
+      <div class="sh"><div><h2 id="h-feed" class="only-used">De quienes sigues</h2><h2 class="only-new">Lo que se escucha en la comunidad</h2><p class="only-used">Escuchas, valoraciones y reseñas de la gente que elegiste seguir.</p><p class="only-new">Mientras no sigas a nadie, esto es lo más reciente de toda la comunidad.</p></div><a class="see" href="#">Ver toda la actividad →</a></div>
+      <div class="cards only-used">
+        <article class="card wide"><i class="cv" data-cover="newjersey"></i><div><p class="who"><span><b>@taxix95882</b> · reseñó</span><span>hace 2 meses</span></p><h3>New Jersey <span>· Geographer</span></h3><span class="compact">5,0</span><q>Perfect!</q></div></article>
+        <article class="card"><i class="cv" data-cover="mbf"></i><div><p class="who"><span><b>Nombre Cambiado</b></span><span>2 meses</span></p><h3>Man’s Best Friend <span>· Sabrina Carpenter</span></h3><span class="compact">4,5</span><div class="chips"><span class="chip amb">Favorito</span><span class="chip">CD</span></div></div></article>
+        <article class="card"><i class="cv" data-cover="too-fast"></i><div><p class="who"><span><b>Nombre Cambiado</b></span><span>2 meses</span></p><h3>Too Fast for Love <span>· Mötley Crüe</span></h3><div class="chips"><span class="chip">Primera escucha</span><span class="chip">Me gustó</span></div></div></article>
+        <article class="card"><i class="cv" data-cover="feelgood"></i><div><p class="who"><span><b>Nombre Cambiado</b></span><span>2 meses</span></p><h3>Dr. Feelgood <span>· Mötley Crüe</span></h3><div class="chips"><span class="chip">Primera escucha</span></div></div></article>
+        <article class="card"><i class="cv" data-cover="shout"></i><div><p class="who"><span><b>Nombre Cambiado</b></span><span>2 meses</span></p><h3>Shout at the Devil <span>· Mötley Crüe</span></h3><span class="compact">82/100</span></div></article>
+      </div>
+      <p class="grouped only-used"><span><b>Nombre Cambiado</b> armó 6 listas para completar</span><a href="#">Ver cuáles</a></p>
+      <div class="more only-used"><a class="btn btn-line" href="#">Ver más actividad</a></div>
+      <div class="cards only-new">
+        <article class="card wide"><i class="cv" data-cover="okcomputer"></i><div><p class="who"><span><b>@besantanag95000</b> · valoró</span><span>hace 5 días</span></p><h3>OK Computer <span>· Radiohead</span></h3><span class="compact">99/100</span></div></article>
+        <article class="card"><i class="cv" data-cover="thebends"></i><div><p class="who"><span><b>@besantanag95000</b></span><span>5 días</span></p><h3>The Bends <span>· Radiohead</span></h3><span class="compact">97/100</span></div></article>
+        <article class="card"><i class="cv" data-cover="inrainbows"></i><div><p class="who"><span><b>@besantanag95000</b></span><span>5 días</span></p><h3>In Rainbows <span>· Radiohead</span></h3><span class="compact">80/100</span></div></article>
+        <article class="card"><i class="cv" data-cover="too-fast"></i><div><p class="who"><span><b>@besantanag95</b></span><span>5 días</span></p><h3>Too Fast for Love <span>· Mötley Crüe</span></h3><span class="compact">77/100</span></div></article>
+        <article class="card"><i class="cv" data-cover="mbf"></i><div><p class="who"><span><b>Nombre Cambiado</b></span><span>2 meses</span></p><h3>Man’s Best Friend <span>· Sabrina Carpenter</span></h3><span class="compact">4,5</span></div></article>
+      </div>
+    </section>
+
+    <!-- Lo tuyo reciente + lanzamientos -->
+    <div class="two">
+      <section class="only-used" aria-labelledby="h-resume">
+        <div class="sh"><div><h2 id="h-resume">Retoma una lista</h2><p>Tu lista con actividad más reciente que ya tiene discos.</p></div><a class="see" href="#">Tus listas →</a></div>
+        <a class="lst" href="#"><span class="mos"><i class="cv" data-cover="hysteria"></i><i class="cv" data-cover="pyromania"></i><i class="cv" data-cover="shout"></i><i class="cv" data-cover="feelgood"></i></span><span><h4>2000 Rock/Metal</h4><p>Álbumes · 4 discos</p></span><span class="go">Seguir →</span></a>
+      </section>
+      <section class="only-new" aria-labelledby="h-top">
+        <div class="sh"><div><h2 id="h-top">Mejor valorados</h2><p>Lo que más alto puntúa la comunidad.</p></div><a class="see" href="#">Ver en Explorar →</a></div>
+        <div class="trail">
+          <a href="#"><i class="cv" data-cover="okcomputer"></i><h4>OK Computer</h4><p>★ 4,8 · Radiohead</p></a>
+          <a href="#"><i class="cv" data-cover="thebends"></i><h4>The Bends</h4><p>★ 4,7 · Radiohead</p></a>
+          <a href="#"><i class="cv" data-cover="w24"></i><h4>Kind of Blue</h4><p>★ 4,6 · Miles Davis</p></a>
+        </div>
+      </section>
+      <section aria-labelledby="h-rel">
+        <div class="sh"><div><h2 id="h-rel">Lanzamientos</h2></div><span class="seg"><span class="on only-used">De tus artistas</span><span class="only-new">De tus artistas</span><span class="only-used">Populares</span><span class="on only-new">Populares</span></span></div>
+        <ul class="tt">
+          <li><span class="d">13 nov</span><i class="cv" data-cover="u2"></i><p>Carnaval de Luz<small>U2</small></p><span class="st">Publicado</span></li>
+          <li><span class="d">12 nov</span><i class="cv" data-cover="eminem"></i><p>Infinite EP<small>Eminem</small></p><span class="st">Publicado</span></li>
+          <li><span class="d">7 nov</span><i class="cv" data-cover="zimmer"></i><p>Burgundy Symphony<small>Hans Zimmer</small></p><span class="st">Publicado</span></li>
+          <li><span class="d">20 nov</span><i class="cv" data-cover="toro"></i><p>Unusua<small>Toro y Moi</small></p><span class="st next">Próximo</span></li>
+          <li><span class="d">27 nov</span><i class="cv disc"></i><p>o\i<small>Peter Gabriel</small></p><span class="st next">Próximo</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- Descubrimiento: el mismo mosaico de la portada pública -->
+    <section aria-labelledby="h-colls">
+      <div class="sh"><div><h2 id="h-colls">Para seguir explorando</h2><p>Colecciones curadas del catálogo.</p></div><a class="see" href="#">Ver todas las colecciones →</a></div>
+      <div class="mosaic">
+        <a class="tile big" href="#"><div class="grid4"><i class="cv" data-cover="w12"></i><i class="cv" data-cover="w8"></i><i class="cv" data-cover="w16"></i><i class="cv" data-cover="w19"></i><i class="cv" data-cover="w10"></i><i class="cv" data-cover="w23"></i><i class="cv" data-cover="w6"></i><i class="cv" data-cover="w14"></i></div><h3>Cumplen años en noviembre</h3><p>12 álbumes</p></a>
+        <a class="tile" href="#"><div class="fan"><i class="cv" data-cover="w24"></i><i class="cv" data-cover="w29"></i><i class="cv" data-cover="w21"></i></div><h3>Un disco por década</h3><p>8 álbumes</p></a>
+        <a class="tile" href="#"><div class="fan"><i class="cv" data-cover="w5"></i><i class="cv" data-cover="w6"></i><i class="cv" data-cover="w23"></i></div><h3>Para entrar a Hip hop</h3><p>9 álbumes</p></a>
+        <a class="tile" href="#"><div class="fan"><i class="cv" data-cover="w13"></i><i class="cv" data-cover="w25"></i><i class="cv" data-cover="w7"></i></div><h3>Para entrar a R&amp;B, soul y funk</h3><p>12 álbumes</p></a>
+        <a class="tile" href="#"><div class="fan"><i class="cv" data-cover="w14"></i><i class="cv" data-cover="w20"></i><i class="cv" data-cover="w3"></i></div><h3>Lo que viene</h3><p>12 álbumes</p></a>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-people">
+      <div class="sh"><div><h2 id="h-people">La comunidad</h2></div></div>
+      <div class="two">
+        <div>
+          <blockquote style="font-size:22px;line-height:1.35">“Mejor Album???”</blockquote>
+          <p class="data muted" style="font-size:13px;margin-top:8px">Comentario popular sobre Mötley Crüe · @besantanag95</p>
+        </div>
+        <a class="people" href="#"><i><svg width="20" height="20"><use href="#i-users"/></svg></i><span><b class="display" style="font-weight:500">Conoce a quienes escuchan</b><br><span class="muted" style="font-size:14px">Busca personas y sigue lo que escuchan.</span></span></a>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="base.js"></script>
+</body>
+</html>
