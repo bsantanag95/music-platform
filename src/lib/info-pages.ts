@@ -40,6 +40,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   about: { namespace: "info", path: "/about", updated: "2026-11-14", pendingLegalReview: false },
   // 2026-12-13 cubre Mis juegos (split-play-hub-phase2) y la tier list desde un cuadro completo (split-play-hub-phase3).
   // 2026-12-14: tier lists, Tops, cuadros, torneos en vivo y ligas en Actividad (add-games-to-activity), también en Privacidad.
+  // 2026-12-14 cubre además cómo poner el puntaje desde el panel (surface-detailed-score-input).
   help: { namespace: "info", path: "/help", updated: "2026-12-14", pendingLegalReview: false },
   dataSources: {
     namespace: "info",

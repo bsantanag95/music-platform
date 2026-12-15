@@ -103,8 +103,8 @@ describe("SongRelationPanel", () => {
   });
 
   it("muestra el puntaje detallado con su escala", () => {
-    renderWithIntl(<SongRelationPanel recordingId={REC} state={makeState({ ratings: ratings(4.5, 88) })} />);
-    expect(screen.getByRole("button", { name: /Puntuación detallada 88/ })).toHaveTextContent("88/100");
+    renderWithIntl(<SongRelationPanel recordingId={REC} state={makeState({ ratings: ratings(4.5, 93) })} />);
+    expect(screen.getByRole("textbox", { name: "Tu puntuación de 1 a 100" })).toHaveValue("93");
   });
 
   it("sin escuchas dice 'Sin escuchas', atenuado, y no ofrece el diario", () => {
@@ -147,7 +147,7 @@ describe("SongRelationPanel", () => {
   it("quita la nota de la canción de forma dinámica tras confirmar", async () => {
     mocks.deleteRating.mockResolvedValue(null);
     mocks.getRatings.mockResolvedValue(ratings(null));
-    renderWithIntl(<SongRelationPanel recordingId={REC} state={makeState({ ratings: ratings(4.5, 88) })} />);
+    renderWithIntl(<SongRelationPanel recordingId={REC} state={makeState({ ratings: ratings(4.5, 93) })} />);
 
     fireEvent.click(screen.getByRole("button", { name: relation.clearRating }));
     fireEvent.click(screen.getByRole("button", { name: relation.clearRatingConfirm }));

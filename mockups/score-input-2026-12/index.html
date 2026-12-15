@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquetas · el puntaje 1–100 con más protagonismo</title>
+<style>
+  :root { --ink:#14120f; --surface:#1f1b17; --border:#2e2a24; --paper:#f2ede4; --muted:#a89e8e; --amber:#e8b84b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper); font:15px/1.45 system-ui,sans-serif; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  h2 { font-size:15px; margin:0 0 4px; }
+  p { margin:0; color:var(--muted); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,340px)); gap:24px; margin-top:20px; align-items:start; }
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .row { display:flex; align-items:center; gap:10px; }
+  .label { font-size:13px; color:var(--muted); }
+  .why { margin:6px 0 10px; min-height:58px; }
+  button { font:inherit; color:inherit; background:none; border:1px solid var(--border); border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--amber); }
+  .stars { display:inline-flex; }
+  .star { position:relative; width:30px; height:36px; font-size:28px; line-height:36px; color:#57504a; text-align:center; user-select:none; }
+  .star i { position:absolute; left:0; top:0; width:100%; overflow:hidden; color:var(--amber); font-style:normal; white-space:nowrap; text-align:left; padding-left:1px; }
+  .star button { position:absolute; top:0; width:50%; height:100%; border:0; opacity:0; }
+  .star button.l { left:0; } .star button.r { right:0; }
+  .plus { width:32px; height:32px; font-size:12px; }
+  .chip { display:inline-block; border-radius:6px; padding:2px 6px; font-family:ui-monospace,monospace; font-weight:600; }
+  .box { display:flex; align-items:baseline; gap:2px; border:2px solid var(--border); border-radius:8px; padding:4px 10px; font-family:ui-monospace,monospace; }
+  .box input { width:3ch; background:none; border:0; outline:0; color:inherit; font:600 28px ui-monospace,monospace; text-align:right; }
+  .box input::placeholder { color:inherit; opacity:.4; }
+  .box:focus-within { border-color:var(--amber); }
+  .strip { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+  .strip.wide { grid-template-columns:repeat(10,1fr); }
+  .strip button { padding:7px 0; font:12px ui-monospace,monospace; }
+  .big { font:600 56px/1 ui-monospace,monospace; text-align:center; padding:10px; border-radius:8px; border:1px solid var(--border); }
+  .ruler { height:10px; border-radius:5px; background:linear-gradient(90deg,#b2352f 0 20%,#e0614f 20% 50%,#ec9a45 50% 60%,#e6d94f 60% 70%,#b3cd4c 70% 80%,#86c96a 80% 90%,#2fae5a 90%); }
+  input[type=range] { width:100%; accent-color:var(--amber); }
+  .hint { font-size:12px; color:var(--muted); }
+  .tag { font-size:11px; color:var(--amber); border:1px solid var(--amber); border-radius:99px; padding:0 7px; margin-left:6px; }
+</style>
+</head>
+<body>
+<h1>El puntaje 1–100 con más protagonismo</h1>
+<p>Panel «Tu relación» del álbum y de la canción. Las cuatro versiones funcionan: haz clic en las estrellas o escribe un número.</p>
+<div class="grid">
+  <section><h2>Hoy</h2><p class="why">El 1–100 es un «+» sin texto que abre un diálogo: estrellas → «+» → deslizador → Guardar.</p><div class="panel" id="now"></div></section>
+  <section><h2>A · Casilla a la vista <span class="tag">1 paso</span></h2><p class="why">Una casilla «__ /100» siempre visible junto a las estrellas. Escribes 93 y las estrellas se ponen solas.</p><div class="panel" id="a"></div></section>
+  <section><h2>B · Afinar en el lugar <span class="tag">2 clics</span></h2><p class="why">Al marcar estrellas se despliegan debajo las cifras de ese tramo. Un clic y listo, sin diálogo.</p><div class="panel" id="b"></div></section>
+  <section><h2>C · El número manda <span class="tag">1 paso</span></h2><p class="why">El puntaje es el control principal, con una regla de color de 1 a 100. Las estrellas quedan como resumen.</p><div class="panel" id="c"></div></section>
+</div>
+<script>
+const BANDS = [[.5,1,20],[1,21,35],[1.5,36,50],[2,51,60],[2.5,61,70],[3,71,80],[3.5,81,85],[4,86,90],[4.5,91,95],[5,96,100]];
+const COLORS = [[91,'#2fae5a'],[81,'#86c96a'],[71,'#b3cd4c'],[61,'#e6d94f'],[51,'#ec9a45'],[21,'#e0614f'],[1,'#b2352f']];
+const band = s => BANDS.find(b => b[0] === s);
+const starsOf = n => BANDS.find(b => n >= b[1] && n <= b[2])[0];
+const paint = n => { const c = COLORS.find(x => n >= x[0])[1]; return `background:${c};color:${n <= 20 ? '#f2ede4' : '#14120f'}`; };
+const fmt = s => String(s).replace('.', ',');
+const state = { now:{s:null,n:null}, a:{s:null,n:null}, b:{s:null,n:null}, c:{s:null,n:null} };
+
+function stars(k, small) {
+  const v = state[k].s || 0;
+  let h = '<span class="stars">';
+  for (let i = 1; i <= 5; i++) {
+    const w = v >= i ? 100 : v >= i - .5 ? 50 : 0;
+    h += `<span class="star">★<i style="width:${w}%">★</i>` + (small ? '' :
+      `<button class="l" aria-label="${i - .5} estrellas" data-k="${k}" data-s="${i - .5}"></button><button class="r" aria-label="${i} estrellas" data-k="${k}" data-s="${i}"></button>`) + '</span>';
+  }
+  return h + '</span>';
+}
+function strip(k) {
+  const { s, n } = state[k];
+  const [, min, max] = band(s);
+  let h = `<div class="strip ${max - min >= 9 ? 'wide' : ''}">`;
+  for (let i = min; i <= max; i++) h += `<button data-k="${k}" data-n="${i}" style="${i === n ? paint(i) : ''}">${i}</button>`;
+  return h + '</div>';
+}
+const render = {
+  now() {
+    const { s, n } = state.now;
+    return `<span class="label">Valoración</span><div class="row">${stars('now')}<button class="plus" data-open="1">${n ? `<span class="chip" style="${paint(n)}">${n}</span>` : '+'}</button></div>` +
+      (state.now.open ? (s ? strip('now') : '<span class="hint">(abre un diálogo con deslizador)</span>') : '');
+  },
+  a() {
+    const { s, n, focus } = state.a;
+    return `<span class="label">Tu puntaje</span><div class="row"><label class="box" style="${n ? paint(n) : ''}"><input id="in-a" inputmode="numeric" maxlength="3" placeholder="––" aria-label="Puntaje de 1 a 100" value="${n ?? ''}"><span>/100</span></label>${stars('a')}</div>` +
+      (s && !n ? `${strip('a')}<span class="hint">¿Qué tan ${fmt(s)}★? Elige o escribe.</span>` : `<span class="hint">${n ? `${n} equivale a ${fmt(s)}★` : 'Escribe un número o marca estrellas.'}</span>`);
+  },
+  b() {
+    const { s, n } = state.b;
+    return `<span class="label">Valoración</span><div class="row">${stars('b')}${n ? `<span class="chip" style="${paint(n)};font-size:20px">${n}<small>/100</small></span>` : `<span class="hint">__/100</span>`}</div>` +
+      (s ? `<span class="hint">Afina tu ${fmt(s)}★ (opcional)</span>${strip('b')}` : '<span class="hint">Marca estrellas y afina del 1 al 100.</span>');
+  },
+  c() {
+    const { s, n } = state.c;
+    return `<span class="label">Tu puntaje</span><div class="big" id="big-c" style="${n ? paint(n) : ''}">${n ?? '––'}</div><div class="ruler"></div><input type="range" id="range-c" min="1" max="100" value="${n ?? 50}" aria-label="Puntaje de 1 a 100"><div class="row">${stars('c')}<span class="hint">${s ? fmt(s) + '★' : 'Mueve la regla o marca estrellas'}</span></div>`;
+  },
+};
+function draw(k) { document.getElementById(k).innerHTML = render[k](); }
+function setScore(k, n) { state[k].n = n; state[k].s = starsOf(n); }
+Object.keys(render).forEach(draw);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) { state.now.open = !state.now.open; return draw('now'); }
+  const k = b.dataset.k; if (!k) return;
+  if (b.dataset.n) setScore(k, Number(b.dataset.n));
+  if (b.dataset.s) {
+    const s = Number(b.dataset.s), n = state[k].n;
+    state[k].s = s;
+    if (n && starsOf(n) !== s) state[k].n = null;
+    if (k === 'c') state.c.n = band(s)[2];
+  }
+  draw(k);
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'in-a') return;
+  const n = Math.round(Number(e.target.value));
+  if (n >= 1 && n <= 100) setScore('a', n); else state.a.n = null;
+  draw('a');
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'in-a' && e.key === 'Enter') e.target.blur(); });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'range-c') return;
+  const n = Number(e.target.value);
+  setScore('c', n);
+  const big = document.getElementById('big-c'); big.textContent = n; big.style.cssText = paint(n);
+});
+document.addEventListener('pointerup', e => { if (e.target.id === 'range-c') draw('c'); });
+</script>
+</body>
+</html>

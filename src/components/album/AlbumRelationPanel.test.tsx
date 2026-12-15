@@ -48,6 +48,7 @@ vi.mock("@/components/genres/GenreVotePanel", () => ({
 }));
 
 const relation = catalogEs.album.relation;
+const scoreBox = () => screen.getByRole("textbox", { name: relation.detail.inputLabel });
 const RG = "550e8400-e29b-41d4-a716-446655440000";
 const RATING_ID = "550e8400-e29b-41d4-a716-446655440009";
 
@@ -99,7 +100,7 @@ describe("AlbumRelationPanel", () => {
     renderWithIntl(<AlbumRelationPanel releaseGroupId={RG} state={makeState()} />);
     expect(screen.getByText(relation.rating)).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(10);
-    expect(screen.getByRole("button", { name: relation.detailAdd })).toBeEnabled();
+    expect(scoreBox()).toHaveValue("");
     expect(screen.getByRole("link", { name: relation.writeReview })).toBeInTheDocument();
     expect(screen.getByText(relation.listensEmpty)).toBeInTheDocument();
     expect(screen.getByText(relation.reviewNone)).toBeInTheDocument();
@@ -133,7 +134,7 @@ describe("AlbumRelationPanel", () => {
       />,
     );
     expect(screen.getByRole("radio", { name: "4,5 estrellas" })).toBeChecked();
-    expect(screen.getByRole("button", { name: /Puntuación detallada 91/ })).toHaveTextContent("91");
+    expect(scoreBox()).toHaveValue("91");
     expect(screen.getByText(relation.reviewWritten)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: relation.editReview })).toHaveAttribute(
       "href",
@@ -192,23 +193,62 @@ describe("AlbumRelationPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: "3,5 estrellas" }));
 
     await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { stars: 3.5 }));
-    await waitFor(() => expect(screen.getByRole("button", { name: relation.detailAdd })).toBeEnabled());
+    // Sin puntaje, las cifras de la banda quedan a mano.
+    expect(await screen.findByRole("button", { name: "Puntuar 81" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "3,5 estrellas" })).toBeChecked();
     expect(mocks.refresh).toHaveBeenCalled();
   });
 
-  it("puntuar con el número sin estrellas previas aplica las estrellas que devuelve el servidor", async () => {
+  it("escribir el puntaje sin estrellas previas aplica las estrellas que devuelve el servidor", async () => {
     mocks.saveRating.mockResolvedValue({});
-    mocks.getRatings.mockResolvedValue(ratings(4.5, 86));
+    mocks.getRatings.mockResolvedValue(ratings(4.5, 93));
     renderWithIntl(<AlbumRelationPanel releaseGroupId={RG} state={makeState()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: relation.detailAdd }));
-    fireEvent.change(screen.getByRole("slider"), { target: { value: "86" } });
-    fireEvent.click(screen.getByRole("button", { name: relation.detail.save }));
+    fireEvent.change(scoreBox(), { target: { value: "93" } });
+    fireEvent.keyDown(scoreBox(), { key: "Enter" });
 
-    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { detailedScore: 86 }));
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { detailedScore: 93 }));
     expect(await screen.findByRole("radio", { name: "4,5 estrellas" })).toBeChecked();
-    expect(screen.getByRole("button", { name: /Puntuación detallada 86/ })).toBeInTheDocument();
+    expect(scoreBox()).toHaveValue("93");
+    expect(mocks.saveRating).toHaveBeenCalledTimes(1);
+  });
+
+  it("elegir una cifra de la banda la guarda y oculta la tira", async () => {
+    mocks.saveRating.mockResolvedValue({});
+    mocks.getRatings.mockResolvedValue(ratings(4, 88));
+    renderWithIntl(<AlbumRelationPanel releaseGroupId={RG} state={makeState({ ratings: ratings(4) })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Puntuar 88" }));
+
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalledWith("release-group", RG, { detailedScore: 88 }));
+    await waitFor(() => expect(scoreBox()).toHaveValue("88"));
+    expect(screen.queryByRole("button", { name: "Puntuar 88" })).not.toBeInTheDocument();
+  });
+
+  it("una entrada inválida o descartada no guarda y vuelve al valor vigente", () => {
+    renderWithIntl(<AlbumRelationPanel releaseGroupId={RG} state={makeState({ ratings: ratings(4, 88) })} />);
+
+    fireEvent.change(scoreBox(), { target: { value: "140" } });
+    fireEvent.blur(scoreBox());
+    expect(scoreBox()).toHaveValue("88");
+
+    fireEvent.change(scoreBox(), { target: { value: "90" } });
+    fireEvent.keyDown(scoreBox(), { key: "Escape" });
+    fireEvent.blur(scoreBox());
+    expect(scoreBox()).toHaveValue("88");
+    expect(mocks.saveRating).not.toHaveBeenCalled();
+  });
+
+  it("si guardar el puntaje falla, restaura el valor y muestra el error", async () => {
+    mocks.saveRating.mockRejectedValue(new Error("x"));
+    renderWithIntl(<AlbumRelationPanel releaseGroupId={RG} state={makeState({ ratings: ratings(4, 88) })} />);
+
+    fireEvent.change(scoreBox(), { target: { value: "97" } });
+    fireEvent.blur(scoreBox());
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await waitFor(() => expect(scoreBox()).toHaveValue("88"));
+    expect(screen.getByRole("radio", { name: "4,0 estrellas" })).toBeChecked();
   });
 
   it("al cambiar a estrellas incoherentes con el puntaje lo quita y avisa", async () => {
@@ -324,7 +364,7 @@ describe("AlbumRelationPanel", () => {
 
       expect(screen.getByRole("radio", { name: "4,0 estrellas" })).toBeChecked();
       expect(screen.getByText(relation.reviewWritten)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: relation.detailAdd })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Puntuar 86" })).toBeEnabled();
     });
 
     it("con una valoración propia en vuelo, un valor viejo del servidor no pisa la elección", async () => {
@@ -351,14 +391,13 @@ describe("AlbumRelationPanel", () => {
       expect(screen.getByRole("radio", { name: "3,0 estrellas" })).toBeChecked();
     });
 
-    it("un diálogo abierto no se cierra al recibir la valoración del servidor", () => {
-      const { rerender } = renderWithIntl(panel(makeState({ ratings: ratings(4, 35) })));
-      fireEvent.click(screen.getByRole("button", { name: /Puntuación detallada 35/ }));
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    it("lo que se está escribiendo no se pierde al recibir la valoración del servidor", () => {
+      const { rerender } = renderWithIntl(panel(makeState({ ratings: ratings(4, 86) })));
+      fireEvent.change(scoreBox(), { target: { value: "8" } });
 
-      rerender(withIntl(panel(makeState({ ratings: ratings(4, 36) }))));
+      rerender(withIntl(panel(makeState({ ratings: ratings(4, 87) }))));
 
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(scoreBox()).toHaveValue("8");
     });
   });
 });

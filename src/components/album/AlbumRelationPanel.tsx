@@ -8,21 +8,20 @@ import { ListenEntryForm } from "@/components/diary/ListenEntryForm";
 import { CollectionAlbumAction } from "@/components/collection/CollectionAlbumAction";
 import { REVIEW_COMPOSER_ANCHOR, revealReviewComposer } from "@/components/album/ReviewComposer";
 import { AlbumListPicker, type PickerMembership } from "@/components/album/AlbumListPicker";
-import { RatingDetailDialog } from "@/components/album/RatingDetailDialog";
+import { ScoreHelp, ScoreInput, ScoreStrip } from "@/components/ratings/ScoreField";
 import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { GenreVotePanel } from "@/components/genres/GenreVotePanel";
 import { StarRatingInput } from "@/components/social/StarRatingInput";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { createListenEntry } from "@/lib/api/diary";
 import { toggleFavorite } from "@/lib/api/favorites";
-import { deleteRating, getRatings, saveRating } from "@/lib/api/social";
+import { deleteRating, getRatings, highlightRating, saveRating, unhighlightRating } from "@/lib/api/social";
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
-import { isScoreCoherent } from "@/lib/rating-range";
+import { isScoreCoherent, starsFromScore } from "@/lib/rating-range";
 import type { CollectionEntry, WantedEntry } from "@/lib/api/schemas/collection";
 import type { ListenEntry } from "@/lib/api/schemas/diary";
 import type { RatingsResponse } from "@/lib/api/schemas/social";
 import { formatStars } from "./album-format";
-import { ScoreChip } from "@/components/ratings/ScoreChip";
 
 // Panel "Tu relación" de la página de álbum (openspec: redesign-album-page, rehecho en
 // rework-album-relation-panel). Reúne todas las acciones personales sobre el álbum y
@@ -59,14 +58,6 @@ function parseCollectionChoice(value: string | null): "have" | "want" | undefine
 
 const panelClass = "flex flex-col gap-3 rounded border border-ink-border bg-ink-surface p-4";
 
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="font-body text-sm text-paper-muted">{label}</span>
-      <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">{children}</span>
-    </div>
-  );
-}
 
 // Acciones de texto en gris, como en el panel del artista: el ámbar queda para los conmutadores activos y las
 // estrellas (openspec: refine-album-page-phase2, D3).
@@ -146,7 +137,6 @@ function AuthenticatedPanel({
     }
   }
   const [ratingNotice, setRatingNotice] = useState<string | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   // Escuchas, favorito, Pendiente, colección y listas solo los cambia este panel, así que su
   // estado local no necesita resincronizarse con el servidor (a diferencia de la valoración,
@@ -221,6 +211,46 @@ function AuthenticatedPanel({
     }
   }
 
+  // El puntaje se guarda solo: el servidor deriva las estrellas (openspec: surface-detailed-score-input, D2).
+  async function rateScore(score: number) {
+    const seq = ++ratingSeq.current;
+    const previous = own?.stars ?? null;
+    setStars(starsFromScore(score));
+    setRatingBusy(true);
+    setRatingNotice(null);
+    setError(false);
+    try {
+      await saveRating("release-group", releaseGroupId, { detailedScore: score });
+      const updated = await getRatings("release-group", releaseGroupId);
+      if (seq !== ratingSeq.current) return;
+      applyRatings(updated);
+    } catch {
+      if (seq !== ratingSeq.current) return;
+      setStars(previous);
+      setError(true);
+    } finally {
+      if (seq === ratingSeq.current) setRatingBusy(false);
+    }
+  }
+
+  async function toggleHighlight() {
+    if (!own) return;
+    const seq = ++ratingSeq.current;
+    setRatingBusy(true);
+    setError(false);
+    try {
+      await (own.isHighlighted ? unhighlightRating(own.id) : highlightRating(own.id));
+      const updated = await getRatings("release-group", releaseGroupId);
+      if (seq !== ratingSeq.current) return;
+      applyRatings(updated);
+    } catch {
+      if (seq !== ratingSeq.current) return;
+      setError(true);
+    } finally {
+      if (seq === ratingSeq.current) setRatingBusy(false);
+    }
+  }
+
   // Borra la valoración propia (estrellas y puntuación detallada) como si nunca se hubiera
   // hecho. La reseña, si existe, se conserva: el rating es un objeto con lifecycle propio.
   function clearRating() {
@@ -276,7 +306,9 @@ function AuthenticatedPanel({
 
   const hasCollection = entries.length > 0 || wanted.length > 0;
   const formats = [...new Set(entries.map((entry) => tCollection(`format.${entry.format}`)))].join(", ");
-  const detailedScore = own?.detailedScore ?? null;
+  // Un puntaje que ya no cabe en las estrellas elegidas (guardándose) no se muestra.
+  const detailedScore =
+    stars !== null && own?.detailedScore != null && isScoreCoherent(stars, own.detailedScore) ? own.detailedScore : null;
   // Quien puede votar los géneros: valoró, escuchó o coleccionó el álbum (la búsqueda no cuenta). El
   // servidor decide; esto solo hace que el panel de géneros vuelva a pedir su acceso al cambiar.
   const interacted = own !== null || listens.count > 0 || entries.length > 0;
@@ -303,23 +335,38 @@ function AuthenticatedPanel({
       </div>
 
       <div className={`flex flex-col gap-1 pt-3 ${divider}`}>
-        <Row label={t("rating")}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="font-body text-sm text-paper-muted">{t("rating")}</span>
+          <ScoreHelp stars={stars} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <StarRatingInput
             value={stars}
             onChange={(value) => void rate(value)}
             legend={t("starsLegend")}
             valueLabel={(value) => t("starsValue", { stars: formatStars(value, locale) })}
           />
-          <button
-            type="button"
-            disabled={ratingBusy}
-            aria-label={detailedScore !== null ? t("detailEdit", { score: detailedScore }) : t("detailAdd")}
-            onClick={() => setDetailOpen(true)}
-            className={`inline-flex h-8 min-w-8 items-center justify-center rounded border border-ink-border font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40 ${detailedScore !== null ? "px-1" : "px-1.5"}`}
-          >
-            {detailedScore !== null ? <ScoreChip score={detailedScore} /> : "+"}
-          </button>
-          {own && (
+          <ScoreInput score={detailedScore} onSave={rateScore} />
+        </div>
+        {ratingNotice && (
+          <p role="status" className="font-data text-xs text-paper-muted">
+            {ratingNotice}
+          </p>
+        )}
+        {stars !== null && detailedScore === null && (
+          <ScoreStrip stars={stars} onPick={(score) => void rateScore(score)} disabled={ratingBusy} />
+        )}
+        {own && (
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <button
+              type="button"
+              disabled={ratingBusy}
+              aria-pressed={own.isHighlighted ?? false}
+              onClick={() => void toggleHighlight()}
+              className="font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
+            >
+              {own.isHighlighted ? t("detail.unhighlight") : t("detail.highlight")}
+            </button>
             <button
               type="button"
               disabled={ratingBusy}
@@ -328,25 +375,8 @@ function AuthenticatedPanel({
             >
               {t("clearRating")}
             </button>
-          )}
-          {own && <OwnShareButton kind="rating" refId={own.id} />}
-        </Row>
-        {ratingNotice && (
-          <p role="status" className="font-data text-xs text-paper-muted">
-            {ratingNotice}
-          </p>
-        )}
-        {detailOpen && (
-          <RatingDetailDialog
-            open
-            onClose={() => setDetailOpen(false)}
-            target={target}
-            own={own ?? undefined}
-            onChange={(updated) => {
-              setRatingNotice(null);
-              applyRatings(updated);
-            }}
-          />
+            <OwnShareButton kind="rating" refId={own.id} />
+          </div>
         )}
         <ConfirmDialog
           open={clearOpen}

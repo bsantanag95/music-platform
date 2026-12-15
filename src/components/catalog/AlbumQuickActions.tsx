@@ -19,8 +19,8 @@ import { getRatings, saveRating } from "@/lib/api/social";
 import { toggleWantToListen } from "@/lib/api/want-to-listen";
 import type { ListenEntry } from "@/lib/api/schemas/diary";
 import type { RatingsResponse } from "@/lib/api/schemas/social";
-import { isScoreCoherent } from "@/lib/rating-range";
-import { ScoreChip } from "@/components/ratings/ScoreChip";
+import { isScoreCoherent, starsFromScore } from "@/lib/rating-range";
+import { ScoreInput, ScoreStrip } from "@/components/ratings/ScoreField";
 
 // Menú "…" de acciones de un disco (openspec: add-discography-quick-actions y
 // extend-album-quick-actions, capabilities `discography-quick-actions` y `album-quick-actions`).
@@ -353,6 +353,12 @@ function MenuActions({
       if (score !== null && !keepScore) setNotice(tAlbum("scoreDropped", { score, stars: formatStars(value, locale) }));
     });
 
+  const rateScore = (score: number) =>
+    run("rating", async () => {
+      await saveRating("release-group", item.id, { detailedScore: score });
+      onMarksChange((current) => ({ ...current, stars: starsFromScore(score), detailedScore: score }));
+    });
+
   // Se lee la valoración vigente (id, estrellas y puntaje) para que el diálogo parta de lo guardado.
   const openDetail = () =>
     run("rating", async () => {
@@ -410,7 +416,7 @@ function MenuActions({
 
       <div className="flex flex-col gap-1">
         <span className="font-body text-sm text-paper-muted">{t("rating")}</span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StarRatingInput
             value={marks.stars}
             onChange={(value) => void rate(value)}
@@ -418,16 +424,21 @@ function MenuActions({
             valueLabel={(value) => tAlbum("starsValue", { stars: formatStars(value, locale) })}
             disabled={loading || busy === "rating"}
           />
+          <ScoreInput score={marks.detailedScore} onSave={rateScore} disabled={loading} />
+        </div>
+        {marks.stars !== null && marks.detailedScore === null && (
+          <ScoreStrip stars={marks.stars} onPick={(score) => void rateScore(score)} disabled={loading || busy === "rating"} />
+        )}
+        {marks.stars !== null && (
           <button
             type="button"
             disabled={loading || busy === "rating"}
-            aria-label={marks.detailedScore !== null ? tAlbum("detailEdit", { score: marks.detailedScore }) : tAlbum("detailAdd")}
             onClick={() => void openDetail()}
-            className={`inline-flex h-8 min-w-8 items-center justify-center rounded border border-ink-border font-data text-xs text-paper transition-colors hover:border-amber disabled:cursor-not-allowed disabled:opacity-40 ${marks.detailedScore !== null ? "px-1" : "px-1.5"}`}
+            className="self-start font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline"
           >
-            {marks.detailedScore !== null ? <ScoreChip score={marks.detailedScore} /> : "+"}
+            {t("ratingOptions")}
           </button>
-        </div>
+        )}
         {notice && (
           <p role="status" className="font-data text-xs text-paper-muted">
             {notice}

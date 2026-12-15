@@ -40,16 +40,16 @@ alta es la nota (cambio `rescale-detailed-score-bands`, ADR 0081): 0.5★ → 1-
 cambiar las estrellas (4★ con 78 pasó a 4★ con 89).
 
 - **Entrada en cualquier orden** (cambio `define-detailed-score`). Se puede puntuar primero
-  con el número: las estrellas se derivan de su banda (p. ej. 86 → 4★, 92 → 4,5★). El
-  diálogo de puntuación del panel "Tu relación" (álbum y canción) no exige estrellas previas
-  y usa un **deslizador** (cambio `refine-detailed-score-dialog`): con estrellas se limita a
-  su tramo (4★ → 86–90) y guardar no las cambia (las estrellas se cambian con las
-  estrellas); sin estrellas va de 1 a 100 y una fila de estrellas se llena en vivo con las
-  que corresponden. Muestra el valor (`86/100`, o `—/100` antes de elegir) con los extremos
-  del rango, botones `−`/`+` de a 1, teclado (flechas ±1, Re Pág/Av Pág ±10), y "Guardar" se
-  habilita solo al cambiar el valor. Un botón `?` abre una ayuda breve con la tabla de
-  tramos y el de las estrellas vigentes resaltado. La API de valoración acepta `{ detailedScore }` solo (compatible hacia atrás
-  con `{ stars }` y `{ stars, detailedScore }`); sin ninguno responde `400`.
+  con el número: las estrellas se derivan de su banda (p. ej. 86 → 4★, 92 → 4,5★). En el panel
+  "Tu relación" (álbum y canción) y en el menú «…» de un disco el puntaje está **a la vista**
+  (cambio `surface-detailed-score-input`): una casilla «/100» junto a las estrellas, que se guarda con
+  Enter o al salir (Escape o una cifra fuera de 1–100 se descartan), y, con estrellas y sin puntaje,
+  las cifras de su banda debajo (un clic guarda). El panel ofrece además «?» (tabla de tramos),
+  destacar y quitar la nota; en el menú «…», «Opciones de la nota» abre el diálogo.
+- **Diálogo con deslizador** (cambio `refine-detailed-score-dialog`; «Mis valoraciones» y las opciones
+  del menú «…»): con estrellas se limita a su tramo (4★ → 86–90) y guardar no las cambia; sin estrellas va
+  de 1 a 100 con una fila de estrellas en vivo. La API de valoración acepta `{ detailedScore }` solo
+  (compatible hacia atrás con `{ stars }` y `{ stars, detailedScore }`); sin ninguno responde `400`.
 - **Coherencia.** `{ stars, detailedScore }` incoherente → `400 INVALID_RATING`; el puntaje
   fuera de 1–100 o no entero → `400 VALIDATION_ERROR`. La base y el servidor siguen siendo
   la fuente de verdad; la derivación es su inversa exacta.
@@ -109,13 +109,13 @@ numéricos) para ese dato.
   rojo profundo. Fuera de la biblioteca el puntaje va en la ficha compartida `ScoreChip`
   (`src/components/ratings/ScoreChip.tsx`: `86` y `/100` sobre el color del nivel): junto a las estrellas
   (`StarRatingValue`), en la forma compacta `★ 86/100` del feed, Inicio y «Comentarios populares», en el
-  botón de puntaje del panel «Tu relación» y de las acciones rápidas, en el valor del diálogo del puntaje
+  en la casilla «/100» del panel «Tu relación» y del menú «…», en el valor del diálogo del puntaje
   (cambia de color al mover el deslizador), en la reseña del autor y en la página pública de una Lámina;
   en «Mis valoraciones» la Ficha toma el mismo color. Las estrellas no cambian: siguen ámbar y ningún
   nivel es dorado. El color refuerza: el número siempre va escrito y la etiqueta accesible lo lleva.
 - **Dónde el puntaje no lleva color.** El texto corrido (aviso de guardado del panel de valorar,
   tooltip de la columna «Tú» de la discografía, notificaciones), las etiquetas accesibles, los controles
-  para elegir un puntaje (deslizador del diálogo y sus botones) y las medias de la comunidad, que son
+  para elegir un puntaje (la tira de cifras, el deslizador del diálogo y sus botones) y las medias de la comunidad, que son
   medias de estrellas. Una valoración solo con estrellas sigue sin color fuera de la biblioteca.
 
 ## Reseñas en la página de álbum
@@ -125,8 +125,8 @@ Cambio `redesign-album-page` (2026-09):
 - La **valoración propia** se edita en el panel "Tu relación" de la cabecera del álbum; la
   media de la comunidad vive en el bloque de comunidad (con umbral mínimo de 5 valoraciones
   para media e histograma). Desde `rework-album-relation-panel` las estrellas se eligen en
-  línea (un clic guarda). Desde `define-detailed-score` el puntaje detallado se afina en un
-  diálogo con deslizador, con o sin estrellas previas (ver "Entrada en cualquier orden");
+  línea (un clic guarda). El puntaje detallado se escribe o se elige
+  en el propio panel, con o sin estrellas previas (ver "Entrada en cualquier orden");
   cambiar las estrellas descarta
   el puntaje detallado y lo avisa, en lugar de chocar con el `CHECK` de `rating`.
 - La pestaña **Reseñas** (`/album/{id}/reviews`) muestra un **índice** compacto: título (o,

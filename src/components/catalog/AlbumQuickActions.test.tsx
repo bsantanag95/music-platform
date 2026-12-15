@@ -134,17 +134,29 @@ describe("AlbumQuickActions con marcas bajo demanda", () => {
     expect(screen.getByRole("button", { name: a.favorite })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("puntaje detallado: abre el diálogo con la valoración vigente, cierra el menú y actualiza la marca", async () => {
-    mocks.getReleaseGroupMarks.mockResolvedValue({ ...MARKS, stars: 4, detailedScore: null });
-    const own = { id: "r1", stars: 4, detailedScore: null, isHighlighted: false };
-    mocks.getRatings.mockResolvedValueOnce({ own }).mockResolvedValue({ own: { ...own, detailedScore: 78 } });
+  it("escribir el puntaje en el menú lo guarda y actualiza las estrellas", async () => {
+    mocks.getReleaseGroupMarks.mockResolvedValue({ ...MARKS, stars: null, detailedScore: null });
     mocks.saveRating.mockResolvedValue(undefined);
     renderWithIntl(<Harness authenticated />);
     await act(async () => openMenu());
-    await waitFor(() => expect(screen.getByRole("button", { name: "Agregar puntuación detallada" })).toBeEnabled());
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Agregar puntuación detallada" })));
+    const box = await screen.findByRole("textbox", { name: "Tu puntuación de 1 a 100" });
+    await waitFor(() => expect(box).toBeEnabled());
+    fireEvent.change(box, { target: { value: "87" } });
+    await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
+    expect(mocks.saveRating).toHaveBeenCalledWith("release-group", "rg1", { detailedScore: 87 });
+    expect(box).toHaveValue("87");
+    expect(screen.getByRole("radio", { name: "4,0 estrellas" })).toBeChecked();
+  });
+
+  it("opciones de la nota: abre el diálogo con la valoración vigente y cierra el menú", async () => {
+    mocks.getReleaseGroupMarks.mockResolvedValue({ ...MARKS, stars: 4, detailedScore: null });
+    mocks.getRatings.mockResolvedValue({ own: { id: "r1", stars: 4, detailedScore: null, isHighlighted: false } });
+    renderWithIntl(<Harness authenticated />);
+    await act(async () => openMenu());
+    const options = await screen.findByRole("button", { name: "Opciones de la nota" });
+    await waitFor(() => expect(options).toBeEnabled());
+    await act(async () => fireEvent.click(options));
     expect(mocks.getRatings).toHaveBeenCalledWith("release-group", "rg1");
-    // El menú se cerró y el diálogo del puntaje quedó abierto.
     expect(screen.queryByLabelText(a.rating)).not.toBeInTheDocument();
     expect(await screen.findByRole("slider")).toBeInTheDocument();
   });
