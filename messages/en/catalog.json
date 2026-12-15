@@ -595,24 +595,14 @@
       "links": "Links",
       "since": "since {year}",
       "range": "{begin} – {end}",
-      "active": "Active",
       "disbanded": "Disbanded",
       "official": "Official site",
       "bandcamp": "Bandcamp",
       "wikipedia": "Wikipedia",
       "streaming": "Streaming",
-      "members": "Members",
-      "lastLineup": "Last lineup",
-      "bands": "Bands",
-      "seeLineup": "See lineup",
-      "seeAll": "See all",
-      "awards": "Awards",
-      "seeAwards": "See",
-      "live": "Live",
       "setlistfm": "Concerts on setlist.fm",
       "type": "Type",
-      "genres": "Genres",
-      "andMore": "and {count} more"
+      "today": "present"
     },
     "summary": {
       "readMore": "Keep reading",
@@ -693,7 +683,7 @@
       "favorites": "<count></count> favorited it",
       "listenersLine": "<count></count> {n, plural, one {listener} other {listeners}}",
       "followersLine": "<count></count> {n, plural, one {follower} other {followers}}",
-      "listsLine": "{count, plural, one {# list} other {# lists}}"
+      "listsLine": "<count></count> {n, plural, one {list} other {lists}}"
     },
     "discography": {
       "heading": "Discography",
@@ -846,7 +836,8 @@
     "communitySection": {
       "heading": "Community",
       "note": "What people vote and build around {artist}."
-    }
+    },
+    "moreActions": "More actions"
   },
   "album": {
     "tracklistHeading": "Tracklist",

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Dialog } from "@/components/ui/Dialog";
 import { useRouter } from "@/i18n/navigation";
 import { revertArtistPhoto } from "@/lib/api/catalog-reports";
 import { ApiError } from "@/lib/api/errors";
@@ -18,6 +20,7 @@ export function RevertPhotoButton({ artistId, artistName }: { artistId: string; 
   const [confirming, setConfirming] = useState(false);
   const [running, setRunning] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const clearError = useCallback(() => setErrorCode(null), []);
 
   async function revert() {
     setConfirming(false);
@@ -43,11 +46,17 @@ export function RevertPhotoButton({ artistId, artistName }: { artistId: string; 
       >
         {running ? t("reverting") : t("revert")}
       </button>
-      {errorCode && (
-        <p role="alert" className="font-data text-xs text-danger">
-          {tErrors(`${errorCode}.description`)}
+      {/* En un diálogo: el botón vive en un menú que ya está cerrado cuando llega el error. */}
+      <Dialog open={errorCode !== null} onClose={clearError} title={t("revert")}>
+        <p role="alert" className="font-body text-sm text-danger">
+          {errorCode ? tErrors(`${errorCode}.description`) : null}
         </p>
-      )}
+        <div className="flex justify-end">
+          <Button type="button" onClick={clearError}>
+            {tReport("close")}
+          </Button>
+        </div>
+      </Dialog>
       <ConfirmDialog
         open={confirming}
         title={t("revert")}

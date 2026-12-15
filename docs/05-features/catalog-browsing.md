@@ -275,7 +275,15 @@ subrayado permanente. Si a Principal le faltan carátulas para llenar la portada
 recientes al cargar (`src/services/catalog/stage-covers.ts`, 1,5 s como mucho; el resto termina después de responder; solo Cover
 Art Archive).
 
-Lo que sigue describe la estructura original; donde contradiga el párrafo anterior, manda la portada.
+**Cabecera simplificada (cambio `simplify-artist-header`, 2026-12-14; mockups en `mockups/artist-header-2026-12/`,
+opción B).** Manda sobre lo anterior en lo que difiera: tipo, origen y periodo van en una línea sobre el nombre
+(«Banda · Los Ángeles, Estados Unidos · 1981 – hoy»); debajo, nombre, descripción y géneros. A la derecha (debajo en
+pantallas angostas): «Seguir a {artista}» sin sesión, las cifras de la comunidad y los enlaces como iconos, con
+«Conciertos en setlist.fm» en texto. La portada ya no lista integrantes, bandas ni premios: tienen su pestaña. «VS» y
+Compartir son botones de icono (también en disco y canción). Con sesión, el botón «⋯» reúne «Corregir datos» (quien
+cura), la sugerencia o restauración de foto y «Reportar un dato»; la nota pública de datos corregidos va al pie.
+
+Lo que sigue describe la estructura original; donde contradiga los párrafos anteriores, mandan ellos.
 
 **Estructura** (cambio `redesign-artist-page`, 2026-09 — la página es un híbrido entre ficha
 de biblioteca y biografía, con la misma estructura que el álbum):

@@ -25,12 +25,10 @@ const artistEs = catalogEs.artist;
 const exact = (value: number) => ({ kind: "exact" as const, value });
 const fewer = { kind: "fewer" as const, threshold: 5 };
 
-describe("ArtistCommunity (una línea, modernize-artist-page-phase1)", () => {
+describe("ArtistCommunity (cifras, simplify-artist-header)", () => {
   it("oyentes, seguidores con favoritos y listas enlazadas", () => {
-    const { container } = renderWithIntl(
-      <ArtistCommunity stats={{ listeners: exact(312), followers: exact(120), favorites: exact(34), listCount: 12 }} listsHref="/artist/a1/lists" />,
-    );
-    expect(container).toHaveTextContent("312 oyentes · 120 seguidores (34 lo tienen de favorito) · 12 listas");
+    renderWithIntl(<ArtistCommunity stats={{ listeners: exact(312), followers: exact(120), favorites: exact(34), listCount: 12 }} listsHref="/artist/a1/lists" />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["312 oyentes", "120 seguidores34 lo tienen de favorito", "12 listas"]);
     expect(screen.getByRole("link", { name: "12 listas" })).toHaveAttribute("href", "/artist/a1/lists");
   });
 

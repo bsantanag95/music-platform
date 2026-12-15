@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import type { ArtistProfile } from "@/services/catalog/artist-profile-read";
-import { ArtistFacts, ArtistFollowInvite, ArtistIdentity, ArtistPhotoCredit, ArtistPortrait } from "./ArtistHeader";
+import { ArtistFollowInvite, ArtistIdentity, ArtistMeta, ArtistOutbound, ArtistPhotoCredit, ArtistPortrait } from "./ArtistHeader";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, className, ...rest }: { href: string; children: React.ReactNode; className?: string }) => (
@@ -94,10 +94,19 @@ describe("ArtistFollowInvite", () => {
   });
 });
 
-describe("ArtistFacts", () => {
-  it("grupo separado: origen traducido y actividad con estado", () => {
+describe("ArtistMeta (simplify-artist-header)", () => {
+  it("grupo activo: origen y «año – hoy»", () => {
     renderWithIntl(
-      <ArtistFacts
+      <ArtistMeta type="group" firstMainYear={null} profile={profile({ facts: { country: "CL", beginAreaName: null, lifeBegin: "2003", lifeEnd: null, lifeEnded: false } })} />,
+    );
+    expect(dd(artistEs.facts.type)).toHaveTextContent("Banda");
+    expect(dd(artistEs.facts.origin)).toHaveTextContent("Chile");
+    expect(dd(artistEs.facts.activity)).toHaveTextContent("2003 – hoy");
+  });
+
+  it("grupo separado: rango y estado", () => {
+    renderWithIntl(
+      <ArtistMeta
         type="group"
         firstMainYear={1967}
         profile={profile({
@@ -110,17 +119,16 @@ describe("ArtistFacts", () => {
     expect(dd(artistEs.facts.activity)).toHaveTextContent("1965 – 2014 · Separada");
   });
 
-  it("grupo activo con pocos datos: desde el año de formación y el país como origen", () => {
+  it("sin saber si sigue activo: desde el año", () => {
     renderWithIntl(
-      <ArtistFacts type="group" firstMainYear={null} profile={profile({ facts: { country: "CL", beginAreaName: null, lifeBegin: "2003", lifeEnd: null, lifeEnded: false } })} />,
+      <ArtistMeta type="group" firstMainYear={null} profile={profile({ facts: { country: null, beginAreaName: null, lifeBegin: "2003", lifeEnd: null, lifeEnded: null } })} />,
     );
-    expect(dd(artistEs.facts.activity)).toHaveTextContent("desde 2003 · Activa");
-    expect(dd(artistEs.facts.origin)).toHaveTextContent("Chile");
+    expect(dd(artistEs.facts.activity)).toHaveTextContent("desde 2003");
   });
 
-  it("solista: nacimiento con fecha completa y lugar, y el año de su primer disco", () => {
+  it("solista: nacimiento con fecha y lugar, y el año de su primer disco a la vista", () => {
     renderWithIntl(
-      <ArtistFacts
+      <ArtistMeta
         type="person"
         firstMainYear={2003}
         profile={profile({
@@ -137,92 +145,62 @@ describe("ArtistFacts", () => {
 
   it("persona fallecida: fila de fallecimiento con la precisión que haya", () => {
     renderWithIntl(
-      <ArtistFacts type="person" firstMainYear={null} profile={profile({ facts: { country: null, beginAreaName: null, lifeBegin: "1946-03", lifeEnd: "2006", lifeEnded: true } })} />,
+      <ArtistMeta type="person" firstMainYear={null} profile={profile({ facts: { country: null, beginAreaName: null, lifeBegin: "1946-03", lifeEnd: "2006", lifeEnded: true } })} />,
     );
     expect(dd(artistEs.facts.born)).toHaveTextContent("marzo de 1946");
     expect(dd(artistEs.facts.died)).toHaveTextContent("2006");
   });
 
-  it("enlaces en orden fijo: sitio oficial, Bandcamp, Wikipedia y streaming", () => {
+  it("sin ningún dato, solo dice el tipo", () => {
+    renderWithIntl(<ArtistMeta type="group" firstMainYear={null} profile={profile()} />);
+    expect(dd(artistEs.facts.type)).toHaveTextContent("Banda");
+    expect(screen.getAllByRole("definition")).toHaveLength(1);
+  });
+});
+
+describe("ArtistOutbound", () => {
+  const setlist = { name: /Conciertos en setlist\.fm/ };
+  const iconNames = () => screen.queryAllByRole("listitem").map((li) => li.querySelector("a")?.getAttribute("aria-label"));
+
+  it("iconos con nombre en orden fijo: sitio oficial, Bandcamp, Wikipedia y streaming", () => {
     renderWithIntl(
-      <ArtistFacts
+      <ArtistOutbound
         type="group"
-        firstMainYear={null}
+        name="X"
         profile={profile({
           links: [
             { kind: "streaming", url: "https://open.spotify.com/artist/x" },
+            { kind: "bandcamp", url: "https://x.bandcamp.com" },
             { kind: "official", url: "https://example.com" },
           ],
           summary: { text: "…", title: "X", url: "https://es.wikipedia.org/wiki/X", language: "es" },
         })}
       />,
     );
-    expect(dd(artistEs.facts.links).textContent).toBe("Sitio oficial ↗ · Wikipedia ↗ · Spotify ↗");
+    expect(iconNames()).toEqual(["Sitio oficial", "Bandcamp", "Wikipedia", "Spotify"]);
+    expect(screen.getByRole("link", { name: "Spotify" })).toHaveAttribute("target", "_blank");
   });
 
-  it("En vivo enlaza a la página guardada en setlist.fm, fuera de la fila Enlaces (openspec: add-setlistfm-artist-link)", () => {
+  it("En vivo enlaza a la página guardada en setlist.fm, con texto (openspec: add-setlistfm-artist-link)", () => {
     renderWithIntl(
-      <ArtistFacts
-        type="group"
-        name="Mötley Crüe"
-        firstMainYear={null}
-        profile={profile({
-          links: [
-            { kind: "official", url: "https://example.com" },
-            { kind: "setlistfm", url: "https://www.setlist.fm/setlists/motley-crue-bd6b5d2.html" },
-          ],
-        })}
-      />,
+      <ArtistOutbound type="group" name="Mötley Crüe" profile={profile({ links: [{ kind: "setlistfm", url: "https://www.setlist.fm/setlists/motley-crue-bd6b5d2.html" }] })} />,
     );
-    expect(dd(artistEs.facts.links).textContent).toBe("Sitio oficial ↗");
-    const link = screen.getByRole("link", { name: /Conciertos en setlist\.fm/ });
+    const link = screen.getByRole("link", setlist);
     expect(link).toHaveAttribute("href", "https://www.setlist.fm/setlists/motley-crue-bd6b5d2.html");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link.getAttribute("rel")).not.toContain("nofollow");
-    expect(dd(artistEs.facts.live).textContent).toBe("Conciertos en setlist.fm ↗");
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
-  it("sin página guardada, En vivo busca el nombre en setlist.fm", () => {
-    renderWithIntl(<ArtistFacts type="person" name="Mon Laferte & Café" firstMainYear={null} profile={profile()} />);
-    expect(screen.getByRole("link", { name: /Conciertos en setlist\.fm/ })).toHaveAttribute(
-      "href",
-      "https://www.setlist.fm/search?query=Mon+Laferte+%26+Caf%C3%A9",
-    );
+  it("sin página guardada, busca el nombre en setlist.fm", () => {
+    renderWithIntl(<ArtistOutbound type="person" name="Mon Laferte & Café" profile={profile()} />);
+    expect(screen.getByRole("link", setlist)).toHaveAttribute("href", "https://www.setlist.fm/search?query=Mon+Laferte+%26+Caf%C3%A9");
   });
 
-  it("un artista de tipo varios no tiene fila En vivo", () => {
-    renderWithIntl(
-      <ArtistFacts
-        type="various"
-        name="Various Artists"
-        firstMainYear={null}
-        profile={profile({ links: [{ kind: "setlistfm", url: "https://www.setlist.fm/setlists/x.html" }] })}
-      />,
-    );
-    expect(dd(artistEs.facts.type)).toHaveTextContent("Varios artistas");
-    expect(screen.queryByText(artistEs.facts.live)).not.toBeInTheDocument();
-  });
-
-  it("sin ningún dato, la ficha solo dice el tipo", () => {
-    renderWithIntl(<ArtistFacts type="group" firstMainYear={null} profile={profile()} />);
-    expect(dd(artistEs.facts.type)).toHaveTextContent("Banda");
-    expect(screen.getAllByRole("definition")).toHaveLength(1);
-  });
-
-  it("tres líneas: géneros y datos; comunidad; enlaces (refine-artist-stage)", () => {
+  it("un artista de tipo varios sin enlaces no muestra nada", () => {
     const { container } = renderWithIntl(
-      <ArtistFacts
-        type="group"
-        name="Pink Floyd"
-        firstMainYear={null}
-        genres={<span>rock</span>}
-        community={<span>312 oyentes</span>}
-        profile={profile({ links: [{ kind: "official", url: "https://pinkfloyd.com" }] })}
-      />,
+      <ArtistOutbound type="various" name="Various Artists" profile={profile({ links: [{ kind: "setlistfm", url: "https://www.setlist.fm/setlists/x.html" }] })} />,
     );
-    const lines = container.querySelectorAll("dl > div");
-    expect([...lines[0]!.querySelectorAll("[data-fact]")].map((el) => el.getAttribute("data-fact"))).toEqual(["genres", "type"]);
-    expect([...lines[1]!.querySelectorAll("[data-fact]")].map((el) => el.getAttribute("data-fact"))).toEqual(["community"]);
-    expect([...lines[2]!.querySelectorAll("[data-fact]")].map((el) => el.getAttribute("data-fact"))).toEqual(["links", "live"]);
+    expect(container).toBeEmptyDOMElement();
   });
 });

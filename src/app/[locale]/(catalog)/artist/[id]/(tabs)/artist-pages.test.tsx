@@ -60,7 +60,7 @@ const SOME_AWARDS = {
 vi.mock("@/services/auth/session-avatar", () => ({
   loadCommentViewer: async (user?: { username?: string }) => (user ? { username: user.username ?? "ana", name: null, avatarUrl: null } : undefined),
 }));
-vi.mock("@/components/catalog-reports/correction-notice", () => ({ correctionNotice: async () => null }));
+vi.mock("@/components/catalog-reports/correction-notice", () => ({ correctionNotice: async () => null, correctionEditLink: async () => null }));
 // Compartir (add-share-foundation): carga datos de la base; acá no se prueba.
 vi.mock("@/components/share/ShareAction", () => ({ ShareAction: () => null }));
 // La sección Torneos es asíncrona (consulta la base); su lógica se prueba en el smoke test de torneos.
@@ -285,12 +285,12 @@ describe("layout de la página de artista", () => {
     await import("./layout");
   }, 30_000);
 
-  it("con premios suma la pestaña Premios y la fila de la ficha (refine-artist-page-phase3)", async () => {
+  it("con premios suma la pestaña Premios, sin repetir las cifras en la portada (simplify-artist-header)", async () => {
     mocks.getArtistAwards.mockResolvedValue(SOME_AWARDS);
     await renderLayout();
     const tabs = screen.getByRole("navigation", { name: artistEs.tabs.label });
     expect(within(tabs).getByRole("link", { name: artistEs.tabs.awards })).toHaveAttribute("href", expect.stringMatching(/\/awards$/));
-    expect(screen.getAllByText(/1 ganado · 2 nominaciones · 1 incorporación a salones de la fama/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/1 ganado · 2 nominaciones/)).not.toBeInTheDocument();
   });
 
   it("sin premios no hay pestaña Premios", async () => {
@@ -312,6 +312,8 @@ describe("layout de la página de artista", () => {
     expect(isBefore(content, community)).toBe(true);
     expect(isBefore(community, notes)).toBe(true);
     expect(screen.getByText("Banda")).toBeInTheDocument();
+    // Sin sesión no hay menú «Más acciones».
+    expect(screen.queryByRole("button", { name: artistEs.moreActions })).not.toBeInTheDocument();
     expect(screen.getByText("banda de rock británica")).toBeInTheDocument();
     expect(screen.queryByText("UK rock band")).not.toBeInTheDocument();
     expect(mocks.scheduleArtistProfileRefresh).toHaveBeenCalledTimes(1);
@@ -331,25 +333,18 @@ describe("layout de la página de artista", () => {
     expect(links.at(-1)).toHaveAttribute("href", `${artistHref("Pink Floyd", VALID_UUID)}/concerts`);
   });
 
-  it("un grupo con alineación suma Integrantes y la fila de la ficha", async () => {
+  it("un grupo con alineación suma Integrantes, sin nombrarlos en la portada", async () => {
     await renderLayout();
     const tabs = screen.getByRole("navigation", { name: artistEs.tabs.label });
     expect(tabs).toHaveTextContent(`${artistEs.tabs.discography}${artistEs.tabs.members}${artistEs.tabs.biography}`);
-    // Separado: la fila es la Última alineación y enlaza a la sub-vista Actual.
-    expect(screen.getAllByText(artistEs.facts.lastLineup).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "David Gilmour" })[0]).toHaveAttribute("href", "/artist/gilmour");
-    expect(screen.getAllByRole("link", { name: `${artistEs.facts.seeLineup} →` })[0]).toHaveAttribute(
-      "href",
-      `${artistHref("Pink Floyd", VALID_UUID)}/members?view=current#artist-tabs`,
-    );
+    expect(screen.queryByRole("link", { name: "David Gilmour" })).not.toBeInTheDocument();
   });
 
-  it("sin nada que listar no hay pestaña de alineación ni fila en la ficha", async () => {
+  it("sin nada que listar no hay pestaña de alineación", async () => {
     mocks.loadArtist.mockResolvedValue(makeArtist({ type: "person", name: "Solista" }));
     mocks.loadLineup.mockResolvedValue(EMPTY_PERSON_LINEUP);
     await renderLayout();
     expect(screen.queryByRole("link", { name: artistEs.tabs.bands })).not.toBeInTheDocument();
-    expect(screen.queryByText(artistEs.facts.bands)).not.toBeInTheDocument();
   });
 
   it("sin resumen no hay pestaña Biografía", async () => {

@@ -42,7 +42,7 @@ vincular con MusicBrainz viendo antes qué canciones se emparejan. `/curation` m
 
 | Dónde (quien cura) | Acción |
 |---|---|
-| Cabecera de artista, álbum o canción | «Corregir datos» |
+| Cabecera de álbum o canción; menú «⋯» de la cabecera de artista | «Corregir datos» |
 | Reporte «Dato equivocado» o «Dato que falta» sobre un dato corregible | «Corregir aquí» (cierra el reporte al guardar) |
 | `/curation`, «Correcciones» | Revisar las vigentes, primero las que piden decisión; mantener, quitar o corregir de nuevo |
 
