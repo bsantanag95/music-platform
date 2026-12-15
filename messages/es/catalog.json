@@ -595,24 +595,14 @@
       "links": "Enlaces",
       "since": "desde {year}",
       "range": "{begin} – {end}",
-      "active": "Activa",
       "disbanded": "Separada",
       "official": "Sitio oficial",
       "bandcamp": "Bandcamp",
       "wikipedia": "Wikipedia",
       "streaming": "Streaming",
-      "members": "Integrantes",
-      "lastLineup": "Última alineación",
-      "bands": "Bandas",
-      "seeLineup": "Ver alineación",
-      "seeAll": "Ver todas",
-      "awards": "Premios",
-      "seeAwards": "Ver",
-      "live": "En vivo",
       "setlistfm": "Conciertos en setlist.fm",
       "type": "Tipo",
-      "genres": "Géneros",
-      "andMore": "y {count} más"
+      "today": "hoy"
     },
     "summary": {
       "readMore": "Seguir leyendo",
@@ -693,7 +683,7 @@
       "favorites": "<count></count> lo tienen de favorito",
       "listenersLine": "<count></count> {n, plural, one {oyente} other {oyentes}}",
       "followersLine": "<count></count> {n, plural, one {seguidor} other {seguidores}}",
-      "listsLine": "{count, plural, one {# lista} other {# listas}}"
+      "listsLine": "<count></count> {n, plural, one {lista} other {listas}}"
     },
     "discography": {
       "heading": "Discografía",
@@ -846,7 +836,8 @@
     "communitySection": {
       "heading": "Comunidad",
       "note": "Lo que la gente vota y arma sobre {artist}."
-    }
+    },
+    "moreActions": "Más acciones"
   },
   "album": {
     "tracklistHeading": "Tracklist",

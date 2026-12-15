@@ -4,8 +4,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import catalogEs from "../../../messages/es/catalog.json";
 import type { GroupLineup, LineupMember, PersonLineup } from "@/services/catalog/artist-lineup";
 import { GroupLineupView, PersonLineupView } from "./ArtistLineup";
-import { ArtistFacts } from "./ArtistHeader";
-import { lineupFact, lineupTabOf } from "./lineup-fact";
+import { lineupTabOf } from "./lineup-fact";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -229,74 +228,11 @@ describe("PersonLineupView", () => {
     expect(screen.queryByRole("heading", { name: lineupEs.blocks.supportFor })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: lineupEs.blocks.supporters })).not.toBeInTheDocument();
   });
-
-  it("lineupFact de una persona: actuales primero, luego la salida más reciente", () => {
-    const fact = lineupFact(
-      {
-        ...TOMMY,
-        groups: [
-          { ...TOMMY.groups[1]!, artistId: "old", name: "Vieja", lines: [{ instruments: [], periods: [span("1975", "1978")] }] },
-          { ...TOMMY.groups[1]!, artistId: "recent", name: "Reciente", lines: [{ instruments: [], periods: [span("2005", "2010")] }] },
-          TOMMY.groups[0]!,
-        ],
-      },
-      "tommy",
-    );
-    expect(fact).toEqual({
-      label: "bands",
-      people: [
-        { id: "crue", name: "Mötley Crüe" },
-        { id: "recent", name: "Reciente" },
-        { id: "old", name: "Vieja" },
-      ],
-      othersCount: 0,
-      href: "/artist/tommy/members#artist-tabs",
-      more: "seeAll",
-    });
-  });
 });
 
-describe("lineupFact y lineupTabOf de un grupo", () => {
-  it("hasta 3 nombres de la alineación actual, cuántos más y el enlace a la sub-vista Actual (refine-artist-stage)", () => {
-    const six = { ...CRUE, current: Array.from({ length: 6 }, (_, i) => member(`p${i}`, `Persona ${i}`)) };
-    const fact = lineupFact(six, "crue")!;
-    expect(fact.label).toBe("members");
-    expect(fact.people).toHaveLength(3);
-    expect(fact.othersCount).toBe(3);
-    expect(fact.href).toBe("/artist/crue/members?view=current#artist-tabs");
-    expect(lineupFact({ ...CRUE, lastLineup: true }, "crue")!.label).toBe("lastLineup");
-  });
-
-  it("sin alineación actual no hay fila; sin personas no hay pestaña", () => {
-    expect(lineupFact({ ...CRUE, current: [] }, "crue")).toBeNull();
+describe("lineupTabOf", () => {
+  it("un grupo sin nadie que listar no tiene pestaña", () => {
     expect(lineupTabOf(CRUE)).toBe("members");
     expect(lineupTabOf({ ...CRUE, current: [], past: [], supportPast: [] })).toBeNull();
-  });
-});
-
-describe("fila de la alineación en la ficha", () => {
-  it("nombres enlazados y 'Ver alineación', antes de Enlaces", () => {
-    renderWithIntl(
-      <ArtistFacts
-        type="group"
-        firstMainYear={null}
-        profile={{
-          facts: { country: "US", beginAreaName: null, lifeBegin: "1981", lifeEnd: null, lifeEnded: false },
-          links: [{ kind: "official", url: "https://motley.com" }],
-          description: null,
-          summary: null,
-          placeLabel: null,
-          photo: null,
-        }}
-        lineup={lineupFact(CRUE, "crue")}
-      />,
-    );
-    const terms = screen.getAllByRole("term").map((dt) => dt.textContent);
-    expect(terms.indexOf(catalogEs.artist.facts.members)).toBe(terms.indexOf(catalogEs.artist.facts.links) - 1);
-    expect(screen.getByRole("link", { name: "Vince Neil" })).toHaveAttribute("href", "/artist/vince");
-    expect(screen.getByRole("link", { name: `${catalogEs.artist.facts.seeLineup} →` })).toHaveAttribute(
-      "href",
-      "/artist/crue/members?view=current#artist-tabs",
-    );
   });
 });

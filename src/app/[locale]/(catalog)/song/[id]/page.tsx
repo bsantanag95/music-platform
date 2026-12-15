@@ -166,7 +166,7 @@ async function SongPage({ params }: SongPageProps) {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[88rem] flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-8 sm:py-10 xl:px-12">
-      <Breadcrumbs items={breadcrumbItems} action={<HeaderActions><DuelAction entityType="recording" id={recordingId} /><ShareAction kind="song" refId={parsed.id} /></HeaderActions>} />
+      <Breadcrumbs items={breadcrumbItems} action={<HeaderActions><DuelAction entityType="recording" id={recordingId} /><ShareAction kind="song" refId={parsed.id} icon /></HeaderActions>} />
 
       {/* Tarjeta: carátula · identidad y ficha · columna lateral. En el teléfono la carátula va junto a la identidad y el
           resto a todo el ancho. Sin fondo desenfocado: es lo que la distingue de la portada del álbum. */}

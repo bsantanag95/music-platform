@@ -5,28 +5,29 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { GenreChips } from "@/components/genres/GenreChips";
 import { getArtistGenres } from "@/services/genres/display";
 import { getArtistAwards } from "@/services/awards/artist-awards";
-import { artistHref, artistSegment } from "@/lib/catalog-links";
+import { artistSegment } from "@/lib/catalog-links";
 import { isCanonicalSegment } from "@/lib/catalog-route";
 import { ArtistCommunity, hasCommunity } from "@/components/artist/ArtistCommunity";
 import { ArtistCommunitySection } from "@/components/artist/ArtistCommunitySection";
 import { EntityTournamentsSection } from "@/components/tournaments/EntityTournamentsSection";
-import { ArtistFacts, ArtistFollowInvite, ArtistIdentity, ArtistPhotoCredit, ArtistPortrait } from "@/components/artist/ArtistHeader";
+import { ArtistFollowInvite, ArtistIdentity, ArtistMeta, ArtistOutbound, ArtistPhotoCredit, ArtistPortrait } from "@/components/artist/ArtistHeader";
 import { ArtistStage } from "@/components/artist/ArtistStage";
 import { WALL_MIN, stageBackdrop, stageCovers, stagePortrait } from "@/components/artist/artist-stage";
 import { resolveStageCovers, stageCoversToResolve } from "@/services/catalog/stage-covers";
 import { ArtistRelationPanel } from "@/components/artist/ArtistRelationPanel";
 import { ArtistTabs } from "@/components/artist/ArtistTabs";
-import { ARTIST_TABS_ANCHOR, lineupFact, lineupTabOf } from "@/components/artist/lineup-fact";
+import { ARTIST_TABS_ANCHOR, lineupTabOf } from "@/components/artist/lineup-fact";
 import { itemListsHref } from "@/components/lists/lists-shared";
 import { Comments } from "@/components/social/Comments";
 import { loadCommentViewer } from "@/services/auth/session-avatar";
-import { correctionNotice } from "@/components/catalog-reports/correction-notice";
+import { correctionEditLink, correctionNotice } from "@/components/catalog-reports/correction-notice";
 import { SuggestPhotoButton } from "@/components/catalog-reports/PhotoSuggestion";
 import { ReportDataButton } from "@/components/catalog-reports/ReportDataButton";
 import { RevertPhotoButton } from "@/components/catalog-reports/RevertPhotoButton";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ShareAction } from "@/components/share/ShareAction";
 import { DuelAction, HeaderActions } from "@/components/duels/DuelAction";
+import { MoreMenu } from "@/components/ui/MoreMenu";
 import { DISCOGRAPHY_MIN_DISCS } from "@/lib/laminas/discography";
 import { parseCatalogSegment } from "@/lib/slug";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
@@ -111,7 +112,9 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
   const acceptsPhoto = Boolean(userId && artist.mbid && type !== "various" && !artist.photoBlockedAt);
   const canCurate = userId ? await loadCanCurate(userId) : false;
   const canRevertPhoto = canCurate && artist.photoOrigin === "curated";
-  const corrected = await correctionNotice({ type: "artist", row: artist, canCurate });
+  // La nota pública va al pie; el acceso para corregir, en el menú de la portada (openspec: simplify-artist-header).
+  const corrected = await correctionNotice({ type: "artist", row: artist, canCurate: false });
+  const editLink = await correctionEditLink({ type: "artist", row: artist, canCurate });
   const photoActions =
     acceptsPhoto && !profile.photo ? (
       <SuggestPhotoButton artistId={artist.id} artistName={artist.name} />
@@ -119,16 +122,6 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
       <RevertPhotoButton artistId={artist.id} artistName={artist.name} />
     ) : null;
 
-  const fact = lineupFact(lineup, artist.id, artist.name);
-  const awardsFact =
-    awards.ceremonies.length > 0
-      ? {
-          wins: awards.wins,
-          nominations: awards.nominations,
-          inductions: awards.inductions,
-          href: `${artistHref(artist.name, artist.id)}/awards#${ARTIST_TABS_ANCHOR}`,
-        }
-      : null;
   const discographyHref =
     session && (personal?.rated?.count ?? 0) >= DISCOGRAPHY_MIN_DISCS ? await loadDiscographyLaminaHref(session.user.username, session.user.id, artist.id) : null;
   const categoryLabels = {
@@ -152,30 +145,37 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
         <div className={`${frame} flex min-h-[min(56vh,500px)] flex-col justify-between gap-7 pb-9 pt-6`}>
           <Breadcrumbs
             items={[{ label: tCommon("home"), href: "/" }, { label: artist.name }]}
-            action={<HeaderActions><DuelAction entityType="artist" id={artist.id} /><ShareAction kind="artist" refId={artist.id} /></HeaderActions>}
+            action={
+              <HeaderActions>
+                <DuelAction entityType="artist" id={artist.id} />
+                <ShareAction kind="artist" refId={artist.id} icon />
+                {userId ? (
+                  <MoreMenu label={t("moreActions")}>
+                    {editLink}
+                    {photoActions}
+                    <ReportDataButton type="artist" id={artist.id} name={artist.name} suggestAnotherPhoto={acceptsPhoto && profile.photo !== null} />
+                  </MoreMenu>
+                ) : null}
+              </HeaderActions>
+            }
           />
-          <header className={`grid grid-cols-1 items-end gap-7 ${userId ? "" : "lg:grid-cols-[minmax(0,1fr)_18rem]"}`}>
+          <header className="grid grid-cols-1 items-end gap-7 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-end sm:gap-6">
               <ArtistPortrait name={artist.name} photo={profile.photo} portrait={portrait} />
-              <div className="flex min-w-0 flex-1 flex-col gap-4">
-                <ArtistIdentity name={artist.name} description={profile.description} />
-                <ArtistFacts
-                  type={type}
+              <div className="min-w-0 flex-1">
+                <ArtistIdentity
                   name={artist.name}
-                  profile={profile}
-                  firstMainYear={discography?.firstMainYear ?? null}
-                  lineup={fact}
-                  awards={awardsFact}
+                  description={profile.description}
+                  meta={<ArtistMeta type={type} profile={profile} firstMainYear={discography?.firstMainYear ?? null} />}
                   genres={artistGenres.genres.length > 0 ? <GenreChips genres={artistGenres.genres} /> : null}
-                  community={
-                    hasCommunity(stats) ? <ArtistCommunity stats={stats} listsHref={itemListsHref({ type: "artist", id: artist.id })} /> : null
-                  }
                 />
-                {corrected}
-                {photoActions ? <div>{photoActions}</div> : null}
               </div>
             </div>
-            {userId ? null : <ArtistFollowInvite name={artist.name} />}
+            <div className="flex min-w-0 flex-col items-start gap-5 lg:max-w-[28rem] lg:items-end">
+              {userId ? null : <ArtistFollowInvite name={artist.name} />}
+              {hasCommunity(stats) ? <ArtistCommunity stats={stats} listsHref={itemListsHref({ type: "artist", id: artist.id })} /> : null}
+              <ArtistOutbound type={type} profile={profile} name={artist.name} />
+            </div>
           </header>
         </div>
       </ArtistStage>
@@ -226,11 +226,7 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
           <EntityTournamentsSection entityType="artist" entityId={artist.id} viewerId={userId} />
         </Suspense>
 
-        {userId ? (
-          <div>
-            <ReportDataButton type="artist" id={artist.id} name={artist.name} suggestAnotherPhoto={acceptsPhoto && profile.photo !== null} />
-          </div>
-        ) : null}
+        {corrected}
 
         <div className="w-full max-w-3xl">
           <Comments

@@ -45,3 +45,18 @@ export async function correctionNotice({
     </p>
   );
 }
+
+/** Solo el acceso para corregir, para una cabecera que lo pone en su menú y la nota pública aparte (simplify-artist-header). */
+export async function correctionEditLink({
+  type,
+  row,
+  canCurate,
+}: {
+  type: CatalogCorrectionTarget;
+  row: { id: string; mbid: string | null; type?: string; origin?: string };
+  canCurate: boolean;
+}): Promise<ReactNode> {
+  if (!canCurate || !isCorrectableEntity(type, row)) return null;
+  const t = await getTranslations("catalog.corrections");
+  return <Link href={`/curation/corrections/${type}/${row.id}`}>{t("edit")}</Link>;
+}

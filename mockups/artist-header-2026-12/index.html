@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabecera de artista · propuestas A/B/C</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap");
+:root{--ink:#14120f;--surface:#1f1b17;--border:#2e2a24;--paper:#f2ede4;--muted:#a89e8e;--amber:#e8b84b;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:"Source Serif 4",Georgia,serif;--data:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--paper);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+.bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 16px;background:#000;border-bottom:1px solid #333;font:500 12px var(--data);color:#bbb}
+.bar button{padding:5px 10px;border:1px solid #333;border-radius:6px}
+.bar button.on{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.bar .sep{flex:1}
+.why{padding:10px 16px;font:13px/1.5 var(--data);color:var(--muted);border-bottom:1px solid var(--border)}
+
+.stage{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid var(--border)}
+.wall{position:absolute;inset:-6% -4%;z-index:-2;display:grid;grid-template-columns:repeat(9,1fr);gap:10px;transform:rotate(-4deg);opacity:.5;align-content:start}
+.wall img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
+.veil{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(20,18,15,.95) 0%,rgba(20,18,15,.82) 55%,rgba(20,18,15,.55) 100%),linear-gradient(180deg,rgba(20,18,15,.2),rgba(20,18,15,.75) 70%,var(--ink))}
+.frame{max-width:88rem;margin:0 auto;padding:22px 48px 40px;min-height:440px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.crumbs{font:12px var(--data);color:var(--muted)}
+.crumbs b{font-weight:400;color:var(--paper)}
+.actions{display:flex;gap:8px;position:relative}
+.ib{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(242,237,228,.16);border-radius:8px;background:rgba(20,18,15,.55);color:var(--muted);flex:none}
+.ib:hover{border-color:var(--amber);color:var(--paper)}
+.ib svg{width:18px;height:18px}
+.vs{font:700 14px var(--display);color:var(--amber)}
+.menu{position:absolute;right:0;top:46px;z-index:20;width:230px;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 20px 40px -12px #000;display:none}
+.menu.open{display:block}
+.menu a{display:block;padding:9px 10px;border-radius:6px;font:500 14px var(--display)}
+.menu a:hover{background:#2a2520}
+.menu small{display:block;font:11px var(--data);color:var(--muted)}
+
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:end}
+.who{display:flex;gap:28px;align-items:flex-end;min-width:0}
+.portrait{width:168px;height:168px;flex:none;border-radius:50%;border:3px solid rgba(20,18,15,.9);outline:1px solid rgba(242,237,228,.15);object-fit:cover;object-position:center 20%;box-shadow:0 24px 40px -20px #000}
+.id{display:flex;flex-direction:column;gap:14px;min-width:0}
+h1{font:700 clamp(2.6rem,6vw,5.5rem)/.92 var(--display);letter-spacing:-.04em}
+.desc{font-size:20px;color:rgba(242,237,228,.85)}
+.where{font:13px var(--data);color:rgba(242,237,228,.8)}
+.eyebrow{font:500 12px var(--data);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:-4px}
+.eyebrow span{white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{font:12px var(--data);color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:2px 10px}
+.chips a:hover{border-color:var(--amber);color:var(--paper)}
+.out{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.out .ib{width:36px;height:36px}
+.setlist{font:13px var(--data);color:rgba(242,237,228,.75);padding:8px 4px 8px 8px}
+.setlist:hover{color:var(--paper);text-decoration:underline}
+
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:20px}
+.stat b{display:block;font:500 30px/1 var(--display);letter-spacing:-.02em}
+.stat span{font:12px var(--data);color:var(--muted)}
+.follow{display:none;height:44px;align-items:center;padding:0 20px;border-radius:8px;background:var(--amber);color:var(--ink);font:500 15px var(--display)}
+.anon .follow{display:inline-flex}
+.anon .curator{display:none}
+
+/* A: cifras apiladas al costado */
+.va .side .stats{display:flex;flex-direction:column;gap:14px;text-align:right;border-right:2px solid rgba(232,184,75,.6);padding-right:16px}
+
+/* B: cifras en fila y enlaces debajo, todo a la derecha */
+.vb .side .stats{display:flex}
+.vb .side .stat{padding:0 24px;text-align:right}
+.vb .side .stat + .stat{border-left:1px solid rgba(242,237,228,.16)}
+.vb .side .stat:last-child{padding-right:0}
+.vb .side .out{justify-content:flex-end}
+.vb .side .setlist{order:-1}
+
+/* C: ficha lateral */
+.card{width:312px;background:rgba(31,27,23,.82);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card .follow{justify-content:center}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font:13px var(--data)}
+.card dt{color:var(--muted)}
+.card dd{text-align:right}
+.card hr{border:0;border-top:1px solid var(--border)}
+.card .stats{display:grid;grid-template-columns:1fr 1fr}
+.card .out{gap:6px}
+.card .setlist{padding-left:2px;width:100%}
+
+.credit{position:absolute;right:48px;bottom:8px;font:10px var(--data);color:rgba(168,158,142,.7)}
+
+.below{max-width:88rem;margin:0 auto;padding:24px 48px 60px}
+.rel{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:18px;font:13px var(--data);color:var(--muted)}
+.anon .rel{display:none}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--border);margin-top:24px;font:500 14px var(--display);color:var(--muted)}
+.tabs span{padding:10px 0}
+.tabs span:first-child{color:var(--paper);box-shadow:inset 0 -2px var(--amber)}
+
+@media (max-width:900px){
+  .frame{padding:16px 16px 40px;min-height:0;gap:20px}
+  .crumbs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .head{grid-template-columns:1fr;gap:20px}
+  .who{flex-direction:column;align-items:flex-start;gap:16px}
+  .portrait{width:104px;height:104px}
+  .wall{grid-template-columns:repeat(5,1fr)}
+  .side{align-items:flex-start}
+  .va .side .stats{flex-direction:row;gap:28px;text-align:left;border-right:0;padding-right:0}
+  .vb .side .stat{text-align:left;padding:0 20px}
+  .vb .side .stat:first-child{padding-left:0}
+  .vb .side .out{justify-content:flex-start}
+  .vb .side .setlist{order:0}
+  .card{width:100%}
+  .stat b{font-size:24px}
+  .credit{right:16px}
+  .below{padding:20px 16px}
+}
+body.shot .bar,body.shot .why{display:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span>Propuesta</span>
+  <button data-v="a">A · Cifras al costado</button>
+  <button data-v="b">B · Dos columnas</button>
+  <button data-v="c">C · Ficha lateral</button>
+  <span class="sep"></span>
+  <button data-anon="0">Con sesión</button>
+  <button data-anon="1">Sin sesión</button>
+</div>
+<p class="why" id="why"></p>
+<div id="root"></div>
+
+<script>
+const C = "../../public/uploads/covers/";
+const covers = ["6f4eed9f-7a10-3546-b630-23d0a03f86e7/cad988f9a2bd","1d53b31a-6fed-3dcd-860f-d49be19a0228/0f21dcc54c1f","9052fe2a-e1e8-3542-bbe5-4d75d200ee1b/1819a4131188","f37d25cd-2687-3268-b84f-01b2435e9a98/4a0a1c03beed","9c1345ed-9067-4ad0-948d-64a35700f568/4bf093916e9a","2fc8cf0a-2370-3238-b4f3-0fcea1511c12/03d4a3a412e3","0abf9a18-0c11-370a-9783-0d5eb9f84f74/31715afa12c0","d0a6cc84-1ea9-32ce-b7c2-0b248169e615/638f3953b54e","a2778fd6-6fd6-3624-a2c5-baee66eb407d/4d252e8e232b","f7910ffc-852a-33d9-8448-359f32676992/0ccdb932a909","60e17072-3b33-3288-b5cc-c3436a5be803/60daacd46bf7","6b1158e9-113b-37cf-91ce-223e9b0b7fc0/67871e901923","6bab594e-5811-4979-8063-8c224d9054bb/d8161f275e8c","b331826c-c0a7-41bf-9311-9980610a5e26/3382a10b8d89"].map(p => C + p + ".webp");
+const PHOTO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/M%C3%B6tley_Cr%C3%BCe%2C_Sweden_Rock_2012.jpg/500px-M%C3%B6tley_Cr%C3%BCe%2C_Sweden_Rock_2012.jpg";
+
+const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  share: svg('<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'),
+  web: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.400 12 21c-2.600-2.600-3.800-5.600-3.800-9S9.400 5.600 12 3Z"/>'),
+  wiki: '<span style="font:700 17px Georgia,serif" aria-hidden="true">W</span>',
+  spotify: svg('<circle cx="12" cy="12" r="9"/><path d="M7.5 9.500c3.200-.900 6.700-.500 9.300 1M8 12.700c2.600-.700 5.400-.400 7.600.9M8.600 15.700c2-.500 4.100-.300 5.800.7"/>'),
+  more: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+};
+
+const header = `<div class="top">
+  <div class="crumbs">Inicio / <b>Mötley Crüe</b></div>
+  <div class="actions">
+    <a class="ib" href="#" title="Enfrentar con…" aria-label="Enfrentar con…"><span class="vs">VS</span></a>
+    <button class="ib" title="Compartir" aria-label="Compartir">${I.share}</button>
+    <button class="ib curator" id="more" title="Más opciones" aria-label="Más opciones" aria-expanded="false">${I.more}</button>
+    <div class="menu" id="menu">
+      <a href="#">Corregir datos<small>Solo quien cura</small></a>
+      <a href="#">Reportar un error</a>
+    </div>
+  </div>
+</div>`;
+const portrait = `<img class="portrait" src="${PHOTO}" alt="Foto de Mötley Crüe">`;
+const chips = `<div class="chips"><a href="#">glam metal</a><a href="#">heavy metal</a><a href="#">hard rock</a><a href="#">sleaze rock</a></div>`;
+const icons = `<a class="ib" href="#" title="Sitio oficial" aria-label="Sitio oficial">${I.web}</a>
+  <a class="ib" href="#" title="Wikipedia" aria-label="Wikipedia">${I.wiki}</a>
+  <a class="ib" href="#" title="Spotify" aria-label="Spotify">${I.spotify}</a>`;
+const setlist = `<a class="setlist" href="#">Conciertos en setlist.fm ↗</a>`;
+const stats = `<div class="stats"><div class="stat"><b>&lt;5</b><span>oyentes</span></div><div class="stat"><b>&lt;5</b><span>seguidores</span></div></div>`;
+const follow = `<a class="follow" href="#">Seguir a Mötley Crüe</a>`;
+const name = `<h1>Mötley Crüe</h1>`;
+const desc = `<p class="desc">Banda estadounidense de glam metal</p>`;
+
+const V = {
+  a: {
+    why: "A: el cambio más contenido. Origen y actividad en una sola línea bajo la bio; enlaces como iconos; oyentes y seguidores apilados a la derecha. «Banda» desaparece porque la bio ya lo dice.",
+    head: `<div class="who">${portrait}<div class="id">${name}${desc}<p class="where">Los Ángeles, Estados Unidos &nbsp;·&nbsp; 1981 – hoy</p>${chips}<div class="out">${icons}${setlist}</div></div></div>
+      <div class="side">${follow}${stats}</div>`,
+  },
+  b: {
+    why: "B: a la izquierda solo quién es (tipo, origen y periodo como antetítulo; nombre, bio, géneros). A la derecha las cifras y todo lo que sale del sitio. Cuatro bloques en vez de seis líneas.",
+    head: `<div class="who">${portrait}<div class="id"><p class="eyebrow"><span>Banda ·</span> <span>Los Ángeles, Estados Unidos ·</span> <span>1981 – hoy</span></p>${name}${desc}${chips}</div></div>
+      <div class="side">${follow}${stats}<div class="out">${icons}${setlist}</div></div>`,
+  },
+  c: {
+    why: "C: la que menos ruido deja junto al nombre (bio y géneros nada más). Origen, actividad, cifras y enlaces van juntos en una ficha a la derecha. Sin sesión, «Seguir» encabeza la ficha.",
+    head: `<div class="who">${portrait}<div class="id">${name}${desc}${chips}</div></div>
+      <div class="side"><div class="card">${follow}
+        <dl><dt>Origen</dt><dd>Los Ángeles,<br>Estados Unidos</dd><dt>Activa</dt><dd>desde 1981</dd></dl><hr>${stats}<hr>
+        <div class="out">${icons}${setlist}</div></div></div>`,
+  },
+};
+
+let state = { v: "a", anon: "0" };
+function read() {
+  const p = new URLSearchParams(location.search);
+  state = { v: V[p.get("v")] ? p.get("v") : state.v, anon: p.get("anon") || state.anon };
+  if (p.get("shot")) document.body.classList.add("shot");
+}
+function render() {
+  const v = V[state.v];
+  document.getElementById("why").textContent = v.why;
+  document.getElementById("root").innerHTML = `<div class="v${state.v} ${state.anon === "1" ? "anon" : ""}">
+    <section class="stage">
+      <div class="wall" aria-hidden="true">${Array.from({length: 45}, (_, i) => `<img src="${covers[i % covers.length]}" alt="">`).join("")}</div>
+      <div class="veil" aria-hidden="true"></div>
+      <div class="frame">${header}<header class="head">${v.head}</header></div>
+      <p class="credit">Foto: Bjornsphoto · CC BY 3.0</p>
+    </section>
+    <div class="below"><div class="rel">Tu relación · (franja actual, sin cambios)</div>
+      <div class="tabs"><span>Discografía</span><span>Integrantes</span><span>Biografía</span><span>Conciertos</span></div></div>
+  </div>`;
+  document.querySelectorAll(".bar [data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === state.v));
+  document.querySelectorAll(".bar [data-anon]").forEach(b => b.classList.toggle("on", b.dataset.anon === state.anon));
+  const more = document.getElementById("more"), menu = document.getElementById("menu");
+  more.onclick = () => more.setAttribute("aria-expanded", menu.classList.toggle("open"));
+}
+document.querySelectorAll(".bar button").forEach(b => b.onclick = () => {
+  if (b.dataset.v) state.v = b.dataset.v; else state.anon = b.dataset.anon;
+  render();
+});
+read();
+render();
+</script>
+</body>
+</html>

@@ -15,6 +15,8 @@ type ShareActionProps = (
   className?: string;
   /** Contenedor del botón: sin objetivo no se dibuja, así no deja un hueco en la página. */
   wrapperClassName?: string;
+  /** Solo el icono (cabeceras de artista, disco y canción). */
+  icon?: boolean;
 };
 
 export async function ShareAction(props: ShareActionProps) {
@@ -24,6 +26,6 @@ export async function ShareAction(props: ShareActionProps) {
       ? await loadProfileTargetByUsername(props.username, locale)
       : await loadShareTarget(props.kind, props.refId, locale);
   if (!target) return null;
-  const button = <ShareButton payload={sharePayloadFor(target)} className={props.className} />;
+  const button = <ShareButton payload={sharePayloadFor(target)} className={props.className} icon={props.icon} />;
   return props.wrapperClassName ? <div className={props.wrapperClassName}>{button}</div> : button;
 }
