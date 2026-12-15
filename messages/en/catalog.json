@@ -771,7 +771,8 @@
       "barLabels": {
         "filter": "Filter",
         "grouping": "Group",
-        "view": "View"
+        "view": "View",
+        "average": "Average"
       },
       "tier": {
         "heading": "Community tier",
@@ -889,6 +890,11 @@
       "histogramMin": "½★",
       "histogramMax": "5★",
       "fewerShort": "<{threshold}",
+      "format": {
+        "label": "Community score format",
+        "stars": "Stars",
+        "score": "1–100"
+      },
       "scoreLabel": "Community score: {score} out of 100",
       "scoreTitle": "Community score · {count, plural, one {# rating} other {# ratings}}",
       "appearsInLists": "{count, plural, one {Appears in # list} other {Appears in # lists}}",
@@ -906,6 +912,8 @@
       "discSummary": "{tracks, plural, one {# track} other {# tracks}} · {duration}",
       "total": "{tracks, plural, one {# track} other {# tracks}}",
       "versionOf": "version of {title}",
+      "communityToggle": "Community score",
+      "communityNone": "Fewer than 5 ratings",
       "communityFavorite": "Community favorite",
       "youListened": "You listened",
       "menuLabel": "Actions for {title}",

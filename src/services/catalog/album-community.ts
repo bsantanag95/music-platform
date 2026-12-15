@@ -7,6 +7,7 @@ import {
   STRONG_REACTIONS,
   pickCommunityFavorites,
   summarizeRatings,
+  summarizeTrackRatings,
   thresholdCount,
   type AlbumCommunityStats,
 } from "./album-community-shared";
@@ -63,6 +64,26 @@ export async function getAlbumCommunityStats(releaseGroupId: string): Promise<Al
     seekers: thresholdCount(seekerRows[0]?.n ?? 0),
     listCount,
   };
+}
+
+/**
+ * Nota de la comunidad de cada pista de un álbum (solo las que llegan al umbral de valoraciones): una consulta
+ * agrupada por grabación y estrellas (openspec: add-community-score-toggle).
+ */
+export async function getTrackCommunityRatings(recordingIds: string[]) {
+  if (recordingIds.length === 0) return {};
+  const rows = await db
+    .select({
+      recordingId: rating.recordingId,
+      stars: rating.stars,
+      n: sql<number>`count(*)::int`,
+      scored: sql<number>`count(${rating.detailedScore})::int`,
+      scoreSum: sql<number>`coalesce(sum(${rating.detailedScore}), 0)::int`,
+    })
+    .from(rating)
+    .where(inArray(rating.recordingId, recordingIds))
+    .groupBy(rating.recordingId, rating.stars);
+  return summarizeTrackRatings(rows);
 }
 
 /**

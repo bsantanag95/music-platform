@@ -20,6 +20,13 @@ import { LISTEN_REACTIONS } from "@/services/diary/types";
 import { formatDuration, formatStars, summarizeDurations } from "@/components/album/album-format";
 import type { AlbumTrack, AlbumCredit } from "@/services/catalog/album-detail";
 import { VersionAttributeTags } from "@/components/catalog/VersionAttributeTags";
+import {
+  CommunityFormatToggle,
+  CommunityRatingValue,
+  useCommunityFormat,
+  useStoredPreference,
+} from "@/components/ratings/community-format";
+import type { TrackCommunityRating } from "@/services/catalog/album-community-shared";
 
 // Pestaña Canciones de la página de álbum (openspec: redesign-album-page, rehecha en
 // rework-album-tracklist). Títulos completos sin truncar; duración, estado personal y menú
@@ -45,7 +52,12 @@ interface TrackListProps {
   ownRatings?: Record<string, TrackRatingValue>;
   /** Autores de la obra de cada pista por `recordingId` (openspec: modernize-album-page-phase2); sin entrada, no hay línea. */
   songwriters?: Record<string, { id: string; name: string }[]>;
+  /** Nota de la comunidad por `recordingId`, solo las pistas con al menos 5 valoraciones (openspec: add-community-score-toggle). */
+  communityRatings?: Record<string, TrackCommunityRating>;
 }
+
+const COMMUNITY_VISIBLE_KEY = "track-community-visible";
+const parseVisible = (value: string | null) => (value === "on" || value === "off" ? value : null);
 
 type Panel =
   | { kind: "logged"; entry: ListenEntry }
@@ -113,6 +125,7 @@ export function TrackList({
   favoriteIds,
   ownRatings = {},
   songwriters = {},
+  communityRatings = {},
 }: TrackListProps) {
   const t = useTranslations("catalog.album.tracks");
   const tFacts = useTranslations("catalog.album.facts");
@@ -120,6 +133,11 @@ export function TrackList({
   const tDiary = useTranslations("diary");
   const locale = useLocale();
   const router = useRouter();
+  // La nota de la comunidad por pista: opción apagada por defecto y formato compartido con la discografía.
+  const [communityVisible, setCommunityVisible] = useStoredPreference<"on" | "off">(COMMUNITY_VISIBLE_KEY, "off", parseVisible);
+  const [communityFormat, setCommunityFormat] = useCommunityFormat();
+  const hasCommunityRatings = Object.keys(communityRatings).length > 0;
+  const showCommunity = hasCommunityRatings && communityVisible === "on";
 
   const [panel, setPanel] = useState<{ key: string; panel: Panel } | null>(null);
   const [listened, setListened] = useState(() => new Set(listenedIds));
@@ -285,6 +303,21 @@ export function TrackList({
         </p>
       )}
 
+      {hasCommunityRatings && (
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          <label className="flex cursor-pointer items-center gap-2 font-data text-xs text-paper-muted">
+            <input
+              type="checkbox"
+              checked={showCommunity}
+              onChange={(event) => setCommunityVisible(event.target.checked ? "on" : "off")}
+              className="size-4 accent-amber"
+            />
+            {t("communityToggle")}
+          </label>
+          {showCommunity && <CommunityFormatToggle format={communityFormat} onChange={setCommunityFormat} />}
+        </div>
+      )}
+
       {discNumbers.map((discNumber) => {
         const discTracks = discs.get(discNumber) ?? [];
         return (
@@ -308,6 +341,15 @@ export function TrackList({
                 const isListened = authenticated && listened.has(track.recordingId);
                 const isFavorite = favorites.has(track.recordingId);
                 const own = ratings[track.recordingId];
+                const community = communityRatings[track.recordingId];
+                const communityValue = community ? (
+                  <CommunityRatingValue
+                    averageStars={community.averageStars}
+                    score={community.score}
+                    count={community.count}
+                    format={communityFormat}
+                  />
+                ) : null;
                 const duration =
                   track.durationSec === null ? tCatalog("durationUnknown") : formatDuration(track.durationSec);
                 const openPanel = panel?.key === key ? panel.panel : null;
@@ -363,8 +405,12 @@ export function TrackList({
                     <div
                       className={`grid grid-cols-[2rem_minmax(0,1fr)_auto_2.5rem] items-start gap-x-3 ${
                         authenticated
-                          ? "sm:grid-cols-[2rem_minmax(0,1fr)_7.5rem_3.5rem_2rem]"
-                          : "sm:grid-cols-[2rem_minmax(0,1fr)_3.5rem_2rem]"
+                          ? showCommunity
+                            ? "sm:grid-cols-[2rem_minmax(0,1fr)_3.25rem_7.5rem_3.5rem_2rem]"
+                            : "sm:grid-cols-[2rem_minmax(0,1fr)_7.5rem_3.5rem_2rem]"
+                          : showCommunity
+                            ? "sm:grid-cols-[2rem_minmax(0,1fr)_3.25rem_3.5rem_2rem]"
+                            : "sm:grid-cols-[2rem_minmax(0,1fr)_3.5rem_2rem]"
                       }`}
                     >
                       <span className="flex h-7 items-center justify-end font-data text-xs text-paper-muted">{track.position}</span>
@@ -412,7 +458,22 @@ export function TrackList({
                           </span>
                         )}
                       </div>
+                      {showCommunity && (
+                        <span
+                          data-community-rating
+                          title={communityValue ? undefined : t("communityNone")}
+                          className="hidden h-7 items-center justify-end font-data text-xs text-paper-muted sm:flex"
+                        >
+                          {communityValue ?? (
+                            <>
+                              <span aria-hidden="true">–</span>
+                              <span className="sr-only">{t("communityNone")}</span>
+                            </>
+                          )}
+                        </span>
+                      )}
                       <span className="flex h-7 items-center justify-end gap-1 font-data text-xs text-paper-muted sm:hidden">
+                        {showCommunity && communityValue}
                         {personal(true)}
                         <span>{duration}</span>
                       </span>

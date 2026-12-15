@@ -14,6 +14,7 @@ const {
   getCommunityFavoriteRecordings,
   pickCommunityFavorites,
   summarizeRatings,
+  summarizeTrackRatings,
   thresholdCount,
 } = await import("./album-community");
 
@@ -97,6 +98,19 @@ describe("communityScore", () => {
   it("nunca sale de 1–100", () => {
     expect(communityScore([{ stars: "0.5", n: 5, scored: 5, scoreSum: 5 }])).toBe(1);
     expect(communityScore([{ stars: "5.0", n: 5, scored: 5, scoreSum: 500 }])).toBe(100);
+  });
+});
+
+describe("summarizeTrackRatings", () => {
+  it("solo devuelve las pistas con al menos 5 valoraciones, con media y nota", () => {
+    const result = summarizeTrackRatings([
+      { recordingId: "a", stars: "4.0", n: 3, scored: 1, scoreSum: 90 },
+      { recordingId: "a", stars: "5.0", n: 2, scored: 0, scoreSum: 0 },
+      { recordingId: "b", stars: "3.0", n: 4, scored: 4, scoreSum: 300 },
+      { recordingId: null, stars: "5.0", n: 9, scored: 0, scoreSum: 0 },
+    ]);
+    // a: (90 + 2 · 88 + 2 · 98) / 5 = 92,4 → 92; media de estrellas (3 · 4 + 2 · 5) / 5 = 4,4.
+    expect(result).toEqual({ a: { count: 5, averageStars: 4.4, score: 92 } });
   });
 });
 

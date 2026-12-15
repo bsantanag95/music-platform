@@ -338,3 +338,50 @@ describe("TrackList", () => {
     expect(screen.getByRole("heading", { name: catalogEn.album.tracks.heading })).toBeInTheDocument();
   });
 });
+
+describe("TrackList · nota de la comunidad (add-community-score-toggle)", () => {
+  const tracks = [makeTrack(1, 1, "Uno"), makeTrack(1, 2, "Dos")];
+  const communityRatings = { "rec-1-1": { count: 12, averageStars: 4.3, score: 88 } };
+  const checkbox = () => screen.getByRole("checkbox", { name: tracksEs.communityToggle });
+
+  beforeEach(() => {
+    const map = new Map<string, string>();
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (k: string) => map.get(k) ?? null,
+        setItem: (k: string, v: string) => void map.set(k, v),
+        removeItem: (k: string) => void map.delete(k),
+      },
+    });
+  });
+
+  it("apagada por defecto: ninguna pista muestra nota", () => {
+    const { container } = renderList(tracks, { communityRatings });
+    expect(checkbox()).not.toBeChecked();
+    expect(container.querySelector("[data-community-rating]")).toBeNull();
+  });
+
+  it("encendida en estrellas muestra la media y un guion donde falta el umbral", () => {
+    const { container } = renderList(tracks, { communityRatings });
+    fireEvent.click(checkbox());
+    const cells = container.querySelectorAll("[data-community-rating]");
+    expect(cells).toHaveLength(2);
+    expect(cells[0]).toHaveTextContent("★ 4,3");
+    expect(cells[1]).toHaveTextContent("–");
+    expect(window.localStorage.getItem("track-community-visible")).toBe("on");
+  });
+
+  it("en 1–100 dibuja la insignia con la nota", () => {
+    renderList(tracks, { communityRatings });
+    fireEvent.click(checkbox());
+    fireEvent.click(screen.getByRole("button", { name: "1–100" }));
+    // La nota va en la columna de escritorio y en la línea compacta del móvil (oculta con CSS).
+    expect(screen.getAllByTestId("community-score-badge")[0]).toHaveTextContent("88");
+  });
+
+  it("sin pistas que lleguen al umbral no ofrece la opción", () => {
+    renderList(tracks, { communityRatings: {} });
+    expect(screen.queryByRole("checkbox", { name: tracksEs.communityToggle })).not.toBeInTheDocument();
+  });
+});

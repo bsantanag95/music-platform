@@ -133,6 +133,12 @@ Cambio `redesign-album-page` (2026-09):
   identidad del álbum y de la canción, solo el número con el borde del color del nivel. Es el promedio de las valoraciones
   donde cada una aporta su puntaje detallado o, sin él, el centro de su banda (`scoreCenterForStars`); entero y solo
   desde 5 valoraciones (bajo el umbral no se dibuja nada). La franja de comunidad sigue con la media en estrellas.
+- **Formato de la nota de la comunidad en los listados** (`add-community-score-toggle`): en las canciones de un álbum, la
+  opción «Nota de la comunidad» (apagada por defecto) muestra por pista la media en estrellas o la nota 1–100 (solo con 5
+  valoraciones; si no, «–»); en la tabla de discografía del artista, la columna «Media» (y la media de la grilla) se cambia
+  entre estrellas y 1–100 sin columna nueva, y con 1–100 ordena por la nota. El formato (`community-rating-format` en
+  `localStorage`, por defecto estrellas) es el mismo en ambos listados; la opción de pistas se guarda aparte
+  (`track-community-visible`). Datos: `getTrackCommunityRatings` y `community.score` de `ArtistDiscographyItem`.
 - La pestaña **Reseñas** (`/album/{id}/reviews`) muestra un **índice** compacto: título (o,
   sin título, un extracto del inicio del cuerpo), estrellas vigentes del autor, autor y
   fecha, ordenable por más recientes, mejor nota y peor nota (`?sort=recent|best|worst`).

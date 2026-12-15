@@ -8,12 +8,15 @@ import { levelForScore } from "@/lib/ratings/score-levels";
 export function CommunityScoreBadge({
   score,
   count,
+  size = "md",
   className = "",
 }: {
   /** Nota 1–100; `null` bajo el umbral de valoraciones. */
   score: number | null;
   /** Valoraciones de la comunidad, para la ayuda al pasar el puntero. */
   count: number;
+  /** `sm`: en las filas de un listado. */
+  size?: "md" | "sm";
   className?: string;
 }) {
   const t = useTranslations("catalog.album.community");
@@ -26,7 +29,9 @@ export function CommunityScoreBadge({
       title={t("scoreTitle", { count })}
       data-testid="community-score-badge"
       data-level={level.id}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 bg-ink/60 font-data text-base font-medium leading-none tabular-nums text-paper ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 bg-ink/60 font-data font-medium leading-none tabular-nums text-paper ${
+        size === "sm" ? "size-7 text-xs" : "size-11 text-base"
+      } ${className}`}
       style={{ borderColor: level.background }}
     >
       {score}

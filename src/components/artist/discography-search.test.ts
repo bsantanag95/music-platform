@@ -13,7 +13,7 @@ function disc(title: string, overrides: Partial<ArtistDiscographyItem> = {}): Ar
     kinds: ["album"],
     isEp: false,
     concertVideo: false,
-    community: { average: null, count: 0 },
+    community: { average: null, score: null, count: 0 },
     primaryArtist: null,
     ...overrides,
   };
