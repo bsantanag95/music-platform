@@ -1,15 +1,21 @@
 # entity-tournaments-section Specification
 
 ## Purpose
-Sección «Torneos» en las páginas de artista, disco y canción: en cuántos torneos aparece, su palmarés en los cuadros de la comunidad (campeón, finalista) y sus duelos con el reparto solo para quien votó.
+Duelos y torneos en las páginas de artista (dentro de Comunidad), disco y canción (sección «Torneos»): en cuántos torneos aparece, su palmarés en los cuadros de la comunidad (campeón, finalista) y sus duelos con el reparto solo para quien votó.
 ## Requirements
 ### Requirement: Sección Torneos en artista, disco y canción
-Las páginas de artista, disco y canción SHALL mostrar una sección "Torneos" cuando la entidad tiene palmarés, aparece en
-algún torneo con página o tiene duelos. No SHALL mostrarse vacía.
+Las páginas de disco y canción SHALL mostrar una sección "Torneos" cuando la entidad tiene palmarés, aparece en
+algún torneo con página o tiene duelos. En la página del artista ese mismo contenido SHALL ir como un bloque dentro de la
+sección «Comunidad» (capacidad `artist-community-section`) y SHALL NOT repetirse en una sección aparte. No SHALL
+mostrarse vacía.
 
 #### Scenario: Sin torneos ni duelos
 - **WHEN** se abre un disco que no está en ningún torneo con página ni en ningún duelo
 - **THEN** la página no muestra la sección "Torneos"
+
+#### Scenario: En el artista
+- **WHEN** se abre Mötley Crüe, que tiene un duelo contra Ratt
+- **THEN** el duelo aparece dentro de «Comunidad» y no hay otra sección "Torneos" debajo
 
 ### Requirement: Palmarés
 El palmarés SHALL listar los torneos con página y al menos 3 jugadas en los que la entidad es campeona o finalista de la
