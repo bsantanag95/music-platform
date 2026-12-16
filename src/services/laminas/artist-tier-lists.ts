@@ -3,9 +3,9 @@
 // pertenencia se deriva de los ítems en cada consulta: no se guarda el artista en la tier list, así que cubre igual las armadas desde la
 // discografía, desde un disco, desde una lista o a mano, y deja de contar si después se suma otro artista.
 
-import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, credit, recording, releaseGroup, userList, userListItem } from "@/db/schema";
+import { appUser, credit, recording, releaseGroup, userList, userListItem, type UserListRow } from "@/db/schema";
 import { DEFAULT_TIER_LABELS } from "@/lib/laminas/tiers";
 import { scheduleCoverMirrorsForUrls } from "@/services/catalog/cover-mirror";
 import { assertPagination, publicListBaseConditions } from "@/services/lists/discovery";
@@ -13,8 +13,8 @@ import { LIST_ITEM_SONG_COVER } from "@/services/lists/lists";
 import { resolveImageUrls } from "@/services/storage/avatar-urls";
 import type { TierListEntityType } from "./tiers";
 
-/** Tier lists en el estante de la discografía. */
-export const ARTIST_TIER_SHELF_SIZE = 6;
+/** Tier lists de otras personas en la sección Comunidad del artista. */
+export const ARTIST_TIER_SHELF_SIZE = 3;
 /** Tier lists por página en `/artist/<id>/tier-lists`. */
 export const ARTIST_TIER_PAGE_SIZE = 24;
 /** Niveles con ítems que muestra la vista previa de cada tarjeta, y carátulas por nivel. */
@@ -96,6 +96,8 @@ export async function listArtistTierLists(
   readerId: string | null,
   page = 1,
   pageSize = ARTIST_TIER_SHELF_SIZE,
+  /** Deja fuera las de esta persona (la sección Comunidad muestra la propia en su bloque, redesign-artist-community-board). */
+  excludeOwnerId: string | null = null,
 ): Promise<ArtistTierListSummary[]> {
   assertPagination(page, pageSize);
   const rows = await db
@@ -111,7 +113,7 @@ export async function listArtistTierLists(
     })
     .from(userList)
     .innerJoin(appUser, eq(userList.ownerId, appUser.id))
-    .where(and(...visibleConditions(artistId, readerId)))
+    .where(and(...visibleConditions(artistId, readerId), excludeOwnerId ? ne(userList.ownerId, excludeOwnerId) : undefined))
     .orderBy(desc(userList.updatedAt), desc(userList.id))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
@@ -200,4 +202,24 @@ export async function findOwnArtistTierList(artistId: string, ownerId: string): 
     .orderBy(desc(userList.updatedAt), desc(userList.id))
     .limit(1);
   return row ?? null;
+}
+
+export interface OwnArtistTierList {
+  id: string;
+  audience: UserListRow["audience"];
+  /** Ítems ubicados en un nivel: 0 si sigue toda en la bandeja. */
+  placedCount: number;
+  preview: ArtistTierListPreviewTier[];
+}
+
+/** La tier list propia de ese artista con lo que muestra la sección Comunidad: quién la ve, cuántos ubicó y sus primeros niveles. */
+export async function getOwnArtistTierList(artistId: string, ownerId: string): Promise<OwnArtistTierList | null> {
+  const own = await findOwnArtistTierList(artistId, ownerId);
+  if (!own) return null;
+  const [[row], previews] = await Promise.all([
+    db.select({ audience: userList.audience, tierLabels: userList.tierLabels }).from(userList).where(eq(userList.id, own.id)),
+    tierPreviewsFor([own.id]),
+  ]);
+  if (!row) return null;
+  return { id: own.id, audience: row.audience, ...tierPreviewOf(row.tierLabels, previews.get(own.id)) };
 }

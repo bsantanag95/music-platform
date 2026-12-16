@@ -64,24 +64,3 @@ export function scoreCenterForStars(stars: number): number {
   const { min, max } = scoreRange(stars);
   return (min + max) / 2;
 }
-
-/**
- * Lleva una media de estrellas (continua, ½–5) a la escala 1–100 interpolando entre los puntos medios de las bandas
- * (openspec: rescale-detailed-score-bands D5). Con los puntos medios, el corte entre dos niveles cae entre dos valores
- * de estrellas, y una media exacta de 4 queda en el mismo nivel que una valoración de 4★.
- */
-export function scoreForAverageStars(average: number): number {
-  const points = SCORE_BANDS_BY_STARS.map((b) => ({ stars: b.stars, score: (b.min + b.max) / 2 }));
-  const first = points[0]!;
-  const last = points[points.length - 1]!;
-  let score: number;
-  if (average <= first.stars) score = first.score;
-  else if (average >= last.stars) score = last.score;
-  else {
-    const upper = points.findIndex((p) => p.stars >= average);
-    const a = points[upper - 1]!;
-    const b = points[upper]!;
-    score = a.score + ((average - a.stars) / (b.stars - a.stars)) * (b.score - a.score);
-  }
-  return Math.min(100, Math.max(1, Math.round(score)));
-}

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import { artistHref } from "@/lib/catalog-links";
 
-// Tier lists de un artista (openspec: add-artist-community-tiers, spec artist-tier-lists): página completa, estante de la discografía y
-// «Arma la tuya» según la sesión y la tier list propia.
+// Tier lists de un artista (openspec: add-artist-community-tiers, spec artist-tier-lists): página completa, bloques de la
+// sección Comunidad (redesign-artist-community-board) y «Arma la tuya» según la sesión y la tier list propia.
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
@@ -34,7 +34,7 @@ vi.mock("@/services/catalog/ingest-artist", () => ({ getArtistById: mocks.artist
 vi.mock("@/lib/catalog-route", () => ({ resolveCatalogRoute: vi.fn() }));
 vi.mock("@/services/laminas/artist-tier-lists", () => ({
   ARTIST_TIER_PAGE_SIZE: 24,
-  ARTIST_TIER_SHELF_SIZE: 6,
+  ARTIST_TIER_SHELF_SIZE: 3,
   countArtistTierLists: mocks.count,
   listArtistTierLists: mocks.list,
   findOwnArtistTierList: mocks.own,
@@ -60,6 +60,7 @@ vi.mock("@/components/laminas/TierFromDiscographyButton", () => ({
 
 import ArtistTierListsPage from "./page";
 import { ArtistTierListsShelf } from "@/components/laminas/ArtistTierListsShelf";
+import { ArtistOwnTier } from "@/components/laminas/ArtistOwnTier";
 import { ArtistTierCta } from "@/components/laminas/ArtistTierCta";
 
 const ARTIST = { id: "10000000-0000-4000-8000-000000000001", name: "Banda" };
@@ -137,34 +138,67 @@ describe("página de tier lists de un artista", () => {
   });
 });
 
-describe("estante de la discografía", () => {
-  it("con 9 muestra 6, la cantidad y «Ver todas»", async () => {
-    mocks.count.mockResolvedValue(9);
-    mocks.list.mockResolvedValue(Array.from({ length: 6 }, (_, n) => summary(n)));
-    renderWithIntl(await ArtistTierListsShelf({ artistId: ARTIST.id, artistName: ARTIST.name, readerId: "r", cta: <p>cta</p> }));
-    expect(mocks.list).toHaveBeenCalledWith(ARTIST.id, "r", 1, 6);
-    expect(screen.getAllByRole("article")).toHaveLength(6);
-    expect(screen.getByText("9 tier lists")).toBeInTheDocument();
+describe("tier lists de otras personas en la sección Comunidad", () => {
+  const shelf = async (readerId: string | null) => {
+    const node = await ArtistTierListsShelf({ artistId: ARTIST.id, artistName: ARTIST.name, readerId });
+    return node ? renderWithIntl(node) : null;
+  };
+
+  it("con más de 3 muestra 3 y «Ver todas», sin pedir las de quien mira", async () => {
+    mocks.list.mockResolvedValue(Array.from({ length: 4 }, (_, n) => summary(n)));
+    await shelf("r");
+    expect(mocks.list).toHaveBeenCalledWith(ARTIST.id, "r", 1, 4, "r");
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", `${artistHref(ARTIST.name, ARTIST.id)}/tier-lists`);
-    expect(screen.getByText("cta")).toBeInTheDocument();
+  });
+
+  it("cada una lleva a su página, con dueño, tipo y ubicados; con 3 o menos no hay «Ver todas»", async () => {
+    mocks.list.mockResolvedValue([summary(1)]);
+    await shelf(null);
+    const link = screen.getByRole("link");
+    expect(link).toHaveAttribute("href", `/users/user1/cards/${summary(1).id}`);
+    expect(link).toHaveTextContent("Tier list 1");
+    expect(link).toHaveTextContent("user1 · Discos · 9 ubicados");
+  });
+
+  it("sin ninguna no se muestra", async () => {
+    expect(await shelf("r")).toBeNull();
+  });
+});
+
+describe("tu tier list en la sección Comunidad", () => {
+  const OWN = { id: "own-1", audience: "private", placedCount: 9, preview: summary(1).preview };
+  const renderOwn = (props: Partial<Parameters<typeof ArtistOwnTier>[0]>) =>
+    renderWithIntl(<ArtistOwnTier artistId={ARTIST.id} artistName={ARTIST.name} signedIn own={null} {...props} />);
+
+  it("sin sesión invita a registrarse con la intención de tier, en el ancla a la que vuelve", () => {
+    renderOwn({ signedIn: false });
+    expect(screen.getByRole("link", { name: "Arma tu tier list" })).toHaveAttribute("href", expect.stringContaining("/auth/register?"));
+    expect(screen.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", expect.stringContaining("/auth/login?"));
     expect(document.getElementById("tier-lists")).not.toBeNull();
   });
 
-  it("sin tier lists muestra la invitación y el CTA, sin «Ver todas»", async () => {
-    renderWithIntl(await ArtistTierListsShelf({ artistId: ARTIST.id, artistName: ARTIST.name, readerId: null, cta: <p>cta</p> }));
-    expect(screen.getByText(/Nadie armó todavía una tier list de Banda/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Ver todas" })).not.toBeInTheDocument();
-    expect(screen.getByText("cta")).toBeInTheDocument();
+  it("con sesión y sin ninguna, la arma en un toque", () => {
+    renderOwn({});
+    expect(screen.getByRole("button", { name: `Arma tu tier list:${ARTIST.id}` })).toBeInTheDocument();
   });
 
-  it("sin tier lists públicas pero con una propia, no invita a ser «la primera»", async () => {
-    renderWithIntl(
-      await ArtistTierListsShelf({ artistId: ARTIST.id, artistName: ARTIST.name, readerId: "u1", hasOwnTierList: true, cta: <p>cta</p> }),
-    );
-    expect(screen.queryByText(/Puede ser la tuya la primera/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Todavía no hay tier lists públicas de Banda/)).toBeInTheDocument();
+  it("con todo en la bandeja lo dice y ofrece ubicar los discos", () => {
+    renderOwn({ own: { ...OWN, placedCount: 0, preview: [] } });
+    expect(screen.getByText(/sus discos siguen sin nivel/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ubicar los discos" })).toHaveAttribute("href", "/me/cards/own-1");
   });
 
+  it("con discos ubicados muestra sus primeros niveles y quién la ve", () => {
+    renderOwn({ own: OWN });
+    expect(screen.getByText("Solo yo")).toBeInTheDocument();
+    const preview = screen.getByRole("list", { name: "Primeros niveles de tu tier list" });
+    expect(within(preview).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["DiosDisco A", "BDisco B"]);
+    expect(screen.getByRole("link", { name: "Abrir la tuya" })).toHaveAttribute("href", "/me/cards/own-1");
+  });
+});
+
+describe("página completa con una propia", () => {
   it("la página completa sin tier lists públicas usa el mismo texto si ya tienes una", async () => {
     mocks.session.mockResolvedValue({ user: { id: "u1" } });
     mocks.own.mockResolvedValue({ id: "own-1" });

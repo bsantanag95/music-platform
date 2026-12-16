@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   SCORE_BANDS_BY_STARS,
   isScoreCoherent,
-  scoreForAverageStars,
   scoreForStars,
   scoreRange,
   starsFromScore,
@@ -96,32 +95,5 @@ describe("scoreForStars", () => {
     expect(scoreForStars(3)).toBe(80);
     expect(scoreForStars(4)).toBe(90);
     expect(scoreForStars(5)).toBe(100);
-  });
-});
-
-describe("scoreForAverageStars", () => {
-  it("interpola entre los puntos medios de las bandas", () => {
-    expect(scoreForAverageStars(4.6)).toBe(94);
-    expect(scoreForAverageStars(4.3)).toBe(91);
-    expect(scoreForAverageStars(4.2)).toBe(90);
-    expect(scoreForAverageStars(3.7)).toBe(85);
-  });
-
-  it("en cada valor de estrellas cae dentro de su banda", () => {
-    for (const band of SCORE_BANDS_BY_STARS) {
-      const score = scoreForAverageStars(band.stars);
-      expect(score).toBeGreaterThanOrEqual(band.min);
-      expect(score).toBeLessThanOrEqual(band.max);
-    }
-  });
-
-  it("es monótona y queda en 1–100", () => {
-    let previous = 0;
-    for (let average = 0; average <= 5; average += 0.05) {
-      const score = scoreForAverageStars(average);
-      expect(score).toBeGreaterThanOrEqual(Math.max(previous, 1));
-      expect(score).toBeLessThanOrEqual(100);
-      previous = score;
-    }
   });
 });

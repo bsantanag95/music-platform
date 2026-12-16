@@ -776,12 +776,17 @@
       },
       "tier": {
         "heading": "Tier de la comunidad",
-        "note": "Se arma con la media de las valoraciones de la comunidad (desde {min} por disco) y cambia cuando cambian las notas.",
+        "note": "Según la nota media de cada disco, a partir de {min} valoraciones.",
+        "emptyHeading": "El tier de la comunidad se arma con tus votos",
+        "emptyNote": "Un disco entra cuando llega a {min} valoraciones. Valora los que hayas escuchado desde su menú «…».",
         "levelLabel": "{label}, {min} a {max}: {count, plural, =0 {sin discos} one {# disco} other {# discos}}",
-        "discLabel": "{title}: ★ {average} de media, {count, plural, one {# valoración} other {# valoraciones}}",
-        "discLabelFew": "{title}: {count, plural, =0 {sin valoraciones} one {# valoración} other {# valoraciones}}, no alcanza para la media",
-        "fewVotes": "Sin votos suficientes ({count})",
-        "empty": "Todavía no hay votos suficientes para armar el tier de la comunidad.",
+        "discLabel": "{title}: nota de la comunidad {score} de 100, {count, plural, one {# valoración} other {# valoraciones}}",
+        "emptyLevels": "sin discos",
+        "waitingHeading": "Les faltan votos",
+        "waitingNote": "Cada disco necesita {min} valoraciones para tener nivel.",
+        "progress": "{count} de {min}",
+        "progressLabel": "{title}: {count} de {min} valoraciones",
+        "more": "{count, plural, one {Ver el restante} other {Ver los # restantes}}",
         "ep": "EP"
       },
       "videoFilter": {
@@ -836,7 +841,7 @@
     "portraitCover": "Carátula de {title}",
     "communitySection": {
       "heading": "Comunidad",
-      "note": "Lo que la gente vota y arma sobre {artist}."
+      "ranked": "{ranked} de {total} discos con nivel"
     },
     "moreActions": "Más acciones"
   },

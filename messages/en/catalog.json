@@ -776,12 +776,17 @@
       },
       "tier": {
         "heading": "Community tier",
-        "note": "Built from the community average rating (from {min} ratings per release) and changes as ratings change.",
+        "note": "Based on the average score of each release, from {min} ratings.",
+        "emptyHeading": "Your ratings build the community tier",
+        "emptyNote": "A release gets in when it reaches {min} ratings. Rate the ones you have heard from their “…” menu.",
         "levelLabel": "{label}, {min} to {max}: {count, plural, =0 {no releases} one {# release} other {# releases}}",
-        "discLabel": "{title}: ★ {average} average, {count, plural, one {# rating} other {# ratings}}",
-        "discLabelFew": "{title}: {count, plural, =0 {no ratings} one {# rating} other {# ratings}}, not enough for an average",
-        "fewVotes": "Not enough ratings ({count})",
-        "empty": "There are not enough ratings yet to build the community tier.",
+        "discLabel": "{title}: community score {score} out of 100, {count, plural, one {# rating} other {# ratings}}",
+        "emptyLevels": "no releases",
+        "waitingHeading": "Waiting for ratings",
+        "waitingNote": "Each release needs {min} ratings to get a tier.",
+        "progress": "{count} of {min}",
+        "progressLabel": "{title}: {count} of {min} ratings",
+        "more": "{count, plural, one {Show the other one} other {Show the other #}}",
         "ep": "EP"
       },
       "videoFilter": {
@@ -836,7 +841,7 @@
     "portraitCover": "Cover of {title}",
     "communitySection": {
       "heading": "Community",
-      "note": "What people vote and build around {artist}."
+      "ranked": "{ranked} of {total} releases ranked"
     },
     "moreActions": "More actions"
   },

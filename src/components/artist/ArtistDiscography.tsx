@@ -274,6 +274,9 @@ export function ArtistDiscography({
   const active = sections.find((s) => s.key === activeSection);
   const defaultSection = sections[0]?.key ?? "main";
   const [discMarks, setDiscMarks] = useState<Record<string, DiscMarks>>(() => (marks ? marksByDisc(marks) : {}));
+  // Un refresco del servidor (p. ej. al valorar desde la sección Comunidad) trae marcas nuevas: la grilla las toma.
+  useEffect(() => setDiscMarks(marks ? marksByDisc(marks) : {}), [marks]);
+  const signedIn = marks !== null;
   const [openId, setOpenId] = useState<string | null>(null);
   // Búsqueda temporal (openspec: add-discography-search, design D3): no va a la URL ni se recuerda.
   const [query, setQuery] = useState("");
@@ -285,14 +288,14 @@ export function ArtistDiscography({
   useEffect(() => setVideoOnly(new URLSearchParams(window.location.search).get("video") === "1"), []);
   // El panel "Tu relación" pide "Sin valorar" con un evento o, desde otra pestaña, con `?filter=` (design D3).
   useEffect(() => {
-    if (marks) setFilter(filterFromSearch(window.location.search));
+    if (signedIn) setFilter(filterFromSearch(window.location.search));
     const onFilter = (event: Event) => {
       const detail = (event as CustomEvent<unknown>).detail;
       if (isDiscographyFilter(detail)) setFilter(detail);
     };
     window.addEventListener(DISCOGRAPHY_FILTER_EVENT, onFilter);
     return () => window.removeEventListener(DISCOGRAPHY_FILTER_EVENT, onFilter);
-  }, [marks]);
+  }, [signedIn]);
   const totalDiscs = sections.reduce((sum, section) => sum + section.items.length, 0);
   const searchable = totalDiscs >= DISCOGRAPHY_SEARCH_MIN_DISCS;
   const searching = searchable && normalizeForSearch(query) !== "";
