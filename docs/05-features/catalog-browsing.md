@@ -261,7 +261,8 @@ Archives, que no cambia. La Biografía ya tenía su ficha lateral (`refine-artis
 
 **Discografía (cambio `modernize-artist-page-phase3`, 2026-11; cierra la propuesta D en tres fases).** La barra fija de la
 discografía tiene dos filas: arriba las secciones (en el teléfono, una línea que se desplaza de lado); debajo el buscador y los
-grupos Filtrar (con sesión y marcas), Agrupar (grilla) y Vista, con su rótulo corto visible desde la tableta. El orden, la
+grupos Filtrar (con sesión y marcas), Agrupar (grilla) y Vista, con su rótulo corto visible desde la tableta. Desde 640 px, los grupos que no
+caben junto al buscador bajan de línea en vez de salirse de la página. El orden, la
 agrupación y la vista por defecto no cambian. En la grilla, el relleno de un disco sin carátula baja su título cuando la tarjeta
 lleva «★ Mejor valorado» o «EP», y una carátula que falla —también antes de que la página se hidrate— cae a ese relleno (en la tabla,
 al disco dibujado) en lugar del icono de imagen rota. Los títulos de bloque y de grupo de la tabla usan la escala de «Comentarios».
