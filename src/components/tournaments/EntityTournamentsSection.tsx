@@ -1,35 +1,78 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { TournamentEntityType } from "@/db/schema";
-import { getEntityTournaments } from "@/services/tournaments/tournaments";
+import { getEntityTournaments, type EntityTournaments } from "@/services/tournaments/tournaments";
 
 // Sección «Torneos» de artista, disco y canción (openspec: add-tournaments-phase2, spec entity-tournaments-section): palmarés de la
 // comunidad (campeón o finalista en torneos con página y 3 jugadas o más), en cuántos torneos aparece y sus duelos con «Vota ahora».
+// En el artista va como un bloque de la sección Comunidad (openspec: redesign-artist-community-board): mismo contenido, otro marco.
 // El reparto de un duelo solo para quien votó. Sin nada que mostrar no se renderiza. Lee lo guardado: no pide nada a MusicBrainz.
 
-export async function EntityTournamentsSection({
-  entityType,
-  entityId,
-  viewerId,
-}: {
+interface EntityRef {
   entityType: TournamentEntityType;
   entityId: string;
   viewerId: string | null;
-}) {
-  const data = await getEntityTournaments(entityType, entityId, viewerId);
-  if (data.palmares.length === 0 && data.tournamentCount === 0 && data.duels.length === 0) return null;
-  const t = await getTranslations("laminas.tournament.section");
-  const tTournament = await getTranslations("laminas.tournament");
+}
 
+const isEmpty = (data: EntityTournaments) => data.palmares.length === 0 && data.tournamentCount === 0 && data.duels.length === 0;
+
+/** Sección propia, en disco y canción. */
+export async function EntityTournamentsSection({ entityType, entityId, viewerId }: EntityRef) {
+  const data = await getEntityTournaments(entityType, entityId, viewerId);
+  if (isEmpty(data)) return null;
+  const t = await getTranslations("laminas.tournament.section");
   return (
     <section aria-labelledby="entity-tournaments-heading" className="flex w-full max-w-3xl flex-col gap-4 border-t border-ink-border pt-8">
       <header className="flex flex-col gap-1">
         <h2 id="entity-tournaments-heading" className="font-display text-2xl text-paper">
           {t("heading")}
         </h2>
-        {data.tournamentCount > 0 ? <p className="font-body text-sm text-paper-muted">{t("presence", { count: data.tournamentCount })}</p> : null}
+        <Presence count={data.tournamentCount} />
       </header>
+      <TournamentsContent entityType={entityType} data={data} />
+    </section>
+  );
+}
 
+/** Lo mismo como bloque de la sección Comunidad del artista. `null` si no hay nada: la sección lo usa para saber si mostrarse. */
+export async function loadArtistTournamentsBlock(artistId: string, viewerId: string | null) {
+  const data = await getEntityTournaments("artist", artistId, viewerId);
+  if (isEmpty(data)) return null;
+  const t = await getTranslations("laminas.tournament.section");
+  return (
+    <section aria-labelledby="entity-tournaments-heading" className="flex flex-col gap-3">
+      <header className="flex flex-col gap-1">
+        <h3 id="entity-tournaments-heading" className="font-display text-lg text-paper">
+          {t("blockHeading")}
+        </h3>
+        <Presence count={data.tournamentCount} />
+      </header>
+      <TournamentsContent entityType="artist" data={data} nested />
+    </section>
+  );
+}
+
+async function Presence({ count }: { count: number }) {
+  if (count === 0) return null;
+  const t = await getTranslations("laminas.tournament.section");
+  return <p className="font-body text-sm text-paper-muted">{t("presence", { count })}</p>;
+}
+
+async function TournamentsContent({
+  entityType,
+  data,
+  nested = false,
+}: {
+  entityType: TournamentEntityType;
+  data: EntityTournaments;
+  /** Dentro de un bloque con h3: el subtítulo de los duelos baja un nivel. */
+  nested?: boolean;
+}) {
+  const t = await getTranslations("laminas.tournament.section");
+  const tTournament = await getTranslations("laminas.tournament");
+  const SubHeading = nested ? "h4" : "h3";
+  return (
+    <>
       {data.palmares.length > 0 ? (
         <ul className="flex flex-col gap-2" aria-label={t("palmares")}>
           {data.palmares.map((entry) => (
@@ -53,7 +96,7 @@ export async function EntityTournamentsSection({
 
       {data.duels.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("duels")}</h3>
+          <SubHeading className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("duels")}</SubHeading>
           <ul className="flex flex-col gap-2">
             {data.duels.map((duel) => (
               <li key={duel.id}>
@@ -74,6 +117,6 @@ export async function EntityTournamentsSection({
           </ul>
         </div>
       ) : null}
-    </section>
+    </>
   );
 }

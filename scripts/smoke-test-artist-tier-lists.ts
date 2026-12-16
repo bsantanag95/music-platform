@@ -23,6 +23,7 @@ import { appUser, artist, credit, recording, releaseGroup, userBlock, userList, 
 import {
   countArtistTierLists,
   findOwnArtistTierList,
+  getOwnArtistTierList,
   listArtistTierLists,
 } from "../src/services/laminas/artist-tier-lists";
 
@@ -200,5 +201,14 @@ runSmoke({
     const fresh = await tierList(reader.id, "Recién armada", [[d[0]!, null]], { audience: "private" });
     check((await findOwnArtistTierList(band!.id, reader.id))?.id === fresh, "una propia toda en la bandeja también cuenta");
     check((await findOwnArtistTierList(other!.id, reader.id)) === null, "sin una propia de ese artista, nada");
+    const unplaced = await getOwnArtistTierList(band!.id, reader.id);
+    check(unplaced?.id === fresh && unplaced.audience === "private" && unplaced.placedCount === 0 && unplaced.preview.length === 0, "la propia sin ubicar: cero ubicados, sin niveles y su audiencia");
+    const placed = await getOwnArtistTierList(band!.id, ana.id);
+    check(placed?.audience === "followers" && placed.placedCount === 1 && placed.preview[0]?.label === "S", "la propia con discos ubicados trae sus niveles");
+    check((await getOwnArtistTierList(other!.id, reader.id)) === null, "sin propia, tampoco hay bloque");
+
+    // ----- Las de otras personas -----
+    const others = (await listArtistTierLists(band!.id, ana.id, 1, 24, ana.id)).map((list) => list.id);
+    check(!others.includes(discography) && others.includes(withCollab), "el bloque de otras personas deja fuera las de quien mira");
   },
 });

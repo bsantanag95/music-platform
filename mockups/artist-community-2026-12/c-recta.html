@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C · La recta</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css"><style>
+.axis{position:relative;height:var(--h);margin-top:18px}
+.axis a{position:absolute;width:76px;transform:translateX(-50%)}
+.axis a .chip{position:absolute;right:3px;bottom:3px}
+.scale{display:flex;height:26px;border-radius:4px;overflow:hidden}.scale span{display:grid;place-items:center;font:700 13px var(--display);color:#14120f}
+.ticks{display:flex;justify-content:space-between;margin-top:6px}
+.queue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin-top:12px}
+.queue li{border-top:1px solid var(--border)}.queue a{display:flex;align-items:center;gap:12px;padding:9px 0}.queue .cov{width:44px;flex:none}.queue .g{flex:1;min-width:0}.queue .t{display:block;font:500 15px/1.25 var(--display)}.queue .pips{width:72px}
+.queue a:hover .t{color:var(--amber)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px 40px;margin-top:36px;border-top:1px solid var(--border);padding-top:24px}
+.strip .btn{margin-top:14px}.strip h3{font-size:17px}
+.vert{display:none}
+@media(max-width:960px){.queue{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.axis,.scale,.ticks{display:none}.vert{display:grid;margin-top:12px}.vert a{display:flex;align-items:center;gap:12px;padding:7px 0}.vert .cov{width:44px;flex:none}.vert .bar{flex:1;min-width:0}.vert .bar i{display:block;height:6px;border-radius:3px;margin-top:6px}.vert .t{font:500 14px var(--display)}.queue{grid-template-columns:1fr}}
+</style></head><body><script src="data.js"></script><script src="common.js"></script><script src="c-recta.js"></script></body></html>

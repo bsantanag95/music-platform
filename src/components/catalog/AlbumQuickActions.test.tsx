@@ -40,7 +40,7 @@ vi.mock("@/components/album/AlbumListPicker", () => ({ AlbumListPicker: () => nu
 const a = catalogEs.albumActions;
 const MARKS = { listened: false, stars: null, detailedScore: null, favorite: true, pending: false, lists: [] };
 
-function Harness({ authenticated, extras }: { authenticated: boolean; extras?: React.ReactNode }) {
+function Harness({ authenticated, extras, onRatingSettled }: { authenticated: boolean; extras?: React.ReactNode; onRatingSettled?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <AlbumQuickActions
@@ -50,6 +50,7 @@ function Harness({ authenticated, extras }: { authenticated: boolean; extras?: R
       onOpenChange={setOpen}
       variant="row"
       extraActions={extras}
+      onRatingSettled={onRatingSettled}
     />
   );
 }
@@ -159,6 +160,47 @@ describe("AlbumQuickActions con marcas bajo demanda", () => {
     expect(mocks.getRatings).toHaveBeenCalledWith("release-group", "rg1");
     expect(screen.queryByLabelText(a.rating)).not.toBeInTheDocument();
     expect(await screen.findByRole("slider")).toBeInTheDocument();
+  });
+
+  it("avisa que la valoración cambió solo al cerrarse el menú, y no por otras acciones", async () => {
+    const settled = vi.fn();
+    mocks.getReleaseGroupMarks.mockResolvedValue(MARKS);
+    mocks.toggleFavorite.mockResolvedValue(null);
+    mocks.saveRating.mockResolvedValue({});
+    renderWithIntl(<Harness authenticated onRatingSettled={settled} />);
+    await act(async () => openMenu());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: a.favorite })));
+    await act(async () => openMenu());
+    expect(settled).not.toHaveBeenCalled();
+
+    await act(async () => openMenu());
+    const input = screen.getByRole("textbox");
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "88" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+    });
+    await waitFor(() => expect(mocks.saveRating).toHaveBeenCalled());
+    expect(settled).not.toHaveBeenCalled();
+    await act(async () => openMenu());
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
+  it("si el menú se cierra antes de que termine de guardarse, avisa al terminar y no antes", async () => {
+    const settled = vi.fn();
+    let finish!: () => void;
+    mocks.getReleaseGroupMarks.mockResolvedValue(MARKS);
+    mocks.saveRating.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    renderWithIntl(<Harness authenticated onRatingSettled={settled} />);
+    await act(async () => openMenu());
+    const input = screen.getByRole("textbox");
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "88" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+    });
+    await act(async () => openMenu());
+    expect(settled).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(settled).toHaveBeenCalledTimes(1);
   });
 
   it("muestra las acciones extra de la superficie", async () => {

@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>B · Cara a cara</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css"><style>
+.vs{display:grid;grid-template-columns:1fr 56px 1fr;gap:4px 10px}
+.vs .hd{padding-bottom:8px}.vs .hd.l{text-align:right}
+.side{background:var(--surface);border-radius:6px;padding:6px;display:flex;flex-wrap:wrap;gap:8px;min-height:84px;align-items:center}
+.side.l{justify-content:flex-end}.side.e{min-height:34px;background:none;box-shadow:inset 0 0 0 1px var(--border)}
+.side a{width:72px}.side .sw{outline:2px solid var(--paper);outline-offset:2px;border-radius:4px}
+.ghost{grid-column:3;grid-row:2/span 5;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;border:1px dashed var(--border-2);border-radius:6px;padding:28px}
+.ghost h4{font-size:20px}
+.diff{margin-top:30px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.diff a{display:flex;gap:14px;align-items:center}.diff .cov{width:64px;flex:none}.diff .t{font:500 15px var(--display);display:block;margin-bottom:6px}.diff .p{display:flex;gap:8px;align-items:center}.diff .lv{width:26px;height:24px;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.votes{margin-top:12px}.votes a{gap:14px}.votes .cov{width:48px;flex:none}.votes .pips{width:110px;flex:none}
+.tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0}
+.foot{display:grid;grid-template-columns:2fr 1fr;gap:40px;margin-top:36px}
+.foot .rows{margin-top:6px}
+@media(max-width:760px){.vs{grid-template-columns:1fr 34px 1fr;gap:4px 5px}.side{gap:5px;padding:4px;min-height:56px}.side a{width:44px}.vs .lv{font-size:14px}.ghost{padding:14px}.ghost h4{font-size:16px}.diff,.two,.foot{grid-template-columns:minmax(0,1fr)}.votes .pips{width:60px}}
+</style></head><body><script src="data.js"></script><script src="common.js"></script><script src="b-cara-a-cara.js"></script></body></html>

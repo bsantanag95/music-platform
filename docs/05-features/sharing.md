@@ -301,15 +301,16 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 - **En la página del artista** (`add-artist-community-tiers`, 2026-12-09; `catalog-browsing.md` §2):
   - **Tier de la comunidad:** en la sección Comunidad del artista (antes era una vista «Tier» de la discografía; cambio
     `move-artist-tier-to-community`). Es un tier de la comunidad, calculada en cada
-    carga a partir de la media de estrellas con el umbral de 5. No es una Lámina: no tiene dueño, título ni imagen, y
+    carga a partir de la nota de la comunidad 1–100 (ADR 0089), con el umbral de 5 valoraciones. No es una Lámina: no tiene dueño, título ni imagen, y
     cambia con las notas, mientras que una tier list de autor es una foto fija. La interfaz las distingue con el
     encabezado «Tier de la comunidad».
-  - **Estante de tier lists:** muestra las tier lists de la gente sobre ese artista. Una tier list es de un artista
+  - **Las de otras personas** (`redesign-artist-community-board`): hasta 3 tier lists de la gente sobre ese artista, sin la de quien mira. Una tier list es de un artista
     cuando todos sus ítems ubicados tienen a ese artista como crédito principal. No se guarda: así cubre todas las
     fuentes y deja de contar si después se suma otro artista.
   - **«Arma la tuya» desde el artista:** con sesión, crea la propia en un toque. Si ya hay una (contando la bandeja),
-    pasa a «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve al estante sin crear nada al
-    volver (ADR 0079).
+    el bloque muestra sus primeros niveles y quién la ve o, si todo sigue en la bandeja, ofrece «Ubicar los discos»; en la
+    página completa es «Ver la tuya». Sin sesión, va al registro con la intención `tier`, que vuelve a ese bloque sin crear
+    nada al volver (ADR 0079).
   - **Pendiente (fase 2):** comparar tiers (la tuya contra la comunidad o contra otra persona, en la línea de «Tú
     vs. otra persona», §4.4), tiers de la comunidad en géneros, décadas y premios. Las tier lists ya salen en la actividad
     (`add-games-to-activity`) y en Inicio.

@@ -1,0 +1,39 @@
+/* Sección Comunidad del artista: piezas comunes a las tres propuestas. */
+h1,h2,h3,h4{font-family:var(--display);font-weight:500;line-height:1.15}
+.ctx{padding-top:18px}
+.ctx .crumbs{margin-bottom:14px}
+.ctx h1{font-size:34px;font-weight:600;letter-spacing:-.02em}
+.ctx .tabs2{display:flex;gap:22px;border-bottom:1px solid var(--border);margin-top:18px;font:500 14px var(--display);color:var(--muted);overflow-x:auto}
+.ctx .tabs2 span{padding:8px 0;white-space:nowrap}.ctx .tabs2 span:first-child{color:var(--paper);box-shadow:inset 0 -2px var(--amber)}
+.ctx .gap{font:400 14px var(--body);color:var(--muted-2);padding:22px 0 34px}
+.com{border-top:1px solid var(--border);padding-top:32px}
+.com>header{display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap;margin-bottom:24px}
+.com h2{font-size:26px}
+.com h3{font-size:19px}
+.facts{font:400 13px var(--data);color:var(--muted)}
+.note{font-size:15px;color:var(--muted);max-width:64ch;margin-top:5px}
+.small{font:400 12.5px var(--data);color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:5px;font:500 14px var(--display);white-space:nowrap}
+.btn.p{background:var(--amber);color:var(--amber-ink)}.btn.p:hover{background:var(--amber-2)}
+.btn.s{border:1px solid var(--border-2);color:var(--paper)}.btn.s:hover{border-color:var(--amber);color:var(--amber)}
+.link{font:400 13px var(--data);color:var(--amber);text-decoration:underline;text-underline-offset:4px}
+.cov{position:relative;display:block;border-radius:4px;overflow:hidden;background:var(--surface-2);aspect-ratio:1}
+.cov img{display:block;width:100%;height:100%;object-fit:cover}
+a.cov:hover img,a:hover>.cov img{opacity:.82}
+.ep{position:absolute;left:3px;top:3px;background:rgba(20,18,15,.86);border-radius:3px;padding:0 4px;font:500 10.5px var(--data)}
+.chip{display:inline-block;border-radius:4px;padding:1px 6px;font:600 12px/1.45 var(--data);font-variant-numeric:tabular-nums}
+.lv{display:grid;place-items:center;border-radius:4px;font:700 18px var(--display)}
+.pips{display:flex;gap:3px}.pips i{height:4px;flex:1;border-radius:2px;background:var(--border-2)}.pips i.on{background:var(--paper)}
+.rows{display:grid}.rows>li+li{border-top:1px solid var(--border)}
+.rows a{display:flex;align-items:center;gap:12px;padding:11px 0}.rows a:hover .t{color:var(--amber)}
+.rows .t{font:500 15px var(--display);display:block}.rows .g{flex:1;min-width:0}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font:600 13px var(--display);flex:none}
+.mini{display:flex;gap:2px;flex:none}.mini .cov{width:30px;border-radius:3px}
+.cmt{border-top:1px solid var(--border);margin-top:44px;padding:26px 0 130px;max-width:48rem}
+.cmt h2{font-size:24px}.cmt p{color:var(--muted);font-size:15px;margin-top:8px}
+.site-header .bar{grid-template-columns:auto 1fr}
+.state{position:fixed;right:14px;top:74px;z-index:60;display:flex;flex-direction:column;gap:5px;font:500 12px system-ui,sans-serif}
+.state div{display:flex;background:#f2ede4;color:#14120f;border-radius:999px;padding:3px;box-shadow:0 8px 22px -8px #000}
+.state button{padding:5px 11px;border-radius:999px}.state button[aria-pressed=true]{background:#14120f;color:#f2ede4}
+@media(max-width:700px){.state{top:auto;bottom:60px;right:50%;transform:translateX(50%);flex-direction:row}.state button{padding:5px 8px}.ctx h1{font-size:28px}}
+body.shot .state,body.shot .mock-bar{display:none}

@@ -9,7 +9,6 @@ import { artistSegment } from "@/lib/catalog-links";
 import { isCanonicalSegment } from "@/lib/catalog-route";
 import { ArtistCommunity, hasCommunity } from "@/components/artist/ArtistCommunity";
 import { ArtistCommunitySection } from "@/components/artist/ArtistCommunitySection";
-import { EntityTournamentsSection } from "@/components/tournaments/EntityTournamentsSection";
 import { ArtistFollowInvite, ArtistIdentity, ArtistMeta, ArtistOutbound, ArtistPhotoCredit, ArtistPortrait } from "@/components/artist/ArtistHeader";
 import { ArtistStage } from "@/components/artist/ArtistStage";
 import { WALL_MIN, stageBackdrop, stageCovers, stagePortrait } from "@/components/artist/artist-stage";
@@ -210,7 +209,7 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
           {children}
         </div>
 
-        {/* Comunidad (openspec: move-artist-tier-to-community): en todas las pestañas, antes de los comentarios. */}
+        {/* Comunidad (openspec: redesign-artist-community-board): en todas las pestañas, con los duelos y torneos dentro. */}
         <Suspense fallback={null}>
           <ArtistCommunitySection
             artistId={artist.id}
@@ -219,11 +218,6 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
             readerId={userId}
             ownTierList={userId ? loadOwnArtistTierList(userId, artist.id) : Promise.resolve(null)}
           />
-        </Suspense>
-
-        {/* Torneos (openspec: add-tournaments-phase2): palmarés y duelos, antes de los comentarios. */}
-        <Suspense fallback={null}>
-          <EntityTournamentsSection entityType="artist" entityId={artist.id} viewerId={userId} />
         </Suspense>
 
         {corrected}

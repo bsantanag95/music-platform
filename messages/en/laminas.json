@@ -301,7 +301,6 @@
     }
   },
   "artistTiers": {
-    "heading": "{artist} tier lists",
     "count": "{count, plural, one {# tier list} other {# tier lists}}",
     "seeAll": "See all",
     "empty": "No one has made a tier list of {artist} yet. Yours could be the first.",
@@ -320,7 +319,16 @@
     "back": "Back to the discography",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {page} of {pages}"
+    "pageOf": "Page {page} of {pages}",
+    "ctaSignedOut": "Place the {artist} releases from S to F. You need an account.",
+    "buildOwn": "Make your tier list",
+    "haveAccount": "I already have an account",
+    "ownHeading": "Your tier list",
+    "ownPreview": "Top tiers of your tier list",
+    "ownUnplaced": "You created it, but its releases have no tier yet.",
+    "placeOwn": "Place the releases",
+    "openOwn": "Open yours",
+    "othersHeading": "From other people"
   },
   "finish": {
     "heading": "Ready?",
@@ -514,7 +522,8 @@
       "against": "Against {rival}",
       "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
       "percent": "{percent}% in favour",
-      "voteNow": "Vote now"
+      "voteNow": "Vote now",
+      "blockHeading": "Duels and tournaments"
     }
   },
   "community": {

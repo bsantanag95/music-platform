@@ -1,4 +1,3 @@
-import { scoreForAverageStars } from "@/lib/rating-range";
 import { SCORE_BANDS, scaleScore, type ScoreBand, type ScoreValue } from "@/lib/share/score-scale";
 
 // Tier list (openspec: add-tier-list-lamina-phase1, redesign-ratings-score-phase4; docs/05-features/sharing.md §4.3 y §5.3): los
@@ -28,18 +27,11 @@ export function tierForScore(value: ScoreValue): number {
 }
 
 /**
- * Puntaje de la comunidad en la escala de la casa (openspec: add-artist-community-tiers, rescale-detailed-score-bands; spec
- * artist-community-tier): la media de estrellas que ya muestra la discografía, interpolada entre los puntos medios de las
- * bandas (`scoreForAverageStars`) y acotada a 1–100. `null` sin media (bajo el umbral de votos).
+ * Nivel de la comunidad (0 = S … 6 = F) de una nota de la comunidad 1–100 (`community-score-badge`, ADR 0088 y 0089): la misma que
+ * muestra la insignia, así la letra y la nota nunca se contradicen. `null` sin nota (bajo el umbral de votos).
  */
-export function communityTierScore(average: number | null): number | null {
-  if (average === null || !Number.isFinite(average)) return null;
-  return scoreForAverageStars(average);
-}
-
-/** Nivel de la comunidad (0 = S … 6 = F) de una media de estrellas; `null` sin media. */
-export function communityTierIndex(average: number | null): number | null {
-  const score = communityTierScore(average);
+export function communityTierIndex(score: number | null): number | null {
   if (score === null) return null;
-  return SCORE_BANDS.findIndex((band) => score >= band.min && score <= band.max);
+  const tier = SCORE_BANDS.findIndex((band) => score >= band.min && score <= band.max);
+  return tier === -1 ? null : tier;
 }

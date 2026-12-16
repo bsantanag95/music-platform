@@ -51,6 +51,11 @@ interface AlbumQuickActionsProps {
   onOpenChange: (open: boolean) => void;
   /** Avisa cada cambio de marcas confirmado (la discografía las muestra en la tarjeta). */
   onMarksChange?: (update: (current: DiscMarks) => DiscMarks) => void;
+  /**
+   * La valoración cambió y ya no queda nada abierto (ni el menú ni el diálogo del puntaje): momento seguro para refrescar lo que
+   * depende de ella sin desmontar el menú en uso (openspec: redesign-artist-community-board, design D3).
+   */
+  onRatingSettled?: () => void;
   /** Estilo del botón: sobre la carátula o en una fila. */
   variant: "cover" | "row";
   /** Acciones que solo ofrece una superficie (Explorar: "Ver en listas" y colección). */
@@ -76,6 +81,7 @@ export function AlbumQuickActions({
   open,
   onOpenChange,
   onMarksChange,
+  onRatingSettled,
   variant,
   extraActions,
   positioning = "absolute",
@@ -171,7 +177,21 @@ export function AlbumQuickActions({
 
   const signedIn = onDemand ? authenticated : preloaded !== null;
   const marks = onDemand ? fetched : (preloaded ?? null);
+  // Estado y no ref: si el guardado termina con el menú ya cerrado, también tiene que avisar.
+  const [ratingChanged, setRatingChanged] = useState(false);
+  const onRatingSettledRef = useRef(onRatingSettled);
+  useEffect(() => {
+    onRatingSettledRef.current = onRatingSettled;
+  });
+  useEffect(() => {
+    if (open || detail || !ratingChanged) return;
+    setRatingChanged(false);
+    onRatingSettledRef.current?.();
+  }, [open, detail, ratingChanged]);
   const updateMarks = (update: (current: DiscMarks) => DiscMarks) => {
+    const before = marks ?? LOADING_MARKS;
+    const after = update(before);
+    if (after.stars !== before.stars || after.detailedScore !== before.detailedScore) setRatingChanged(true);
     if (onDemand) setFetched((current) => update(current ?? LOADING_MARKS));
     onMarksChange?.(update);
   };
