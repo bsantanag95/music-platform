@@ -404,9 +404,9 @@ export function ArtistDiscography({
             })}
           </ul>
         </nav>
-        <div data-discography-controls className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <div data-discography-controls className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
         {/* En móvil el buscador es un botón que despliega el campo en su propia fila (design D7). */}
-        <div className={`flex min-w-0 items-center gap-2 ${searchExpanded ? "basis-full sm:basis-auto" : ""}`}>
+        <div className={`flex min-w-0 items-center gap-2 sm:mr-auto ${searchExpanded ? "basis-full sm:basis-auto" : ""}`}>
           {searchable && !searchExpanded && (
             <button
               type="button"
@@ -449,8 +449,9 @@ export function ArtistDiscography({
             </div>
           )}
         </div>
-        {/* En el teléfono los grupos comparten la línea con el botón de búsqueda y se desplazan de lado. */}
-        <div className="ml-auto flex min-w-0 flex-1 flex-nowrap items-center gap-x-3 overflow-x-auto [scrollbar-width:none] sm:flex-none sm:flex-wrap sm:gap-x-4 sm:gap-y-2 sm:overflow-visible">
+        {/* En el teléfono los grupos comparten la línea con el botón de búsqueda y se desplazan de lado. Desde la tableta cada grupo es
+            un ítem más de la fila del buscador (`contents`): los que no caben bajan de línea en vez de salirse de la página. */}
+        <div className="ml-auto flex min-w-0 flex-1 flex-nowrap items-center gap-x-3 overflow-x-auto [scrollbar-width:none] sm:contents">
           {!result && filterable && (
             <OptionGroup label={t("barLabels.filter")}>
             <div role="group" aria-label={t("filter.label")} className={SEGMENT_GROUP}>
@@ -609,7 +610,7 @@ export function ArtistDiscography({
 function OptionGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex shrink-0 items-center gap-2">
-      <span aria-hidden="true" className="hidden font-data text-xs text-paper-muted sm:inline">
+      <span aria-hidden="true" className="hidden font-data text-xs text-paper-muted md:inline">
         {label}
       </span>
       {children}
