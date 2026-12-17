@@ -9,6 +9,7 @@
 //   DELETE FROM tournament WHERE id IN (SELECT e.tournament_id FROM tournament_entry e JOIN artist a ON a.id = e.artist_id
 //     WHERE a.mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%');
 //   DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%';
+//   DELETE FROM genre WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%';
 //   DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-00000000b7c%';
 // Correr contra una BD de scratch:
 //   ALLOW_SMOKE_ON_REAL_DB=1 npx tsx --env-file=.env scripts/smoke-test-play.ts
@@ -21,12 +22,13 @@ import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
 import { DEFAULT_TOURNAMENT_FILTERS, type TournamentFilters, type TournamentFormatKey } from "../src/lib/tournaments/listing";
 import type { getBracketPreview as GetBracketPreview } from "../src/services/tournaments/preview";
-import { appUser, artist, artistGenreSeed, duel, duelVote, tournament, tournamentEntry, releaseGroup, userFollow, userList, userListItem } from "../src/db/schema";
+import { appUser, artist, artistGenreSeed, duel, genre, genreFamilyMember, duelVote, tournament, tournamentEntry, releaseGroup, userFollow, userList, userListItem } from "../src/db/schema";
 
 assertSmokeAllowed();
 
 const MBID_PREFIX = "5e0ce000-0000-4000-8000-00000000b7c";
-const suffix = randomUUID().slice(0, 8);
+// Sin dígitos: las búsquedas por «Smoke Play 1» no deben coincidir con el sufijo.
+const suffix = randomUUID().slice(0, 8).replace(/\d/g, (digit) => "ghijklmnop"[Number(digit)]!);
 /** Los estantes son globales: se mira bien abajo para encontrar lo sembrado aunque la BD tenga otros duelos. */
 const DEEP = 500;
 const TIERS = ["S", "A", "B", "C", "D", "E", "F"];
@@ -66,6 +68,7 @@ async function cleanup() {
     inArray(tournament.id, db.select({ id: tournamentEntry.tournamentId }).from(tournamentEntry).where(inArray(tournamentEntry.artistId, smokeArtists))),
   );
   await db.delete(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+  await db.delete(genre).where(sql`${genre.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
   await db.delete(releaseGroup).where(sql`${releaseGroup.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
 }
 
@@ -129,8 +132,15 @@ void runSmoke({
     check((await list({}, { viewerId: zoe.id })).items.find((entry) => entry.id === newDuel.id)?.voted === true, "marca el duelo que ya votó quien mira");
     check((await list({}, { page: 99 })).page === 1, "una página más allá de la última es la última");
     // Géneros: 2 de los 4 del cuadro (la mitad) tienen metal y 1 tiene pop.
-    const [metal] = await db.execute<{ id: string }>(sql`SELECT g.id FROM genre g JOIN genre_family_member m ON m.genre_id = g.id WHERE g.kind = 'style' GROUP BY g.id HAVING array_agg(m.family_key) = ARRAY['metal'] LIMIT 1`);
-    const [pop] = await db.execute<{ id: string }>(sql`SELECT g.id FROM genre g JOIN genre_family_member m ON m.genre_id = g.id WHERE g.kind = 'style' GROUP BY g.id HAVING array_agg(m.family_key) = ARRAY['pop'] LIMIT 1`);
+    // Géneros propios: en la BD del CI el catálogo no tiene ninguno; las familias las pone la migración 0056.
+    const [metal, pop] = await db
+      .insert(genre)
+      .values(["metal", "pop"].map((family, index) => ({ mbid: `${MBID_PREFIX}${"ab"[index]}`, slug: `smoke-play-${family}-${suffix}`, name: `Smoke play ${family} ${suffix}` })))
+      .returning({ id: genre.id });
+    await db.insert(genreFamilyMember).values([
+      { genreId: metal!.id, familyKey: "metal" },
+      { genreId: pop!.id, familyKey: "pop" },
+    ]);
     await db.insert(artistGenreSeed).values([
       { artistId: ids[0], genreId: metal!.id, position: 0 },
       { artistId: ids[1], genreId: metal!.id, position: 0 },
