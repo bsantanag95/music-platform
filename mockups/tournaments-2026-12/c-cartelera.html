@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C · Cartelera</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css"><style>
+.g{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:56px;align-items:start}.grp+.grp{margin-top:44px}.grp>p{color:var(--muted);margin:4px 0 12px}
+.f{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:18px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}.f .pair{height:60px}.f:hover h3{color:var(--amber)}.f .b{min-width:92px}
+aside{position:sticky;top:92px}aside .duel{grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:430px}aside .side+.vs+.side .nm{text-align:left}aside .side+.vs+.side{border-left:0;border-top:2px solid var(--ink)}aside h2{margin-bottom:14px}aside .dfoot .cr{margin:0}aside .invite{flex-direction:column;align-items:stretch}aside .invite .b{flex:1}
+@media(max-width:960px){.g{grid-template-columns:1fr;gap:40px}aside{position:static;order:-1}}@media(max-width:640px){.f{grid-template-columns:92px minmax(0,1fr) auto;gap:12px}.f .pair{height:50px}.f .b{min-width:0;padding:8px 12px}aside .duel{height:380px}}
+</style></head><body><script src="data.js"></script><script src="common.js"></script><script>
+const f = (p, t, s, a, hot) => `<li class="f">${pair(...p)}<span><h3>${t}</h3><span class="s">${s}</span></span>${btn(a, hot ? "p" : "")}</li>`;
+const grp = (h, d, rows) => `<section class="grp"><h2>${h}</h2><p>${d}</p><ul>${rows.join("")}</ul></section>`;
+const nowR = ACT ? [f(LIVE.m[0], LIVE.t, `<span class="am">En vivo</span> · ${LIVE.stage} · ${LIVE.closes}`, "Votar", 1), ...DUELS.slice(1).map(([a, b, n]) => f([a, b], `${a} vs ${b}`, `Enfrentamiento · ${votes(n)}`, "Votar"))] : [];
+const br = ACT ? BRACKETS.map(([t, k, n, c, x]) => f([x[0], x[1]], t, `Cuadro · ${k} · ${n} jugadas`, "Jugar")) : [f(["Poison","Bon Jovi"], "Glam Metal Bands", "Cuadro · 16 artistas · 1 jugada", "Jugar", 1)];
+shell("c-cartelera", `<div class="g"><div>${ACT ? grp("Se vota ahora", "Primero lo que cierra antes.", nowR) : ""}${grp("A tu ritmo", "Cuadros: eliges tú en cada cruce.", br)}${ACT ? grp("En temporada", "Ligas con una jornada abierta.", [f(["Def Leppard","Ratt"], "Liga del hard rock", "Liga · Jornada 3 · Lidera Def Leppard", "Votar")]) : grp("Crea el tuyo", "Todavía no hay torneos en vivo ni ligas.", CREATE.map(([t, d]) => `<li class="f" style="grid-template-columns:minmax(0,1fr) auto"><span><h3>${t}</h3><span style="color:var(--muted)">${d}</span></span>${btn("Crear")}</li>`))}</div><aside><h2>Duelo del momento</h2>${duel(DUELS[0])}</aside></div>`);
+</script></body></html>

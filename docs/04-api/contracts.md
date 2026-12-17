@@ -2748,9 +2748,13 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   `imageCredit`, `initials`, `color`), `totalVotes`, `viewerSide` (`"a"|"b"|null`), `results` (`{ a: { votes, percent }, b }` solo
   si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`. Desde `add-tournaments-phase5` suma `kind` (`"direct"|"league"|"live"`)
   y `window` (`{ opensAt, closesAt, state: "upcoming"|"open"|"closed" }` en un partido de liga o un cruce en vivo, `null` en un directo); un partido cerrado
-  trae `results` para todos, con sus votos congelados.
+  trae `results` para todos, con sus votos congelados. `imageCredit` es `{ author, license, sourceUrl, licenseUrl }` (los dos enlaces pueden
+  ser `null`) o `null` sin foto de artista.
 - `PUT /api/duels/{id}/vote` (sesión): `{ side: "a"|"b" }` → `{ duel }` (vota o cambia el voto). `DELETE` retira el voto → `{ duel }`.
   `RATE_LIMITED` (429) por cuenta. En un partido de liga o un cruce en vivo fuera de su ventana, `409 DUEL_CLOSED` (también al retirar).
+- `POST /api/duels/{id}/skip` (sesión, sin cuerpo): «No conozco a ninguno» → `{ skipped: true }`. Idempotente y privado; no cuenta como voto y
+  votar el duelo lo deja sin efecto. `404 DUEL_NOT_FOUND`, `400 VALIDATION_ERROR` en un partido de liga o un cruce en vivo, `429 RATE_LIMITED`
+  (el mismo tope que votar).
 - `GET|POST /api/duels/{id}/comments`: mismos parámetros y respuesta que los comentarios del catálogo, sin `topic`
   (`INVALID_TOPIC` si llega). Cada comentario suma `authorDuelSide` (`"a"|"b"|null`). `404 DUEL_NOT_FOUND`.
 - `GET /api/share/image/duel/{id}`: imagen `story` o `link`, sin reparto ni votos.

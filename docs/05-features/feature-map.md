@@ -87,11 +87,13 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 ### F9 — Torneos, tier lists e Inicio
 
 - **Entrada:** Inicio, con sesión y sin ella. **E2E:** `e2e/play.e2e.ts` (cambios `add-tournaments-phase3` y `split-play-hub-phase1` y `-phase3`).
-- **Pasos:** con sesión, «Torneos» en la barra → pestaña «Enfrentamientos» → pestaña «Cuadros» → el torneo de `e2e_vecina`; abrir `/play`; en Listas, pestaña «Tier lists y
+- **Pasos:** con sesión, en la portada de Torneos, «No conozco a ninguno» hasta terminar la tanda de duelos (cambio
+  `redesign-tournaments-home-phase1`); «Torneos» en la barra → pestaña «Enfrentamientos» → pestaña «Cuadros» → el torneo de `e2e_vecina`; abrir `/play`; en Listas, pestaña «Tier lists y
   Tops» → «Arma tu tier list»; en Inicio, «Para jugar» y «Tier lists de la comunidad» → la de `e2e_vecina`. Sin sesión, en Inicio, tocar un lado del «Duelo del momento».
 - **Esperado:** `/es/duels` lista el duelo de la tercera y la cuarta canción; `/es/tournaments/brackets` lista el torneo
   sembrado, que abre `/es/tournaments/<id>`; `/es/play` redirige a Torneos; «Arma tu tier list» abre `/es/me/cards?nueva=tier` con ese formulario
-  primero; `/es/me/cards` redirige a Mis juegos; «Para jugar» ofrece ese duelo (sin votar); sin seguir a nadie, Inicio
+  primero; `/es/me/cards` redirige a Mis juegos; la tanda termina con «Ver todos los enfrentamientos» o «Enfrenta a otros dos» y, al recargar, sigue
+  terminada; «Para jugar» ofrece ese duelo (sin votar); sin seguir a nadie, Inicio
   muestra las tier lists de la comunidad, que abren su página pública; sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear cuenta» y no vota.
 
 ### F10 — Jugar un cuadro de grupos

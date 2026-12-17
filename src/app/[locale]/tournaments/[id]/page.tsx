@@ -3,7 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BracketRoundsView } from "@/components/laminas/BracketRoundsView";
-import { LaminaCta } from "@/components/laminas/LaminaCta";
+import { LaminaCtaActions } from "@/components/laminas/LaminaCta";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -98,7 +98,7 @@ async function TournamentPage({ params }: TournamentPageProps) {
         ) : viewerId ? (
           <PlayTournamentButton tournamentId={page.id} title={title} />
         ) : invitationFrom ? (
-          <LaminaCta intent={{ kind: "lamina", id: invitationFrom }} signedInHref={null} title={t("ctaTitle")} description={t("ctaText")} />
+          <LaminaCtaActions intent={{ kind: "lamina", id: invitationFrom }} signedInHref={null} />
         ) : null}
       </aside>
 

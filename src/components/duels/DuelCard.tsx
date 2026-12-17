@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { AppImage } from "@/components/ui/AppImage";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { PhotoCredits } from "./PhotoCredits";
 import { ApiError } from "@/lib/api/client";
 import { voteDuel, withdrawDuelVote } from "@/lib/api/duels";
 import type { Duel, DuelSideView } from "@/lib/api/schemas/duels";
@@ -18,6 +19,8 @@ import { LazyShareSheet } from "@/components/share/LazyShareSheet";
 // invita a entrar con la intención de votar ese lado; al volver, la página emite el voto (`?votar=<a|b>`).
 // Un partido de liga (add-tournaments-phase5) solo se vota con su jornada abierta: antes y después, los lados no son botones de voto
 // y, cerrado, el reparto se ve para todos.
+// En la portada de Torneos (redesign-tournaments-home-phase1) va `wide`, con los lados uno junto al otro, dentro de una tanda: descartar o
+// seguir pasa al siguiente duelo, y eso lo decide quien la monta (`batch`).
 
 const TAP = "[@media(pointer:coarse)]:min-h-11";
 
@@ -26,9 +29,13 @@ interface DuelCardProps {
   authenticated: boolean;
   /** Más bajo, para mostrarlo dentro de otra página (duelo destacado de Inicio, add-tournaments-phase3). */
   compact?: boolean;
+  /** Los lados uno junto al otro desde `sm`; en el teléfono siguen apilados, donde las fotos de bandas se ven enteras. */
+  wide?: boolean;
+  /** Dentro de una tanda: qué hacer al descartar este duelo y al seguir. */
+  batch?: { onSkip: () => void; onNext: () => void; /** `null` con un solo duelo: no hay adónde seguir. */ nextLabel: string | null };
 }
 
-export function DuelCard({ initial, authenticated, compact = false }: DuelCardProps) {
+export function DuelCard({ initial, authenticated, compact = false, wide = false, batch }: DuelCardProps) {
   const t = useTranslations("duels");
   const tErrors = useTranslations("errors");
   const [duel, setDuel] = useState(initial);
@@ -110,10 +117,11 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
   }, []);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      event.preventDefault();
-      void vote(event.key === "ArrowUp" ? "a" : "b");
-    }
+    const side: DuelSide | null =
+      event.key === "ArrowUp" || (wide && event.key === "ArrowLeft") ? "a" : event.key === "ArrowDown" || (wide && event.key === "ArrowRight") ? "b" : null;
+    if (!side) return;
+    event.preventDefault();
+    void vote(side);
   }
 
   const voted = duel.viewerSide !== null;
@@ -128,7 +136,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
         data-duel
         aria-busy={pending || refreshing}
         data-voted={voted ? duel.viewerSide : undefined}
-        className={`relative flex flex-col overflow-hidden rounded-2xl border border-ink-border ${compact ? "h-[28rem]" : "h-[34rem] sm:h-[37.5rem]"}`}
+        className={`relative flex flex-col overflow-hidden rounded-2xl border border-ink-border ${wide ? "h-[26rem] sm:h-[21rem] sm:flex-row" : compact ? "h-[28rem]" : "h-[34rem] sm:h-[37.5rem]"}`}
       >
         <SideButton duel={duel} side="a" pending={pending} locked={locked} onVote={vote} />
         <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber bg-ink px-3 py-1 font-display text-sm font-bold text-amber">
@@ -136,7 +144,7 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
         </span>
         <SideButton duel={duel} side="b" pending={pending} locked={locked} onVote={vote} />
       </div>
-      <p id="duel-keys-hint" className="sr-only">{t("keysHint")}</p>
+      <p id="duel-keys-hint" className="sr-only">{t(wide ? "keysHintWide" : "keysHint")}</p>
       <p aria-live="polite" className="sr-only">{announcement}</p>
 
       <div className="flex flex-wrap items-center justify-between gap-2 font-data text-xs text-paper-muted">
@@ -147,22 +155,40 @@ export function DuelCard({ initial, authenticated, compact = false }: DuelCardPr
           <button type="button" onClick={() => void withdraw()} disabled={pending} className={`underline-offset-4 hover:text-paper hover:underline disabled:opacity-50 ${TAP}`}>
             {t("withdraw")}
           </button>
+        ) : batch && !authenticated && !batch.nextLabel ? null : batch ? (
+          // Sin sesión no hay nada que guardar: solo se pasa al siguiente.
+          <button type="button" onClick={authenticated ? batch.onSkip : batch.onNext} disabled={pending} className={`underline-offset-4 hover:text-paper hover:underline disabled:opacity-50 ${TAP}`}>
+            {authenticated ? t("dontKnow") : batch.nextLabel}
+          </button>
         ) : (
           <button type="button" onClick={() => { setSkipped(true); setInviteSide(null); }} className={`underline-offset-4 hover:text-paper hover:underline ${TAP}`}>
             {t("dontKnow")}
           </button>
         )}
       </div>
+      <PhotoCredits sides={[duel.a, duel.b]} />
       {voted && !locked ? <p className="font-data text-xs text-paper-muted">{t(duel.kind === "live" ? "live.changeHint" : duel.window ? "league.changeHint" : "changeHint")}</p> : null}
       {duel.viewerSide ? (
         <>
-          <button
-            type="button"
-            onClick={() => setSharingVote(true)}
-            className={`inline-flex items-center justify-center self-start rounded border border-ink-border px-4 py-2 font-display text-sm text-paper transition-colors hover:border-amber ${TAP}`}
-          >
-            {t("shareVote")}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {batch?.nextLabel ? (
+              <button
+                type="button"
+                onClick={batch.onNext}
+                disabled={pending}
+                className={`inline-flex items-center justify-center rounded bg-amber px-4 py-2 font-display text-sm font-medium text-ink transition-colors hover:bg-amber-hover disabled:opacity-60 ${TAP}`}
+              >
+                {batch.nextLabel}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setSharingVote(true)}
+              className={`inline-flex items-center justify-center rounded border border-ink-border px-4 py-2 font-display text-sm text-paper transition-colors hover:border-amber ${TAP}`}
+            >
+              {t("shareVote")}
+            </button>
+          </div>
           <LazyShareSheet open={sharingVote} onClose={() => setSharingVote(false)} kind="duel" refId={`${duel.id}.${duel.viewerSide}`} />
         </>
       ) : null}
@@ -217,7 +243,7 @@ function SideImage({ view, entityType, dimmed }: { view: DuelSideView; entityTyp
   const dim = dimmed ? "saturate-[.3] brightness-[.55]" : "";
   if (entityType === "artist") {
     return view.imageUrl ? (
-      <AppImage src={view.imageUrl} alt="" fill sizes="400px" className={`object-cover object-[center_25%] ${dim}`} />
+      <AppImage src={view.imageUrl} alt="" fill sizes="(min-width: 640px) 400px, 100vw" className={`object-cover object-[center_25%] ${dim}`} />
     ) : (
       <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center font-display text-8xl font-bold text-white/85 ${dim}`}>
         {view.initials}

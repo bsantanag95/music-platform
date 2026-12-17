@@ -24,7 +24,7 @@ export const DuelSideViewSchema = z.object({
   artistName: z.string().nullable(),
   href: z.string(),
   imageUrl: z.string().nullable(),
-  imageCredit: z.object({ author: z.string(), license: z.string() }).nullable(),
+  imageCredit: z.object({ author: z.string(), license: z.string(), sourceUrl: z.string().nullable(), licenseUrl: z.string().nullable() }).nullable(),
   initials: z.string(),
   color: z.string(),
 });
@@ -50,3 +50,6 @@ export type Duel = z.infer<typeof DuelSchema>;
 
 export const DuelResponseSchema = z.object({ duel: DuelSchema });
 export type DuelResponse = z.infer<typeof DuelResponseSchema>;
+
+export const SkipDuelResponseSchema = z.object({ skipped: z.literal(true) });
+export type SkipDuelResponse = z.infer<typeof SkipDuelResponseSchema>;

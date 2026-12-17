@@ -1,6 +1,6 @@
 import { apiFetch } from "./client";
 import { lazySchemas } from "./lazy-schemas";
-import type { CreateDuelRequest, CreateDuelResponse, DuelResponse } from "./schemas/duels";
+import type { CreateDuelRequest, CreateDuelResponse, DuelResponse, SkipDuelResponse } from "./schemas/duels";
 import type { DuelSide } from "@/lib/duels";
 
 // Cliente de los duelos (openspec: add-tournaments-phase1). Los comentarios del duelo van por `@/lib/api/social`.
@@ -19,4 +19,8 @@ export function voteDuel(id: string, side: DuelSide): Promise<DuelResponse> {
 }
 export function withdrawDuelVote(id: string): Promise<DuelResponse> {
   return apiFetch(`/api/duels/${id}/vote`, duelsSchemas.DuelResponseSchema, { method: "DELETE" });
+}
+/** «No conozco a ninguno»: no volver a ofrecer este duelo para votar. */
+export function skipDuel(id: string): Promise<SkipDuelResponse> {
+  return apiFetch(`/api/duels/${id}/skip`, duelsSchemas.SkipDuelResponseSchema, { method: "POST" });
 }

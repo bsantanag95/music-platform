@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Torneos: auditoría y propuestas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css"><style>
+main{padding:48px 16px 110px;max-width:74ch;margin:0 auto}h1{font:700 38px/1.05 var(--display);letter-spacing:-.02em}h2{font:600 23px var(--display);margin:44px 0 12px}p,li{color:#d6cfc3}b{color:var(--paper)}
+.lead{font-size:18px;margin-top:14px}ol{list-style:decimal;padding-left:24px;display:grid;gap:12px}.o{padding:18px 0;border-top:1px solid var(--border)}.o h3{font:600 19px var(--display);margin-bottom:6px}a{color:var(--amber)}.o p+p{margin-top:6px}.cr{font-size:13px;color:var(--muted)}</style></head><body><main>
+<h1>La portada de Torneos</h1>
+<p class="lead">Es la página más fácil de participar del sitio y parece un directorio vacío: un hueco junto al duelo y dos fichas sueltas.</p>
+<h2>Qué falla</h2><ol>
+<li><b>Media pantalla vacía junto al duelo.</b> Sin torneo en vivo, a 1440 px el título «Duelo del momento» queda solo a la izquierda, en 476 px de alto, y las fotos se comprimen en 400 px a la derecha.</li>
+<li><b>El mismo duelo, dos veces.</b> Si es el único, vuelve a salir en «Enfrentamientos» 800 px más abajo.</li>
+<li><b>Un cuadro no parece un cuadro.</b> «Glam Metal Bands · 1 jugada» no muestra ni una banda, ni un cruce, ni qué se hace al entrar.</li>
+<li><b>La jerarquía está al revés.</b> «Cuadros» y «Enfrentamientos» miden 40 px; el título de la página, 36, y el duelo, 30.</li>
+<li><b>Los formatos sin contenido desaparecen.</b> «En vivo» y «Ligas» tienen pestaña pero en la portada no se explican. Sus vistas muestran solo una frase en un recuadro.</li>
+<li><b>Las fotos del duelo no nombran a su autor.</b> Son de Commons con licencias CC BY y CC BY-SA, que exigen atribución. El dato llega a la página, pero no se muestra. Pasa también en la página del duelo.</li>
+<li><b>Al entrar a un cuadro, «Juega este torneo» aparece dos veces,</b> con el mismo texto, en una caja dentro de otra (sin sesión).</li></ol>
+<h2>Qué conservar</h2><p>El duelo apilado en el teléfono, donde las fotos de bandas se ven enteras. Votar en la propia portada, el reparto oculto hasta votar, la invitación que recuerda tu voto y las pestañas por tipo.</p>
+<h2>Propuestas</h2>
+<div class="o"><h3><a href="a-cartel.html?act=0">A · Cartel</a></h3><p>El duelo a todo el ancho, como un cartel de combate. Debajo, el cuadro más jugado dibujado con sus cruces y, si hay, lo que está en vivo y la liga.</p><p>A favor: funciona igual de bien con un duelo que con cincuenta, y cada formato se entiende al verlo. En contra: es la que más fotos carga cuando hay actividad.</p></div>
+<div class="o"><h3><a href="b-cuadro.html?act=0">B · El cuadro</a></h3><p>La página es un cuadro de 16 con el campeón en el centro; el duelo pasa a segundo plano.</p><p>A favor: es la imagen más propia de un torneo. En contra: depende de que exista un buen cuadro de 8 o 16, jugarlo pide cuenta y más tiempo que un voto, y en móvil pierde la forma.</p></div>
+<div class="o"><h3><a href="c-cartelera.html?act=1">C · Cartelera</a></h3><p>Una lista ordenada por lo que cierra antes, con el duelo fijo al costado.</p><p>A favor: es la más compacta y la que mejor crece. En contra: con poco contenido se nota el vacío, y no explica los formatos.</p></div>
+<div class="o"><h3><a href="d-combinada.html?act=1">D · Combinada</a> (recomendada)</h3><p>Arriba, el duelo y el cuadro de A. Debajo, la cartelera de C con búsqueda, filtros y páginas, probada con 60 torneos de ejemplo. Las pestañas abren la misma lista, ya filtrada por formato.</p><p>Los duelos salen de a uno, en una tanda con los 5 más votados de la semana. El cuadro es el más jugado de la semana, y un torneo en vivo abierto ocupa su lugar. La barra inferior permite ver cada caso.</p><p>A favor: invita a participar y también sirve para explorar mucha cantidad. En contra: es el cambio más grande, y el filtro por género necesita saber el género de cada torneo.</p></div>
+<h2>Datos</h2><p>«Hoy» usa lo que hay en la base de desarrollo: un duelo con 1 voto y un cuadro de 16 con 1 jugada. «Con actividad» es un ejemplo: los artistas son del catálogo, pero los votos, jugadas, torneo en vivo, liga y resultados son inventados.</p>
+<h2>Créditos de las fotos</h2><p class="cr" id="c"></p>
+</main><script src="data.js"></script><script>c.textContent = Object.entries(PH).map(([n, p]) => `${n}: ${p.c}`).join(" / ") + ". Todas de Wikimedia Commons, reducidas."</script></body></html>

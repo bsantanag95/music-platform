@@ -19,6 +19,7 @@ import { eq, inArray, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
+import type { getBracketPreview as GetBracketPreview } from "../src/services/tournaments/preview";
 import { appUser, artist, duel, duelVote, tournament, tournamentEntry, releaseGroup, userFollow, userList, userListItem } from "../src/db/schema";
 
 assertSmokeAllowed();
@@ -39,20 +40,24 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, play, duels, share, community] = await Promise.all([
+  const [brackets, play, duels, share, community, preview] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/play/play"),
     import("../src/services/duels/duels"),
     import("../src/services/share/targets/duel"),
     import("../src/services/laminas/community"),
+    import("../src/services/tournaments/preview"),
   ]);
-  return { brackets, play, duels, share, community };
+  return { brackets, play, duels, share, community, preview };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_play_${label}_${suffix}`, email: `smoke_play_${label}_${suffix}@example.test` });
 
 async function cleanup() {
-  await db.delete(appUser).where(like(appUser.username, "smoke_play_%"));
+  // De a una: borrar en una sentencia varias cuentas que jugaron el mismo torneo choca con `origin_list_id`.
+  for (const { id } of await db.select({ id: appUser.id }).from(appUser).where(like(appUser.username, "smoke_play_%"))) {
+    await db.delete(appUser).where(eq(appUser.id, id));
+  }
   const smokeArtists = db.select({ id: artist.id }).from(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
   await db.delete(duel).where(inArray(duel.aRef, smokeArtists));
   await db.delete(tournament).where(
@@ -66,7 +71,8 @@ void runSmoke({
   name: "play",
   cleanup,
   async run({ check }) {
-    const { brackets, play, duels, share, community } = await loadServices();
+    const { brackets, play, duels, share, community, preview: previews } = await loadServices();
+    const getBracketPreview: typeof GetBracketPreview = previews.getBracketPreview;
     const users = ["ana", "leo", "mia", "zoe", "eva"].map(newUser);
     const [ana, leo, mia, zoe, eva] = users as [ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>];
     await db.insert(appUser).values(users);
@@ -110,6 +116,30 @@ void runSmoke({
     check(listed?.title === "Mundial smoke play" && listed.entityType === "artist" && listed.size === 4, "con un cuadro público el torneo está en Torneos con su título");
     check((await play.countPlayTournaments("artist")) >= 1 && !(await play.listPlayTournaments(DEEP, { entityType: "recording" })).some((entry) => entry.id === bracket.tournamentId), "el filtro por tipo lo incluye o lo deja fuera");
     check(listed?.champion === null, "sin las jugadas mínimas no muestra campeón");
+
+    // Portada (redesign-tournaments-home-phase1): tanda sin lo votado, cuadro destacado con su vista previa y estantes sin repetir.
+    const asZoeHub = await play.getPlayHub(zoe.id);
+    check(asZoeHub.batch.length <= play.PLAY_DUEL_BATCH && !asZoeHub.batch.some((entry) => entry.id === newDuel.id), "la tanda no trae un duelo ya votado");
+    check(!asZoeHub.duels.some((entry) => asZoeHub.batch.some((other) => other.id === entry.id)), "el estante de duelos no repite la tanda");
+    check(Boolean(asZoeHub.live) !== Boolean(asZoeHub.bracket), "hay un torneo en vivo o un cuadro destacado, no los dos");
+    const preview = await getBracketPreview(bracket.tournamentId);
+    check(preview?.matches.length === 2 && preview.champion === null && preview.matches.every((match) => match.winner === null), "sin jugadas, los primeros cruces no tienen ganador");
+    check(preview?.missingPlays === 3, "faltan las jugadas mínimas");
+    for (const player of [leo, mia, zoe]) {
+      const { bracket: own } = await brackets.joinTournament(player.id, bracket.tournamentId, "x");
+      const [i1, i2, i3, i4] = own.items.map((item) => item.id) as [string, string, string, string];
+      // Siembra de 4: 1–4 y 2–3. Gana siempre la siembra 4.
+      await brackets.setBracketPicks(own.id, player.id, [{ round: 1, slot: 0, winner: i4 }, { round: 1, slot: 1, winner: i2 }, { round: 2, slot: 0, winner: i4 }]);
+      void i1;
+      void i3;
+    }
+    const played = await getBracketPreview(bracket.tournamentId);
+    check(played?.champion?.id === ids[3] && played.matches[0]?.winner === ids[3] && played.matches[1]?.winner === ids[1], "con 3 jugadas, muestra quién pasó y el campeón");
+    const spotlight = await play.getFeaturedBracket(null);
+    check((spotlight?.recentPlays ?? 0) >= 3, "el más jugado de la semana se destaca con sus jugadas");
+    const forZoe = await play.getFeaturedBracket(zoe.id);
+    check(forZoe === null || forZoe.id !== bracket.tournamentId || forZoe.played, "un cuadro ya jugado no se destaca, salvo que los haya jugado todos");
+    await db.delete(userList).where(inArray(userList.ownerId, [leo.id, mia.id, zoe.id]));
 
     // Tier list pública visible; la de un perfil privado, no.
     const [tier] = await db

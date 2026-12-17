@@ -11,8 +11,8 @@ import { es } from "./lib/paths";
 test("crea una liga de artistas y vota un duelo de su jornada", async ({ page }) => {
   const entrants = GROUP_ARTISTS.slice(0, 4);
   await page.goto(es("/tournaments"));
-  await openCreateMenu(page);
-  await page.getByRole("link", { name: /^Liga\b/ }).click();
+  const menu = await openCreateMenu(page);
+  await menu.getByRole("link", { name: /^Liga\b/ }).click();
   await expect(page).toHaveURL(/\/es\/leagues\/new$/);
 
   const form = page.locator("form[data-league-create]");

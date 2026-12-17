@@ -147,10 +147,40 @@
     "next": "Next",
     "pageOf": "Page {page} of {pages}",
     "liveNow": "Live now",
-    "liveGo": "See the tournament",
     "liveEnded": "Ended {date}",
     "myGames": "My games",
-    "homeLive": "Voting now"
+    "homeLive": "Voting now",
+    "batch": {
+      "title": "Who do you pick?",
+      "position": "{current} of {total}",
+      "next": "Next duel",
+      "finish": "Finish",
+      "endTitle": "Those were the duels of the moment",
+      "endText": "The selection changes with the week's votes.",
+      "endAll": "See all head-to-heads",
+      "endCreate": "Pit two others against each other"
+    },
+    "bracket": {
+      "champion": "The community picks {name}. Do you agree?",
+      "pending": "You decide who goes through in each match. {count, plural, one {# more play builds} other {# more plays build}} the community bracket.",
+      "previewLabel": "First matches of the bracket",
+      "groupsLabel": "First groups of the bracket",
+      "group": "Group {letter}",
+      "qualified": "qualified",
+      "advances": "goes through",
+      "play": "Play this bracket",
+      "see": "See the tournament",
+      "playsWeek": "{count, plural, one {# play this week} other {# plays this week}}"
+    },
+    "featuredLabel": "Featured",
+    "liveVote": "Vote on the matches",
+    "versus": "{a} vs {b}",
+    "formats": {
+      "both": "No live tournaments or leagues yet. Create one.",
+      "live": "No live tournaments right now. Create the next one.",
+      "leagues": "No leagues in progress. Create one.",
+      "empty": "Create the first one"
+    }
   },
   "league": {
     "closed": "Voting closed",
@@ -399,5 +429,11 @@
       "duels": "Find someone to pit"
     },
     "progressNote": "Your year in albums and the discographies you can share are in <link>Progress</link>."
+  },
+  "keysHintWide": "Use the left or up arrow to vote for the first one and the right or down arrow for the second.",
+  "photoCredits": {
+    "label": "Photos:",
+    "toggle": "Photo credits",
+    "subject": "{name}, by"
   }
 }

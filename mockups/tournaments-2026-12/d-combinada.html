@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>D · Combinada</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css"><style>
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:start}.hero .duel{height:330px}.hero .side .nm strong{font-size:26px}
+.bk h2{margin-bottom:4px}.bk>p{color:var(--muted);margin-bottom:14px}.t{display:grid;grid-template-columns:1.5fr 1fr;gap:0 26px;margin-bottom:16px}.c{display:grid;align-items:center;gap:6px}.x{position:relative;display:grid;gap:2px}.x>span{height:25px;display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:4px;overflow:hidden;font:500 13px var(--display);white-space:nowrap}.x .face{width:25px;height:25px;flex:none}.x .face b{font-size:9px}.x .q{border:1px dashed var(--border-2);background:none;color:var(--muted-2);padding-left:10px}.c:first-child .x::after{content:"";position:absolute;left:100%;top:50%;width:26px;border-top:1px solid var(--border-2)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}.dots{white-space:nowrap;display:flex;gap:5px;align-items:center}.dots i{width:18px;height:3px;border-radius:2px;background:var(--border-2)}.dots i.d{background:var(--amber)}.dots span{margin-left:8px}
+.side .pc{position:absolute;z-index:1;top:16px;left:22px;font:700 34px var(--display);color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}.side.on .pc{color:var(--amber)}.side+.vs+.side .pc{left:auto;right:22px}.voted .side{cursor:default}.voted .side::after{background:linear-gradient(rgba(10,9,7,.45),rgba(10,9,7,.25) 45%,rgba(10,9,7,.86))}.dfoot .b{padding:8px 14px}.dfoot{align-items:center}
+.end{height:330px;border:1px dashed var(--border-2);border-radius:12px;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px}.end p{color:var(--muted);margin-bottom:8px}
+.lv{margin-bottom:16px}.lv li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font:500 14.5px/1.3 var(--display)}.lv .pair{height:42px}
+.ex{margin-top:56px}.fl{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:10px;margin:16px 0 12px}
+input,select{background:var(--surface);border:1px solid var(--border-2);border-radius:6px;min-height:44px;padding:0 12px;font:400 14px var(--display);color:var(--paper);width:100%}input::placeholder{color:var(--muted)}
+.gs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}.gs button{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:99px;font:500 13px var(--display);color:var(--muted)}.gs [aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.cnt{display:flex;gap:18px;margin:18px 0 4px}.gh{font:600 17px var(--display);margin:24px 0 8px}
+.ls{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.f{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--border)}.f .pair{height:52px}.f h3{font-size:15.5px;overflow-wrap:anywhere}.f:hover h3{color:var(--amber)}.f .s{font-size:12.5px;display:block;margin-top:2px}.f .b{padding:9px 14px;min-width:82px}
+.mo{display:grid;justify-items:center;margin-top:28px}.no{padding:40px 0;color:var(--muted)}.mk{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:16px}.mk li{border-top:1px solid var(--border);padding-top:12px}.mk p{color:var(--muted);font-size:15px}
+.tabs3 a{cursor:pointer}.tabs3 sup{font:400 11px var(--data);margin-left:5px;color:var(--muted-2);vertical-align:baseline}[hidden]{display:none!important}
+@media(max-width:900px){.hero,.ls{grid-template-columns:minmax(0,1fr)}.fl{grid-template-columns:repeat(3,minmax(0,1fr))}.fl input{grid-column:1/-1}.mk{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.dots i{width:10px}.dh h2{font-size:21px}.hero .duel{height:380px}.side+.vs+.side .pc{right:auto;left:12px}.side .pc{left:12px;font-size:28px}.ex{margin-top:44px}.fl{gap:8px}.fl select{padding:0 6px;font-size:13px}.f{grid-template-columns:88px minmax(0,1fr) auto;gap:12px}.f .pair{height:46px}.f .b{min-width:0;padding:8px 12px}.gs button{min-height:44px}.mk{grid-template-columns:1fr;gap:14px}}
+</style></head><body><script src="data.js"></script><script src="common.js"></script><script>
+// 60 torneos de EJEMPLO: [formato, qué compite, género, título, imagen 1, imagen 2, tamaño, votos/jugadas, estado, horas para el cierre, detalle]
+// Formatos: V en vivo, C cuadro, E enfrentamiento, L liga. Estado: a abierto, p próximo, t terminado. "m3"/"s7" = carátula.
+const R = `V|artistas|Pop|Pop en vivo|Sabrina Carpenter|Fiona Apple|8|212|a|5|Cuartos de final
+V|canciones|Pop|La mejor canción de Sabrina Carpenter|s7|s8|16|148|a|9|Octavos de final
+V|discos|Metal|El mejor disco de Mötley Crüe|m1|m5|8|96|a|20|Semifinales
+V|artistas|Hip hop|Voces del rap|Kendrick Lamar|Killer Mike|4|74|a|26|Final
+V|artistas|Alternativo|Alternativo de dos décadas|Radiohead|Fiona Apple|16|131|a|31|Octavos de final
+V|canciones|Rock|Estribillos de estadio|Bon Jovi|Def Leppard|32|187|a|44|Primera ronda
+V|artistas|Metal|Reyes de Los Ángeles|L.A. Guns|Ratt|8|58|a|52|Cuartos de final
+V|canciones|Hip hop|Intros de rap|Killer Mike|Kendrick Lamar|8|0|p|30|Empieza mañana
+V|artistas|Pop|Debut de los 2010|Lorde|Dua Lipa|16|0|p|72|Empieza el sábado
+V|discos|Pop|Sabrina Carpenter, disco a disco|s5|s3|8|0|p|96|Empieza el domingo
+V|artistas|Rock|Guitarras de los ochenta|Europe|Dokken|16|240|t||Ganó Def Leppard
+V|canciones|Alternativo|Cierres de disco|Tame Impala|Radiohead|8|119|t||Ganó Radiohead
+L|artistas|Rock|Liga del hard rock|Def Leppard|Ratt|8|64|a|60|Jornada 3 de 7
+L|artistas|Pop|Liga del pop|Taylor Swift|Chappell Roan|10|152|a|48|Jornada 5 de 9
+L|discos|Metal|Liga de los discos de Mötley Crüe|m0|m3|6|41|a|90|Jornada 2 de 5
+L|artistas|Alternativo|Liga alternativa|Tame Impala|Fiona Apple|8|37|a|110|Jornada 1 de 7
+L|canciones|Pop|Liga de baladas|Lorde|Taylor Swift|12|88|a|36|Jornada 8 de 11
+L|artistas|Hip hop|Liga de raperos|Killer Mike|Kendrick Lamar|6|0|p|140|Empieza el lunes
+L|artistas|Metal|Liga glam 1984–1991|Poison|KIX|10|205|t||Ganó Poison
+L|discos|Pop|Liga de los discos de Sabrina Carpenter|s2|s5|6|93|t||Ganó Short n’ Sweet
+C|artistas|Pop|Voces del pop actual|Chappell Roan|Dua Lipa|8|93|a||
+C|artistas|Alternativo|Alternativo de cabecera|Radiohead|Lorde|4|51|a||
+C|discos|Metal|Mötley Crüe: todos los discos|m2|m10|8|47|a||
+C|discos|Pop|Sabrina Carpenter: todos los discos|s4|s8|8|62|a||
+C|canciones|Rock|Baladas de melena larga|Poison|Europe|16|38|a||
+C|artistas|Metal|Sunset Strip|Ratt|Poison|16|44|a||
+C|canciones|Hip hop|Versos de Kendrick Lamar|Kendrick Lamar|Kendrick Lamar|16|57|a||
+C|canciones|Pop|Taylor Swift, canción a canción|Taylor Swift|Taylor Swift|32|118|a||
+C|canciones|Alternativo|Radiohead: rarezas y caras B|Radiohead|Radiohead|16|29|a||
+C|artistas|Rock|Bandas con cantante rubio|Def Leppard|Bon Jovi|8|12|a||
+C|artistas|Pop|Cantautoras|Fiona Apple|Lorde|8|35|a||
+C|canciones|Pop|Canciones para el verano|Dua Lipa|Sabrina Carpenter|16|71|a||
+C|discos|Metal|EP olvidados|m4|m8|4|6|a||
+C|canciones|Metal|Riffs para despertar|Dokken|KIX|16|19|a||
+C|artistas|Alternativo|Psicodelia moderna|Tame Impala|Radiohead|8|23|a||
+C|canciones|Rock|Himnos de Bon Jovi|Bon Jovi|Bon Jovi|16|33|a||
+C|artistas|Rock|Segundas líneas del hard rock|KIX|L.A. Guns|16|9|a||
+C|canciones|Alternativo|Fiona Apple esencial|Fiona Apple|Fiona Apple|8|17|a||
+E|artistas|Alternativo|Radiohead vs Tame Impala|Radiohead|Tame Impala||148|a||
+E|artistas|Pop|Taylor Swift vs Lorde|Taylor Swift|Lorde||141|a||
+E|artistas|Rock|Guns N’ Roses vs Def Leppard|Guns N’ Roses|Def Leppard||127|a||
+E|artistas|Hip hop|Kendrick Lamar vs Killer Mike|Kendrick Lamar|Killer Mike||112|a||
+E|discos|Pop|Short n’ Sweet vs Man’s Best Friend|s7|s8||104|a||
+E|discos|Metal|Shout at the Devil vs Dr. Feelgood|m1|m5||89|a||
+E|artistas|Pop|Chappell Roan vs Sabrina Carpenter|Chappell Roan|Sabrina Carpenter||83|a||
+E|artistas|Metal|Poison vs Ratt|Poison|Ratt||46|a||
+E|artistas|Metal|Dokken vs L.A. Guns|Dokken|L.A. Guns||18|a||
+E|artistas|Rock|Europe vs Bon Jovi|Europe|Bon Jovi||54|a||
+E|discos|Metal|Too Fast for Love vs Girls, Girls, Girls|m0|m3||32|a||
+E|discos|Pop|emails i can’t send vs Singular: Act I|s5|s3||27|a||
+E|artistas|Alternativo|Fiona Apple vs Lorde|Fiona Apple|Lorde||39|a||
+E|artistas|Pop|Dua Lipa vs Taylor Swift|Dua Lipa|Taylor Swift||66|a||
+E|artistas|Metal|KIX vs Europe|KIX|Europe||7|a||
+E|discos|Metal|Generation Swine vs New Tattoo|m9|m10||11|a||
+E|discos|Metal|Theatre of Pain vs Saints of Los Angeles|m2|m11||14|a||
+E|discos|Pop|Eyes Wide Open vs EVOLution|s1|s2||5|a||
+E|canciones|Pop|Royals vs Good Luck, Babe!|Lorde|Chappell Roan||59|a||
+E|canciones|Rock|Livin’ on a Prayer vs The Final Countdown|Bon Jovi|Europe||78|a||
+E|canciones|Alternativo|Let Down vs The Less I Know the Better|Radiohead|Tame Impala||63|a||
+E|canciones|Metal|Round and Round vs Kickstart My Heart|Ratt|Mötley Crüe||42|a||`.split("\n").map((l, i) => { const [f, q, g, t, a, b, n, v, st, h, d] = l.split("|"); return { f, q, g, t, a, b, n, v: +v, st, h: h ? +h : null, d, i, txt: norm([t, a, b, g].join(" ")) }; });
+const U = Q.get("u") === "1", LV = ACT && Q.get("live") === "1", DAY = Q.get("day") === "1";
+if (LV) { // el que se destaca arriba no se repite en la lista; el cuadro vuelve a ella
+  const i = R.findIndex((r) => r.t === "Pop en vivo"); R[i] = { f: "C", q: "artistas", g: "Metal", t: "Glam Metal Bands", a: "Poison", b: "Bon Jovi", n: "16", v: 14, st: "a", h: null, d: "", i, txt: norm("Glam Metal Bands Poison Bon Jovi Metal") };
+}
+function norm(s) { return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); }
+const F = { V: "En vivo", C: "Cuadro", E: "Enfrentamiento", L: "Liga" };
+const im = (x) => /^[ms]\d+$/.test(x) ? `<span class="face"><img loading="lazy" src="../artist-community-2026-12/covers/${x}.webp" alt=""></span>` : face(x).replace("<img", '<img loading="lazy"');
+const when = (h) => h < 24 ? "Cierra hoy" : h < 48 ? "Cierra mañana" : `Cierra en ${Math.round(h / 24)} días`;
+const row = (r) => { const u = r.f === "C" ? "jugadas" : "votos";
+  const m = [r.f === "E" ? `${F.E} de ${r.q}` : `<span class="${r.f === "V" && r.st === "a" ? "am" : ""}">${F[r.f]}</span> · ${r.n} ${r.q}`, r.st === "a" && r.h ? when(r.h) : "", r.d, r.v && !r.h ? `${r.v} ${u}` : ""].filter(Boolean).join(" · ");
+  return `<li class="f"><span class="pair">${im(r.a)}${im(r.b)}</span><span><h3>${r.t}</h3><span class="s">${m}</span></span>${btn(r.st !== "a" ? "Ver" : r.f === "C" ? "Jugar" : "Votar")}</li>`; };
+const cell = (n) => `<span>${face(n)}${n}</span>`, q = '<span class="q">?</span>';
+const BK = DAY ? { t: "Voces del pop actual", p: "Gana Chappell Roan. ¿Coincides?", n: 93, r1: [["Chappell Roan","Fiona Apple"],["Dua Lipa","Tame Impala"],["Lorde","Radiohead"],["Sabrina Carpenter","Taylor Swift"]], r2: [["Chappell Roan","Dua Lipa"],["Lorde","Taylor Swift"]] }
+  : { t: "Glam Metal Bands", p: ACT ? "Gana Poison. ¿Coincides?" : "16 bandas. Tú eliges quién pasa en cada cruce.", n: plays, r1: PAIRS.slice(0, 4), r2: [["Quiet Riot","W.A.S.P."],["Bon Jovi","Mötley Crüe"]] };
+const col = (ps) => `<div class="c">${ps.map((p) => `<div class="x">${p.map((n) => n ? cell(n) : q).join("")}</div>`).join("")}</div>`;
+const slot = LV ? `<h2>${LIVE.t}</h2><p><span class="s"><span class="am">En vivo: ${LIVE.stage.toLowerCase()}</span> · ${LIVE.closes}</span></p><ul class="lv">${LIVE.m.map(([a, b]) => `<li>${pair(a, b)}<span>${a} vs ${b}</span></li>`).join("")}</ul>${btn("Vota los 4 cruces", "p")}`
+  : `<h2>${BK.t}</h2><p>${BK.p}</p><div class="t" role="img" aria-label="Primeros cuatro cruces del cuadro">${col(BK.r1)}${col(ACT ? BK.r2 : [[0, 0], [0, 0]])}</div>${btn("Juega este cuadro", "p")} <span class="s" style="margin-left:10px">${BK.n} ${BK.n === 1 ? "jugada" : "jugadas"}${ACT ? " esta semana" : ""}</span>`;
+const opt = (id, l, o) => `<select id="${id}" aria-label="${l}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>`;
+shell("d-combinada", `<section class="hero" aria-label="Destacados"><div id="d"></div><div class="bk">${slot}</div></section>
+${ACT ? `<section class="ex"><h2 id="h">Explorar torneos</h2><div class="fl"><input id="b" type="search" aria-label="Buscar torneos" placeholder="Artista, disco, canción o título">${opt("st", "Estado", [["a","Abiertos"],["p","Próximos"],["t","Terminados"],["","Todos"]])}${opt("k", "Qué compite", [["","Todo tipo"],["artistas","Artistas"],["discos","Discos"],["canciones","Canciones"]])}${opt("o", "Orden", [["c","Cierra antes"],["v","Más votados"],["n","Más nuevos"]])}</div>
+<div class="gs" role="group" aria-label="Género">${["","Pop","Rock","Metal","Alternativo","Hip hop"].map((g) => `<button data-g="${g}" aria-pressed="${!g}">${g || "Todos los géneros"}</button>`).join("")}</div>
+<div class="cnt"><span class="s" id="n" role="status"></span><button class="lnk" id="x" hidden>Quitar filtros</button></div><div id="out"></div><div class="mo"><button class="b" id="m"></button></div></section>`
+: `<section class="ex"><h2>Todavía no hay torneos en vivo ni ligas. Crea uno.</h2><ul class="mk">${CREATE.map(([t, d]) => `<li><h3>${t} <span class="am">+</span></h3><p>${d}</p></li>`).join("")}</ul></section>`}`);
+// Tanda de duelos: uno a la vez; al votar se ve el reparto y se pasa al siguiente.
+const D = document.querySelector("#d"), PC = [58, 44, 63, 51, 70]; let at = 0, focus = false;
+function drawDuel(v) {
+  const x = DUELS[at], N = DUELS.length;
+  const dots = N > 1 ? `<div class="dots"><span class="s" style="margin:0 8px 0 0" role="status">${at < N ? `${at + 1} de ${N}` : "Listo"}</span>${DUELS.map((_, i) => `<i class="${i < at || (i === at && v) ? "d" : ""}"></i>`).join("")}</div>` : "";
+  D.innerHTML = `<div class="dh"><h2 tabindex="-1">¿Con quién te quedas?</h2>${dots}</div>` + (x ? duel(x) : `<div class="end"><h3>${U ? "Ya viste los duelos del momento" : "Estos eran los duelos del momento"}</h3><p>Mañana puede haber otros.</p>${btn(N > 1 ? "Ver todos los enfrentamientos" : "Crear un enfrentamiento")}</div>`);
+  if (focus) D.querySelector("h2").focus({ preventScroll: true });
+  if (!x) { if (N > 1) D.querySelector(".b").onclick = () => document.querySelectorAll(".tabs3 a")[3].click(); return; }
+  const nx = D.querySelector(".lnk"), next = () => { at++; focus = true; drawDuel(); };
+  nx.onclick = next; if (!U) nx.textContent = N > 1 ? "Siguiente duelo" : "No conozco a ninguno";
+  const ss = [...D.querySelectorAll(".side")];
+  if (v == null) return ss.forEach((s, i) => s.onclick = () => { if (U) { focus = true; return drawDuel(i + 1); } const inv = D.querySelector(".invite"); inv.hidden = false; inv.querySelector("b").textContent = `Entra para votar por ${s.dataset.v}. `; ss.forEach((o) => o.classList.toggle("on", o === s)); });
+  D.querySelector(".duel").classList.add("voted"); const only = x[2] === 1, pc = only ? (v === 1 ? 100 : 50) : PC[at];
+  ss.forEach((s, i) => { s.classList.toggle("on", i === v - 1); s.disabled = true; s.querySelector("small").textContent = i === v - 1 ? "Tu voto" : ""; s.insertAdjacentHTML("beforeend", `<span class="pc">${i ? 100 - pc : pc} %</span>`); });
+  D.querySelector(".dfoot span").textContent = votes(x[2] + 1); nx.className = "b p"; nx.textContent = at < N - 1 ? "Siguiente duelo" : "Terminar";
+}
+drawDuel();
+const bar = document.querySelector(".mock-bar");
+if (bar) { const lk = (k, on, t) => { const u = new URLSearchParams(location.search); on ? u.delete(k) : u.set(k, 1); return `<a href="?${u}">${t}</a>`; };
+  bar.insertAdjacentHTML("beforeend", lk("u", U, U ? "Sin sesión" : "Con sesión") + (ACT ? lk("live", LV, LV ? "Sin torneo en vivo" : "Con torneo en vivo") + (LV ? "" : lk("day", DAY, DAY ? "Volver a hoy" : "Otro día")) : "")); }
+if (U) document.querySelector(".acct").innerHTML = '<span>Tu cuenta</span>';
+if (ACT) {
+  const $ = (s) => document.querySelector(s), tabs = [...document.querySelectorAll(".tabs3 a")], T = ["", "V", "C", "E", "L"], PAGE = 20;
+  let tab = "", g = "", max = PAGE;
+  const draw = () => {
+    const w = norm($("#b").value).split(/\s+/).filter(Boolean), st = $("#st").value, k = $("#k").value, o = $("#o").value;
+    const base = R.filter((r) => (!st || r.st === st) && (!k || r.q === k) && (!g || r.g === g) && w.every((x) => r.txt.includes(x)));
+    tabs.forEach((a, i) => { const c = base.filter((r) => !T[i] || r.f === T[i]).length; a.innerHTML = ["Todo","En vivo","Cuadros","Enfrentamientos","Ligas"][i] + `<sup>${c}</sup>`; a.toggleAttribute("aria-current", tab === T[i]); if (tab === T[i]) a.setAttribute("aria-current", "page"); });
+    const L = base.filter((r) => !tab || r.f === tab).sort(o === "c" ? (a, b) => (a.h ?? 1e6) - (b.h ?? 1e6) || b.v - a.v : o === "v" ? (a, b) => b.v - a.v : (a, b) => (a.i * 37 % 60) - (b.i * 37 % 60));
+    const S = L.slice(0, max), ul = (x) => `<ul class="ls">${x.map(row).join("")}</ul>`, c = S.filter((r) => r.h), d = S.filter((r) => !r.h);
+    $("#out").innerHTML = !L.length ? `<p class="no">Ningún torneo coincide. Prueba con otro estado o género.</p>` : o === "c" && st === "a" && c.length && d.length ? `<h3 class="gh">Con fecha de cierre</h3>${ul(c)}<h3 class="gh">Sin prisa</h3>${ul(d)}` : ul(S);
+    $("#n").textContent = `${L.length} ${L.length === 1 ? "torneo" : "torneos"}`; $("#m").textContent = `Ver ${Math.min(PAGE, L.length - max)} más`; $("#m").hidden = L.length <= max;
+    $("#x").hidden = !(w.length || st !== "a" || k || g); $(".hero").hidden = !!tab;
+    $("#h").textContent = tab ? ["","Torneos en vivo","Cuadros","Enfrentamientos","Ligas"][T.indexOf(tab)] : "Explorar torneos"; $(".ex").style.marginTop = tab ? 0 : "";
+    document.querySelectorAll("[data-g]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === g));
+  };
+  const go = () => { max = PAGE; draw(); };
+  tabs.forEach((a, i) => { a.href = "#"; a.onclick = (e) => { e.preventDefault(); tab = T[i]; go(); }; });
+  document.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { g = b.dataset.g; go(); });
+  $("#b").oninput = go; ["#st", "#k", "#o"].forEach((s) => $(s).onchange = go); $("#m").onclick = () => { max += PAGE; draw(); };
+  $("#x").onclick = () => { $("#b").value = ""; $("#st").value = "a"; $("#k").value = ""; g = ""; go(); }; draw();
+}
+</script></body></html>

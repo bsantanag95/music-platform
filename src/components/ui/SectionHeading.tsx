@@ -11,19 +11,21 @@ interface SectionHeadingProps {
   seeAll?: { href: string; label: string };
   /** Controles extra a la derecha (las flechas de un riel desplazable, unas pestañas). */
   actions?: ReactNode;
+  /** `md`: 24 px, para estantes por debajo de algo más importante (portada de Torneos). */
+  size?: "lg" | "md";
 }
 
 // Encabezado de sección de página: título de 30–40 px con su descripción, para que cada bloque tenga
 // un peso claro en un contenedor ancho. Nació en Inicio (`redesign-anon-home-phase2`, como
 // `HomeSectionHeading`) y lo comparte Explorar desde `redesign-explore-phase1`; los encabezados
 // compactos de 20 px siguen siendo `SectionHeader` (que delega aquí con `size="page"`).
-export function SectionHeading({ id, title, description, seeAll, actions }: SectionHeadingProps) {
+export function SectionHeading({ id, title, description, seeAll, actions, size = "lg" }: SectionHeadingProps) {
   return (
     <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
       <div className="flex min-w-0 flex-col gap-2">
         <h2
           id={id}
-          className="text-balance font-display text-[clamp(1.875rem,2.8vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.025em] text-paper"
+          className={`text-balance font-display font-bold text-paper ${size === "md" ? "text-2xl leading-tight tracking-tight" : "text-[clamp(1.875rem,2.8vw,2.5rem)] leading-[1.05] tracking-[-0.025em]"}`}
         >
           {title}
         </h2>

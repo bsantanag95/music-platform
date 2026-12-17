@@ -147,10 +147,40 @@
     "next": "Siguiente",
     "pageOf": "Página {page} de {pages}",
     "liveNow": "En vivo ahora",
-    "liveGo": "Ver el torneo",
     "liveEnded": "Terminó el {date}",
     "myGames": "Mis juegos",
-    "homeLive": "Se vota ahora"
+    "homeLive": "Se vota ahora",
+    "batch": {
+      "title": "¿Con quién te quedas?",
+      "position": "{current} de {total}",
+      "next": "Siguiente duelo",
+      "finish": "Terminar",
+      "endTitle": "Esos eran los duelos del momento",
+      "endText": "La selección cambia con los votos de la semana.",
+      "endAll": "Ver todos los enfrentamientos",
+      "endCreate": "Enfrenta a otros dos"
+    },
+    "bracket": {
+      "champion": "Para la comunidad gana {name}. ¿Coincides?",
+      "pending": "Tú eliges quién pasa en cada cruce. Con {count, plural, one {# jugada más} other {# jugadas más}} se arma el cuadro de la comunidad.",
+      "previewLabel": "Primeros cruces del cuadro",
+      "groupsLabel": "Primeros grupos del cuadro",
+      "group": "Grupo {letter}",
+      "qualified": "clasificado",
+      "advances": "pasa",
+      "play": "Juega este cuadro",
+      "see": "Ver el torneo",
+      "playsWeek": "{count, plural, one {# jugada esta semana} other {# jugadas esta semana}}"
+    },
+    "featuredLabel": "Destacados",
+    "liveVote": "Vota los cruces",
+    "versus": "{a} vs {b}",
+    "formats": {
+      "both": "Todavía no hay torneos en vivo ni ligas. Crea uno.",
+      "live": "No hay torneos en vivo por ahora. Crea el próximo.",
+      "leagues": "No hay ligas en curso. Crea una.",
+      "empty": "Crea el primero"
+    }
   },
   "league": {
     "closed": "Votación cerrada",
@@ -399,5 +429,11 @@
       "duels": "Busca a quién enfrentar"
     },
     "progressNote": "Tu año en discos y tus discografías para compartir están en <link>Progreso</link>."
+  },
+  "keysHintWide": "Usa la flecha hacia la izquierda o hacia arriba para votar por el primero y la flecha hacia la derecha o hacia abajo para el segundo.",
+  "photoCredits": {
+    "label": "Fotos:",
+    "toggle": "Créditos de las fotos",
+    "subject": "{name}, por"
   }
 }

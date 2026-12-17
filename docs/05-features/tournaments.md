@@ -292,3 +292,17 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
    vez; avanza el más votado (empate: cara a cara, nota de la casa, siembra). El video de unos 10 s se graba en el navegador, para cuadros y
    torneos en vivo con campeón. Pendiente: avisos de ronda, grupos en vivo, editar o cancelar un torneo, el palmarés en vivo en la ficha del
    catálogo y audio en el video.
+
+## Portada de Torneos (`redesign-tournaments-home-phase1`, 2026-12-17)
+
+Mockups en `mockups/tournaments-2026-12/`; elegida la D, combinada. Arriba van dos cosas para jugar:
+
+- **Tanda de duelos:** hasta 5, los más votados de la semana, de a uno y sin recargar. Con sesión, sin los ya votados ni los descartados con
+  «No conozco a ninguno» (`duel_skip`); sin sesión se recorren, y tocar un lado invita a entrar. Nunca avanza sola: primero se ve el reparto.
+- **Cuadro destacado:** el más jugado de los últimos 7 días si llega a 3 jugadas (cuentan igual que `tournament.plays`); si no, uno de los 5 más
+  jugados de siempre, que cambia cada día UTC. Con sesión, sin los que ya jugó, salvo que los haya jugado todos. Se dibujan sus primeros
+  cruces (o los dos primeros grupos) y quién pasó según la comunidad, desde 3 jugadas.
+- **Torneo en vivo:** mientras hay uno que se vota, ocupa el lugar del cuadro con hasta 4 cruces de su ronda; se vota en su página.
+
+Debajo, un estante por tipo sin lo que ya se destacó. Si faltan torneos en vivo (ni abiertos ni por empezar) o ligas, una sección lo dice y
+muestra las cuatro formas de crear. Pendiente para la fase 2: un listado único con búsqueda, filtros, orden y miniaturas.
