@@ -54,8 +54,6 @@
     "pageDescription": "Vota duelos, juega cuadros y sigue las ligas y los torneos en vivo de la comunidad.",
     "createLabel": "Crear",
     "empty": "Todavía no hay nada para votar. Arma el primer cuadro o enfrenta a dos de tus favoritos.",
-    "tournamentsTitle": "Cuadros",
-    "duelsTitle": "Enfrentamientos",
     "duelKind": {
       "artist": "Artistas",
       "release-group": "Discos",
@@ -79,15 +77,6 @@
     "homeDescription": "Torneos y duelos que esperan tu voto, y cuadros de gente que sigues.",
     "homeDuels": "Duelos para votar",
     "homeBrackets": "Cuadros de quienes sigues",
-    "leaguesTitle": "Ligas",
-    "leagueKind": {
-      "artist": "Artistas",
-      "release-group": "Discos",
-      "recording": "Canciones"
-    },
-    "leagueSeason": "Temporada {number}",
-    "leagueSize": "{divisions, plural, one {# división} other {# divisiones}} · {participants} participantes",
-    "votesWeek": "{count, plural, =0 {Sin votos esta semana} one {# voto esta semana} other {# votos esta semana}}",
     "liveCloses": "Cierra el {date}",
     "liveStarts": "Empieza el {date}",
     "tabsLabel": "Secciones de Torneos",
@@ -116,21 +105,13 @@
         "text": "Busca un artista, un disco o una canción y usa «Enfrentar con…»."
       }
     },
-    "seeAllItems": {
-      "brackets": "Ver todos los cuadros",
-      "duels": "Ver todos los enfrentamientos",
-      "leagues": "Ver todas las ligas"
-    },
-    "filterLabel": "Filtrar por tipo",
-    "filterAll": "Todos los tipos",
-    "clearFilter": "Quitar el filtro",
     "views": {
       "live": {
         "description": "Todos votan los mismos cruces a la vez y los más votados avanzan.",
         "empty": "No hay torneos en vivo por ahora. Puedes crear uno."
       },
       "brackets": {
-        "description": "Los más jugados: entra, mira el cuadro de la comunidad y arma el tuyo.",
+        "description": "Entra, mira el cuadro de la comunidad y arma el tuyo.",
         "empty": "Todavía no hay cuadros públicos. Puedes armar el primero."
       },
       "duels": {
@@ -142,7 +123,6 @@
         "empty": "No hay ligas en curso. Puedes crear una."
       }
     },
-    "emptyFiltered": "No hay nada de ese tipo todavía.",
     "previous": "Anterior",
     "next": "Siguiente",
     "pageOf": "Página {page} de {pages}",
@@ -180,6 +160,61 @@
       "live": "No hay torneos en vivo por ahora. Crea el próximo.",
       "leagues": "No hay ligas en curso. Crea una.",
       "empty": "Crea el primero"
+    },
+    "list": {
+      "title": "Explorar torneos",
+      "searchLabel": "Buscar torneos",
+      "searchPlaceholder": "Artista, disco, canción o título",
+      "searchSubmit": "Buscar",
+      "stateLabel": "Estado",
+      "state": {
+        "open": "Abiertos",
+        "upcoming": "Próximos",
+        "finished": "Terminados",
+        "all": "Todos"
+      },
+      "typeLabel": "Qué compite",
+      "typeAll": "Todo tipo",
+      "sortLabel": "Orden",
+      "sortDate": {
+        "open": "Cierra antes",
+        "upcoming": "Empieza antes",
+        "finished": "Terminó hace menos",
+        "all": "Por fecha"
+      },
+      "sort": {
+        "active": "Más activos",
+        "new": "Más nuevos"
+      },
+      "genreLabel": "Género",
+      "genreAll": "Todos los géneros",
+      "count": "{count, plural, one {# torneo} other {# torneos}}",
+      "clear": "Quitar filtros",
+      "dated": "Con fecha de cierre",
+      "undated": "Sin fecha de cierre",
+      "format": {
+        "live": "En vivo",
+        "brackets": "Cuadro",
+        "duels": "Enfrentamiento",
+        "leagues": "Liga"
+      },
+      "matchday": "Jornada {number}",
+      "starts": "Empieza {when}",
+      "closes": "Cierra {when}",
+      "ended": "Terminó {when}",
+      "play": "Juega",
+      "see": "Ver",
+      "noMatch": "Ningún torneo coincide. Prueba con otra búsqueda o quita los filtros.",
+      "noneIn": {
+        "open": "No hay ninguno abierto ahora.",
+        "upcoming": "No hay ninguno por empezar.",
+        "finished": "Todavía no terminó ninguno."
+      },
+      "seeState": {
+        "open": "{count, plural, one {Ver # abierto} other {Ver # abiertos}}",
+        "upcoming": "{count, plural, one {Ver # próximo} other {Ver # próximos}}",
+        "finished": "{count, plural, one {Ver # terminado} other {Ver # terminados}}"
+      }
     }
   },
   "league": {

@@ -26,6 +26,27 @@ test("Torneos reúne cuadros y duelos, y lleva al torneo", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: RIVAL_BRACKET_TITLE })).toBeVisible();
 });
 
+test("la lista de Torneos se busca y se filtra, y conserva los filtros entre pestañas", async ({ page }) => {
+  // Con pocos torneos los controles solo salen si la dirección ya trae un filtro.
+  await page.goto(es("/tournaments?state=all"));
+  const list = page.getByRole("region", { name: "Explorar torneos" });
+  const bracket = list.getByRole("link", { name: new RegExp(RIVAL_BRACKET_TITLE) });
+  const duel = list.getByRole("link", { name: new RegExp(`${third}.*Enfrentamiento`) });
+  await expect(duel).toBeVisible();
+  const search = list.getByRole("searchbox", { name: "Buscar torneos" });
+  await waitForHydration(search);
+  await search.fill(RIVAL_BRACKET_TITLE);
+  await expect(page).toHaveURL(/\?q=.+&state=all$/);
+  await expect(duel).toHaveCount(0);
+  await expect(bracket).toBeVisible();
+  await page.getByRole("navigation", { name: "Secciones de Torneos" }).getByRole("link", { name: /^Enfrentamientos, / }).click();
+  await expect(page).toHaveURL(/\/duels\?q=.+&state=all$/);
+  await expect(page.getByText("Ningún torneo coincide.", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "Quitar filtros" }).click();
+  await expect(page).toHaveURL(/\/duels$/);
+  await expect(page.locator("[data-listing='duels']").getByRole("link", { name: new RegExp(third) })).toBeVisible();
+});
+
 test("la dirección anterior de Jugar lleva a Torneos", async ({ page }) => {
   await page.goto(es("/play"));
   await expect(page).toHaveURL(/\/es\/tournaments$/);

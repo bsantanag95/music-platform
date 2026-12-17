@@ -7,7 +7,6 @@ import { appUser, duel, duelVote, liveEntry, liveMatch, liveTournament } from "@
 import { ApiError } from "@/lib/api/errors";
 import { roundCount } from "@/lib/brackets/seed";
 import { duelResults, type DuelEntityType, type DuelSide } from "@/lib/duels";
-import type { ListingQuery } from "@/lib/listing";
 import {
   LIVE_LIMITS,
   LIVE_SUSPICION,
@@ -305,25 +304,10 @@ export interface LiveListItem extends LiveCalendar {
   votes: number;
 }
 
-const visibleLive = (entityType?: DuelEntityType) =>
-  and(eq(liveTournament.moderationStatus, "visible"), entityType ? eq(liveTournament.entityType, entityType) : undefined);
-
-/** Cantidad de torneos en vivo visibles, terminados incluidos, para paginar su vista. */
-export async function countLiveTournaments(entityType?: DuelEntityType): Promise<number> {
-  return db.$count(liveTournament, visibleLive(entityType));
-}
-
-/**
- * Torneos en vivo visibles: los ya empezados primero, el que termina antes arriba; después los programados. Con `includeFinished`
- * (la vista `/live`) siguen los terminados, el más reciente primero.
- */
-export async function listLiveTournaments(
-  limit: number,
-  { offset = 0, entityType, includeFinished = false }: ListingQuery & { includeFinished?: boolean } = {},
-): Promise<LiveListItem[]> {
-  const finished = sql`(${liveTournament.status} <> 'active' OR ${liveTournament.endsAt} <= now())`;
-  // 0 = se vota ahora, 1 = por empezar, 2 = terminado.
-  const rank = sql<number>`(CASE WHEN ${finished} THEN 2 WHEN ${liveTournament.startsAt} <= now() THEN 0 ELSE 1 END)`;
+/** Torneos en vivo visibles sin terminar: los ya empezados primero, el que termina antes arriba; después los programados. */
+export async function listLiveTournaments(limit: number): Promise<LiveListItem[]> {
+  // 0 = se vota ahora, 1 = por empezar.
+  const rank = sql<number>`(CASE WHEN ${liveTournament.startsAt} <= now() THEN 0 ELSE 1 END)`;
   const rows = await db
     .select({
       id: liveTournament.id,
@@ -337,15 +321,13 @@ export async function listLiveTournaments(
       votes: sql<number>`(SELECT count(*)::int FROM duel_vote v JOIN live_match m ON m.duel_id = v.duel_id WHERE m.tournament_id = "live_tournament"."id")`,
     })
     .from(liveTournament)
-    .where(and(visibleLive(entityType), includeFinished ? undefined : sql`NOT ${finished}`))
+    .where(and(eq(liveTournament.moderationStatus, "visible"), eq(liveTournament.status, "active"), sql`${liveTournament.endsAt} > now()`))
     .orderBy(
       rank,
       sql`CASE ${rank} WHEN 0 THEN ${liveTournament.endsAt} WHEN 1 THEN ${liveTournament.startsAt} END`,
-      sql`${liveTournament.endsAt} DESC`,
       asc(liveTournament.id),
     )
-    .limit(limit)
-    .offset(offset);
+    .limit(limit);
   const now = new Date();
   return rows.map((row) => ({
     id: row.id,

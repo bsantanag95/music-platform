@@ -304,5 +304,21 @@ Mockups en `mockups/tournaments-2026-12/`; elegida la D, combinada. Arriba van d
   cruces (o los dos primeros grupos) y quién pasó según la comunidad, desde 3 jugadas.
 - **Torneo en vivo:** mientras hay uno que se vota, ocupa el lugar del cuadro con hasta 4 cruces de su ronda; se vota en su página.
 
-Debajo, un estante por tipo sin lo que ya se destacó. Si faltan torneos en vivo (ni abiertos ni por empezar) o ligas, una sección lo dice y
-muestra las cuatro formas de crear. Pendiente para la fase 2: un listado único con búsqueda, filtros, orden y miniaturas.
+Debajo va la lista de la fase 2. Si faltan torneos en vivo (ni abiertos ni por empezar) o ligas, una sección lo dice y
+muestra las cuatro formas de crear.
+
+## Lista única de torneos (`redesign-tournaments-home-phase2`, 2026-12-17)
+
+La misma lista en la portada (los cuatro formatos) y en las pestañas En vivo, Cuadros, Enfrentamientos y Ligas (uno). `services/tournaments/listing.ts`
+une los formatos al leer; los filtros viven en la dirección (`lib/tournaments/listing.ts`: `q`, `type`, `state`, `genre`, `sort`, `page`) y funcionan sin
+JavaScript. Páginas de 24.
+
+- **Pestañas:** dicen cuántos hay con los filtros puestos y los conservan al cambiar.
+- **Estado:** abiertos por defecto. Cuadros y duelos siempre están abiertos; torneos en vivo y ligas tienen próximos, abiertos y terminados. Los
+  terminados dicen quién ganó: si nadie los abrió desde el cierre, la lista los cierra al leerlos.
+- **Orden:** por fecha (el cierre de la ronda o jornada en curso; lo que no cierra va después, por votos de la semana), más activos o más nuevos.
+- **Búsqueda:** por participante y por título visible, sin tildes ni mayúsculas. Un título que no es público no se muestra ni se encuentra.
+- **Controles:** solo con más de 12 torneos o si la dirección ya trae filtros.
+- **Portada:** sin filtros no repite lo destacado; si no queda nada más, no hay lista. La tanda de duelos conserva los suyos al filtrar.
+- **Géneros:** regla en `business-rules.md`. Deducirlos cuesta unos 100 ms con 2.000 torneos, así que se guardan 10 minutos en memoria: un torneo nuevo
+  sale en la lista al momento, pero en los filtros de género puede tardar eso. Medido en scratch con 2.012 torneos: 49–105 ms y 7 consultas por página.

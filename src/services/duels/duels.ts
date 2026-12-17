@@ -11,7 +11,6 @@ import { ApiError } from "@/lib/api/errors";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { pgConstraintName } from "@/db/errors";
 import { DUEL_LIMITS, DUEL_SIDE_COLUMNS, canonicalPair, duelResults, duelSideColor, nameInitials, type DuelEntityType, type DuelKind, type DuelSide } from "@/lib/duels";
-import type { ListingQuery } from "@/lib/listing";
 import { consumeAuthAttempt } from "@/services/auth/rate-limit";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
 import { closeDueMatchesForDuel } from "@/services/leagues/close";
@@ -400,11 +399,6 @@ export interface DuelListItem {
   viewerSide: DuelSide | null;
 }
 
-/** Cantidad de duelos directos, para paginar su vista. */
-export async function countDirectDuels(entityType?: DuelEntityType): Promise<number> {
-  return db.$count(duel, and(eq(duel.kind, "direct"), entityType ? eq(duel.entityType, entityType) : undefined));
-}
-
 /** Ventana de "popular": los votos de los últimos días pesan antes que el total de siempre (spec play-hub). */
 export const POPULAR_DUEL_WINDOW_DAYS = 7;
 
@@ -427,7 +421,7 @@ export async function listPopularDuelIds(limit: number, options: PopularDuelsQue
   return (await readPopularDuels(limit, options)).map((row) => row.id);
 }
 
-type PopularDuelsQuery = { viewerId?: string | null; unvotedBy?: string } & ListingQuery;
+type PopularDuelsQuery = { viewerId?: string | null; unvotedBy?: string };
 
 async function readPopularDuels(limit: number, options: PopularDuelsQuery) {
   const viewerId = options.viewerId ?? options.unvotedBy ?? null;
@@ -450,7 +444,6 @@ async function readPopularDuels(limit: number, options: PopularDuelsQuery) {
       and(
         // Solo duelos directos: los partidos de liga viven en su liga (ADR 0085).
         eq(duel.kind, "direct"),
-        options.entityType ? eq(duel.entityType, options.entityType) : undefined,
         options.unvotedBy
           ? sql`NOT EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${options.unvotedBy})
               AND NOT EXISTS (SELECT 1 FROM duel_skip s WHERE s.duel_id = "duel"."id" AND s.user_id = ${options.unvotedBy})`
@@ -458,6 +451,5 @@ async function readPopularDuels(limit: number, options: PopularDuelsQuery) {
       ),
     )
     .orderBy(desc(recent), desc(total), desc(duel.createdAt), desc(duel.id))
-    .limit(limit)
-    .offset(options.offset ?? 0);
+    .limit(limit);
 }

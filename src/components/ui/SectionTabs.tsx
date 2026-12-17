@@ -12,6 +12,8 @@ export interface SectionTab {
   href: string;
   label: string;
   current: boolean;
+  /** Cuántos elementos hay en la pestaña; se lee después del nombre. */
+  count?: number;
 }
 
 export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[] }) {
@@ -36,7 +38,8 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
     >
       {tabs.map((tab) => (
         <Link
-          key={tab.href}
+          key={tab.label}
+          aria-label={tab.count === undefined ? undefined : `${tab.label}, ${tab.count}`}
           href={tab.href}
           aria-current={tab.current ? "page" : undefined}
           className={`flex shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 pb-2.5 pt-1 font-display text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber [@media(pointer:coarse)]:min-h-11 ${
@@ -44,6 +47,7 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
           }`}
         >
           {tab.label}
+          {tab.count === undefined ? null : <span className="ml-1.5 font-data text-xs text-paper-muted">{tab.count}</span>}
         </Link>
       ))}
     </nav>

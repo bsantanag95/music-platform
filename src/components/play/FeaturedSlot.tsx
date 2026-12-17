@@ -1,9 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { stageKey } from "@/components/laminas/BracketRoundsView";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
-import { AppImage } from "@/components/ui/AppImage";
 import { Link } from "@/i18n/navigation";
 import { groupLetter } from "@/lib/brackets/groups";
 import type { DuelEntityType } from "@/lib/duels";
@@ -11,6 +9,7 @@ import type { DuelSideView } from "@/services/duels/duels";
 import type { LivePage } from "@/services/live/live";
 import type { FeaturedBracket } from "@/services/play/play";
 import { tournamentDisplayTitle } from "./PlayTiles";
+import { SideThumb } from "./SideThumb";
 
 // Lo que acompaña a la tanda de duelos en la portada de Torneos (openspec: redesign-tournaments-home-phase1, spec play-hub): un cuadro
 // dibujado con sus primeros cruces o, mientras se vota, un torneo en vivo.
@@ -20,26 +19,10 @@ const CTA = "inline-flex min-h-11 items-center rounded bg-amber px-4 py-2 font-d
 /** Cruces del torneo en vivo a la vista; el resto, en su página. */
 const LIVE_MATCHES = 4;
 
-/** Foto, carátula o iniciales de un participante, en un cuadrado. Decorativa: el nombre va al lado. */
-function Thumb({ side, entityType, className }: { side: DuelSideView; entityType: DuelEntityType; className: string }) {
-  const initials = <span className="absolute inset-0 grid place-items-center font-display text-[0.65rem] font-bold text-white/85">{side.initials}</span>;
-  return (
-    <span aria-hidden="true" className={`relative block shrink-0 overflow-hidden ${className}`} style={{ backgroundColor: side.color }}>
-      {!side.imageUrl ? (
-        initials
-      ) : entityType === "artist" ? (
-        <AppImage src={side.imageUrl} alt="" fill sizes="64px" className="object-cover object-[center_25%]" />
-      ) : (
-        <CoverThumb cover={side.imageUrl} label="" className="size-full" fallback={initials} />
-      )}
-    </span>
-  );
-}
-
 function Entrant({ side, entityType, won, lost, note }: { side: DuelSideView; entityType: DuelEntityType; won?: boolean; lost?: boolean; note?: string }) {
   return (
     <span className={`flex h-7 items-center gap-2 overflow-hidden rounded bg-ink-surface pr-2 ${lost ? "opacity-55" : ""}`}>
-      <Thumb side={side} entityType={entityType} className="size-7" />
+      <SideThumb side={side} entityType={entityType} className="size-7" />
       <span className={`min-w-0 truncate font-display text-[0.82rem] font-medium ${won ? "text-amber" : "text-paper"}`}>{side.name}</span>
       {note ? <span className="sr-only">, {note}</span> : null}
     </span>
@@ -162,7 +145,7 @@ export async function FeaturedLivePanel({ live }: { live: LivePage & { current: 
             <li key={match.duelId} className="flex items-center gap-3 border-t border-ink-border py-2">
               <span className="flex shrink-0 gap-0.5 overflow-hidden rounded">
                 {[a, b].map(({ entry }) => (
-                  <Thumb key={entry.id} side={entry} entityType={live.entityType} className="size-11" />
+                  <SideThumb key={entry.id} side={entry} entityType={live.entityType} className="size-11" />
                 ))}
               </span>
               <span className="min-w-0 flex-1 font-display text-sm font-medium leading-snug text-paper">{t("versus", { a: a.entry.name, b: b.entry.name })}</span>

@@ -19,6 +19,7 @@ import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
 import { appUser, artist, duel, duelVote, league, leagueDivision, leagueEntry, leagueMatch, leagueSeason, moderationAction, userRole } from "../src/db/schema";
 import { pgConstraintName } from "../src/db/errors";
+import { DEFAULT_TOURNAMENT_FILTERS } from "../src/lib/tournaments/listing";
 
 assertSmokeAllowed();
 
@@ -36,13 +37,14 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [leagues, duels, moderation, share] = await Promise.all([
+  const [leagues, duels, moderation, share, listing] = await Promise.all([
     import("../src/services/leagues/leagues"),
     import("../src/services/duels/duels"),
     import("../src/services/moderation"),
     import("../src/services/share/targets/league"),
+    import("../src/services/tournaments/listing"),
   ]);
-  return { leagues, duels, moderation, share };
+  return { leagues, duels, moderation, share, listing };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_leagues_${label}_${suffix}`, email: `smoke_leagues_${label}_${suffix}@example.test` });
@@ -69,12 +71,15 @@ async function cleanup() {
   await db.delete(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
 }
 
-/** Mueve las ventanas de los partidos de una temporada hacia atrás, como si hubieran pasado `days` días. */
+/** Mueve una temporada y las ventanas de sus partidos hacia atrás, como si hubieran pasado `days` días. */
 async function travel(seasonId: string, days: number) {
   await db.execute(sql`
     UPDATE duel d SET opens_at = d.opens_at - make_interval(days => ${days}), closes_at = d.closes_at - make_interval(days => ${days})
     FROM league_match m JOIN league_division dv ON dv.id = m.division_id
     WHERE m.duel_id = d.id AND dv.season_id = ${seasonId}
+  `);
+  await db.execute(sql`
+    UPDATE league_season SET starts_at = starts_at - make_interval(days => ${days}), ends_at = ends_at - make_interval(days => ${days}) WHERE id = ${seasonId}
   `);
 }
 
@@ -82,7 +87,7 @@ void runSmoke({
   name: "leagues",
   cleanup,
   async run({ check }) {
-    const { leagues, duels, moderation, share } = await loadServices();
+    const { leagues, duels, moderation, share, listing } = await loadServices();
     const owner = newUser("owner");
     const other = newUser("other");
     const mod = newUser("mod");
@@ -147,7 +152,11 @@ void runSmoke({
     ]);
 
     // Fin de la temporada: todas las ventanas al pasado y la página cierra lo vencido.
+    const listed = async (state: "open" | "finished") =>
+      (await listing.listTournaments({ filters: { ...DEFAULT_TOURNAMENT_FILTERS, state, q: suffix }, view: "leagues", page: 1, viewerId: null })).items.find((item) => item.id === leagueId);
     await travel(season!.id, 5);
+    // Antes de abrir su página: la lista cierra lo vencido para poder decir quién ganó.
+    const unseen = await listed("finished");
     const page = await leagues.getLeaguePage(leagueId, null);
     const closedFirst = await db.select().from(leagueMatch).where(eq(leagueMatch.duelId, day1[0]!.duelId));
     const closedSecond = await db.select().from(leagueMatch).where(eq(leagueMatch.duelId, day1[1]!.duelId));
@@ -158,6 +167,7 @@ void runSmoke({
     check(closedSecond[0]?.pointsA === 1 && closedSecond[0].pointsB === 1, "sin votos, 1 punto para cada uno");
     check(page?.season.status === "finished" && page.currentMatchday === null, "la temporada termina al cerrar todos sus partidos");
     const table = page!.divisions[0]!.table;
+    check(unseen?.winner?.id === table[0]!.entry.id, "terminada, la lista de Torneos dice quién ganó aunque nadie la haya abierto");
     check(table[0]!.points >= table[1]!.points && table.reduce((sum, row) => sum + row.points, 0) === 3 + 5 * 2, "la tabla suma los puntos de sus 6 partidos");
     check(
       table[0]!.zone === null && table[3]!.zone === "relegation" && page!.divisions[1]!.table[0]!.zone === "promotion",
@@ -199,8 +209,8 @@ void runSmoke({
     check((await leagues.getLeaguePage(leagueId, null, 1))?.season.status === "finished", "la temporada 1 se sigue viendo");
 
     // Estante, imagen y moderación.
-    check((await leagues.listActiveLeagues(200)).some((item) => item.id === leagueId), "la liga en curso aparece en el estante de Torneos");
-    check((await leagues.countActiveLeagues("artist")) >= 1 && (await leagues.listActiveLeagues(200, { entityType: "recording" })).every((item) => item.id !== leagueId), "el filtro por tipo la incluye o la deja fuera");
+    const current = await listed("open");
+    check(current?.round === 1 && current.closesAt !== null && (await listed("finished")) === undefined, "la liga en curso está en la lista de Torneos con su jornada y su cierre");
     const target = await share.loadLeagueTarget(leagueId, "es");
     check(target?.card.league?.rows.length === 4 && target.canonicalPath === `/es/leagues/${leagueId}`, "la imagen lleva la tabla de Primera");
     await moderation.hideLeague(mod.id, leagueId, "Prueba de moderación");
