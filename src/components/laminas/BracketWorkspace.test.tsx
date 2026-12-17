@@ -222,7 +222,9 @@ describe("jugar el cuadro", () => {
     // Mientras se guarda, otro toque no elige.
     await user.keyboard("{ArrowRight}");
     expect(mocks.picks).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole("button", { name: "Elige a Disco 2" })).toHaveFocus();
+    // El foco se pone en un efecto posterior al render del cruce: con la máquina cargada, el botón aparece antes de tenerlo.
+    const next = await screen.findByRole("button", { name: "Elige a Disco 2" });
+    await waitFor(() => expect(next).toHaveFocus());
   });
 
   it("entre rondas muestra quiénes pasan; al decidir la final vuelve a la página con el campeón", async () => {

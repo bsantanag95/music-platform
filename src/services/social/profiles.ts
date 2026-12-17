@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser } from "@/db/schema";
@@ -78,10 +79,14 @@ export async function updateProfileVisibility(
   return serializeOwnProfile(user);
 }
 
-export async function getProfileByUsername(
+// `cache()` comparte la resolución (cuenta, relación y bloqueo) dentro de una misma petición: el perfil la pide una vez por
+// sección. La clave son los dos argumentos, así que nunca se mezcla lo que ve un visitante con lo que ve otro (ni la vista
+// anónima de «cómo te ven»), y nada sobrevive a la petición. Fuera de un render de servidor (route handlers, scripts) React no
+// memoiza: cada llamada lee el bloqueo y el seguimiento vigentes. El objeto es compartido: quien lo recibe no debe mutarlo.
+export const getProfileByUsername = cache(async function getProfileByUsername(
   username: string,
   viewerId: string | null,
-): Promise<PublicProfile> {
+): Promise<Readonly<PublicProfile>> {
   const [user] = await db
     .select({
       id: appUser.id,
@@ -109,7 +114,7 @@ export async function getProfileByUsername(
     blockedByMe,
     accessible,
   };
-}
+});
 
 export async function searchUsers(
   query: string,
