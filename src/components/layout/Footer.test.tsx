@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { createTranslator, NextIntlClientProvider } from "next-intl";
+import { createTranslator } from "next-intl";
 
 import footerEs from "../../../messages/es/footer.json";
 import footerEn from "../../../messages/en/footer.json";
@@ -37,21 +37,12 @@ vi.mock("./Logo", () => ({ Logo: () => <div data-testid="logo" /> }));
 
 import { Footer } from "./Footer";
 
-// El pie es del servidor; su atribución, un componente compartido que lee los textos del contexto.
-function renderInLocale(footer: React.ReactNode) {
-  render(
-    <NextIntlClientProvider locale={activeLocale} messages={messagesByLocale[activeLocale]}>
-      {footer}
-    </NextIntlClientProvider>,
-  );
-}
-
 async function renderFooter(
   props: Parameters<typeof Footer>[0] = {},
   locale: "es" | "en" = "es",
 ) {
   activeLocale = locale;
-  renderInLocale(await Footer(props));
+  render(await Footer(props));
 }
 
 describe("Footer", () => {
@@ -269,7 +260,7 @@ describe("Footer — contacto de retiro", () => {
     vi.resetModules();
     const { Footer: FreshFooter } = await import("./Footer");
 
-    renderInLocale(await FreshFooter({}));
+    render(await FreshFooter({}));
 
     expect(screen.getByText(/retiro de una carátula/)).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "retiro@ejemplo.com" });
@@ -282,7 +273,7 @@ describe("Footer — contacto de retiro", () => {
     vi.resetModules();
     const { Footer: FreshFooter } = await import("./Footer");
 
-    renderInLocale(await FreshFooter({}));
+    render(await FreshFooter({}));
 
     expect(screen.queryByText(/retiro de una carátula/)).not.toBeInTheDocument();
     expect(
