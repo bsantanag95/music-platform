@@ -25,7 +25,7 @@ omitirse si está vacío y MUST respetar la visibilidad de cada objeto. La porta
 - **WHEN** un duelo tiene votos de los últimos 7 días y otro solo votos antiguos, más numerosos
 - **THEN** el duelo con votos recientes aparece antes
 
-#### Scenario: Solo duelos
+#### Scenario: Sin torneo en vivo
 - **WHEN** no hay torneos en vivo abiertos ni cuadros con página, y hay un duelo
 - **THEN** la tanda ocupa todo el ancho de la zona destacada
 
