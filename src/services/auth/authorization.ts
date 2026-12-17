@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { and, eq, isNull, lte, or, gt } from "drizzle-orm";
+import { and, eq, isNull, lte, or, gt, sql } from "drizzle-orm";
 import { resolveSession, type ResolvedSession } from "./sessions";
 import { ApiError } from "@/lib/api/errors";
 import { db } from "@/db";
@@ -60,7 +60,8 @@ export async function requirePermissionForUser(userId: string, permission: Permi
 }
 
 export async function hasActiveRestriction(userId: string, scope: "social_activity"): Promise<boolean> {
-  const now = new Date();
+  // El reloj de la base, que es el que pone `starts_at`: el de la aplicación (en milisegundos) dejaba pasar una suspensión recién creada.
+  const now = sql`now()`;
   const [restriction] = await db
     .select({ id: userRestriction.id })
     .from(userRestriction)

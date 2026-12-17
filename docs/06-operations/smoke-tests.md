@@ -213,9 +213,9 @@ mira `performance.now()`/`hrtime`):
   los usuarios, después el torneo y al final los artistas. Si se interrumpió, aplicar las sentencias de la cabecera del script. Verifica la
   migración 0115 (formato del torneo, ronda 0), el rechazo de grupos con menos de 8 y de la eliminación antes de tiempo, los cruces primero
   contra segundo, el borrado de lo que dependía de un grupo cambiado, la comunidad con grupos y la imagen del cuadro.
-- `smoke-test-play.ts` (cambios `add-tournaments-phase3` y `split-play-hub-phase1`) crea seis artistas y dos álbumes sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7c1…8`) y
+- `smoke-test-play.ts` (cambios `add-tournaments-phase3` y `split-play-hub-phase1`) crea seis artistas, dos álbumes (MBID `5e0ce000-0000-4000-8000-00000000b7c1…8`) y dos géneros sintéticos (`…b7ca` y `…b7cb`) y
   cinco usuarios `smoke_play_*` con duelos, votos (algunos fechados hace un mes), un cuadro, tier lists, un Top y seguimientos, y los borra al
-  terminar (también si falla): primero los usuarios, después los duelos y el torneo y al final los artistas y los álbumes. Si se interrumpió, aplicar las
+  terminar (también si falla): primero los usuarios, después los duelos y el torneo y al final los artistas, los géneros y los álbumes. Si se interrumpió, aplicar las
   sentencias de la cabecera del script. Verifica el orden de los duelos populares (la semana antes que el total), que «Para jugar» no
   ofrece duelos ya votados ni torneos ya jugados, las páginas y los filtros de Torneos, la visibilidad, los filtros y la destacada de la pestaña de tier lists, los cuadros de quienes sigue y la imagen
   «Mi voto» (sin quién vota ni el reparto). Los estantes son globales: busca lo sembrado sin asumir una BD vacía.
