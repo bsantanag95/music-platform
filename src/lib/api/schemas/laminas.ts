@@ -122,7 +122,15 @@ export const BracketPickSchema = z.object({
 });
 export type BracketPick = z.infer<typeof BracketPickSchema>;
 export const BracketPickViewSchema = BracketPickSchema.extend({ automatic: z.boolean() });
-export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64) });
+// Cara de cada participante (redesign-bracket-play): foto libre con su crédito o carátula de 250 px; sin imagen, iniciales sobre un color.
+export const BracketFaceSchema = z.object({
+  imageUrl: z.string().nullable(),
+  imageCredit: z.object({ author: z.string(), license: z.string(), sourceUrl: z.string().nullable(), licenseUrl: z.string().nullable() }).nullable(),
+  initials: z.string(),
+  color: z.string(),
+});
+export type BracketFace = z.infer<typeof BracketFaceSchema>;
+export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema });
 export const BracketDetailSchema = z.object({
   id: z.uuid(),
   kind: z.literal("bracket"),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/Dialog";
 import { getOwnShare, makeOwnShareable, postShareEvent, stopOwnShare, type OwnShareState } from "@/lib/api/share";
@@ -141,12 +141,24 @@ export function OwnShareSheet({
 }
 
 /** Compartir una valoración o escucha propia desde una fila. */
-export function OwnShareButton({ kind, refId }: { kind: OwnKind; refId: string }) {
+export function OwnShareButton({
+  kind,
+  refId,
+  prominent = false,
+  onChanged,
+}: {
+  kind: OwnKind;
+  refId: string;
+  /** Acción principal de la página en vez de un enlace compacto. */
+  prominent?: boolean;
+  onChanged?: () => void;
+}) {
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   return (
     <>
-      <ShareTrigger compact onClick={() => setOpen(true)} />
-      <OwnShareSheet open={open} onClose={() => setOpen(false)} kind={kind} refId={refId} />
+      <ShareTrigger compact={!prominent} prominent={prominent} onClick={() => setOpen(true)} />
+      <OwnShareSheet open={open} onClose={close} kind={kind} refId={refId} onChanged={onChanged} />
     </>
   );
 }

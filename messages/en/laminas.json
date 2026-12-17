@@ -414,12 +414,6 @@
       }
     },
     "format": "Bracket of {size}",
-    "tabs": {
-      "label": "Bracket view",
-      "play": "Play",
-      "seeds": "Seeding",
-      "rounds": "Bracket"
-    },
     "stages": {
       "final": "Final",
       "semi": "Semifinals",
@@ -441,26 +435,19 @@
     "resolveRound": "Resolve the round by my ratings",
     "resolveHint": "Your higher rating wins; with no ratings or a tie, the better seed. Picks resolved this way move your bracket forward but don't count as votes in the community result.",
     "announce": "You picked {name}.",
-    "doneTitle": "Bracket complete!",
-    "doneText": "{name} is your champion. You can change any pick from the Bracket view.",
     "reset": "Start over",
     "resetTitle": "Start over?",
-    "resetMessage": "All your picks are cleared and the bracket goes back to the first round.",
+    "resetMessage": "All your picks are deleted and the bracket starts over. You will also be able to change the seeding.",
     "changeTitle": "Change this pick?",
     "changeMessage": "{count, plural, one {# later pick that depended on it is cleared.} other {# later picks that depended on it are cleared.}}",
     "changeConfirm": "Change",
-    "seedsHint": "The order is the seeding: 1 is your favorite and can only meet 2 in the final.",
+    "seedsHint": "Tap two entrants to swap their places. Seeds 1 and 2 can only meet in the final.",
     "seedsSave": "Save seeding",
     "seedsSaved": "Seeding saved.",
-    "seedsTitle": "Save the new seeding?",
-    "seedsMessage": "Changing the seeding clears your picks: the bracket goes back to the first round.",
-    "moveUp": "Move {name} up",
-    "moveDown": "Move {name} down",
     "saveError": "It could not be saved. Try again.",
     "matchLabel": "{a} against {b}",
     "winner": "winner",
     "eliminated": "eliminated",
-    "emptyHint": "Build the bracket to publish it.",
     "cta": {
       "title": "Play this same tournament",
       "description": "Same entrants, your picks. Your hand-made picks count toward the community result."
@@ -476,11 +463,82 @@
     "winsShort": "W",
     "qualified": "Through",
     "standingsLabel": "Group {letter} table",
-    "seedsHintGroups": "The order is the seeding: groups are drawn from pots (each group gets one of every four). Changing it redraws the groups.",
+    "seedsHintGroups": "Tap two entrants to swap their places, even across groups.",
     "lostMatch": "lost this match",
     "toTier": "Sort them in a tier list",
     "toTierPending": "Building…",
-    "toTierFailed": "The tier list could not be built. Try again."
+    "toTierFailed": "The tier list could not be built. Try again.",
+    "moment": {
+      "ready": "How the bracket will look",
+      "playing": "How the bracket is going",
+      "done": "How the bracket ended"
+    },
+    "summary": {
+      "artist": "{count} artists",
+      "release-group": "{count} albums",
+      "recording": "{count} songs",
+      "knockout": "single elimination",
+      "groups": "groups, then elimination"
+    },
+    "back": "My games",
+    "start": "Start tournament",
+    "continue": "Continue tournament",
+    "resolved": "{resolved} of {total} matches",
+    "changeResult": "Change a result",
+    "championOf": "Champion of {title}",
+    "beat": "Who they beat",
+    "roundPicker": "Bracket round",
+    "playLabel": "Play {title}",
+    "exit": "Exit. It's saved",
+    "views": {
+      "label": "How to play",
+      "duel": "Duel",
+      "board": "Bracket"
+    },
+    "boardHint": "Tap the winner of any match that already has both rivals.",
+    "previous": "Previous match",
+    "seeBoard": "See how the bracket is going",
+    "resolvedRest": "You resolved the rest of the round.",
+    "credits": "Help and credits",
+    "pass": {
+      "title": {
+        "final": "Only two left",
+        "semi": "Through to the semifinals",
+        "quarter": "Through to the quarterfinals",
+        "r16": "Through to the round of 16",
+        "r32": "Through to the round of 32",
+        "r64": "Through to the next round"
+      },
+      "play": {
+        "final": "Play the final",
+        "semi": "Play the semifinals",
+        "quarter": "Play the quarterfinals",
+        "r16": "Play the round of 16",
+        "r32": "Play the round of 32",
+        "r64": "Continue"
+      }
+    },
+    "audience": {
+      "label": "Who can see it",
+      "options": {
+        "public": "Everyone",
+        "followers": "Followers",
+        "private": "Only me"
+      },
+      "hint": {
+        "public": "Anyone can see it, even without an account.",
+        "followers": "Only your followers can see it.",
+        "private": "Only you can see it."
+      },
+      "save": "Save",
+      "saved": "Saved.",
+      "viewPage": "View page"
+    },
+    "seedsEdit": "Change the seeding",
+    "seedsSecond": "Choose who swaps places with {name}.",
+    "seedsSwapped": "{a} and {b} swapped places.",
+    "delete": "Delete bracket",
+    "deleteTitle": "Delete this bracket?"
   },
   "tournament": {
     "play": "Make your own",

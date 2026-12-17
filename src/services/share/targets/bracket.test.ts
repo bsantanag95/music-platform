@@ -24,6 +24,7 @@ function bracket(size: number, picks: Array<{ round: number; slot: number; winne
   const items = Array.from({ length: size }, (_, index) => ({
     id: testUuid(100 + index),
     seed: index + 1,
+    face: { imageUrl: null, imageCredit: null, initials: "D", color: "#333333" },
     target: { id: testUuid(300 + index), title: `Disco ${index + 1}`, artistName: null, coverThumbUrl: "https://covers/x-250.jpg" },
     score: null,
   }));

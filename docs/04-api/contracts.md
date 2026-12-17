@@ -2544,7 +2544,9 @@ orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su d
 - `DELETE /api/me/cards/[id]/items/[itemId]` de una tier list → `{ tierList }`. `PUT /items` es solo del Top N (`LAMINA_NOT_FOUND`).
 
 **Cuadro** (`add-tournaments-phase1`, tramo B): las mismas rutas base, con la respuesta `{ bracket }`. `bracket` trae `{ id, kind: 'bracket', title,
-entityType, size, tournamentId, audience, updatedAt, items, picks }`; cada ítem lleva `seed` y la nota del dueño (`score`, solo para él); `picks` son
+entityType, size, tournamentId, audience, updatedAt, items, picks }`; cada ítem lleva `seed`, la nota del dueño (`score`, solo para él) y `face`
+(`{ imageUrl, imageCredit: { author, license, sourceUrl, licenseUrl } | null, initials, color }`, `redesign-bracket-play`: foto de Commons solo con autor y licencia y sin
+retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`); `picks` son
 `{ round, slot, winner, automatic }` (id de ítem), solo las vigentes. `tournamentId` es su torneo (`add-tournaments-phase2`).
 
 - `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.

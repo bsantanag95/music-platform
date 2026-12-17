@@ -2,13 +2,9 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ShellLink } from "./ShellLink";
 import type { AuthUser } from "@/lib/api/schemas/auth";
-import {
-  CONTACT_EMAIL,
-  COVER_TAKEDOWN_EMAIL,
-  DATA_SOURCE_URLS,
-  SOCIAL_LINKS,
-} from "@/lib/site-links";
+import { CONTACT_EMAIL, SOCIAL_LINKS } from "@/lib/site-links";
 import { Logo } from "./Logo";
+import { SourceAttribution } from "./SourceAttribution";
 import { SETTINGS_DEFAULT_HREF } from "@/components/settings/settings-screens";
 
 interface FooterProps {
@@ -129,38 +125,7 @@ export async function Footer({ user = null, exploreEnabled = false, variant = "f
           aria-label={t("attribution.label")}
           className={`flex flex-col gap-2 font-body text-sm text-paper-muted ${minimal ? "" : "border-t border-ink-border pt-5 md:pt-6"}`}
         >
-          <p>
-            {t.rich("attribution.summary", {
-              appName,
-              musicbrainz: (chunks) => (
-                <ExternalLink href={DATA_SOURCE_URLS.musicbrainz} newTabLabel={t("newTab")}>
-                  {chunks}
-                </ExternalLink>
-              ),
-              coverart: (chunks) => (
-                <ExternalLink href={DATA_SOURCE_URLS.coverArtArchive} newTabLabel={t("newTab")}>
-                  {chunks}
-                </ExternalLink>
-              ),
-              metabrainz: (chunks) => (
-                <ExternalLink href={DATA_SOURCE_URLS.metabrainz} newTabLabel={t("newTab")}>
-                  {chunks}
-                </ExternalLink>
-              ),
-            })}
-          </p>
-          {COVER_TAKEDOWN_EMAIL ? (
-            <p>
-              {t("attribution.takedown.before")}{" "}
-              <a
-                href={`mailto:${COVER_TAKEDOWN_EMAIL}`}
-                className="text-paper underline decoration-ink-border underline-offset-2 transition-colors hover:text-amber"
-              >
-                {COVER_TAKEDOWN_EMAIL}
-              </a>
-              {t("attribution.takedown.after")}
-            </p>
-          ) : null}
+          <SourceAttribution />
         </section>
 
         {/* Barra inferior */}
@@ -219,27 +184,5 @@ function FooterLink({
         {children}
       </ShellLink>
     </li>
-  );
-}
-
-function ExternalLink({
-  href,
-  newTabLabel,
-  children,
-}: {
-  href: string;
-  newTabLabel: string;
-  children: ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-paper underline decoration-ink-border underline-offset-2 transition-colors hover:text-amber"
-    >
-      {children}
-      <span className="sr-only"> ({newTabLabel})</span>
-    </a>
   );
 }

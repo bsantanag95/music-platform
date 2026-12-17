@@ -414,12 +414,6 @@
       }
     },
     "format": "Cuadro de {size}",
-    "tabs": {
-      "label": "Vista del cuadro",
-      "play": "Jugar",
-      "seeds": "Siembra",
-      "rounds": "Cuadro"
-    },
     "stages": {
       "final": "Final",
       "semi": "Semifinales",
@@ -441,26 +435,19 @@
     "resolveRound": "Resolver la ronda por mis notas",
     "resolveHint": "Gana la mejor nota tuya; sin notas o con empate, la mejor siembra. Lo que se resuelve así avanza tu cuadro pero no cuenta como voto en el resultado de la comunidad.",
     "announce": "Elegiste a {name}.",
-    "doneTitle": "¡Cuadro completo!",
-    "doneText": "{name} es tu campeón. Puedes cambiar cualquier elección desde la vista Cuadro.",
     "reset": "Volver a empezar",
     "resetTitle": "¿Volver a empezar?",
-    "resetMessage": "Se borran todas tus elecciones y el cuadro vuelve a la primera ronda.",
+    "resetMessage": "Se borran todas tus elecciones y el cuadro vuelve a empezar. También podrás cambiar la siembra.",
     "changeTitle": "¿Cambiar esta elección?",
     "changeMessage": "{count, plural, one {Se borra # elección posterior que dependía de ella.} other {Se borran # elecciones posteriores que dependían de ella.}}",
     "changeConfirm": "Cambiar",
-    "seedsHint": "El orden es la siembra: el 1 es tu favorito y solo se cruza con el 2 en la final.",
+    "seedsHint": "Toca dos participantes para que cambien de lugar. El 1 y el 2 solo pueden cruzarse en la final.",
     "seedsSave": "Guardar siembra",
     "seedsSaved": "Siembra guardada.",
-    "seedsTitle": "¿Guardar la nueva siembra?",
-    "seedsMessage": "Cambiar la siembra borra tus elecciones: el cuadro vuelve a la primera ronda.",
-    "moveUp": "Subir {name}",
-    "moveDown": "Bajar {name}",
     "saveError": "No se pudo guardar. Inténtalo de nuevo.",
     "matchLabel": "{a} contra {b}",
     "winner": "ganador",
     "eliminated": "eliminado",
-    "emptyHint": "Arma el cuadro para publicarlo.",
     "cta": {
       "title": "Juega este mismo torneo",
       "description": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al resultado de la comunidad."
@@ -476,11 +463,82 @@
     "winsShort": "V",
     "qualified": "Pasa",
     "standingsLabel": "Tabla del grupo {letter}",
-    "seedsHintGroups": "El orden es la siembra: los grupos se arman por bombos (cada grupo con uno de cada cuatro). Cambiarla rearma los grupos.",
+    "seedsHintGroups": "Toca dos participantes para que cambien de lugar, también entre grupos.",
     "lostMatch": "perdió este duelo",
     "toTier": "Ordénalos en una tier list",
     "toTierPending": "Armando…",
-    "toTierFailed": "No se pudo armar la tier list. Inténtalo de nuevo."
+    "toTierFailed": "No se pudo armar la tier list. Inténtalo de nuevo.",
+    "moment": {
+      "ready": "Así quedará el cuadro",
+      "playing": "Así va el cuadro",
+      "done": "Así terminó el cuadro"
+    },
+    "summary": {
+      "artist": "{count} artistas",
+      "release-group": "{count} discos",
+      "recording": "{count} canciones",
+      "knockout": "eliminación directa",
+      "groups": "grupos y después eliminación"
+    },
+    "back": "Mis juegos",
+    "start": "Empezar torneo",
+    "continue": "Continuar torneo",
+    "resolved": "{resolved} de {total} cruces",
+    "changeResult": "Cambiar un resultado",
+    "championOf": "Campeón de {title}",
+    "beat": "A quién le ganó",
+    "roundPicker": "Ronda del cuadro",
+    "playLabel": "Jugar {title}",
+    "exit": "Salir. Queda guardado",
+    "views": {
+      "label": "Cómo jugar",
+      "duel": "Duelo",
+      "board": "Cuadro"
+    },
+    "boardHint": "Toca a quien gana en cualquier cruce que ya tenga a sus dos rivales.",
+    "previous": "Cruce anterior",
+    "seeBoard": "Ver cómo va el cuadro",
+    "resolvedRest": "Resolviste lo que faltaba de la ronda.",
+    "credits": "Ayuda y créditos",
+    "pass": {
+      "title": {
+        "final": "Solo quedan dos",
+        "semi": "Pasan a semifinales",
+        "quarter": "Pasan a cuartos",
+        "r16": "Pasan a octavos",
+        "r32": "Pasan a dieciseisavos",
+        "r64": "Pasan de ronda"
+      },
+      "play": {
+        "final": "Jugar la final",
+        "semi": "Jugar semifinales",
+        "quarter": "Jugar cuartos",
+        "r16": "Jugar octavos",
+        "r32": "Jugar dieciseisavos",
+        "r64": "Seguir"
+      }
+    },
+    "audience": {
+      "label": "Quién lo ve",
+      "options": {
+        "public": "Todos",
+        "followers": "Seguidores",
+        "private": "Solo yo"
+      },
+      "hint": {
+        "public": "Lo puede ver cualquiera, también sin cuenta.",
+        "followers": "Lo ven solo quienes te siguen.",
+        "private": "Solo lo ves tú."
+      },
+      "save": "Guardar",
+      "saved": "Guardado.",
+      "viewPage": "Ver página"
+    },
+    "seedsEdit": "Cambiar la siembra",
+    "seedsSecond": "Elige con quién cambia de lugar {name}.",
+    "seedsSwapped": "{a} y {b} cambiaron de lugar.",
+    "delete": "Eliminar cuadro",
+    "deleteTitle": "¿Eliminar este cuadro?"
   },
   "tournament": {
     "play": "Arma la tuya",
