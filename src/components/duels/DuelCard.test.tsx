@@ -64,6 +64,14 @@ describe("DuelCard (spec duel-page)", () => {
     expect(screen.getByRole("button", { name: "Votar por Chappell Roan" })).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("escuchar no vota, ni con las flechas, y en un duelo directo ofrece solo las búsquedas (spec listen-links)", async () => {
+    renderWithIntl(<DuelCard initial={duel()} authenticated />);
+    await userEvent.click(screen.getByRole("button", { name: "Escuchar: Chappell Roan" }));
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Buscar en YouTube", "Buscar en Spotify"]);
+    await userEvent.keyboard("{ArrowDown}{ArrowUp}{Escape}{ArrowDown}");
+    expect(mocks.voteDuel).not.toHaveBeenCalled();
+  });
+
   it("votar con un toque muestra el reparto y marca el lado", async () => {
     mocks.voteDuel.mockResolvedValue({ duel: voted("a") });
     renderWithIntl(<DuelCard initial={duel()} authenticated />);
@@ -135,7 +143,7 @@ describe("DuelCard en un partido de liga (add-tournaments-phase5)", () => {
     );
     expect(screen.getByText("60%")).toBeInTheDocument();
     expect(screen.getByText("Votación cerrada")).toBeInTheDocument();
-    for (const button of screen.getAllByRole("button", { name: /Chappell Roan|Sabrina Carpenter/ })) expect(button).toBeDisabled();
+    for (const button of screen.getAllByRole("button", { name: /^(Chappell Roan|Sabrina Carpenter)/ })) expect(button).toBeDisabled();
     expect(mocks.voteDuel).not.toHaveBeenCalled();
   });
 

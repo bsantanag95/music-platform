@@ -39,6 +39,7 @@ import { findOrIngestOwnDiscography, readArtistDiscography } from "@/services/ca
 import { isMainDisc } from "@/services/laminas/discography";
 import { resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { findVisibleLamina, notFound, type LaminaRow, type LaminaScore } from "@/services/laminas/laminas";
+import { listenLinksOf, type ListenLinkView } from "@/services/listen-links/read";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { recomputeTournament } from "@/services/tournaments/recompute";
@@ -49,7 +50,7 @@ export type BracketEntityType = "artist" | "release-group" | "recording";
 /** Cara de un participante: foto de Commons con su crédito o carátula de 250 px; sin imagen, iniciales sobre un color. */
 export type BracketFace = Pick<DuelSideView, "imageUrl" | "imageCredit" | "initials" | "color">;
 
-export type BracketItem = UserListItemEntry & { seed: number; score: LaminaScore | null; face: BracketFace };
+export type BracketItem = UserListItemEntry & { seed: number; score: LaminaScore | null; face: BracketFace; listen: ListenLinkView | null };
 
 /** Una elección como la manda el editor: `automatic` si salió de "Resolver por mis notas" o "No conozco a ninguno". */
 export type BracketPickInput = BracketPick & { automatic?: boolean };
@@ -67,6 +68,8 @@ export interface BracketDetail {
   layout: BracketLayout;
   /** Torneo del cuadro: los que lo juegan con "Arma la tuya" comparten participantes y suman al resultado de la comunidad. */
   tournamentId: string;
+  /** El dueño creó este torneo: puede poner los enlaces «Escuchar» (ADR 0091). «Arma la tuya» no, ni la lectura ajena. */
+  editsListenLinks: boolean;
   audience: Audience;
   updatedAt: string;
   /** Participantes en orden de siembra. La nota del dueño solo la ve el dueño (para "Resolver por mis notas"). */
@@ -181,10 +184,12 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
   const entityType = row.entityType as BracketEntityType;
   const [items, picks] = await Promise.all([listItems(row.id), readPicks(row.id)]);
   const targetIds = items.map((item) => item.target.id);
-  const [scores, sides] = await Promise.all([
+  const [scores, sides, listen, origin] = await Promise.all([
     forOwner ? scoresOf(row.ownerId, entityType, targetIds) : new Map<string, LaminaScore>(),
     // Las reglas de licencia de las imágenes son las de los duelos: foto solo con autor y licencia, y nada retirado.
     resolveSides(entityType, targetIds),
+    listenLinksOf(row.tournamentId!),
+    forOwner ? db.select({ listId: tournament.originListId }).from(tournament).where(eq(tournament.id, row.tournamentId!)).limit(1) : [],
   ]);
   const ids = items.map((item) => item.id);
   const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
@@ -197,6 +202,7 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     size: bracketSizeOf(row.laminaFormat as BracketFormat),
     layout,
     tournamentId: row.tournamentId!,
+    editsListenLinks: origin[0]?.listId === row.id,
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     items: items.map((item, index) => ({
@@ -204,6 +210,7 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
       seed: index + 1,
       score: scores.get(item.target.id) ?? null,
       face: faceOf(sides.get(item.target.id), item.target),
+      listen: listen.get(item.target.id) ?? null,
     })),
     // Solo las que llegan a su cruce: una fila vieja que ya no vale no se muestra.
     picks: livePicks(ids, picks, layout).map((pick) => ({ ...pick, automatic: automatic.has(pickKey(pick)) })),

@@ -115,9 +115,11 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Entrada:** `/tournaments` → «Crear» → «Liga» (sesión del usuario de prueba, los ocho solistas sembrados). **E2E:** `e2e/leagues.e2e.ts`
   (cambio `add-tournaments-phase5`).
 - **Pasos:** nombre, «Jornadas diarias», cuatro solistas con el buscador → «Crear la liga» → un duelo de la jornada 1 → votar un lado →
-  volver a la liga por la miga.
+  volver a la liga por la miga. Luego, en «Enlaces para escuchar», pegar un enlace de YouTube en un participante → «Guardar»; con otra cuenta, o sin
+  sesión, abrir su duelo → «Escuchar» (cambio `add-tournament-listen-links`).
 - **Esperado:** la liga abre en la jornada 1 de 3 con su tabla y 2 duelos; el duelo muestra «Temporada 1 · Primera · Jornada 1» y su
-  cierre; tras votar se ve el reparto, y la liga marca ese duelo como votado. El cierre y los puntos los cubre el smoke test `leagues`.
+  cierre; tras votar se ve el reparto, y la liga marca ese duelo como votado. Quien no creó la liga
+  no ve «Enlaces para escuchar», y en el menú «Escuchar» del duelo ve primero ese enlace y después las dos búsquedas, sin votar. El cierre y los puntos los cubre el smoke test `leagues`.
 
 ### F12 — Crear un torneo en vivo y votar un cruce
 

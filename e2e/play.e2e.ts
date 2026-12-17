@@ -91,7 +91,7 @@ test("la tanda de duelos se recorre descartando, y lo descartado no vuelve", asy
   await expect(batch.getByText("Fotos:")).toHaveCount(0);
   for (let guard = 0; guard < 5 && !(await end.isVisible()); guard++) {
     await waitForHydration(skip);
-    const duel = batch.getByRole("group");
+    const duel = batch.locator("[data-duel]");
     const label = await duel.getAttribute("aria-label");
     const saved = page.waitForResponse((response) => /\/api\/duels\/[0-9a-f-]{36}\/skip$/.test(response.url()));
     await skip.click();

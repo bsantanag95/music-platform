@@ -470,5 +470,40 @@
     "label": "Photos:",
     "toggle": "Photo credits",
     "subject": "{name}, by"
+  },
+  "listen": {
+    "group": "Listen before voting",
+    "label": "Listen",
+    "open": "Listen: {name}",
+    "creatorLink": "Listen on {provider}",
+    "search": "Search on {provider}",
+    "report": "Report link",
+    "reportTitle": "Report the link for {name}",
+    "reportReason": "What's wrong with the link?",
+    "reportSubmit": "Send report",
+    "reportSent": "We got your report. Moderation will review the link.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "editor": {
+      "title": "Listening links",
+      "count": "{count} of {total} with a link",
+      "intro": "Add a YouTube or Spotify link so people who don't know a contestant can listen before voting. It's optional: where you add none, we offer a search. You can change them whenever you like, and votes stay as they are.",
+      "accepts": {
+        "artist": "You can use a YouTube video or playlist, or a Spotify song, album or artist page.",
+        "release-group": "You can use a YouTube video or playlist, or a Spotify song or album.",
+        "recording": "You can use a YouTube video or a Spotify song."
+      },
+      "placeholder": "Paste a link",
+      "save": "Save",
+      "saveFor": "Save the link for {name}",
+      "remove": "Remove",
+      "removeFor": "Remove the link for {name}",
+      "saved": "Link saved.",
+      "removed": "Link removed.",
+      "hidden": "Moderation removed the link you had added. You can add another one.",
+      "loading": "Loading contestants…",
+      "loadError": "The contestants couldn't be loaded.",
+      "retry": "Try again"
+    }
   }
 }

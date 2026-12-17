@@ -79,7 +79,8 @@
       "review": "Review",
       "list": "List",
       "user": "User",
-      "concert": "Concert"
+      "concert": "Concert",
+      "listen-link": "Listening link"
     },
     "suspensionTitle": "Suspend social activity",
     "identifier": "Username or email",
@@ -111,6 +112,10 @@
       "mergeTargetPlaceholder": "Address or id of the concert to keep",
       "mergeTargetInvalid": "Enter the address or id of the concert to keep.",
       "confirmMerge": "Merge this concert into the one given? People move to the other one and this one is hidden."
+    },
+    "listenLink": {
+      "tournament": "View the tournament",
+      "replaced": "The tournament's creator already changed or removed it."
     }
   },
   "adminConsole": {
