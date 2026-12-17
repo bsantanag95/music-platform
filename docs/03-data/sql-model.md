@@ -1558,6 +1558,9 @@ atómicas desde `src/db/shared-limits.ts`.
   (`ON DELETE SET NULL`) no se muestra. Índices `idx_duel_a_ref`, `idx_duel_b_ref`, `idx_duel_created_by`; `updated_at` por trigger.
 - `duel_vote (duel_id, user_id)`: PK compuesta (un voto por cuenta y duelo), `side IN ('a','b')`, `CASCADE` con el duelo y con la
   cuenta, `idx_duel_vote_user`. Cambiar el voto actualiza la fila; retirarlo la borra. No toca `rating`.
+- `duel_skip (duel_id, user_id)` (migración `0119`, openspec `redesign-tournaments-home-phase1`): duelos descartados con «No conozco a
+  ninguno». PK compuesta, `CASCADE` con el duelo y con la cuenta, `idx_duel_skip_user`. No es un voto: solo deja de ofrecer el duelo en la
+  tanda de Torneos y en «Para jugar». Votar ese duelo borra la fila.
 - `share_event.target_kind` admite `duel`.
 
 ## Cuadros (migración `0113`, openspec `add-tournaments-phase1` tramo B)

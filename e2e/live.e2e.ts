@@ -11,8 +11,8 @@ import { es } from "./lib/paths";
 test("crea un torneo en vivo y vota un cruce de la ronda abierta", async ({ page }) => {
   const entrants = GROUP_ARTISTS.slice(0, 4);
   await page.goto(es("/tournaments"));
-  await openCreateMenu(page);
-  await page.getByRole("link", { name: /^Torneo en vivo/ }).click();
+  const menu = await openCreateMenu(page);
+  await menu.getByRole("link", { name: /^Torneo en vivo/ }).click();
   await expect(page).toHaveURL(/\/es\/live\/new$/);
 
   const form = page.locator("form[data-live-create]");

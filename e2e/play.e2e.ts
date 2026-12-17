@@ -61,6 +61,27 @@ test("Inicio con sesión muestra tier lists de la comunidad si no sigue a nadie"
   await expect(page.getByRole("heading", { level: 1, name: RIVAL_TIER_TITLE })).toBeVisible();
 });
 
+// Va después de «Para jugar»: descartar el duelo sembrado lo quita también de ahí.
+test("la tanda de duelos se recorre descartando, y lo descartado no vuelve", async ({ page }) => {
+  await page.goto(es("/tournaments"));
+  const batch = page.getByRole("region", { name: "¿Con quién te quedas?" });
+  const skip = batch.getByRole("button", { name: "No conozco a ninguno" });
+  const end = batch.getByText("Esos eran los duelos del momento");
+  await expect(batch.getByText("Fotos:")).toHaveCount(0);
+  for (let guard = 0; guard < 5 && !(await end.isVisible()); guard++) {
+    await waitForHydration(skip);
+    const duel = batch.getByRole("group");
+    const label = await duel.getAttribute("aria-label");
+    const saved = page.waitForResponse((response) => /\/api\/duels\/[0-9a-f-]{36}\/skip$/.test(response.url()));
+    await skip.click();
+    expect((await saved).status()).toBe(200);
+    await expect(batch.getByRole("group", { name: label!, exact: true })).toHaveCount(0);
+  }
+  await expect(end).toBeVisible();
+  await page.reload();
+  await expect(end).toBeVisible();
+});
+
 test.describe("sin sesión", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

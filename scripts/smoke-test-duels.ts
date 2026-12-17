@@ -18,7 +18,7 @@ import { eq, inArray, like, or, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
-import { appUser, artist, comment, duel, duelVote, recording } from "../src/db/schema";
+import { appUser, artist, comment, duel, duelSkip, duelVote, recording } from "../src/db/schema";
 
 assertSmokeAllowed();
 
@@ -146,6 +146,24 @@ void runSmoke({
     check(replies.comments.length === 2, "las respuestas quedan en el hilo del duelo");
     const permalink = await social.getCommentPermalink(created.id, null);
     check(permalink?.object.type === "duel" && permalink.object.href === `/duels/${first.id}` && permalink.object.title.includes(" vs "), "la dirección propia del comentario lleva al duelo");
+
+    // «No conozco a ninguno» (redesign-tournaments-home-phase1): se guarda una vez, no vota y votar lo deja sin efecto.
+    const offered = async () => (await duels.listPopularDuelIds(500, { unvotedBy: bea.id })).includes(first.id);
+    const skips = async () => (await db.select().from(duelSkip).where(eq(duelSkip.userId, bea.id))).length;
+    check(await offered(), "un duelo sin votar se ofrece");
+    await duels.skipDuel(first.id, bea.id);
+    await duels.skipDuel(first.id, bea.id);
+    check((await skips()) === 1 && !(await offered()), "descartarlo dos veces deja un solo descarte y ya no se ofrece");
+    check((await duels.getDuel(first.id, bea.id))?.viewerSide === null, "descartar no es votar");
+    check((await duels.listPopularDuelIds(500, { viewerId: bea.id })).includes(first.id), "sigue en el listado de enfrentamientos");
+    await duels.castDuelVote(first.id, bea.id, "a");
+    check((await skips()) === 0, "votarlo borra el descarte");
+    await duels.withdrawDuelVote(first.id, bea.id);
+    check(await offered(), "y, al retirar el voto, vuelve a ofrecerse");
+    check((await errorCode(() => duels.skipDuel(randomUUID(), bea.id))) === "DUEL_NOT_FOUND", "un duelo inexistente no se descarta");
+    const pair = await duels.getDuels([r1.id, randomUUID(), first.id], ana.id);
+    check(pair.map((view) => view.id).join() === [r1.id, first.id].join() && pair[1]?.viewerSide === "b", "la lectura en lote respeta el orden y omite lo que no existe");
+    await duels.skipDuel(r1.id, bea.id);
 
     // Retirar el voto.
     const withdrawn = await duels.withdrawDuelVote(first.id, ana.id);

@@ -61,6 +61,7 @@ export function CreateMenu({ label, options }: { label: string; options: CreateO
       </button>
       <ul
         id={panelId}
+        data-create-menu
         hidden={!open}
         className="absolute left-0 z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-ink-border bg-ink-surface p-1.5 sm:left-auto sm:right-0"
       >

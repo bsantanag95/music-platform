@@ -7,8 +7,8 @@ import { SectionTabs } from "@/components/ui/SectionTabs";
 import { Link } from "@/i18n/navigation";
 import { DUEL_ENTITY_TYPES, type DuelEntityType } from "@/lib/duels";
 import { listingHref } from "@/lib/listing";
-import { CreateMenu } from "./CreateMenu";
-import { PLAY_GRID } from "./PlayTiles";
+import { CreateMenu, type CreateOption } from "./CreateMenu";
+import { PLAY_GRID, type PlayT } from "./PlayTiles";
 
 // Marco de Torneos (openspec: split-play-hub-phase1, spec play-hub): título, «Crear» y las pestañas que comparten la portada y las cuatro
 // vistas por tipo, y el cuerpo común de esas vistas (filtro, rejilla, páginas y estado vacío).
@@ -20,9 +20,20 @@ export const TOURNAMENT_VIEW_HREF = { live: "/live", brackets: "/tournaments/bra
 
 const VIEWS: readonly TournamentsView[] = ["live", "brackets", "duels", "leagues"];
 
+/** Las cuatro opciones de «Crear», también para la portada cuando falta un formato. */
+export function createOptions(t: PlayT, signedIn: boolean): CreateOption[] {
+  const withSession = (href: string) => (signedIn ? href : "/auth/login");
+  return [
+    { key: "bracket", href: withSession("/me/cards?nueva=cuadro"), title: t("create.bracket.title"), text: t("create.bracket.text") },
+    { key: "live", href: withSession("/live/new"), title: t("create.live.title"), text: t("create.live.text") },
+    { key: "league", href: withSession("/leagues/new"), title: t("create.league.title"), text: t("create.league.text") },
+    // Un duelo parte de uno de sus lados (ADR 0082): la búsqueda no pide sesión.
+    { key: "duel", href: "/search", title: t("create.duel.title"), text: t("create.duel.text") },
+  ];
+}
+
 export async function TournamentsShell({ view, signedIn, children }: { view: TournamentsView | null; signedIn: boolean; children: ReactNode }) {
   const [t, tCommon] = await Promise.all([getTranslations("duels.play"), getTranslations("common")]);
-  const withSession = (href: string) => (signedIn ? href : "/auth/login");
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:py-10">
       <div className="flex flex-col gap-5">
@@ -49,13 +60,7 @@ export async function TournamentsShell({ view, signedIn, children }: { view: Tou
             ) : null}
             <CreateMenu
               label={t("createLabel")}
-              options={[
-                { key: "bracket", href: withSession("/me/cards?nueva=cuadro"), title: t("create.bracket.title"), text: t("create.bracket.text") },
-                { key: "live", href: withSession("/live/new"), title: t("create.live.title"), text: t("create.live.text") },
-                { key: "league", href: withSession("/leagues/new"), title: t("create.league.title"), text: t("create.league.text") },
-                // Un duelo parte de uno de sus lados (ADR 0082): la búsqueda no pide sesión.
-                { key: "duel", href: "/search", title: t("create.duel.title"), text: t("create.duel.text") },
-              ]}
+              options={createOptions(t, signedIn)}
             />
           </div>
         </header>

@@ -2567,6 +2567,22 @@ export const duelVote = pgTable(
 
 export type DuelVoteRow = typeof duelVote.$inferSelect;
 
+// Duelos descartados con «No conozco a ninguno» (openspec: redesign-tournaments-home-phase1, migración 0119). No es un voto: solo evita
+// volver a ofrecerlo en la tanda de Torneos y en «Para jugar». Votarlo borra la fila.
+export const duelSkip = pgTable(
+  "duel_skip",
+  {
+    duelId: uuid("duel_id")
+      .notNull()
+      .references(() => duel.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.duelId, t.userId] }), index("idx_duel_skip_user").on(t.userId)],
+);
+
 // Likes en comentarios (openspec: add-comment-likes, migración 0062). Registro anónimo:
 // solo deduplica y cuenta; nunca se expone quién likeó.
 export const commentLike = pgTable(

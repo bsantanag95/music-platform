@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
@@ -32,7 +32,8 @@ vi.mock("@/services/play/play", () => ({ getPlayHub: mocks.hub }));
 vi.mock("@/services/duels/duels", () => ({ countDirectDuels: mocks.countDuels, listPopularDuels: mocks.listDuels }));
 vi.mock("@/services/live/live", () => ({ countLiveTournaments: mocks.countLive, listLiveTournaments: mocks.listLive }));
 vi.mock("@/components/duels/DuelCard", () => ({ DuelCard: ({ initial }: { initial: { id: string } }) => <div data-testid="duel-card">{initial.id}</div> }));
-vi.mock("@/components/live/LiveMatchCard", () => ({ LiveMatchCard: ({ match }: { match: { duelId: string } }) => <div data-testid="live-match">{match.duelId}</div> }));
+vi.mock("@/components/laminas/PlayTournamentButton", () => ({ PlayTournamentButton: ({ label }: { label: string }) => <button type="button">{label}</button> }));
+vi.mock("@/lib/api/duels", () => ({ skipDuel: vi.fn() }));
 
 import DuelsPage from "../duels/page";
 import LivePage from "../live/page";
@@ -40,7 +41,7 @@ import TournamentsPage from "./page";
 
 const side = (id: string, name: string) => ({ id, name, artistName: null, href: `/artist/${id}`, imageUrl: null, imageCredit: null, initials: name.slice(0, 2), color: "hsl(1 50% 40%)" });
 const duel = (id: string) => ({ id, entityType: "artist", a: side("x", "Chappell Roan"), b: side("y", "Sabrina Carpenter"), totalVotes: 3, viewerSide: null });
-const EMPTY = { live: null, duel: null, tournaments: [], leagues: [], duels: [] };
+const EMPTY = { live: null, anyLive: false, batch: [], bracket: null, tournaments: [], leagues: [], duels: [] };
 const search = (params: Record<string, string> = {}) => ({ searchParams: Promise.resolve(params) });
 const open = () => screen.getByRole("button", { name: "Crear" }).click();
 
@@ -65,41 +66,122 @@ beforeEach(() => {
 });
 
 describe("Portada de Torneos", () => {
-  it("destaca el torneo en vivo y el duelo, y cada estante enlaza a su vista", async () => {
-    const match = (duelId: string, round: number) => ({ duelId, round, state: "open" });
+  const bracket = {
+    id: "t9",
+    title: "Guitarristas",
+    entityType: "artist",
+    size: 8,
+    plays: 9,
+    champion: side("a", "Ana"),
+    recentPlays: 4,
+    played: false,
+    preview: {
+      plays: 9,
+      missingPlays: 0,
+      champion: side("a", "Ana"),
+      matches: [
+        { a: side("a", "Ana"), b: side("b", "Bea"), winner: "a" },
+        { a: side("c", "Caro"), b: side("d", "Dani"), winner: "d" },
+      ],
+      groups: [],
+    },
+  };
+  const credited = (id: string, name: string) => ({ ...side(id, name), imageCredit: { author: `Foto de ${name}`, license: "CC BY 4.0", sourceUrl: "https://commons.example/f", licenseUrl: null } });
+
+  it("con un torneo en vivo, ocupa el lugar del cuadro con los cruces de su ronda", async () => {
+    const match = (duelId: string, round: number, viewerSide: string | null = null) => ({
+      duelId,
+      round,
+      state: "open",
+      viewerSide,
+      sides: [{ entry: credited(`${duelId}a`, `${duelId} A`) }, { entry: side(`${duelId}b`, `${duelId} B`) }],
+    });
     mocks.hub.mockResolvedValue({
-      live: { id: "lv1", title: "Mundial del pop", size: 8, current: { round: 2, state: "open", closesAt: "2026-12-13T00:00:00.000Z" }, matches: [match("m1", 1), match("m2", 2), match("m3", 2)] },
-      duel: { id: "d1" },
+      ...EMPTY,
+      anyLive: true,
+      live: { id: "lv1", title: "Mundial del pop", entityType: "artist", size: 8, current: { round: 2, state: "open", closesAt: "2026-12-13T00:00:00.000Z" }, matches: [match("m1", 1), match("m2", 2, "a"), match("m3", 2)] },
+      batch: [duel("d1"), duel("d2")],
       tournaments: [{ id: "t1", title: null, entityType: "release-group", size: 8, plays: 4, champion: side("a1", "Brat") }],
       leagues: [{ id: "lg1", title: "Liga Pop", entityType: "artist", season: 2, divisions: 2, participants: 12, recentVotes: 5 }],
-      duels: [duel("d1")],
+      duels: [duel("d3")],
     });
     await renderPage(TournamentsPage());
     const live = screen.getByRole("region", { name: "Mundial del pop" });
     expect(within(live).getByText(/Semifinales/)).toBeInTheDocument();
-    expect(within(live).getAllByTestId("live-match").map((node) => node.textContent)).toEqual(["m2", "m3"]);
-    expect(within(live).getByRole("link", { name: /Ver el torneo/ })).toHaveAttribute("href", "/live/lv1");
+    expect(within(live).getAllByRole("listitem").map((node) => node.textContent)).toEqual([expect.stringContaining("m2 A vs m2 B"), expect.stringContaining("m3 A vs m3 B")]);
+    expect(within(live).getAllByText("Ya votaste")).toHaveLength(1);
+    expect(within(live).getByRole("link", { name: "Vota los cruces" })).toHaveAttribute("href", "/live/lv1");
+    expect(within(live).getByText("Créditos de las fotos")).toBeInTheDocument();
+    expect(within(live).getByRole("link", { name: "Foto de m2 A" })).toHaveAttribute("href", "https://commons.example/f");
+    expect(screen.queryByRole("region", { name: "Guitarristas" })).not.toBeInTheDocument();
+
     expect(screen.getByTestId("duel-card")).toHaveTextContent("d1");
+    expect(screen.getByText("1 de 2")).toBeInTheDocument();
     const brackets = screen.getByRole("region", { name: "Cuadros" });
     expect(within(brackets).getByRole("link", { name: /8 discos/ })).toHaveAttribute("href", "/tournaments/t1");
     expect(within(brackets).getByText("Campeón: Brat")).toBeInTheDocument();
     expect(within(brackets).getByRole("link", { name: /Ver todos los cuadros/ })).toHaveAttribute("href", "/tournaments/brackets");
     const duels = screen.getByRole("region", { name: "Enfrentamientos" });
-    expect(within(duels).getByRole("link", { name: /Chappell Roan/ })).toHaveAttribute("href", "/duels/d1");
-    expect(within(duels).getByRole("link", { name: /Ver todos/ })).toHaveAttribute("href", "/duels");
-    const leagues = screen.getByRole("region", { name: "Ligas" });
-    expect(within(leagues).getByRole("link", { name: /Liga Pop/ })).toHaveAttribute("href", "/leagues/lg1");
-    expect(screen.queryByRole("region", { name: /Tier lists/ })).not.toBeInTheDocument();
+    expect(within(duels).getByRole("link", { name: /Chappell Roan/ })).toHaveAttribute("href", "/duels/d3");
+    expect(within(screen.getByRole("region", { name: "Ligas" })).getByRole("link", { name: /Liga Pop/ })).toHaveAttribute("href", "/leagues/lg1");
+    // Con torneo en vivo y liga no falta ningún formato.
+    expect(document.querySelector("[data-play-formats]")).toBeNull();
     const tabs = within(screen.getByRole("navigation", { name: "Secciones de Torneos" })).getAllByRole("link");
     expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual(["/tournaments", "/live", "/tournaments/brackets", "/duels", "/leagues"]);
     expect(tabs[0]).toHaveAttribute("aria-current", "page");
+  });
+
+  it("sin torneo en vivo dibuja el cuadro destacado y dice qué formatos faltan", async () => {
+    mocks.hub.mockResolvedValue({ ...EMPTY, batch: [duel("d1")], bracket });
+    await renderPage(TournamentsPage());
+    const panel = screen.getByRole("region", { name: "Guitarristas" });
+    expect(within(panel).getByText("Para la comunidad gana Ana. ¿Coincides?")).toBeInTheDocument();
+    const entrants = within(within(panel).getByRole("group", { name: "Primeros cruces del cuadro" })).getAllByRole("listitem");
+    expect(entrants.map((node) => node.textContent)).toEqual([expect.stringMatching(/Ana, pasa.*Bea$/), expect.stringMatching(/Caro.*Dani, pasa/)]);
+    expect(within(panel).getByText("4 jugadas esta semana")).toBeInTheDocument();
+    // Sin sesión, jugar lleva a la página del torneo.
+    expect(within(panel).getByRole("link", { name: "Juega este cuadro" })).toHaveAttribute("href", "/tournaments/t9");
+    // Un solo duelo no lleva posición, y los estantes vacíos no están.
+    expect(screen.queryByText("1 de 1")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Cuadros" })).not.toBeInTheDocument();
+    const formats = screen.getByRole("region", { name: "Todavía no hay torneos en vivo ni ligas. Crea uno." });
+    expect(within(formats).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/auth/login", "/auth/login", "/auth/login", "/search"]);
+  });
+
+  it("con sesión, jugar crea el cuadro; si ya lo jugó, enlaza al torneo", async () => {
+    mocks.session.mockResolvedValue({ user: { id: "u1" } });
+    mocks.hub.mockResolvedValue({ ...EMPTY, bracket });
+    await renderPage(TournamentsPage());
+    expect(screen.getByRole("button", { name: "Juega este cuadro" })).toBeInTheDocument();
+    cleanup();
+    mocks.hub.mockResolvedValue({ ...EMPTY, bracket: { ...bracket, played: true, recentPlays: null } });
+    await renderPage(TournamentsPage());
+    expect(screen.getByRole("link", { name: "Ver el torneo" })).toHaveAttribute("href", "/tournaments/t9");
+    expect(screen.getByText("9 jugadas")).toBeInTheDocument();
+  });
+
+  it("un cuadro de grupos muestra sus primeros grupos y, sin jugadas mínimas, cuántas faltan", async () => {
+    const groups = [0, 1].map((group) => [1, 2, 3, 4].map((n) => ({ side: side(`g${group}${n}`, `G${group}-${n}`), qualified: false })));
+    mocks.hub.mockResolvedValue({ ...EMPTY, bracket: { ...bracket, champion: null, recentPlays: null, plays: 1, preview: { plays: 1, missingPlays: 2, champion: null, matches: [], groups } } });
+    await renderPage(TournamentsPage());
+    const panel = within(screen.getByRole("region", { name: "Guitarristas" }));
+    expect(within(panel.getByRole("group", { name: "Primeros grupos del cuadro" })).getAllByRole("listitem")).toHaveLength(8);
+    expect(panel.getByText("Grupo B")).toBeInTheDocument();
+    expect(panel.getByText(/Con 2 jugadas más se arma el cuadro/)).toBeInTheDocument();
+  });
+
+  it("con todo votado, la tanda muestra su final", async () => {
+    mocks.hub.mockResolvedValue({ ...EMPTY, duels: [duel("d1")] });
+    await renderPage(TournamentsPage());
+    const batch = screen.getByRole("region", { name: "¿Con quién te quedas?" });
+    expect(within(batch).getByRole("link", { name: "Ver todos los enfrentamientos" })).toHaveAttribute("href", "/duels");
   });
 
   it("sin nada muestra el estado vacío; sin sesión, crear lleva a entrar", async () => {
     mocks.hub.mockResolvedValue(EMPTY);
     await renderPage(TournamentsPage());
     expect(screen.getByText(/Todavía no hay nada para votar/)).toBeInTheDocument();
-    const hrefs = [...document.querySelectorAll("ul[id] a")].map((link) => link.getAttribute("href"));
+    const hrefs = [...document.querySelectorAll("[data-create-menu] a")].map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual(["/auth/login", "/auth/login", "/auth/login", "/search"]);
   });
 
@@ -108,7 +190,7 @@ describe("Portada de Torneos", () => {
     mocks.hub.mockResolvedValue(EMPTY);
     await renderPage(TournamentsPage());
     expect(mocks.hub).toHaveBeenCalledWith("u1");
-    const hrefs = [...document.querySelectorAll("ul[id] a")].map((link) => link.getAttribute("href"));
+    const hrefs = [...document.querySelectorAll("[data-create-menu] a")].map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual(["/me/cards?nueva=cuadro", "/live/new", "/leagues/new", "/search"]);
     expect(open).not.toThrow();
   });

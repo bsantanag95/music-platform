@@ -2,19 +2,23 @@
 // su vista de cuadros y las secciones de Inicio. Todo se lee en el servidor con las mismas reglas de visibilidad que el resto: un torneo
 // aparece si tiene página (un cuadro público y visible, ADR 0083). Las tier lists y los Tops viven en Listas (`laminas/community.ts`).
 
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, tournament, tournamentEntry, userFollow, userList, type TournamentEntityType } from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
+import { FEATURED_MIN_RECENT_PLAYS, FEATURED_ROTATION, FEATURED_WINDOW_DAYS, pickOfTheDay } from "@/lib/brackets/featured";
 import type { ListingQuery } from "@/lib/listing";
-import { getDuel, listPopularDuels, resolveSides, type DuelListItem, type DuelSideView, type DuelView } from "@/services/duels/duels";
+import { getDuels, listPopularDuelIds, listPopularDuels, resolveSides, type DuelListItem, type DuelSideView, type DuelView } from "@/services/duels/duels";
 import { listActiveLeagues, type LeagueListItem } from "@/services/leagues/leagues";
 import { getLivePage, listLiveTournaments, type LiveListItem, type LivePage } from "@/services/live/live";
 import { notBlockedByReader } from "@/services/lists/discovery";
+import { getBracketPreview, type BracketPreview } from "@/services/tournaments/preview";
 import { bracketChampions, hasPage, originTitle, publicBracket } from "@/services/tournaments/tournaments";
 
 /** Tope de cada estante del hub (spec play-hub). */
 export const PLAY_SHELF_LIMIT = 12;
+/** Duelos de la tanda de la portada (redesign-tournaments-home-phase1). */
+export const PLAY_DUEL_BATCH = 5;
 /** "Para jugar" de Inicio con sesión (spec home-play). */
 export const HOME_PLAY_DUELS = 3;
 export const HOME_PLAY_BRACKETS = 4;
@@ -30,11 +34,25 @@ export interface PlayTournament {
   champion: DuelSideView | null;
 }
 
+/** El cuadro que destaca la portada, con sus primeros cruces. */
+export interface FeaturedBracket extends PlayTournament {
+  /** Jugadas de la última semana, solo si por eso se destaca; `null` si tocó por rotación. */
+  recentPlays: number | null;
+  /** Quien mira ya lo jugó (porque ya los jugó todos): se enlaza al torneo en vez de invitar a jugar. */
+  played: boolean;
+  preview: BracketPreview;
+}
+
 export interface PlayHub {
-  /** Torneo en vivo destacado, con los cruces de su ronda. */
+  /** Torneo en vivo destacado, con los cruces de su ronda. Ocupa el lugar del cuadro. */
   live: LivePage | null;
-  /** Duelo del momento, para votarlo en la portada. */
-  duel: DuelView | null;
+  /** Hay un torneo en vivo que se vota o que va a empezar. */
+  anyLive: boolean;
+  /** Tanda de duelos para votar en la portada; con sesión, sin los ya votados o descartados. */
+  batch: DuelView[];
+  /** Cuadro destacado, si no hay un torneo en vivo. */
+  bracket: FeaturedBracket | null;
+  /** Estantes: sin lo que ya se destaca arriba. */
   tournaments: PlayTournament[];
   /** Ligas con temporada en curso (add-tournaments-phase5). */
   leagues: LeagueListItem[];
@@ -43,6 +61,10 @@ export interface PlayHub {
 
 /** Torneos con página, los más jugados primero. Una consulta más una por tipo para los campeones. */
 export async function listPlayTournaments(limit = PLAY_SHELF_LIMIT, { offset = 0, entityType }: ListingQuery = {}): Promise<PlayTournament[]> {
+  return readPlayTournaments(entityType ? eq(tournament.entityType, entityType) : undefined, limit, offset);
+}
+
+async function readPlayTournaments(where: SQL | undefined, limit: number, offset = 0): Promise<PlayTournament[]> {
   const rows = await db
     .select({
       id: tournament.id,
@@ -57,7 +79,7 @@ export async function listPlayTournaments(limit = PLAY_SHELF_LIMIT, { offset = 0
       tournamentEntry,
       and(eq(tournamentEntry.tournamentId, tournament.id), eq(tournamentEntry.seed, tournament.championSeed), sql`${tournament.plays} >= ${COMMUNITY_MIN_PLAYS}`),
     )
-    .where(and(hasPage(), entityType ? eq(tournament.entityType, entityType) : undefined))
+    .where(and(hasPage(), where))
     .orderBy(desc(tournament.plays), desc(tournament.createdAt), desc(tournament.id))
     .limit(limit)
     .offset(offset);
@@ -83,32 +105,102 @@ export async function countPlayTournaments(entityType?: TournamentEntityType): P
   return db.$count(tournament, and(hasPage(), entityType ? eq(tournament.entityType, entityType) : undefined));
 }
 
-/** El torneo en vivo que ya empezó y termina antes: los que están en curso van primero. */
-async function findOpenLive(): Promise<LiveListItem | null> {
+/** Quien mira no tiene un cuadro en ese torneo. */
+const notPlayedBy = (viewerId: string) => sql`NOT EXISTS (SELECT 1 FROM user_list m WHERE m.owner_id = ${viewerId} AND m.tournament_id = "tournament"."id")`;
+
+/**
+ * El torneo más jugado de la última semana, con cuántas jugadas. Cuenta lo mismo que `tournament.plays` (cuadros visibles de cuentas activas
+ * con alguna elección a mano), sin mirar su audiencia ni decir de quién son.
+ */
+async function findBusiestBracket(where: SQL | undefined): Promise<{ id: string; recent: number } | null> {
+  const recent = sql<number>`count(*)::int`;
+  const [row] = await db
+    .select({ id: tournament.id, recent })
+    .from(tournament)
+    .innerJoin(userList, eq(userList.tournamentId, tournament.id))
+    .innerJoin(appUser, eq(appUser.id, userList.ownerId))
+    .where(
+      and(
+        hasPage(),
+        where,
+        sql`${userList.createdAt} > now() - make_interval(days => ${FEATURED_WINDOW_DAYS})`,
+        eq(userList.moderationStatus, "visible"),
+        isNull(appUser.deactivatedAt),
+        sql`EXISTS (SELECT 1 FROM bracket_pick p WHERE p.list_id = "user_list"."id" AND NOT p.automatic)`,
+      ),
+    )
+    .groupBy(tournament.id)
+    .having(sql`count(*) >= ${FEATURED_MIN_RECENT_PLAYS}`)
+    .orderBy(desc(recent), desc(tournament.plays), desc(tournament.id))
+    .limit(1);
+  return row ?? null;
+}
+
+async function findFeaturedBracket(where: SQL | undefined, now: Date): Promise<{ tournament: PlayTournament; recentPlays: number | null } | null> {
+  const busiest = await findBusiestBracket(where);
+  if (busiest) {
+    const [entry] = await readPlayTournaments(eq(tournament.id, busiest.id), 1);
+    if (entry) return { tournament: entry, recentPlays: busiest.recent };
+  }
+  const entry = pickOfTheDay(await readPlayTournaments(where, FEATURED_ROTATION), now);
+  return entry ? { tournament: entry, recentPlays: null } : null;
+}
+
+/**
+ * El cuadro destacado de la portada (spec play-hub): el más jugado de la semana o, si ninguno llega al mínimo, uno de los más jugados de
+ * siempre que cambia cada día. Sin los que quien mira ya jugó, salvo que los haya jugado todos.
+ */
+export async function getFeaturedBracket(viewerId: string | null, now = new Date()): Promise<FeaturedBracket | null> {
+  const fresh = await findFeaturedBracket(viewerId ? notPlayedBy(viewerId) : undefined, now);
+  const found = fresh ?? (viewerId ? await findFeaturedBracket(undefined, now) : null);
+  if (!found) return null;
+  const preview = await getBracketPreview(found.tournament.id);
+  if (!preview) return null;
+  return { ...found.tournament, plays: preview.plays, champion: preview.champion, recentPlays: found.recentPlays, played: !fresh, preview };
+}
+
+/** El primer torneo en vivo sin terminar: los que están en curso van primero, el que termina antes arriba. */
+async function findNextLive(): Promise<LiveListItem | null> {
   const [first] = await listLiveTournaments(1);
+  return first ?? null;
+}
+
+/** El torneo en vivo que ya empezó y termina antes. */
+async function findOpenLive(): Promise<LiveListItem | null> {
+  const first = await findNextLive();
   return first?.state === "open" ? first : null;
 }
 
-/** El torneo en vivo destacado, con los cruces de su ronda. `null` si no hay ninguno. */
-async function getFeaturedLive(viewerId: string | null): Promise<LivePage | null> {
-  const first = await findOpenLive();
-  if (!first) return null;
-  const page = await getLivePage(first.id, viewerId);
-  return page?.current?.state === "open" ? page : null;
+/** Lo que va junto a la tanda de duelos: un torneo en vivo que se esté votando o, si no hay, un cuadro. */
+async function getFeaturedSlot(viewerId: string | null): Promise<Pick<PlayHub, "live" | "bracket" | "anyLive">> {
+  const next = await findNextLive();
+  const page = next?.state === "open" ? await getLivePage(next.id, viewerId) : null;
+  const live = page?.current?.state === "open" ? page : null;
+  return { live, bracket: live ? null : await getFeaturedBracket(viewerId), anyLive: next !== null };
 }
 
-/** La portada de Torneos en paralelo. El duelo del momento es el primero de los enfrentamientos. */
+/** La tanda de duelos, completa para votarla sin pedir nada más. */
+async function getDuelBatch(viewerId: string | null): Promise<DuelView[]> {
+  return getDuels(await listPopularDuelIds(PLAY_DUEL_BATCH, viewerId ? { unvotedBy: viewerId } : {}), viewerId);
+}
+
+/** La portada de Torneos en paralelo. Los estantes piden de más para poder quitar lo destacado sin quedar cortos. */
 export async function getPlayHub(viewerId: string | null): Promise<PlayHub> {
-  const [live, tournaments, leagues, duels] = await Promise.all([
-    getFeaturedLive(viewerId),
-    listPlayTournaments(),
+  const [slot, batch, tournaments, leagues, duels] = await Promise.all([
+    getFeaturedSlot(viewerId),
+    getDuelBatch(viewerId),
+    listPlayTournaments(PLAY_SHELF_LIMIT + 1),
     listActiveLeagues(PLAY_SHELF_LIMIT),
-    listPopularDuels(PLAY_SHELF_LIMIT + 1, { viewerId }),
+    listPopularDuels(PLAY_SHELF_LIMIT + PLAY_DUEL_BATCH, { viewerId }),
   ]);
-  const duel = duels[0] ? await getDuel(duels[0].id, viewerId) : null;
-  // El del momento ya se vota arriba: no se repite en el estante, salvo que sea el único.
-  const shelf = duel && duels.length > 1 ? duels.filter((entry) => entry.id !== duel.id) : duels;
-  return { live, duel, tournaments, leagues, duels: shelf.slice(0, PLAY_SHELF_LIMIT) };
+  const featured = new Set(batch.map((entry) => entry.id));
+  return {
+    ...slot,
+    batch,
+    leagues,
+    tournaments: tournaments.filter((entry) => entry.id !== slot.bracket?.id).slice(0, PLAY_SHELF_LIMIT),
+    duels: duels.filter((entry) => !featured.has(entry.id)).slice(0, PLAY_SHELF_LIMIT),
+  };
 }
 
 /** Duelo destacado de Inicio sin sesión: el más popular (spec home-play). `null` sin duelos. */

@@ -6,7 +6,7 @@
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { artist, duel, duelVote, recording, releaseGroup } from "@/db/schema";
+import { artist, duel, duelSkip, duelVote, recording, releaseGroup } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { pgConstraintName } from "@/db/errors";
@@ -26,8 +26,8 @@ export interface DuelSideView {
   href: string;
   /** Foto de Commons con crédito completo (artista) o carátula de 250 px (disco, canción); `null` sin imagen. */
   imageUrl: string | null;
-  /** Crédito de la foto de un artista («autor, licencia»); `null` sin foto o en discos y canciones. */
-  imageCredit: { author: string; license: string } | null;
+  /** Crédito de la foto de un artista, con su archivo y su licencia en Commons; `null` sin foto o en discos y canciones. */
+  imageCredit: { author: string; license: string; sourceUrl: string | null; licenseUrl: string | null } | null;
   initials: string;
   color: string;
 }
@@ -106,7 +106,7 @@ export async function resolveSides(entityType: DuelEntityType, ids: string[]): P
 
   if (entityType === "artist") {
     const rows = await db
-      .select({ id: artist.id, name: artist.name, photoUrl: artist.photoUrl, photoAuthor: artist.photoAuthor, photoLicense: artist.photoLicense, photoBlockedAt: artist.photoBlockedAt })
+      .select({ id: artist.id, name: artist.name, photoUrl: artist.photoUrl, photoAuthor: artist.photoAuthor, photoLicense: artist.photoLicense, photoLicenseUrl: artist.photoLicenseUrl, photoSourceUrl: artist.photoSourceUrl, photoBlockedAt: artist.photoBlockedAt })
       .from(artist)
       .where(inArray(artist.id, unique));
     for (const row of rows) {
@@ -117,7 +117,7 @@ export async function resolveSides(entityType: DuelEntityType, ids: string[]): P
         artistName: null,
         href: artistHref(row.name, row.id),
         imageUrl: hasPhoto ? row.photoUrl : null,
-        imageCredit: hasPhoto ? { author: row.photoAuthor!, license: row.photoLicense! } : null,
+        imageCredit: hasPhoto ? { author: row.photoAuthor!, license: row.photoLicense!, sourceUrl: row.photoSourceUrl, licenseUrl: row.photoLicenseUrl } : null,
       });
     }
     return sides;
@@ -191,7 +191,20 @@ export async function getDuel(id: string, viewerId: string | null = null): Promi
     if (head.kind === "league") await closeDueMatchesForDuel(id);
     else if (head.kind === "live") await closeDueRoundsForDuel(id);
   }
-  const [row] = await db
+  return (await readDuels([id], viewerId))[0] ?? null;
+}
+
+/**
+ * Varios duelos completos en el orden pedido, en lote (la tanda de Torneos, redesign-tournaments-home-phase1): una consulta más una por
+ * tipo para los lados. Pensado para duelos directos: no cierra partidos vencidos, como sí hace `getDuel`.
+ */
+export async function getDuels(ids: string[], viewerId: string | null = null): Promise<DuelView[]> {
+  return readDuels(ids, viewerId);
+}
+
+async function readDuels(ids: string[], viewerId: string | null): Promise<DuelView[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
     .select({
       id: duel.id,
       entityType: duel.entityType,
@@ -215,13 +228,39 @@ export async function getDuel(id: string, viewerId: string | null = null): Promi
         : sql<DuelSide | null>`NULL::text`,
     })
     .from(duel)
-    .where(eq(duel.id, id))
-    .limit(1);
-  if (!row || !row.aRef || !row.bRef) return null;
-  const sides = await resolveSides(row.entityType, [row.aRef, row.bRef]);
-  const a = sides.get(row.aRef);
-  const b = sides.get(row.bRef);
-  if (!a || !b) return null;
+    .where(inArray(duel.id, ids));
+  const sides = await resolveSidesByType(rows);
+  const views = new Map(rows.flatMap((row) => {
+    const a = sides.get(row.aRef ?? "");
+    const b = sides.get(row.bRef ?? "");
+    return a && b ? [[row.id, toDuelView(row, a, b)] as const] : [];
+  }));
+  return ids.flatMap((id) => views.get(id) ?? []);
+}
+
+/** Los lados de duelos de tipos distintos: una consulta por tipo. Los ids son uuid, así que no chocan entre tipos. */
+async function resolveSidesByType(rows: { entityType: DuelEntityType; aRef: string | null; bRef: string | null }[]): Promise<Map<string, DuelSideView>> {
+  const byType = new Map<DuelEntityType, string[]>();
+  for (const row of rows) {
+    byType.set(row.entityType, [...(byType.get(row.entityType) ?? []), ...[row.aRef, row.bRef].filter((id): id is string => Boolean(id))]);
+  }
+  const resolved = await Promise.all([...byType].map(([type, ids]) => resolveSides(type, ids)));
+  return new Map(resolved.flatMap((sides) => [...sides]));
+}
+
+interface DuelRowView {
+  id: string;
+  entityType: DuelEntityType;
+  kind: DuelKind;
+  opensAt: Date | null;
+  closesAt: Date | null;
+  createdAt: Date;
+  votesA: number;
+  votesB: number;
+  viewerSide: DuelSide | null;
+}
+
+function toDuelView(row: DuelRowView, a: DuelSideView, b: DuelSideView): DuelView {
   const window =
     row.kind !== "direct" && row.opensAt && row.closesAt
       ? { opensAt: row.opensAt.toISOString(), closesAt: row.closesAt.toISOString(), state: duelWindowState(row.opensAt, row.closesAt) }
@@ -276,6 +315,8 @@ export async function castDuelVote(duelId: string, userId: string, side: DuelSid
     .values({ duelId, userId, side })
     .onConflictDoUpdate({ target: [duelVote.duelId, duelVote.userId], set: { side } })
     .catch(asClosed);
+  // Votarlo deja sin efecto haberlo descartado: si retira el voto, vuelve a ofrecerse.
+  await db.delete(duelSkip).where(and(eq(duelSkip.duelId, duelId), eq(duelSkip.userId, userId)));
   const view = await getDuel(duelId, userId);
   if (!view) throw new ApiError("DUEL_NOT_FOUND", 404, "El duelo no existe");
   return view;
@@ -289,6 +330,18 @@ export async function withdrawDuelVote(duelId: string, userId: string): Promise<
   const view = await getDuel(duelId, userId);
   if (!view) throw new ApiError("DUEL_NOT_FOUND", 404, "El duelo no existe");
   return view;
+}
+
+/**
+ * «No conozco a ninguno»: no vuelve a ofrecer este duelo para votar a esta cuenta (spec duels). Idempotente. Solo duelos directos: un
+ * partido de liga o un cruce en vivo se ve en su jornada o su ronda.
+ */
+export async function skipDuel(duelId: string, userId: string): Promise<void> {
+  const [row] = await db.select({ kind: duel.kind }).from(duel).where(eq(duel.id, duelId)).limit(1);
+  if (!row) throw new ApiError("DUEL_NOT_FOUND", 404, "El duelo no existe");
+  if (row.kind !== "direct") throw new ApiError("VALIDATION_ERROR", 400, "Solo se puede descartar un enfrentamiento directo");
+  await consumeVote(userId);
+  await db.insert(duelSkip).values({ duelId, userId }).onConflictDoNothing();
 }
 
 /** Un lado posible de un duelo (la creación muestra el lado fijado). `null` si la entidad no existe. */
@@ -357,17 +410,31 @@ export const POPULAR_DUEL_WINDOW_DAYS = 7;
 
 /**
  * Duelos populares (openspec: add-tournaments-phase3): primero por votos de los últimos 7 días, después por votos de siempre y por
- * los más nuevos. Con `unvotedBy`, sin los que esa cuenta ya votó. Una consulta más una por tipo de entidad para los lados.
+ * los más nuevos. Con `unvotedBy`, sin los que esa cuenta ya votó o descartó. Una consulta más una por tipo de entidad para los lados.
  */
-export async function listPopularDuels(
-  limit: number,
-  options: { viewerId?: string | null; unvotedBy?: string } & ListingQuery = {},
-): Promise<DuelListItem[]> {
+export async function listPopularDuels(limit: number, options: PopularDuelsQuery = {}): Promise<DuelListItem[]> {
+  const rows = await readPopularDuels(limit, options);
+  const sides = await resolveSidesByType(rows);
+  return rows.flatMap((row) => {
+    const a = sides.get(row.aRef ?? "");
+    const b = sides.get(row.bRef ?? "");
+    return a && b ? [{ id: row.id, entityType: row.entityType, a, b, totalVotes: row.total, viewerSide: row.viewerSide }] : [];
+  });
+}
+
+/** Los mismos duelos que `listPopularDuels`, solo sus ids: para quien después los lee completos con `getDuels`. */
+export async function listPopularDuelIds(limit: number, options: PopularDuelsQuery = {}): Promise<string[]> {
+  return (await readPopularDuels(limit, options)).map((row) => row.id);
+}
+
+type PopularDuelsQuery = { viewerId?: string | null; unvotedBy?: string } & ListingQuery;
+
+async function readPopularDuels(limit: number, options: PopularDuelsQuery) {
   const viewerId = options.viewerId ?? options.unvotedBy ?? null;
   const recent = sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id"
     AND v.created_at > now() - make_interval(days => ${POPULAR_DUEL_WINDOW_DAYS}))`;
   const total = sql<number>`(SELECT count(*)::int FROM duel_vote v WHERE v.duel_id = "duel"."id")`;
-  const rows = await db
+  return db
     .select({
       id: duel.id,
       entityType: duel.entityType,
@@ -385,24 +452,12 @@ export async function listPopularDuels(
         eq(duel.kind, "direct"),
         options.entityType ? eq(duel.entityType, options.entityType) : undefined,
         options.unvotedBy
-          ? sql`NOT EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${options.unvotedBy})`
+          ? sql`NOT EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = "duel"."id" AND v.user_id = ${options.unvotedBy})
+              AND NOT EXISTS (SELECT 1 FROM duel_skip s WHERE s.duel_id = "duel"."id" AND s.user_id = ${options.unvotedBy})`
           : undefined,
       ),
     )
     .orderBy(desc(recent), desc(total), desc(duel.createdAt), desc(duel.id))
     .limit(limit)
     .offset(options.offset ?? 0);
-  const byType = new Map<DuelEntityType, string[]>();
-  for (const row of rows) {
-    const ids = byType.get(row.entityType) ?? [];
-    ids.push(...[row.aRef, row.bRef].filter((id): id is string => Boolean(id)));
-    byType.set(row.entityType, ids);
-  }
-  const sides = new Map<DuelEntityType, Map<string, DuelSideView>>();
-  await Promise.all([...byType.entries()].map(async ([type, ids]) => sides.set(type, await resolveSides(type, ids))));
-  return rows.flatMap((row) => {
-    const a = sides.get(row.entityType)?.get(row.aRef ?? "");
-    const b = sides.get(row.entityType)?.get(row.bRef ?? "");
-    return a && b ? [{ id: row.id, entityType: row.entityType, a, b, totalVotes: row.total, viewerSide: row.viewerSide }] : [];
-  });
 }

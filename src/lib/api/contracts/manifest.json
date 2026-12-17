@@ -1118,6 +1118,19 @@
       ]
     },
     {
+      "method": "POST",
+      "route": "/api/duels/[id]/skip",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/duels",
+          "name": "SkipDuelResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/duels.ts:25"
+      ]
+    },
+    {
       "method": "DELETE",
       "route": "/api/duels/[id]/vote",
       "schemas": [

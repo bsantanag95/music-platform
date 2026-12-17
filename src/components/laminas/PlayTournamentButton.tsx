@@ -11,11 +11,14 @@ export function PlayTournamentButton({
   tournamentId,
   title,
   fromBracketId,
+  label,
 }: {
   tournamentId: string;
   /** El título que ve quien juega: el del cuadro o el del torneo. */
   title: string;
   fromBracketId?: string;
+  /** Texto del botón; sin él, «Arma la tuya». */
+  label?: string;
 }) {
   const t = useTranslations("laminas.tournament");
   const router = useRouter();
@@ -42,7 +45,7 @@ export function PlayTournamentButton({
         disabled={busy}
         className="min-h-11 rounded bg-amber px-4 py-2 font-display text-sm text-ink transition-colors hover:bg-amber-hover disabled:opacity-60"
       >
-        {busy ? t("playing") : t("play")}
+        {busy ? t("playing") : (label ?? t("play"))}
       </button>
       {failed ? (
         <p role="alert" className="font-data text-xs text-danger">
