@@ -1,12 +1,14 @@
-import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { COVER_TAKEDOWN_EMAIL, DATA_SOURCE_URLS } from "@/lib/site-links";
 
 // Atribución de MusicBrainz y Cover Art Archive, con el correo para pedir retiros: la exige la licencia en cada pantalla que muestra sus
 // datos y carátulas (docs/03-data/data-licensing.md). Va en el pie y en las pantallas que lo tapan (jugar un cuadro).
-export function SourceAttribution() {
-  const t = useTranslations("footer");
-  const appName = useTranslations("common")("appName");
+//
+// Del servidor: importar `next-intl` aquí metería código de cliente de Inicio en el layout común (`layout-client-imports.test.ts`).
+export async function SourceAttribution() {
+  const t = await getTranslations("footer");
+  const appName = (await getTranslations("common"))("appName");
   return (
     <>
       <p>

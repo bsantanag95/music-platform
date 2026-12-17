@@ -125,7 +125,7 @@ export async function Footer({ user = null, exploreEnabled = false, variant = "f
           aria-label={t("attribution.label")}
           className={`flex flex-col gap-2 font-body text-sm text-paper-muted ${minimal ? "" : "border-t border-ink-border pt-5 md:pt-6"}`}
         >
-          <SourceAttribution />
+          {await SourceAttribution()}
         </section>
 
         {/* Barra inferior */}
