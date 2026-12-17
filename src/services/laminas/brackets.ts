@@ -33,9 +33,11 @@ import {
   type BracketPick,
   type BracketSize,
 } from "@/lib/brackets/seed";
+import { duelSideColor, nameInitials } from "@/lib/duels";
 import { compareByYear } from "@/services/catalog/artist-discography-view";
 import { findOrIngestOwnDiscography, readArtistDiscography } from "@/services/catalog/ingest-discography";
 import { isMainDisc } from "@/services/laminas/discography";
+import { resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { findVisibleLamina, notFound, type LaminaRow, type LaminaScore } from "@/services/laminas/laminas";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
@@ -44,7 +46,10 @@ import type { Audience } from "@/services/social/types";
 
 export type BracketEntityType = "artist" | "release-group" | "recording";
 
-export type BracketItem = UserListItemEntry & { seed: number; score: LaminaScore | null };
+/** Cara de un participante: foto de Commons con su crédito o carátula de 250 px; sin imagen, iniciales sobre un color. */
+export type BracketFace = Pick<DuelSideView, "imageUrl" | "imageCredit" | "initials" | "color">;
+
+export type BracketItem = UserListItemEntry & { seed: number; score: LaminaScore | null; face: BracketFace };
 
 /** Una elección como la manda el editor: `automatic` si salió de "Resolver por mis notas" o "No conozco a ninguno". */
 export type BracketPickInput = BracketPick & { automatic?: boolean };
@@ -167,10 +172,20 @@ async function readPicks(listId: string): Promise<BracketPickView[]> {
   return rows;
 }
 
+function faceOf(side: DuelSideView | undefined, target: { id: string; title: string }): BracketFace {
+  if (!side) return { imageUrl: null, imageCredit: null, initials: nameInitials(target.title), color: duelSideColor(target.id) };
+  return { imageUrl: side.imageUrl, imageCredit: side.imageCredit, initials: side.initials, color: side.color };
+}
+
 async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: boolean }): Promise<BracketDetail> {
   const entityType = row.entityType as BracketEntityType;
   const [items, picks] = await Promise.all([listItems(row.id), readPicks(row.id)]);
-  const scores = forOwner ? await scoresOf(row.ownerId, entityType, items.map((item) => item.target.id)) : new Map<string, LaminaScore>();
+  const targetIds = items.map((item) => item.target.id);
+  const [scores, sides] = await Promise.all([
+    forOwner ? scoresOf(row.ownerId, entityType, targetIds) : new Map<string, LaminaScore>(),
+    // Las reglas de licencia de las imágenes son las de los duelos: foto solo con autor y licencia, y nada retirado.
+    resolveSides(entityType, targetIds),
+  ]);
   const ids = items.map((item) => item.id);
   const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
   const automatic = new Set(picks.filter((pick) => pick.automatic).map((pick) => pickKey(pick)));
@@ -184,7 +199,12 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     tournamentId: row.tournamentId!,
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
-    items: items.map((item, index) => ({ ...item, seed: index + 1, score: scores.get(item.target.id) ?? null })),
+    items: items.map((item, index) => ({
+      ...item,
+      seed: index + 1,
+      score: scores.get(item.target.id) ?? null,
+      face: faceOf(sides.get(item.target.id), item.target),
+    })),
     // Solo las que llegan a su cruce: una fila vieja que ya no vale no se muestra.
     picks: livePicks(ids, picks, layout).map((pick) => ({ ...pick, automatic: automatic.has(pickKey(pick)) })),
   };

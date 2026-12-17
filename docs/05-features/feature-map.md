@@ -70,15 +70,18 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 - **Entrada:** `/es/me/games`, con sesión. **E2E:** `e2e/brackets.e2e.ts`.
 - **Pasos:** «Crear» → «Cuadro»; en «Nuevo cuadro», «Canciones», tamaño «4» y «A mano»; buscar cuatro canciones en «Buscar una canción» y elegirlas → «Armar cuadro»;
-  en el editor, «Elige a <canción>», «Resolver la ronda por mis notas» y la final; «Ordénalos en una tier list» y volver; «Pública» → «Publicar» → «Ver página».
-- **Esperado:** el editor `/es/me/cards/<id>` marca cada elección; al elegir la final aparece «¡Cuadro completo!» y persiste al recargar;
+  «Empezar torneo»; en el juego, «Elige a <canción>», «Cruce anterior» y dejar la misma; recargar y volver «Atrás»; «Continuar torneo» → vista «Cuadro» →
+  «Resolver la ronda por mis notas» → vista «Duelo» → elegir en la final; «Ordénalos en una tier list» y volver; «Todos» → «Guardar» → «Ver página»
+  (cambio `redesign-bracket-play`).
+- **Esperado:** `/es/me/cards/<id>` abre en «Así quedará el cuadro»; jugar es otra pantalla (`?view=play`) que sigue al recargar; al salir dice «Así va
+  el cuadro» y «1 de 3 cruces»; al elegir la final se cierra y la página muestra al campeón y «Así terminó el cuadro», también al recargar;
   «Ordénalos en una tier list» abre el editor de una tier list nueva con las cuatro canciones (`split-play-hub-phase3`);
-  la página pública `/es/users/<usuario>/cards/<id>` muestra «Campeón» con la canción elegida y las rondas.
+  la página pública `/es/users/<usuario>/cards/<id>` muestra a la campeona elegida y «Así terminó el cuadro».
 
 ### F8 — Jugar el cuadro de otra persona y ver el torneo
 
 - **Entrada:** el cuadro público sembrado de `e2e_vecina`, con sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-tournaments-phase2`).
-- **Pasos:** en la página del cuadro, «Arma la tuya» → en el editor del cuadro propio, «Elige a <canción>»; volver al cuadro de la otra persona →
+- **Pasos:** en la página del cuadro, «Arma la tuya» → en la página del cuadro propio, «Empezar torneo» → «Elige a <canción>»; volver al cuadro de la otra persona →
   «Ver el torneo».
 - **Esperado:** «Arma la tuya» lleva a `/es/me/cards/<id>` con los mismos participantes y la misma siembra; de vuelta, el cuadro ajeno ofrece «Tu
   cuadro en este torneo»; la página `/es/tournaments/<id>` muestra el título del cuadro original, «2 jugadas», que falta 1 para el cuadro de la
@@ -102,9 +105,9 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 - **Entrada:** Mis juegos (`/me/games`), el cuadro sembrado «Grupos E2E de prueba» (ocho artistas, grupos + eliminación, sin elecciones).
   **E2E:** `e2e/brackets.e2e.ts` (cambios `add-tournaments-phase4` y `split-play-hub-phase2`).
-- **Pasos:** pestaña «Cuadros» → su tarjeta, con los cruces que faltan; «Resolver el grupo por mis notas» en el grupo A y en el B → «Resolver la ronda por mis notas» en semifinales → elegir en la final →
-  pestaña «Cuadro».
-- **Esperado:** el editor juega un grupo a la vez; tras los grupos aparecen las semifinales (primero contra segundo de otro grupo); el cuadro
+- **Pasos:** pestaña «Cuadros» → su tarjeta, con los cruces que faltan; «Empezar torneo» → vista «Cuadro» → «Resolver el grupo por mis notas» en el grupo A y en el
+  B → «Resolver la ronda por mis notas» en semifinales → vista «Duelo» → elegir en la final.
+- **Esperado:** el juego va de un grupo a la vez; tras los grupos aparecen las semifinales (primero contra segundo de otro grupo); el cuadro
   queda completo; la tabla del grupo A marca a sus dos clasificados con «Pasa».
 
 ### F11 — Crear una liga y votar su jornada

@@ -113,6 +113,18 @@ void runSmoke({
     const [orphans] = await db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM user_list WHERE kind = 'bracket' AND tournament_id IS NULL`);
     check(Number(orphans?.total) === 0, "ningún cuadro queda sin torneo (backfill y CHECK)");
 
+    // Cara de cada participante (redesign-bracket-play): foto solo con crédito completo y sin retirar; si no, iniciales sobre un color.
+    const photo = { photoUrl: "https://upload.wikimedia.org/smoke.jpg", photoLicense: "CC BY-SA 4.0", photoSourceUrl: "https://commons.wikimedia.org/wiki/File:Smoke.jpg" };
+    await db.update(artist).set({ ...photo, photoAuthor: "Autora smoke" }).where(eq(artist.id, ids[0]));
+    await db.update(artist).set(photo).where(eq(artist.id, ids[1]));
+    await db.update(artist).set({ ...photo, photoAuthor: "Autora smoke", photoBlockedAt: new Date() }).where(eq(artist.id, ids[2]));
+    const faces = new Map((await brackets.getOwnedBracket(original.id, ana.id)).items.map((item) => [item.target.id, item.face]));
+    check(faces.get(ids[0])?.imageUrl === photo.photoUrl && faces.get(ids[0])?.imageCredit?.author === "Autora smoke", "un participante con foto libre la trae con su crédito");
+    check(
+      [ids[1], ids[2], ids[3]].every((id) => faces.get(id)?.imageUrl === null && faces.get(id)?.imageCredit === null && faces.get(id)?.initials !== ""),
+      "sin autor, retirada o sin foto: iniciales y ningún crédito",
+    );
+
     // "Arma la tuya": con el cuadro privado, nadie más puede jugarlo.
     check(
       (await errorCode(() => tournaments.playTournament(leo.id, tournamentId, { title: "Mundial smoke", fromBracketId: original.id }))) === "TOURNAMENT_NOT_FOUND",

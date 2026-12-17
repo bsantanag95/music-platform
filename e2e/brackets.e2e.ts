@@ -1,5 +1,6 @@
 // Flujo 7 — Armar un cuadro, jugarlo y publicarlo (feature-map.md, F7; cambio add-tournaments-phase1 tramo B). Usa la sesión del usuario
-// de prueba: cuatro canciones elegidas a mano, una elección, el resto de la ronda por notas, la final y la página pública con el campeón.
+// de prueba: cuatro canciones elegidas a mano, el juego en su propia pantalla (redesign-bracket-play): un cruce a mano, el resto de la ronda por notas en el cuadro, la final, y la
+// página pública con el campeón.
 
 import { expect, test } from "./lib/test";
 import { GROUP_ARTISTS, GROUPS_BRACKET_TITLE, RIVAL_BRACKET_TITLE, TRACK_TITLES } from "./lib/fixtures";
@@ -32,19 +33,42 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
 
   // Sin notas, la siembra sigue el orden elegido: semifinales 1 contra 4 y 2 contra 3.
   await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
-  const pickFirst = page.getByRole("button", { name: `Elige a ${first}` });
-  await waitForHydration(pickFirst);
-  await pickFirst.click();
-  await expect(page.getByRole("button", { name: `${first}, elegido` })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Resolver la ronda por mis notas" }).click();
+  await expect(page.getByRole("heading", { name: "Así quedará el cuadro" })).toBeVisible();
+  const start = page.getByRole("button", { name: "Empezar torneo" });
+  await waitForHydration(start);
+  await start.click();
+  const game = page.getByRole("dialog", { name: /^Jugar / });
+  await expect(page).toHaveURL(/\?view=play$/);
+  await game.getByRole("button", { name: `Elige a ${first}` }).click();
+  await expect(game.getByRole("button", { name: `Elige a ${third}` })).toBeVisible();
+  // «Cruce anterior» lo muestra con su ganador y sigue sin borrar nada.
+  await game.getByRole("button", { name: /^Cruce anterior/ }).click();
+  await game.getByRole("button", { name: `${first}, elegido` }).click();
+  await expect(game.getByRole("button", { name: `Elige a ${third}` })).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Final" })).toBeVisible();
-  await page.getByRole("button", { name: `Elige a ${second}` }).click();
-  await expect(page.getByRole("heading", { name: "¡Cuadro completo!" })).toBeVisible();
-
-  // Persistencia: tras recargar, el cuadro sigue completo.
+  // Recargar vuelve al juego y «Atrás» sale a la página, que dice cuánto falta.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "¡Cuadro completo!" })).toBeVisible();
+  await expect(game.getByRole("button", { name: `Elige a ${third}` })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Así va el cuadro" })).toBeVisible();
+  await expect(page.getByText("1 de 3 cruces")).toBeVisible();
+
+  // La segunda forma de resolver: el cuadro.
+  const resume = page.getByRole("button", { name: "Continuar torneo" });
+  await waitForHydration(resume);
+  await resume.click();
+  await game.getByRole("button", { name: "Cuadro", exact: true }).click();
+  await game.getByRole("button", { name: "Resolver la ronda por mis notas" }).click();
+  await expect(game.getByRole("button", { name: "Final", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await game.getByRole("button", { name: "Duelo", exact: true }).click();
+  await game.getByRole("button", { name: `Elige a ${second}` }).click();
+
+  // Al decidir la final, el juego se cierra en la página con el campeón. Persistencia: tras recargar sigue ahí.
+  await expect(game).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Así terminó el cuadro" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: second, level: 2 })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: second, level: 2 })).toBeVisible();
 
   // Los mismos participantes, ordenados en una tier list propia (split-play-hub-phase3); después se vuelve al cuadro.
   const toTier = page.getByRole("button", { name: "Ordénalos en una tier list" });
@@ -56,16 +80,15 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   await expect(page.getByText("Sin escuchar / sin valorar").first()).toBeVisible();
   await page.goto(bracketUrl);
 
-  const publicOption = page.getByRole("button", { name: "Pública", exact: true });
+  const publicOption = page.getByRole("button", { name: "Todos", exact: true });
   await waitForHydration(publicOption);
   await publicOption.click();
-  await page.getByRole("button", { name: "Publicar", exact: true }).click();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await page.getByRole("link", { name: "Ver página" }).click();
 
   await expect(page).toHaveURL(/\/es\/users\/e2e_tester\/cards\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("Campeón", { exact: true })).toBeVisible();
-  await expect(page.getByText(second).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Semifinales" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: second, level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Así terminó el cuadro" })).toBeVisible();
 
   // Video corto (add-tournaments-phase6): se graba en el navegador, en tiempo real (unos 10 s), y queda para descargar.
   const shareButton = page.getByRole("button", { name: "Compartir", exact: true }).first();
@@ -81,7 +104,7 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
 // La otra persona sembrada publicó un cuadro de las cuatro canciones jugado a mano: el usuario de prueba juega el mismo torneo, elige un
 // cruce a mano y la página del torneo cuenta las dos jugadas.
 test("juega el cuadro de otra persona con «Arma la tuya» y ve el torneo", async ({ page }) => {
-  const [first, , , fourth] = TRACK_TITLES as [string, string, string, string];
+  const [first, second, , fourth] = TRACK_TITLES as [string, string, string, string];
   const { rivalBracketPath } = seedPaths();
   await page.goto(es(rivalBracketPath));
   await expect(page.getByRole("heading", { name: RIVAL_BRACKET_TITLE })).toBeVisible();
@@ -97,9 +120,14 @@ test("juega el cuadro de otra persona con «Arma la tuya» y ve el torneo", asyn
   }
   await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
   // Mismos participantes y siembra: la primera semifinal es la primera canción contra la cuarta.
-  const pickFourth = page.getByRole("button", { name: `Elige a ${fourth}` });
-  await waitForHydration(pickFourth);
-  await pickFourth.click();
+  // En un reintento esa elección ya está hecha: «Cruce anterior» vuelve a ella.
+  const enter = page.getByRole("button", { name: /^(Empezar|Continuar) torneo$/ });
+  await waitForHydration(enter);
+  const started = (await enter.textContent()) === "Continuar torneo";
+  await enter.click();
+  if (!started) await page.getByRole("button", { name: `Elige a ${fourth}` }).click();
+  await expect(page.getByRole("button", { name: `Elige a ${second}` })).toBeVisible();
+  await page.getByRole("button", { name: /^Cruce anterior/ }).click();
   await expect(page.getByRole("button", { name: `${fourth}, elegido` })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: `Elige a ${first}` })).toBeVisible();
 
@@ -127,23 +155,27 @@ test("juega un cuadro de grupos: grupos, eliminación y tablas", async ({ page }
   await expect(card).toContainText("Faltan 15 cruces");
   await card.click();
   await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("Grupos + eliminación · 8")).toBeVisible();
+  await expect(page.getByText(/^8 artistas, grupos y después eliminación/)).toBeVisible();
 
-  const resolveGroup = page.getByRole("button", { name: "Resolver el grupo por mis notas" });
-  await waitForHydration(resolveGroup);
-  await expect(page.getByRole("heading", { name: "Grupo A" })).toBeVisible();
+  const start = page.getByRole("button", { name: "Empezar torneo" });
+  await waitForHydration(start);
+  await start.click();
+  const game = page.getByRole("dialog", { name: /^Jugar / });
+  await expect(game.getByRole("heading", { name: "Grupo A", level: 1 })).toBeVisible();
+  await game.getByRole("button", { name: "Cuadro", exact: true }).click();
+  const resolveGroup = game.getByRole("button", { name: "Resolver el grupo por mis notas" });
   await resolveGroup.click();
-  await expect(page.getByRole("heading", { name: "Grupo B" })).toBeVisible();
+  await expect(game.getByRole("heading", { name: "Grupo B", level: 1 })).toBeVisible();
   await resolveGroup.click();
 
   // Grupo A = siembras 1, 4, 5, 8 y B = 2, 3, 6, 7: pasan 1 y 4, 2 y 3; semifinales 1 contra 3 y 2 contra 4.
-  await expect(page.getByRole("heading", { name: "Semifinales" })).toBeVisible();
-  await page.getByRole("button", { name: "Resolver la ronda por mis notas" }).click();
-  await expect(page.getByRole("heading", { name: "Final" })).toBeVisible();
-  await page.getByRole("button", { name: `Elige a ${GROUP_ARTISTS[1]}` }).click();
-  await expect(page.getByRole("heading", { name: "¡Cuadro completo!" })).toBeVisible();
+  await expect(game.getByRole("heading", { name: "Semifinales", level: 1 })).toBeVisible();
+  await game.getByRole("button", { name: "Resolver la ronda por mis notas" }).click();
+  await expect(game.getByRole("heading", { name: "Final", level: 1 })).toBeVisible();
+  await game.getByRole("button", { name: "Duelo", exact: true }).click();
+  await game.getByRole("button", { name: `Elige a ${GROUP_ARTISTS[1]}` }).click();
+  await expect(page.getByRole("heading", { name: "Así terminó el cuadro" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Cuadro", exact: true }).click();
   const groupA = page.getByRole("table", { name: "Grupo A" });
   await expect(groupA).toContainText(GROUP_ARTISTS[0]!);
   await expect(groupA.getByText("Pasa")).toHaveCount(2);

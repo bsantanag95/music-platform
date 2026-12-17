@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jugar un torneo: auditoría y propuestas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tournaments-2026-12/base.css"><link rel="stylesheet" href="app.css">
+<style>
+main{max-width:1060px;margin:0 auto;padding:56px 24px 90px}h1{font-size:clamp(32px,5vw,52px);font-weight:700;margin-bottom:16px}h2{font-size:26px;margin:56px 0 16px}h3{font-size:22px;margin-bottom:8px}p,li{font-size:17px;line-height:1.55;max-width:70ch}main ul.t{list-style:disc;padding-left:20px;display:grid;gap:8px}.m{color:var(--muted)}
+.prop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px 34px;padding:30px 0;border-top:1px solid var(--border)}.prop img{width:100%;border:1px solid var(--border);border-radius:10px}.prop p+p{margin-top:8px}.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.go a{display:inline-flex;align-items:center}
+ol{display:grid;gap:12px;counter-reset:n}ol li{counter-increment:n;padding-left:38px;position:relative}ol li::before{content:counter(n);position:absolute;left:0;font:600 20px var(--display);color:var(--amber)}
+@media(max-width:760px){.prop{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1>Jugar un torneo</h1>
+<p>Auditoría de <code>/me/cards/[id]</code> y tres formas de jugarlo. Las tres se pueden jugar enteras, de octavos al campeón, con 16 artistas o con 8 discos.</p>
+
+<h2>Qué falla hoy</h2>
+<ul class="t">
+<li><b>Jugar es una pestaña.</b> Comparte interruptor con «Siembra» y «Cuadro», así que decidir un cruce se siente como editar un formulario.</li>
+<li><b>El duelo no tiene caras.</b> En escritorio son filas de texto de 44 px con toda la ronda junta; en el teléfono, dos cajas con un nombre.</li>
+<li><b>Publicar y eliminar están siempre a la vista</b>, debajo del primer cruce, antes de que haya algo que publicar.</li>
+<li><b>No hay antes ni después.</b> Al crear el cuadro se cae directo en «Jugar», y al terminar el campeón aparece en una línea de texto.</li>
+<li><b>El cuadro no cabe.</b> Con 16 mide 868 px dentro de una columna de 768: se corta incluso en una pantalla de 1440 px, y en el teléfono se ve menos de la mitad.</li>
+<li><b>Es largo.</b> «Jugar» mide 1592 px en escritorio y 1906 px en el teléfono.</li>
+</ul>
+
+<h2>Lo que comparten las tres</h2>
+<ol>
+<li><b>Así quedará el cuadro.</b> Al crear el torneo se ve el cuadro completo y un solo botón principal, «Empezar torneo». La siembra se cambia ahí mismo, tocando dos participantes.</li>
+<li><b>Jugar.</b> Pantalla propia, sin cabecera del sitio ni opciones de publicar. Se sale con ✕ y queda guardado; al volver, la página dice «Así va el cuadro» y ofrece continuar.</li>
+<li><b>Cuadro como vista secundaria.</b> Dentro del juego, un interruptor lleva al cuadro, donde se toca al ganador de cualquier cruce ya definido.</li>
+<li><b>Así terminó el cuadro.</b> El campeón en grande, a quién le ganó y, recién ahí, compartir y elegir quién lo ve. Debajo, el cuadro con su camino marcado.</li>
+</ol>
+
+<h2>Propuestas</h2>
+<section class="prop"><a href="a-escenario.html?s=play"><img src="shots/a.webp" alt="Dos artistas a pantalla completa, uno a cada lado"></a><div><h3>A · Escenario (recomendada)</h3>
+<p>Un duelo a la vez, a pantalla completa. Al elegir, el ganador se queda con la pantalla y entra el cruce siguiente. Entre rondas se ve quiénes pasan.</p>
+<p class="m">A favor: es la que más se siente como un proceso aparte, funciona igual en el teléfono y se juega con las flechas del teclado. En contra: con 64 participantes son 63 pantallas; para ir rápido están el cuadro y «Resolver la ronda por mis notas».</p>
+<div class="go"><a class="b p" href="a-escenario.html?s=prep">Desde el principio</a><a class="b" href="a-escenario.html?s=play&k=disc">Con discos</a><a class="b" href="a-escenario.html?s=end">Terminado</a></div></div></section>
+<section class="prop"><a href="b-mesa.html?s=mid&go=1"><img src="shots/b.webp" alt="El duelo en el centro y el cuadro a los lados"></a><div><h3>B · Mesa</h3>
+<p>El duelo va al centro y el cuadro a los lados se llena con cada elección.</p>
+<p class="m">A favor: siempre se sabe qué viene después. En contra: el cuadro compite con el duelo, justo lo que se quería separar; solo rinde en escritorio y con 32 o más ya no cabe. En el teléfono queda igual que A.</p>
+<div class="go"><a class="b" href="b-mesa.html?s=prep">Desde el principio</a><a class="b" href="b-mesa.html?s=mid&go=1">A media ronda</a></div></div></section>
+<section class="prop"><a href="c-ronda.html?s=play"><img src="shots/c.webp" alt="Los ocho cruces de octavos en una misma pantalla"></a><div><h3>C · Ronda</h3>
+<p>Todos los cruces de la ronda en una pantalla, en el orden que se quiera. Se cierra la ronda cuando están todos.</p>
+<p class="m">A favor: es la más rápida en escritorio y permite comparar antes de decidir. En contra: se parece más a llenar una quiniela que a jugar, y en el teléfono es una lista larga.</p>
+<div class="go"><a class="b" href="c-ronda.html?s=prep">Desde el principio</a><a class="b" href="c-ronda.html?s=play">Octavos</a></div></div></section>
+
+<h2>Qué conservar</h2>
+<ul class="t"><li>Cada elección se guarda sola y se puede retomar.</li><li>Cambiar un resultado avisa cuántos posteriores se borran.</li><li>«No conozco a ninguno» y «Resolver por mis notas» avanzan sin contar como voto.</li><li>El torneo nace privado, y jugar nunca cambia las notas.</li><li>De un cuadro de discos o canciones sale una tier list.</li></ul>
+
+<h2>Para tener en cuenta al implementarlo</h2>
+<ul class="t">
+<li><b>Fotos de artistas:</b> la API del cuadro hoy no las envía. Hay que sumarlas con su crédito, como ya hacen los duelos. Sin foto libre se usan las iniciales.</li>
+<li><b>Carátulas:</b> se muestran a 250 px como máximo, por licencia.</li>
+<li><b>32 y 64 participantes:</b> en el cuadro en espejo los nombres se cortarían, así que se vería por rondas, como en el teléfono. No está dibujado.</li>
+<li><b>Torneos con grupos:</b> antes del cuadro irían las tablas de los grupos, y sus partidos se jugarían en la misma pantalla. No está dibujado.</li>
+<li>En estos mockups «Resolver por mis notas» usa la siembra, porque no hay notas de ejemplo.</li>
+</ul>
+<h2>Créditos de las fotos</h2><p class="m" id="cr" style="font:400 13px/1.7 var(--data)"></p>
+</main><script src="../tournaments-2026-12/data.js"></script><script>document.getElementById("cr").textContent=["L.A. Guns","Bon Jovi","Mötley Crüe","KIX","Ratt","Poison","Def Leppard","Dokken","Europe"].map(n=>n+": "+PH[n].c).join(" / ")+". Wikimedia Commons, recortadas. Carátulas: Cover Art Archive."</script></body></html>

@@ -197,6 +197,11 @@ página de género. Las fotos de artista de un duelo (su página, Inicio y la ta
 con enlaces al archivo y a la licencia; las del cuadro o del torneo en vivo destacados en Torneos, un desplegable «Créditos de las fotos»
 con lo mismo (`src/components/duels/PhotoCredits.tsx`).
 
+El cuadro de una persona muestra caras de sus participantes (`redesign-bracket-play`): su página y la pública llevan el mismo desplegable, y
+bajo el campeón va su crédito directo. Jugar el cuadro es una pantalla completa que **tapa el pie**: por eso repite dentro, en «Ayuda y
+créditos», la atribución del pie (`src/components/layout/SourceAttribution.tsx`), y cada duelo lleva a la vista los créditos de sus dos
+fotos. Una pantalla nueva que tape el pie debe hacer lo mismo. Las carátulas no pasan de 250 px ni se amplían.
+
 ## G) Discos cargados a mano (ADR 0066)
 
 Quien cura el catálogo puede agregar un disco que no está en MusicBrainz a partir de un enlace (por ejemplo Discogs, el

@@ -3,12 +3,15 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { LaminaCta } from "@/components/laminas/LaminaCta";
-import { BracketRoundsView } from "@/components/laminas/BracketRoundsView";
+import { BoardCredits, BracketBoard } from "@/components/laminas/BracketBoard";
+import { BracketChampion } from "@/components/laminas/BracketChampion";
 import { TierListView } from "@/components/laminas/TierListView";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Link } from "@/i18n/navigation";
 import { withClientMessages } from "@/i18n/client-messages";
 import { ApiError } from "@/lib/api/errors";
+import { bracketRounds } from "@/lib/brackets/seed";
+import { bracketMoment } from "@/lib/brackets/view";
 import { albumHref, songHref } from "@/lib/catalog-links";
 import { laminaBuildHref } from "@/lib/laminas/intent";
 import { isValidUuid } from "@/lib/validation";
@@ -76,7 +79,7 @@ async function tierListPage(username: string, id: string, viewerId: string | nul
   );
 }
 
-/** Cuadro (spec bracket-laminas): las rondas como planilla, ganadores resaltados y el campeón; solo lectura y sin imágenes. */
+/** Cuadro (spec bracket-laminas): el mismo cuadro que ve su dueño y, si está completo, su campeón; solo lectura. */
 async function bracketPage(username: string, id: string, viewerId: string | null, viewerUsername: string | null) {
   const bracket = await getUserBracket(username, id, viewerId).catch((error: unknown) => {
     if (error instanceof ApiError) return null;
@@ -90,8 +93,16 @@ async function bracketPage(username: string, id: string, viewerId: string | null
     tournamentHasPage(bracket.tournamentId),
     viewerId && !owner ? ownBracketInTournament(viewerId, bracket.tournamentId) : Promise.resolve(null),
   ]);
+  const items = bracket.items.map((item) => ({ id: item.id, seed: item.seed, title: item.target.title, face: item.face }));
+  const moment = bracketMoment(
+    bracketRounds(
+      items.map((item) => item.id),
+      bracket.picks,
+      bracket.layout,
+    ),
+  );
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-12">
+    <main className="mx-auto flex min-h-screen w-full max-w-[84rem] flex-col gap-8 px-4 py-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={`/users/${encodeURIComponent(username)}`} className="font-data text-xs text-paper-muted hover:text-paper">
           @{username}
@@ -114,11 +125,14 @@ async function bracketPage(username: string, id: string, viewerId: string | null
           </Link>
         ) : null}
       </header>
-      <BracketRoundsView
-        items={bracket.items.map((item) => ({ id: item.id, seed: item.seed, title: item.target.title, artistName: item.target.artistName }))}
-        picks={bracket.picks}
-        layout={bracket.layout}
-      />
+      <BracketChampion bracket={bracket} />
+      <section aria-labelledby="bracket-board-heading" className="flex flex-col gap-4">
+        <h2 id="bracket-board-heading" className="font-display text-xl font-semibold text-paper">
+          {t(`bracket.moment.${moment}`)}
+        </h2>
+        <BracketBoard items={items} picks={bracket.picks} layout={bracket.layout} />
+        <BoardCredits items={items} />
+      </section>
       {owner ? null : viewerId ? (
         <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
           <div className="flex min-w-0 flex-col gap-1">

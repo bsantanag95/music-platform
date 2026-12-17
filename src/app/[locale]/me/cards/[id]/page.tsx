@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { BracketEditor } from "@/components/laminas/BracketEditor";
+import { BracketWorkspace } from "@/components/laminas/BracketWorkspace";
 import { LaminaEditor } from "@/components/laminas/LaminaEditor";
 import { TierListEditor } from "@/components/laminas/TierListEditor";
+import { SourceAttribution } from "@/components/layout/SourceAttribution";
 import { withClientMessages } from "@/i18n/client-messages";
 import { ApiError } from "@/lib/api/errors";
 import { isValidUuid } from "@/lib/validation";
@@ -29,12 +30,19 @@ async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> })
     });
   if (!loaded) notFound();
 
+  // El cuadro necesita el ancho de la página: con 16 participantes tiene siete columnas.
+  if (loaded.kind === "bracket") {
+    return (
+      <main className="mx-auto min-h-screen w-full max-w-[84rem] px-4 py-8 sm:py-10">
+        <BracketWorkspace initial={loaded.bracket} ownerUsername={user.username} attribution={<SourceAttribution />} />
+      </main>
+    );
+  }
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-12">
       {loaded.kind === "tier" ? (
         <TierListEditor initial={loaded.tierList} ownerUsername={user.username} />
-      ) : loaded.kind === "bracket" ? (
-        <BracketEditor initial={loaded.bracket} ownerUsername={user.username} />
       ) : (
         <LaminaEditor initial={loaded.lamina} ownerUsername={user.username} />
       )}

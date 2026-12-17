@@ -269,7 +269,8 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
   de B al lado (rondas, cara a cara, comentarios); en el teléfono, una hoja inferior.
 - **Disco contra disco:** la carátula a su tamaño real (≤250 px, sin ampliar) sobre el color de su mitad; con artistas,
   la mitad se llena con la foto de Commons o las iniciales.
-- **Jugar:** pila de duelos en el teléfono, quiniela por ronda en escritorio, "Resolver por mis notas" en ambas.
+- **Jugar:** pila de duelos en el teléfono, quiniela por ronda en escritorio, "Resolver por mis notas" en ambas. *(Reemplazado por
+  `redesign-bracket-play`: ver «La página y el juego de un cuadro».)*
 - **Torneo y liga (de B):** planilla por rondas y tabla con zonas; el cuadro en espejo (de A) como vista "Cuadro".
 - **Compartir:** historia del duelo y "Mi voto" con caras (dentro del tope de imágenes); Lámina del cuadro y tabla de la
   liga solo con texto, lo que resuelve T11 sin un ADR nuevo. El video, en una fase posterior.
@@ -292,6 +293,21 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
    vez; avanza el más votado (empate: cara a cara, nota de la casa, siembra). El video de unos 10 s se graba en el navegador, para cuadros y
    torneos en vivo con campeón. Pendiente: avisos de ronda, grupos en vivo, editar o cancelar un torneo, el palmarés en vivo en la ficha del
    catálogo y audio en el video.
+
+## La página y el juego de un cuadro (`redesign-bracket-play`, 2026-12-17)
+
+Mockups en `mockups/bracket-play-2026-12/`; elegida la A, «Escenario». Jugar es una pantalla aparte, no una pestaña.
+
+- **La página** `/me/cards/<id>` (`BracketWorkspace`) tiene tres momentos. Sin jugar: «Así quedará el cuadro», «Empezar torneo» y «Cambiar la
+  siembra», que intercambia dos participantes y se guarda de una vez. A medias: «Así va el cuadro», cuántos cruces van y «Continuar torneo». Completo:
+  el campeón con los rivales que venció, «Compartir», quién lo ve (solo cambia con «Guardar») y «Así terminó el cuadro», con «Cambiar un
+  resultado» y «Volver a empezar». La siembra solo se cambia sin elecciones; para hacerlo después hay que volver a empezar.
+- **El juego** (`BracketPlay`) es la misma ruta con `?view=play`, a pantalla completa y sin cabecera ni pie: «Atrás» sale y recargar vuelve a él. Un
+  duelo a la vez; entre rondas se ve quiénes pasan; al decidir la final vuelve a la página. «Cruce anterior» (tecla Z) muestra el cruce con su ganador y
+  no borra nada: solo elegir al otro lo cambia, con aviso si hay elecciones que dependían de él.
+- **El cuadro** (`BracketBoard`) es el mismo en la página, en la pública y como segunda vista del juego («Cuadro»), donde se toca al ganador de cualquier cruce definido
+  o se resuelve la ronda o el grupo por notas. Va en espejo con 4 a 16 en eliminación y 1340 px o más; en lo demás, una ronda a la vez.
+- El torneo de la comunidad y los torneos en vivo siguen con la planilla por rondas (`BracketRoundsView`).
 
 ## Portada de Torneos (`redesign-tournaments-home-phase1`, 2026-12-17)
 

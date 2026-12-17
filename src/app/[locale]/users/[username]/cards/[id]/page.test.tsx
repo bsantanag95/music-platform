@@ -146,6 +146,7 @@ describe("página pública de un cuadro", () => {
     id: `00000000-0000-4000-8000-00000000000${n}`,
     position: n,
     seed: n,
+    face: { imageUrl: null, imageCredit: null, initials: `D${n}`, color: "#333333" },
     target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: null, coverThumbUrl: null },
     score: null,
   });
@@ -156,6 +157,7 @@ describe("página pública de un cuadro", () => {
     title: "Cuadro de Banda",
     entityType: "release-group",
     size: 4,
+    layout: "knockout",
     audience: "public",
     updatedAt: "2026-12-10T00:00:00.000Z",
     items,
@@ -172,10 +174,20 @@ describe("página pública de un cuadro", () => {
     await render();
     expect(mocks.bracket).toHaveBeenCalledWith("ana", ID, null);
     expect(screen.getByRole("heading", { name: "Cuadro de Banda", level: 1 })).toBeInTheDocument();
-    expect(screen.getByText("Campeón")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Semifinales" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Final" })).toBeInTheDocument();
+    expect(screen.getByText("Campeón de Cuadro de Banda")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Disco 2", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Así terminó el cuadro" })).toBeInTheDocument();
+    // Una mitad a cada lado de la final.
+    expect(within(screen.getByTestId("bracket-mirror")).getAllByText("Semifinales")).toHaveLength(2);
     expect(screen.getByRole("button", { name: `compartir:bracket:${ID}` })).toBeInTheDocument();
+  });
+
+  it("sin jugar dice «Así quedará el cuadro» y no muestra campeón", async () => {
+    mocks.kind.mockResolvedValue("bracket");
+    mocks.bracket.mockResolvedValue({ ...bracket, picks: [] });
+    await render();
+    expect(screen.getByRole("heading", { name: "Así quedará el cuadro" })).toBeInTheDocument();
+    expect(screen.queryByText("Campeón de Cuadro de Banda")).not.toBeInTheDocument();
   });
 
   it("uno que no se puede ver responde 404", async () => {
