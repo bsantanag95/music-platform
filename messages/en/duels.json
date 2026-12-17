@@ -54,8 +54,6 @@
     "pageDescription": "Vote on duels, play brackets and follow the community's leagues and live tournaments.",
     "createLabel": "Create",
     "empty": "Nothing to vote on yet. Make the first bracket or pit two of your favorites against each other.",
-    "tournamentsTitle": "Brackets",
-    "duelsTitle": "Head-to-heads",
     "duelKind": {
       "artist": "Artists",
       "release-group": "Albums",
@@ -79,15 +77,6 @@
     "homeDescription": "Tournaments and head-to-heads waiting for your vote, and brackets from people you follow.",
     "homeDuels": "Duels to vote on",
     "homeBrackets": "Brackets from people you follow",
-    "leaguesTitle": "Leagues",
-    "leagueKind": {
-      "artist": "Artists",
-      "release-group": "Albums",
-      "recording": "Songs"
-    },
-    "leagueSeason": "Season {number}",
-    "leagueSize": "{divisions, plural, one {# division} other {# divisions}} · {participants} entrants",
-    "votesWeek": "{count, plural, =0 {No votes this week} one {# vote this week} other {# votes this week}}",
     "liveCloses": "Closes {date}",
     "liveStarts": "Starts {date}",
     "tabsLabel": "Tournament sections",
@@ -116,21 +105,13 @@
         "text": "Find an artist, album or song and use “Pit against…”."
       }
     },
-    "seeAllItems": {
-      "brackets": "See all brackets",
-      "duels": "See all head-to-heads",
-      "leagues": "See all leagues"
-    },
-    "filterLabel": "Filter by type",
-    "filterAll": "All types",
-    "clearFilter": "Clear the filter",
     "views": {
       "live": {
         "description": "Everyone votes on the same matches at once and the most voted go through.",
         "empty": "No live tournaments right now. You can create one."
       },
       "brackets": {
-        "description": "The most played: open one, see the community bracket and make your own.",
+        "description": "Open one, see the community bracket and build your own.",
         "empty": "No public brackets yet. You can make the first one."
       },
       "duels": {
@@ -142,7 +123,6 @@
         "empty": "No leagues in progress. You can create one."
       }
     },
-    "emptyFiltered": "Nothing of that type yet.",
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {pages}",
@@ -180,6 +160,61 @@
       "live": "No live tournaments right now. Create the next one.",
       "leagues": "No leagues in progress. Create one.",
       "empty": "Create the first one"
+    },
+    "list": {
+      "title": "Explore tournaments",
+      "searchLabel": "Search tournaments",
+      "searchPlaceholder": "Artist, album, song or title",
+      "searchSubmit": "Search",
+      "stateLabel": "Status",
+      "state": {
+        "open": "Open",
+        "upcoming": "Upcoming",
+        "finished": "Finished",
+        "all": "All"
+      },
+      "typeLabel": "What competes",
+      "typeAll": "Any type",
+      "sortLabel": "Sort by",
+      "sortDate": {
+        "open": "Closing soonest",
+        "upcoming": "Starting soonest",
+        "finished": "Recently finished",
+        "all": "By date"
+      },
+      "sort": {
+        "active": "Most active",
+        "new": "Newest"
+      },
+      "genreLabel": "Genre",
+      "genreAll": "All genres",
+      "count": "{count, plural, one {# tournament} other {# tournaments}}",
+      "clear": "Clear filters",
+      "dated": "With a closing date",
+      "undated": "No closing date",
+      "format": {
+        "live": "Live",
+        "brackets": "Bracket",
+        "duels": "Head-to-head",
+        "leagues": "League"
+      },
+      "matchday": "Matchday {number}",
+      "starts": "Starts {when}",
+      "closes": "Closes {when}",
+      "ended": "Ended {when}",
+      "play": "Play",
+      "see": "View",
+      "noMatch": "No tournaments match. Try another search or clear the filters.",
+      "noneIn": {
+        "open": "None are open right now.",
+        "upcoming": "None are about to start.",
+        "finished": "None have finished yet."
+      },
+      "seeState": {
+        "open": "See {count} open",
+        "upcoming": "See {count} upcoming",
+        "finished": "See {count} finished"
+      }
     }
   },
   "league": {

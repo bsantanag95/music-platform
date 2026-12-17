@@ -3,12 +3,11 @@
 // (`closeDueMatches`). Las reglas puras (calendario, puntos, tabla, ascenso) viven en `src/lib/leagues/rules.ts`.
 
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { duel, league, leagueDivision, leagueEntry, leagueMatch, leagueSeason } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { DUEL_SIDE_COLUMNS, canonicalPair, type DuelEntityType, type DuelSide } from "@/lib/duels";
-import type { ListingQuery } from "@/lib/listing";
 import {
   LEAGUE_LIMITS,
   matchdayCount,
@@ -161,6 +160,7 @@ async function loadLeague(id: string): Promise<LeagueBase | null> {
 
 interface DivisionData {
   id: string;
+  seasonId: string;
   level: number;
   /** Ids de los participantes por posición de alta. */
   entries: string[];
@@ -180,11 +180,13 @@ interface DivisionData {
 }
 
 /** Divisiones, participantes y partidos de una temporada: tres consultas, sin N+1. */
-async function loadSeasonData(seasonId: string): Promise<DivisionData[]> {
+const loadSeasonData = (seasonId: string): Promise<DivisionData[]> => loadDivisions(eq(leagueDivision.seasonId, seasonId));
+
+async function loadDivisions(where: SQL | undefined): Promise<DivisionData[]> {
   const divisions = await db
-    .select({ id: leagueDivision.id, level: leagueDivision.level })
+    .select({ id: leagueDivision.id, seasonId: leagueDivision.seasonId, level: leagueDivision.level })
     .from(leagueDivision)
-    .where(eq(leagueDivision.seasonId, seasonId))
+    .where(where)
     .orderBy(asc(leagueDivision.level));
   const ids = divisions.map((d) => d.id);
   if (ids.length === 0) return [];
@@ -216,6 +218,7 @@ async function loadSeasonData(seasonId: string): Promise<DivisionData[]> {
   ]);
   return divisions.map((division) => ({
     id: division.id,
+    seasonId: division.seasonId,
     level: division.level,
     entries: entries.filter((e) => e.divisionId === division.id).map((e) => e.ref ?? ""),
     matches: matches
@@ -248,6 +251,13 @@ function divisionStandings(division: DivisionData) {
 /** Orden final de cada división (ids, de Primera hacia abajo), para el ascenso y el descenso. */
 function finalOrder(data: DivisionData[]): string[][] {
   return data.map((division) => divisionStandings(division).map((row) => division.entries[row.position]!));
+}
+
+/** Quién encabeza la Primera de cada temporada, para la lista de torneos. El llamador ya cerró las vencidas. */
+export async function listSeasonWinners(seasonIds: string[]): Promise<Map<string, string>> {
+  if (seasonIds.length === 0) return new Map();
+  const divisions = await loadDivisions(and(inArray(leagueDivision.seasonId, seasonIds), eq(leagueDivision.level, 1)));
+  return new Map(divisions.map((division) => [division.seasonId, division.entries[divisionStandings(division)[0]!.position]!]));
 }
 
 /** Empieza la temporada siguiente con ascenso y descenso. Solo el dueño y con la anterior terminada. */
@@ -480,55 +490,4 @@ export async function getDuelLeagueContext(duelId: string): Promise<DuelLeagueCo
     matchday: row.matchday,
     points: row.pointsA !== null && row.pointsB !== null ? { a: row.pointsA, b: row.pointsB } : null,
   };
-}
-
-/** Una liga en los listados de Torneos. */
-export interface LeagueListItem {
-  id: string;
-  title: string;
-  entityType: DuelEntityType;
-  season: number;
-  divisions: number;
-  participants: number;
-  recentVotes: number;
-}
-
-const activeLeague = (entityType?: DuelEntityType) =>
-  and(eq(league.moderationStatus, "visible"), entityType ? eq(league.entityType, entityType) : undefined);
-
-/** Cantidad de ligas visibles con temporada en curso, para paginar su vista. */
-export async function countActiveLeagues(entityType?: DuelEntityType): Promise<number> {
-  const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(league)
-    .innerJoin(leagueSeason, and(eq(leagueSeason.leagueId, league.id), eq(leagueSeason.status, "active")))
-    .where(activeLeague(entityType));
-  return row?.n ?? 0;
-}
-
-/** Ligas visibles con temporada en curso, las de más votos en la última semana primero. */
-export async function listActiveLeagues(limit: number, { offset = 0, entityType }: ListingQuery = {}): Promise<LeagueListItem[]> {
-  const recent = sql<number>`(
-    SELECT count(*)::int FROM duel_vote v
-    JOIN league_match m ON m.duel_id = v.duel_id
-    JOIN league_division dv ON dv.id = m.division_id
-    WHERE dv.season_id = ${leagueSeason.id} AND v.created_at > now() - interval '7 days'
-  )`;
-  const rows = await db
-    .select({
-      id: league.id,
-      title: league.title,
-      entityType: league.entityType,
-      season: leagueSeason.number,
-      divisions: sql<number>`(SELECT count(*)::int FROM league_division dv WHERE dv.season_id = ${leagueSeason.id})`,
-      participants: sql<number>`(SELECT count(*)::int FROM league_entry e WHERE e.season_id = ${leagueSeason.id})`,
-      recentVotes: recent,
-    })
-    .from(league)
-    .innerJoin(leagueSeason, and(eq(leagueSeason.leagueId, league.id), eq(leagueSeason.status, "active")))
-    .where(activeLeague(entityType))
-    .orderBy(desc(recent), desc(league.createdAt), desc(league.id))
-    .limit(limit)
-    .offset(offset);
-  return rows;
 }

@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { DuelListItem } from "@/services/duels/duels";
 import { stageKey } from "@/components/laminas/BracketRoundsView";
-import type { LeagueListItem } from "@/services/leagues/leagues";
 import type { LiveListItem } from "@/services/live/live";
 import type { FollowedBracket, PlayTournament } from "@/services/play/play";
 
@@ -43,37 +42,6 @@ export function PlayDuelTile({ duel, t }: { duel: DuelListItem; t: PlayT }) {
   );
 }
 
-/** `title` ya resuelto con `tournamentDisplayTitle`. */
-export function PlayTournamentTile({ tournament, title, t }: { tournament: PlayTournament; title: string; t: PlayT }) {
-  return (
-    <Link href={`/tournaments/${tournament.id}`} className={TILE} data-play-tournament>
-      <span className="font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">
-        {t(`tournamentKind.${tournament.entityType}`, { count: tournament.size })}
-      </span>
-      <span className="font-display text-lg font-semibold leading-snug text-paper">{title}</span>
-      <span className="mt-auto flex flex-col gap-0.5 font-data text-xs text-paper-muted">
-        {tournament.champion ? <span className="truncate text-paper">{t("champion", { name: tournament.champion.name })}</span> : null}
-        <span>{t("plays", { count: tournament.plays })}</span>
-      </span>
-    </Link>
-  );
-}
-
-export function PlayLeagueTile({ league, t }: { league: LeagueListItem; t: PlayT }) {
-  return (
-    <Link href={`/leagues/${league.id}`} className={TILE} data-play-league>
-      <span className="font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">
-        {t(`leagueKind.${league.entityType}`)} · {t("leagueSeason", { number: league.season })}
-      </span>
-      <span className="font-display text-lg font-semibold leading-snug text-paper">{league.title}</span>
-      <span className="mt-auto flex flex-col gap-0.5 font-data text-xs text-paper-muted">
-        <span>{t("leagueSize", { divisions: league.divisions, participants: league.participants })}</span>
-        <span>{t("votesWeek", { count: league.recentVotes })}</span>
-      </span>
-    </Link>
-  );
-}
-
 /** Torneo en vivo: la ronda que se vota y cuándo cierra, cuándo empieza o cuándo terminó. `stage` es el nombre de la ronda por sus participantes. */
 export function PlayLiveTile({ live, t, stage, when }: { live: LiveListItem; t: PlayT; stage: (key: ReturnType<typeof stageKey>) => string; when: (iso: string) => string }) {
   return (
@@ -106,6 +74,3 @@ export function FollowedBracketTile({ bracket, t }: { bracket: FollowedBracket; 
     </Link>
   );
 }
-
-/** Rejilla de un estante: dos columnas en el teléfono, hasta cuatro en escritorio. */
-export const PLAY_GRID = "grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";

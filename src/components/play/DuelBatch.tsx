@@ -10,8 +10,10 @@ import type { Duel } from "@/lib/api/schemas/duels";
 // Tanda de duelos de la portada de Torneos (openspec: redesign-tournaments-home-phase1, spec play-hub): de a uno, todos ya cargados, así
 // que avanzar no pide nada. Nunca avanza sola: tras votar se ve el reparto y la persona decide seguir.
 
-export function DuelBatch({ duels, authenticated, hasMore }: { duels: Duel[]; authenticated: boolean; hasMore: boolean }) {
+export function DuelBatch({ duels: initial, authenticated, hasMore }: { duels: Duel[]; authenticated: boolean; hasMore: boolean }) {
   const t = useTranslations("duels.play.batch");
+  // Los del principio, aunque la página se vuelva a pedir: filtrar la lista después de votar traería otra selección a mitad de la tanda.
+  const [duels] = useState(initial);
   const [index, setIndex] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);

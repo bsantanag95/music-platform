@@ -1,5 +1,5 @@
 // Smoke test de los cambios add-tournaments-phase3 y split-play-hub-phase1 contra Postgres REAL: Torneos (torneos con página por jugadas,
-// duelos por votos de la última semana antes que los de siempre, páginas y filtro por tipo), las tier lists y Tops públicos de Listas con su
+// duelos por votos de la última semana antes que los de siempre, la lista única con su búsqueda, filtros y conteos), las tier lists y Tops públicos de Listas con su
 // visibilidad, filtros y destacada, el duelo destacado de Inicio, «Para jugar»
 // (duelos sin votar, cuadros de quienes sigue sin los torneos ya jugados) y la imagen «Mi voto» (sin quién vota ni el reparto).
 // Escribe artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7c*`) y usuarios `smoke_play_*`, y los borra al terminar (también
@@ -19,8 +19,9 @@ import { eq, inArray, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
+import { DEFAULT_TOURNAMENT_FILTERS, type TournamentFilters, type TournamentFormatKey } from "../src/lib/tournaments/listing";
 import type { getBracketPreview as GetBracketPreview } from "../src/services/tournaments/preview";
-import { appUser, artist, duel, duelVote, tournament, tournamentEntry, releaseGroup, userFollow, userList, userListItem } from "../src/db/schema";
+import { appUser, artist, artistGenreSeed, duel, duelVote, tournament, tournamentEntry, releaseGroup, userFollow, userList, userListItem } from "../src/db/schema";
 
 assertSmokeAllowed();
 
@@ -40,15 +41,16 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, play, duels, share, community, preview] = await Promise.all([
+  const [brackets, play, duels, share, community, preview, listing] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/play/play"),
     import("../src/services/duels/duels"),
     import("../src/services/share/targets/duel"),
     import("../src/services/laminas/community"),
     import("../src/services/tournaments/preview"),
+    import("../src/services/tournaments/listing"),
   ]);
-  return { brackets, play, duels, share, community, preview };
+  return { brackets, play, duels, share, community, preview, listing };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_play_${label}_${suffix}`, email: `smoke_play_${label}_${suffix}@example.test` });
@@ -71,7 +73,7 @@ void runSmoke({
   name: "play",
   cleanup,
   async run({ check }) {
-    const { brackets, play, duels, share, community, preview: previews } = await loadServices();
+    const { brackets, play, duels, share, community, preview: previews, listing } = await loadServices();
     const getBracketPreview: typeof GetBracketPreview = previews.getBracketPreview;
     const users = ["ana", "leo", "mia", "zoe", "eva"].map(newUser);
     const [ana, leo, mia, zoe, eva] = users as [ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>];
@@ -96,12 +98,6 @@ void runSmoke({
     check(popular[at(oldDuel.id)]?.totalVotes === 3, "el duelo lleva su total de votos");
     check((await play.getFeaturedDuelId()) !== null, "con duelos, Inicio sin sesión tiene duelo destacado");
 
-    // Páginas y filtro de la vista de enfrentamientos (split-play-hub-phase1).
-    const [first, second] = [await duels.listPopularDuels(1), await duels.listPopularDuels(1, { offset: 1 })];
-    check(first[0]!.id === popular[0]!.id && second[0]!.id === popular[1]!.id, "la segunda página sigue donde terminó la primera");
-    check((await duels.countDirectDuels()) === popular.length || popular.length === DEEP, "el total coincide con el listado");
-    check((await duels.listPopularDuels(DEEP, { entityType: "recording" })).every((entry) => entry.entityType === "recording"), "el filtro por tipo solo deja ese tipo");
-
     const unvoted = await duels.listPopularDuels(DEEP, { unvotedBy: zoe.id });
     check(!unvoted.some((entry) => entry.id === newDuel.id) && unvoted.some((entry) => entry.id === oldDuel.id), "«Para jugar» no ofrece un duelo ya votado");
     const asZoe = await duels.listPopularDuels(DEEP, { viewerId: zoe.id });
@@ -109,18 +105,58 @@ void runSmoke({
 
     // Torneos: privado no aparece; público, sí, con sus jugadas.
     const bracket = await brackets.createBracket(ana.id, { title: "Mundial smoke play", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids.slice(0, 4) } });
-    const inHub = async () => (await play.listPlayTournaments(DEEP)).find((entry) => entry.id === bracket.tournamentId);
+    /** La lista filtrada por la marca de esta corrida: lo que haya en la BD no estorba. */
+    const list = (filters: Partial<TournamentFilters> = {}, options: { view?: TournamentFormatKey; page?: number; viewerId?: string } = {}) =>
+      listing.listTournaments({ filters: { ...DEFAULT_TOURNAMENT_FILTERS, q: suffix, ...filters }, view: options.view ?? null, page: options.page ?? 1, viewerId: options.viewerId ?? null });
+    const inHub = async () => (await list()).items.find((entry) => entry.id === bracket.tournamentId);
     check((await inHub()) === undefined, "un torneo sin cuadros públicos no está en Torneos");
     await brackets.updateBracket(bracket.id, ana.id, { audience: "public" });
     const listed = await inHub();
     check(listed?.title === "Mundial smoke play" && listed.entityType === "artist" && listed.size === 4, "con un cuadro público el torneo está en Torneos con su título");
-    check((await play.countPlayTournaments("artist")) >= 1 && !(await play.listPlayTournaments(DEEP, { entityType: "recording" })).some((entry) => entry.id === bracket.tournamentId), "el filtro por tipo lo incluye o lo deja fuera");
-    check(listed?.champion === null, "sin las jugadas mínimas no muestra campeón");
+    check(listed?.winner === null, "sin las jugadas mínimas no muestra campeón");
+
+    // Lista única (redesign-tournaments-home-phase2): búsqueda, filtros, orden y conteos.
+    const everything = await list();
+    check(everything.total === 3 && everything.counts.brackets === 1 && everything.counts.duels === 2, "la lista reúne cuadros y duelos, y los cuenta por formato");
+    check(everything.items.map((entry) => entry.id).indexOf(newDuel.id) < everything.items.map((entry) => entry.id).indexOf(oldDuel.id), "los votos de la semana pesan antes que los de siempre");
+    const onlyDuels = await list({}, { view: "duels" });
+    check(onlyDuels.total === 2 && onlyDuels.counts.brackets === 1, "una vista lista su formato y sigue contando los demás");
+    check((await list({ type: "recording" })).total === 0 && (await list({ type: "artist" })).total === 3, "el filtro por tipo los incluye o los deja fuera");
+    check((await list({ q: `PLÁY 1 ${suffix}` })).items.every((entry) => entry.id !== newDuel.id) && (await list({ q: `PLÁY 3 ${suffix}` })).items.some((entry) => entry.id === newDuel.id), "busca por participante sin tildes ni mayúsculas");
+    check((await list({ q: "mundial smoke play" })).items.some((entry) => entry.id === bracket.tournamentId), "busca por título");
+    check((await list({ q: "%%" })).total === 0, "solo puntuación no encuentra nada ni actúa como comodín");
+    check((await list({ state: "finished" })).total === 0 && (await list({ state: "finished" })).states.open === 3, "sin terminados, dice cuántos hay abiertos");
+    check((await list({}, { viewerId: zoe.id })).items.find((entry) => entry.id === newDuel.id)?.voted === true, "marca el duelo que ya votó quien mira");
+    check((await list({}, { page: 99 })).page === 1, "una página más allá de la última es la última");
+    // Géneros: 2 de los 4 del cuadro (la mitad) tienen metal y 1 tiene pop.
+    const [metal] = await db.execute<{ id: string }>(sql`SELECT g.id FROM genre g JOIN genre_family_member m ON m.genre_id = g.id WHERE g.kind = 'style' GROUP BY g.id HAVING array_agg(m.family_key) = ARRAY['metal'] LIMIT 1`);
+    const [pop] = await db.execute<{ id: string }>(sql`SELECT g.id FROM genre g JOIN genre_family_member m ON m.genre_id = g.id WHERE g.kind = 'style' GROUP BY g.id HAVING array_agg(m.family_key) = ARRAY['pop'] LIMIT 1`);
+    await db.insert(artistGenreSeed).values([
+      { artistId: ids[0], genreId: metal!.id, position: 0 },
+      { artistId: ids[1], genreId: metal!.id, position: 0 },
+      { artistId: ids[3], genreId: pop!.id, position: 0 },
+    ]);
+    listing.resetTournamentFamiliesCache();
+    const byMetal = await list({ genre: "metal" });
+    check(byMetal.items.some((entry) => entry.id === bracket.tournamentId) && byMetal.items.some((entry) => entry.id === oldDuel.id) && byMetal.total === 2, "es de un género si al menos la mitad de sus participantes lo es");
+    check(!(await list({ genre: "pop" })).items.some((entry) => entry.id === bracket.tournamentId), "con menos de la mitad, no");
+    check(byMetal.genres.join() === "metal,pop", "ofrece las familias con resultados, en el orden del producto");
+    // Un título que dejó de ser público no se encuentra: el torneo sigue por el cuadro de otra persona.
+    await brackets.joinTournament(eva.id, bracket.tournamentId, "Copia de eva");
+    await db.update(userList).set({ audience: "public" }).where(eq(userList.ownerId, eva.id));
+    await brackets.updateBracket(bracket.id, ana.id, { audience: "private" });
+    check((await list({ q: `mundial ${suffix}` })).total === 0 && (await inHub())?.title === null, "un título privado no se muestra ni se encuentra");
+    await brackets.updateBracket(bracket.id, ana.id, { audience: "public" });
+    await db.delete(userList).where(eq(userList.ownerId, eva.id));
 
     // Portada (redesign-tournaments-home-phase1): tanda sin lo votado, cuadro destacado con su vista previa y estantes sin repetir.
     const asZoeHub = await play.getPlayHub(zoe.id);
     check(asZoeHub.batch.length <= play.PLAY_DUEL_BATCH && !asZoeHub.batch.some((entry) => entry.id === newDuel.id), "la tanda no trae un duelo ya votado");
-    check(!asZoeHub.duels.some((entry) => asZoeHub.batch.some((other) => other.id === entry.id)), "el estante de duelos no repite la tanda");
+    const featuredIds = asZoeHub.batch.map((entry) => entry.id);
+    const home = (exclude: string[], state: "open" | "all" = "open") => listing.listTournaments({ filters: { ...DEFAULT_TOURNAMENT_FILTERS, state }, view: null, page: 1, viewerId: zoe.id, exclude });
+    const [whole, rest] = [await home([]), await home(featuredIds)];
+    check(rest.total === whole.total - featuredIds.length && rest.counts.duels === whole.counts.duels, "sin filtros la lista omite lo destacado, y las pestañas lo cuentan");
+    check((await home(featuredIds, "all")).total >= whole.total, "con filtros, lo destacado también está");
     check(Boolean(asZoeHub.live) !== Boolean(asZoeHub.bracket), "hay un torneo en vivo o un cuadro destacado, no los dos");
     const preview = await getBracketPreview(bracket.tournamentId);
     check(preview?.matches.length === 2 && preview.champion === null && preview.matches.every((match) => match.winner === null), "sin jugadas, los primeros cruces no tienen ganador");

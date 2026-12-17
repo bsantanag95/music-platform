@@ -603,6 +603,9 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   aplicación); la página del torneo recalcula si lo encuentra viejo.
 - Un torneo tiene página mientras al menos uno de sus cuadros es público y visible (perfil público, cuenta activa, sin ocultar); su título es
   el del cuadro original si se puede ver y, si no, uno generado por tipo y tamaño. Sin página no aparece en el palmarés del catálogo.
+- Géneros (`redesign-tournaments-home-phase2`): nadie los elige. Un torneo de cualquier formato es de una familia de géneros si al menos la mitad de
+  sus participantes la tiene; puede ser de varias o de ninguna. Un disco usa sus géneros efectivos y una canción, los de
+  su artista principal; cuentan los primeros de cada participante.
 - Palmarés: campeón o finalista de la comunidad en torneos con página y 3 jugadas o más. La ficha del catálogo no muestra «% de duelos
   ganados» (T10).
 
