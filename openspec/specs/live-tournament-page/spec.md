@@ -39,8 +39,8 @@ El torneo en vivo SHALL compartirse con la imagen del cuadro, solo con texto, en
 - **THEN** la imagen muestra las rondas y el campeón o «en juego»
 
 ### Requirement: En vivo en Torneos
-La portada de Torneos SHALL destacar un torneo en vivo visible que ya empezó y no terminó: el que termina antes. La vista `/live` SHALL listar los
-visibles: primero los que se votan ahora, después los que están por empezar y al final los terminados, los más recientes primero.
+La portada de Torneos SHALL destacar un torneo en vivo visible que ya empezó y no terminó: el que termina antes. La vista `/live` SHALL usar la lista
+de torneos con los que se votan ahora, y MUST permitir ver los que están por empezar y los terminados con el filtro de estado.
 
 #### Scenario: Destacado
 - **WHEN** hay un torneo en vivo en curso
@@ -48,9 +48,9 @@ visibles: primero los que se votan ahora, después los que están por empezar y 
 
 #### Scenario: Por empezar
 - **WHEN** el único torneo en vivo empieza mañana
-- **THEN** no se destaca en la portada y aparece en `/live` con su fecha de inicio
+- **THEN** no se destaca en la portada, y `/live` enlaza a los próximos, donde aparece con su fecha de inicio
 
 #### Scenario: Terminado
 - **WHEN** un torneo en vivo terminó
-- **THEN** aparece en `/live` después de los que están por empezar
+- **THEN** aparece en `/live?state=finished` con su campeón
 
