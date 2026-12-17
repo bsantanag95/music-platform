@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { PhotoCredits } from "@/components/duels/PhotoCredits";
+import { ListenMenu } from "@/components/listen/ListenMenu";
 import { AppImage } from "@/components/ui/AppImage";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { BracketDetail, BracketItem } from "@/lib/api/schemas/laminas";
@@ -151,6 +152,9 @@ export function BracketPlay({ game, attribution, onLeave }: { game: BracketGame;
   useEffect(() => {
     keys.current = (event) => {
       if (pending || event.altKey || event.ctrlKey || event.metaKey) return;
+      // Un diálogo encima del juego (reportar un enlace) se queda con sus teclas.
+      const dialog = event.target instanceof Element ? event.target.closest("[role=dialog]") : null;
+      if (dialog && dialog !== root.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
         if (!working.current) onLeave();
@@ -374,53 +378,69 @@ function DuelHalf({
   const t = useTranslations("laminas.bracket");
   const { face, target } = item;
   return (
-    <button
-      type="button"
-      data-autofocus={second ? undefined : ""}
-      aria-pressed={chosen}
-      aria-label={chosen ? t("chosen", { name: target.title }) : t("choose", { name: target.title })}
-      // Sin `disabled`: el foco no debe perderse mientras se guarda.
-      aria-disabled={disabled || undefined}
-      onClick={() => (disabled ? undefined : onPick())}
-      className={`group relative min-h-0 min-w-0 basis-0 overflow-hidden text-left transition-[flex-grow,opacity,filter] duration-500 ease-out focus-visible:z-[5] focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[6px] focus-visible:outline-amber motion-reduce:transition-none ${
+    <div
+      className={`relative min-h-0 min-w-0 basis-0 transition-[flex-grow,opacity,filter] duration-500 ease-out motion-reduce:transition-none ${
         state === "won" ? "grow-[1.9]" : state === "lost" ? "grow opacity-40 grayscale" : "grow"
       }`}
-      style={{ backgroundColor: face.color }}
     >
-      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-        {entityType === "artist" ? (
-          face.imageUrl ? (
-            <AppImage src={face.imageUrl} alt="" fill priority sizes={HALF_SIZES} className="object-cover object-[center_25%]" />
+      <button
+        type="button"
+        data-autofocus={second ? undefined : ""}
+        aria-pressed={chosen}
+        aria-label={chosen ? t("chosen", { name: target.title }) : t("choose", { name: target.title })}
+        // Sin `disabled`: el foco no debe perderse mientras se guarda.
+        aria-disabled={disabled || undefined}
+        onClick={() => (disabled ? undefined : onPick())}
+        className="group absolute inset-0 overflow-hidden text-left focus-visible:z-[5] focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[6px] focus-visible:outline-amber"
+        style={{ backgroundColor: face.color }}
+      >
+        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+          {entityType === "artist" ? (
+            face.imageUrl ? (
+              <AppImage src={face.imageUrl} alt="" fill priority sizes={HALF_SIZES} className="object-cover object-[center_25%]" />
+            ) : (
+              <span className="pb-16 font-display text-[8rem] font-bold leading-none text-white/25 md:text-[14rem]">{face.initials}</span>
+            )
           ) : (
-            <span className="pb-16 font-display text-[8rem] font-bold leading-none text-white/25 md:text-[14rem]">{face.initials}</span>
-          )
-        ) : (
-          // La carátula a su tamaño de miniatura, nunca ampliada, sobre el color de su mitad.
-          <span className="pb-20 md:pb-32">
-            <CoverThumb
-              cover={face.imageUrl}
-              label=""
-              priority
-              className="size-36 rounded shadow-lg md:size-[250px] max-md:[@media(max-height:760px)]:size-24"
-              fallback={<span className="flex size-36 max-md:[@media(max-height:760px)]:size-24 items-center justify-center rounded bg-black/25 font-display text-5xl font-bold text-white/85 md:size-[250px] md:text-7xl">{face.initials}</span>}
-            />
+            // La carátula a su tamaño de miniatura, nunca ampliada, sobre el color de su mitad.
+            <span className="pb-20 md:pb-32">
+              <CoverThumb
+                cover={face.imageUrl}
+                label=""
+                priority
+                className="size-36 rounded shadow-lg md:size-[250px] max-md:[@media(max-height:760px)]:size-24"
+                fallback={<span className="flex size-36 max-md:[@media(max-height:760px)]:size-24 items-center justify-center rounded bg-black/25 font-display text-5xl font-bold text-white/85 md:size-[250px] md:text-7xl">{face.initials}</span>}
+              />
+            </span>
+          )}
+        </span>
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 via-40% to-transparent to-65%" />
+        <span className={`absolute inset-x-0 bottom-0 z-[1] flex flex-col gap-1 px-5 md:px-10 md:pb-10 ${second ? "pb-4 md:items-end md:text-right" : "pb-9"}`}>
+          <span
+            className={`line-clamp-3 max-w-full text-balance break-words font-display font-bold leading-[1.15] tracking-tight ${chosen ? "text-amber" : "text-white"} ${
+              target.title.length > 24 ? "text-2xl md:text-4xl" : entityType === "artist" ? "text-4xl md:text-6xl xl:text-7xl" : "text-3xl md:text-5xl"
+            }`}
+          >
+            {target.title}
           </span>
-        )}
-      </span>
-      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 via-40% to-transparent to-65%" />
-      <span className={`absolute inset-x-0 bottom-0 z-[1] flex flex-col gap-1 px-5 md:px-10 md:pb-10 ${second ? "pb-4 md:items-end md:text-right" : "pb-9"}`}>
-        <span
-          className={`line-clamp-3 max-w-full text-balance break-words font-display font-bold leading-[1.15] tracking-tight ${chosen ? "text-amber" : "text-white"} ${
-            target.title.length > 24 ? "text-2xl md:text-4xl" : entityType === "artist" ? "text-4xl md:text-6xl xl:text-7xl" : "text-3xl md:text-5xl"
-          }`}
-        >
-          {target.title}
+          <span className="max-w-full truncate font-data text-xs text-white/85 md:text-sm">
+            {target.artistName ? `${target.artistName} · ` : ""}
+            {t("seed", { seed: item.seed })}
+          </span>
         </span>
-        <span className="max-w-full truncate font-data text-xs text-white/85 md:text-sm">
-          {target.artistName ? `${target.artistName} · ` : ""}
-          {t("seed", { seed: item.seed })}
-        </span>
-      </span>
-    </button>
+      </button>
+      {/* Hermano del botón de elegir, no hijo: escuchar nunca elige. Mientras crece el ganador no está. */}
+      {state === "idle" ? (
+        <ListenMenu
+          name={target.title}
+          artistName={target.artistName}
+          link={item.listen}
+          authenticated
+          variant="label"
+          align={second ? "right" : "left"}
+          className={`absolute top-3 z-20 md:top-5 ${second ? "right-3 md:right-5" : "left-3 md:left-5"}`}
+        />
+      ) : null}
+    </div>
   );
 }

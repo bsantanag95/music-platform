@@ -208,6 +208,11 @@ mira `performance.now()`/`hrtime`):
   interrumpió, aplicar las sentencias de la cabecera del script. Verifica la migración 0117, quién puede crear, la ventana de voto, el cierre
   perezoso con sus cuatro criterios (también con dos lecturas a la vez y con dos rondas vencidas), la señal de voto inflado, la moderación, la
   imagen y el guion del video.
+- `smoke-test-listen-links.ts` (cambio `add-tournament-listen-links`) crea cuatro artistas sintéticos (MBID `5e0ce000-0000-4000-8000-0000000018a1…4`) y
+  cuatro usuarios `smoke_listen_*` (uno moderador), con un cuadro, una liga `Liga escuchar smoke *` y un torneo `En vivo escuchar smoke *`, y los borra al
+  terminar (también si falla): primero la auditoría de moderación y los usuarios, después los torneos, los duelos y al final los artistas. Si se interrumpió,
+  aplicar las sentencias de la cabecera del script. Necesita la migración `0121`. Verifica quién edita, qué se acepta, que «Arma la tuya» ve los
+  enlaces, que siguen en la temporada siguiente, que no salen en un duelo directo, reportar, retirar, restaurar y los `CHECK` de la base.
 - `smoke-test-bracket-groups.ts` (cambio `add-tournaments-phase4`) crea ocho artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7e1…8`)
   y cuatro usuarios `smoke_groups_*` con un cuadro de grupos de 8 y tres «Arma la tuya», y los borra al terminar (también si falla): primero
   los usuarios, después el torneo y al final los artistas. Si se interrumpió, aplicar las sentencias de la cabecera del script. Verifica la

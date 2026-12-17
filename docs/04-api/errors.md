@@ -59,6 +59,10 @@ desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o un
 | `LIVE_NOT_FOUND` | 404 | El torneo en vivo no existe (moderar). |
 | `LIVE_LIMIT_REACHED` | 409 | La cuenta ya tiene un torneo en vivo sin terminar. |
 | `LIVE_NOT_ELIGIBLE` | 403 | Crear un torneo en vivo con una cuenta de menos de 30 días. |
+| `LISTEN_LINK_NOT_FOUND` | 404 | Reportar o moderar un enlace «Escuchar» que no existe; al reportar, tampoco si ya no se muestra. |
+| `LISTEN_LINK_NOT_ALLOWED` | 400 | El enlace pegado no es un video, una lista, una canción, un disco o un artista de YouTube o Spotify. |
+| `LISTEN_LINK_WRONG_TYPE` | 400 | El contenido no corresponde al participante (p. ej. un disco para una canción). |
+| `LISTEN_LINK_REMOVED` | 409 | Moderación retiró ese contenido de ese participante en ese torneo. |
 | `REVIEW_NOT_FOUND` | 404 | No existe la reseña solicitada (o el id no es UUID). |
 | `REVIEW_REQUIRES_RATING` | 400 | Crear una reseña sin enviar `stars` y sin tener un rating propio del objetivo (editar una reseña existente no lo exige). |
 | `REVIEW_TARGET_NOT_SUPPORTED` | 400 | Escritura de reseña sobre artista o canción: en esta versión solo se aceptan reseñas de álbum. |

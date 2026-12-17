@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { DUEL_ENTITY_TYPES, DUEL_KINDS, DUEL_SIDES } from "@/lib/duels";
+import { ListenLinkSchema } from "./listen-links";
 
 export const DuelEntityTypeSchema = z.enum(DUEL_ENTITY_TYPES);
 export const DuelSideSchema = z.enum(DUEL_SIDES);
@@ -40,6 +41,8 @@ export const DuelSchema = z.object({
   window: z.object({ opensAt: z.string(), closesAt: z.string(), state: z.enum(["upcoming", "open", "closed"]) }).nullable(),
   a: DuelSideViewSchema,
   b: DuelSideViewSchema,
+  // El enlace «Escuchar» del creador de la liga o del torneo en vivo; sin él (y siempre en un duelo directo), solo las búsquedas.
+  listen: z.object({ a: ListenLinkSchema.nullable(), b: ListenLinkSchema.nullable() }),
   totalVotes: z.number().int().min(0),
   viewerSide: DuelSideSchema.nullable(),
   // Solo para quien ya votó o, en un partido de liga cerrado, para todos; `null` para el resto (el total sí es público).

@@ -23,6 +23,7 @@ import {
 } from "@/lib/live/rules";
 import { userHasPermission } from "@/services/auth/authorization";
 import { assertEntitiesExist, duelWindowState, resolveSides, type DuelSideView, type DuelWindowState } from "@/services/duels/duels";
+import { listenLinksOf, type ListenLinkView } from "@/services/listen-links/read";
 import { closeDueRounds, firstRoundPairs, insertRound } from "./close";
 
 const ENTRY_COLUMN = { artist: "artistId", "release-group": "releaseGroupId", recording: "recordingId" } as const;
@@ -112,6 +113,8 @@ export interface LiveMatchSide {
   percent: number | null;
   /** Señal de voto inflado; siempre `false` sin permiso para moderar. */
   suspicious: boolean;
+  /** Enlace «Escuchar» de quien creó el torneo (ADR 0091). */
+  listen: ListenLinkView | null;
 }
 
 export interface LiveMatchView {
@@ -128,6 +131,7 @@ export interface LiveMatchView {
 
 export interface LivePage {
   id: string;
+  ownerId: string | null;
   title: string;
   entityType: DuelEntityType;
   size: number;
@@ -196,8 +200,9 @@ export async function getLivePage(id: string, viewerId: string | null, options: 
 
   const refs = entryRows.map((row) => row.ref!);
   const seedOf = new Map(refs.map((ref, index) => [ref, index + 1]));
-  const [sides, suspicious] = await Promise.all([
+  const [sides, links, suspicious] = await Promise.all([
     resolveSides(target.entityType, refs),
+    listenLinksOf(id),
     options.moderator && matchRows.length > 0 ? suspiciousSides(matchRows.map((row) => row.duelId)) : Promise.resolve(new Set<string>()),
   ]);
 
@@ -221,6 +226,7 @@ export async function getLivePage(id: string, viewerId: string | null, options: 
       entry,
       percent: results ? results[side].percent : null,
       suspicious: suspicious.has(`${row.duelId}:${side}`),
+      listen: links.get(entry.id) ?? null,
     });
     return [
       {
@@ -242,6 +248,7 @@ export async function getLivePage(id: string, viewerId: string | null, options: 
   const champion = winnerAt.get(`${roundCount(target.size)}:0`);
   return {
     id: target.id,
+    ownerId: target.ownerId,
     title: target.title,
     entityType: target.entityType,
     size: target.size,

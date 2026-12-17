@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { AppImage } from "@/components/ui/AppImage";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { ListenMenu } from "@/components/listen/ListenMenu";
 import { PhotoCredits } from "./PhotoCredits";
 import { ApiError } from "@/lib/api/client";
 import { voteDuel, withdrawDuelVote } from "@/lib/api/duels";
@@ -147,6 +148,15 @@ export function DuelCard({ initial, authenticated, compact = false, wide = false
       <p id="duel-keys-hint" className="sr-only">{t(wide ? "keysHintWide" : "keysHint")}</p>
       <p aria-live="polite" className="sr-only">{announcement}</p>
 
+      {/* Escuchar antes de elegir, junto a «No conozco a ninguno»: fuera de los lados, para que nunca vote. */}
+      <div role="group" aria-labelledby="duel-listen" className="flex flex-col gap-1.5">
+        <p id="duel-listen" className="font-data text-xs text-paper-muted">{t("listen.group")}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(["a", "b"] as const).map((side) => (
+            <ListenMenu key={side} name={duel[side].name} artistName={duel[side].artistName} link={duel.listen[side]} authenticated={authenticated} variant="name" align={side === "a" ? "left" : "right"} />
+          ))}
+        </div>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 font-data text-xs text-paper-muted">
         <span>{t("totalVotes", { count: duel.totalVotes })}</span>
         {locked ? (

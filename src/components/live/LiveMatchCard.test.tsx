@@ -35,8 +35,8 @@ function match(overrides: Partial<LiveMatchView> = {}): LiveMatchView {
     slot: 0,
     state: "open",
     sides: [
-      { side: "b", seed: 1, entry: entry("Madonna"), percent: null, suspicious: false },
-      { side: "a", seed: 8, entry: entry("Cher"), percent: null, suspicious: false },
+      { side: "b", seed: 1, entry: entry("Madonna"), percent: null, suspicious: false, listen: { id: DUEL, provider: "youtube", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
+      { side: "a", seed: 8, entry: entry("Cher"), percent: null, suspicious: false, listen: null },
     ],
     totalVotes: 3,
     viewerSide: null,
@@ -79,7 +79,16 @@ describe("LiveMatchCard (spec live-tournament-page)", () => {
 
   it("antes de empezar no se puede votar", () => {
     renderWithIntl(<LiveMatchCard match={match({ state: "upcoming" })} authenticated />);
-    for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+    for (const button of screen.getAllByRole("button", { name: /^Votar por/ })) expect(button).toBeDisabled();
+  });
+
+  it("escuchar no vota, y se puede antes de que abra la ronda (spec listen-links)", async () => {
+    renderWithIntl(<LiveMatchCard match={match({ state: "upcoming" })} authenticated={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Escuchar: Madonna" }));
+    expect(screen.getByRole("link", { name: "Escuchar en YouTube" })).toHaveAttribute("href", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    await userEvent.click(screen.getByRole("button", { name: "Escuchar: Cher" }));
+    expect(screen.getAllByRole("link", { name: /^(Escuchar|Buscar) en/ })).toHaveLength(2);
+    expect(mocks.voteDuel).not.toHaveBeenCalled();
   });
 });
 

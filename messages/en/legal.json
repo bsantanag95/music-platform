@@ -66,7 +66,8 @@
         "id": "thirdparty",
         "title": "Third-party data and content",
         "paragraphs": [
-          "The catalog, cover art, photos and certain texts come from third-party sources, with their own licenses and conditions, explained in [Data sources](/about/data-sources). {appName} is not affiliated with or endorsed by those organizations; names, trademarks and cover art belong to their rights holders. We do not guarantee that this data is accurate, complete or up to date."
+          "The catalog, cover art, photos and certain texts come from third-party sources, with their own licenses and conditions, explained in [Data sources](/about/data-sources). {appName} is not affiliated with or endorsed by those organizations; names, trademarks and cover art belong to their rights holders. We do not guarantee that this data is accurate, complete or up to date.",
+          "In tournaments, whoever creates them can link to YouTube or Spotify content so a contestant can be listened to. Only those two services are accepted, but we do not review each link before it is published: what opens belongs to its rights holder and is governed by that service's terms."
         ]
       },
       {
@@ -152,7 +153,7 @@
             ["Google account", "If you sign in with Google.", "Identifying you without a password. We receive your Google identifier, your email and the basic profile data Google shares.", "You and those who operate the service."],
             ["Optional profile data", "If you add them: bio, country, city, pronouns, time zone, links and photo.", "Showing them on your profile (see “Optional personal profile data”).", "Depending on your profile privacy."],
             ["Acceptance of the Terms", "When you create the account.", "Knowing which version of the Terms you accepted and how: with the sign-up checkbox or with the Google notice.", "You, in your data download, and those who operate the service."],
-            ["What you create", "When you log it: ratings, reviews, comments, duel votes and the duels you dismiss with “I don't know either”, listens and diary notes, favorites, lists, collection, concerts, follows, blocks and reports.", "Giving you the library and the community.", "Depending on the audience of each item (see “Who sees your data”). Diary notes and dismissed duels are private."],
+            ["What you create", "When you log it: ratings, reviews, comments, duel votes and the duels you dismiss with “I don't know either”, listens and diary notes, favorites, lists, collection, concerts, follows, blocks, reports and the listening links you add to your tournaments.", "Giving you the library and the community.", "Depending on the audience of each item (see “Who sees your data”). Diary notes and dismissed duels are private."],
             ["Catalog data reports", "When you use “Report a data issue”, “A release is missing”, “Can't find an artist?” or “Suggest a photo”.", "Reviewing what you point out and telling you the outcome: what you reported, the details and the link you write; in a photo suggestion, the Wikimedia Commons file you propose.", "You, in your data download, and whoever curates the catalog, along with your username."],
             ["Error report", "Only if you send, from your own email, the details the error screen prepares.", "Understanding and fixing the problem: the reference code, the page, the date and time, your browser and whatever you write, plus your email address, as with any message. The application does not send or store it on its own.", "Those who operate the service."],
             ["Session data", "When you sign in.", "Keeping you signed in and showing you your active sessions: a token of which we only store the hash, dates, last activity and a device label.", "You, in Settings, and those who operate the service."],
@@ -202,7 +203,7 @@
         "title": "Queries to other sources and external links",
         "paragraphs": [
           "Catalog queries (MusicBrainz, Wikimedia, ListenBrainz) are made by our server, not by your browser. The text of one of your searches may be sent to MusicBrainz, but never your identity or your account data. More in [Data sources](/about/data-sources).",
-          "When you open an external link, or when your browser loads a cover directly from the Cover Art Archive, that site can see your IP address, as in any web visit. We do not send them your account data."
+          "When you open an external link, or when your browser loads a cover directly from the Cover Art Archive, that site can see your IP address, as in any web visit. We do not send them your account data. “Listen”, in tournaments, opens YouTube or Spotify: if you choose a search, the link carries the contestant's name. We do not record whether you listened or what you opened."
         ]
       },
       {
@@ -288,7 +289,7 @@
         "id": "delete",
         "title": "Deleting your account",
         "paragraphs": [
-          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, duel votes and dismissed duels, lists, favorites, diary, collection, follows, blocks, reports you made (about content and about catalog data), sessions and the account security log. What was updated or corrected in the catalog is kept, as are the duels you opened and the leagues and live tournaments you created, without your name. Results already closed in a league or live tournament keep the vote total, with no record of whose votes they were. Other people's data is not affected.",
+          "Also from Account and security you can delete your account. We erase the account and everything you created: profile, links and questions, ratings, reviews, comments, duel votes and dismissed duels, lists, favorites, diary, collection, follows, blocks, reports you made (about content and about catalog data), sessions and the account security log. What was updated or corrected in the catalog is kept, as are the duels you opened, the leagues and live tournaments you created and the listening links of your tournaments, without your name. Results already closed in a league or live tournament keep the vote total, with no record of whose votes they were. Other people's data is not affected.",
           "Deleting is immediate and irreversible: today there is no grace period. To confirm it we ask you to type your username and confirm your identity. If you only want a break, deactivate the account."
         ]
       },
@@ -437,14 +438,14 @@
         "id": "where",
         "title": "What they apply to",
         "paragraphs": [
-          "To everything other people can see: reviews, comments and replies, lists (titles and descriptions), bio, username and display name, links, profile photo, concerts added to the shared catalog and the texts of the Cards you share. What you keep private is not published and is not moderated as public content."
+          "To everything other people can see: reviews, comments and replies, lists (titles and descriptions), bio, username and display name, links, profile photo, concerts added to the shared catalog, listening links in tournaments and the texts of the Cards you share. What you keep private is not published and is not moderated as public content."
         ]
       },
       {
         "id": "report",
         "title": "How to report",
         "paragraphs": [
-          "If you see a comment, a review, a profile or a concert that breaks these guidelines, use “Report” and briefly state the reason. One open report per person and item is accepted. You can also block a person at any time from their profile, without needing to report them."
+          "If you see a comment, a review, a profile or a concert that breaks these guidelines, use “Report” and briefly state the reason. A listening link in a tournament is reported from “Listen” → “Report link”, while signed in. One open report per person and item is accepted. You can also block a person at any time from their profile, without needing to report them."
         ]
       },
       {

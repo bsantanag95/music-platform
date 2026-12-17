@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { TIER_COUNT } from "@/lib/laminas/tiers";
 import { DiaryAudienceSchema } from "./common";
+import { ListenLinkSchema } from "./listen-links";
 
 // Láminas Top N (openspec: add-top-n-lamina-phase1).
 export const LaminaFormatSchema = z.enum(["top5", "top10", "grid9"]);
@@ -130,7 +131,7 @@ export const BracketFaceSchema = z.object({
   color: z.string(),
 });
 export type BracketFace = z.infer<typeof BracketFaceSchema>;
-export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema });
+export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema, listen: ListenLinkSchema.nullable() });
 export const BracketDetailSchema = z.object({
   id: z.uuid(),
   kind: z.literal("bracket"),
@@ -139,6 +140,8 @@ export const BracketDetailSchema = z.object({
   size: BracketSizeSchema,
   layout: BracketLayoutSchema,
   tournamentId: z.uuid(),
+  // El dueño del cuadro creó su torneo: puede poner los enlaces «Escuchar» (add-tournament-listen-links). «Arma la tuya» no.
+  editsListenLinks: z.boolean(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),

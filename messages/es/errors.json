@@ -470,5 +470,21 @@
   "LIVE_NOT_ELIGIBLE": {
     "title": "Cuenta muy nueva",
     "description": "Para crear un torneo en vivo, tu cuenta necesita al menos 30 días."
+  },
+  "LISTEN_LINK_NOT_FOUND": {
+    "title": "Enlace no encontrado",
+    "description": "El enlace ya no está disponible."
+  },
+  "LISTEN_LINK_NOT_ALLOWED": {
+    "title": "Enlace no admitido",
+    "description": "Pega el enlace de un video o una lista de YouTube, o de una canción, un disco o un artista de Spotify. Los canales, las búsquedas y los enlaces acortados no sirven."
+  },
+  "LISTEN_LINK_WRONG_TYPE": {
+    "title": "Enlace de otro tipo",
+    "description": "Ese enlace es de otro tipo de contenido. Para una canción, usa una canción o un video; para un disco, también vale un disco o una lista."
+  },
+  "LISTEN_LINK_REMOVED": {
+    "title": "Enlace retirado",
+    "description": "Moderación retiró ese enlace de este participante. Puedes poner otro."
   }
 }

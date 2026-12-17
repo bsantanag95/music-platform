@@ -338,3 +338,14 @@ JavaScript. Páginas de 24.
 - **Portada:** sin filtros no repite lo destacado; si no queda nada más, no hay lista. La tanda de duelos conserva los suyos al filtrar.
 - **Géneros:** regla en `business-rules.md`. Deducirlos cuesta unos 100 ms con 2.000 torneos, así que se guardan 10 minutos en memoria: un torneo nuevo
   sale en la lista al momento, pero en los filtros de género puede tardar eso. Medido en scratch con 2.012 torneos: 49–105 ms y 7 consultas por página.
+
+## Escuchar antes de votar (`add-tournament-listen-links`, 2026-12-17)
+
+Nadie conoce a todos los participantes de un torneo, y quien no los conoce vota al azar. ADR 0091.
+
+- **El menú** (`ListenMenu`) está en las tres tarjetas donde se vota: `DuelCard` (página del duelo, portada e Inicio), `BracketPlay` y `LiveMatchCard`. Es igual
+  en los dos lados: si un solo lado tuviera botón, parecería el recomendado. Siempre ofrece las dos búsquedas, así que un enlace caído tiene alternativa.
+- **Nunca vota:** es hermano del botón de votar, no hijo, y se queda con sus flechas y su Escape, que en el juego y en el duelo votan o salen.
+- **El editor** (`ListenLinksEditor`), «Enlaces para escuchar», va plegado en la página propia del cuadro, la liga y el torneo en vivo, y solo lo ve su creador.
+  Está ahí y no en los formularios de crear para no alargarlos y para que se pueda completar después.
+- **Lo que no hace:** reproducir dentro de la app (la CSP sigue con `frame-src 'none'`), contar quién escuchó ni exigirlo para votar.

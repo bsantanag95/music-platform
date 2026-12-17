@@ -142,7 +142,7 @@ Conserva motivo, actor, fechas de inicio/expiración y revocación. No elimina c
 
 ## `content_report` y `moderation_action`
 
-`content_report` recibe reportes de comentarios, reseñas o perfiles de usuario (`comment_id`,
+`content_report` recibe reportes de comentarios, reseñas, perfiles de usuario, conciertos o enlaces «Escuchar» (`comment_id`,
 `review_id` o `user_id`, exactamente uno — migración `0024`) y evita reportes pendientes duplicados
 por autor y objetivo. `moderation_action` registra ocultaciones/restauraciones, resoluciones y
 descartes de reportes y suspensiones/revocaciones sociales con su actor, objetivo (comentario,
@@ -1618,6 +1618,17 @@ atómicas desde `src/db/shared-limits.ts`.
   crean al cerrar la anterior.
 - `moderation_action.live_tournament_id` (SET NULL) entra en `moderation_action_target_check`; `share_event.target_kind` admite `live` y
   `share_event.format`, `video`.
+
+## Enlaces «Escuchar» (migración `0121`, openspec `add-tournament-listen-links`, ADR 0091)
+
+- `listen_link`: el enlace de un participante dentro de un torneo. Dos arcos exclusivos: el torneo (`tournament_id`/`league_id`/`live_tournament_id`) y
+  el participante (`artist_id`/`release_group_id`/`recording_id`), todos `CASCADE`, con `container_ref` y `ref` generadas. `provider`
+  (`youtube`/`spotify`), `media_type` (`video`/`playlist`/`track`/`album`/`artist`) y `media_id`: nunca la dirección pegada. `chk_listen_link_media` fija la forma
+  del identificador por servicio y `chk_listen_link_media_entity`, qué vale para cada tipo de participante.
+- `uq_listen_link_current (container_ref, ref) WHERE removed_at IS NULL`: uno vigente por participante. Cambiarlo llena `removed_at` e inserta otro; si
+  nadie lo reportó ni moderación lo retiró (`hidden_at`), la fila se borra. No guarda quién lo puso: es de quien creó el torneo.
+- `content_report.listen_link_id` (`CASCADE`, un reporte abierto por persona y enlace) y `moderation_action.listen_link_id` (`SET NULL`) entran en sus
+  `CHECK` de objetivo.
 
 ## Grupos + eliminación (migración `0115`, openspec `add-tournaments-phase4`, ADR 0084)
 

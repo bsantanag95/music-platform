@@ -39,12 +39,14 @@ const item = (n: number, score: { stars: string; detailedScore: number | null } 
   target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: "Banda", coverThumbUrl: null },
   score,
   face: { imageUrl: null, imageCredit: null, initials: `D${n}`, color: "#333333" },
+  listen: null,
 });
 const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   id: ID,
   kind: "bracket",
   title: "Cuadro de Banda",
   tournamentId: "30000000-0000-4000-8000-000000000001",
+  editsListenLinks: false,
   entityType: "release-group",
   size: 4,
   layout: "knockout",
@@ -303,6 +305,36 @@ describe("jugar el cuadro", () => {
     if (!screen.queryByRole("button", { name: "Cambiar" })) await user.click(rounds().getByRole("button", { name: /Disco 4/ }));
     await user.click(screen.getByRole("button", { name: "Cambiar" }));
     await waitFor(() => expect(mocks.picks).toHaveBeenCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(4), automatic: false }]));
+  });
+
+  it("escuchar no elige ni sale del juego: ni las flechas, ni Escape, ni escribir un reporte (spec listen-links)", async () => {
+    const user = userEvent.setup();
+    const link = { id: "40000000-0000-4000-8000-000000000001", provider: "youtube", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } as const;
+    open({ items: [{ ...item(1), listen: link }, item(2), item(3), item(4)] }, "?view=play");
+    await user.click(screen.getByRole("button", { name: "Escuchar: Disco 1" }));
+    expect(screen.getByRole("link", { name: "Escuchar en YouTube" })).toHaveAttribute("href", link.url);
+    await user.keyboard("{ArrowDown}{ArrowRight}");
+    expect(screen.getByRole("link", { name: "Buscar en Spotify" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(game()).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Escuchar: Disco 1" })).toHaveFocus();
+    await user.keyboard("{ArrowRight}{Enter}");
+    await user.click(screen.getByRole("button", { name: "Reportar enlace" }));
+    await user.type(screen.getByRole("textbox"), "zzz");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(game()).toBeInTheDocument();
+    expect(mocks.picks).not.toHaveBeenCalled();
+    // Cerrado el menú, Escape vuelve a ser del juego.
+    await user.keyboard("{Escape}");
+    expect(game()).not.toBeInTheDocument();
+  });
+
+  it("solo quien creó el torneo ve «Enlaces para escuchar»", () => {
+    open();
+    expect(screen.queryByText("Enlaces para escuchar")).not.toBeInTheDocument();
+    open({ editsListenLinks: true });
+    expect(screen.getByText("Enlaces para escuchar")).toBeInTheDocument();
   });
 
   it("grupos: un duelo a la vez, se resuelve por grupo en el cuadro y la eliminación espera", async () => {

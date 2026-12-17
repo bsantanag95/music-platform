@@ -638,6 +638,20 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Quien modera puede ocultar y restaurar un torneo (oculto, su página da 404) y ve una señal en los lados con 10 votos o más de los que la mitad
   o más son de cuentas con menos de 7 días al votar. La señal no cambia el resultado.
 
+## Enlaces «Escuchar» (`add-tournament-listen-links`, ADR 0091)
+
+- Junto a cada lado de un cruce o un duelo hay un «Escuchar» con las búsquedas en YouTube y Spotify y, primero, el enlace de quien creó el torneo, si lo
+  puso. Escuchar no vota, no es requisito para votar y no se registra.
+- El enlace es del participante dentro de su torneo: sirve en todas las rondas y, en una liga, en todas las temporadas. En un duelo directo no hay
+  enlaces, solo búsquedas: no tiene dueño.
+- Lo pone quien creó la liga, el torneo en vivo o el cuadro de origen; quien juega con «Arma la tuya» lo ve y no lo edita. Es opcional y se puede
+  cambiar en cualquier momento, también con votos: no cambia participantes, cruces ni resultados. Sin nadie que lo edite (cuenta o cuadro de origen
+  borrados), los enlaces quedan como están.
+- Solo se aceptan contenidos de YouTube (video, Short, lista) y Spotify (canción, disco, artista). Para una canción, un video o una canción; para un disco,
+  además una lista de YouTube o un disco; para un artista, además su página de Spotify. No se comprueba que el contenido exista ni que corresponda.
+- Cualquier cuenta lo reporta una vez mientras su reporte siga abierto. Retirarlo lo oculta para todos, resuelve sus reportes y avisa en el editor; ese mismo
+  contenido no se puede volver a poner a ese participante, otro sí.
+
 ## Grupos + eliminación (`add-tournaments-phase4`, ADR 0084)
 
 - Un cuadro (y su torneo) es de eliminación directa o de grupos + eliminación. Grupos: 8, 16, 32 o 64 participantes en grupos de 4
