@@ -7,6 +7,7 @@ import { z } from "zod";
 import { INSTRUMENTS } from "@/lib/musicians";
 import { TIER_COUNT } from "@/lib/laminas/tiers";
 import { DiaryAudienceSchema } from "./common";
+import { ListenLinkSchema } from "./listen-links";
 
 // Láminas Top N (openspec: add-top-n-lamina-phase1).
 export const LaminaFormatSchema = z.enum(["top5", "top10", "grid9"]);
@@ -133,7 +134,7 @@ export const BracketFaceSchema = z.object({
 export type BracketFace = z.infer<typeof BracketFaceSchema>;
 // Torneo de músicos (add-musician-tournaments): el instrumento es del torneo; `bands`, hasta dos bandas donde cada uno lo toca.
 export const InstrumentSchema = z.enum(INSTRUMENTS);
-export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema, bands: z.array(z.string()).max(2) });
+export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema, bands: z.array(z.string()).max(2), listen: ListenLinkSchema.nullable() });
 export const BracketDetailSchema = z.object({
   id: z.uuid(),
   kind: z.literal("bracket"),
@@ -143,6 +144,8 @@ export const BracketDetailSchema = z.object({
   size: BracketSizeSchema,
   layout: BracketLayoutSchema,
   tournamentId: z.uuid(),
+  // El dueño del cuadro creó su torneo: puede poner los enlaces «Escuchar» (add-tournament-listen-links). «Arma la tuya» no.
+  editsListenLinks: z.boolean(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),

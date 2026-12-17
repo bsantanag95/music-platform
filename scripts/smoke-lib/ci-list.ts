@@ -58,6 +58,7 @@ export const CI_SMOKES: readonly string[] = [
   "bracket-groups",
   "leagues",
   "live",
+  "listen-links",
   // Conciertos, géneros y premios
   "concerts",
   "community-concerts",

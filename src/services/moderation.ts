@@ -6,6 +6,7 @@ import {
   comment,
   contentReport,
   league,
+  listenLink,
   liveTournament,
   moderationAction,
   review,
@@ -15,7 +16,7 @@ import {
 import { requirePermissionForUser } from "@/services/auth/authorization";
 import { emitNotifications } from "@/services/notifications/emit";
 
-type ReportTarget = { commentId: string } | { reviewId: string } | { userId: string };
+type ReportTarget = { commentId: string } | { reviewId: string } | { userId: string } | { listenLinkId: string };
 
 export async function reportContent(
   reporterId: string,
@@ -34,6 +35,13 @@ export async function reportContent(
       .from(review)
       .where(eq(review.id, target.reviewId));
     if (!existing) throw new ApiError("REVIEW_NOT_FOUND", 404, "La reseña no existe");
+  } else if ("listenLinkId" in target) {
+    // Solo el enlace que se está mostrando: uno cambiado o retirado ya no lo ve nadie.
+    const [existing] = await db
+      .select({ id: listenLink.id })
+      .from(listenLink)
+      .where(and(eq(listenLink.id, target.listenLinkId), isNull(listenLink.removedAt), isNull(listenLink.hiddenAt)));
+    if (!existing) throw new ApiError("LISTEN_LINK_NOT_FOUND", 404, "El enlace no existe");
   } else {
     if (target.userId === reporterId) {
       throw new ApiError("VALIDATION_ERROR", 400, "No podés reportarte a vos mismo");
@@ -312,6 +320,36 @@ export async function restoreLive(actorId: string, liveTournamentId: string, rea
   await setLiveModeration(actorId, liveTournamentId, reason, "restore");
 }
 
+/**
+ * Retirar o restaurar un enlace «Escuchar» (openspec: add-tournament-listen-links, ADR 0091). Como una liga, sin aviso a su creador, que
+ * lo ve en el editor. Resuelve los reportes abiertos del enlace. Restaurar uno que ya se cambió no desplaza al que está en uso.
+ */
+async function setListenLinkModeration(actorId: string, linkId: string, reason: string, action: "hide" | "restore"): Promise<void> {
+  await requirePermissionForUser(actorId, "moderation.review_content");
+  const normalized = normalizedReason(reason);
+  await db.transaction(async (tx) => {
+    const [target] = await tx
+      .update(listenLink)
+      .set({ hiddenAt: action === "hide" ? new Date() : null })
+      .where(eq(listenLink.id, linkId))
+      .returning({ id: listenLink.id });
+    if (!target) throw new ApiError("LISTEN_LINK_NOT_FOUND", 404, "El enlace no existe");
+    await tx
+      .update(contentReport)
+      .set({ status: "resolved", resolvedBy: actorId, resolvedAt: new Date() })
+      .where(and(eq(contentReport.listenLinkId, linkId), eq(contentReport.status, "pending")));
+    await tx.insert(moderationAction).values({ actorId, action, listenLinkId: linkId, reason: normalized });
+  });
+}
+
+export async function hideListenLink(actorId: string, linkId: string, reason: string): Promise<void> {
+  await setListenLinkModeration(actorId, linkId, reason, "hide");
+}
+
+export async function restoreListenLink(actorId: string, linkId: string, reason: string): Promise<void> {
+  await setListenLinkModeration(actorId, linkId, reason, "restore");
+}
+
 export async function updateReportStatus(
   actorId: string,
   reportId: string,
@@ -332,6 +370,7 @@ export async function updateReportStatus(
     commentId: report.commentId,
     reviewId: report.reviewId,
     userId: report.userId,
+    listenLinkId: report.listenLinkId,
     reason: status === "resolved" ? "Resolución de reporte" : "Descarte de reporte",
   });
   return report;

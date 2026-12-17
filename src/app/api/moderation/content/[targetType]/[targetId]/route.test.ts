@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   restoreLeague: vi.fn(),
   hideLive: vi.fn(),
   restoreLive: vi.fn(),
+  hideListenLink: vi.fn(),
+  restoreListenLink: vi.fn(),
 }));
 
 vi.mock("@/services/concerts/community", () => ({
@@ -36,6 +38,8 @@ vi.mock("@/services/moderation", () => ({
   restoreLeague: mocks.restoreLeague,
   hideLive: mocks.hideLive,
   restoreLive: mocks.restoreLive,
+  hideListenLink: mocks.hideListenLink,
+  restoreListenLink: mocks.restoreListenLink,
 }));
 
 const TARGET_ID = "00000000-0000-4000-8000-000000000004";
@@ -141,6 +145,14 @@ describe("PATCH acciones de moderación sobre contenido", () => {
     expect((await patch("live", TARGET_ID, { action: "restore", reason: "Revisado" })).status).toBe(200);
     expect(mocks.restoreLive).toHaveBeenCalledWith("moderator", TARGET_ID, "Revisado");
     expect(mocks.hideLeague).not.toHaveBeenCalled();
+  });
+
+  it("oculta y restaura un enlace «Escuchar» (add-tournament-listen-links)", async () => {
+    mocks.requirePermission.mockResolvedValue({ id: "moderator" });
+    expect((await patch("listen-link", TARGET_ID, { action: "hide", reason: "Es otra canción" })).status).toBe(200);
+    expect(mocks.hideListenLink).toHaveBeenCalledWith("moderator", TARGET_ID, "Es otra canción");
+    expect((await patch("listen-link", TARGET_ID, { action: "restore", reason: "Revisado" })).status).toBe(200);
+    expect(mocks.restoreListenLink).toHaveBeenCalledWith("moderator", TARGET_ID, "Revisado");
   });
 
   it("propaga 404 cuando el objetivo no existe", async () => {

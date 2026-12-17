@@ -3,6 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { LeagueSeasonButton } from "@/components/leagues/LeagueSeasonButton";
+import { ListenLinksEditor } from "@/components/listen/ListenLinksEditor";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
@@ -96,6 +97,8 @@ async function LeaguePage({ params, searchParams }: LeaguePageProps) {
         ) : null}
         {finished && latest && viewerId !== null && viewerId === page.ownerId ? <LeagueSeasonButton leagueId={page.id} next={page.season.number + 1} /> : null}
       </header>
+
+      {viewerId !== null && viewerId === page.ownerId ? <ListenLinksEditor container="league" id={page.id} /> : null}
 
       {page.currentMatchday ? (
         <section aria-labelledby="league-matchday" className="flex flex-col gap-4">

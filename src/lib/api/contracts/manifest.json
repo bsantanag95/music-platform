@@ -1210,6 +1210,32 @@
     },
     {
       "method": "GET",
+      "route": "/api/listen-links",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/listen-links",
+          "name": "ListenLinksResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/listen-links.ts:14"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/listen-links",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/listen-links",
+          "name": "SetListenLinkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/listen-links.ts:17"
+      ]
+    },
+    {
+      "method": "GET",
       "route": "/api/lists/discover",
       "schemas": [
         {
@@ -2965,7 +2991,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:142"
+        "src/components/moderation/ModerationConsole.tsx:143"
       ]
     },
     {
@@ -2978,7 +3004,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:105"
+        "src/components/moderation/ModerationConsole.tsx:106"
       ]
     },
     {
@@ -2991,7 +3017,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:75"
+        "src/components/moderation/ModerationConsole.tsx:76"
       ]
     },
     {
@@ -3005,7 +3031,8 @@
       ],
       "callers": [
         "src/components/profiles/ProfileModerationActions.tsx:45",
-        "src/components/social/ContentActions.tsx:65"
+        "src/components/social/ContentActions.tsx:65",
+        "src/lib/api/listen-links.ts:21"
       ]
     },
     {
@@ -3018,8 +3045,8 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:112",
-        "src/components/moderation/ModerationConsole.tsx:160"
+        "src/components/moderation/ModerationConsole.tsx:113",
+        "src/components/moderation/ModerationConsole.tsx:161"
       ]
     },
     {
@@ -3032,7 +3059,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:191"
+        "src/components/moderation/ModerationConsole.tsx:192"
       ]
     },
     {
@@ -3045,7 +3072,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:182",
+        "src/components/moderation/ModerationConsole.tsx:183",
         "src/components/profiles/ProfileModerationActions.tsx:71",
         "src/components/social/ContentActions.tsx:90"
       ]
@@ -3060,7 +3087,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:203"
+        "src/components/moderation/ModerationConsole.tsx:204"
       ]
     },
     {

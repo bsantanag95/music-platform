@@ -4,9 +4,10 @@
 El torneo como agregado de cuadros personales: participantes y siembra fijos, un cuadro por cuenta, qué elecciones cuentan como voto (solo las hechas a mano) y cómo se resuelve y mantiene al día el cuadro de la comunidad.
 ## Requirements
 ### Requirement: Torneo como conjunto fijo de participantes
-Cada cuadro SHALL pertenecer a un torneo: el conjunto de sus participantes (tipo, tamaño y entidades del catálogo) y la
-siembra del cuadro que lo originó. Crear un cuadro desde cero SHALL crear su torneo. Los participantes de un torneo SHALL
-ser fijos. Los cuadros existentes antes de este cambio SHALL quedar cada uno en un torneo propio con sus participantes y
+Cada cuadro SHALL pertenecer a un torneo: el conjunto de sus participantes (tipo, tamaño, entidades del
+catálogo y, si es de músicos, instrumento) y la
+siembra del cuadro que lo originó. Crear un cuadro desde cero SHALL crear su torneo. Los participantes y el instrumento de un torneo SHALL
+ser fijos, y un cuadro armado sobre él SHALL tener su mismo instrumento. Los cuadros existentes antes de este cambio SHALL quedar cada uno en un torneo propio con sus participantes y
 su siembra.
 
 #### Scenario: Cuadro nuevo
@@ -16,6 +17,10 @@ su siembra.
 #### Scenario: Cuadro de la fase 1
 - **WHEN** se aplica la migración sobre una base con cuadros de la fase 1
 - **THEN** cada cuadro queda en un torneo propio con sus participantes y su siembra
+
+#### Scenario: Arma la tuya en un torneo de músicos
+- **WHEN** alguien toca "Arma la tuya" en un torneo de bateristas
+- **THEN** su cuadro es de bateristas, con los mismos participantes
 
 ### Requirement: Arma la tuya sobre un cuadro
 Quien puede ver un cuadro o la página de su torneo SHALL poder armar el suyo en ese torneo: un cuadro propio nuevo con
@@ -61,7 +66,7 @@ El torneo SHALL tener un cuadro de la comunidad con la siembra del cuadro origin
 SHALL ganarlo, en este orden: quien tiene más votos directos contra el otro en ese torneo; si no hay votos directos o hay
 empate, quien tiene mayor fuerza en un modelo de comparación por pares (Bradley-Terry) ajustado con todas las preferencias
 del torneo; si ninguno de los dos tiene preferencias, quien tiene mayor nota media de la casa; y si persiste el empate, la
-mejor siembra. Cada cruce SHALL indicar cuántos votos directos lo respaldan y con qué criterio se resolvió. El cuadro de la
+mejor siembra. En un torneo de músicos la nota media MUST NOT usarse: decide la siembra. Cada cruce SHALL indicar cuántos votos directos lo respaldan y con qué criterio se resolvió. El cuadro de la
 comunidad SHALL mostrarse solo desde 3 jugadas; antes, SHALL decirse cuántas faltan.
 
 #### Scenario: Votos directos
@@ -75,6 +80,10 @@ comunidad SHALL mostrarse solo desde 3 jugadas; antes, SHALL decirse cuántas fa
 #### Scenario: Pocas jugadas
 - **WHEN** un torneo tiene 2 jugadas
 - **THEN** su página dice que falta 1 jugada para ver el cuadro de la comunidad
+
+#### Scenario: Torneo de músicos sin votos en un cruce
+- **WHEN** en un torneo de guitarristas nadie resolvió a mano un cruce y uno de los dos tiene mejor nota media como artista
+- **THEN** pasa el de mejor siembra
 
 ### Requirement: Resultado recalculado y guardado
 El resultado de la comunidad SHALL recalcularse cuando cambian las elecciones que cuentan en un torneo (en segundo plano,

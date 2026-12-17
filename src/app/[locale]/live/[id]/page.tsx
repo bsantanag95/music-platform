@@ -3,6 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { BracketRoundsView, stageKey } from "@/components/laminas/BracketRoundsView";
+import { ListenLinksEditor } from "@/components/listen/ListenLinksEditor";
 import { LiveClock } from "@/components/live/LiveClock";
 import { LiveMatchCard } from "@/components/live/LiveMatchCard";
 import { ShareAction } from "@/components/share/ShareAction";
@@ -72,6 +73,8 @@ async function LiveTournamentPage({ params }: LivePageProps) {
         </p>
         {current ? <LiveClock target={current.state === "open" ? current.closesAt : current.opensAt} state={current.state} /> : null}
       </header>
+
+      {viewerId !== null && viewerId === page.ownerId ? <ListenLinksEditor container="live" id={page.id} /> : null}
 
       {champion ? (
         <section aria-label={tBracket("champion")} className="flex flex-col gap-1 rounded-xl border border-amber/40 bg-ink-surface p-5" data-live-champion>

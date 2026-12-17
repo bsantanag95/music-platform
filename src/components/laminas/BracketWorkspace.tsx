@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { OwnShareButton } from "@/components/share/OwnShareSheet";
+import { ListenLinksEditor } from "@/components/listen/ListenLinksEditor";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Link, useRouter } from "@/i18n/navigation";
 import { deleteLamina } from "@/lib/api/laminas";
@@ -237,6 +238,14 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
         <BracketBoard items={shownItems} picks={bracket.picks} layout={bracket.layout} action={seedOrder ? { type: "swap", selected, onSelect: swap } : undefined} />
         <BoardCredits items={items} />
       </section>
+
+      {bracket.editsListenLinks ? (
+        <ListenLinksEditor
+          container="tournament"
+          id={bracket.tournamentId}
+          onSaved={({ targetId, link }) => game.setListen(targetId, link && !link.hidden ? { id: link.id, provider: link.provider, url: link.url } : null)}
+        />
+      ) : null}
 
       <button type="button" onClick={() => setConfirming("delete")} className={`${QUIET} w-fit text-danger`}>
         {t("delete")}

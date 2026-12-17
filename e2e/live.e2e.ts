@@ -43,7 +43,7 @@ test("crea un torneo en vivo y vota un cruce de la ronda abierta", async ({ page
   await expect(matches).toHaveCount(2);
 
   // Siembra: la 1 contra la 4. Se vota aquí mismo y el reparto aparece.
-  const vote = matches.first().getByRole("button", { name: entrants[0]! });
+  const vote = matches.first().getByRole("button", { name: `Votar por ${entrants[0]}` });
   await waitForHydration(vote);
   await vote.click();
   await expect(matches.first().getByRole("button", { name: `${entrants[0]}: 100 %` })).toHaveAttribute("aria-pressed", "true");

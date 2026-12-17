@@ -46,6 +46,7 @@ import type {
 } from "../lib/catalog-reports";
 import type { ReleaseGroupOrigin } from "../lib/manual-releases";
 import type { WatchLinkSource, WatchOfferKind, WatchProvider } from "../lib/watch-links";
+import type { ListenMediaType, ListenProvider } from "../lib/listen-links";
 import type { CatalogCorrectionField, CorrectionColumns } from "../lib/catalog-corrections";
 
 /**
@@ -292,6 +293,8 @@ export const contentReport = pgTable(
     userId: uuid("user_id").references(() => appUser.id, { onDelete: "cascade" }),
     // Reporte de un concierto compartido y su motivo cerrado (migración 0093, add-shared-concerts-phase2).
     concertId: uuid("concert_id").references((): AnyPgColumn => concert.id, { onDelete: "cascade" }),
+    // Enlace «Escuchar» de un torneo (migración 0121).
+    listenLinkId: uuid("listen_link_id").references((): AnyPgColumn => listenLink.id, { onDelete: "cascade" }),
     reasonCode: text("reason_code"), // 'did_not_happen' | 'duplicate' | 'wrong_data'
     reason: text("reason").notNull(),
     status: text("status").notNull().default("pending"),
@@ -309,7 +312,7 @@ export const contentReport = pgTable(
     check("chk_content_report_status", sql`${t.status} IN ('pending', 'resolved', 'dismissed')`),
     check(
       "chk_content_report_target",
-      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.userId}, ${t.concertId}) = 1`,
+      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.userId}, ${t.concertId}, ${t.listenLinkId}) = 1`,
     ),
     check(
       "chk_content_report_reason_code",
@@ -319,6 +322,10 @@ export const contentReport = pgTable(
     uniqueIndex("uq_content_report_open_concert")
       .on(t.reporterId, t.concertId)
       .where(sql`${t.concertId} IS NOT NULL AND ${t.status} = 'pending'`),
+    uniqueIndex("uq_content_report_open_listen_link")
+      .on(t.reporterId, t.listenLinkId)
+      .where(sql`${t.listenLinkId} IS NOT NULL AND ${t.status} = 'pending'`),
+    index("idx_content_report_listen_link").on(t.listenLinkId).where(sql`${t.listenLinkId} IS NOT NULL`),
     // Quien resolvió puede desaparecer (SET NULL): se exige la fecha si hay actor, no al revés (0109).
     check("chk_content_report_resolved", sql`${t.resolvedBy} IS NULL OR ${t.resolvedAt} IS NOT NULL`),
   ],
@@ -343,6 +350,8 @@ export const moderationAction = pgTable(
     leagueId: uuid("league_id").references((): AnyPgColumn => league.id, { onDelete: "set null" }),
     // Torneo en vivo moderado (migración 0117).
     liveTournamentId: uuid("live_tournament_id").references((): AnyPgColumn => liveTournament.id, { onDelete: "set null" }),
+    // Enlace «Escuchar» moderado (migración 0121).
+    listenLinkId: uuid("listen_link_id").references((): AnyPgColumn => listenLink.id, { onDelete: "set null" }),
     reason: text("reason").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -350,13 +359,14 @@ export const moderationAction = pgTable(
     // Claves foráneas indexadas y una posición por persona (0100, fix-db-medium-priority).
     index("idx_moderation_action_user").on(t.userId).where(sql`${t.userId} IS NOT NULL`),
     index("idx_moderation_action_created").on(t.createdAt),
+    index("idx_moderation_action_listen_link").on(t.listenLinkId).where(sql`${t.listenLinkId} IS NOT NULL`),
     check(
       "chk_moderation_action_action",
       sql`${t.action} IN ('hide', 'restore', 'report_resolve', 'report_dismiss', 'suspend_social', 'revoke_social', 'merge')`,
     ),
     check(
       "chk_moderation_action_target",
-      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}, ${t.leagueId}, ${t.liveTournamentId}) <= 1`,
+      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}, ${t.leagueId}, ${t.liveTournamentId}, ${t.listenLinkId}) <= 1`,
     ),
   ],
 );
@@ -3472,3 +3482,44 @@ export const liveMatch = pgTable(
 );
 
 export type LiveMatchRow = typeof liveMatch.$inferSelect;
+
+/**
+ * Enlace «Escuchar» de un participante, puesto por quien creó el cuadro, la liga o el torneo en vivo (migración 0121, ADR 0091). Se
+ * guarda el contenido, no la dirección (`src/lib/listen-links.ts` la arma). `removed_at`: lo cambió o lo quitó su creador; `hidden_at`: lo
+ * retiró moderación.
+ */
+export const listenLink = pgTable(
+  "listen_link",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tournamentId: uuid("tournament_id").references(() => tournament.id, { onDelete: "cascade" }),
+    leagueId: uuid("league_id").references(() => league.id, { onDelete: "cascade" }),
+    liveTournamentId: uuid("live_tournament_id").references(() => liveTournament.id, { onDelete: "cascade" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "cascade" }),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "cascade" }),
+    recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "cascade" }),
+    containerRef: uuid("container_ref").generatedAlwaysAs(sql`COALESCE(tournament_id, league_id, live_tournament_id)`),
+    ref: uuid("ref").generatedAlwaysAs(sql`COALESCE(artist_id, release_group_id, recording_id)`),
+    provider: text("provider").$type<ListenProvider>().notNull(),
+    mediaType: text("media_type").$type<ListenMediaType>().notNull(),
+    mediaId: text("media_id").notNull(),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_listen_link_current").on(t.containerRef, t.ref).where(sql`${t.removedAt} IS NULL`),
+    index("idx_listen_link_hidden").on(t.containerRef, t.ref).where(sql`${t.hiddenAt} IS NOT NULL`),
+    index("idx_listen_link_tournament").on(t.tournamentId).where(sql`${t.tournamentId} IS NOT NULL`),
+    index("idx_listen_link_league").on(t.leagueId).where(sql`${t.leagueId} IS NOT NULL`),
+    index("idx_listen_link_live").on(t.liveTournamentId).where(sql`${t.liveTournamentId} IS NOT NULL`),
+    index("idx_listen_link_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
+    index("idx_listen_link_release_group").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
+    index("idx_listen_link_recording").on(t.recordingId).where(sql`${t.recordingId} IS NOT NULL`),
+    check("chk_listen_link_container", sql`num_nonnulls(${t.tournamentId}, ${t.leagueId}, ${t.liveTournamentId}) = 1`),
+    check("chk_listen_link_entity", sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`),
+    // Las formas admitidas de cada contenido (`chk_listen_link_media`, `chk_listen_link_media_entity`) viven en la migración 0121.
+  ],
+);
+
+export type ListenLinkRow = typeof listenLink.$inferSelect;

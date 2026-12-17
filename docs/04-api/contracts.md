@@ -2789,6 +2789,21 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
 - Los datos de compartir (`GET /api/share/payload/{kind}/{ref}` y los que la página pasa a la hoja) suman `video` en un cuadro o un torneo en vivo con
   campeón: el guion de textos que el navegador dibuja y graba. `POST /api/share/events` admite `format: "video"`.
 
+## Enlaces «Escuchar» (`add-tournament-listen-links`, ADR 0091)
+
+- `GET /api/listen-links?container=tournament|league|live&id=` (sesión, solo quien creó el torneo): `{ entityType, items }` con cada participante
+  `{ targetId, name, artistName, link }`; `link` es `{ id, provider: "youtube"|"spotify", url, hidden }` o `null`. `hidden`: lo retiró moderación.
+  `INVALID_TARGET` (404), `PERMISSION_DENIED` (403). En un cuadro, `id` es el de su torneo (`tournamentId`).
+- `PUT /api/listen-links` (sesión, solo quien creó el torneo): `{ container, id, targetId, url: string | null }` → `{ item }`; `null` lo quita. La `url`
+  devuelta es la construida con el identificador guardado, sin parámetros. Errores: `LISTEN_LINK_NOT_ALLOWED` (400, no es un contenido admitido),
+  `LISTEN_LINK_WRONG_TYPE` (400, no corresponde al tipo del participante), `LISTEN_LINK_REMOVED` (409, moderación retiró ese contenido de ese
+  participante), `INVALID_TARGET` (404), `PERMISSION_DENIED` (403), `SOCIAL_SUSPENSION_ACTIVE` (403), `RATE_LIMITED` (429).
+- El enlace vigente sale como `listen: { id, provider, url } | null` en cada ítem de un cuadro y, por lado, en `duel.listen.a`/`.b` (siempre `null` en un
+  duelo directo). El cuadro suma `editsListenLinks`: si quien lo mira edita los de su torneo.
+- `POST /api/moderation/reports` admite `targetType: "listen-link"` (`LISTEN_LINK_NOT_FOUND`, 404, si ya no está vigente) y cada reporte de la cola trae
+  `listenLink` (`{ id, url, hidden, replaced, targetName, targetArtistName, tournament: { title, href } }` o `null`).
+- `PATCH /api/moderation/content/listen-link/{id}`: `{ action: "hide"|"restore", reason }`; resuelve sus reportes abiertos.
+
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 
 - `POST /api/curation/releases`: `{ artistId, title, releaseType, date?, sourceUrl, tracks: [{ title, durationSec | null }], reportId?, confirmDuplicate? }`.

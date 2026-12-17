@@ -19,15 +19,16 @@ type ReportData = z.infer<typeof ModerationReportsResponseSchema>;
 type Restriction = z.infer<typeof SocialRestrictionsResponseSchema>["restrictions"][number];
 
 const STATUS_OPTIONS = ["pending", "resolved", "dismissed"] as const;
-const TARGET_OPTIONS = ["comment", "review", "user", "concert"] as const;
+const TARGET_OPTIONS = ["comment", "review", "user", "concert", "listen-link"] as const;
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 function targetIdOf(report: Report): string | null {
-  return report.comment?.id ?? report.review?.id ?? report.concert?.id ?? null;
+  return report.comment?.id ?? report.review?.id ?? report.concert?.id ?? report.listenLink?.id ?? null;
 }
 
 function moderationStatusOf(report: Report): string | null {
   if (report.concert?.id) return report.concert.status === "hidden" ? "hidden" : "visible";
+  if (report.listenLink) return report.listenLink.hidden ? "hidden" : "visible";
   return report.comment?.moderationStatus ?? report.review?.moderationStatus ?? null;
 }
 
@@ -107,8 +108,8 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
         moderationSchemas.ModerationActionResponseSchema,
         { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, reason }) },
       );
-      // En un concierto, la acción ya resuelve sus reportes abiertos (add-shared-concerts-phase2).
-      if (report.targetType !== "concert") {
+      // En un concierto y en un enlace «Escuchar», la acción ya resuelve sus reportes abiertos.
+      if (report.targetType !== "concert" && report.targetType !== "listen-link") {
         await apiFetch(`/api/moderation/reports/${report.id}`, moderationSchemas.ModerationActionResponseSchema, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -283,6 +284,17 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
+                    </div>
+                  ) : report.listenLink ? (
+                    <div className="mt-3 flex flex-col gap-1">
+                      <p className="font-display text-lg text-paper">{[report.listenLink.targetName, report.listenLink.targetArtistName].filter(Boolean).join(" · ")}</p>
+                      <a href={report.listenLink.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="w-fit break-all font-data text-sm text-amber underline">
+                        {report.listenLink.url}
+                      </a>
+                      <Link href={report.listenLink.tournament.href} className="w-fit font-data text-xs text-paper-muted underline hover:text-paper">
+                        {report.listenLink.tournament.title ?? t("listenLink.tournament")}
+                      </Link>
+                      {report.listenLink.replaced ? <p className="font-data text-xs text-amber">{t("listenLink.replaced")}</p> : null}
                     </div>
                   ) : (
                     <>

@@ -476,5 +476,40 @@
     "label": "Fotos:",
     "toggle": "Créditos de las fotos",
     "subject": "{name}, por"
+  },
+  "listen": {
+    "group": "Escuchar antes de votar",
+    "label": "Escuchar",
+    "open": "Escuchar: {name}",
+    "creatorLink": "Escuchar en {provider}",
+    "search": "Buscar en {provider}",
+    "report": "Reportar enlace",
+    "reportTitle": "Reportar el enlace de {name}",
+    "reportReason": "¿Qué tiene de malo el enlace?",
+    "reportSubmit": "Enviar reporte",
+    "reportSent": "Recibimos tu reporte. Moderación va a revisar el enlace.",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "editor": {
+      "title": "Enlaces para escuchar",
+      "count": "{count} de {total} con enlace",
+      "intro": "Pon un enlace de YouTube o Spotify para que quien no conozca a un participante pueda escucharlo antes de votar. Es opcional: donde no pongas ninguno, se ofrece una búsqueda. Puedes cambiarlos cuando quieras y los votos no se tocan.",
+      "accepts": {
+        "artist": "Vale un video o una lista de YouTube, o una canción, un disco o la página del artista en Spotify.",
+        "release-group": "Vale un video o una lista de YouTube, o una canción o un disco de Spotify.",
+        "recording": "Vale un video de YouTube o una canción de Spotify."
+      },
+      "placeholder": "Pega un enlace",
+      "save": "Guardar",
+      "saveFor": "Guardar el enlace de {name}",
+      "remove": "Quitar",
+      "removeFor": "Quitar el enlace de {name}",
+      "saved": "Enlace guardado.",
+      "removed": "Enlace quitado.",
+      "hidden": "Moderación retiró el enlace que habías puesto. Puedes poner otro.",
+      "loading": "Cargando participantes…",
+      "loadError": "No se pudieron cargar los participantes.",
+      "retry": "Reintentar"
+    }
   }
 }
