@@ -21,7 +21,7 @@ describe("ProgressRowMeta", () => {
       <ProgressRowMeta
         nextUp={nextUp}
         lastListenedAt="2026-01-01T00:00:00.000Z"
-        selectedCount={12}
+        selectedCount={37}
         complete={false}
         emptyLabel="vacía"
       />,
@@ -29,7 +29,7 @@ describe("ProgressRowMeta", () => {
     expect(screen.getByText("Siguiente:", { exact: false })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hysteria" })).toBeInTheDocument();
     expect(screen.getByText(/Última escucha/)).toBeInTheDocument();
-    expect(screen.queryByText(/12/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/37/)).not.toBeInTheDocument();
   });
 
   it("completa no propone siguiente", () => {
