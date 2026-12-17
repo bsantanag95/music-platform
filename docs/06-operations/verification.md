@@ -127,6 +127,10 @@ muchas veces en una sola petición, en vez de una consulta por lote. Va engancha
   contador encendido (`NODE_ENV` distinto de `production` o `DB_QUERY_COUNTER` puesto).
 - Los tests unitarios mockean `@/db`, así que no pasan por el contador: lo que mide es la app real (`next dev`) o un
   script con `countQueries`.
+- Si lo que se repite es una misma resolución que piden varias secciones de una página (no una consulta por fila), se comparte con `cache()` de
+  React en el servicio, no pasando el dato por props. Ejemplo: `getProfileByUsername` (cuenta, relación y bloqueo) se lee una vez por visitante y
+  petición. La clave debe incluir a quien mira, y el resultado no se guarda más allá de la petición: un bloqueo nuevo vale desde la siguiente.
+  En vitest y en los scripts `cache()` no memoiza; `src/test/request-cache.ts` da un doble con ámbito de petición para probarlo.
 - Una sentencia repetida no siempre es un error: un bucle con tope y en segundo plano (sincronizaciones, `after`) puede ser
   deliberado. El aviso pide mirarlo, no lo bloquea.
 
