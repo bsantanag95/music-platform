@@ -1,7 +1,9 @@
 # community-score-badge Specification
 
 ## Purpose
-TBD - created by archiving change add-community-score-badge. Update Purpose after archive.
+Define la nota de la comunidad de 1 a 100 de un álbum o una canción: cómo se calcula a partir de las valoraciones, desde
+cuántas existe, y la insignia circular que la muestra en la cabecera de su página. En qué formato se ve en los listados lo
+define `community-rating-format`.
 ## Requirements
 ### Requirement: Nota de la comunidad en 1–100
 El sistema SHALL calcular, para cada álbum y cada canción (grabación), una nota de la comunidad entera de 1 a 100: el

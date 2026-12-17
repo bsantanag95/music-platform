@@ -1,7 +1,9 @@
 # community-rating-format Specification
 
 ## Purpose
-TBD - created by archiving change add-community-score-toggle. Update Purpose after archive.
+Define en qué formato se ve la nota de la comunidad en los listados (canciones de un álbum, discografía, tarjetas y
+resultados de búsqueda): estrellas o 1–100. Es una sola preferencia, recordada en el navegador y compartida por todos. Cómo
+se calcula la nota lo define `community-score-badge`.
 ## Requirements
 ### Requirement: Nota de la comunidad en el listado de canciones del álbum
 El listado de canciones de un álbum SHALL ofrecer una opción marcable «Nota de la comunidad», apagada por defecto y
