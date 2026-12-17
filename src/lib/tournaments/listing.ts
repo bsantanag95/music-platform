@@ -1,7 +1,7 @@
 // Filtros de la lista de torneos (openspec: redesign-tournaments-home-phase2, spec play-hub). Viven en la dirección; un valor inválido es
 // el predeterminado. Sin dependencias de servidor: los leen las páginas y los escribe la barra de filtros.
 
-import { DUEL_ENTITY_TYPES, type DuelEntityType } from "@/lib/duels";
+import type { DuelEntityType } from "@/lib/duels";
 import { listingHref, parseListingPage } from "@/lib/listing";
 import { enumParam, singleParam, type RawSearchParams } from "@/lib/search-params";
 import { FAMILY_KEYS, type FamilyKey } from "@/services/genres/families";
@@ -27,10 +27,14 @@ export const TOURNAMENT_SEARCH_MAX = 100;
 /** Hasta esta cantidad de torneos en total, la lista va sin controles (design D10). */
 export const TOURNAMENT_CONTROLS_MIN = 12;
 
+/** Los tipos de siempre y los músicos: cuadros de artistas con instrumento (add-musician-tournaments). */
+export const TOURNAMENT_TYPES = ["artist", "musician", "release-group", "recording"] as const satisfies readonly (DuelEntityType | "musician")[];
+export type TournamentTypeFilter = (typeof TOURNAMENT_TYPES)[number];
+
 export interface TournamentFilters {
   /** Búsqueda ya recortada; vacía si no llega al mínimo. */
   q: string;
-  type?: DuelEntityType;
+  type?: TournamentTypeFilter;
   state: TournamentStateFilter;
   genre?: FamilyKey;
   sort: TournamentSort;
@@ -46,7 +50,7 @@ export function cleanTournamentQuery(value: string): string {
 export function parseTournamentFilters(params: RawSearchParams): TournamentFilters & { page: number } {
   return {
     q: cleanTournamentQuery(singleParam(params.q) ?? ""),
-    type: enumParam(params.type, DUEL_ENTITY_TYPES),
+    type: enumParam(params.type, TOURNAMENT_TYPES),
     state: enumParam(params.state, TOURNAMENT_STATE_FILTERS) ?? "open",
     genre: enumParam(params.genre, FAMILY_KEYS),
     sort: enumParam(params.sort, TOURNAMENT_SORTS) ?? "date",

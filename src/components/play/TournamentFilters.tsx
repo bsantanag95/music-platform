@@ -4,17 +4,18 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { useRouter } from "@/i18n/navigation";
-import { DUEL_ENTITY_TYPES, type DuelEntityType } from "@/lib/duels";
 import {
   TOURNAMENT_SEARCH_MAX,
   TOURNAMENT_SORTS,
   TOURNAMENT_STATE_FILTERS,
+  TOURNAMENT_TYPES,
   cleanTournamentQuery,
   tournamentsHref,
   type TournamentFilters as Filters,
   type TournamentFormatKey,
   type TournamentSort,
   type TournamentStateFilter,
+  type TournamentTypeFilter,
 } from "@/lib/tournaments/listing";
 
 // Buscador, filtros y orden de la lista de torneos (openspec: redesign-tournaments-home-phase2). El estado vive en la dirección: cada cambio
@@ -99,14 +100,14 @@ export function TournamentFilters({ view, filters }: { view: TournamentFormatKey
         variant="boxed"
         name="type"
         value={filters.type ?? ""}
-        onChange={(value) => go({ type: (value || undefined) as DuelEntityType | undefined })}
+        onChange={(value) => go({ type: (value || undefined) as TournamentTypeFilter | undefined })}
         ariaLabel={t("typeLabel")}
         widthClassName="w-full"
       >
         <option value="">{t("typeAll")}</option>
-        {DUEL_ENTITY_TYPES.map((type) => (
+        {TOURNAMENT_TYPES.map((type) => (
           <option key={type} value={type}>
-            {tKind(type)}
+            {type === "musician" ? t("typeMusician") : tKind(type)}
           </option>
         ))}
       </FilterSelect>

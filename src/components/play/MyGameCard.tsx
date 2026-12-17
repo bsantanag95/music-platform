@@ -62,7 +62,9 @@ export function MyGameCard({ game, username, texts }: { game: MyGame; username: 
   const body = (
     <>
       <span className="flex items-baseline justify-between gap-2 font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">
-        <span>{game.kind === "top" ? tLamina(`formats.${game.format}`) : t(`kinds.${game.kind}`)}</span>
+        <span>{game.kind === "top" ? tLamina(`formats.${game.format}`) : t(`kinds.${game.kind}`)}
+          {game.kind === "bracket" && game.instrument ? ` · ${tLamina(`bracket.summary.${game.instrument}`, { count: game.size })}` : null}
+        </span>
         {/* Ligas, en vivo y duelos son siempre públicos; una Lámina tiene la audiencia que eligió su dueño. Oculta, no la ve nadie más. */}
         {hidden ? null : <span className="shrink-0">{tLamina(`audience.${"audience" in game ? game.audience : "public"}`)}</span>}
       </span>

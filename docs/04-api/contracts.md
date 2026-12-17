@@ -2549,7 +2549,13 @@ entityType, size, tournamentId, audience, updatedAt, items, picks }`; cada ítem
 retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`); `picks` son
 `{ round, slot, winner, automatic }` (id de ítem), solo las vigentes. `tournamentId` es su torneo (`add-tournaments-phase2`).
 
-- `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
+- Cuadro de músicos (`add-musician-tournaments`): `instrument` (`guitar`, `bass`, `drums`, `keyboards`, `vocals`) es opcional al crear y solo
+  con `entityType: 'artist'`; con él, un grupo o «varios artistas» entre los participantes es `VALIDATION_ERROR`, entran los primeros
+  `targetIds` y ese orden es la siembra. El detalle trae `instrument` (nulo en los demás), y cada ítem `bands` (hasta dos bandas donde lo toca)
+  y `score: null`.
+- `GET /api/catalog/musicians?instrument=&page=` → `{ musicians: [{ id, name, bands }], hasMore }`, de 24 en 24, `page` de 1 a 20: sugerencias por
+  instrumento según el catálogo guardado. Nunca sale a MusicBrainz. Otro `instrument` o `page` → `VALIDATION_ERROR`.
+- `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, instrument?, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
   `size`: 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`). `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a
   64). Queda en la mayor potencia de 2 que cabe; con menos de 4 participantes, `VALIDATION_ERROR`. Nace `private`; no pide la comprobación social.
 - `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.
@@ -2782,6 +2788,21 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
 - `GET /api/share/image/live/{id}`: el cuadro, solo texto (`post`, `story`, `link`).
 - Los datos de compartir (`GET /api/share/payload/{kind}/{ref}` y los que la página pasa a la hoja) suman `video` en un cuadro o un torneo en vivo con
   campeón: el guion de textos que el navegador dibuja y graba. `POST /api/share/events` admite `format: "video"`.
+
+## Enlaces «Escuchar» (`add-tournament-listen-links`, ADR 0091)
+
+- `GET /api/listen-links?container=tournament|league|live&id=` (sesión, solo quien creó el torneo): `{ entityType, items }` con cada participante
+  `{ targetId, name, artistName, link }`; `link` es `{ id, provider: "youtube"|"spotify", url, hidden }` o `null`. `hidden`: lo retiró moderación.
+  `INVALID_TARGET` (404), `PERMISSION_DENIED` (403). En un cuadro, `id` es el de su torneo (`tournamentId`).
+- `PUT /api/listen-links` (sesión, solo quien creó el torneo): `{ container, id, targetId, url: string | null }` → `{ item }`; `null` lo quita. La `url`
+  devuelta es la construida con el identificador guardado, sin parámetros. Errores: `LISTEN_LINK_NOT_ALLOWED` (400, no es un contenido admitido),
+  `LISTEN_LINK_WRONG_TYPE` (400, no corresponde al tipo del participante), `LISTEN_LINK_REMOVED` (409, moderación retiró ese contenido de ese
+  participante), `INVALID_TARGET` (404), `PERMISSION_DENIED` (403), `SOCIAL_SUSPENSION_ACTIVE` (403), `RATE_LIMITED` (429).
+- El enlace vigente sale como `listen: { id, provider, url } | null` en cada ítem de un cuadro y, por lado, en `duel.listen.a`/`.b` (siempre `null` en un
+  duelo directo). El cuadro suma `editsListenLinks`: si quien lo mira edita los de su torneo.
+- `POST /api/moderation/reports` admite `targetType: "listen-link"` (`LISTEN_LINK_NOT_FOUND`, 404, si ya no está vigente) y cada reporte de la cola trae
+  `listenLink` (`{ id, url, hidden, replaced, targetName, targetArtistName, tournament: { title, href } }` o `null`).
+- `PATCH /api/moderation/content/listen-link/{id}`: `{ action: "hide"|"restore", reason }`; resuelve sus reportes abiertos.
 
 ## Discos cargados a mano (`add-manual-releases`, permiso `catalog.curate`)
 

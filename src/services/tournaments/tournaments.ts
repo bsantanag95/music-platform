@@ -20,8 +20,10 @@ import {
 } from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS, type CommunityBasis } from "@/lib/brackets/community";
 import { bracketChampion, bracketLayoutOf, bracketRounds, bracketSizeOf, nextOpenMatch, roundMatches, type BracketFormat } from "@/lib/brackets/seed";
+import { musicianBands } from "@/services/catalog/musicians";
 import { listEntityDuels, resolveSides, type DuelSideView, type EntityDuel } from "@/services/duels/duels";
 import { ApiError } from "@/lib/api/errors";
+import type { Instrument } from "@/lib/musicians";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail } from "@/services/laminas/brackets";
 import { getProfileByUsername } from "@/services/social/profiles";
 import { audiencesForProfile } from "@/services/social/visibility";
@@ -79,6 +81,8 @@ export interface TournamentPage {
   /** Título del cuadro original; `null` si no se puede ver (la página genera uno por tipo y tamaño). */
   title: string | null;
   entityType: TournamentEntityType;
+  /** Solo en un torneo de músicos (add-musician-tournaments). */
+  instrument: Instrument | null;
   size: number;
   /** Eliminación directa o grupos + eliminación (add-tournaments-phase4). */
   layout: TournamentFormat;
@@ -91,6 +95,8 @@ export interface TournamentPage {
   community: { rounds: CommunityMatchView[][]; groupMatches: CommunityMatchView[]; champion: DuelSideView; finalist: DuelSideView } | null;
   /** Participantes en orden de siembra de origen. */
   entries: DuelSideView[];
+  /** En un torneo de músicos, hasta dos bandas de cada participante, por su id. */
+  bands: Record<string, string[]>;
   brackets: TournamentBracketSummary[];
   /** El cuadro de quien mira en este torneo, si ya lo jugó. */
   viewerBracketId: string | null;
@@ -197,6 +203,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     .select({
       id: tournament.id,
       entityType: tournament.entityType,
+      instrument: tournament.instrument,
       size: tournament.size,
       format: tournament.format,
       plays: tournament.plays,
@@ -217,8 +224,10 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     .orderBy(tournamentEntry.seed);
   const blocked = await blockedOwners(viewerId, [...new Set(visible.map((bracket) => bracket.ownerId))]);
   const shown = visible.filter((bracket) => !blocked.has(bracket.ownerId));
-  const [sides, champions, viewerBracketId] = await Promise.all([
-    resolveSides(row.entityType, entryRows.map((entry) => entry.ref!)),
+  const refs = entryRows.map((entry) => entry.ref!);
+  const [sides, bands, champions, viewerBracketId] = await Promise.all([
+    resolveSides(row.entityType, refs),
+    row.instrument ? musicianBands(row.instrument, refs) : new Map<string, string[]>(),
     bracketChampions(shown.map((bracket) => bracket.id)),
     viewerId ? ownBracketInTournament(viewerId, id) : Promise.resolve(null),
   ]);
@@ -247,12 +256,14 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     id: row.id,
     title: row.title,
     entityType: row.entityType,
+    instrument: row.instrument,
     size: row.size,
     layout: row.format,
     plays: row.plays,
     minPlays: COMMUNITY_MIN_PLAYS,
     community,
     entries: entryRows.flatMap((entry) => (bySeed.get(entry.seed) ? [bySeed.get(entry.seed)!] : [])),
+    bands: Object.fromEntries(bands),
     brackets: shown.map((bracket) => ({
       id: bracket.id,
       title: bracket.title,
@@ -279,6 +290,8 @@ export interface PalmaresEntry {
   tournamentId: string;
   title: string | null;
   size: number;
+  /** Solo en un torneo de músicos. */
+  instrument: Instrument | null;
   plays: number;
   place: "champion" | "finalist";
 }
@@ -304,6 +317,7 @@ export async function getEntityTournaments(
       .select({
         tournamentId: tournament.id,
         size: tournament.size,
+        instrument: tournament.instrument,
         plays: tournament.plays,
         seed: tournamentEntry.seed,
         championSeed: tournament.championSeed,
@@ -333,6 +347,7 @@ export async function getEntityTournaments(
       tournamentId: row.tournamentId,
       title: row.title,
       size: row.size,
+      instrument: row.instrument,
       plays: row.plays,
       place: row.championSeed === row.seed ? "champion" : "finalist",
     })),
@@ -345,6 +360,7 @@ export interface ProfileBracket {
   id: string;
   title: string;
   entityType: TournamentEntityType;
+  instrument: Instrument | null;
   size: number;
   champion: DuelSideView | null;
   /** El torneo, si tiene página. */
@@ -372,6 +388,7 @@ export async function listProfileBrackets(username: string, viewerId: string | n
         entityType: userList.entityType,
         format: userList.laminaFormat,
         tournamentId: userList.tournamentId,
+        instrument: sql<Instrument | null>`(SELECT t.instrument FROM tournament t WHERE t.id = "user_list"."tournament_id")`,
         hasPage: sql<boolean>`EXISTS (
           SELECT 1 FROM user_list l JOIN app_user u ON u.id = l.owner_id
           WHERE l.tournament_id = "user_list"."tournament_id" AND l.kind = 'bracket' AND l.audience = 'public'
@@ -397,6 +414,7 @@ export async function listProfileBrackets(username: string, viewerId: string | n
       id: row.id,
       title: row.title,
       entityType: row.entityType as TournamentEntityType,
+      instrument: row.instrument,
       size: bracketSizeOf(row.format as BracketFormat),
       champion: sides.get(champions.get(row.id) ?? "") ?? null,
       tournamentId: row.hasPage ? row.tournamentId : null,

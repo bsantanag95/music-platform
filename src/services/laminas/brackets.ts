@@ -13,6 +13,9 @@
 //
 // Formato (add-tournaments-phase4, ADR 0084): eliminación directa (`b4`…`b64`) o grupos de 4 + eliminación (`g8`…`g64`). Las elecciones
 // de grupo van en `bracket_pick` con ronda 0; las reglas reciben el formato. El torneo lo copia y "Arma la tuya" lo hereda.
+//
+// Músicos (add-musician-tournaments, ADR 0090): un cuadro de artistas cuyo torneo tiene instrumento. Solo personas; la nota de artista no
+// siembra ni se devuelve, porque no dice cómo toca cada uno.
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -34,11 +37,15 @@ import {
   type BracketSize,
 } from "@/lib/brackets/seed";
 import { duelSideColor, nameInitials } from "@/lib/duels";
+import type { Instrument } from "@/lib/musicians";
 import { compareByYear } from "@/services/catalog/artist-discography-view";
+import { scheduleArtistProfileRefresh } from "@/services/catalog/artist-profile-sync";
 import { findOrIngestOwnDiscography, readArtistDiscography } from "@/services/catalog/ingest-discography";
+import { musicianBands } from "@/services/catalog/musicians";
 import { isMainDisc } from "@/services/laminas/discography";
 import { resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { findVisibleLamina, notFound, type LaminaRow, type LaminaScore } from "@/services/laminas/laminas";
+import { listenLinksOf, type ListenLinkView } from "@/services/listen-links/read";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { recomputeTournament } from "@/services/tournaments/recompute";
@@ -49,7 +56,7 @@ export type BracketEntityType = "artist" | "release-group" | "recording";
 /** Cara de un participante: foto de Commons con su crédito o carátula de 250 px; sin imagen, iniciales sobre un color. */
 export type BracketFace = Pick<DuelSideView, "imageUrl" | "imageCredit" | "initials" | "color">;
 
-export type BracketItem = UserListItemEntry & { seed: number; score: LaminaScore | null; face: BracketFace };
+export type BracketItem = UserListItemEntry & { seed: number; score: LaminaScore | null; face: BracketFace; /** En un cuadro de músicos, hasta dos bandas donde toca el instrumento. */ bands: string[]; listen: ListenLinkView | null };
 
 /** Una elección como la manda el editor: `automatic` si salió de "Resolver por mis notas" o "No conozco a ninguno". */
 export type BracketPickInput = BracketPick & { automatic?: boolean };
@@ -62,11 +69,15 @@ export interface BracketDetail {
   kind: "bracket";
   title: string;
   entityType: BracketEntityType;
+  /** Solo en un cuadro de músicos. Es del torneo, así que todos sus cuadros comparten el mismo. */
+  instrument: Instrument | null;
   size: BracketSize;
   /** Eliminación directa o grupos + eliminación. */
   layout: BracketLayout;
   /** Torneo del cuadro: los que lo juegan con "Arma la tuya" comparten participantes y suman al resultado de la comunidad. */
   tournamentId: string;
+  /** El dueño creó este torneo: puede poner los enlaces «Escuchar» (ADR 0091). «Arma la tuya» no, ni la lectura ajena. */
+  editsListenLinks: boolean;
   audience: Audience;
   updatedAt: string;
   /** Participantes en orden de siembra. La nota del dueño solo la ve el dueño (para "Resolver por mis notas"). */
@@ -146,6 +157,25 @@ async function discographySongs(artistId: string): Promise<string[]> {
   return [...new Set(sorted.map(({ row }) => row.recordingId))];
 }
 
+/** Los participantes de un cuadro de músicos existen y son personas, o artistas cuyo tipo todavía no se conoce (stubs). */
+async function requireMusicians(targetIds: readonly string[]) {
+  const rows = await db
+    .select({
+      id: artist.id,
+      type: artist.type,
+      mbid: artist.mbid,
+      photoUrl: artist.photoUrl,
+      profileSyncedAt: artist.profileSyncedAt,
+      lineupSyncedAt: artist.lineupSyncedAt,
+      wikimediaSyncedAt: artist.wikimediaSyncedAt,
+    })
+    .from(artist)
+    .where(inArray(artist.id, [...targetIds]));
+  if (rows.length !== targetIds.length) throw invalid("Algún participante no existe o no es del tipo del cuadro");
+  if (rows.some((row) => row.type !== "person" && row.type !== "unknown")) throw invalid("Un cuadro de músicos solo admite personas, no grupos");
+  return rows;
+}
+
 async function assertTargets(entityType: BracketEntityType, targetIds: readonly string[]): Promise<void> {
   const table = entityType === "artist" ? artist : entityType === "recording" ? recording : releaseGroup;
   const rows = await db.select({ id: table.id }).from(table).where(inArray(table.id, [...targetIds]));
@@ -179,12 +209,19 @@ function faceOf(side: DuelSideView | undefined, target: { id: string; title: str
 
 async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: boolean }): Promise<BracketDetail> {
   const entityType = row.entityType as BracketEntityType;
-  const [items, picks] = await Promise.all([listItems(row.id), readPicks(row.id)]);
+  const [items, picks, [own]] = await Promise.all([
+    listItems(row.id),
+    readPicks(row.id),
+    db.select({ instrument: tournament.instrument, originListId: tournament.originListId }).from(tournament).where(eq(tournament.id, row.tournamentId!)).limit(1),
+  ]);
+  const instrument = own?.instrument ?? null;
   const targetIds = items.map((item) => item.target.id);
-  const [scores, sides] = await Promise.all([
-    forOwner ? scoresOf(row.ownerId, entityType, targetIds) : new Map<string, LaminaScore>(),
+  const [scores, bands, sides, listen] = await Promise.all([
+    forOwner && !instrument ? scoresOf(row.ownerId, entityType, targetIds) : new Map<string, LaminaScore>(),
+    instrument ? musicianBands(instrument, targetIds) : new Map<string, string[]>(),
     // Las reglas de licencia de las imágenes son las de los duelos: foto solo con autor y licencia, y nada retirado.
     resolveSides(entityType, targetIds),
+    listenLinksOf(row.tournamentId!),
   ]);
   const ids = items.map((item) => item.id);
   const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
@@ -194,9 +231,11 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     kind: "bracket",
     title: row.title,
     entityType,
+    instrument,
     size: bracketSizeOf(row.laminaFormat as BracketFormat),
     layout,
     tournamentId: row.tournamentId!,
+    editsListenLinks: forOwner && own?.originListId === row.id,
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     items: items.map((item, index) => ({
@@ -204,6 +243,8 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
       seed: index + 1,
       score: scores.get(item.target.id) ?? null,
       face: faceOf(sides.get(item.target.id), item.target),
+      bands: bands.get(item.target.id) ?? [],
+      listen: listen.get(item.target.id) ?? null,
     })),
     // Solo las que llegan a su cruce: una fila vieja que ya no vale no se muestra.
     picks: livePicks(ids, picks, layout).map((pick) => ({ ...pick, automatic: automatic.has(pickKey(pick)) })),
@@ -260,10 +301,12 @@ async function insertBracket(
 
 export async function createBracket(
   ownerId: string,
-  params: { title: string; entityType: BracketEntityType; size: BracketSize; layout?: BracketLayout; source: BracketSource },
+  params: { title: string; entityType: BracketEntityType; instrument?: Instrument; size: BracketSize; layout?: BracketLayout; source: BracketSource },
 ): Promise<BracketDetail> {
   const { entityType, source } = params;
   const layout = params.layout ?? "knockout";
+  const instrument = params.instrument ?? null;
+  if (instrument && entityType !== "artist") throw invalid("Solo un cuadro de artistas lleva instrumento");
   if (source.type === "discography" && entityType === "artist") throw invalid("La discografía arma cuadros de discos o de canciones");
   const targetIds = [
     ...new Set(
@@ -274,15 +317,16 @@ export async function createBracket(
           : await discographyTargets(source.artistId),
     ),
   ];
-  if (source.type === "picked") await assertTargets(entityType, targetIds);
+  const musicians = instrument ? await requireMusicians(targetIds) : [];
+  if (source.type === "picked" && !instrument) await assertTargets(entityType, targetIds);
   const size = fittingBracketSize(targetIds.length, params.size, layout);
   if (!size) throw invalid(`Un cuadro ${layout === "groups" ? "de grupos " : ""}necesita al menos ${layoutSizes(layout)[0]} participantes`);
-  const scores = await scoresOf(ownerId, entityType, targetIds);
-  const seeds = proposeSeeds(targetIds, scores, size);
+  // Músicos: el orden en que se eligieron.
+  const seeds = instrument ? targetIds.slice(0, size) : proposeSeeds(targetIds, await scoresOf(ownerId, entityType, targetIds), size);
 
   // El cuadro crea su torneo con los mismos participantes y la misma siembra (spec tournaments).
   const created = await db.transaction(async (tx) => {
-    const [made] = await tx.insert(tournament).values({ entityType, size, format: layout }).returning({ id: tournament.id });
+    const [made] = await tx.insert(tournament).values({ entityType, size, format: layout, instrument }).returning({ id: tournament.id });
     if (!made) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear el torneo");
     await tx
       .insert(tournamentEntry)
@@ -291,6 +335,8 @@ export async function createBracket(
     await tx.update(tournament).set({ originListId: row.id }).where(eq(tournament.id, made.id));
     return row;
   });
+  // Su ficha trae la foto y las bandas. Se pide después de responder y se descarta bajo carga: el cuadro se juega igual con iniciales.
+  for (const musician of musicians) if (!musician.photoUrl && seeds.includes(musician.id)) scheduleArtistProfileRefresh(musician);
   return buildBracketDetail(created, { forOwner: true });
 }
 

@@ -46,6 +46,24 @@ const report: z.infer<typeof ModerationReportSchema> = {
   user: null,
   reasonCode: null,
   concert: null,
+  listenLink: null,
+};
+
+const listenLinkReport: z.infer<typeof ModerationReportSchema> = {
+  ...report,
+  id: "00000000-0000-4000-8000-000000000012",
+  reason: "Es otra canción",
+  targetType: "listen-link",
+  comment: null,
+  listenLink: {
+    id: "00000000-0000-4000-8000-0000000000e1",
+    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    hidden: false,
+    replaced: true,
+    targetName: "Paranoid Android",
+    targetArtistName: "Radiohead",
+    tournament: { title: "Liga de los 90", href: "/leagues/l1" },
+  },
 };
 
 const concertReport: z.infer<typeof ModerationReportSchema> = {
@@ -65,6 +83,21 @@ const concertReport: z.infer<typeof ModerationReportSchema> = {
 };
 
 describe("ModerationConsole", () => {
+  it("un enlace «Escuchar» reportado muestra su destino y su torneo, y se retira sin resolver el reporte aparte", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(apiFetch).mockResolvedValue({ ...empty, ok: true });
+    renderWithIntl(<ModerationConsole initial={{ ...empty, reports: [listenLinkReport] }} initialRestrictions={[]} />);
+    expect(screen.getByText("Paranoid Android · Radiohead")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: listenLinkReport.listenLink!.url })).toHaveAttribute("href", listenLinkReport.listenLink!.url);
+    expect(screen.getByRole("link", { name: "Liga de los 90" })).toHaveAttribute("href", "/leagues/l1");
+    expect(screen.getByText("Quien creó el torneo ya lo cambió o lo quitó.")).toBeInTheDocument();
+    fireEvent.change(screen.getAllByPlaceholderText("Motivo de la acción")[0]!, { target: { value: "No es esa canción" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar" }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(apiFetch).mock.calls[0]![0]).toBe(`/api/moderation/content/listen-link/${listenLinkReport.listenLink!.id}`);
+    expect(vi.mocked(apiFetch).mock.calls[1]![0]).toContain("/api/moderation/reports?");
+  });
+
   it("muestra un estado vacío sin reportes", () => {
     renderWithIntl(<ModerationConsole initial={empty} initialRestrictions={[]} />);
 

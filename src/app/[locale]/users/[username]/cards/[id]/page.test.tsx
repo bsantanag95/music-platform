@@ -146,7 +146,7 @@ describe("página pública de un cuadro", () => {
     id: `00000000-0000-4000-8000-00000000000${n}`,
     position: n,
     seed: n,
-    face: { imageUrl: null, imageCredit: null, initials: `D${n}`, color: "#333333" },
+    face: { imageUrl: null, imageCredit: null, initials: `D${n}`, color: "#333333" }, bands: [],
     target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: null, coverThumbUrl: null },
     score: null,
   });

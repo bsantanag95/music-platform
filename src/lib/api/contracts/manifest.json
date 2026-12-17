@@ -641,6 +641,19 @@
     },
     {
       "method": "GET",
+      "route": "/api/catalog/musicians",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "MusicianSuggestionsSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:141"
+      ]
+    },
+    {
+      "method": "GET",
       "route": "/api/catalog/release-group/[id]",
       "schemas": [
         {
@@ -1197,6 +1210,32 @@
     },
     {
       "method": "GET",
+      "route": "/api/listen-links",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/listen-links",
+          "name": "ListenLinksResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/listen-links.ts:14"
+      ]
+    },
+    {
+      "method": "PUT",
+      "route": "/api/listen-links",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/listen-links",
+          "name": "SetListenLinkResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/listen-links.ts:17"
+      ]
+    },
+    {
+      "method": "GET",
       "route": "/api/lists/discover",
       "schemas": [
         {
@@ -1564,9 +1603,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:13",
-        "src/lib/api/laminas.ts:133",
-        "src/lib/api/laminas.ts:52"
+        "src/lib/api/laminas.ts:136",
+        "src/lib/api/laminas.ts:14",
+        "src/lib/api/laminas.ts:53"
       ]
     },
     {
@@ -1579,7 +1618,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:21"
+        "src/lib/api/laminas.ts:22"
       ]
     },
     {
@@ -1592,7 +1631,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:60"
+        "src/lib/api/laminas.ts:61"
       ]
     },
     {
@@ -1613,9 +1652,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:137",
-        "src/lib/api/laminas.ts:17",
-        "src/lib/api/laminas.ts:64"
+        "src/lib/api/laminas.ts:145",
+        "src/lib/api/laminas.ts:18",
+        "src/lib/api/laminas.ts:65"
       ]
     },
     {
@@ -1632,9 +1671,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:25",
-        "src/lib/api/laminas.ts:29",
-        "src/lib/api/laminas.ts:56"
+        "src/lib/api/laminas.ts:26",
+        "src/lib/api/laminas.ts:30",
+        "src/lib/api/laminas.ts:57"
       ]
     },
     {
@@ -1647,7 +1686,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:37"
+        "src/lib/api/laminas.ts:38"
       ]
     },
     {
@@ -1664,8 +1703,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:33",
-        "src/lib/api/laminas.ts:72"
+        "src/lib/api/laminas.ts:34",
+        "src/lib/api/laminas.ts:73"
       ]
     },
     {
@@ -1678,7 +1717,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:158"
+        "src/lib/api/laminas.ts:166"
       ]
     },
     {
@@ -1691,7 +1730,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:145"
+        "src/lib/api/laminas.ts:153"
       ]
     },
     {
@@ -1704,7 +1743,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:141"
+        "src/lib/api/laminas.ts:149"
       ]
     },
     {
@@ -1717,7 +1756,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:68"
+        "src/lib/api/laminas.ts:69"
       ]
     },
     {
@@ -1730,7 +1769,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:106"
+        "src/lib/api/laminas.ts:107"
       ]
     },
     {
@@ -1743,7 +1782,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:102"
+        "src/lib/api/laminas.ts:103"
       ]
     },
     {
@@ -2068,7 +2107,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:112"
+        "src/lib/api/laminas.ts:113"
       ]
     },
     {
@@ -2952,7 +2991,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:142"
+        "src/components/moderation/ModerationConsole.tsx:143"
       ]
     },
     {
@@ -2965,7 +3004,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:105"
+        "src/components/moderation/ModerationConsole.tsx:106"
       ]
     },
     {
@@ -2978,7 +3017,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:75"
+        "src/components/moderation/ModerationConsole.tsx:76"
       ]
     },
     {
@@ -2992,7 +3031,8 @@
       ],
       "callers": [
         "src/components/profiles/ProfileModerationActions.tsx:45",
-        "src/components/social/ContentActions.tsx:65"
+        "src/components/social/ContentActions.tsx:65",
+        "src/lib/api/listen-links.ts:21"
       ]
     },
     {
@@ -3005,8 +3045,8 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:112",
-        "src/components/moderation/ModerationConsole.tsx:160"
+        "src/components/moderation/ModerationConsole.tsx:113",
+        "src/components/moderation/ModerationConsole.tsx:161"
       ]
     },
     {
@@ -3019,7 +3059,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:191"
+        "src/components/moderation/ModerationConsole.tsx:192"
       ]
     },
     {
@@ -3032,7 +3072,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:182",
+        "src/components/moderation/ModerationConsole.tsx:183",
         "src/components/profiles/ProfileModerationActions.tsx:71",
         "src/components/social/ContentActions.tsx:90"
       ]
@@ -3047,7 +3087,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:203"
+        "src/components/moderation/ModerationConsole.tsx:204"
       ]
     },
     {
@@ -3112,7 +3152,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:150"
+        "src/lib/api/laminas.ts:158"
       ]
     },
     {

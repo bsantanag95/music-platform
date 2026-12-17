@@ -4,8 +4,10 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { INSTRUMENTS } from "@/lib/musicians";
 import { TIER_COUNT } from "@/lib/laminas/tiers";
 import { DiaryAudienceSchema } from "./common";
+import { ListenLinkSchema } from "./listen-links";
 
 // Láminas Top N (openspec: add-top-n-lamina-phase1).
 export const LaminaFormatSchema = z.enum(["top5", "top10", "grid9"]);
@@ -130,15 +132,20 @@ export const BracketFaceSchema = z.object({
   color: z.string(),
 });
 export type BracketFace = z.infer<typeof BracketFaceSchema>;
-export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema });
+// Torneo de músicos (add-musician-tournaments): el instrumento es del torneo; `bands`, hasta dos bandas donde cada uno lo toca.
+export const InstrumentSchema = z.enum(INSTRUMENTS);
+export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema, bands: z.array(z.string()).max(2), listen: ListenLinkSchema.nullable() });
 export const BracketDetailSchema = z.object({
   id: z.uuid(),
   kind: z.literal("bracket"),
   title: z.string(),
   entityType: BracketEntityTypeSchema,
+  instrument: InstrumentSchema.nullable(),
   size: BracketSizeSchema,
   layout: BracketLayoutSchema,
   tournamentId: z.uuid(),
+  // El dueño del cuadro creó su torneo: puede poner los enlaces «Escuchar» (add-tournament-listen-links). «Arma la tuya» no.
+  editsListenLinks: z.boolean(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),
@@ -157,10 +164,19 @@ export const PlayTournamentRequestSchema = z.object({
 });
 export const PlayTournamentResponseSchema = z.object({ bracket: BracketDetailSchema, existing: z.boolean() });
 
+// Sugerencias por instrumento al armar el cuadro. No es una lista completa ni un ranking.
+export const MusicianSuggestionsSchema = z.object({
+  musicians: z.array(z.object({ id: z.uuid(), name: z.string(), bands: z.array(z.string()).max(2) })),
+  hasMore: z.boolean(),
+});
+export type MusicianSuggestions = z.infer<typeof MusicianSuggestionsSchema>;
+
 export const CreateBracketRequestSchema = z.object({
   kind: z.literal("bracket"),
   title: z.string().trim().min(1).max(100),
   entityType: BracketEntityTypeSchema,
+  // Un cuadro de músicos es uno de artistas con instrumento. El servicio lo rechaza en discos y canciones.
+  instrument: InstrumentSchema.optional(),
   size: BracketSizeSchema,
   // Sin él, eliminación directa (los clientes de la fase 1).
   layout: BracketLayoutSchema.optional(),

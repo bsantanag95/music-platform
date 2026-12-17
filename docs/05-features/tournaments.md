@@ -250,6 +250,7 @@ la comunidad acumulada y la marca.
 | T4 | Página propia por duelo | Sí · solo dentro del torneo | ✅ **Sí**, con comentarios y enlace para compartir, también los duelos de torneo |
 | T5 | Voto sin cuenta | No se permite · aparte · con tope · confirmado al registrarse | ✅ **Confirmado al registrarse** (fase 1): sin cuenta no se vota; el toque guarda la intención (`?duelo=<id>:<lado>`) y el voto se emite al volver con sesión |
 | T6 | Tipos de participante | Artista, disco, canción · + géneros · + premios | ✅ **Artista, disco y canción**; otros más adelante |
+| T6b | Músicos por instrumento | Tipo nuevo · artista con instrumento | ✅ **Artista con instrumento** (`add-musician-tournaments`, ADR 0090): «Músicos» al armar un cuadro, con guitarra, bajo, batería, teclados o voz. Sin instrumento todavía: tier lists, ligas, torneos en vivo y enfrentamientos directos |
 | T7 | Empate en liga | No existe · por umbral de votos · por diferencia mínima | ✅ **Puntos por margen**: 55 % o más, 3 y 0; de 51 a 54 %, 2 y 1; empate (también 0–0), 1 y 1 (ADR 0085) |
 | T8 | Quién crea torneos en vivo | Equipo editorial · cuentas con antigüedad · cualquiera | ✅ **Equipo editorial, y cuentas con 30 días o más** con un torneo en vivo a la vez (ADR 0086) |
 | T9 | Navegación | Pestaña propia en el header · hub "Jugar" con tier lists y Top N | ✅ **"Torneos" en la barra general** (`split-play-hub-phase1`, 2026-12-12), que reemplaza al hub "Jugar" de la fase 3: mezclaba competir con ordenar el gusto propio. Las tier lists y los Tops pasan a una pestaña de Listas; `/play` redirige. "Láminas" deja el menú: en su lugar, **"Juegos" → Mis juegos** (`/me/games`, `split-play-hub-phase2`, 2026-12-13) reúne lo creado de cada tipo con su estado y ofrece seguir lo último a medias. **Inicio** (`split-play-hub-phase3`, 2026-12-13) suma a «Para jugar» el torneo en vivo en curso y tiene aparte las tier lists de quienes sigue y el aviso de discografía casi valorada; un cuadro completo de discos o canciones ofrece ordenar a sus participantes en una tier list |
@@ -338,3 +339,14 @@ JavaScript. Páginas de 24.
 - **Portada:** sin filtros no repite lo destacado; si no queda nada más, no hay lista. La tanda de duelos conserva los suyos al filtrar.
 - **Géneros:** regla en `business-rules.md`. Deducirlos cuesta unos 100 ms con 2.000 torneos, así que se guardan 10 minutos en memoria: un torneo nuevo
   sale en la lista al momento, pero en los filtros de género puede tardar eso. Medido en scratch con 2.012 torneos: 49–105 ms y 7 consultas por página.
+
+## Escuchar antes de votar (`add-tournament-listen-links`, 2026-12-17)
+
+Nadie conoce a todos los participantes de un torneo, y quien no los conoce vota al azar. ADR 0091.
+
+- **El menú** (`ListenMenu`) está en las tres tarjetas donde se vota: `DuelCard` (página del duelo, portada e Inicio), `BracketPlay` y `LiveMatchCard`. Es igual
+  en los dos lados: si un solo lado tuviera botón, parecería el recomendado. Siempre ofrece las dos búsquedas, así que un enlace caído tiene alternativa.
+- **Nunca vota:** es hermano del botón de votar, no hijo, y se queda con sus flechas y su Escape, que en el juego y en el duelo votan o salen.
+- **El editor** (`ListenLinksEditor`), «Enlaces para escuchar», va plegado en la página propia del cuadro, la liga y el torneo en vivo, y solo lo ve su creador.
+  Está ahí y no en los formularios de crear para no alargarlos y para que se pueda completar después.
+- **Lo que no hace:** reproducir dentro de la app (la CSP sigue con `frame-src 'none'`), contar quién escuchó ni exigirlo para votar.

@@ -470,5 +470,21 @@
   "LIVE_NOT_ELIGIBLE": {
     "title": "Account too new",
     "description": "To create a live tournament, your account must be at least 30 days old."
+  },
+  "LISTEN_LINK_NOT_FOUND": {
+    "title": "Link not found",
+    "description": "The link is no longer available."
+  },
+  "LISTEN_LINK_NOT_ALLOWED": {
+    "title": "Link not accepted",
+    "description": "Paste the link to a YouTube video or playlist, or to a Spotify song, album or artist. Channels, searches and shortened links don't work."
+  },
+  "LISTEN_LINK_WRONG_TYPE": {
+    "title": "Wrong kind of link",
+    "description": "That link is a different kind of content. For a song, use a song or a video; for an album, an album or a playlist works too."
+  },
+  "LISTEN_LINK_REMOVED": {
+    "title": "Link removed",
+    "description": "Moderation removed that link from this contestant. You can add another one."
   }
 }

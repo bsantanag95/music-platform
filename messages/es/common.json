@@ -79,7 +79,8 @@
       "review": "Reseña",
       "list": "Lista",
       "user": "Usuario",
-      "concert": "Concierto"
+      "concert": "Concierto",
+      "listen-link": "Enlace para escuchar"
     },
     "suspensionTitle": "Suspender actividad social",
     "identifier": "Usuario o email",
@@ -111,6 +112,10 @@
       "mergeTargetPlaceholder": "Dirección o id del concierto que se queda",
       "mergeTargetInvalid": "Indica la dirección o el id del concierto que se queda.",
       "confirmMerge": "¿Fusionar este concierto en el indicado? Las personas pasan al otro y este queda oculto."
+    },
+    "listenLink": {
+      "tournament": "Ver el torneo",
+      "replaced": "Quien creó el torneo ya lo cambió o lo quitó."
     }
   },
   "adminConsole": {

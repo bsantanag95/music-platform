@@ -65,6 +65,7 @@ export function BracketChampion({
             {target.title}
           </h2>
           {target.artistName ? <p className="font-data text-sm text-paper-muted">{target.artistName}</p> : null}
+          {champion.bands.length > 0 ? <p className="font-data text-sm text-paper-muted">{champion.bands.join(" · ")}</p> : null}
         </div>
         <ul aria-label={t("beat")} className="flex flex-wrap gap-x-6 gap-y-3">
           {championPath(rounds).map(({ round, participants, rival }) => {

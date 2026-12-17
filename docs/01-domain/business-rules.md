@@ -586,6 +586,12 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Nace «Solo yo» y se publica con la audiencia de las Láminas. Las notas del dueño solo las ve él. Elegir no escribe valoraciones ni
   vota en duelos. La imagen del cuadro es solo texto: ninguna carátula ni foto.
 
+- Músicos (`add-musician-tournaments`, ADR 0090): un cuadro de artistas puede llevar un instrumento (guitarra, bajo, batería, teclados o voz).
+  Es del torneo, se elige al crear y no cambia. Solo admite personas, o artistas cuyo tipo todavía no se conoce; nunca grupos ni «varios
+  artistas». No exige que el catálogo tenga ese instrumento registrado: las sugerencias (formaciones y músicos de apoyo, sin coros) ayudan,
+  no limitan. La nota de artista no cuenta: la siembra es el orden elegido, «Resolver por mis notas» no existe, «No conozco a ninguno» elige
+  la mejor siembra y el cuadro de la comunidad no desempata por nota media.
+
 ## Torneos (`add-tournaments-phase2`, ADR 0083)
 
 - Todo cuadro pertenece a un torneo: un conjunto fijo de participantes con la siembra del cuadro que lo originó. Crear un cuadro crea su
@@ -637,6 +643,20 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   ambos tienen) y la mejor siembra. Votos, ganador y criterio quedan congelados.
 - Quien modera puede ocultar y restaurar un torneo (oculto, su página da 404) y ve una señal en los lados con 10 votos o más de los que la mitad
   o más son de cuentas con menos de 7 días al votar. La señal no cambia el resultado.
+
+## Enlaces «Escuchar» (`add-tournament-listen-links`, ADR 0091)
+
+- Junto a cada lado de un cruce o un duelo hay un «Escuchar» con las búsquedas en YouTube y Spotify y, primero, el enlace de quien creó el torneo, si lo
+  puso. Escuchar no vota, no es requisito para votar y no se registra.
+- El enlace es del participante dentro de su torneo: sirve en todas las rondas y, en una liga, en todas las temporadas. En un duelo directo no hay
+  enlaces, solo búsquedas: no tiene dueño.
+- Lo pone quien creó la liga, el torneo en vivo o el cuadro de origen; quien juega con «Arma la tuya» lo ve y no lo edita. Es opcional y se puede
+  cambiar en cualquier momento, también con votos: no cambia participantes, cruces ni resultados. Sin nadie que lo edite (cuenta o cuadro de origen
+  borrados), los enlaces quedan como están.
+- Solo se aceptan contenidos de YouTube (video, Short, lista) y Spotify (canción, disco, artista). Para una canción, un video o una canción; para un disco,
+  además una lista de YouTube o un disco; para un artista, además su página de Spotify. No se comprueba que el contenido exista ni que corresponda.
+- Cualquier cuenta lo reporta una vez mientras su reporte siga abierto. Retirarlo lo oculta para todos, resuelve sus reportes y avisa en el editor; ese mismo
+  contenido no se puede volver a poner a ese participante, otro sí.
 
 ## Grupos + eliminación (`add-tournaments-phase4`, ADR 0084)
 

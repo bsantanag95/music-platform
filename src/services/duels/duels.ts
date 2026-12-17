@@ -15,6 +15,7 @@ import { consumeAuthAttempt } from "@/services/auth/rate-limit";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
 import { closeDueMatchesForDuel } from "@/services/leagues/close";
 import { closeDueRoundsForDuel } from "@/services/live/close";
+import { listenLinksOfDuels, type ListenLinkView } from "@/services/listen-links/read";
 
 /** Un lado del duelo como lo muestran la página y la imagen. */
 export interface DuelSideView {
@@ -42,6 +43,8 @@ export interface DuelView {
   window: { opensAt: string; closesAt: string; state: DuelWindowState } | null;
   a: DuelSideView;
   b: DuelSideView;
+  /** El enlace «Escuchar» que puso quien creó la liga o el torneo en vivo (ADR 0091); en un duelo directo, siempre `null`. */
+  listen: { a: ListenLinkView | null; b: ListenLinkView | null };
   totalVotes: number;
   /** El voto de quien mira; `null` sin sesión o sin voto. */
   viewerSide: DuelSide | null;
@@ -228,11 +231,16 @@ async function readDuels(ids: string[], viewerId: string | null): Promise<DuelVi
     })
     .from(duel)
     .where(inArray(duel.id, ids));
-  const sides = await resolveSidesByType(rows);
+  const [sides, links] = await Promise.all([
+    resolveSidesByType(rows),
+    listenLinksOfDuels(rows.filter((row) => row.kind !== "direct").map((row) => row.id)),
+  ]);
   const views = new Map(rows.flatMap((row) => {
     const a = sides.get(row.aRef ?? "");
     const b = sides.get(row.bRef ?? "");
-    return a && b ? [[row.id, toDuelView(row, a, b)] as const] : [];
+    if (!a || !b) return [];
+    const listen = { a: links.get(`${row.id}:${a.id}`) ?? null, b: links.get(`${row.id}:${b.id}`) ?? null };
+    return [[row.id, toDuelView(row, a, b, listen)] as const];
   }));
   return ids.flatMap((id) => views.get(id) ?? []);
 }
@@ -259,7 +267,7 @@ interface DuelRowView {
   viewerSide: DuelSide | null;
 }
 
-function toDuelView(row: DuelRowView, a: DuelSideView, b: DuelSideView): DuelView {
+function toDuelView(row: DuelRowView, a: DuelSideView, b: DuelSideView, listen: DuelView["listen"]): DuelView {
   const window =
     row.kind !== "direct" && row.opensAt && row.closesAt
       ? { opensAt: row.opensAt.toISOString(), closesAt: row.closesAt.toISOString(), state: duelWindowState(row.opensAt, row.closesAt) }
@@ -271,6 +279,7 @@ function toDuelView(row: DuelRowView, a: DuelSideView, b: DuelSideView): DuelVie
     window,
     a,
     b,
+    listen,
     totalVotes: row.votesA + row.votesB,
     viewerSide: row.viewerSide,
     results: duelResults(row.votesA, row.votesB, row.viewerSide, window?.state === "closed"),

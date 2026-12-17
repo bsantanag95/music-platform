@@ -4,6 +4,7 @@
 import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { duel, league, leagueSeason, liveMatch, liveTournament, userList, userListItem } from "@/db/schema";
+import type { Instrument } from "@/lib/musicians";
 import { BRACKET_FORMATS, bracketLayoutOf, bracketSizeOf, roundCount, type BracketFormat } from "@/lib/brackets/seed";
 import type { DuelEntityType } from "@/lib/duels";
 import { LISTING_PAGE_SIZE } from "@/lib/listing";
@@ -31,6 +32,8 @@ interface LaminaGame extends GameBase {
 export type MyGame =
   | (LaminaGame & {
       kind: "bracket";
+      /** Solo en un cuadro de músicos. */
+      instrument: Instrument | null;
       size: number;
       /** Cruces sin ganador; 0 con el cuadro completo. */
       remaining: number;
@@ -125,6 +128,7 @@ async function laminaGames(ids: string[]): Promise<MyGame[]> {
       title: userList.title,
       entityType: userList.entityType,
       audience: userList.audience,
+      instrument: sql<Instrument | null>`(SELECT t.instrument FROM tournament t WHERE t.id = "user_list"."tournament_id")`,
       format: userList.laminaFormat,
       moderationStatus: userList.moderationStatus,
       items: sql<number>`(SELECT count(*)::int FROM user_list_item i WHERE i.list_id = "user_list"."id")`,
@@ -151,6 +155,7 @@ async function laminaGames(ids: string[]): Promise<MyGame[]> {
     return {
       kind: "bracket",
       ...base,
+      instrument: row.instrument,
       size: bracketSizeOf(row.format as BracketFormat),
       remaining: own?.remaining ?? 0,
       champion: sides.get(own?.champion ?? "") ?? null,

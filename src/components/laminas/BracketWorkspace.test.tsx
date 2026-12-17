@@ -39,13 +39,17 @@ const item = (n: number, score: { stars: string; detailedScore: number | null } 
   target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: "Banda", coverThumbUrl: null },
   score,
   face: { imageUrl: null, imageCredit: null, initials: `D${n}`, color: "#333333" },
+  bands: [],
+  listen: null,
 });
 const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   id: ID,
   kind: "bracket",
   title: "Cuadro de Banda",
   tournamentId: "30000000-0000-4000-8000-000000000001",
+  editsListenLinks: false,
   entityType: "release-group",
+  instrument: null,
   size: 4,
   layout: "knockout",
   audience: "private",
@@ -222,9 +226,8 @@ describe("jugar el cuadro", () => {
     // Mientras se guarda, otro toque no elige.
     await user.keyboard("{ArrowRight}");
     expect(mocks.picks).toHaveBeenCalledTimes(1);
-    // El foco se pone en un efecto posterior al render del cruce: con la máquina cargada, el botón aparece antes de tenerlo.
-    const next = await screen.findByRole("button", { name: "Elige a Disco 2" });
-    await waitFor(() => expect(next).toHaveFocus());
+    // El foco llega en un efecto posterior al cambio de cruce: se espera el foco, no solo el botón.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Elige a Disco 2" })).toHaveFocus());
   });
 
   it("entre rondas muestra quiénes pasan; al decidir la final vuelve a la página con el campeón", async () => {
@@ -307,6 +310,36 @@ describe("jugar el cuadro", () => {
     await waitFor(() => expect(mocks.picks).toHaveBeenCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(4), automatic: false }]));
   });
 
+  it("escuchar no elige ni sale del juego: ni las flechas, ni Escape, ni escribir un reporte (spec listen-links)", async () => {
+    const user = userEvent.setup();
+    const link = { id: "40000000-0000-4000-8000-000000000001", provider: "youtube", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } as const;
+    open({ items: [{ ...item(1), listen: link }, item(2), item(3), item(4)] }, "?view=play");
+    await user.click(screen.getByRole("button", { name: "Escuchar: Disco 1" }));
+    expect(screen.getByRole("link", { name: "Escuchar en YouTube" })).toHaveAttribute("href", link.url);
+    await user.keyboard("{ArrowDown}{ArrowRight}");
+    expect(screen.getByRole("link", { name: "Buscar en Spotify" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(game()).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Escuchar: Disco 1" })).toHaveFocus();
+    await user.keyboard("{ArrowRight}{Enter}");
+    await user.click(screen.getByRole("button", { name: "Reportar enlace" }));
+    await user.type(screen.getByRole("textbox"), "zzz");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(game()).toBeInTheDocument();
+    expect(mocks.picks).not.toHaveBeenCalled();
+    // Cerrado el menú, Escape vuelve a ser del juego.
+    await user.keyboard("{Escape}");
+    expect(game()).not.toBeInTheDocument();
+  });
+
+  it("solo quien creó el torneo ve «Enlaces para escuchar»", () => {
+    open();
+    expect(screen.queryByText("Enlaces para escuchar")).not.toBeInTheDocument();
+    open({ editsListenLinks: true });
+    expect(screen.getByText("Enlaces para escuchar")).toBeInTheDocument();
+  });
+
   it("grupos: un duelo a la vez, se resuelve por grupo en el cuadro y la eliminación espera", async () => {
     // Grupo A = siembras 1, 4, 5, 8; grupo B = 2, 3, 6, 7.
     const user = userEvent.setup();
@@ -323,5 +356,24 @@ describe("jugar el cuadro", () => {
     await waitFor(() => expect(screen.getByRole("table", { name: "Grupo A" })).toHaveTextContent("Pasa"));
     await user.click(screen.getByRole("button", { name: "Duelo" }));
     expect(screen.getByRole("heading", { name: "Grupo B" })).toBeInTheDocument();
+  });
+
+  it("de músicos: se ven sus bandas y nada se resuelve por notas", async () => {
+    const user = userEvent.setup();
+    const musicians = [1, 2, 3, 4].map((n) => ({ ...item(n), bands: n === 1 ? ["Queen", "Smile"] : [], target: { ...item(n).target, title: `Músico ${n}`, artistName: null } }));
+    open({ entityType: "artist", instrument: "guitar", items: musicians }, "?view=play");
+    const first = screen.getByRole("button", { name: "Elige a Músico 1" });
+    expect(first).toHaveTextContent("Siembra 1 · Queen · Smile");
+    expect(screen.queryByRole("button", { name: "Resolver por mis notas" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cuadro" }));
+    expect(screen.queryByRole("button", { name: "Resolver la ronda por mis notas" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Duelo" }));
+    await user.click(screen.getByRole("button", { name: "No conozco a ninguno" }));
+    await waitFor(() => expect(mocks.picks).toHaveBeenCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(1), automatic: true }]));
+  });
+
+  it("de músicos: la página dice el instrumento", () => {
+    open({ entityType: "artist", instrument: "drums" });
+    expect(screen.getByText(/^4 bateristas, eliminación directa/)).toBeInTheDocument();
   });
 });

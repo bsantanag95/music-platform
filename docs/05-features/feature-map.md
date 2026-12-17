@@ -17,7 +17,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   terminar. El catálogo es sintético (MBID `e2e00000-0000-4000-8000-*`) y está marcado como ya sincronizado.
 - Red: el servidor de prueba arranca **sin** `MUSICBRAINZ_USER_AGENT`, `WIKIMEDIA_USER_AGENT` ni `LISTENBRAINZ_USER_AGENT`, así que esos
   clientes fallan cerrados y ningún test sale a internet. Las páginas muestran "MusicBrainz no respondió" donde corresponde.
-- Sesión: los flujos F3 a F12 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
+- Sesión: los flujos F3 a F13 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
 - Sin reintentos automáticos: un test inestable se arregla en su causa o se elimina con su motivo.
 - Hidratación: antes de interactuar con un control de cliente, el test espera a que React lo haya hidratado
   (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo. Al escribir en un campo, además comprueba que
@@ -115,9 +115,11 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Entrada:** `/tournaments` → «Crear» → «Liga» (sesión del usuario de prueba, los ocho solistas sembrados). **E2E:** `e2e/leagues.e2e.ts`
   (cambio `add-tournaments-phase5`).
 - **Pasos:** nombre, «Jornadas diarias», cuatro solistas con el buscador → «Crear la liga» → un duelo de la jornada 1 → votar un lado →
-  volver a la liga por la miga.
+  volver a la liga por la miga. Luego, en «Enlaces para escuchar», pegar un enlace de YouTube en un participante → «Guardar»; con otra cuenta, o sin
+  sesión, abrir su duelo → «Escuchar» (cambio `add-tournament-listen-links`).
 - **Esperado:** la liga abre en la jornada 1 de 3 con su tabla y 2 duelos; el duelo muestra «Temporada 1 · Primera · Jornada 1» y su
-  cierre; tras votar se ve el reparto, y la liga marca ese duelo como votado. El cierre y los puntos los cubre el smoke test `leagues`.
+  cierre; tras votar se ve el reparto, y la liga marca ese duelo como votado. Quien no creó la liga
+  no ve «Enlaces para escuchar», y en el menú «Escuchar» del duelo ve primero ese enlace y después las dos búsquedas, sin votar. El cierre y los puntos los cubre el smoke test `leagues`.
 
 ### F12 — Crear un torneo en vivo y votar un cruce
 
@@ -128,6 +130,14 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Esperado:** el torneo abre en semifinales con su cuenta regresiva y 2 cruces; al votar aparece el reparto y sigue tras recargar; el duelo
   muestra «Torneo en vivo · Semifinales» y su cierre. Las rondas y los desempates los cubre el smoke test `live`. El video corto se graba al final
   de F7, desde la hoja de compartir del cuadro.
+
+### F13 — Armar y jugar un cuadro de músicos
+
+- **Entrada:** `/es/me/cards?nueva=cuadro`, con sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-musician-tournaments`).
+- **Pasos:** «Músicos» → «Guitarra» → tamaño «4» → elegir la primera sugerencia de «Guitarristas del catálogo» → buscar y elegir tres solistas →
+  «Armar cuadro» → «Empezar torneo» → elegir hasta el campeón.
+- **Esperado:** sin instrumento no hay buscador; el título sugerido es «Mi cuadro de guitarristas»; el cuadro dice «4 guitarristas» y siembra en el
+  orden elegido; en el juego se ve la banda y no existe «Resolver por mis notas»; al final, la persona elegida es la campeona.
 
 ## Flujos solo manuales (aún sin E2E)
 

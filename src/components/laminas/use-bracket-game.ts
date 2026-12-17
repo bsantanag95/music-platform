@@ -107,6 +107,12 @@ export function useBracketGame(initial: BracketDetail) {
     reset: () => run(() => resetBracketPicks(bracket.id)),
     saveSeeds: (order: string[]) => run(() => setBracketSeeds(bracket.id, order)),
     saveAudience: (audience: BracketDetail["audience"]) => run(() => updateBracket(bracket.id, { audience })),
+    /** El enlace «Escuchar» de un participante, que se guarda aparte (`ListenLinksEditor`). */
+    setListen: (targetId: string, listen: BracketDetail["items"][number]["listen"]) => {
+      const next: BracketDetail = { ...bracket, items: bracket.items.map((item) => (item.target.id === targetId ? { ...item, listen } : item)) };
+      unsynced.set(next.id, next);
+      setBracket(next);
+    },
     /** La hoja de compartir lo hizo público con su propio gesto. */
     markPublic: () => {
       const next: BracketDetail = { ...bracket, audience: "public" };

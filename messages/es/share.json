@@ -167,7 +167,12 @@
       "generatedTitle": {
         "artist": "Torneo de {count} artistas",
         "release-group": "Torneo de {count} discos",
-        "recording": "Torneo de {count} canciones"
+        "recording": "Torneo de {count} canciones",
+        "guitar": "Torneo de {count} guitarristas",
+        "bass": "Torneo de {count} bajistas",
+        "drums": "Torneo de {count} bateristas",
+        "keyboards": "Torneo de {count} tecladistas",
+        "vocals": "Torneo de {count} cantantes"
       }
     },
     "bracket": {
@@ -175,6 +180,13 @@
       "inPlay": "En juego",
       "final": "{a} vs {b}",
       "participants": "{count} participantes",
+      "musicians": {
+        "guitar": "{count} guitarristas",
+        "bass": "{count} bajistas",
+        "drums": "{count} bateristas",
+        "keyboards": "{count} tecladistas",
+        "vocals": "{count} cantantes"
+      },
       "stages": {
         "final": "Final",
         "semi": "Semifinales",

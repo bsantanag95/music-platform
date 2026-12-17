@@ -8,11 +8,13 @@ import {
   hideComment,
   hideLeague,
   hideList,
+  hideListenLink,
   hideLive,
   restoreLeague,
   hideReview,
   restoreComment,
   restoreList,
+  restoreListenLink,
   restoreLive,
   restoreReview,
 } from "@/services/moderation";
@@ -50,6 +52,10 @@ export const PATCH = withErrorHandling(async (
     // Torneos en vivo (add-tournaments-phase6).
     if (action === "hide") await hideLive(actor.id, targetId, parsed.data.reason);
     else await restoreLive(actor.id, targetId, parsed.data.reason);
+  } else if (targetTypeParsed.data === "listen-link") {
+    // Enlaces «Escuchar» (add-tournament-listen-links): también resuelve sus reportes abiertos.
+    if (action === "hide") await hideListenLink(actor.id, targetId, parsed.data.reason);
+    else await restoreListenLink(actor.id, targetId, parsed.data.reason);
   } else {
     if (action === "hide") await hideList(actor.id, targetId, parsed.data.reason);
     else await restoreList(actor.id, targetId, parsed.data.reason);
