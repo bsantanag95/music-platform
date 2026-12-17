@@ -324,9 +324,9 @@ sesión no cambian.
   fichas forman una fila con desplazamiento horizontal (`snap-x`), en vez de apilarse. Enlace a
   `/explore/collections`.
 - **Mejor valorados:** `AlbumRail layout="scroll" headerless` con `albumArtistNames()` y
-  `★ <promedio de estrellas>` sobre la carátula, como en `/explore`. El mockup mostraba un puntaje
-  1–100, pero el ranking se calcula con el promedio de estrellas y no hay un promedio del puntaje
-  detallado.
+  `★ <promedio de estrellas>` sobre la carátula, como en `/explore`, o la nota de la comunidad 1–100 si la
+  persona eligió ese formato (`add-community-score-cards`, `ratings-and-reviews.md`). El ranking se calcula con el
+  promedio de estrellas.
 - **Comunidad en dos columnas** (`2fr 1fr` desde `lg`): `CommunityActivity layout="cards"` con
   `ActivityCard` (carátula, autor, nota compacta `★ 86/100` o `★ 4,5` según `rating-display`,
   extracto de 2–3 líneas en comentarios y reseñas; la primera tarjeta a lo ancho; 7 entradas para

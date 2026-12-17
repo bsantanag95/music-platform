@@ -55,9 +55,10 @@ cambiar las estrellas (4★ con 78 pasó a 4★ con 89).
 - **Coherencia.** `{ stars, detailedScore }` incoherente → `400 INVALID_RATING`; el puntaje
   fuera de 1–100 o no entero → `400 VALIDATION_ERROR`. La base y el servidor siguen siendo
   la fuente de verdad; la derivación es su inversa exacta.
-- **Sin promedio de comunidad.** El bloque de comunidad del álbum expresa la media y la
-  distribución **solo en estrellas**; ninguna superficie muestra una media `/100` de la
-  comunidad (el campo `averageDetailedScore` del contrato se conserva, sin uso visible).
+- **La franja de comunidad, en estrellas.** Expresa la media y la distribución **solo en estrellas**. La única cifra
+  1–100 de la comunidad es la «Nota de la comunidad» (ver más abajo, ADR 0088), que cuenta todas las valoraciones; un
+  promedio solo de los puntajes detallados no se muestra (el campo `averageDetailedScore` del contrato se conserva, sin
+  uso visible).
 
 **Edición:** una nueva valoración de un usuario sobre el mismo objetivo **reemplaza** a la
 anterior — no hay historial en `rating` (eso es justamente lo que

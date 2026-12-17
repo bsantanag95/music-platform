@@ -1,7 +1,8 @@
 # detailed-score Specification
 
 ## Purpose
-TBD - created by syncing change define-detailed-score. Update Purpose after archive.
+Define el puntaje detallado opcional de 1 a 100 de una valoración: cómo refina las estrellas, qué banda corresponde a cada
+una y cómo se envía y se guarda. Mantiene estrellas y puntaje siempre coherentes, con la garantía en la base de datos.
 ## Requirements
 ### Requirement: El puntaje detallado es un refinamiento de las estrellas
 La valoración SHALL tener un puntaje detallado opcional de 1 a 100 como refinamiento de las
@@ -68,15 +69,16 @@ existente de las llamadas con `stars` SHALL NOT cambiar.
 - **WHEN** un cliente envía `{ stars: 4 }`
 - **THEN** la valoración se guarda con 4 estrellas y sin puntaje, igual que antes
 
-### Requirement: No hay promedio del puntaje de la comunidad
-Ninguna superficie SHALL mostrar un promedio, histograma ni orden basados en el puntaje
-detallado de la comunidad: la media y la distribución de la comunidad SHALL expresarse solo en
-estrellas.
+### Requirement: La franja de comunidad sigue en estrellas
+La media y el histograma de la franja de comunidad de un álbum o una canción SHALL expresarse solo en estrellas. La única
+cifra 1–100 de la comunidad SHALL ser la nota de la comunidad que define `community-score-badge`, en las superficies y
+formatos de `community-rating-format`; ninguna superficie SHALL mostrar un promedio calculado solo con los puntajes
+detallados.
 
 #### Scenario: Bloque de comunidad
 - **WHEN** un álbum tiene muchas valoraciones con puntaje detallado
-- **THEN** el bloque de comunidad muestra la media y el histograma en estrellas, sin
-  ninguna cifra `/100` agregada
+- **THEN** la franja de comunidad muestra la media y el histograma en estrellas, sin ninguna cifra `/100` agregada, y la
+  nota 1–100 aparece solo en la insignia de la cabecera
 
 ### Requirement: Los puntajes guardados se reescalan a las bandas nuevas
 Al pasar de las bandas de 10 puntos (½★ = 1–10 … 5★ = 91–100) a las bandas nuevas, cada valoración con puntaje
