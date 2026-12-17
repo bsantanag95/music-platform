@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getSearchSuggestions, searchAlbums, searchArtists, searchSongs } from "@/lib/api/catalog";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
-import type { CatalogSearchResponse, SearchSuggestion, SongAlbum, SongReleaseContext } from "@/lib/api/schemas/search";
+import type { ArtistSearchResult, CatalogSearchResponse, SearchSuggestion, SongAlbum, SongReleaseContext } from "@/lib/api/schemas/search";
 import type { PickerType, PickTarget } from "./types";
 
 /** Coincidencias locales: responden en ~0,1 s y nunca salen a MusicBrainz. */
@@ -27,6 +27,8 @@ export interface TargetCandidate extends PickTarget {
    */
   coverThumbUrl: string | null;
   coverResolved: boolean;
+  /** Solo artistas: persona, grupo, «varios» o aún sin saber. Un cuadro de músicos no ofrece grupos. */
+  artistType?: ArtistSearchResult["artistType"];
   /**
    * Solo canciones de la búsqueda completa: el álbum donde aparece (de estudio si lo hay), para distinguir versiones
    * («de A Night at the Opera · 1975», redesign-welcome-phase3). Las sugerencias locales llegan sin él.
@@ -108,6 +110,7 @@ function fromSuggestions(suggestions: SearchSuggestion[], type: PickerType, quer
             type: "artist",
             id: suggestion.id,
             title: suggestion.name,
+            artistType: suggestion.artistType,
             subtitle: suggestion.disambiguation,
             year: null,
             category: null,
@@ -167,6 +170,7 @@ function fromSearch(response: CatalogSearchResponse): TargetCandidate[] {
         type: "artist",
         id: r.id,
         title: r.name,
+        artistType: r.artistType,
         subtitle: r.disambiguation,
         year: null,
         category: null,

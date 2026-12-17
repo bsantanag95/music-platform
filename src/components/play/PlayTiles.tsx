@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { participantKind } from "@/lib/musicians";
 import type { DuelListItem } from "@/services/duels/duels";
 import { stageKey } from "@/components/laminas/BracketRoundsView";
 import type { LiveListItem } from "@/services/live/live";
@@ -14,11 +15,11 @@ export type PlayT = Awaited<ReturnType<typeof getTranslations<"duels.play">>>;
 const TILE = "flex h-full flex-col gap-2 rounded-xl border border-ink-border bg-ink-surface p-4 transition-colors hover:border-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber";
 
 /** Título visible de un torneo: el del cuadro original o uno por tipo y tamaño. */
-export async function tournamentDisplayTitle(entry: Pick<PlayTournament, "title" | "entityType" | "size">): Promise<string> {
+export async function tournamentDisplayTitle(entry: Pick<PlayTournament, "title" | "entityType" | "instrument" | "size">): Promise<string> {
   if (entry.title) return entry.title;
   // Otro nombre que `t`: el test de claves asocia cada `t(…)` al `getTranslations` anterior más cercano.
   const tl = await getTranslations("laminas.tournament");
-  return tl(`generatedTitle.${entry.entityType}`, { count: entry.size });
+  return tl(`generatedTitle.${participantKind(entry.entityType, entry.instrument)}`, { count: entry.size });
 }
 
 export function PlayDuelTile({ duel, t }: { duel: DuelListItem; t: PlayT }) {

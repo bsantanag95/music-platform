@@ -5,6 +5,7 @@
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, tournament, tournamentEntry, userFollow, userList, type TournamentEntityType } from "@/db/schema";
+import type { Instrument } from "@/lib/musicians";
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
 import { FEATURED_MIN_RECENT_PLAYS, FEATURED_ROTATION, FEATURED_WINDOW_DAYS, pickOfTheDay } from "@/lib/brackets/featured";
 import { getDuels, listPopularDuelIds, listPopularDuels, resolveSides, type DuelListItem, type DuelSideView, type DuelView } from "@/services/duels/duels";
@@ -24,6 +25,8 @@ export interface PlayTournament {
   /** Título del cuadro original si se puede ver; `null` → la página genera uno por tipo y tamaño. */
   title: string | null;
   entityType: TournamentEntityType;
+  /** Solo en un torneo de músicos. */
+  instrument: Instrument | null;
   size: number;
   plays: number;
   /** Campeón de la comunidad, solo desde las jugadas mínimas. */
@@ -55,6 +58,7 @@ async function readPlayTournaments(where: SQL | undefined, limit: number): Promi
       id: tournament.id,
       title: originTitle,
       entityType: tournament.entityType,
+      instrument: tournament.instrument,
       size: tournament.size,
       plays: tournament.plays,
       championRef: tournamentEntry.ref,
@@ -78,6 +82,7 @@ async function readPlayTournaments(where: SQL | undefined, limit: number): Promi
     id: row.id,
     title: row.title,
     entityType: row.entityType,
+    instrument: row.instrument,
     size: row.size,
     plays: row.plays,
     champion: row.championRef ? (champions.get(row.entityType)?.get(row.championRef) ?? null) : null,

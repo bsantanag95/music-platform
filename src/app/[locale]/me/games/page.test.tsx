@@ -66,7 +66,7 @@ beforeEach(() => {
 
 describe("MyGamesPage", () => {
   it("lo que falta terminar lleva a su editor", async () => {
-    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), size: 8, remaining: 6, champion: null });
+    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), instrument: null, size: 8, remaining: 6, champion: null });
     expect(bracket).toEqual({ text: "CuadroSolo yoMi cuadroFaltan 6 crucesSeguir armando", href: "/me/cards/b1" });
     const tier = await card({ kind: "tier", ...lamina("t1", "Mi tier"), audience: "public", placed: 4, tray: 2 });
     expect(tier).toEqual({ text: "Tier listPúblicaMi tier4 ubicados, 2 en la bandejaSeguir ordenando", href: "/me/cards/t1" });
@@ -75,7 +75,7 @@ describe("MyGamesPage", () => {
   });
 
   it("lo terminado lleva a donde se comparte", async () => {
-    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), size: 8, remaining: 0, champion: side("Robyn") });
+    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), instrument: null, size: 8, remaining: 0, champion: side("Robyn") });
     expect(bracket.text).toContain("Campeón: Robyn");
     expect(bracket.href).toBe("/users/ana/cards/b1");
     expect((await card({ kind: "tier", ...lamina("t1", "Mi tier"), placed: 4, tray: 0 })).href).toBe("/users/ana/cards/t1");
@@ -109,7 +109,7 @@ describe("MyGamesPage", () => {
   });
 
   it("el aviso dice dónde quedó lo último a medias, solo al principio de Todo", async () => {
-    mocks.list.mockResolvedValue([{ kind: "bracket", ...lamina("b1", "Mi cuadro"), size: 8, remaining: 6, champion: null }]);
+    mocks.list.mockResolvedValue([{ kind: "bracket", ...lamina("b1", "Mi cuadro"), instrument: null, size: 8, remaining: 6, champion: null }]);
     mocks.pending.mockResolvedValue({ kind: "bracket", id: "b1", title: "Mi cuadro", remaining: 6, next: { participants: 8, a: "Björk", b: "Robyn" } });
     const { unmount } = await render();
     const banner = screen.getByRole("region", { name: "Te quedan 6 cruces en Mi cuadro" });

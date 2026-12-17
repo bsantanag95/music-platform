@@ -586,6 +586,12 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Nace «Solo yo» y se publica con la audiencia de las Láminas. Las notas del dueño solo las ve él. Elegir no escribe valoraciones ni
   vota en duelos. La imagen del cuadro es solo texto: ninguna carátula ni foto.
 
+- Músicos (`add-musician-tournaments`, ADR 0090): un cuadro de artistas puede llevar un instrumento (guitarra, bajo, batería, teclados o voz).
+  Es del torneo, se elige al crear y no cambia. Solo admite personas, o artistas cuyo tipo todavía no se conoce; nunca grupos ni «varios
+  artistas». No exige que el catálogo tenga ese instrumento registrado: las sugerencias (formaciones y músicos de apoyo, sin coros) ayudan,
+  no limitan. La nota de artista no cuenta: la siembra es el orden elegido, «Resolver por mis notas» no existe, «No conozco a ninguno» elige
+  la mejor siembra y el cuadro de la comunidad no desempata por nota media.
+
 ## Torneos (`add-tournaments-phase2`, ADR 0083)
 
 - Todo cuadro pertenece a un torneo: un conjunto fijo de participantes con la siembra del cuadro que lo originó. Crear un cuadro crea su

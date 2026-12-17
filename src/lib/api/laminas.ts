@@ -1,6 +1,7 @@
 import { apiFetch } from "./client";
-import type { ArrangeTierListRequest, BracketDetail, BracketPick, LaminaDetail, LaminaSource, TierListDetail, UpdateBracketRequest, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
+import type { ArrangeTierListRequest, BracketDetail, BracketPick, LaminaDetail, LaminaSource, MusicianSuggestions, TierListDetail, UpdateBracketRequest, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
 import { lazySchemas } from "./lazy-schemas";
+import type { Instrument } from "@/lib/musicians";
 
 const commonSchemas = lazySchemas(() => import("./schemas/common"));
 const laminasSchemas = lazySchemas(() => import("./schemas/laminas"));
@@ -125,12 +126,19 @@ export type BracketSourceInput = { type: "discography"; artistId: string } | { t
 export function createBracket(input: {
   title: string;
   entityType: "artist" | "release-group" | "recording";
+  /** Solo con `artist`: un cuadro de músicos. */
+  instrument?: Instrument;
   size: number;
   layout?: "knockout" | "groups";
   source: BracketSourceInput;
 }) {
   const body = { kind: "bracket", ...input };
   return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
+}
+
+/** Músicos sugeridos para un instrumento, de 24 en 24. */
+export function getMusicianSuggestions(instrument: Instrument, page: number, signal?: AbortSignal): Promise<MusicianSuggestions> {
+  return apiFetch(`/api/catalog/musicians?instrument=${instrument}&page=${page}`, laminasSchemas.MusicianSuggestionsSchema, { signal });
 }
 
 export function updateBracket(id: string, input: UpdateBracketRequest) {

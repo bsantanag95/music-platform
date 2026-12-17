@@ -62,7 +62,12 @@
     "tournamentKind": {
       "artist": "{count} artists",
       "release-group": "{count} albums",
-      "recording": "{count} songs"
+      "recording": "{count} songs",
+      "guitar": "{count} guitarists",
+      "bass": "{count} bassists",
+      "drums": "{count} drummers",
+      "keyboards": "{count} keyboardists",
+      "vocals": "{count} singers"
     },
     "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
     "vote": "Vote",
@@ -175,6 +180,7 @@
       },
       "typeLabel": "What competes",
       "typeAll": "Any type",
+      "typeMusician": "Musicians",
       "sortLabel": "Sort by",
       "sortDate": {
         "open": "Closing soonest",

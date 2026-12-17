@@ -1579,6 +1579,8 @@ atómicas desde `src/db/shared-limits.ts`.
 - `tournament`: `entity_type` (`artist`/`release-group`/`recording`), `size` (4..64, potencia de 2), `origin_list_id → user_list ON DELETE
   SET NULL` (el cuadro que lo creó; da el título), resultado guardado (`plays`, `champion_seed`, `finalist_seed`, `result` JSONB con los
   cruces por siembra, `computed_at`) y versiones `change_version` / `computed_version`: el resultado está viejo mientras la primera sea mayor.
+- `tournament.instrument` (migración `0120`, openspec `add-musician-tournaments`, ADR 0090): `guitar`/`bass`/`drums`/`keyboards`/`vocals`, o nulo
+  si no es un torneo de músicos (`chk_tournament_instrument`); solo con `entity_type = 'artist'` (`chk_tournament_instrument_artist`).
 - `tournament_entry (tournament_id, seed)`: participantes con la siembra de origen; arco exclusivo `artist_id`/`release_group_id`/
   `recording_id` (`RESTRICT`, como `duel`), `ref` generada, `uq_tournament_entry_ref (tournament_id, ref)`, `idx_tournament_entry_ref`.
 - `user_list.tournament_id → tournament ON DELETE RESTRICT`; `chk_user_list_tournament`: lo tiene si y solo si `kind = 'bracket'`;

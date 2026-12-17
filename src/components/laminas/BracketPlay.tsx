@@ -35,6 +35,8 @@ export function BracketPlay({ game, attribution, onLeave }: { game: BracketGame;
   const tLaminas = useTranslations("laminas");
   const { bracket, byId, rounds, open, champion, nameOf } = game;
   const artists = bracket.entityType === "artist";
+  // La nota de un artista no dice cómo toca: en un cuadro de músicos nada se resuelve por notas (ADR 0090).
+  const byNotes = bracket.instrument === null;
   // Con el cuadro completo se entra a cambiar un resultado.
   const [view, setView] = useState<"duel" | "board">(champion ? "board" : "duel");
   /** Cruce al que se volvió con «Cruce anterior»; `null` sigue al próximo sin resolver. */
@@ -306,7 +308,7 @@ export function BracketPlay({ game, attribution, onLeave }: { game: BracketGame;
               {t("seeBoard")}
             </button>
           ) : view === "board" ? (
-            open ? (
+            open && byNotes ? (
               <button type="button" disabled={locked} onClick={() => void resolveRest()} className={QUIET}>
                 {open.round === 0 ? t("resolveGroup") : t("resolveRound")}
               </button>
@@ -316,16 +318,18 @@ export function BracketPlay({ game, attribution, onLeave }: { game: BracketGame;
               <button type="button" disabled={locked} onClick={() => void choose(match, game.byRatings(match), { automatic: true })} className={QUIET}>
                 {t("dontKnow")}
               </button>
-              <button type="button" disabled={locked} onClick={() => void choose(match, game.byRatings(match), { automatic: true })} className={QUIET}>
-                {t("resolveMatch")}
-              </button>
+              {byNotes ? (
+                <button type="button" disabled={locked} onClick={() => void choose(match, game.byRatings(match), { automatic: true })} className={QUIET}>
+                  {t("resolveMatch")}
+                </button>
+              ) : null}
             </>
           ) : null}
           <details className="font-data text-xs text-paper-muted">
             <summary className="flex min-h-11 cursor-pointer list-none items-center underline-offset-4 hover:text-paper hover:underline">{t("credits")}</summary>
             <div className="absolute bottom-full right-2 z-20 flex max-h-[60dvh] w-[min(24rem,calc(100vw-1rem))] flex-col gap-3 overflow-y-auto rounded border border-ink-border bg-ink-surface p-4">
               {credited.length > 0 ? <PhotoCredits sides={credited.map(toCredited)} /> : null}
-              <p>{t("resolveHint")}</p>
+              <p>{t(byNotes ? "resolveHint" : "resolveHintMusicians")}</p>
               {attribution}
             </div>
           </details>
@@ -419,6 +423,8 @@ function DuelHalf({
         <span className="max-w-full truncate font-data text-xs text-white/85 md:text-sm">
           {target.artistName ? `${target.artistName} · ` : ""}
           {t("seed", { seed: item.seed })}
+          {/* Las bandas al final: si no caben, se corta su nombre y no la siembra. */}
+          {item.bands.length > 0 ? ` · ${item.bands.join(" · ")}` : ""}
         </span>
       </span>
     </button>

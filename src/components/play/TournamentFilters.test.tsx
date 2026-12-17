@@ -47,6 +47,13 @@ describe("TournamentFilters", () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith("/tournaments?q=lorde&state=finished", { scroll: false });
   });
 
+  it("«Músicos» es un tipo más, junto a los artistas", () => {
+    renderWithIntl(<TournamentFilters view="brackets" filters={DEFAULT_TOURNAMENT_FILTERS} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Qué compite" }), { target: { value: "musician" } });
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/tournaments/brackets?type=musician", { scroll: false });
+    expect(screen.getByRole("option", { name: "Músicos" })).toBeInTheDocument();
+  });
+
   it("el orden por fecha se llama según el estado", () => {
     renderWithIntl(<TournamentFilters view={null} filters={{ ...DEFAULT_TOURNAMENT_FILTERS, state: "upcoming" }} />);
     expect(screen.getByRole("combobox", { name: "Orden" })).toHaveDisplayValue("Empieza antes");

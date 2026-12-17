@@ -33,6 +33,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ShareChannel, ShareEventFormat, ShareTargetKind } from "../lib/share/kinds";
 import type { DuelEntityType, DuelKind, DuelSide } from "../lib/duels";
+import type { Instrument } from "../lib/musicians";
 import type { LeagueCadence, LeagueSeasonStatus } from "../lib/leagues/rules";
 import type { LiveDecidedBy, LiveRoundLength, LiveStatus } from "../lib/live/rules";
 import type {
@@ -1450,6 +1451,8 @@ export const tournament = pgTable(
     entityType: text("entity_type").$type<TournamentEntityType>().notNull(),
     size: smallint("size").notNull(),
     format: text("format").$type<TournamentFormat>().notNull().default("knockout"),
+    /** Solo en un torneo de músicos (0120): el instrumento con el que se enfrentan. No cambia. */
+    instrument: text("instrument").$type<Instrument>(),
     originListId: uuid("origin_list_id").references((): AnyPgColumn => userList.id, { onDelete: "set null" }),
     changeVersion: bigint("change_version", { mode: "number" }).notNull().default(1),
     computedVersion: bigint("computed_version", { mode: "number" }).notNull().default(0),
@@ -1463,6 +1466,8 @@ export const tournament = pgTable(
   (t) => [
     index("idx_tournament_origin").on(t.originListId).where(sql`${t.originListId} IS NOT NULL`),
     check("chk_tournament_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
+    check("chk_tournament_instrument", sql`${t.instrument} IS NULL OR ${t.instrument} IN ('guitar', 'bass', 'drums', 'keyboards', 'vocals')`),
+    check("chk_tournament_instrument_artist", sql`${t.instrument} IS NULL OR ${t.entityType} = 'artist'`),
     check("chk_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64)`),
     check("chk_tournament_plays", sql`${t.plays} >= 0`),
     check("chk_tournament_format", sql`${t.format} IN ('knockout', 'groups')`),

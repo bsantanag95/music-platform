@@ -196,6 +196,9 @@ export async function seedE2eData(): Promise<SeededData> {
     .insert(schema.artist)
     .values(GROUP_ARTISTS.map((name, index) => ({ mbid: groupArtistMbid(index + 1), type: "person", name })))
     .returning({ id: schema.artist.id });
+  // F13: el primero toca la guitarra en la banda sembrada, así hay al menos una sugerencia también en una base vacía.
+  const [lineup] = await db.insert(schema.membership).values({ personId: soloists[0]!.id, groupId: artist.id }).returning({ id: schema.membership.id });
+  await db.insert(schema.membershipPeriod).values({ membershipId: lineup!.id, instruments: ["guitar"] });
   await createBracket(user.id, {
     title: GROUPS_BRACKET_TITLE,
     entityType: "artist",

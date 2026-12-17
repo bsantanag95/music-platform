@@ -360,10 +360,11 @@
   "bracket": {
     "create": {
       "heading": "Nuevo cuadro",
-      "description": "Eliminación directa entre tus artistas, discos o canciones: eliges ganador cruce a cruce hasta el campeón.",
+      "description": "Eliminación directa entre artistas, músicos, discos o canciones: eliges ganador cruce a cruce hasta el campeón.",
       "type": "Qué se enfrenta",
       "types": {
         "artist": "Artistas",
+        "musician": "Músicos",
         "release-group": "Discos",
         "recording": "Canciones"
       },
@@ -381,6 +382,7 @@
         "discography": "Artista",
         "manual": {
           "artist": "Buscar un artista",
+          "musician": "Buscar un músico",
           "release-group": "Buscar un disco",
           "recording": "Buscar una canción"
         }
@@ -401,7 +403,12 @@
       "kinds": {
         "artist": "artistas",
         "release-group": "discos",
-        "recording": "canciones"
+        "recording": "canciones",
+        "guitar": "guitarristas",
+        "bass": "bajistas",
+        "drums": "bateristas",
+        "keyboards": "tecladistas",
+        "vocals": "cantantes"
       },
       "layout": "Formato",
       "layouts": {
@@ -411,6 +418,31 @@
       "layoutHint": {
         "knockout": "Cada cruce elimina: el que pierde queda fuera.",
         "groups": "Grupos de 4, todos contra todos; los dos primeros de cada grupo pasan a la eliminación."
+      },
+      "musicians": {
+        "instrument": "Instrumento",
+        "instruments": {
+          "guitar": "Guitarra",
+          "bass": "Bajo",
+          "drums": "Batería",
+          "keyboards": "Teclados",
+          "vocals": "Voz"
+        },
+        "instrumentHint": "Se enfrentan por cómo lo tocan. No se puede cambiar después.",
+        "heading": {
+          "guitar": "Guitarristas del catálogo",
+          "bass": "Bajistas del catálogo",
+          "drums": "Bateristas del catálogo",
+          "keyboards": "Tecladistas del catálogo",
+          "vocals": "Cantantes del catálogo"
+        },
+        "hint": "Sugerencias según las formaciones que conocemos. Si falta alguien, búscalo abajo.",
+        "empty": "Todavía no conocemos músicos de este instrumento. Búscalos abajo.",
+        "loading": "Cargando sugerencias…",
+        "failed": "No se pudieron cargar las sugerencias.",
+        "retry": "Reintentar",
+        "more": "Ver más",
+        "fitNote": "El orden en que los eliges es la siembra: el primero es el favorito. Con menos músicos que el tamaño, el cuadro queda en el mayor que cabe (mínimo {min})."
       }
     },
     "format": "Cuadro de {size}",
@@ -434,6 +466,7 @@
     "resolveMatch": "Resolver por mis notas",
     "resolveRound": "Resolver la ronda por mis notas",
     "resolveHint": "Gana la mejor nota tuya; sin notas o con empate, la mejor siembra. Lo que se resuelve así avanza tu cuadro pero no cuenta como voto en el resultado de la comunidad.",
+    "resolveHintMusicians": "Si no conoces a ninguno, pasa la mejor siembra. Avanza tu cuadro pero no cuenta como voto en el resultado de la comunidad.",
     "announce": "Elegiste a {name}.",
     "reset": "Volver a empezar",
     "resetTitle": "¿Volver a empezar?",
@@ -478,7 +511,12 @@
       "release-group": "{count} discos",
       "recording": "{count} canciones",
       "knockout": "eliminación directa",
-      "groups": "grupos y después eliminación"
+      "groups": "grupos y después eliminación",
+      "guitar": "{count} guitarristas",
+      "bass": "{count} bajistas",
+      "drums": "{count} bateristas",
+      "keyboards": "{count} tecladistas",
+      "vocals": "{count} cantantes"
     },
     "back": "Mis juegos",
     "start": "Empezar torneo",
@@ -551,7 +589,12 @@
     "generatedTitle": {
       "artist": "Torneo de {count} artistas",
       "release-group": "Torneo de {count} discos",
-      "recording": "Torneo de {count} canciones"
+      "recording": "Torneo de {count} canciones",
+      "guitar": "Torneo de {count} guitarristas",
+      "bass": "Torneo de {count} bajistas",
+      "drums": "Torneo de {count} bateristas",
+      "keyboards": "Torneo de {count} tecladistas",
+      "vocals": "Torneo de {count} cantantes"
     },
     "plays": "{count, plural, =0 {Nadie lo jugó todavía} one {# jugada} other {# jugadas}}",
     "ctaTitle": "Juega este torneo",
@@ -559,6 +602,7 @@
     "communityTitle": "Cuadro de la comunidad",
     "communityChampion": "Campeón de la comunidad",
     "communityHint": "Cada cruce lo gana quien tiene más votos directos contra el otro. Sin votos directos, se estima con todas las jugadas del torneo; si tampoco alcanza, decide la nota media y luego la siembra.",
+    "communityHintMusicians": "Cada cruce lo gana quien tiene más votos directos contra el otro. Sin votos directos, se estima con todas las jugadas del torneo; si tampoco alcanza, decide la siembra.",
     "missingPlays": "{count, plural, one {Falta # jugada para ver el cuadro de la comunidad.} other {Faltan # jugadas para ver el cuadro de la comunidad.}}",
     "matchVotes": "{count, plural, =0 {Sin votos directos} one {# voto} other {# votos}}",
     "basis": {

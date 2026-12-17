@@ -6,20 +6,28 @@ import { useTargetSearch } from "@/components/quick-actions/use-target-search";
 import { useRouter } from "@/i18n/navigation";
 import { createBracket, type BracketSourceInput } from "@/lib/api/laminas";
 import { layoutSizes, type BracketLayout, type BracketSize } from "@/lib/brackets/seed";
+import { INSTRUMENTS, participantKind, type Instrument } from "@/lib/musicians";
 import { FIELD as field, SEGMENT_GROUP, SEGMENT_ROW, segmentOption as segment } from "./form-parts";
 import { LaminaSourcePanel } from "./LaminaSourcePanel";
+import { MusicianSuggestions } from "./MusicianSuggestions";
 import { useLaminaSource } from "./use-lamina-source";
 
 // Alta de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B): de artistas, discos o canciones, desde la
 // discografía de un artista (sus discos o sus canciones), tus valoraciones, favoritos o una lista (discos y canciones), o eligiendo a mano. Con menos
 // participantes que el tamaño, el servidor arma el mayor cuadro que cabe; la siembra sale de tus notas. Nace privado.
 // Formato (add-tournaments-phase4): eliminación directa o grupos de 4 + eliminación (desde 8).
+// Músicos (add-musician-tournaments): un cuadro de artistas con un instrumento, obligatorio. Se eligen entre las sugerencias o con el
+// buscador, que no ofrece grupos, y la siembra es el orden en que se eligieron.
 
 type EntityType = "artist" | "release-group" | "recording";
+/** Lo que se elige en el formulario: los músicos son artistas con instrumento. */
+type Kind = EntityType | "musician";
+const KINDS = ["artist", "musician", "release-group", "recording"] as const satisfies readonly Kind[];
 type BracketSourceChoice = "discography" | "ratings" | "favorites" | "list" | "manual";
 
-const SOURCES: Record<EntityType, readonly BracketSourceChoice[]> = {
+const SOURCES: Record<Kind, readonly BracketSourceChoice[]> = {
   artist: ["manual"],
+  musician: ["manual"],
   "release-group": ["discography", "ratings", "favorites", "list", "manual"],
   recording: ["discography", "ratings", "favorites", "list", "manual"],
 };
@@ -32,7 +40,10 @@ export function BracketCreateForm() {
   const t = useTranslations("laminas.bracket.create");
   const tFields = useTranslations("laminas.fields");
   const router = useRouter();
-  const [entityType, setEntityType] = useState<EntityType>("release-group");
+  const [kind, setKind] = useState<Kind>("release-group");
+  const [instrument, setInstrument] = useState<Instrument | null>(null);
+  const musicians = kind === "musician";
+  const entityType: EntityType = musicians ? "artist" : kind;
   const [layout, setLayout] = useState<BracketLayout>("knockout");
   const [size, setSize] = useState<BracketSize>(16);
   const sizes = layoutSizes(layout);
@@ -52,7 +63,8 @@ export function BracketCreateForm() {
   });
   const searchType = source === "discography" ? "artist" : PICKER[entityType];
   const searching = (source === "discography" && !artist) || (source === "manual" && manual.length < size);
-  const { candidates, searchable } = useTargetSearch(searchType, searching ? query : "");
+  const { candidates: found, searchable } = useTargetSearch(searchType, searching ? query : "");
+  const candidates = musicians ? found.filter((candidate) => candidate.artistType !== "group" && candidate.artistType !== "various") : found;
 
   function chooseSource(next: BracketSourceChoice) {
     setSourceChoice(next);
@@ -63,9 +75,10 @@ export function BracketCreateForm() {
     preview.setSource(next === "ratings" || next === "favorites" || next === "list" ? next : "manual");
   }
 
-  function chooseType(next: EntityType) {
-    if (next === entityType) return;
-    setEntityType(next);
+  function chooseType(next: Kind) {
+    if (next === kind) return;
+    setKind(next);
+    setInstrument(null);
     setSourceChoice(SOURCES[next][0]!);
     setArtist(null);
     setManual([]);
@@ -86,9 +99,9 @@ export function BracketCreateForm() {
       ? artist
         ? t("suggestedTitle.discography", { artist: artist.name })
         : ""
-      : t("suggestedTitle.generic", { kind: t(`kinds.${entityType}`) });
+      : t("suggestedTitle.generic", { kind: t(`kinds.${participantKind(entityType, instrument)}`) });
   const title = editedTitle ?? suggestion;
-  const ready = Boolean(sourceInput && title.trim());
+  const ready = Boolean(sourceInput && title.trim() && (!musicians || instrument));
   const tooFew = source !== "discography" && targetIds.length > 0 && targetIds.length < minSize;
 
   function chooseLayout(next: BracketLayout) {
@@ -102,7 +115,7 @@ export function BracketCreateForm() {
     setPending(true);
     setFailed(false);
     try {
-      const created = await createBracket({ title: title.trim(), entityType, size, layout, source: sourceInput });
+      const created = await createBracket({ title: title.trim(), entityType, ...(musicians && instrument ? { instrument } : {}), size, layout, source: sourceInput });
       router.push(`/me/cards/${created.id}`);
     } catch {
       setFailed(true);
@@ -119,14 +132,28 @@ export function BracketCreateForm() {
 
       <fieldset className="flex flex-col gap-1">
         <legend className="font-data text-xs text-paper-muted">{t("type")}</legend>
-        <div className={SEGMENT_ROW}>
-          {(["artist", "release-group", "recording"] as const).map((option) => (
-            <button key={option} type="button" aria-pressed={entityType === option} onClick={() => chooseType(option)} className={segment(entityType === option)}>
+        <div className={SEGMENT_GROUP}>
+          {KINDS.map((option) => (
+            <button key={option} type="button" aria-pressed={kind === option} onClick={() => chooseType(option)} className={segment(kind === option)}>
               {t(`types.${option}`)}
             </button>
           ))}
         </div>
       </fieldset>
+
+      {musicians ? (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-data text-xs text-paper-muted">{t("musicians.instrument")}</legend>
+          <div className={SEGMENT_GROUP}>
+            {INSTRUMENTS.map((option) => (
+              <button key={option} type="button" aria-pressed={instrument === option} onClick={() => setInstrument(option)} className={segment(instrument === option)}>
+                {t(`musicians.instruments.${option}`)}
+              </button>
+            ))}
+          </div>
+          <p className="font-data text-xs text-paper-muted">{t("musicians.instrumentHint")}</p>
+        </fieldset>
+      ) : null}
 
       <fieldset className="flex flex-col gap-1">
         <legend className="font-data text-xs text-paper-muted">{t("layout")}</legend>
@@ -151,11 +178,11 @@ export function BracketCreateForm() {
         </div>
       </fieldset>
 
-      {SOURCES[entityType].length > 1 ? (
+      {SOURCES[kind].length > 1 ? (
         <fieldset className="flex flex-col gap-1">
           <legend className="font-data text-xs text-paper-muted">{t("source")}</legend>
           <div className={SEGMENT_GROUP}>
-            {SOURCES[entityType].map((option) => (
+            {SOURCES[kind].map((option) => (
               <button key={option} type="button" aria-pressed={source === option} onClick={() => chooseSource(option)} className={segment(source === option)}>
                 {t(`sources.${option}`)}
               </button>
@@ -201,10 +228,20 @@ export function BracketCreateForm() {
         </div>
       ) : null}
 
-      {searching ? (
+      {instrument ? (
+        <MusicianSuggestions
+          key={instrument}
+          instrument={instrument}
+          picked={new Set(manual.map((item) => item.id))}
+          full={manual.length >= size}
+          onPick={(musician) => setManual([...manual, musician])}
+        />
+      ) : null}
+
+      {searching && (!musicians || instrument) ? (
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
-            {source === "discography" ? t("search.discography") : t(`search.manual.${entityType}`)}
+            {source === "discography" ? t("search.discography") : t(`search.manual.${kind}`)}
             <input type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} className={field} />
           </label>
           {searchable && candidates.length > 0 ? (
@@ -236,7 +273,7 @@ export function BracketCreateForm() {
 
       {fromSource ? <LaminaSourcePanel state={preview} rankStart={null} /> : null}
 
-      <p className="font-data text-xs text-paper-muted">{t("fitNote", { min: minSize })}</p>
+      <p className="font-data text-xs text-paper-muted">{t(musicians ? "musicians.fitNote" : "fitNote", { min: minSize })}</p>
       {tooFew ? <p className="font-data text-xs text-danger">{t("tooFew", { min: minSize })}</p> : null}
 
       {sourceInput ? (

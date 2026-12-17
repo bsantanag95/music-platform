@@ -8,6 +8,7 @@ import { tournament } from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
 import { FEATURED_WINDOW_DAYS } from "@/lib/brackets/featured";
 import type { DuelEntityType } from "@/lib/duels";
+import type { Instrument } from "@/lib/musicians";
 import { resolveListingPage } from "@/lib/listing";
 import { createTtlCache } from "@/lib/ttl-cache";
 import { tournamentsFiltered, type TournamentFilters, type TournamentFormatKey, type TournamentState } from "@/lib/tournaments/listing";
@@ -24,6 +25,8 @@ export interface TournamentListItem {
   id: string;
   format: TournamentFormatKey;
   entityType: DuelEntityType;
+  /** Solo en un cuadro de músicos. */
+  instrument: Instrument | null;
   state: TournamentState;
   /** `null` en un enfrentamiento y en un cuadro sin título visible: la fila arma uno. */
   title: string | null;
@@ -89,15 +92,15 @@ const calendar = (starts: SQL, ends: SQL, seconds: SQL, finished: SQL) => sql`
 
 /** Todo lo que se puede ver, con la misma forma para los cuatro formatos. `source_id` es la temporada en una liga. */
 const ITEMS = () => sql`items AS MATERIALIZED (
-  SELECT 'duels' AS format, d.id, d.id AS source_id, d.entity_type, NULL::text AS title, 2 AS size, d.created_at, false AS due,
+  SELECT 'duels' AS format, d.id, d.id AS source_id, d.entity_type, NULL::text AS instrument, NULL::text AS title, 2 AS size, d.created_at, false AS due,
     'open' AS state, NULL::int AS round, NULL::timestamptz AS starts_at, NULL::timestamptz AS closes_at
   FROM duel d WHERE d.kind = 'direct'
   UNION ALL
-  SELECT 'brackets', ${tournament.id}, ${tournament.id}, ${tournament.entityType}, ${originTitle}, ${tournament.size}::int, ${tournament.createdAt}, false,
+  SELECT 'brackets', ${tournament.id}, ${tournament.id}, ${tournament.entityType}, ${tournament.instrument}, ${originTitle}, ${tournament.size}::int, ${tournament.createdAt}, false,
     'open', NULL, NULL, NULL
   FROM ${tournament} WHERE ${hasPage()}
   UNION ALL
-  SELECT 'live', l.id, l.id, l.entity_type, l.title, l.size::int, l.created_at, (l.status = 'active' AND l.ends_at <= now()), ${calendar(
+  SELECT 'live', l.id, l.id, l.entity_type, NULL, l.title, l.size::int, l.created_at, (l.status = 'active' AND l.ends_at <= now()), ${calendar(
     sql`l.starts_at`,
     sql`l.ends_at`,
     sql`(CASE l.round_length WHEN 'hour' THEN 3600 WHEN 'day' THEN 86400 ELSE 259200 END)`,
@@ -105,7 +108,7 @@ const ITEMS = () => sql`items AS MATERIALIZED (
   )}
   FROM live_tournament l WHERE l.moderation_status = 'visible'
   UNION ALL
-  SELECT 'leagues', g.id, s.id, g.entity_type, g.title, (SELECT count(*)::int FROM league_entry e WHERE e.season_id = s.id), g.created_at,
+  SELECT 'leagues', g.id, s.id, g.entity_type, NULL, g.title, (SELECT count(*)::int FROM league_entry e WHERE e.season_id = s.id), g.created_at,
     (s.status = 'active' AND s.ends_at <= now()), ${calendar(
       sql`s.starts_at`,
       sql`s.ends_at`,
@@ -134,7 +137,12 @@ const entriesOf = (source: SQL) => sql`(
  */
 function searched(filters: TournamentFilters): SQL {
   const words = tokenize(filters.q);
-  const byType = filters.type ? sql`WHERE i.entity_type = ${filters.type}` : sql``;
+  // «Músicos» son los de artistas con instrumento; «Artistas», los que no lo tienen.
+  const byType = !filters.type
+    ? sql``
+    : filters.type === "musician"
+      ? sql`WHERE i.instrument IS NOT NULL`
+      : sql`WHERE i.entity_type = ${filters.type} AND i.instrument IS NULL`;
   if (!filters.q) return sql`found AS MATERIALIZED (SELECT i.* FROM items i ${byType})`;
   // Solo puntuación: no hay nada que buscar.
   if (words.length === 0) return sql`found AS MATERIALIZED (SELECT i.* FROM items i WHERE false)`;
@@ -285,6 +293,7 @@ type Row = {
   source_id: string;
   format: TournamentFormatKey;
   entity_type: DuelEntityType;
+  instrument: Instrument | null;
   title: string | null;
   size: number;
   state: TournamentState;
@@ -319,7 +328,7 @@ async function readPage({ filters, view, viewerId, exclude, families }: PageQuer
         WHERE ${sql.join(where, sql` AND `)}
         ORDER BY n LIMIT ${PAGE_SIZE} OFFSET ${offset}
       )
-      SELECT i.id, i.source_id, i.format, i.entity_type, i.title, i.size, i.state, i.round, i.due, i.total,
+      SELECT i.id, i.source_id, i.format, i.entity_type, i.instrument, i.title, i.size, i.state, i.round, i.due, i.total,
         extract(epoch FROM i.starts_at)::float8 * 1000 AS starts, extract(epoch FROM i.closes_at)::float8 * 1000 AS closes,
         ${entry(0)} AS a_ref, ${entry(1)} AS b_ref,
         CASE WHEN i.format = 'brackets' THEN (
@@ -383,6 +392,7 @@ async function completeRows(rows: Row[]): Promise<TournamentListItem[]> {
         id: row.id,
         format: row.format,
         entityType: row.entity_type,
+        instrument: row.instrument,
         state: row.state,
         title: row.title,
         size: row.size,
