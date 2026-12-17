@@ -524,6 +524,7 @@ export async function TournamentsRail({ username, viewerId }: SectionProps) {
               {bracket.title}
             </Link>
             <span className="truncate font-data text-xs text-paper-muted">
+              {bracket.instrument ? `${t(`generatedTitle.${bracket.instrument}`, { count: bracket.size })} · ` : ""}
               {bracket.champion ? t("bracketChampion", { name: bracket.champion.name }) : t("inPlay")}
             </span>
             {bracket.tournamentId ? (

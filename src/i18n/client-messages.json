@@ -3967,7 +3967,8 @@
     "duels.play.list.state.upcoming",
     "duels.play.list.stateLabel",
     "duels.play.list.typeAll",
-    "duels.play.list.typeLabel"
+    "duels.play.list.typeLabel",
+    "duels.play.list.typeMusician"
   ],
   "layout": [
     "awards.names",
@@ -4430,7 +4431,8 @@
     "duels.play.list.state.upcoming",
     "duels.play.list.stateLabel",
     "duels.play.list.typeAll",
-    "duels.play.list.typeLabel"
+    "duels.play.list.typeLabel",
+    "duels.play.list.typeMusician"
   ],
   "lists/page": [
     "lists.byOwner",
@@ -4616,7 +4618,8 @@
     "duels.play.list.state.upcoming",
     "duels.play.list.stateLabel",
     "duels.play.list.typeAll",
-    "duels.play.list.typeLabel"
+    "duels.play.list.typeLabel",
+    "duels.play.list.typeMusician"
   ],
   "me/artist-journeys/[artistId]/page": [
     "artistJourney.albumSearch.noResults",
@@ -4878,6 +4881,7 @@
     "laminas.bracket.resetTitle",
     "laminas.bracket.resolveGroup",
     "laminas.bracket.resolveHint",
+    "laminas.bracket.resolveHintMusicians",
     "laminas.bracket.resolveMatch",
     "laminas.bracket.resolveRound",
     "laminas.bracket.resolved",
@@ -4902,10 +4906,15 @@
     "laminas.bracket.standingsLabel",
     "laminas.bracket.start",
     "laminas.bracket.summary.artist",
+    "laminas.bracket.summary.bass",
+    "laminas.bracket.summary.drums",
     "laminas.bracket.summary.groups",
+    "laminas.bracket.summary.guitar",
+    "laminas.bracket.summary.keyboards",
     "laminas.bracket.summary.knockout",
     "laminas.bracket.summary.recording",
     "laminas.bracket.summary.release-group",
+    "laminas.bracket.summary.vocals",
     "laminas.bracket.tbd",
     "laminas.bracket.toTier",
     "laminas.bracket.toTierFailed",
@@ -7381,7 +7390,8 @@
     "duels.play.list.state.upcoming",
     "duels.play.list.stateLabel",
     "duels.play.list.typeAll",
-    "duels.play.list.typeLabel"
+    "duels.play.list.typeLabel",
+    "duels.play.list.typeMusician"
   ],
   "tournaments/page": [
     "duels.announceVote",
@@ -7442,6 +7452,7 @@
     "duels.play.list.stateLabel",
     "duels.play.list.typeAll",
     "duels.play.list.typeLabel",
+    "duels.play.list.typeMusician",
     "duels.shareVote",
     "duels.sideLabel",
     "duels.sideLabelResult",

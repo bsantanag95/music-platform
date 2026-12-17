@@ -2549,7 +2549,13 @@ entityType, size, tournamentId, audience, updatedAt, items, picks }`; cada ítem
 retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`); `picks` son
 `{ round, slot, winner, automatic }` (id de ítem), solo las vigentes. `tournamentId` es su torneo (`add-tournaments-phase2`).
 
-- `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
+- Cuadro de músicos (`add-musician-tournaments`): `instrument` (`guitar`, `bass`, `drums`, `keyboards`, `vocals`) es opcional al crear y solo
+  con `entityType: 'artist'`; con él, un grupo o «varios artistas» entre los participantes es `VALIDATION_ERROR`, entran los primeros
+  `targetIds` y ese orden es la siembra. El detalle trae `instrument` (nulo en los demás), y cada ítem `bands` (hasta dos bandas donde lo toca)
+  y `score: null`.
+- `GET /api/catalog/musicians?instrument=&page=` → `{ musicians: [{ id, name, bands }], hasMore }`, de 24 en 24, `page` de 1 a 20: sugerencias por
+  instrumento según el catálogo guardado. Nunca sale a MusicBrainz. Otro `instrument` o `page` → `VALIDATION_ERROR`.
+- `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, instrument?, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
   `size`: 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`). `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a
   64). Queda en la mayor potencia de 2 que cabe; con menos de 4 participantes, `VALIDATION_ERROR`. Nace `private`; no pide la comprobación social.
 - `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.

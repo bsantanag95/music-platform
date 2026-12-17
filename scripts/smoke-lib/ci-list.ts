@@ -49,6 +49,7 @@ export const CI_SMOKES: readonly string[] = [
   "duels",
   "brackets",
   "tournaments",
+  "musician-tournaments",
   "play",
   "my-games",
   "collection-search",

@@ -167,7 +167,12 @@
       "generatedTitle": {
         "artist": "{count}-artist tournament",
         "release-group": "{count}-album tournament",
-        "recording": "{count}-song tournament"
+        "recording": "{count}-song tournament",
+        "guitar": "{count}-guitarist tournament",
+        "bass": "{count}-bassist tournament",
+        "drums": "{count}-drummer tournament",
+        "keyboards": "{count}-keyboardist tournament",
+        "vocals": "{count}-singer tournament"
       }
     },
     "bracket": {
@@ -175,6 +180,13 @@
       "inPlay": "In play",
       "final": "{a} vs {b}",
       "participants": "{count} entrants",
+      "musicians": {
+        "guitar": "{count} guitarists",
+        "bass": "{count} bassists",
+        "drums": "{count} drummers",
+        "keyboards": "{count} keyboardists",
+        "vocals": "{count} singers"
+      },
       "stages": {
         "final": "Final",
         "semi": "Semifinals",

@@ -117,7 +117,12 @@ async function bracketPage(username: string, id: string, viewerId: string | null
         </div>
       </div>
       <header className="flex flex-col gap-1">
-        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{bracket.layout === "groups" ? t("bracket.formatGroups", { size: bracket.size }) : t("bracket.format", { size: bracket.size })}</p>
+        <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
+          {/* Con instrumento, «Torneo de 8 guitarristas» ya dice el tamaño. */}
+          {bracket.instrument ? t(`tournament.generatedTitle.${bracket.instrument}`, { count: bracket.size }) : null}
+          {bracket.instrument && bracket.layout === "groups" ? " · " : null}
+          {bracket.layout === "groups" ? t("bracket.formatGroups", { size: bracket.size }) : bracket.instrument ? null : t("bracket.format", { size: bracket.size })}
+        </p>
         <h1 className="font-display text-3xl text-paper">{bracket.title}</h1>
         {hasPage ? (
           <Link href={`/tournaments/${bracket.tournamentId}`} className="font-data text-xs text-amber underline-offset-4 hover:underline">

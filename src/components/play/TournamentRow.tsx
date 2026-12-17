@@ -1,6 +1,7 @@
 import type { getFormatter, getTranslations } from "next-intl/server";
 import { stageKey } from "@/components/laminas/BracketRoundsView";
 import { Link } from "@/i18n/navigation";
+import { participantKind } from "@/lib/musicians";
 import type { TournamentFormatKey } from "@/lib/tournaments/listing";
 import type { TournamentListItem } from "@/services/tournaments/listing";
 import { SideThumb } from "./SideThumb";
@@ -22,11 +23,11 @@ export interface TournamentRowTexts {
 export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now } }: { item: TournamentListItem; texts: TournamentRowTexts }) {
   const title =
     item.title ??
-    (item.format === "duels" ? t("versus", { a: item.a.name, b: item.b.name }) : tTitle(`generatedTitle.${item.entityType}`, { count: item.size }));
+    (item.format === "duels" ? t("versus", { a: item.a.name, b: item.b.name }) : tTitle(`generatedTitle.${participantKind(item.entityType, item.instrument)}`, { count: item.size }));
   const when = (iso: string) => format.relativeTime(new Date(iso), now);
   const open = item.state === "open";
   const details = [
-    item.format === "duels" ? t(`duelKind.${item.entityType}`) : t(`tournamentKind.${item.entityType}`, { count: item.size }),
+    item.format === "duels" ? t(`duelKind.${item.entityType}`) : t(`tournamentKind.${participantKind(item.entityType, item.instrument)}`, { count: item.size }),
     item.round === null ? null : item.format === "live" ? tBracket(`stages.${stageKey(item.size / 2 ** (item.round - 1))}`) : t("list.matchday", { number: item.round }),
     item.winner ? t("champion", { name: item.winner.name }) : null,
     item.state === "upcoming" && item.startsAt ? t("list.starts", { when: when(item.startsAt) }) : null,

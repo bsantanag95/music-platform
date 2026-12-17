@@ -9,6 +9,7 @@ import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
 import { withClientMessages } from "@/i18n/client-messages";
+import { participantKind } from "@/lib/musicians";
 import { isValidUuid } from "@/lib/validation";
 import { resolveSession } from "@/services/auth/sessions";
 import { buildShareMetadata } from "@/services/share/metadata";
@@ -31,10 +32,10 @@ export async function generateMetadata({ params }: TournamentPageProps): Promise
 }
 
 /** Título visible: el del cuadro original o uno generado por tipo y tamaño. */
-async function tournamentTitle(page: Pick<TournamentPageData, "title" | "entityType" | "size">): Promise<string> {
+async function tournamentTitle(page: Pick<TournamentPageData, "title" | "entityType" | "instrument" | "size">): Promise<string> {
   if (page.title) return page.title;
   const t = await getTranslations("laminas.tournament");
-  return t(`generatedTitle.${page.entityType}`, { count: page.size });
+  return t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.size });
 }
 
 async function TournamentPage({ params }: TournamentPageProps) {
@@ -60,6 +61,8 @@ async function TournamentPage({ params }: TournamentPageProps) {
       return [`${match.round}:${match.slot}`, match.basis === "direct" ? votes : `${votes} · ${t(`basis.${match.basis}`)}`] as const;
     }),
   );
+  // En un torneo de músicos, las bandas donde toca cada uno.
+  const subtitleOf = (entry: { id: string; artistName: string | null }) => entry.artistName ?? (page.bands[entry.id]?.join(" · ") || null);
   const missing = Math.max(page.minPlays - page.plays, 0);
   const invitationFrom = page.brackets[0]?.id;
 
@@ -76,7 +79,7 @@ async function TournamentPage({ params }: TournamentPageProps) {
       />
       <header className="flex flex-col gap-1">
         <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
-          {t(`generatedTitle.${page.entityType}`, { count: page.size })}
+          {t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.size })}
           {page.layout === "groups" ? ` · ${tBracket("create.layouts.groups")}` : null}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{title}</h1>
@@ -109,13 +112,13 @@ async function TournamentPage({ params }: TournamentPageProps) {
         {page.community ? (
           <>
             <BracketRoundsView
-              items={page.entries.map((entry, index) => ({ id: entry.id, seed: index + 1, title: entry.name, artistName: entry.artistName }))}
+              items={page.entries.map((entry, index) => ({ id: entry.id, seed: index + 1, title: entry.name, artistName: subtitleOf(entry) }))}
               picks={communityMatches.map((match) => ({ round: match.round, slot: match.slot, winner: match.winner.id }))}
               layout={page.layout}
               matchNote={(match) => notes.get(`${match.round}:${match.slot}`) ?? null}
               championLabel={t("communityChampion")}
             />
-            <p className="font-data text-xs text-paper-muted">{t("communityHint")}</p>
+            <p className="font-data text-xs text-paper-muted">{t(page.instrument ? "communityHintMusicians" : "communityHint")}</p>
           </>
         ) : (
           <>
@@ -127,7 +130,7 @@ async function TournamentPage({ params }: TournamentPageProps) {
                   <Link href={entry.href} className="min-w-0 truncate hover:text-amber">
                     {entry.name}
                   </Link>
-                  {entry.artistName ? <span className="truncate font-data text-xs text-paper-muted">{entry.artistName}</span> : null}
+                  {subtitleOf(entry) ? <span className="truncate font-data text-xs text-paper-muted">{subtitleOf(entry)}</span> : null}
                 </li>
               ))}
             </ol>

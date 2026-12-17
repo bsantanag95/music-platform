@@ -47,6 +47,7 @@ export async function FeaturedBracketPanel({ bracket, signedIn }: { bracket: Fea
           </Link>
         </h2>
         <p className="font-body text-base text-paper-muted">
+          {bracket.instrument ? `${t(`tournamentKind.${bracket.instrument}`, { count: bracket.size })} · ` : ""}
           {bracket.champion ? t("bracket.champion", { name: bracket.champion.name }) : t("bracket.pending", { count: Math.max(preview.missingPlays, 1) })}
         </p>
       </header>

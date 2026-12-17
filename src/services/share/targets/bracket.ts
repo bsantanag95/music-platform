@@ -73,7 +73,7 @@ export async function loadBracketTarget(id: string, locale: ShareLocale, options
     (stage) => (stage === "groups" ? t("share.image.video.qualified") : t(`share.image.bracket.stages.${STAGE_KEYS[stage]!}`)),
   );
   const stages = bracketStages(bracket).map((stage) => ({ label: t(`share.image.bracket.stages.${STAGE_KEYS[stage.participants]!}`), names: stage.names }));
-  const participants = t("share.image.bracket.participants", { count: bracket.size });
+  const participants = t(bracket.instrument ? `share.image.bracket.musicians.${bracket.instrument}` : "share.image.bracket.participants", { count: bracket.size });
   const count = bracket.layout === "groups" ? `${participants} · ${t("share.image.bracket.groupsFormat")}` : participants;
   const title = t("share.image.titles.list", { title: bracket.title, author: handle });
   const status = champion ? `${t("share.image.bracket.champion")}: ${champion}` : t("share.image.bracket.inPlay");

@@ -230,8 +230,8 @@ por un título que no es público.
 ### Requirement: Filtrar por estado, tipo y género
 
 La lista SHALL filtrar por estado con `?state=`: abiertos, próximos, terminados o todos; por defecto, abiertos. Un cuadro y un enfrentamiento directo
-siempre están abiertos; un torneo en vivo y una liga, según su calendario. SHALL filtrar por artistas, discos o canciones con `?type=`, y por familia
-de género con `?genre=`. Un torneo pertenece a una familia si al menos la mitad de sus participantes la tiene, según el artista, el disco o el
+siempre están abiertos; un torneo en vivo y una liga, según su calendario. SHALL filtrar por artistas, músicos, discos o canciones con
+`?type=`, y por familia de género con `?genre=`. «Músicos» son los torneos con instrumento y «Artistas», los de artistas sin él. Un torneo pertenece a una familia si al menos la mitad de sus participantes la tiene, según el artista, el disco o el
 artista principal de la canción. MUST ofrecer solo las familias con resultados en los demás filtros, y ninguna si son menos de dos. Los filtros
 MUST combinarse, MUST vivir en la dirección, MUST poder quitarse juntos y MUST funcionar sin JavaScript. Cambiar uno MUST volver a la primera
 página. Con 12 torneos o menos en total y sin filtros en la dirección, los controles MUST omitirse.
@@ -251,6 +251,10 @@ página. Con 12 torneos o menos en total y sin filtros en la dirección, los con
 #### Scenario: Poco contenido
 - **WHEN** hay 5 torneos en total
 - **THEN** se ven sin búsqueda ni filtros
+
+#### Scenario: Músicos
+- **WHEN** hay un cuadro de guitarristas y uno de artistas y se elige «Músicos»
+- **THEN** aparece solo el de guitarristas, con su instrumento a la vista
 
 ### Requirement: Ordenar la lista
 

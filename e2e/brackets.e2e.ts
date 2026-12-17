@@ -180,3 +180,42 @@ test("juega un cuadro de grupos: grupos, eliminación y tablas", async ({ page }
   await expect(groupA).toContainText(GROUP_ARTISTS[0]!);
   await expect(groupA.getByText("Pasa")).toHaveCount(2);
 });
+
+// F13 (add-musician-tournaments): una sugerencia, que puede ser cualquier guitarrista de la base, y tres músicos del buscador.
+test("arma un cuadro de guitarristas con una sugerencia y el buscador, y lo juega", async ({ page }) => {
+  await page.goto(es("/me/cards?nueva=cuadro"));
+  const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Nuevo cuadro" }) });
+  const musicians = form.getByRole("button", { name: "Músicos", exact: true });
+  await waitForHydration(musicians);
+  await musicians.click();
+  await expect(form.getByRole("searchbox")).toHaveCount(0);
+  await form.getByRole("button", { name: "Guitarra", exact: true }).click();
+  await form.getByRole("button", { name: "4", exact: true }).click();
+
+  const suggestion = form.getByRole("region", { name: "Guitarristas del catálogo" }).getByRole("listitem").first();
+  const favorite = (await suggestion.locator("span").first().textContent())!;
+  await suggestion.getByRole("button").click();
+  await expect(form.getByRole("button", { name: `Quitar ${favorite}`, exact: true })).toBeVisible();
+  const field = form.getByRole("searchbox", { name: "Buscar un músico" });
+  for (const name of GROUP_ARTISTS.slice(1, 4)) {
+    const option = form.getByRole("button", { name: new RegExp(`^(?!Quitar).*${name}`) });
+    await fillWhenHydrated(field, name, () => expect(option).toBeVisible({ timeout: 5_000 }));
+    await option.click();
+  }
+  await expect(form.getByRole("textbox", { name: "Título" })).toHaveValue("Mi cuadro de guitarristas");
+  await form.getByRole("button", { name: "Armar cuadro" }).click();
+
+  await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
+  await expect(page.getByText(/^4 guitarristas, eliminación directa/)).toBeVisible();
+  const start = page.getByRole("button", { name: "Empezar torneo" });
+  await waitForHydration(start);
+  await start.click();
+  const game = page.getByRole("dialog", { name: /^Jugar / });
+  await expect(game.getByRole("button", { name: "Resolver por mis notas" })).toHaveCount(0);
+  // La siembra es el orden elegido: el primero contra el cuarto, el segundo contra el tercero.
+  for (const name of [favorite, GROUP_ARTISTS[2]!]) await game.getByRole("button", { name: `Elige a ${name}`, exact: true }).click();
+  await game.getByRole("button", { name: "Jugar la final" }).click();
+  await game.getByRole("button", { name: `Elige a ${favorite}`, exact: true }).click();
+  await expect(game).toBeHidden();
+  await expect(page.getByRole("heading", { name: favorite, level: 2 })).toBeVisible();
+});

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { TournamentEntityType } from "@/db/schema";
+import { participantKind } from "@/lib/musicians";
 import { getEntityTournaments, type EntityTournaments } from "@/services/tournaments/tournaments";
 
 // Sección «Torneos» de artista, disco y canción (openspec: add-tournaments-phase2, spec entity-tournaments-section): palmarés de la
@@ -85,9 +86,13 @@ async function TournamentsContent({
                   {entry.place === "champion" ? t("champion") : t("finalist")}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-display text-sm text-paper">
-                  {entry.title ?? tTournament(`generatedTitle.${entityType}`, { count: entry.size })}
+                  {entry.title ?? tTournament(`generatedTitle.${participantKind(entityType, entry.instrument)}`, { count: entry.size })}
                 </span>
                 <span className="font-data text-xs text-paper-muted">{tTournament("plays", { count: entry.plays })}</span>
+                {/* El título propio puede no decir el instrumento; el generado ya lo dice. En su propia línea: la columna es angosta. */}
+                {entry.instrument && entry.title ? (
+                  <span className="basis-full font-data text-xs text-paper-muted">{tTournament(`generatedTitle.${entry.instrument}`, { count: entry.size })}</span>
+                ) : null}
               </Link>
             </li>
           ))}

@@ -360,10 +360,11 @@
   "bracket": {
     "create": {
       "heading": "New bracket",
-      "description": "Single elimination between your artists, albums or songs: pick a winner match by match until the champion.",
+      "description": "Single elimination between artists, musicians, albums or songs: pick a winner match by match until the champion.",
       "type": "What faces off",
       "types": {
         "artist": "Artists",
+        "musician": "Musicians",
         "release-group": "Albums",
         "recording": "Songs"
       },
@@ -381,6 +382,7 @@
         "discography": "Artist",
         "manual": {
           "artist": "Search for an artist",
+          "musician": "Search for a musician",
           "release-group": "Search for an album",
           "recording": "Search for a song"
         }
@@ -401,7 +403,12 @@
       "kinds": {
         "artist": "artists",
         "release-group": "albums",
-        "recording": "songs"
+        "recording": "songs",
+        "guitar": "guitarists",
+        "bass": "bassists",
+        "drums": "drummers",
+        "keyboards": "keyboardists",
+        "vocals": "singers"
       },
       "layout": "Format",
       "layouts": {
@@ -411,6 +418,31 @@
       "layoutHint": {
         "knockout": "Every match eliminates: the loser is out.",
         "groups": "Groups of 4, everyone plays everyone; the top two of each group go through to the knockout."
+      },
+      "musicians": {
+        "instrument": "Instrument",
+        "instruments": {
+          "guitar": "Guitar",
+          "bass": "Bass",
+          "drums": "Drums",
+          "keyboards": "Keyboards",
+          "vocals": "Vocals"
+        },
+        "instrumentHint": "They face off on how they play it. It can't be changed later.",
+        "heading": {
+          "guitar": "Guitarists in the catalog",
+          "bass": "Bassists in the catalog",
+          "drums": "Drummers in the catalog",
+          "keyboards": "Keyboardists in the catalog",
+          "vocals": "Singers in the catalog"
+        },
+        "hint": "Suggestions based on the line-ups we know. If someone is missing, search below.",
+        "empty": "We don't know any musicians for this instrument yet. Search below.",
+        "loading": "Loading suggestions…",
+        "failed": "Suggestions could not be loaded.",
+        "retry": "Try again",
+        "more": "Show more",
+        "fitNote": "The order you pick them in is the seeding: the first one is the favorite. With fewer musicians than the size, the bracket shrinks to the largest that fits (at least {min})."
       }
     },
     "format": "Bracket of {size}",
@@ -434,6 +466,7 @@
     "resolveMatch": "Resolve by my ratings",
     "resolveRound": "Resolve the round by my ratings",
     "resolveHint": "Your higher rating wins; with no ratings or a tie, the better seed. Picks resolved this way move your bracket forward but don't count as votes in the community result.",
+    "resolveHintMusicians": "If you don't know either one, the better seed goes through. It moves your bracket forward but doesn't count as a vote in the community result.",
     "announce": "You picked {name}.",
     "reset": "Start over",
     "resetTitle": "Start over?",
@@ -478,7 +511,12 @@
       "release-group": "{count} albums",
       "recording": "{count} songs",
       "knockout": "single elimination",
-      "groups": "groups, then elimination"
+      "groups": "groups, then elimination",
+      "guitar": "{count} guitarists",
+      "bass": "{count} bassists",
+      "drums": "{count} drummers",
+      "keyboards": "{count} keyboardists",
+      "vocals": "{count} singers"
     },
     "back": "My games",
     "start": "Start tournament",
@@ -551,7 +589,12 @@
     "generatedTitle": {
       "artist": "{count}-artist tournament",
       "release-group": "{count}-album tournament",
-      "recording": "{count}-song tournament"
+      "recording": "{count}-song tournament",
+      "guitar": "{count}-guitarist tournament",
+      "bass": "{count}-bassist tournament",
+      "drums": "{count}-drummer tournament",
+      "keyboards": "{count}-keyboardist tournament",
+      "vocals": "{count}-singer tournament"
     },
     "plays": "{count, plural, =0 {Nobody has played it yet} one {# play} other {# plays}}",
     "ctaTitle": "Play this tournament",
@@ -559,6 +602,7 @@
     "communityTitle": "Community bracket",
     "communityChampion": "Community champion",
     "communityHint": "Each match goes to whoever has more direct votes over the other. With no direct votes it's estimated from every play of the tournament; if that isn't enough, the average rating decides, then the seed.",
+    "communityHintMusicians": "Each match goes to whoever has more direct votes over the other. With no direct votes it's estimated from every play of the tournament; if that isn't enough, the seed decides.",
     "missingPlays": "{count, plural, one {# more play is needed to show the community bracket.} other {# more plays are needed to show the community bracket.}}",
     "matchVotes": "{count, plural, =0 {No direct votes} one {# vote} other {# votes}}",
     "basis": {

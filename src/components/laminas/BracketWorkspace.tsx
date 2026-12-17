@@ -10,6 +10,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { deleteLamina } from "@/lib/api/laminas";
 import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { bracketMoment, bracketProgress } from "@/lib/brackets/view";
+import { participantKind } from "@/lib/musicians";
 import { replaceUrl } from "@/lib/router-url";
 import { BracketAudience } from "./BracketAudience";
 import { BoardCredits, BracketBoard, toBoardItems } from "./BracketBoard";
@@ -145,7 +146,7 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="break-words font-display text-3xl font-bold text-paper sm:text-4xl">{bracket.title}</h1>
             <p className="font-body text-base text-paper-muted">
-              {t(`summary.${bracket.entityType}`, { count: bracket.size })}, {t(`summary.${bracket.layout}`)}. {t(`audience.hint.${bracket.audience}`)}
+              {t(`summary.${participantKind(bracket.entityType, bracket.instrument)}`, { count: bracket.size })}, {t(`summary.${bracket.layout}`)}. {t(`audience.hint.${bracket.audience}`)}
             </p>
           </div>
           <button ref={playButton} type="button" disabled={busy || seedOrder !== null} onClick={enter} className={PRIMARY}>

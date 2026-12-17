@@ -116,7 +116,8 @@ export async function recomputeTournament(id: string): Promise<void> {
       preferences.push(...found);
     }
 
-    const house = await houseScores(tx, row.entityType, refs);
+    // En un torneo de músicos no desempata: la nota de un artista no dice cómo toca (ADR 0090). Decide la siembra.
+    const house = row.instrument ? new Map<string, number>() : await houseScores(tx, row.entityType, refs);
     // En grupos, el resultado guarda también los duelos de grupo (round 0).
     const community = resolveCommunityBracket(refs, preferences, (ref) => house.get(ref) ?? null, row.format);
     const result: StoredCommunityMatch[] = community.rounds.flat().map((match) => ({
