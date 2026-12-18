@@ -59,9 +59,10 @@ export function BracketRoundsView({
 
   function entrant(match: BracketMatch, id: string | null) {
     const item = id ? byId.get(id) : null;
-    if (!item) return <span className="block px-2 py-1.5 font-data text-xs text-paper-muted/60">{t("tbd")}</span>;
-    const won = match.winner === item.id;
-    const lost = match.winner !== null && !won;
+    if (!item) return <span className="block px-2 py-1.5 font-data text-xs text-paper-muted/60">{match.bye ? t("bye") : t("tbd")}</span>;
+    // Un pase directo no es una victoria: pasa sin jugar.
+    const won = match.winner === item.id && !match.bye;
+    const lost = match.winner !== null && !won && !match.bye;
     // En un duelo de grupo perder no elimina.
     const status = won ? t("winner") : lost ? (match.round === 0 ? t("lostMatch") : t("eliminated")) : null;
     const content = (

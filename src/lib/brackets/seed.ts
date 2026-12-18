@@ -5,6 +5,10 @@
 //
 // Formato grupos + eliminación (add-tournaments-phase4, ADR 0084): la ronda 0 es la fase de grupos (`./groups.ts`) y las rondas 1… son
 // la eliminación entre sus clasificados. Las funciones que reciben `layout` sirven a los dos formatos; con `knockout` por defecto.
+//
+// Pases directos (add-bracket-byes): en eliminación directa el tamaño es la menor potencia de 2 que contiene a los participantes. Las
+// siembras que faltan no existen, y el que les toca en primera ronda pasa sin jugar: ese cruce lleva `bye`, un solo participante y el
+// ganador ya puesto. No se guarda ni se elige, y no cuenta como cruce resuelto ni como voto.
 
 import { groupQualifiers, groupStageMatches } from "./groups";
 
@@ -45,12 +49,22 @@ export function bracketSizeOf(format: BracketFormat): BracketSize {
 }
 
 /**
- * El tamaño que se juega con `count` participantes: el pedido si alcanzan, si no la mayor potencia de 2 que cabe; `null` con menos del
- * mínimo del formato (4, u 8 en grupos).
+ * El tamaño que se juega con `count` participantes: en eliminación directa, la menor potencia de 2 que los contiene (hasta 64, con pases
+ * directos en los lugares que sobran); en grupos, el mayor cuadro que cabe (quedan fuera los últimos). `null` con menos del mínimo del
+ * formato (4, u 8 en grupos).
  */
-export function fittingBracketSize(count: number, requested: BracketSize = BRACKET_MAX_SIZE, layout: BracketLayout = "knockout"): BracketSize | null {
-  const fitting = [...layoutSizes(layout)].reverse().find((size) => size <= requested && size <= count);
-  return fitting ?? null;
+export function fittingBracketSize(count: number, layout: BracketLayout = "knockout"): BracketSize | null {
+  const sizes = layoutSizes(layout);
+  if (count < sizes[0]!) return null;
+  if (layout === "groups") return [...sizes].reverse().find((size) => size <= count)!;
+  return sizes.find((size) => size >= count) ?? BRACKET_MAX_SIZE;
+}
+
+/** Lugares del cuadro de eliminación directa para `count` participantes (la menor potencia de 2 que los contiene). */
+export function bracketSlots(count: number): number {
+  let size = 2;
+  while (size < count) size *= 2;
+  return size;
 }
 
 export function roundCount(size: number): number {
@@ -82,8 +96,11 @@ export interface BracketMatch {
   slot: number;
   /** Participante de arriba; `null` mientras el cruce anterior no tiene ganador. */
   a: string | null;
+  /** En un pase directo, `null`: no hay rival. */
   b: string | null;
   winner: string | null;
+  /** Pase directo: `a` pasa sin jugar. Solo en la primera ronda de la eliminación. */
+  bye?: boolean;
 }
 
 const key = (round: number, slot: number) => `${round}:${slot}`;
@@ -121,14 +138,25 @@ export function findMatch(rounds: readonly BracketMatch[][], round: number, slot
 }
 
 function knockoutRounds(items: readonly string[], picks: readonly BracketPick[]): BracketMatch[][] {
-  const order = seedBracket(items.length);
+  const size = bracketSlots(items.length);
+  const order = seedBracket(size);
   const chosen = new Map(picks.map((pick) => [key(pick.round, pick.slot), pick.winner]));
   const rounds: BracketMatch[][] = [];
   let previous: BracketMatch[] | null = null;
-  for (let round = 1; round <= roundCount(items.length); round++) {
+  for (let round = 1; round <= roundCount(size); round++) {
     const matches: BracketMatch[] = [];
-    const count = items.length / 2 ** round;
+    const count = size / 2 ** round;
     for (let slot = 0; slot < count; slot++) {
+      if (!previous) {
+        // La siembra estándar pone cada siembra que falta frente a una de las mejores: nunca hay dos pases directos juntos.
+        const top = items[order[slot * 2]! - 1] ?? null;
+        const bottom = items[order[slot * 2 + 1]! - 1] ?? null;
+        if (top === null || bottom === null) {
+          const alone = top ?? bottom;
+          matches.push({ round, slot, a: alone, b: null, winner: alone, bye: true });
+          continue;
+        }
+      }
       const a: string | null = previous ? previous[slot * 2]!.winner : items[order[slot * 2]! - 1]!;
       const b: string | null = previous ? previous[slot * 2 + 1]!.winner : items[order[slot * 2 + 1]! - 1]!;
       const picked = chosen.get(key(round, slot)) ?? null;
@@ -151,7 +179,7 @@ export function isValidPick(items: readonly string[], picks: readonly BracketPic
 export function livePicks(items: readonly string[], picks: readonly BracketPick[], layout: BracketLayout = "knockout"): BracketPick[] {
   return bracketRounds(items, picks, layout)
     .flat()
-    .flatMap((match) => (match.winner ? [{ round: match.round, slot: match.slot, winner: match.winner }] : []));
+    .flatMap((match) => (match.winner && !match.bye ? [{ round: match.round, slot: match.slot, winner: match.winner }] : []));
 }
 
 export interface PickResult {

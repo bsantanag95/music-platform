@@ -128,7 +128,6 @@ export function createBracket(input: {
   entityType: "artist" | "release-group" | "recording";
   /** Solo con `artist`: un cuadro de músicos. */
   instrument?: Instrument;
-  size: number;
   layout?: "knockout" | "groups";
   source: BracketSourceInput;
 }) {
@@ -147,6 +146,11 @@ export function updateBracket(id: string, input: UpdateBracketRequest) {
 
 export function setBracketSeeds(id: string, itemIds: string[]) {
   return bracket(`/api/me/cards/${id}/seeds`, { method: "PUT", headers: json, body: JSON.stringify({ itemIds }) });
+}
+
+/** Los participantes nuevos en orden de siembra, antes de jugar (add-bracket-byes). */
+export function setBracketParticipants(id: string, targetIds: string[]) {
+  return bracket(`/api/me/cards/${id}/participants`, { method: "PUT", headers: json, body: JSON.stringify({ targetIds }) });
 }
 
 export function setBracketPicks(id: string, picks: BracketPick[]) {

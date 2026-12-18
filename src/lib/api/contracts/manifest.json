@@ -649,7 +649,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:141"
+        "src/lib/api/laminas.ts:140"
       ]
     },
     {
@@ -1603,7 +1603,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:136",
+        "src/lib/api/laminas.ts:135",
         "src/lib/api/laminas.ts:14",
         "src/lib/api/laminas.ts:53"
       ]
@@ -1652,7 +1652,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:145",
+        "src/lib/api/laminas.ts:144",
         "src/lib/api/laminas.ts:18",
         "src/lib/api/laminas.ts:65"
       ]
@@ -1708,6 +1708,19 @@
       ]
     },
     {
+      "method": "PUT",
+      "route": "/api/me/cards/[id]/participants",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "BracketMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:153"
+      ]
+    },
+    {
       "method": "DELETE",
       "route": "/api/me/cards/[id]/picks",
       "schemas": [
@@ -1717,7 +1730,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:166"
+        "src/lib/api/laminas.ts:170"
       ]
     },
     {
@@ -1730,7 +1743,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:153"
+        "src/lib/api/laminas.ts:157"
       ]
     },
     {
@@ -1743,7 +1756,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:149"
+        "src/lib/api/laminas.ts:148"
       ]
     },
     {
@@ -3152,7 +3165,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:158"
+        "src/lib/api/laminas.ts:162"
       ]
     },
     {

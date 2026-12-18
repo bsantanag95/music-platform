@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   seeds: vi.fn(),
+  participants: vi.fn(),
   picks: vi.fn(),
   reset: vi.fn(),
   getOwned: vi.fn(),
@@ -37,12 +38,14 @@ vi.mock("@/services/laminas/brackets", () => ({
   updateBracket: mocks.update,
   getOwnedBracket: mocks.getOwned,
   setBracketSeeds: mocks.seeds,
+  setBracketParticipants: mocks.participants,
   setBracketPicks: mocks.picks,
   resetBracketPicks: mocks.reset,
 }));
 
 import { GET, PATCH } from "./[id]/route";
 import { DELETE as resetPicks, PUT as putPicks } from "./[id]/picks/route";
+import { PUT as putParticipants } from "./[id]/participants/route";
 import { PUT as putSeeds } from "./[id]/seeds/route";
 import { POST } from "./route";
 
@@ -59,16 +62,36 @@ beforeEach(() => {
   mocks.user.mockResolvedValue({ id: "u1" });
   mocks.allowed.mockResolvedValue(undefined);
   mocks.kind.mockResolvedValue("bracket");
-  for (const fn of [mocks.create, mocks.update, mocks.seeds, mocks.picks, mocks.reset, mocks.getOwned]) fn.mockResolvedValue(bracket);
+  for (const fn of [mocks.create, mocks.update, mocks.seeds, mocks.participants, mocks.picks, mocks.reset, mocks.getOwned]) fn.mockResolvedValue(bracket);
 });
 
 describe("cuadro", () => {
+  it("cambia los participantes antes de jugar (add-bracket-byes)", async () => {
+    const response = await putParticipants(req("PUT", { targetIds: ITEMS }), context);
+    expect(response.status).toBe(200);
+    expect(mocks.participants).toHaveBeenCalledWith(ID, "u1", ITEMS);
+  });
+
+  it("menos de 4 participantes se rechaza sin llegar al servicio", async () => {
+    const response = await putParticipants(req("PUT", { targetIds: ITEMS.slice(0, 3) }), context);
+    expect(response.status).toBe(400);
+    expect(mocks.participants).not.toHaveBeenCalled();
+  });
+
+  it("sin cuadro propio responde 404", async () => {
+    mocks.participants.mockRejectedValueOnce(new ApiError("LAMINA_NOT_FOUND", 404, "La Lámina no existe"));
+    const response = await putParticipants(req("PUT", { targetIds: ITEMS }), context);
+    expect(response.status).toBe(404);
+  });
+
   it("crea desde una discografía sin pedir la comprobación social: nace privado", async () => {
     const response = await POST(
       req("POST", { kind: "bracket", title: "Cuadro", entityType: "release-group", size: 16, source: { type: "discography", artistId: ITEMS[0] } }),
     );
     expect(response.status).toBe(201);
-    expect(mocks.create).toHaveBeenCalledWith("u1", expect.objectContaining({ size: 16, source: { type: "discography", artistId: ITEMS[0] } }));
+    expect(mocks.create).toHaveBeenCalledWith("u1", expect.objectContaining({ source: { type: "discography", artistId: ITEMS[0] } }));
+    // El tamaño sale de cuántos participantes hay (add-bracket-byes): el de un cliente viejo no llega al servicio.
+    expect(mocks.create.mock.calls[0]![1]).not.toHaveProperty("size");
     expect(mocks.allowed).not.toHaveBeenCalled();
   });
 

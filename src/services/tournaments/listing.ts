@@ -96,7 +96,7 @@ const ITEMS = () => sql`items AS MATERIALIZED (
     'open' AS state, NULL::int AS round, NULL::timestamptz AS starts_at, NULL::timestamptz AS closes_at
   FROM duel d WHERE d.kind = 'direct'
   UNION ALL
-  SELECT 'brackets', ${tournament.id}, ${tournament.id}, ${tournament.entityType}, ${tournament.instrument}, ${originTitle}, ${tournament.size}::int, ${tournament.createdAt}, false,
+  SELECT 'brackets', ${tournament.id}, ${tournament.id}, ${tournament.entityType}, ${tournament.instrument}, ${originTitle}, (SELECT count(*)::int FROM tournament_entry e WHERE e.tournament_id = ${tournament.id}), ${tournament.createdAt}, false,
     'open', NULL, NULL, NULL
   FROM ${tournament} WHERE ${hasPage()}
   UNION ALL

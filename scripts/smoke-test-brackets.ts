@@ -1,7 +1,8 @@
 // Smoke test del cambio add-tournaments-phase1 (tramo B, cuadros) contra Postgres REAL: la migración 0113 (kind 'bracket', formato por
 // tipo, `bracket_pick` con su FK compuesta al ítem del mismo cuadro), el ajuste del tamaño a los participantes, la siembra por las notas
 // del dueño, las elecciones (ganador que no llega rechazado, cambiar una borra las que dependían), cambiar la siembra borra las
-// elecciones, la visibilidad (nace privado; público se ve sin cuenta) y la imagen del cuadro sin ninguna carátula.
+// elecciones, la visibilidad (nace privado; público se ve sin cuenta) y la imagen del cuadro sin ninguna carátula. Pases directos
+// (add-bracket-byes): el tamaño sale de cuántos hay, se juega con pases directos y los participantes cambian antes de jugar.
 // Escribe artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7a*`) y usuarios `smoke_bracket_*`, y los borra al terminar
 // (también si falla). Si se interrumpió, limpiar con
 //   DELETE FROM app_user WHERE username LIKE 'smoke_bracket_%';
@@ -89,9 +90,9 @@ void runSmoke({
       { userId: ana.id, artistId: ids[0]!, stars: "3.0" },
     ]);
 
-    // Seis participantes en un cuadro de 8: queda en 4, con los mejor valorados.
-    const created = await brackets.createBracket(ana.id, { title: "Mi cuadro", entityType: "artist", size: 8, source: { type: "picked", targetIds: ids } });
-    check(created.size === 4 && created.items.length === 4, "con menos participantes que el tamaño queda en el mayor que cabe");
+    // Seis participantes con un tope de 4 (solo scripts: la ruta no lo pasa): entran los mejor valorados.
+    const created = await brackets.createBracket(ana.id, { title: "Mi cuadro", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids } });
+    check(created.size === 4 && created.items.length === 4, "con un tope, entran los mejor valorados");
     check(created.audience === "private", "nace privado");
     check(created.items[0]?.target.id === ids[5] && created.items[1]?.target.id === ids[4], "la siembra sale de las notas del dueño");
     const [row] = await db.select({ kind: userList.kind, format: userList.laminaFormat }).from(userList).where(eq(userList.id, created.id));
@@ -166,15 +167,68 @@ void runSmoke({
       .values(["c", "d", "e", "f", "0"].map((n) => ({ mbid: `${MBID_PREFIX}${n}`, title: `Smoke Bracket Song ${n} ${suffix}` })))
       .returning({ id: recording.id });
     await db.insert(track).values(songs.map((song, index) => ({ releaseId: edition!.id, recordingId: song.id, discNumber: 1, position: index + 1 })));
-    const songBracket = await brackets.createBracket(ana.id, { title: "Canciones", entityType: "recording", size: 8, source: { type: "discography", artistId: ids[0]! } });
+    const songBracket = await brackets.createBracket(ana.id, { title: "Canciones", entityType: "recording", source: { type: "discography", artistId: ids[0]! } });
     check(
-      songBracket.size === 4 && songBracket.items.every((item) => songs.some((song) => song.id === item.target.id)),
+      songBracket.size === 8 && songBracket.items.length === 5 && songBracket.items.every((item) => songs.some((song) => song.id === item.target.id)),
       "un cuadro de canciones nace de las canciones de los discos principales del artista",
     );
     check(
       (await errorCode(() => brackets.createBracket(ana.id, { title: "x", entityType: "artist", size: 4, source: { type: "discography", artistId: ids[0]! } }))) ===
         "VALIDATION_ERROR",
       "la discografía no arma cuadros de artistas",
+    );
+
+    // Pases directos: seis participantes sin tope arman un cuadro de 8 con dos pases directos, que no se guardan como elecciones.
+    const byes = await brackets.createBracket(ana.id, { title: "Con pases", entityType: "artist", source: { type: "picked", targetIds: ids } });
+    check(byes.size === 8 && byes.items.length === 6 && byes.editsParticipants, "seis participantes: cuadro de 8 que su dueño puede editar");
+    const f1 = byes.items[0]!.id;
+    // Primera ronda de 8: 1–(8), 4–5, 2–(7), 3–6. Los pases directos son los slots 0 y 2.
+    check(
+      (await errorCode(() => brackets.setBracketPicks(byes.id, ana.id, [{ round: 1, slot: 0, winner: f1 }]))) === "VALIDATION_ERROR",
+      "un pase directo no se elige",
+    );
+    // Quitar uno: cinco en el mismo cuadro de 8. Agregar tres: 8 sin pases directos.
+    const five = await brackets.setBracketParticipants(byes.id, ana.id, byes.items.slice(0, 5).map((item) => item.target.id));
+    check(five.size === 8 && five.items.length === 5, "quitar a uno recalcula: cinco en un cuadro de 8");
+    const extra = await db
+      .insert(artist)
+      .values([7, 8, 9].map((n) => ({ mbid: `${MBID_PREFIX}${n}`, type: "person", name: `Smoke Bracket ${n} ${suffix}` })))
+      .returning({ id: artist.id });
+    const eight = await brackets.setBracketParticipants(byes.id, ana.id, [...five.items.map((item) => item.target.id), ...extra.map((row) => row.id)]);
+    const [entries] = await db.execute<{ total: number; size: number }>(
+      sql`SELECT count(*)::int AS total, max(t.size)::int AS size FROM tournament_entry e JOIN tournament t ON t.id = e.tournament_id WHERE t.id = ${eight.tournamentId}`,
+    );
+    check(eight.size === 8 && eight.items.length === 8 && entries?.total === 8 && entries.size === 8, "agregar tres llena el cuadro y el torneo copia los participantes");
+    const four = await brackets.setBracketParticipants(byes.id, ana.id, eight.items.slice(0, 4).map((item) => item.target.id));
+    const [format] = await db.select({ format: userList.laminaFormat }).from(userList).where(eq(userList.id, byes.id));
+    check(four.size === 4 && format?.format === "b4", "con cuatro el cuadro baja a 4");
+    check(
+      (await errorCode(() => brackets.setBracketParticipants(byes.id, ana.id, four.items.slice(0, 3).map((item) => item.target.id)))) === "VALIDATION_ERROR",
+      "menos de 4 se rechaza",
+    );
+    check(
+      (await errorCode(() => brackets.setBracketParticipants(byes.id, ana.id, [ids[0]!, ids[0]!, ids[1]!, ids[2]!]))) === "VALIDATION_ERROR",
+      "un participante repetido se rechaza",
+    );
+    const bob = newUser("bob");
+    await db.insert(appUser).values([bob]);
+    check(
+      (await errorCode(() => brackets.setBracketParticipants(byes.id, bob.id, four.items.map((item) => item.target.id)))) === "LAMINA_NOT_FOUND",
+      "otra cuenta no cambia los participantes",
+    );
+    await brackets.setBracketPicks(byes.id, ana.id, [{ round: 1, slot: 0, winner: four.items[0]!.id }]);
+    const afterPick = await brackets.getOwnedBracket(byes.id, ana.id);
+    check(
+      !afterPick.editsParticipants &&
+        (await errorCode(() => brackets.setBracketParticipants(byes.id, ana.id, ids.slice(0, 4)))) === "VALIDATION_ERROR",
+      "con elecciones no se cambian los participantes",
+    );
+    await brackets.resetBracketPicks(byes.id, ana.id);
+    await brackets.joinTournament(bob.id, byes.tournamentId, "Mío");
+    check(
+      !(await brackets.getOwnedBracket(byes.id, ana.id)).editsParticipants &&
+        (await errorCode(() => brackets.setBracketParticipants(byes.id, ana.id, ids.slice(0, 4)))) === "VALIDATION_ERROR",
+      "si otra persona juega el torneo, sus participantes quedan fijos",
     );
 
     await brackets.resetBracketPicks(created.id, ana.id);

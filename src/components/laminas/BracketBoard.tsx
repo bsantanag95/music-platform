@@ -75,9 +75,10 @@ export function BracketBoard({
   function entrant(match: BracketMatch, id: string | null, size: "compact" | "large" = "compact") {
     const item = id ? byId.get(id) : null;
     const height = size === "large" ? "min-h-12" : "min-h-9 [@media(pointer:coarse)]:min-h-11";
-    if (!item) return <span className={`flex items-center px-3 font-data text-xs text-paper-muted ${height}`}>{t("tbd")}</span>;
-    const won = match.winner === item.id;
-    const lost = match.winner !== null && !won;
+    if (!item) return <span className={`flex items-center px-3 font-data text-xs text-paper-muted ${height}`}>{match.bye ? t("bye") : t("tbd")}</span>;
+    // Un pase directo no es una victoria: pasa sin jugar.
+    const won = match.winner === item.id && !match.bye;
+    const lost = match.winner !== null && !won && !match.bye;
     // En un duelo de grupo perder no elimina.
     const status = won ? t("winner") : lost ? (match.round === 0 ? t("lostMatch") : t("eliminated")) : null;
     const selected = action?.type === "swap" && action.selected === item.id;

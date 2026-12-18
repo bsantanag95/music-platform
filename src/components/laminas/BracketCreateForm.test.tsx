@@ -43,18 +43,22 @@ describe("cuadro de músicos", () => {
     expect(mocks.suggest).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Guitarra" }));
     expect(mocks.suggest).toHaveBeenCalledWith("guitar", 1, expect.anything());
-    await user.click(screen.getByRole("button", { name: "4" }));
+    // Sin tamaño que elegir (add-bracket-byes): el contador dice cuántos faltan para el mínimo.
+    expect(screen.queryByRole("group", { name: "Tamaño" })).not.toBeInTheDocument();
 
     const suggestions = within(screen.getByRole("region", { name: "Guitarristas del catálogo" }));
     await user.click(await suggestions.findByRole("button", { name: /David Gilmour.*Pink Floyd/ }));
     expect(suggestions.queryByRole("button", { name: /David Gilmour/ })).not.toBeInTheDocument();
     await user.click(suggestions.getByRole("button", { name: /Brian May/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("Faltan 2 participantes para el mínimo de 4.");
     await user.click(suggestions.getByRole("button", { name: "Tony Iommi" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Falta 1 participante para el mínimo de 4.");
     expect(screen.getByRole("button", { name: "Armar cuadro" })).toBeDisabled();
 
     await user.type(screen.getByRole("searchbox", { name: "Buscar un músico" }), "jimi");
     expect(screen.queryByRole("button", { name: /Experience/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Jimi Hendrix" }));
+    expect(screen.getByRole("status")).toHaveTextContent("4 elegidos · cuadro de 4");
 
     expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Mi cuadro de guitarristas");
     await user.click(screen.getByRole("button", { name: "Armar cuadro" }));
@@ -62,7 +66,6 @@ describe("cuadro de músicos", () => {
       title: "Mi cuadro de guitarristas",
       entityType: "artist",
       instrument: "guitar",
-      size: 4,
       layout: "knockout",
       source: { type: "picked", targetIds: [id(2), id(1), id(3), id(4)] },
     });

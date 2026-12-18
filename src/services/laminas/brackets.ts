@@ -14,17 +14,22 @@
 // Formato (add-tournaments-phase4, ADR 0084): eliminación directa (`b4`…`b64`) o grupos de 4 + eliminación (`g8`…`g64`). Las elecciones
 // de grupo van en `bracket_pick` con ronda 0; las reglas reciben el formato. El torneo lo copia y "Arma la tuya" lo hereda.
 //
+// Pases directos (add-bracket-byes): el tamaño sale de cuántos participantes hay (`fittingBracketSize`); en eliminación directa los lugares
+// que sobran son pases directos, que se deducen y no se guardan. Antes de jugar, el dueño del torneo puede cambiar sus participantes
+// (`setBracketParticipants`) si nadie más lo jugó.
+//
 // Músicos (add-musician-tournaments, ADR 0090): un cuadro de artistas cuyo torneo tiene instrumento. Solo personas; la nota de artista no
 // siembra ni se devuelve, porque no dice cómo toca cada uno.
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, artist, bracketPick, rating, recording, release, releaseGroup, tournament, tournamentEntry, track, userList, userListItem } from "@/db/schema";
+import { appUser, artist, bracketPick, listenLink, rating, recording, release, releaseGroup, tournament, tournamentEntry, track, userList, userListItem } from "@/db/schema";
 import { isUniqueViolation } from "@/db/errors";
 import { scheduleBackground } from "@/lib/background";
 import { ApiError } from "@/lib/api/errors";
 import {
   applyPick,
+  BRACKET_MAX_SIZE,
   bracketFormat,
   bracketLayoutOf,
   bracketSizeOf,
@@ -78,6 +83,8 @@ export interface BracketDetail {
   tournamentId: string;
   /** El dueño creó este torneo: puede poner los enlaces «Escuchar» (ADR 0091). «Arma la tuya» no, ni la lectura ajena. */
   editsListenLinks: boolean;
+  /** Además, sin elecciones y sin otros cuadros en el torneo: puede cambiar los participantes (add-bracket-byes). */
+  editsParticipants: boolean;
   audience: Audience;
   updatedAt: string;
   /** Participantes en orden de siembra. La nota del dueño solo la ve el dueño (para "Resolver por mis notas"). */
@@ -225,6 +232,8 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
   ]);
   const ids = items.map((item) => item.id);
   const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
+  const origin = forOwner && own?.originListId === row.id;
+  const editsParticipants = origin && picks.length === 0 && !(await othersInTournament(row.tournamentId!, row.id));
   const automatic = new Set(picks.filter((pick) => pick.automatic).map((pick) => pickKey(pick)));
   return {
     id: row.id,
@@ -235,7 +244,8 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     size: bracketSizeOf(row.laminaFormat as BracketFormat),
     layout,
     tournamentId: row.tournamentId!,
-    editsListenLinks: forOwner && own?.originListId === row.id,
+    editsListenLinks: origin,
+    editsParticipants,
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     items: items.map((item, index) => ({
@@ -252,6 +262,15 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
 }
 
 const pickKey = (pick: { round: number; slot: number }) => `${pick.round}:${pick.slot}`;
+
+/** Si otro cuadro, además de `listId`, juega el torneo. */
+async function othersInTournament(tournamentId: string, listId: string, tx: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(userList)
+    .where(and(eq(userList.tournamentId, tournamentId), ne(userList.id, listId)));
+  return (row?.total ?? 0) > 0;
+}
 
 /** Recalcula el resultado de la comunidad sin demorar a quien elige; si se descarta, la página del torneo lo recalcula. */
 function scheduleRecompute(tournamentId: string): void {
@@ -301,7 +320,15 @@ async function insertBracket(
 
 export async function createBracket(
   ownerId: string,
-  params: { title: string; entityType: BracketEntityType; instrument?: Instrument; size: BracketSize; layout?: BracketLayout; source: BracketSource },
+  params: {
+    title: string;
+    entityType: BracketEntityType;
+    instrument?: Instrument;
+    layout?: BracketLayout;
+    source: BracketSource;
+    /** Tope de participantes para scripts y tests; la ruta no lo pasa: el tamaño sale de cuántos hay. */
+    size?: BracketSize;
+  },
 ): Promise<BracketDetail> {
   const { entityType, source } = params;
   const layout = params.layout ?? "knockout";
@@ -319,10 +346,12 @@ export async function createBracket(
   ];
   const musicians = instrument ? await requireMusicians(targetIds) : [];
   if (source.type === "picked" && !instrument) await assertTargets(entityType, targetIds);
-  const size = fittingBracketSize(targetIds.length, params.size, layout);
+  const size = fittingBracketSize(Math.min(targetIds.length, params.size ?? BRACKET_MAX_SIZE), layout);
   if (!size) throw invalid(`Un cuadro ${layout === "groups" ? "de grupos " : ""}necesita al menos ${layoutSizes(layout)[0]} participantes`);
+  // En eliminación directa entran todos (hasta el tope) y los lugares que sobran son pases directos; en grupos, los que llenan el cuadro.
+  const take = layout === "groups" ? size : Math.min(targetIds.length, params.size ?? BRACKET_MAX_SIZE);
   // Músicos: el orden en que se eligieron.
-  const seeds = instrument ? targetIds.slice(0, size) : proposeSeeds(targetIds, await scoresOf(ownerId, entityType, targetIds), size);
+  const seeds = instrument ? targetIds.slice(0, take) : proposeSeeds(targetIds, await scoresOf(ownerId, entityType, targetIds), take);
 
   // El cuadro crea su torneo con los mismos participantes y la misma siembra (spec tournaments).
   const created = await db.transaction(async (tx) => {
@@ -481,7 +510,7 @@ export async function setBracketPicks(id: string, ownerId: string, picks: Bracke
     ).map((item) => item.id);
     const format = row.laminaFormat as BracketFormat;
     const layout = bracketLayoutOf(format);
-    if (items.length !== bracketSizeOf(format)) throw invalid("El cuadro no está completo");
+    if (fittingBracketSize(items.length, layout) !== bracketSizeOf(format)) throw invalid("El cuadro no está completo");
     const stored = await tx
       .select({ round: bracketPick.round, slot: bracketPick.slot, winner: bracketPick.winnerItemId, automatic: bracketPick.automatic })
       .from(bracketPick)
@@ -503,6 +532,62 @@ export async function setBracketPicks(id: string, ownerId: string, picks: Bracke
     return row.tournamentId!;
   });
   scheduleRecompute(tournamentId);
+  return getOwnedBracket(id, ownerId);
+}
+
+/**
+ * Cambia los participantes de un cuadro antes de jugarlo (add-bracket-byes): `targetIds` en orden de siembra. Solo el cuadro de origen
+ * de su torneo, sin elecciones y sin que otro cuadro juegue el torneo. El tamaño se recalcula; en grupos debe quedar el mismo número.
+ */
+export async function setBracketParticipants(id: string, ownerId: string, targetIds: string[]): Promise<BracketDetail> {
+  const ids = targetIds.map((targetId) => targetId.toLowerCase());
+  if (new Set(ids).size !== ids.length) throw invalid("Un participante no puede repetirse");
+  // Los participantes se validan antes de abrir la transacción (ADR 0063): el tipo y el instrumento no cambian en un cuadro.
+  const owned = await requireOwnedBracket(id, ownerId);
+  const [kind] = await db.select({ instrument: tournament.instrument }).from(tournament).where(eq(tournament.id, owned.tournamentId!)).limit(1);
+  const musicians = kind?.instrument ? await requireMusicians(ids) : [];
+  if (!kind?.instrument) await assertTargets(owned.entityType as BracketEntityType, ids);
+  const added = await db.transaction(async (tx) => {
+    const row = await lockBracket(tx, id, ownerId);
+    const entityType = row.entityType as BracketEntityType;
+    const format = row.laminaFormat as BracketFormat;
+    const layout = bracketLayoutOf(format);
+    const [own] = await tx
+      .select({ originListId: tournament.originListId })
+      .from(tournament)
+      .where(eq(tournament.id, row.tournamentId!))
+      .for("update")
+      .limit(1);
+    if (own?.originListId !== row.id) throw invalid("Solo quien creó el torneo cambia sus participantes");
+    const [played] = await tx.select({ total: count() }).from(bracketPick).where(eq(bracketPick.listId, id));
+    if ((played?.total ?? 0) > 0) throw invalid("El cuadro ya tiene elecciones: vuelve a empezar para cambiar los participantes");
+    if (await othersInTournament(row.tournamentId!, id, tx)) throw invalid("Otra persona ya juega este torneo");
+    const size = fittingBracketSize(ids.length, layout);
+    if (!size) throw invalid(`Un cuadro ${layout === "groups" ? "de grupos " : ""}necesita al menos ${layoutSizes(layout)[0]} participantes`);
+    if (layout === "groups" && ids.length !== bracketSizeOf(format)) throw invalid("En grupos solo se puede reemplazar a un participante");
+
+    const before = await tx.select({ ref: tournamentEntry.ref }).from(tournamentEntry).where(eq(tournamentEntry.tournamentId, row.tournamentId!));
+    const previous = new Set(before.map((entry) => entry.ref!));
+    const kept = new Set(ids);
+    const removed = [...previous].filter((ref) => !kept.has(ref));
+    const column = ITEM_COLUMN[entityType];
+    await tx.delete(userListItem).where(eq(userListItem.listId, id));
+    await tx.insert(userListItem).values(ids.map((targetId, index) => ({ listId: id, position: index + 1, [column]: targetId })));
+    await tx.delete(tournamentEntry).where(eq(tournamentEntry.tournamentId, row.tournamentId!));
+    await tx.insert(tournamentEntry).values(ids.map((targetId, index) => ({ tournamentId: row.tournamentId!, seed: index + 1, [column]: targetId })));
+    await tx.update(tournament).set({ size }).where(eq(tournament.id, row.tournamentId!));
+    // Toca `updated_at` por el trigger.
+    await tx.update(userList).set({ laminaFormat: bracketFormat(size, layout) }).where(eq(userList.id, id));
+    // El enlace «Escuchar» de quien sale ya no tiene a quién acompañar.
+    if (removed.length > 0) {
+      await tx
+        .update(listenLink)
+        .set({ removedAt: new Date() })
+        .where(and(eq(listenLink.tournamentId, row.tournamentId!), inArray(listenLink.ref, removed), isNull(listenLink.removedAt)));
+    }
+    return musicians.filter((musician) => !previous.has(musician.id) && !musician.photoUrl);
+  });
+  for (const musician of added) scheduleArtistProfileRefresh(musician);
   return getOwnedBracket(id, ownerId);
 }
 

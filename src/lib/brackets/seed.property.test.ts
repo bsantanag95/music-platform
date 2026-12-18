@@ -9,6 +9,7 @@ import {
   applyPick,
   bracketChampion,
   bracketRounds,
+  bracketSlots,
   livePicks,
   nextOpenMatch,
   resolveByRatings,
@@ -146,6 +147,48 @@ describe("resolver por mis notas", () => {
         const scoreOf = (id: string) => scores[Number(id.slice(1)) - 1] ?? null;
         const picks = resolveRound(items, [], 1, scoreOf);
         return picks.length === size / 2 && picks.every((pick) => applyPick(items, [], pick) !== null);
+      }),
+    );
+  });
+});
+
+// Pases directos (add-bracket-byes): con n participantes, el cuadro es la menor potencia de 2 que los contiene y las siembras que faltan
+// dejan pasar sin jugar a las mejores.
+describe("pases directos", () => {
+  const countArb = fc.integer({ min: 4, max: 64 });
+
+  it("cada pase directo es de una de las mejores siembras y nunca hay dos juntos", () => {
+    assertProperty(
+      fc.property(countArb, (count) => {
+        const items = itemsOf(count);
+        const size = bracketSlots(count);
+        const first = bracketRounds(items, [])[0]!;
+        const byes = first.filter((match) => match.bye);
+        return (
+          size >= count &&
+          size / 2 < count &&
+          first.length === size / 2 &&
+          byes.length === size - count &&
+          byes.every((match) => match.a !== null && match.b === null && match.winner === match.a && Number(match.a.slice(1)) <= size - count)
+        );
+      }),
+    );
+  });
+
+  it("un cuadro con pases directos se juega hasta el campeón sin guardar los pases", () => {
+    assertProperty(
+      fc.property(countArb, fc.array(fc.boolean(), { minLength: 64, maxLength: 64 }), (count, coins) => {
+        const items = itemsOf(count);
+        let picks: BracketPick[] = [];
+        let coin = 0;
+        for (;;) {
+          const open = nextOpenMatch(bracketRounds(items, picks));
+          if (!open) break;
+          if (open.bye) return false;
+          picks = applyPick(items, picks, { round: open.round, slot: open.slot, winner: coins[coin++ % coins.length] ? open.a! : open.b! })!.picks;
+        }
+        const rounds = bracketRounds(items, picks);
+        return bracketChampion(rounds) !== null && picks.length === count - 1 && livePicks(items, picks).length === count - 1;
       }),
     );
   });

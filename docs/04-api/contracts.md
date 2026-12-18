@@ -2555,12 +2555,18 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`); `pic
   y `score: null`.
 - `GET /api/catalog/musicians?instrument=&page=` → `{ musicians: [{ id, name, bands }], hasMore }`, de 24 en 24, `page` de 1 a 20: sugerencias por
   instrumento según el catálogo guardado. Nunca sale a MusicBrainz. Otro `instrument` o `page` → `VALIDATION_ERROR`.
-- `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, instrument?, size, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
-  `size`: 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`). `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a
-  64). Queda en la mayor potencia de 2 que cabe; con menos de 4 participantes, `VALIDATION_ERROR`. Nace `private`; no pide la comprobación social.
+- `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, instrument?, layout?, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
+  `size` ya no se pide (`add-bracket-byes`): el cuadro de eliminación directa es la menor potencia de 2 que contiene a los participantes
+  (hasta 64, con pases directos) y el de grupos el mayor que cabe. Si llega, debe ser 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`) y se ignora. `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a
+  64). Con más de 64 entran los mejor valorados; con menos de 4 participantes (8 en grupos), `VALIDATION_ERROR`. Nace `private`; no pide la comprobación social.
 - `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.
 - `GET|PATCH|DELETE /api/me/cards/[id]` de un cuadro: `PATCH` con `{ title?, audience? }`; abrir la audiencia respeta la suspensión social.
 - `PUT /api/me/cards/[id]/seeds` con `{ itemIds }` (de 4 a 64): la nueva siembra; debe traer exactamente los ítems del cuadro (`VALIDATION_ERROR` si no).
+- `PUT /api/me/cards/[id]/participants` con `{ targetIds }` (de 4 a 64, ids del catálogo en orden de siembra) → `200 { bracket }` (`add-bracket-byes`):
+  cambia los participantes antes de jugar y recalcula el tamaño. `VALIDATION_ERROR` si el cuadro tiene elecciones, si no es el de origen de su
+  torneo, si otro cuadro juega ese torneo, si hay repetidos o de otro tipo (o grupos en un cuadro de músicos) o, en grupos, si cambia el número;
+  `LAMINA_NOT_FOUND` si no es un cuadro propio. El detalle suma `editsParticipants`: si se puede ahora. Con pases directos, `items` trae menos
+  que `size` y los cruces de primera ronda sin rival no se eligen.
   Si cambia, borra las elecciones.
 - `PUT /api/me/cards/[id]/picks` con `{ picks }` (de 1 a 63), aplicadas en orden: cada ganador debe llegar a su cruce (`VALIDATION_ERROR` si no, sin cambiar
   nada); cambiar una borra las posteriores que dependían de ella. `DELETE /api/me/cards/[id]/picks` borra todas. Cada elección puede llevar `automatic`

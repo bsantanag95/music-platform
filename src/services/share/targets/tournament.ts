@@ -47,7 +47,7 @@ export async function loadTournamentTarget(id: string, locale: ShareLocale): Pro
   if (!page) return null;
 
   const t = shareTranslator(locale);
-  const title = page.title ?? t(`share.image.tournament.generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.size });
+  const title = page.title ?? t(`share.image.tournament.generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length });
   const plays = t("share.image.tournament.plays", { count: page.plays });
   const champion = page.community?.champion.name ?? null;
   const championLabel = t("share.image.tournament.champion");
@@ -55,7 +55,7 @@ export async function loadTournamentTarget(id: string, locale: ShareLocale): Pro
     label: t(`share.image.bracket.stages.${STAGE_KEYS[stage.participants]!}`),
     names: stage.names,
   }));
-  const participants = t(page.instrument ? `share.image.bracket.musicians.${page.instrument}` : "share.image.bracket.participants", { count: page.size });
+  const participants = t(page.instrument ? `share.image.bracket.musicians.${page.instrument}` : "share.image.bracket.participants", { count: page.entries.length });
   const status = champion ? `${championLabel}: ${champion}` : t("share.image.bracket.inPlay");
   return {
     kind: "tournament",
