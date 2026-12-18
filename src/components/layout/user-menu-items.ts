@@ -116,7 +116,7 @@ export const USER_MENU_ITEMS: readonly UserMenuItemDef[] = [
   // Conciertos a los que fue (openspec: add-my-concerts).
   { id: "concerts", href: "/me/concerts", labelKey: "concerts", group: "music", icon: "concerts", surfaces: BOTH },
   { id: "lists", href: "/me/lists", labelKey: "lists", group: "music", icon: "lists", surfaces: BOTH },
-  // Las altas y los editores de Láminas siguen en `/me/cards` (openspec: split-play-hub-phase2).
+  // Los editores de Láminas ya creadas siguen en `/me/cards/<id>`; las altas tienen el suyo (openspec: separate-game-editors).
   { id: "games", href: "/me/games", labelKey: "games", group: "music", icon: "games", surfaces: BOTH },
   // Un solo acceso para recorridos de artista, Caminos y listas seguidas (panel con pestañas).
   { id: "progress", href: "/me/progress", labelKey: "progress", group: "music", icon: "progress", surfaces: BOTH },
@@ -258,6 +258,9 @@ export const USER_MENU_GROUP_ORDER: readonly UserMenuGroup[] = [
   "account",
 ];
 
+/** Altas de los juegos que pertenecen a Mis juegos (openspec: separate-game-editors). */
+const GAME_EDITOR_PATHS = ["/brackets/new", "/tier-lists/new", "/tops/new"];
+
 /**
  * Si `href` es la página en la que está el usuario: igualdad exacta o prefijo de segmento
  * (`/me/progress/...`, `/me/settings/...`). `pathname` llega sin locale (`usePathname` de
@@ -268,7 +271,7 @@ export function isCurrentMenuHref(href: string, pathname: string): boolean {
   if (path === href) return true;
   // Ajustes enlaza a su primera pantalla; cualquier pantalla de ajustes cuenta como actual.
   const base = href.startsWith("/me/settings/") ? "/me/settings" : href;
-  // Armar o editar una Lámina es parte de Juegos.
-  if (href === "/me/games" && (path === "/me/cards" || path.startsWith("/me/cards/"))) return true;
+  // Armar o editar un juego es parte de Juegos.
+  if (href === "/me/games" && (path === "/me/cards" || path.startsWith("/me/cards/") || GAME_EDITOR_PATHS.some((editor) => path === editor))) return true;
   return path.startsWith(`${base}/`);
 }

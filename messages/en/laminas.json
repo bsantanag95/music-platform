@@ -704,5 +704,19 @@
     "almost": "You rated {rated} of {total} albums by {artist}. Your tier list is almost done.",
     "sort": "Sort them",
     "almostAll": "You rated all {total} albums by {artist}. Your tier list is almost done."
+  },
+  "editors": {
+    "bracket": {
+      "title": "Bracket",
+      "description": "Knockout or groups: you decide who wins each match."
+    },
+    "tier": {
+      "title": "Tier list",
+      "description": "Put albums or songs in tiers, from S to F."
+    },
+    "top": {
+      "title": "Top",
+      "description": "Your 5, 9 or 10 favorites, in order, ready to share."
+    }
   }
 }

@@ -178,7 +178,7 @@ describe("Portada de Torneos", () => {
     expect(screen.queryByText("1 de 1")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Explorar torneos" })).not.toBeInTheDocument();
     const formats = screen.getByRole("region", { name: "Todavía no hay torneos en vivo ni ligas. Crea uno." });
-    expect(within(formats).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/auth/login", "/auth/login", "/auth/login", "/search"]);
+    expect(within(formats).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/auth/login", "/auth/login", "/auth/login", "/auth/login"]);
   });
 
   it("con sesión, jugar crea el cuadro; si ya lo jugó, enlaza al torneo", async () => {
@@ -217,7 +217,7 @@ describe("Portada de Torneos", () => {
     await renderPage(TournamentsPage(search()));
     expect(screen.getByText(/Todavía no hay nada para votar/)).toBeInTheDocument();
     const hrefs = [...document.querySelectorAll("[data-create-menu] a")].map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/auth/login", "/auth/login", "/auth/login", "/search"]);
+    expect(hrefs).toEqual(["/auth/login", "/auth/login", "/auth/login", "/auth/login"]);
   });
 
   it("con sesión, crear lleva a cada alta", async () => {
@@ -226,7 +226,7 @@ describe("Portada de Torneos", () => {
     await renderPage(TournamentsPage(search()));
     expect(mocks.hub).toHaveBeenCalledWith("u1");
     const hrefs = [...document.querySelectorAll("[data-create-menu] a")].map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/me/cards?nueva=cuadro", "/live/new", "/leagues/new", "/search"]);
+    expect(hrefs).toEqual(["/brackets/new", "/live/new", "/leagues/new", "/duels/new"]);
     expect(open).not.toThrow();
   });
 });

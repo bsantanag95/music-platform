@@ -704,5 +704,19 @@
     "almost": "Valoraste {rated} de los {total} discos de {artist}. Tu tier list ya está casi hecha.",
     "sort": "Ordénalos",
     "almostAll": "Valoraste los {total} discos de {artist}. Tu tier list ya está casi hecha."
+  },
+  "editors": {
+    "bracket": {
+      "title": "Cuadro",
+      "description": "Eliminatorias o grupos: tú decides quién gana cada cruce."
+    },
+    "tier": {
+      "title": "Tier list",
+      "description": "Ordena discos o canciones en niveles, de S a F."
+    },
+    "top": {
+      "title": "Top",
+      "description": "Tus 5, 9 o 10 favoritos, en orden, listos para compartir."
+    }
   }
 }

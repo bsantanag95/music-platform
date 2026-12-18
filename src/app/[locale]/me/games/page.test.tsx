@@ -139,7 +139,7 @@ describe("MyGamesPage", () => {
     const { unmount } = await render();
     expect(screen.getByText(/Todavía no armaste nada/)).toBeInTheDocument();
     const starts = within(screen.getByRole("main")).getAllByRole("listitem").map((item) => within(item).getByRole("link").getAttribute("href"));
-    expect(starts).toEqual(["/me/cards?nueva=cuadro", "/me/cards?nueva=tier", "/me/cards?nueva=top", "/live/new", "/leagues/new", "/search"]);
+    expect(starts).toEqual(["/brackets/new", "/tier-lists/new", "/tops/new", "/live/new", "/leagues/new", "/duels/new"]);
     expect(mocks.list).not.toHaveBeenCalled();
     unmount();
     mocks.count.mockResolvedValue({ ...NONE, brackets: 1 });

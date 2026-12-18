@@ -11,8 +11,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const options = [
-  { key: "bracket", href: "/me/cards?nueva=cuadro", title: "Cuadro", text: "Eliminatorias" },
-  { key: "duel", href: "/search", title: "Enfrentamiento", text: "Busca" },
+  { key: "bracket", href: "/brackets/new", title: "Cuadro", text: "Eliminatorias" },
+  { key: "duel", href: "/duels/new", title: "Enfrentamiento", text: "Elige dos" },
 ];
 
 describe("CreateMenu (spec play-hub)", () => {
@@ -22,7 +22,7 @@ describe("CreateMenu (spec play-hub)", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: /Cuadro/ })).toHaveAttribute("href", "/me/cards?nueva=cuadro");
+    expect(screen.getByRole("link", { name: /Cuadro/ })).toHaveAttribute("href", "/brackets/new");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();

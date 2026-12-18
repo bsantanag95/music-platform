@@ -47,7 +47,19 @@
     "confirm": "Pit them",
     "pending": "Creating the duel…",
     "missing": "We couldn't find what you want to pit.",
-    "sameEntity": "Pick another one: it can't face itself."
+    "sameEntity": "Pick another one: it can't face itself.",
+    "start": {
+      "heading": "New head-to-head",
+      "description": "Choose what to pit and search for the first one: then you pick who it faces. The community votes.",
+      "type": "What is pitted",
+      "types": {
+        "artist": "Artists",
+        "release-group": "Albums",
+        "recording": "Songs"
+      },
+      "choose": "Choose",
+      "pending": "Opening…"
+    }
   },
   "play": {
     "pageTitle": "Tournaments",
@@ -107,7 +119,7 @@
       },
       "duel": {
         "title": "Head-to-head",
-        "text": "Find an artist, album or song and use “Pit against…”."
+        "text": "Pick two artists, albums or songs and let the community vote."
       }
     },
     "views": {
@@ -467,7 +479,7 @@
       "rankings": "Build a tier list",
       "leagues": "Create a league",
       "live": "Create a live tournament",
-      "duels": "Find someone to pit"
+      "duels": "Create a head-to-head"
     },
     "progressNote": "Your year in albums and the discographies you can share are in <link>Progress</link>."
   },

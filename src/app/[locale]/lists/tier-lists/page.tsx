@@ -52,7 +52,7 @@ export default async function CommunityTierListsPage({ searchParams }: TierLists
   ]);
 
   const params = { format, type: entityType, from: following ? "following" : undefined };
-  const build = (form: "tier" | "top") => (readerId ? `/me/cards?nueva=${form}` : "/auth/login");
+  const build = (form: "tier" | "top") => (readerId ? (form === "tier" ? "/tier-lists/new" : "/tops/new") : "/auth/login");
   const action = "inline-flex min-h-10 items-center justify-center rounded px-4 py-2 font-display text-sm transition-colors [@media(pointer:coarse)]:min-h-11";
 
   return (

@@ -47,7 +47,19 @@
     "confirm": "Enfrentar",
     "pending": "Creando el duelo…",
     "missing": "No encontramos lo que quieres enfrentar.",
-    "sameEntity": "Elige otro: no se puede enfrentar consigo mismo."
+    "sameEntity": "Elige otro: no se puede enfrentar consigo mismo.",
+    "start": {
+      "heading": "Nuevo enfrentamiento",
+      "description": "Elige qué quieres enfrentar y busca el primero: después eliges con quién. La comunidad vota.",
+      "type": "Qué se enfrenta",
+      "types": {
+        "artist": "Artistas",
+        "release-group": "Discos",
+        "recording": "Canciones"
+      },
+      "choose": "Elegir",
+      "pending": "Abriendo…"
+    }
   },
   "play": {
     "pageTitle": "Torneos",
@@ -107,7 +119,7 @@
       },
       "duel": {
         "title": "Enfrentamiento",
-        "text": "Busca un artista, un disco o una canción y usa «Enfrentar con…»."
+        "text": "Elige dos artistas, discos o canciones y que la comunidad vote."
       }
     },
     "views": {
@@ -467,7 +479,7 @@
       "rankings": "Arma una tier list",
       "leagues": "Crea una liga",
       "live": "Crea un torneo en vivo",
-      "duels": "Busca a quién enfrentar"
+      "duels": "Crea un enfrentamiento"
     },
     "progressNote": "Tu año en discos y tus discografías para compartir están en <link>Progreso</link>."
   },

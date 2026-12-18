@@ -96,8 +96,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   Tops» → «Arma tu tier list»; en Inicio, «Para jugar» y «Tier lists de la comunidad» → la de `e2e_vecina`. Sin sesión, en Inicio, tocar un lado del «Duelo del momento».
 - **Esperado:** `/es/duels` lista el duelo de la tercera y la cuarta canción; `/es/tournaments/brackets` lista el torneo
   sembrado, que abre `/es/tournaments/<id>`; la búsqueda deja el torneo y oculta el duelo, sigue puesta al pasar a
-  «Enfrentamientos» (sin resultados) y al quitarla el duelo vuelve; `/es/play` redirige a Torneos; «Arma tu tier list» abre `/es/me/cards?nueva=tier` con ese formulario
-  primero; `/es/me/cards` redirige a Mis juegos; la tanda termina con «Ver todos los enfrentamientos» o «Enfrenta a otros dos» y, al recargar, sigue
+  «Enfrentamientos» (sin resultados) y al quitarla el duelo vuelve; `/es/play` redirige a Torneos; «Arma tu tier list» abre `/es/tier-lists/new` con solo ese formulario;
+  `/es/me/cards` redirige a Mis juegos y `/es/me/cards?nueva=cuadro|top` a `/es/brackets/new` y `/es/tops/new`; «Enfrentamiento» de «Crear» abre `/es/duels/new` (tipo y primer lado), no la búsqueda; la tanda termina con «Ver todos los enfrentamientos» o «Enfrenta a otros dos» y, al recargar, sigue
   terminada; «Para jugar» ofrece ese duelo (sin votar); sin seguir a nadie, Inicio
   muestra las tier lists de la comunidad, que abren su página pública; sin sesión, el toque muestra «Entra para votar por <lado>» con «Crear cuenta» y no vota.
 
@@ -133,7 +133,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 ### F13 — Armar y jugar un cuadro de músicos
 
-- **Entrada:** `/es/me/cards?nueva=cuadro`, con sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-musician-tournaments`).
+- **Entrada:** `/es/brackets/new`, con sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-musician-tournaments`).
 - **Pasos:** «Músicos» → «Guitarra» → elegir la primera sugerencia de «Guitarristas del catálogo» → buscar y elegir tres solistas →
   «Armar cuadro» → «Empezar torneo» → elegir hasta el campeón.
 - **Esperado:** sin instrumento no hay buscador; el título sugerido es «Mi cuadro de guitarristas»; el cuadro dice «4 guitarristas» y siembra en el
