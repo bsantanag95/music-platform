@@ -15,6 +15,7 @@ import { replaceUrl } from "@/lib/router-url";
 import { BracketAudience } from "./BracketAudience";
 import { BoardCredits, BracketBoard, toBoardItems } from "./BracketBoard";
 import { BracketChampion } from "./BracketChampion";
+import { BracketParticipantsEditor } from "./BracketParticipantsEditor";
 import { BracketPlay } from "./BracketPlay";
 import { TierFromBracketButton } from "./TierFromBracketButton";
 import { useBracketGame } from "./use-bracket-game";
@@ -23,6 +24,7 @@ import { useBracketGame } from "./use-bracket-game";
 // momentos, sin pestañas: «Así quedará el cuadro» con la siembra, «Así va el cuadro» y «Así terminó el cuadro» con el campeón, compartir y
 // quién lo ve. Jugar es otra pantalla (`BracketPlay`), en la misma ruta con `?view=play`: así «Atrás» sale del juego, recargar vuelve a él y
 // las dos comparten el estado.
+// Antes de jugar, el dueño de un torneo que nadie más jugó puede quitar, reemplazar y agregar participantes (add-bracket-byes).
 
 const QUIET = "inline-flex min-h-10 items-center font-data text-xs underline-offset-4 hover:underline disabled:opacity-50 [@media(pointer:coarse)]:min-h-11";
 const PRIMARY =
@@ -76,6 +78,7 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
   // Siembra en edición: los ids en su orden nuevo y el primero tocado.
   const [seedOrder, setSeedOrder] = useState<string[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [editingParticipants, setEditingParticipants] = useState(false);
   const [notice, setNotice] = useState("");
   const playButton = useRef<HTMLButtonElement>(null);
   const championHeading = useRef<HTMLHeadingElement>(null);
@@ -146,10 +149,10 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="break-words font-display text-3xl font-bold text-paper sm:text-4xl">{bracket.title}</h1>
             <p className="font-body text-base text-paper-muted">
-              {t(`summary.${participantKind(bracket.entityType, bracket.instrument)}`, { count: bracket.size })}, {t(`summary.${bracket.layout}`)}. {t(`audience.hint.${bracket.audience}`)}
+              {t(`summary.${participantKind(bracket.entityType, bracket.instrument)}`, { count: bracket.items.length })}, {t(`summary.${bracket.layout}`)}. {t(`audience.hint.${bracket.audience}`)}
             </p>
           </div>
-          <button ref={playButton} type="button" disabled={busy || seedOrder !== null} onClick={enter} className={PRIMARY}>
+          <button ref={playButton} type="button" disabled={busy || seedOrder !== null || editingParticipants} onClick={enter} className={PRIMARY}>
             {moment === "ready" ? t("start") : t("continue")}
           </button>
         </header>
@@ -197,17 +200,31 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
                   {t("seedsSave")}
                 </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setSeedOrder(items.map((item) => item.id));
-                  setNotice("");
-                }}
-                className="inline-flex min-h-11 items-center rounded border border-ink-border px-4 font-display text-sm text-paper transition-colors hover:border-amber"
-              >
-                {t("seedsEdit")}
-              </button>
+            ) : editingParticipants ? null : (
+              <div className="flex flex-wrap items-center gap-2">
+                {bracket.editsParticipants ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingParticipants(true);
+                      setNotice("");
+                    }}
+                    className="inline-flex min-h-11 items-center rounded border border-ink-border px-4 font-display text-sm text-paper transition-colors hover:border-amber"
+                  >
+                    {t("participants.edit")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSeedOrder(items.map((item) => item.id));
+                    setNotice("");
+                  }}
+                  className="inline-flex min-h-11 items-center rounded border border-ink-border px-4 font-display text-sm text-paper transition-colors hover:border-amber"
+                >
+                  {t("seedsEdit")}
+                </button>
+              </div>
             )
           ) : (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -235,7 +252,23 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
         <p role="status" className={notice ? "font-data text-xs text-paper-muted" : "sr-only"}>
           {notice}
         </p>
-        <BracketBoard items={shownItems} picks={bracket.picks} layout={bracket.layout} action={seedOrder ? { type: "swap", selected, onSelect: swap } : undefined} />
+        {editingParticipants ? (
+          <BracketParticipantsEditor
+            bracket={bracket}
+            busy={busy}
+            onCancel={() => setEditingParticipants(false)}
+            onSave={async (targetIds) => {
+              const saved = await game.saveParticipants(targetIds);
+              if (saved) {
+                setEditingParticipants(false);
+                setNotice(t("participants.saved"));
+              }
+              return saved;
+            }}
+          />
+        ) : (
+          <BracketBoard items={shownItems} picks={bracket.picks} layout={bracket.layout} action={seedOrder ? { type: "swap", selected, onSelect: swap } : undefined} />
+        )}
         <BoardCredits items={items} />
       </section>
 

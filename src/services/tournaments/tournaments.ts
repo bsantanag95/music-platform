@@ -19,7 +19,7 @@ import {
   type TournamentFormat,
 } from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS, type CommunityBasis } from "@/lib/brackets/community";
-import { bracketChampion, bracketLayoutOf, bracketRounds, bracketSizeOf, nextOpenMatch, roundMatches, type BracketFormat } from "@/lib/brackets/seed";
+import { bracketChampion, bracketLayoutOf, bracketRounds, nextOpenMatch, roundMatches, type BracketFormat } from "@/lib/brackets/seed";
 import { musicianBands } from "@/services/catalog/musicians";
 import { listEntityDuels, resolveSides, type DuelSideView, type EntityDuel } from "@/services/duels/duels";
 import { ApiError } from "@/lib/api/errors";
@@ -316,7 +316,8 @@ export async function getEntityTournaments(
     db
       .select({
         tournamentId: tournament.id,
-        size: tournament.size,
+        // Participantes, no lugares: un cuadro con pases directos tiene menos (add-bracket-byes).
+        size: sql<number>`(SELECT count(*)::int FROM tournament_entry e WHERE e.tournament_id = ${tournament.id})`,
         instrument: tournament.instrument,
         plays: tournament.plays,
         seed: tournamentEntry.seed,
@@ -386,7 +387,8 @@ export async function listProfileBrackets(username: string, viewerId: string | n
         id: userList.id,
         title: userList.title,
         entityType: userList.entityType,
-        format: userList.laminaFormat,
+        // Participantes, no lugares: un cuadro con pases directos tiene menos (add-bracket-byes).
+        entrants: sql<number>`(SELECT count(*)::int FROM user_list_item i WHERE i.list_id = "user_list"."id")`,
         tournamentId: userList.tournamentId,
         instrument: sql<Instrument | null>`(SELECT t.instrument FROM tournament t WHERE t.id = "user_list"."tournament_id")`,
         hasPage: sql<boolean>`EXISTS (
@@ -415,7 +417,7 @@ export async function listProfileBrackets(username: string, viewerId: string | n
       title: row.title,
       entityType: row.entityType as TournamentEntityType,
       instrument: row.instrument,
-      size: bracketSizeOf(row.format as BracketFormat),
+      size: row.entrants,
       champion: sides.get(champions.get(row.id) ?? "") ?? null,
       tournamentId: row.hasPage ? row.tournamentId : null,
     })),

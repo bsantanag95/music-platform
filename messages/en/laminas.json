@@ -368,8 +368,6 @@
         "release-group": "Albums",
         "recording": "Songs"
       },
-      "size": "Size",
-      "sizeOption": "{size}",
       "source": "Where they come from",
       "sources": {
         "discography": "An artist's discography",
@@ -388,10 +386,14 @@
         }
       },
       "change": "Change",
-      "picked": "{count, plural, one {# picked} other {# picked}} of {size}",
+      "count": "{count} picked · bracket of {size}",
+      "countByes": "{count} picked · bracket of {size} with {byes, plural, one {# bye} other {# byes}}",
+      "countGroups": "{count} picked · {size} get in and {out} {out, plural, one {is} other {are}} left out",
+      "missing": "{missing, plural, one {# more entrant} other {# more entrants}} needed to reach the minimum of {min}.",
+      "full": "You've reached the maximum of {max}.",
       "remove": "Remove {name}",
-      "fitNote": "With fewer entrants than the size, the bracket shrinks to the largest that fits (at least {min}). With more, the ones you rated highest get in.",
-      "tooFew": "You need at least {min} entrants.",
+      "fitNote": "The bracket fits whatever you pick, from {min} to {max}. If there aren't enough to fill it, the top seeds get a bye to the second round, like in tennis. With more than {max}, the ones you rated highest get in.",
+      "fitNoteGroups": "With groups, the largest bracket that fits gets in (8, 16, 32 or 64, at least {min}); any extras you rated lowest are left out.",
       "privateNote": "It starts visible only to you. Picking winners never changes your ratings or votes in duels.",
       "submit": "Build bracket",
       "pending": "Building…",
@@ -442,7 +444,7 @@
         "failed": "Suggestions could not be loaded.",
         "retry": "Try again",
         "more": "Show more",
-        "fitNote": "The order you pick them in is the seeding: the first one is the favorite. With fewer musicians than the size, the bracket shrinks to the largest that fits (at least {min})."
+        "fitNote": "The order you pick them in is the seeding: the first one is the favorite. The bracket fits whatever you pick, from {min} to {max}; if there aren't enough to fill it, the first ones get a bye to the second round."
       }
     },
     "format": "Bracket of {size}",
@@ -458,6 +460,19 @@
     "champion": "Champion",
     "inPlay": "In play",
     "tbd": "To be decided",
+    "bye": "Bye",
+    "participants": {
+      "edit": "Edit entrants",
+      "hint": "Remove, replace or add entrants before you start. The bracket fits whoever is left: if there aren't enough to fill it, the top seeds get a bye to the second round.",
+      "hintGroups": "With groups you can replace an entrant: removing or adding one would change the groups.",
+      "remove": "Remove {name}",
+      "replace": "Replace",
+      "replaceLabel": "Replace {name}",
+      "replacing": "Who comes in instead of {name}?",
+      "add": "Add an entrant",
+      "save": "Save entrants",
+      "saved": "Entrants saved."
+    },
     "seed": "Seed {seed}",
     "progress": "{stage} · match {current} of {total}",
     "choose": "Pick {name}",

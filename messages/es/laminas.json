@@ -368,8 +368,6 @@
         "release-group": "Discos",
         "recording": "Canciones"
       },
-      "size": "Tamaño",
-      "sizeOption": "{size}",
       "source": "De dónde salen",
       "sources": {
         "discography": "Discografía de un artista",
@@ -388,10 +386,14 @@
         }
       },
       "change": "Cambiar",
-      "picked": "{count, plural, one {# elegido} other {# elegidos}} de {size}",
+      "count": "{count, plural, one {# elegido} other {# elegidos}} · cuadro de {size}",
+      "countByes": "{count, plural, one {# elegido} other {# elegidos}} · cuadro de {size} con {byes, plural, one {# pase directo} other {# pases directos}}",
+      "countGroups": "{count, plural, one {# elegido} other {# elegidos}} · entran {size} y {out, plural, one {queda fuera #} other {quedan fuera #}}",
+      "missing": "{missing, plural, one {Falta # participante} other {Faltan # participantes}} para el mínimo de {min}.",
+      "full": "Llegaste al máximo de {max}.",
       "remove": "Quitar {name}",
-      "fitNote": "Con menos participantes que el tamaño, el cuadro queda en el mayor que cabe (mínimo {min}). Con más, entran los que mejor valoraste.",
-      "tooFew": "Hacen falta al menos {min} participantes.",
+      "fitNote": "El cuadro se ajusta a los que elijas, de {min} a {max}. Si faltan para llenarlo, las mejores siembras pasan directo a la segunda ronda, como en el tenis. Con más de {max}, entran los que mejor valoraste.",
+      "fitNoteGroups": "En grupos entra el mayor cuadro que cabe (8, 16, 32 o 64, mínimo {min}); si sobran, quedan fuera los que peor valoraste.",
       "privateNote": "Nace solo para ti. Elegir ganadores nunca cambia tus notas ni vota en duelos.",
       "submit": "Armar cuadro",
       "pending": "Armando…",
@@ -442,7 +444,7 @@
         "failed": "No se pudieron cargar las sugerencias.",
         "retry": "Reintentar",
         "more": "Ver más",
-        "fitNote": "El orden en que los eliges es la siembra: el primero es el favorito. Con menos músicos que el tamaño, el cuadro queda en el mayor que cabe (mínimo {min})."
+        "fitNote": "El orden en que los eliges es la siembra: el primero es el favorito. El cuadro se ajusta a los que elijas, de {min} a {max}; si faltan para llenarlo, los primeros pasan directo a la segunda ronda."
       }
     },
     "format": "Cuadro de {size}",
@@ -458,6 +460,19 @@
     "champion": "Campeón",
     "inPlay": "En juego",
     "tbd": "Por definir",
+    "bye": "Pase directo",
+    "participants": {
+      "edit": "Editar participantes",
+      "hint": "Quita, reemplaza o agrega participantes antes de empezar. El cuadro se ajusta a los que queden: si faltan para llenarlo, las mejores siembras pasan directo a la segunda ronda.",
+      "hintGroups": "En grupos puedes reemplazar a un participante: quitar o agregar cambiaría los grupos.",
+      "remove": "Quitar a {name}",
+      "replace": "Reemplazar",
+      "replaceLabel": "Reemplazar a {name}",
+      "replacing": "¿Quién entra en lugar de {name}?",
+      "add": "Agregar un participante",
+      "save": "Guardar participantes",
+      "saved": "Participantes guardados."
+    },
     "seed": "Siembra {seed}",
     "progress": "{stage} · cruce {current} de {total}",
     "choose": "Elige a {name}",

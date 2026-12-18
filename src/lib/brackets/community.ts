@@ -7,7 +7,7 @@
 // de la casa y la mejor siembra.
 
 import { groupMembers, groupOfSlot, groupStageMatches, rankGroup } from "./groups";
-import { bracketRounds, type BracketLayout, type BracketMatch, type BracketPick } from "./seed";
+import { bracketRounds, bracketSlots, roundCount, type BracketLayout, type BracketMatch, type BracketPick } from "./seed";
 
 export interface Preference {
   winner: string;
@@ -162,9 +162,10 @@ export function resolveCommunityBracket(
 
   const picks: BracketPick[] = [];
   const rounds: CommunityMatch[][] = groupRound.length > 0 ? [groupRound] : [];
-  const roundTotal = Math.log2(knockoutEntries.length);
+  const roundTotal = roundCount(bracketSlots(knockoutEntries.length));
   for (let round = 1; round <= roundTotal; round++) {
-    const matches = bracketRounds(knockoutEntries, picks)[round - 1]!;
+    // Un pase directo no se decide ni se guarda: su ganador ya está puesto en la ronda siguiente.
+    const matches = bracketRounds(knockoutEntries, picks)[round - 1]!.filter((match) => !match.bye);
     const resolved = matches.map(resolve);
     picks.push(...resolved.map((match) => ({ round, slot: match.slot, winner: match.winner })));
     rounds.push(resolved);

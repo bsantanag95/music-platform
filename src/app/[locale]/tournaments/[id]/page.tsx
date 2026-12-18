@@ -32,10 +32,11 @@ export async function generateMetadata({ params }: TournamentPageProps): Promise
 }
 
 /** Título visible: el del cuadro original o uno generado por tipo y tamaño. */
-async function tournamentTitle(page: Pick<TournamentPageData, "title" | "entityType" | "instrument" | "size">): Promise<string> {
+async function tournamentTitle(page: Pick<TournamentPageData, "title" | "entityType" | "instrument" | "entries">): Promise<string> {
   if (page.title) return page.title;
   const t = await getTranslations("laminas.tournament");
-  return t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.size });
+  // Participantes, no lugares: con pases directos hay menos (add-bracket-byes).
+  return t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length });
 }
 
 async function TournamentPage({ params }: TournamentPageProps) {
@@ -79,7 +80,7 @@ async function TournamentPage({ params }: TournamentPageProps) {
       />
       <header className="flex flex-col gap-1">
         <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
-          {t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.size })}
+          {t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length })}
           {page.layout === "groups" ? ` · ${tBracket("create.layouts.groups")}` : null}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{title}</h1>

@@ -20,7 +20,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     if (!bracket.success) throw new ApiError("VALIDATION_ERROR", 400, "El cuadro no es válido");
     // Nace privado siempre (lo impone el servicio): no abre nada, así que no exige permiso social.
     const user = await requireUser();
-    return NextResponse.json({ bracket: await createBracket(user.id, bracket.data) }, { status: 201 });
+    // El tamaño sale de cuántos participantes hay (add-bracket-byes): el `size` de un cliente viejo se ignora.
+    const input = { ...bracket.data };
+    delete input.size;
+    return NextResponse.json({ bracket: await createBracket(user.id, input) }, { status: 201 });
   }
   if (body && typeof body === "object" && "kind" in body && body.kind === "tier") {
     const tier = CreateTierListRequestSchema.safeParse(body);

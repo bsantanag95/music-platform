@@ -8,7 +8,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 // pantalla aparte, volver a un cruce sin borrar nada, el cuadro para resolver, la siembra por intercambio y quién lo ve. En jsdom las dos
 // disposiciones del cuadro conviven: las consultas se acotan a la de rondas.
 
-const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn(), refresh: vi.fn(), createTier: vi.fn() }));
+const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), participants: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn(), refresh: vi.fn(), createTier: vi.fn() }));
 const router = { push: mocks.push, refresh: mocks.refresh };
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
@@ -19,10 +19,17 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api/laminas", () => ({
   setBracketPicks: mocks.picks,
   setBracketSeeds: mocks.seeds,
+  setBracketParticipants: mocks.participants,
   resetBracketPicks: mocks.reset,
   updateBracket: mocks.update,
   deleteLamina: mocks.del,
   createTierList: mocks.createTier,
+}));
+vi.mock("@/components/quick-actions/use-target-search", () => ({
+  useTargetSearch: (_type: string, query: string) => ({
+    candidates: query ? [{ id: "10000000-0000-4000-8000-000000000009", title: "Disco 9", subtitle: "Banda", year: null }] : [],
+    searchable: query.length >= 2,
+  }),
 }));
 vi.mock("@/components/share/OwnShareSheet", () => ({ OwnShareButton: () => <button>Compartir</button> }));
 
@@ -48,6 +55,7 @@ const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   title: "Cuadro de Banda",
   tournamentId: "30000000-0000-4000-8000-000000000001",
   editsListenLinks: false,
+  editsParticipants: false,
   entityType: "release-group",
   instrument: null,
   size: 4,
@@ -375,5 +383,42 @@ describe("jugar el cuadro", () => {
   it("de músicos: la página dice el instrumento", () => {
     open({ entityType: "artist", instrument: "drums" });
     expect(screen.getByText(/^4 bateristas, eliminación directa/)).toBeInTheDocument();
+  });
+});
+
+// Pases directos y participantes antes de jugar (openspec: add-bracket-byes).
+describe("pases directos y participantes", () => {
+  beforeEach(() => {
+    ID = crypto.randomUUID();
+    vi.clearAllMocks();
+  });
+
+  it("5 discos: cuadro de 8 con tres pases directos, sin contar como jugado", () => {
+    open({ size: 8, items: [1, 2, 3, 4, 5].map((n) => item(n)) });
+    expect(screen.getByRole("heading", { name: "Así quedará el cuadro" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Empezar torneo" })).toBeInTheDocument();
+    expect(rounds().getAllByText("Pase directo")).toHaveLength(3);
+  });
+
+  it("solo con permiso se ofrece «Editar participantes»", () => {
+    open();
+    expect(screen.queryByRole("button", { name: "Editar participantes" })).not.toBeInTheDocument();
+  });
+
+  it("quita uno y reemplaza otro: guarda los ids del catálogo en orden de siembra", async () => {
+    const user = userEvent.setup();
+    open({ editsParticipants: true, size: 8, items: [1, 2, 3, 4, 5].map((n) => item(n)) });
+    mocks.participants.mockImplementation(async (_id: string, targetIds: string[]) => bracket({ items: targetIds.slice(0, 4).map((_, index) => item(index + 1)) }));
+    await user.click(screen.getByRole("button", { name: "Editar participantes" }));
+    expect(screen.getByText("5 elegidos · cuadro de 8 con 3 pases directos")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Quitar a Disco 5" }));
+    expect(screen.getByText("4 elegidos · cuadro de 4")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reemplazar a Disco 2" }));
+    await user.type(screen.getByRole("searchbox", { name: "¿Quién entra en lugar de Disco 2?" }), "disco");
+    await user.click(screen.getByRole("button", { name: /Disco 9/ }));
+    await user.click(screen.getByRole("button", { name: "Guardar participantes" }));
+    const target = (n: number) => `10000000-0000-4000-8000-00000000000${n}`;
+    expect(mocks.participants).toHaveBeenCalledWith(ID, [target(1), target(9), target(3), target(4)]);
+    expect(await screen.findByText("Participantes guardados.")).toBeInTheDocument();
   });
 });

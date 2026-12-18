@@ -5,7 +5,7 @@ import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { duel, league, leagueSeason, liveMatch, liveTournament, userList, userListItem } from "@/db/schema";
 import type { Instrument } from "@/lib/musicians";
-import { BRACKET_FORMATS, bracketLayoutOf, bracketSizeOf, roundCount, type BracketFormat } from "@/lib/brackets/seed";
+import { BRACKET_FORMATS, bracketLayoutOf, bracketSizeOf, roundCount } from "@/lib/brackets/seed";
 import type { DuelEntityType } from "@/lib/duels";
 import { LISTING_PAGE_SIZE } from "@/lib/listing";
 import { liveCalendar, type LiveCalendar } from "@/lib/live/rules";
@@ -156,7 +156,8 @@ async function laminaGames(ids: string[]): Promise<MyGame[]> {
       kind: "bracket",
       ...base,
       instrument: row.instrument,
-      size: bracketSizeOf(row.format as BracketFormat),
+      // Participantes, no lugares: un cuadro con pases directos tiene menos (add-bracket-byes).
+      size: row.items,
       remaining: own?.remaining ?? 0,
       champion: sides.get(own?.champion ?? "") ?? null,
     };

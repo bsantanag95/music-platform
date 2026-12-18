@@ -57,11 +57,20 @@ export function BracketPlay({ game, attribution, onLeave }: { game: BracketGame;
 
   // La ronda en curso; en la fase de grupos, el grupo del duelo.
   const group = match?.round === 0 ? groupOfSlot(match.slot) : null;
-  const stage = match ? roundMatches(rounds, match.round).filter((other) => group === null || groupOfSlot(other.slot) === group) : [];
+  // Los pases directos no se juegan: no cuentan en «1 de N».
+  const stage = match ? roundMatches(rounds, match.round).filter((other) => !other.bye && (group === null || groupOfSlot(other.slot) === group)) : [];
   const position = match ? stage.findIndex((other) => other.slot === match.slot) + 1 : 0;
   const stageName = (participants: number) => t(`stages.${stageKey(participants)}`);
   const title =
-    finished !== null ? (finished === 0 ? t("groupsTitle") : stageName(roundMatches(rounds, finished).length * 2)) : group !== null ? t("group", { letter: groupLetter(group) }) : match ? stageName(stage.length * 2) : t("moment.done");
+    finished !== null
+      ? finished === 0
+        ? t("groupsTitle")
+        : stageName(roundMatches(rounds, finished).length * 2)
+      : group !== null
+        ? t("group", { letter: groupLetter(group) })
+        : match
+          ? stageName(roundMatches(rounds, match.round).length * 2)
+          : t("moment.done");
   const progress =
     group !== null
       ? t("groupProgress", { letter: groupLetter(group), current: position, total: GROUP_MATCHES })

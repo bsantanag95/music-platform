@@ -146,6 +146,8 @@ export const BracketDetailSchema = z.object({
   tournamentId: z.uuid(),
   // El dueño del cuadro creó su torneo: puede poner los enlaces «Escuchar» (add-tournament-listen-links). «Arma la tuya» no.
   editsListenLinks: z.boolean(),
+  // Puede quitar, reemplazar y agregar participantes antes de jugar (add-bracket-byes): su torneo, sin elecciones y sin otros cuadros.
+  editsParticipants: z.boolean(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),
@@ -177,7 +179,8 @@ export const CreateBracketRequestSchema = z.object({
   entityType: BracketEntityTypeSchema,
   // Un cuadro de músicos es uno de artistas con instrumento. El servicio lo rechaza en discos y canciones.
   instrument: InstrumentSchema.optional(),
-  size: BracketSizeSchema,
+  // Ya no se pide (add-bracket-byes): sale de cuántos participantes hay. Se acepta y se ignora por clientes viejos.
+  size: BracketSizeSchema.optional(),
   // Sin él, eliminación directa (los clientes de la fase 1).
   layout: BracketLayoutSchema.optional(),
   source: z.discriminatedUnion("type", [
@@ -193,6 +196,7 @@ export const UpdateBracketRequestSchema = z
 export type UpdateBracketRequest = z.infer<typeof UpdateBracketRequestSchema>;
 
 export const BracketSeedsRequestSchema = z.object({ itemIds: z.array(z.uuid()).min(4).max(64) });
+export const BracketParticipantsRequestSchema = z.object({ targetIds: z.array(z.uuid()).min(4).max(64) });
 export const BracketPicksRequestSchema = z.object({ picks: z.array(BracketPickSchema).min(1).max(127) });
 
 // Fuentes de una Lámina (openspec: add-top-n-lamina-phase2).

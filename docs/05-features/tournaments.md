@@ -84,7 +84,7 @@ Todos usan el mismo motor de duelos; cambia cómo se ordenan.
 
 | Formato | Cómo funciona | Duelos con N participantes |
 |---|---|---|
-| **Eliminación directa** | Cuadro de 4, 8, 16, 32, 64 o 128 (potencias de 2) | N − 1 (64 → 63) |
+| **Eliminación directa** | Cuadro de 4, 8, 16, 32, 64 o 128 (potencias de 2); con menos participantes, pases directos | N − 1 (64 → 63; 13 en un cuadro de 16 → 12) |
 | **Grupos + eliminación** | Grupos de 4, todos contra todos; pasan los 2 primeros a un cuadro | 32 → 48 de grupos + 15 de cuadro |
 | **Liga** | Todos contra todos, tabla de puntos | N·(N−1)/2 (20 → 190) |
 | **Liga con ascenso y descenso** | Varias divisiones; al cerrar la temporada, los últimos bajan y los primeros suben | Una liga por división y temporada |
@@ -309,6 +309,22 @@ Mockups en `mockups/bracket-play-2026-12/`; elegida la A, «Escenario». Jugar e
 - **El cuadro** (`BracketBoard`) es el mismo en la página, en la pública y como segunda vista del juego («Cuadro»), donde se toca al ganador de cualquier cruce definido
   o se resuelve la ronda o el grupo por notas. Va en espejo con 4 a 16 en eliminación y 1340 px o más; en lo demás, una ronda a la vez.
 - El torneo de la comunidad y los torneos en vivo siguen con la planilla por rondas (`BracketRoundsView`).
+
+## Pases directos y participantes antes de jugar (`add-bracket-byes`, 2026-12-18)
+
+- **Sin elegir tamaño.** El cuadro personal de eliminación directa es la menor potencia de 2 que contiene a los participantes, de 4 a 64
+  (13 → 16, 22 → 32). Antes había que elegir el tamaño y, si faltaba uno, el cuadro bajaba a la mitad (63 → 32).
+- **Pases directos (byes, como en el tenis).** Las siembras que faltan no existen: quien les toca en primera ronda pasa sin jugar, y
+  con la siembra estándar siempre son las mejores (con 13 de 16, las siembras 1, 2 y 3). No se guardan: se deducen del número de
+  participantes (`bye` en `BracketMatch`, `src/lib/brackets/seed.ts`). No se eligen, no son votos de la comunidad y no cuentan en el
+  progreso ni en el camino del campeón. `lamina_format` y `tournament.size` guardan el tamaño del cuadro; las filas de participantes
+  son solo los reales. Los títulos («Torneo de 13 discos») cuentan participantes.
+- **Grupos + eliminación sigue sin pases directos:** entra el mayor cuadro de grupos que cabe y el formulario dice cuántos quedan fuera.
+- **Editar participantes** (`PUT /api/me/cards/[id]/participants`): en «Así quedará el cuadro», el dueño de un torneo que nadie más jugó
+  puede quitar, reemplazar y agregar (hasta 64) antes de la primera elección; el tamaño se recalcula y el torneo copia el cambio. En
+  grupos solo se reemplaza. El enlace «Escuchar» de quien sale se retira.
+- **Formulario:** contador «13 elegidos · cuadro de 16 con 3 pases directos», «Faltan 2 participantes para el mínimo de 4» o, en
+  grupos, «entran 16 y quedan fuera 3»; no deja pasar de 64.
 
 ## Portada de Torneos (`redesign-tournaments-home-phase1`, 2026-12-17)
 

@@ -97,7 +97,17 @@ void runSmoke({
     const [row] = await db.select({ format: tournament.format, size: tournament.size }).from(tournament).where(eq(tournament.id, original.tournamentId));
     check(original.layout === "groups" && original.size === 8 && row?.format === "groups" && row.size === 8, "el cuadro y su torneo quedan en grupos de 8");
 
-    const itemIds = original.items.map((item) => item.id);
+    // Antes de jugar, en grupos solo se reemplaza (add-bracket-byes): quitar o agregar cambiaría los grupos.
+    const [spare] = await db.insert(artist).values({ mbid: `${MBID_PREFIX}9`, type: "person", name: `Smoke Groups 9 ${suffix}` }).returning({ id: artist.id });
+    const targets = original.items.map((item) => item.target.id);
+    check(
+      (await errorCode(() => brackets.setBracketParticipants(original.id, ana.id, targets.slice(0, 7)))) === "VALIDATION_ERROR",
+      "en grupos no se quita a un participante",
+    );
+    const replaced = await brackets.setBracketParticipants(original.id, ana.id, [...targets.slice(0, 7), spare!.id]);
+    check(replaced.size === 8 && replaced.items[7]?.target.id === spare!.id, "en grupos se reemplaza a un participante en su siembra");
+    const restored = await brackets.setBracketParticipants(original.id, ana.id, targets);
+    const itemIds = restored.items.map((item) => item.id);
     // Gana siempre la mejor siembra: A = 1, 4, 5, 8 → pasan 1 y 4; B = 2, 3, 6, 7 → pasan 2 y 3.
     const favourites = (items: string[]) =>
       groupStageMatches(items, []).map((match) => ({ round: 0, slot: match.slot, winner: items.indexOf(match.a!) < items.indexOf(match.b!) ? match.a! : match.b! }));

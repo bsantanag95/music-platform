@@ -59,7 +59,8 @@ async function readPlayTournaments(where: SQL | undefined, limit: number): Promi
       title: originTitle,
       entityType: tournament.entityType,
       instrument: tournament.instrument,
-      size: tournament.size,
+      // Participantes, no lugares: un cuadro con pases directos tiene menos (add-bracket-byes).
+      size: sql<number>`(SELECT count(*)::int FROM tournament_entry e WHERE e.tournament_id = ${tournament.id})`,
       plays: tournament.plays,
       championRef: tournamentEntry.ref,
     })
