@@ -11,7 +11,7 @@ las cuatro MUST llevar a entrar.
 - **WHEN** alguien sin sesión elige "Cuadro"
 - **THEN** va a la página de entrada
 
-#### Scenario: Editor elegido
+#### Scenario: Formulario elegido
 - **WHEN** alguien con sesión elige "Cuadro"
 - **THEN** llega a `/brackets/new` con solo el formulario del cuadro
 
