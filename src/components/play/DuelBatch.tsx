@@ -65,7 +65,7 @@ export function DuelBatch({ duels: initial, authenticated, hasMore }: { duels: D
           <p className="font-display text-lg font-semibold text-paper">{t("endTitle")}</p>
           <p className="font-body text-paper-muted">{t("endText")}</p>
           <Link
-            href={hasMore ? "/duels" : "/search"}
+            href={hasMore ? "/duels" : "/duels/new"}
             className="mt-2 inline-flex items-center rounded border border-ink-border px-4 py-2 font-display text-sm text-paper transition-colors hover:border-amber [@media(pointer:coarse)]:min-h-11"
           >
             {hasMore ? t("endAll") : t("endCreate")}

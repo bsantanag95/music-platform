@@ -225,7 +225,7 @@ persistido en el estado del flujo. No se acepta un
 parámetro `returnTo` dinámico ni ninguna URL de retorno controlada por el cliente, para evitar
 abrir una redirección abierta. Las únicas intenciones que cambian el destino son cerradas: el id validado de una Lámina
 (`lamina=<uuid>`) o de un artista (`discografia=<uuid>`), de "Arma la tuya". Con ellas el código arma
-`/<locale>/me/cards?desde=<uuid>` o `/<locale>/users/<usuario>/artist/<uuid>?valorar=1`, con el usuario ya
+`/<locale>/me/cards?desde=<uuid>` (que redirige al editor del tipo de esa Lámina, ADR 0092) o `/<locale>/users/<usuario>/artist/<uuid>?valorar=1`, con el usuario ya
 autenticado, tanto en el alta local y el login como en Google, donde viajan en el estado del flujo (ADR 0052 y 0054). El año
 (`anio=<año>`, ADR 0055) lleva a `/<locale>/users/<usuario>/year/<año>`, y la intención de comentar (`comentar=<tipo>:<uuid>`, con tipo
 `artist`, `album` o `song`, ADR 0076) vuelve a esa página con `#comentar`, que abre el formulario de comentario. Si llegan varias, manda

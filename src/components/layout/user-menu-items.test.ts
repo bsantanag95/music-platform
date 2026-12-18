@@ -54,7 +54,10 @@ describe("user-menu-items", () => {
   });
 
   it("Juegos se marca también al armar o editar una Lámina", () => {
-    for (const path of ["/me/games", "/me/cards", "/me/cards/abc"]) expect(isCurrentMenuHref("/me/games", path)).toBe(true);
+    for (const path of ["/me/games", "/me/cards", "/me/cards/abc", "/brackets/new", "/tier-lists/new", "/tops/new"]) {
+      expect(isCurrentMenuHref("/me/games", path)).toBe(true);
+    }
+    expect(isCurrentMenuHref("/me/games", "/brackets")).toBe(false);
     expect(isCurrentMenuHref("/me/games", "/me/cardsx")).toBe(false);
     expect(isCurrentMenuHref("/me/progress", "/me/cards")).toBe(false);
   });

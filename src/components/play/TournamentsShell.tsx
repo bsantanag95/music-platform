@@ -15,11 +15,11 @@ import type { PlayT } from "./PlayTiles";
 export function createOptions(t: PlayT, signedIn: boolean): CreateOption[] {
   const withSession = (href: string) => (signedIn ? href : "/auth/login");
   return [
-    { key: "bracket", href: withSession("/me/cards?nueva=cuadro"), title: t("create.bracket.title"), text: t("create.bracket.text") },
+    { key: "bracket", href: withSession("/brackets/new"), title: t("create.bracket.title"), text: t("create.bracket.text") },
     { key: "live", href: withSession("/live/new"), title: t("create.live.title"), text: t("create.live.text") },
     { key: "league", href: withSession("/leagues/new"), title: t("create.league.title"), text: t("create.league.text") },
-    // Un duelo parte de uno de sus lados (ADR 0082): la búsqueda no pide sesión.
-    { key: "duel", href: "/search", title: t("create.duel.title"), text: t("create.duel.text") },
+    // Un duelo parte de uno de sus lados (ADR 0082): `/duels/new` pide el primero.
+    { key: "duel", href: withSession("/duels/new"), title: t("create.duel.title"), text: t("create.duel.text") },
   ];
 }
 

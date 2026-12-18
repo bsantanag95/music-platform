@@ -57,7 +57,7 @@ describe("DuelBatch (spec play-hub)", () => {
     expect(screen.queryByRole("button", { name: "No conozco a ninguno" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Siguiente duelo" }));
     await userEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(screen.getByRole("link", { name: "Enfrenta a otros dos" })).toHaveAttribute("href", "/search");
+    expect(screen.getByRole("link", { name: "Enfrenta a otros dos" })).toHaveAttribute("href", "/duels/new");
     expect(mocks.skipDuel).not.toHaveBeenCalled();
   });
 

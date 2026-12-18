@@ -4,6 +4,7 @@
 
 import { expect, test } from "./lib/test";
 import { RIVAL_BRACKET_TITLE, RIVAL_TIER_TITLE, TRACK_TITLES } from "./lib/fixtures";
+import { openCreateMenu } from "./lib/create-menu";
 import { waitForHydration } from "./lib/hydration";
 import { es } from "./lib/paths";
 
@@ -58,13 +59,30 @@ test("la página vieja de Láminas lleva a Mis juegos", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Mis juegos" })).toBeVisible();
 });
 
+test("las direcciones anteriores de las altas llevan a su editor", async ({ page }) => {
+  await page.goto(es("/me/cards?nueva=cuadro"));
+  await expect(page).toHaveURL(/\/es\/brackets\/new$/);
+  await page.goto(es("/me/cards?nueva=top"));
+  await expect(page).toHaveURL(/\/es\/tops\/new$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Top" })).toBeVisible();
+});
+
+test("«Enfrentamiento» de Crear abre el primer paso del duelo, no la búsqueda", async ({ page }) => {
+  await page.goto(es("/tournaments"));
+  const menu = await openCreateMenu(page);
+  await menu.getByRole("link", { name: /^Enfrentamiento/ }).click();
+  await expect(page).toHaveURL(/\/es\/duels\/new$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Nuevo enfrentamiento" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Artistas", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("las tier lists tienen su pestaña en Listas y llevan a armar una", async ({ page }) => {
   await page.goto(es("/lists"));
   await page.getByRole("link", { name: "Tier lists y Tops" }).click();
   await expect(page).toHaveURL(/\/es\/lists\/tier-lists$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tier lists y Tops" })).toBeVisible();
   await page.getByRole("link", { name: "Arma tu tier list" }).click();
-  await expect(page).toHaveURL(/\/es\/me\/cards\?nueva=tier$/);
+  await expect(page).toHaveURL(/\/es\/tier-lists\/new$/);
   await expect(page.locator("main form").first().getByRole("heading", { name: "Nueva tier list" })).toBeVisible();
 });
 

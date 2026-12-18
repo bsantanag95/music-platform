@@ -14,7 +14,7 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   await waitForHydration(create);
   await create.click();
   await page.getByRole("link", { name: /^Cuadro/ }).first().click();
-  await expect(page).toHaveURL(/\/es\/me\/cards\?nueva=cuadro$/);
+  await expect(page).toHaveURL(/\/es\/brackets\/new$/);
   const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Nuevo cuadro" }) });
   const songs = form.getByRole("button", { name: "Canciones", exact: true });
   await waitForHydration(songs);
@@ -183,7 +183,7 @@ test("juega un cuadro de grupos: grupos, eliminación y tablas", async ({ page }
 
 // F13 (add-musician-tournaments): una sugerencia, que puede ser cualquier guitarrista de la base, y tres músicos del buscador.
 test("arma un cuadro de guitarristas con una sugerencia y el buscador, y lo juega", async ({ page }) => {
-  await page.goto(es("/me/cards?nueva=cuadro"));
+  await page.goto(es("/brackets/new"));
   const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Nuevo cuadro" }) });
   const musicians = form.getByRole("button", { name: "Músicos", exact: true });
   await waitForHydration(musicians);

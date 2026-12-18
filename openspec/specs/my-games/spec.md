@@ -93,9 +93,10 @@ discografías en Progreso.
 
 ### Requirement: Dirección de las altas
 
-`/me/cards` SHALL mostrar solo las altas: con `?nueva=cuadro|tier|top` o `?desde=<id>` válidos, el formulario que corresponde y los demás plegados.
-Sin ninguno de los dos MUST redirigir a `/me/games` con una redirección temporal, conservando el idioma. `/me/cards/<id>` MUST NOT cambiar. Los
-editores MUST volver a Mis juegos desde su enlace de vuelta y al borrar.
+Las altas de cuadro, tier list y Top SHALL tener cada una su editor propio (`/brackets/new`, `/tier-lists/new`, `/tops/new`; capability
+`game-editors`) y los accesos de Mis juegos SHALL llevar a ellos. `/me/cards` SHALL conservarse solo como redirección temporal: `?nueva=` y
+`?desde=<id>` válidos llevan al editor que corresponde y, sin ninguno de los dos, a `/me/games`, conservando el idioma. `/me/cards/<id>` MUST NOT
+cambiar. Los editores MUST volver a Mis juegos desde su enlace de vuelta y al borrar.
 
 #### Scenario: Dirección anterior
 - **WHEN** alguien con sesión abre `/es/me/cards`
@@ -103,11 +104,15 @@ editores MUST volver a Mis juegos desde su enlace de vuelta y al borrar.
 
 #### Scenario: Intención conservada
 - **WHEN** alguien se registra desde "Arma la tuya" y llega a `/es/me/cards?desde=<id>`
-- **THEN** ve el formulario, sin pasar por Mis juegos
+- **THEN** pasa directo al editor de ese tipo, sin pasar por Mis juegos
 
 #### Scenario: Intención que ya no se ve
 - **WHEN** `desde` es un identificador válido de una Lámina privada o inexistente
-- **THEN** ve los formularios como siempre y no se revela nada de ella
+- **THEN** llega al editor de Top sin parámetros y no se revela nada de ella
+
+#### Scenario: Acceso desde Mis juegos
+- **WHEN** alguien toca «Tier list» entre los accesos para crear
+- **THEN** llega a `/es/tier-lists/new`
 
 #### Scenario: Borrar
 - **WHEN** una persona borra un cuadro desde su editor

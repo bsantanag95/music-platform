@@ -299,6 +299,7 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
 
 Mockups en `mockups/bracket-play-2026-12/`; elegida la A, «Escenario». Jugar es una pantalla aparte, no una pestaña.
 
+- **El alta** tiene su propio editor, `/brackets/new` (`separate-game-editors`, ADR 0092); «Arma la tuya» de un torneo ajeno abre `/brackets/new?from=<id>`.
 - **La página** `/me/cards/<id>` (`BracketWorkspace`) tiene tres momentos. Sin jugar: «Así quedará el cuadro», «Empezar torneo» y «Cambiar la
   siembra», que intercambia dos participantes y se guarda de una vez. A medias: «Así va el cuadro», cuántos cruces van y «Continuar torneo». Completo:
   el campeón con los rivales que venció, «Compartir», quién lo ve (solo cambia con «Guardar») y «Así terminó el cuadro», con «Cambiar un

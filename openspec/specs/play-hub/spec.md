@@ -38,9 +38,9 @@ respetar la visibilidad de cada objeto y MUST NOT incluir tier lists ni Tops.
 ### Requirement: Crear desde Torneos
 
 Torneos SHALL ofrecer en la portada y en sus vistas un único acceso "Crear" con cuatro opciones, cada una con una línea que la explica: cuadro, torneo
-en vivo, liga y enfrentamiento. El menú MUST operarse con teclado y cerrarse con Escape. Cuadro MUST llevar a `/me/cards` con el formulario del
-cuadro primero; en vivo y liga, a su alta; enfrentamiento, a la búsqueda con la indicación de usar «Enfrentar con…», porque un duelo siempre parte
-de uno de sus lados. Sin sesión, cuadro, en vivo y liga MUST llevar a entrar.
+en vivo, liga y enfrentamiento. El menú MUST operarse con teclado y cerrarse con Escape. Cada opción MUST llevar a su propio editor: cuadro, a
+`/brackets/new`; en vivo, a `/live/new`; liga, a `/leagues/new`; enfrentamiento, a `/duels/new`, que pide elegir el primer lado. Sin sesión,
+las cuatro MUST llevar a entrar.
 
 #### Scenario: Sin sesión
 - **WHEN** alguien sin sesión elige "Cuadro"
@@ -48,7 +48,11 @@ de uno de sus lados. Sin sesión, cuadro, en vivo y liga MUST llevar a entrar.
 
 #### Scenario: Formulario elegido
 - **WHEN** alguien con sesión elige "Cuadro"
-- **THEN** llega a `/me/cards` con el formulario del cuadro a la vista y los demás plegados
+- **THEN** llega a `/brackets/new` con solo el formulario del cuadro
+
+#### Scenario: Enfrentamiento
+- **WHEN** alguien con sesión elige "Enfrentamiento"
+- **THEN** llega a `/duels/new`, no a la búsqueda
 
 ### Requirement: Vistas por tipo de Torneos
 

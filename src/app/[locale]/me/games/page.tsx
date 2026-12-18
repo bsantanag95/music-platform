@@ -44,13 +44,13 @@ export default async function MyGamesPage({ searchParams }: { searchParams: Prom
   ]);
 
   const options: CreateOption[] = [
-    { key: "bracket", href: "/me/cards?nueva=cuadro", title: tPlay("create.bracket.title"), text: tPlay("create.bracket.text") },
-    { key: "tier", href: "/me/cards?nueva=tier", title: t("create.tier.title"), text: t("create.tier.text") },
-    { key: "top", href: "/me/cards?nueva=top", title: t("create.top.title"), text: t("create.top.text") },
+    { key: "bracket", href: "/brackets/new", title: tPlay("create.bracket.title"), text: tPlay("create.bracket.text") },
+    { key: "tier", href: "/tier-lists/new", title: t("create.tier.title"), text: t("create.tier.text") },
+    { key: "top", href: "/tops/new", title: t("create.top.title"), text: t("create.top.text") },
     { key: "live", href: "/live/new", title: tPlay("create.live.title"), text: tPlay("create.live.text") },
     { key: "league", href: "/leagues/new", title: tPlay("create.league.title"), text: tPlay("create.league.text") },
     // Un duelo parte de uno de sus lados (ADR 0082).
-    { key: "duel", href: "/search", title: tPlay("create.duel.title"), text: tPlay("create.duel.text") },
+    { key: "duel", href: "/duels/new", title: tPlay("create.duel.title"), text: tPlay("create.duel.text") },
   ];
   const missing = (game: PendingGame) =>
     game.kind === "tier" ? t("pending.tier", { count: game.tray, title: game.title }) : t("pending.bracket", { count: game.remaining, title: game.title });

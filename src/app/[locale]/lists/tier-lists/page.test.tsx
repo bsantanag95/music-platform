@@ -95,8 +95,8 @@ describe("CommunityTierListsPage", () => {
   it("con sesión, armar lleva al formulario pedido; sin resultados se pueden quitar los filtros", async () => {
     mocks.session.mockResolvedValue({ user: { id: "u1" } });
     await render();
-    expect(screen.getByRole("link", { name: "Arma tu tier list" })).toHaveAttribute("href", "/me/cards?nueva=tier");
-    expect(screen.getByRole("link", { name: "Arma un Top" })).toHaveAttribute("href", "/me/cards?nueva=top");
+    expect(screen.getByRole("link", { name: "Arma tu tier list" })).toHaveAttribute("href", "/tier-lists/new");
+    expect(screen.getByRole("link", { name: "Arma un Top" })).toHaveAttribute("href", "/tops/new");
     await render({ format: "top" });
     expect(screen.getByRole("link", { name: "Quitar los filtros" })).toHaveAttribute("href", "/lists/tier-lists");
   });

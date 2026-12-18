@@ -261,7 +261,7 @@ las fuentes SHALL ir en dos columnas sin dejar una opción suelta en otra fila. 
 el editor.
 
 #### Scenario: Mismos nombres
-- **WHEN** una persona abre las dos altas en `/me/cards?nueva=top`
+- **WHEN** una persona abre el alta de Top en `/tops/new` y el de tier list en `/tier-lists/new`
 - **THEN** ambas dicen «Qué incluye» y ofrecen «Discos» y «Canciones» como segmentos
 
 #### Scenario: Texto de ejemplo según el formato

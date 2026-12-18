@@ -179,13 +179,13 @@ Una lámina es una imagen + una página interactiva que muestra una parte de tu 
 sistema visual de la §5. Se dividen en dos clases (decisión de modelo en §8 D7):
 
 **Dónde se ven las de la comunidad:** las tier lists y los Tops públicos, en la pestaña «Tier lists y Tops» de Listas (`/lists/tier-lists`,
-`split-play-hub-phase1`), con filtros y una destacada; los cuadros, en Torneos. `/me/cards?nueva=cuadro|tier|top` abre ese formulario primero.
+`split-play-hub-phase1`), con filtros y una destacada; los cuadros, en Torneos. Cada juego tiene su editor propio, con dirección en inglés: `/brackets/new`, `/tier-lists/new` y `/tops/new` (`separate-game-editors`, ADR 0092); `/me/cards?nueva=cuadro|tier|top` queda como redirección temporal.
 
 **Dónde están las propias** (`split-play-hub-phase2`, 2026-12-13): en Mis juegos (`/me/games`, «Juegos» en el menú), junto con las ligas, los torneos en vivo
 y los enfrentamientos creados. `src/services/play/my-games.ts` ordena las cuatro fuentes por su última modificación con un `UNION ALL` y lee el detalle por
 lote. Lo que falta terminar lleva a su editor; lo terminado, a su página pública. El aviso de arriba recuerda el último cuadro sin campeón o la última tier
-list con ítems en la bandeja; un Top incompleto no, porque puede quedarse así a propósito. `/me/cards` solo sirve para armar: sin `nueva` ni `desde`
-válidos va a Mis juegos. Las derivadas (tu año, tus discografías) están en «Para compartir», al pie de la pestaña Discografías de `/me/progress`.
+list con ítems en la bandeja; un Top incompleto no, porque puede quedarse así a propósito. `/me/cards` ya no arma nada: despacha `?desde=<id>` («Arma la tuya») al editor del tipo de esa Lámina con `?from=<id>` y `?nueva=` al editor del juego; sin
+ninguno válido va a Mis juegos. Las derivadas (tu año, tus discografías) están en «Para compartir», al pie de la pestaña Discografías de `/me/progress`.
 
 **Entradas que sugieren armar una tier list** (`split-play-hub-phase3`, 2026-12-13): en Inicio, el aviso de discografía casi valorada (`home.md`); y
 al completar un cuadro de discos o canciones, «Ordénalos en una tier list» crea una privada con los mismos participantes, cada uno en el nivel de **la
@@ -317,7 +317,7 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 
 ### 4.3b Cuadro — *de autor* (`add-tournaments-phase1`, tramo B)
 
-- Torneo personal de eliminación directa (`docs/05-features/tournaments.md`): artistas, discos o canciones; 4 a 64. Se arma en `/me/cards?nueva=cuadro`
+- Torneo personal de eliminación directa (`docs/05-features/tournaments.md`): artistas, discos o canciones; 4 a 64. Se arma en `/brackets/new`
   («Nuevo cuadro»), se juega en una pantalla aparte y se comparte o publica desde su página, ya completo (`redesign-bracket-play`,
   `tournaments.md`).
 - Página pública `/users/<u>/cards/<id>`: el campeón con los rivales que venció y el cuadro, con el título según su momento («Así quedará/va/terminó el cuadro»).
