@@ -69,7 +69,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 ### F7 — Armar un cuadro, jugarlo y publicarlo
 
 - **Entrada:** `/es/me/games`, con sesión. **E2E:** `e2e/brackets.e2e.ts`.
-- **Pasos:** «Crear» → «Cuadro»; en «Nuevo cuadro», «Canciones», tamaño «4» y «A mano»; buscar cuatro canciones en «Buscar una canción» y elegirlas → «Armar cuadro»;
+- **Pasos:** «Crear» → «Cuadro»; en «Nuevo cuadro», «Canciones» y «A mano»; buscar cuatro canciones en «Buscar una canción» y elegirlas (el contador dice «4 elegidos · cuadro de 4») → «Armar cuadro»;
   «Empezar torneo»; en el juego, «Elige a <canción>», «Cruce anterior» y dejar la misma; recargar y volver «Atrás»; «Continuar torneo» → vista «Cuadro» →
   «Resolver la ronda por mis notas» → vista «Duelo» → elegir en la final; «Ordénalos en una tier list» y volver; «Todos» → «Guardar» → «Ver página»
   (cambio `redesign-bracket-play`).
@@ -134,7 +134,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 ### F13 — Armar y jugar un cuadro de músicos
 
 - **Entrada:** `/es/me/cards?nueva=cuadro`, con sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-musician-tournaments`).
-- **Pasos:** «Músicos» → «Guitarra» → tamaño «4» → elegir la primera sugerencia de «Guitarristas del catálogo» → buscar y elegir tres solistas →
+- **Pasos:** «Músicos» → «Guitarra» → elegir la primera sugerencia de «Guitarristas del catálogo» → buscar y elegir tres solistas →
   «Armar cuadro» → «Empezar torneo» → elegir hasta el campeón.
 - **Esperado:** sin instrumento no hay buscador; el título sugerido es «Mi cuadro de guitarristas»; el cuadro dice «4 guitarristas» y siembra en el
   orden elegido; en el juego se ve la banda y no existe «Resolver por mis notas»; al final, la persona elegida es la campeona.

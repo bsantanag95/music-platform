@@ -19,7 +19,6 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   const songs = form.getByRole("button", { name: "Canciones", exact: true });
   await waitForHydration(songs);
   await songs.click();
-  await form.getByRole("button", { name: "4", exact: true }).click();
   await form.getByRole("button", { name: "A mano", exact: true }).click();
 
   const field = form.getByRole("searchbox", { name: "Buscar una canción" });
@@ -28,7 +27,8 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
     await fillWhenHydrated(field, title, () => expect(option).toBeVisible({ timeout: 5_000 }));
     await option.click();
   }
-  await expect(form.getByText("4 elegidos de 4")).toBeVisible();
+  // Sin tamaño que elegir (add-bracket-byes): el contador dice qué cuadro sale.
+  await expect(form.getByText("4 elegidos · cuadro de 4")).toBeVisible();
   await form.getByRole("button", { name: "Armar cuadro" }).click();
 
   // Sin notas, la siembra sigue el orden elegido: semifinales 1 contra 4 y 2 contra 3.
@@ -190,7 +190,6 @@ test("arma un cuadro de guitarristas con una sugerencia y el buscador, y lo jueg
   await musicians.click();
   await expect(form.getByRole("searchbox")).toHaveCount(0);
   await form.getByRole("button", { name: "Guitarra", exact: true }).click();
-  await form.getByRole("button", { name: "4", exact: true }).click();
 
   const suggestion = form.getByRole("region", { name: "Guitarristas del catálogo" }).getByRole("listitem").first();
   const favorite = (await suggestion.locator("span").first().textContent())!;
