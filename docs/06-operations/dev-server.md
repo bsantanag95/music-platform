@@ -104,3 +104,16 @@ sesión (test en `layout.test.tsx`). Ahora esas rutas responden 404 con la pági
   recursivo y `Remove-Item -Recurse` de PowerShell 5.1 borran el enlace sin entrar en él; `git worktree remove` deja
   atrás la carpeta del worktree con el enlace dentro, que se puede borrar a mano. En producción no aplica: el driver es
   S3/R2, un solo bucket.
+
+### Aviso de hidratación en la primera carga de Inicio (2026-12-18)
+
+Al levantar `pnpm run dev` y abrir Inicio con sesión, React avisaba "A tree hydrated but some attributes of the server
+rendered HTML didn't match": todos los ids de `useId` de la página (`aria-controls` del buscador del hero, `clipPath` de
+las estrellas, pestañas de lanzamientos y comentarios) diferían entre servidor y cliente. Al recargar desaparecía.
+
+En el diff, cada id del servidor era el del cliente con una bifurcación más del árbol (`10`: segundo hijo de dos). El
+único fragmento con la página como segundo hijo por encima de esos componentes es `SegmentViewNode`, el explorador de
+segmentos de las devtools de Next (`experimental.devtoolSegmentExplorer`, activo por defecto en `next dev` desde 15.5 y
+ausente en producción). Se desactivó en `next.config.mjs`; se pierde el panel de segmentos de las devtools, nada más.
+No se pudo reproducir en el navegador integrado con la cuenta del seed: depende de cuánto tarde la página en frío. Si el
+aviso vuelve con el explorador apagado, la causa es otra y este cambio se revierte.

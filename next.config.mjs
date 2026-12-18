@@ -12,6 +12,11 @@ const nextConfig = {
   // de `.claude/worktrees/` Next ve dos `pnpm-lock.yaml` y toma como raíz el repositorio principal: compila y vigila
   // archivos de otra copia, y sus recompilaciones abortan navegaciones (docs/06-operations/dev-server.md).
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
+  // Sin el explorador de segmentos de las devtools de Next (solo existe en `next dev`): envuelve cada página en
+  // `SegmentViewNode`, que la deja como segundo hijo de un fragmento, y en la primera carga tras arrancar el servidor esa
+  // bifurcación salía duplicada en el HTML del servidor; todos los ids de `useId` de la página dejaban de coincidir con
+  // los del cliente (aviso de hidratación en Inicio con sesión que desaparecía al recargar; docs/06-operations/dev-server.md).
+  experimental: { devtoolSegmentExplorer: false },
   serverExternalPackages: ["sharp"],
   // Las imágenes de compartir leen las fuentes de la marca del disco (openspec: add-share-foundation);
   // sin esto el build de producción no las incluye junto al route handler.
