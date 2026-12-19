@@ -18,7 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function NewLivePage() {
   const user = await requirePageUser();
-  const [t, eligibility] = await Promise.all([getTranslations("duels.live.create"), getLiveEligibility(user.id)]);
+  const t = await getTranslations("duels.live.create");
+  const eligibility = await getLiveEligibility(user.id);
   return (
     <GameCreateShell kind="live">
       {eligibility.reason ? (
