@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { GameCreateShell } from "@/components/games/GameCreateShell";
 import { BracketCreateForm } from "@/components/laminas/BracketCreateForm";
-import { GameEditorShell } from "@/components/laminas/GameEditorShell";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 import { Link } from "@/i18n/navigation";
 import { withClientMessages } from "@/i18n/client-messages";
@@ -13,13 +13,12 @@ import { getBracketInvitation } from "@/services/tournaments/tournaments";
 // jugar el mismo torneo de otra persona; un id que no se ve, no es de un cuadro o es propio se ignora sin revelar nada.
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("laminas.editors.bracket");
-  return { title: t("title"), robots: { index: false } };
+  const t = await getTranslations("duels.gameForm.titles");
+  return { title: t("bracket"), robots: { index: false } };
 }
 
 async function NewBracketPage({ searchParams }: { searchParams?: Promise<{ from?: string }> }) {
-  const [t, tLamina, user, query] = await Promise.all([
-    getTranslations("laminas.editors.bracket"),
+  const [tLamina, user, query] = await Promise.all([
     getTranslations("laminas"),
     requirePageUser(),
     searchParams,
@@ -27,7 +26,7 @@ async function NewBracketPage({ searchParams }: { searchParams?: Promise<{ from?
   const inspirationId = parseLaminaIntent(query?.from);
   const invitation = inspirationId ? await getBracketInvitation(inspirationId, user.id) : null;
   return (
-    <GameEditorShell title={t("title")} description={t("description")}>
+    <GameCreateShell kind="bracket">
       {invitation ? (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded border border-amber/40 bg-ink-surface p-4">
           <div className="flex min-w-0 flex-col gap-1">
@@ -47,7 +46,7 @@ async function NewBracketPage({ searchParams }: { searchParams?: Promise<{ from?
         </section>
       ) : null}
       <BracketCreateForm />
-    </GameEditorShell>
+    </GameCreateShell>
   );
 }
 

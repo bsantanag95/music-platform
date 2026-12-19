@@ -15,7 +15,7 @@ test("crea un torneo en vivo y vota un cruce de la ronda abierta", async ({ page
   await menu.getByRole("link", { name: /^Torneo en vivo/ }).click();
   await expect(page).toHaveURL(/\/es\/live\/new$/);
 
-  const form = page.locator("form[data-live-create]");
+  const form = page.locator("form[data-game-create='live']");
   // Un reintento encuentra el torneo del intento anterior en curso: se sigue desde él.
   if ((await page.locator("[data-live-ineligible='limit']").count()) > 0) {
     await page.goto(es("/live"));
@@ -23,15 +23,16 @@ test("crea un torneo en vivo y vota un cruce de la ronda abierta", async ({ page
   } else {
     const title = form.getByRole("textbox", { name: "Nombre" });
     await fillWhenHydrated(title, "Mundial E2E en vivo", () => expect(title).toHaveValue("Mundial E2E en vivo"));
-    await form.getByRole("button", { name: "1 hora" }).click();
+    await form.getByRole("button", { name: "1 hora", exact: true }).click();
     const field = form.getByRole("searchbox", { name: "Buscar un artista" });
     for (const name of entrants) {
       const option = form.getByRole("button", { name: new RegExp(`^${name}`) });
       await fillWhenHydrated(field, name, () => expect(option).toBeVisible({ timeout: 5_000 }));
       await option.click();
     }
-    await expect(form.getByText("4 participantes, 2 rondas de 1 hora.")).toBeVisible();
-    await form.getByRole("button", { name: "Crear el torneo" }).click();
+    await expect(form.getByRole("status")).toContainText("2 rondas, termina");
+    await expect(form.getByText("Es público y no se edita después")).toBeVisible();
+    await form.getByRole("button", { name: "Publicar torneo" }).click();
   }
 
   // Empieza ya: las dos semifinales abiertas, con su cuenta regresiva.

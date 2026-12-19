@@ -1,113 +1,245 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 
-// Armar un cuadro de músicos (openspec: add-musician-tournaments): instrumento obligatorio, sugerencias y buscador sin grupos.
+// Alta de un cuadro (openspec: redesign-game-creation-forms): vista previa, estado, discografía editable y nombre propuesto. Y de músicos
+// (add-musician-tournaments): instrumento obligatorio, sugerencias y buscador sin grupos.
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), suggest: vi.fn(), push: vi.fn(), search: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), musicians: vi.fn(), push: vi.fn(), search: vi.fn(), resolve: vi.fn(), suggest: vi.fn() }));
 
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock("@/lib/api/laminas", () => ({ createBracket: mocks.create, getMusicianSuggestions: mocks.suggest }));
+vi.mock("@/lib/api/laminas", () => ({ createBracket: mocks.create, getMusicianSuggestions: mocks.musicians }));
+vi.mock("@/lib/api/games", () => ({ resolveGameEntrants: mocks.resolve, suggestGameEntrants: mocks.suggest }));
 vi.mock("@/components/quick-actions/use-target-search", () => ({ useTargetSearch: mocks.search }));
 vi.mock("./use-lamina-source", () => ({ useLaminaSource: () => ({ source: "manual", setSource: vi.fn(), selected: [] }) }));
 vi.mock("./LaminaSourcePanel", () => ({ LaminaSourcePanel: () => null }));
 
 import { BracketCreateForm } from "./BracketCreateForm";
 
-const id = (n: number) => `70000000-0000-4000-8000-00000000000${n}`;
+const id = (n: number) => `70000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
 const musician = (n: number, name: string, bands: string[] = []) => ({ id: id(n), name, bands });
+const entrant = (n: number, title: string, stars: string | null = null) => ({
+  id: id(n),
+  title,
+  artistName: null,
+  face: { imageUrl: null, imageCredit: null, initials: title[0]!, color: "hsl(0 55% 42%)" },
+  score: stars ? { stars, detailedScore: null } : null,
+});
+const ARTISTS = [
+  { type: "artist", id: id(1), title: "Ratt", subtitle: "grupo", year: null, coverThumbUrl: null, artistType: "group" },
+  { type: "artist", id: id(2), title: "Dokken", subtitle: null, year: null, coverThumbUrl: null, artistType: "group" },
+  { type: "artist", id: id(3), title: "Warrant", subtitle: null, year: null, coverThumbUrl: null, artistType: "group" },
+  { type: "artist", id: id(4), title: "Poison", subtitle: null, year: null, coverThumbUrl: null, artistType: "group" },
+  { type: "artist", id: id(5), title: "Jimi Hendrix", subtitle: null, year: null, coverThumbUrl: null, artistType: "unknown" },
+];
+
+const press = (name: string | RegExp) => screen.getByRole("button", { name });
+const submit = () => press("Crear cuadro");
+const status = () => screen.getByRole("status");
+const preview = () => within(screen.getByRole("region", { name: "Así queda" }));
+const firstRound = () => [...document.querySelectorAll("[data-preview-match]")].map((match) => match.textContent);
+
+async function pick(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
+  for (const name of names) {
+    await user.type(screen.getByRole("searchbox"), name);
+    await user.click(press(new RegExp(`^${name}`)));
+  }
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.create.mockResolvedValue({ id: "b1" });
-  mocks.suggest.mockResolvedValue({ musicians: [musician(1, "Brian May", ["Queen"]), musician(2, "David Gilmour", ["Pink Floyd"]), musician(3, "Tony Iommi")], hasMore: false });
+  mocks.suggest.mockResolvedValue([]);
+  mocks.resolve.mockResolvedValue([]);
+  mocks.musicians.mockResolvedValue({ musicians: [musician(6, "Brian May", ["Queen"]), musician(7, "David Gilmour", ["Pink Floyd"]), musician(8, "Tony Iommi")], hasMore: false });
   mocks.search.mockImplementation((_type: string, query: string) => ({
-    candidates: query
-      ? [
-          { type: "artist", id: id(4), title: "Jimi Hendrix", subtitle: null, artistType: "unknown" },
-          { type: "artist", id: id(5), title: "The Jimi Hendrix Experience", subtitle: null, artistType: "group" },
-        ]
-      : [],
+    candidates: query ? ARTISTS.filter((artist) => artist.title.startsWith(query)) : [],
     searchable: query.length >= 2,
+    pending: false,
+    failed: false,
   }));
 });
 
-describe("cuadro de músicos", () => {
-  it("se arma con sugerencias y el buscador, en el orden elegido", async () => {
+describe("alta de un cuadro", () => {
+  it("dice qué falta, lleva ahí al crear y ordena la vista previa por la nota", async () => {
+    mocks.resolve.mockResolvedValue([entrant(2, "Dokken", "4.5")]);
     const user = userEvent.setup();
     renderWithIntl(<BracketCreateForm />);
-    await user.click(screen.getByRole("button", { name: "Músicos" }));
+    await user.click(press("Artistas"));
+    await pick(user, "Ratt", "Dokken");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(status()).toHaveTextContent("Faltan 2 participantes");
+
+    expect(submit()).toBeEnabled();
+    await user.click(submit());
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+
+    await pick(user, "Warrant", "Poison");
+    expect(status()).toHaveTextContent("Cuadro de 4, completo");
+    // Dokken, con nota, pasa a ser la siembra 1 cuando llega el dato.
+    await waitFor(() => expect(firstRound()[0]).toMatch(/Dokken.*Poison/));
+    expect(firstRound()[1]).toMatch(/Ratt.*Warrant/);
+    // El orden no es la siembra: no se numera ni se mueve.
+    expect(screen.queryByRole("button", { name: /^Subir/ })).not.toBeInTheDocument();
+
+    await user.click(submit());
+    expect(mocks.create).toHaveBeenCalledWith({
+      title: "Mi cuadro de artistas",
+      entityType: "artist",
+      layout: "knockout",
+      source: { type: "picked", targetIds: [id(1), id(2), id(3), id(4)] },
+    });
+    expect(mocks.push).toHaveBeenCalledWith("/me/cards/b1");
+  });
+
+  it("desde una discografía propone el nombre, deja quitar y envía los elegidos", async () => {
+    mocks.resolve.mockImplementation(async (input: { artistId?: string }) =>
+      input.artistId ? [entrant(11, "Uno"), entrant(12, "Dos"), entrant(13, "Tres"), entrant(14, "Cuatro"), entrant(15, "Cinco")] : [],
+    );
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm />);
+    expect(status()).toHaveTextContent("Elige un artista");
+    await pick(user, "Ratt");
+    expect(mocks.resolve).toHaveBeenCalledWith({ entityType: "release-group", artistId: id(1) }, expect.anything());
+    expect(await screen.findByRole("button", { name: "Uno" })).toHaveAttribute("aria-pressed", "true");
+    expect(status()).toHaveTextContent("Cuadro de 8: 3 pasan directo");
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Cuadro de Ratt");
+
+    await user.click(press("Tres"));
+    expect(press("Tres")).toHaveAttribute("aria-pressed", "false");
+    expect(status()).toHaveTextContent("Cuadro de 4, completo");
+    await user.click(submit());
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ title: "Cuadro de Ratt", source: { type: "picked", targetIds: [id(11), id(12), id(14), id(15)] } }));
+  });
+
+  it("si la discografía no llega, se reintenta o se cambia de artista", async () => {
+    let failures = 1;
+    mocks.resolve.mockImplementation(async (input: { artistId?: string }) => {
+      if (!input.artistId) return [];
+      if (failures-- > 0) throw new Error("x");
+      return [entrant(11, "Uno")];
+    });
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm />);
+    await pick(user, "Ratt");
+    await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("button", { name: "Uno" })).toBeInTheDocument();
+    expect(status()).toHaveTextContent("Faltan 3 participantes");
+    await user.click(press("Cambiar"));
+    expect(screen.getByRole("searchbox", { name: "Buscar un artista" })).toBeInTheDocument();
+  });
+
+  it("un nombre escrito no se pisa, y vacío cuenta como pendiente", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm />);
+    await user.click(press("Artistas"));
+    await pick(user, "Ratt", "Dokken", "Warrant", "Poison");
+    const name = screen.getByRole("textbox", { name: "Nombre" });
+    await user.clear(name);
+    expect(status()).toHaveTextContent("Ponle un nombre");
+    await user.click(submit());
+    expect(name).toHaveFocus();
+    await user.type(name, "Mi final");
+    await user.click(press("Grupos"));
+    expect(name).toHaveValue("Mi final");
+    expect(status()).toHaveTextContent("Faltan 4 participantes");
+    expect(preview().getByText("Grupo B")).toBeInTheDocument();
+  });
+
+  it("sugiere de los tuyos con el buscador vacío y conserva lo elegido si el servidor rechaza", async () => {
+    mocks.suggest.mockResolvedValue([entrant(1, "Ratt", "5"), entrant(2, "Dokken"), entrant(3, "Warrant"), entrant(4, "Poison")]);
+    mocks.create.mockRejectedValue(new Error("x"));
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm />);
+    await user.click(press("Artistas"));
+    for (const name of ["Ratt", "Dokken", "Warrant", "Poison"]) await user.click(await screen.findByRole("button", { name }));
+    expect(screen.queryByRole("group", { name: "De los tuyos" })).not.toBeInTheDocument();
+    await user.click(submit());
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo crear. Inténtalo de nuevo.");
+    expect(press("Quitar Ratt")).toBeInTheDocument();
+    expect(submit()).toBeEnabled();
+  });
+});
+
+describe("cuadro de músicos", () => {
+  it("se arma con sugerencias y el buscador, en el orden elegido, que se puede cambiar", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm />);
+    await user.click(press("Músicos"));
     // Sin instrumento no hay a quién elegir.
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(mocks.suggest).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Guitarra" }));
-    expect(mocks.suggest).toHaveBeenCalledWith("guitar", 1, expect.anything());
-    // Sin tamaño que elegir (add-bracket-byes): el contador dice cuántos faltan para el mínimo.
-    expect(screen.queryByRole("group", { name: "Tamaño" })).not.toBeInTheDocument();
+    expect(mocks.musicians).not.toHaveBeenCalled();
+    expect(status()).toHaveTextContent("Elige un instrumento");
+    await user.click(submit());
+    expect(press("Guitarra")).toHaveFocus();
+    await user.click(press("Guitarra"));
+    expect(mocks.musicians).toHaveBeenCalledWith("guitar", 1, expect.anything());
 
     const suggestions = within(screen.getByRole("region", { name: "Guitarristas del catálogo" }));
     await user.click(await suggestions.findByRole("button", { name: /David Gilmour.*Pink Floyd/ }));
     expect(suggestions.queryByRole("button", { name: /David Gilmour/ })).not.toBeInTheDocument();
     await user.click(suggestions.getByRole("button", { name: /Brian May/ }));
-    expect(screen.getByRole("status")).toHaveTextContent("Faltan 2 participantes para el mínimo de 4.");
     await user.click(suggestions.getByRole("button", { name: "Tony Iommi" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Falta 1 participante para el mínimo de 4.");
-    expect(screen.getByRole("button", { name: "Armar cuadro" })).toBeDisabled();
+    expect(status()).toHaveTextContent("Falta 1 participante");
 
-    await user.type(screen.getByRole("searchbox", { name: "Buscar un músico" }), "jimi");
-    expect(screen.queryByRole("button", { name: /Experience/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Jimi Hendrix" }));
-    expect(screen.getByRole("status")).toHaveTextContent("4 elegidos · cuadro de 4");
+    // El buscador no ofrece grupos.
+    await user.type(screen.getByRole("searchbox", { name: "Buscar un músico" }), "Ratt");
+    expect(screen.queryByRole("button", { name: /^Ratt/ })).not.toBeInTheDocument();
+    await user.clear(screen.getByRole("searchbox"));
+    await pick(user, "Jimi Hendrix");
 
-    expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Mi cuadro de guitarristas");
-    await user.click(screen.getByRole("button", { name: "Armar cuadro" }));
+    await user.click(press("Subir Tony Iommi"));
+    expect(screen.getByText("Tony Iommi, puesto 2 de 4")).toBeInTheDocument();
+    expect(firstRound()[0]).toMatch(/David Gilmour.*Jimi Hendrix/);
+    expect(firstRound()[1]).toMatch(/Tony Iommi.*Brian May/);
+
+    await user.click(submit());
     expect(mocks.create).toHaveBeenCalledWith({
       title: "Mi cuadro de guitarristas",
       entityType: "artist",
       instrument: "guitar",
       layout: "knockout",
-      source: { type: "picked", targetIds: [id(2), id(1), id(3), id(4)] },
+      source: { type: "picked", targetIds: [id(7), id(8), id(6), id(5)] },
     });
-    expect(mocks.push).toHaveBeenCalledWith("/me/cards/b1");
   });
 
-  it("cambiar de instrumento conserva lo elegido; volver a artistas lo borra y no manda instrumento", async () => {
+  it("cambiar de instrumento conserva lo elegido; volver a artistas lo borra", async () => {
     const user = userEvent.setup();
     renderWithIntl(<BracketCreateForm />);
-    await user.click(screen.getByRole("button", { name: "Músicos" }));
-    await user.click(screen.getByRole("button", { name: "Guitarra" }));
+    await user.click(press("Músicos"));
+    await user.click(press("Guitarra"));
     await user.click(await screen.findByRole("button", { name: /Brian May/ }));
-    await user.click(screen.getByRole("button", { name: "Voz" }));
-    expect(mocks.suggest).toHaveBeenLastCalledWith("vocals", 1, expect.anything());
-    expect(screen.getByRole("button", { name: "Quitar Brian May" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Artistas" }));
+    await user.click(press("Voz"));
+    expect(mocks.musicians).toHaveBeenLastCalledWith("vocals", 1, expect.anything());
+    expect(press("Quitar Brian May")).toBeInTheDocument();
+    await user.click(press("Artistas"));
     expect(screen.queryByRole("button", { name: "Quitar Brian May" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 
   it("sin sugerencias, o si fallan, queda el buscador", async () => {
-    mocks.suggest.mockResolvedValueOnce({ musicians: [], hasMore: false }).mockRejectedValueOnce(new Error("x"));
+    mocks.musicians.mockResolvedValueOnce({ musicians: [], hasMore: false }).mockRejectedValueOnce(new Error("x"));
     const user = userEvent.setup();
     renderWithIntl(<BracketCreateForm />);
-    await user.click(screen.getByRole("button", { name: "Músicos" }));
-    await user.click(screen.getByRole("button", { name: "Teclados" }));
-    expect(await screen.findByText("Todavía no conocemos músicos de este instrumento. Búscalos abajo.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Bajo" }));
+    await user.click(press("Músicos"));
+    await user.click(press("Teclados"));
+    expect(await screen.findByText("Todavía no conocemos músicos de este instrumento. Búscalos por su nombre.")).toBeInTheDocument();
+    await user.click(press("Bajo"));
     expect(await screen.findByRole("alert")).toHaveTextContent("No se pudieron cargar las sugerencias.");
     expect(screen.getByRole("searchbox", { name: "Buscar un músico" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    await user.click(press("Reintentar"));
     expect(await screen.findByRole("button", { name: /Brian May/ })).toBeInTheDocument();
   });
 
   it("«Ver más» agrega la página siguiente sin repetir a nadie", async () => {
-    mocks.suggest
-      .mockResolvedValueOnce({ musicians: [musician(1, "Brian May")], hasMore: true })
-      .mockResolvedValueOnce({ musicians: [musician(1, "Brian May"), musician(6, "Slash")], hasMore: false });
+    mocks.musicians
+      .mockResolvedValueOnce({ musicians: [musician(6, "Brian May")], hasMore: true })
+      .mockResolvedValueOnce({ musicians: [musician(6, "Brian May"), musician(9, "Slash")], hasMore: false });
     const user = userEvent.setup();
     renderWithIntl(<BracketCreateForm />);
-    await user.click(screen.getByRole("button", { name: "Músicos" }));
-    await user.click(screen.getByRole("button", { name: "Guitarra" }));
+    await user.click(press("Músicos"));
+    await user.click(press("Guitarra"));
     await user.click(await screen.findByRole("button", { name: "Ver más" }));
     expect(await screen.findByRole("button", { name: "Slash" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Brian May" })).toHaveLength(1);

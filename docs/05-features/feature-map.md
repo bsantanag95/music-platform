@@ -69,7 +69,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 ### F7 — Armar un cuadro, jugarlo y publicarlo
 
 - **Entrada:** `/es/me/games`, con sesión. **E2E:** `e2e/brackets.e2e.ts`.
-- **Pasos:** «Crear» → «Cuadro»; en «Nuevo cuadro», «Canciones» y «A mano»; buscar cuatro canciones en «Buscar una canción» y elegirlas (el contador dice «4 elegidos · cuadro de 4») → «Armar cuadro»;
+- **Pasos:** «Crear» → «Cuadro»; en «Crea un cuadro», «Canciones» y «Los elijo yo»; buscar cuatro canciones en «Buscar una canción» y elegirlas (la frase dice «Cuadro de 4, completo»
+  y la vista previa muestra los cruces; cambio `redesign-game-creation-forms`) → «Crear cuadro»;
   «Empezar torneo»; en el juego, «Elige a <canción>», «Cruce anterior» y dejar la misma; recargar y volver «Atrás»; «Continuar torneo» → vista «Cuadro» →
   «Resolver la ronda por mis notas» → vista «Duelo» → elegir en la final; «Ordénalos en una tier list» y volver; «Todos» → «Guardar» → «Ver página»
   (cambio `redesign-bracket-play`).
@@ -114,7 +115,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 - **Entrada:** `/tournaments` → «Crear» → «Liga» (sesión del usuario de prueba, los ocho solistas sembrados). **E2E:** `e2e/leagues.e2e.ts`
   (cambio `add-tournaments-phase5`).
-- **Pasos:** nombre, «Jornadas diarias», cuatro solistas con el buscador → «Crear la liga» → un duelo de la jornada 1 → votar un lado →
+- **Pasos:** nombre, «Diarias», cuatro solistas con el buscador («3 jornadas, lista para empezar») → «Publicar liga» → un duelo de la jornada 1 → votar un lado →
   volver a la liga por la miga. Luego, en «Enlaces para escuchar», pegar un enlace de YouTube en un participante → «Guardar»; con otra cuenta, o sin
   sesión, abrir su duelo → «Escuchar» (cambio `add-tournament-listen-links`).
 - **Esperado:** la liga abre en la jornada 1 de 3 con su tabla y 2 duelos; el duelo muestra «Temporada 1 · Primera · Jornada 1» y su
@@ -125,7 +126,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 - **Entrada:** `/tournaments` → «Crear» → «Torneo en vivo» (sesión del usuario de prueba, con 60 días de antigüedad, y cuatro solistas sembrados).
   **E2E:** `e2e/live.e2e.ts` (cambio `add-tournaments-phase6`).
-- **Pasos:** nombre, rondas de 1 hora, cuatro solistas con el buscador → «Crear el torneo» → votar en la primera semifinal → recargar →
+- **Pasos:** nombre, rondas de 1 hora, cuatro solistas con el buscador (la vista previa dice cuándo cierra cada ronda) → «Publicar torneo» → votar en la primera semifinal → recargar →
   «Comentar».
 - **Esperado:** el torneo abre en semifinales con su cuenta regresiva y 2 cruces; al votar aparece el reparto y sigue tras recargar; el duelo
   muestra «Torneo en vivo · Semifinales» y su cierre. Las rondas y los desempates los cubre el smoke test `live`. El video corto se graba al final
@@ -135,8 +136,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 - **Entrada:** `/es/brackets/new`, con sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-musician-tournaments`).
 - **Pasos:** «Músicos» → «Guitarra» → elegir la primera sugerencia de «Guitarristas del catálogo» → buscar y elegir tres solistas →
-  «Armar cuadro» → «Empezar torneo» → elegir hasta el campeón.
-- **Esperado:** sin instrumento no hay buscador; el título sugerido es «Mi cuadro de guitarristas»; el cuadro dice «4 guitarristas» y siembra en el
+  «Crear cuadro» → «Empezar torneo» → elegir hasta el campeón.
+- **Esperado:** sin instrumento no hay buscador; el nombre propuesto es «Mi cuadro de guitarristas»; el cuadro dice «4 guitarristas» y siembra en el
   orden elegido; en el juego se ve la banda y no existe «Resolver por mis notas»; al final, la persona elegida es la campeona.
 
 ## Flujos solo manuales (aún sin E2E)

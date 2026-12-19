@@ -43,7 +43,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-14 cubre además cómo poner el puntaje desde el panel (surface-detailed-score-input).
   // 2026-12-15 cubre la nota de la comunidad en 1–100: cabecera, listados, tarjetas y búsqueda (add-community-score-badge/-toggle/-cards) y poner el puntaje a una pista (add-track-score-input).
   // 2026-12-17 cubre «Escuchar» y los enlaces de los torneos (add-tournament-listen-links), también en Directrices, Términos y Privacidad.
-  help: { namespace: "info", path: "/help", updated: "2026-12-18", pendingLegalReview: false },
+  help: { namespace: "info", path: "/help", updated: "2026-12-19", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",

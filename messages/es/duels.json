@@ -299,39 +299,7 @@
     "windowUpcoming": "La votación abre el {opens}",
     "windowClosedPoints": "Votación cerrada · {a} {pa} pts, {b} {pb} pts",
     "windowClosed": "Votación cerrada",
-    "matchKicker": "Temporada {season} · {division} · Jornada {matchday}",
-    "create": {
-      "heading": "Crea una liga",
-      "description": "Todos contra todos, con jornadas que abren solas. La comunidad vota cada duelo y la tabla se arma sola; al terminar la temporada, los primeros suben y los últimos bajan.",
-      "title": "Nombre",
-      "titlePlaceholder": "Liga Pop 2026",
-      "type": "Qué se enfrenta",
-      "cadence": "Cada jornada dura",
-      "cadenceHint": "{matchdays, plural, one {# jornada} other {# jornadas}} de {cadence, select, daily {un día} other {una semana}} cada una.",
-      "divisions": "Divisiones",
-      "spots": "Plazas de ascenso y descenso",
-      "spotsHint": "{count, plural, one {Sube el primero y baja el último} other {Suben los # primeros y bajan los # últimos}} de cada división.",
-      "entries": "Participantes (de {min} a {max} por división)",
-      "addTo": "Añadir a",
-      "remove": "Quitar a {name}",
-      "full": "Esta división ya tiene {max}.",
-      "searchInto": "Buscar para {division}",
-      "search": {
-        "artist": "Buscar un artista",
-        "release-group": "Buscar un disco",
-        "recording": "Buscar una canción"
-      },
-      "problems": {
-        "divisions": "Elige entre 1 y 4 divisiones.",
-        "divisionSize": "Cada división necesita al menos {min} participantes.",
-        "promotionSpots": "Con {spots} plazas, cada división necesita más de {spots, plural, one {dos} other {el doble}} participantes.",
-        "duplicate": "Un participante no puede estar dos veces.",
-        "title": "Ponle un nombre."
-      },
-      "publicNote": "La liga es pública desde que la creas y la jornada 1 abre enseguida. Puedes tener hasta 3 ligas en curso.",
-      "pending": "Creando…",
-      "submit": "Crear la liga"
-    }
+    "matchKicker": "Temporada {season} · {division} · Jornada {matchday}"
   },
   "live": {
     "kind": {
@@ -375,29 +343,6 @@
     "advances": "Votación cerrada · avanza {name}, {reason}",
     "changeHint": "Puedes cambiar o retirar tu voto hasta que cierre la ronda.",
     "create": {
-      "heading": "Crea un torneo en vivo",
-      "description": "Todo el mundo vota los mismos cruces a la vez. Al cerrar cada ronda avanzan los más votados, hasta el campeón.",
-      "title": "Nombre",
-      "titlePlaceholder": "Mundial del pop 2000s",
-      "type": "Qué se enfrenta",
-      "types": {
-        "artist": "Artistas",
-        "release-group": "Discos",
-        "recording": "Canciones"
-      },
-      "roundLength": "Cada ronda dura",
-      "start": "Empieza",
-      "startNow": "Ahora",
-      "startLater": "En una fecha",
-      "startDate": "Fecha y hora, en los próximos {days} días",
-      "entries": "Participantes (4, 8, 16, 32 o 64)",
-      "seedHint": "El orden es la siembra: los primeros son los favoritos y se cruzan lo más tarde posible.",
-      "sizeReady": "{count} participantes, {rounds} rondas de {length, select, hour {1 hora} day {1 día} other {3 días}}.",
-      "sizeMissing": "{count, plural, =0 {Sin participantes} one {# participante} other {# participantes}}: {missing, plural, one {falta #} other {faltan #}} para un cuadro de {size}.",
-      "publicNote": "El torneo es público y no se puede editar después de crearlo.",
-      "invalid": "Revisa los datos: el inicio debe caer en los próximos {days} días.",
-      "pending": "Creando…",
-      "submit": "Crear el torneo",
       "ineligible": {
         "age": "Para crear un torneo en vivo, tu cuenta necesita al menos {days} días.",
         "limit": "Ya tienes un torneo en vivo sin terminar. Podrás crear otro cuando acabe."
@@ -523,5 +468,154 @@
       "loadError": "No se pudieron cargar los participantes.",
       "retry": "Reintentar"
     }
+  },
+  "gameForm": {
+    "help": "Ayuda: {field}",
+    "titles": {
+      "bracket": "Crea un cuadro",
+      "live": "Crea un torneo en vivo",
+      "league": "Crea una liga"
+    },
+    "leads": {
+      "bracket": "Tú eliges quién gana cada cruce.",
+      "live": "Todos votan los mismos cruces a la vez.",
+      "league": "Todos contra todos, y vota la comunidad."
+    },
+    "how": {
+      "bracket": "Eliges los participantes, se arma el cuadro y decides el ganador cruce a cruce hasta el campeón.",
+      "live": "Cada ronda queda abierta el tiempo que elijas. Al cerrar, avanzan los más votados, hasta el campeón.",
+      "league": "Cada jornada abre sola, con un duelo por participante. Los votos arman la tabla de la temporada."
+    },
+    "type": "¿Qué se enfrenta?",
+    "types": {
+      "artist": "Artistas",
+      "musician": "Músicos",
+      "release-group": "Discos",
+      "recording": "Canciones"
+    },
+    "instrument": "Instrumento",
+    "instrumentHelp": "Se enfrentan por cómo lo tocan. Después de crearlo no se puede cambiar.",
+    "source": "¿De dónde salen?",
+    "sources": {
+      "discography": "De un artista",
+      "ratings": "Mis valoraciones",
+      "favorites": "Mis favoritos",
+      "list": "Una lista",
+      "manual": "Los elijo yo"
+    },
+    "artist": "¿De qué artista?",
+    "change": "Cambiar",
+    "loadingDiscography": "Trayendo su discografía…",
+    "discographyFailed": "No se pudo traer su discografía.",
+    "discographyEmpty": "Todavía no tenemos canciones o discos suyos para enfrentar.",
+    "retry": "Reintentar",
+    "entrants": "Participantes",
+    "picked": "{count, plural, one {# elegido} other {# elegidos}}",
+    "pickedOf": "{count} de {total}",
+    "entrantsHelp": {
+      "bracket": "Entre {min} y {max}. Si no llenan el cuadro, los que mejor valoraste pasan directo a la segunda ronda.",
+      "groups": "Entre {min} y {max}. Entran 8, 16, 32 o 64; si sobran, quedan fuera los que peor valoraste.",
+      "musician": "Entre {min} y {max}. El orden cuenta: el primero es el favorito y, si no llenan el cuadro, los primeros pasan directo a la segunda ronda.",
+      "musicianGroups": "Entre {min} y {max}. El orden cuenta: el primero es el favorito. Entran 8, 16, 32 o 64; si sobran, quedan fuera los últimos.",
+      "live": "Deben ser 4, 8, 16, 32 o 64. El orden cuenta: los primeros son los favoritos y se cruzan lo más tarde posible.",
+      "league": "Entre {min} y {max} por división."
+    },
+    "search": {
+      "artist": "Buscar un artista",
+      "musician": "Buscar un músico",
+      "release-group": "Buscar un disco",
+      "recording": "Buscar una canción"
+    },
+    "searchInto": "Buscar para {division}",
+    "suggested": "De los tuyos",
+    "full": "Llegaste al máximo de {max}.",
+    "pickedList": "Elegidos",
+    "remove": "Quitar {name}",
+    "up": "Subir {name}",
+    "down": "Bajar {name}",
+    "moved": "{name}, puesto {position} de {total}",
+    "layout": "Formato",
+    "layouts": {
+      "knockout": "Eliminación",
+      "groups": "Grupos"
+    },
+    "layoutHelp": "Eliminación: el que pierde queda fuera. Grupos: de a 4, todos contra todos; los dos primeros de cada uno pasan a la eliminación.",
+    "round": "Cada ronda dura",
+    "roundHelp": "Al cerrar cada ronda avanzan los más votados. Si empatan, decide su enfrentamiento directo; después, la nota de la comunidad y el orden.",
+    "start": "Empieza",
+    "startNow": "Ahora",
+    "startLater": "En una fecha",
+    "startDate": "Fecha y hora",
+    "startHelp": "Puedes programarlo hasta con {days} días de anticipación. Empieza solo.",
+    "cadence": "Jornadas",
+    "cadences": {
+      "daily": "Diarias",
+      "weekly": "Semanales"
+    },
+    "cadenceHelp": "En cada jornada todos se enfrentan a un rival distinto. Al cerrar, se abre la siguiente.",
+    "divisions": "Divisiones",
+    "divisionsHelp": "Con dos o más, al terminar la temporada los primeros suben y los últimos bajan.",
+    "division": "División",
+    "spots": "Suben y bajan",
+    "spotsHelp": "Cuántos suben y cuántos bajan de cada división al terminar la temporada.",
+    "removeDivision": {
+      "title": "¿Quitar divisiones?",
+      "message": "{count, plural, one {Se quitará # participante} other {Se quitarán # participantes}} de las divisiones que sobran.",
+      "confirm": "Quitar",
+      "cancel": "Cancelar"
+    },
+    "name": "Nombre",
+    "suggestedLive": "Torneo de {kind}",
+    "preview": {
+      "label": "Así queda",
+      "free": "libre",
+      "bye": "pasa directo",
+      "closes": "cierra {date}",
+      "group": "Grupo {letter}",
+      "groupsPass": "Pasan los dos primeros de cada grupo",
+      "matchdays": "{count, plural, one {# jornada} other {# jornadas}} {cadence, select, daily {diarias} other {semanales}}",
+      "up": "sube",
+      "down": "baja",
+      "points": "0 pts"
+    },
+    "status": {
+      "artist": "Elige un artista",
+      "instrument": "Elige un instrumento",
+      "loading": "Trayendo su discografía…",
+      "failed": "No se pudo traer su discografía",
+      "name": "Ponle un nombre",
+      "start": "Elige cuándo empieza",
+      "startRange": "El inicio debe caer en los próximos 14 días",
+      "missing": "{count, plural, one {Falta # participante} other {Faltan # participantes}}",
+      "missingDivision": "{count, plural, one {Falta # participante} other {Faltan # participantes}} en {name}",
+      "toSize": "Agrega {add} para llegar a {up}, o quita {remove} para quedar en {down}",
+      "bracketFull": "Cuadro de {size}, completo",
+      "bracketByes": "Cuadro de {size}: {byes, plural, one {# pasa directo} other {# pasan directo}}",
+      "groups": "{groups} grupos de 4",
+      "groupsOut": "{groups} grupos de 4; {out, plural, one {# queda fuera} other {# quedan fuera}}",
+      "live": "{rounds} rondas, termina {date}",
+      "league": "{matchdays} jornadas, lista para empezar"
+    },
+    "visibility": {
+      "bracket": "Solo lo ves tú",
+      "live": "Es público y no se edita después",
+      "league": "Es pública y empieza al crearla"
+    },
+    "visibilityField": "quién lo ve",
+    "visibilityHelp": {
+      "bracket": "Nadie más lo ve hasta que lo publiques. Elegir ganadores no cambia tus notas ni vota en enfrentamientos.",
+      "live": "Cualquiera puede verlo y votar. Solo puedes tener un torneo en vivo en curso.",
+      "league": "Cualquiera puede verla y votar. Puedes tener hasta {max} ligas en curso."
+    },
+    "submit": {
+      "bracket": "Crear cuadro",
+      "live": "Publicar torneo",
+      "league": "Publicar liga"
+    },
+    "pending": "Creando…",
+    "failed": "No se pudo crear. Inténtalo de nuevo.",
+    "searching": "Buscando…",
+    "searchFailed": "La búsqueda falló. Inténtalo de nuevo.",
+    "noResults": "Sin resultados para «{query}»."
   }
 }

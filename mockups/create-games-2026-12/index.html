@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Crear cuadros, torneos en vivo y ligas: auditoría y propuestas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css"><style>
+main{padding:48px 16px 90px;max-width:960px;margin:0 auto}h1{font:700 38px/1.08 var(--display);letter-spacing:-.02em;text-wrap:balance}h2{font:600 23px var(--display);margin:48px 0 14px}p,li,td{color:#d6cfc3}p,ol{max-width:72ch}b{color:var(--paper)}a{color:var(--amber)}a:hover{text-decoration:underline}
+.lead{font-size:18px;margin-top:14px}ol{list-style:decimal;padding-left:24px;display:grid;gap:11px}
+.o{display:grid;gap:10px 28px;padding:26px 0;border-top:1px solid var(--border)}@media(min-width:760px){.o{grid-template-columns:400px 1fr}}.o img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--border-2)}.o h3{font:600 20px var(--display);margin-bottom:6px}.o p+p{margin-top:8px}.go{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font:500 15px var(--display)}.go a{min-height:40px;display:inline-flex;align-items:center}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}th{font:500 14px var(--display);text-align:left;color:var(--muted)}td,th{padding:10px 14px 10px 0;border-bottom:1px solid var(--border);vertical-align:top}td:first-child{font:500 15px var(--display);color:var(--paper)}
+figure img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--border-2)}figcaption,.cr{font-size:14px;color:var(--muted);margin-top:8px}
+</style></head><body><main>
+<h1>Crear un cuadro, un torneo en vivo o una liga</h1>
+<p class="lead">Hoy hay que leer para entender qué se va a crear. Las propuestas dejan a la vista solo lo que se decide y pasan las explicaciones a un «?» junto a cada campo.</p>
+<h2>Cómo está hoy</h2>
+<figure><img src="shots/hoy.webp" alt="Formulario actual para crear un cuadro, con varios párrafos entre los campos" width="960" height="600"><figcaption>El formulario actual del cuadro.</figcaption></figure>
+<h2>Qué falla</h2><ol>
+<li><b>Demasiado texto junto a los campos.</b> El cuadro abre con 4 notas y unas 100 palabras de explicación. Con «Músicos» sube a 6 notas, y en el teléfono el botón queda a casi 1.400 px.</li>
+<li><b>No se ve qué se va a crear.</b> Siembra, pases directos, grupos, divisiones y fin del torneo solo se cuentan con palabras.</li>
+<li><b>El botón apagado no dice por qué.</b> En el cuadro por discografía y en el torneo en vivo, la persona adivina qué le falta.</li>
+<li><b>La búsqueda no muestra imágenes.</b> Salen «Motley», «Motley» y «Mötley Crüe» sin nada que los distinga, y la portada de un disco ya llega con el resultado, pero no se usa.</li>
+<li><b>En vivo, el orden importa pero no se puede cambiar.</b> Para corregir la siembra hay que quitar participantes y volver a agregarlos.</li>
+<li><b>En vivo y la liga empiezan por el nombre,</b> vacío y obligatorio, antes de saber de qué trata.</li>
+<li><b>En el teléfono se rompe.</b> La liga se sale 67 px de la pantalla, y en el cuadro «Discografía de un artista» se monta sobre «Mis valoraciones».</li>
+<li><b>Tres páginas hermanas que no se parecen:</b> distinto ancho, distinto título y distinta ruta de regreso.</li></ol>
+<h2>Lo que comparten las tres propuestas</h2><ol>
+<li><b>Un «?» visible junto a cada campo que lo necesita.</b> Funciona al tocar, con el teclado o al pasar el puntero, y se cierra con Escape. «¿Qué se enfrenta?» y «Nombre» no llevan, porque se entienden solos.</li>
+<li><b>Una sola frase de estado</b> junto al botón: «Faltan 2 participantes», «Cuadro de 8: 2 pasan directo», «3 rondas, termina el lun 21».</li>
+<li><b>El botón siempre responde.</b> Si falta algo, lleva al campo pendiente.</li>
+<li><b>Lo que no tiene vuelta atrás queda a la vista,</b> en pocas palabras: «Es público y no se edita después». Esconderlo en un «?» sería un riesgo.</li>
+<li><b>Nombre ya propuesto,</b> fotos y portadas en la búsqueda, sugerencias para agregar con un toque y orden que se cambia arrastrando o con flechas.</li>
+<li><b>El mismo esquema</b> en cuadro, en vivo y liga.</li></ol>
+<h2>Propuestas</h2>
+<div class="o"><a href="a-una-pantalla.html?f=cuadro&n=6"><img src="shots/a.webp" alt="Propuesta A" width="800" height="500" loading="lazy"></a><div><h3>A · Una pantalla</h3><p>El formulario de hoy, limpio: una columna, los campos en el orden en que se piensan y el botón siempre a la vista abajo.</p><p>A favor: es el cambio más chico y el más rápido para quien ya sabe. En contra: los grupos, la siembra y las divisiones se siguen entendiendo leyendo el «?».</p><div class="go"><a href="a-una-pantalla.html?f=cuadro&n=0">Cuadro</a><a href="a-una-pantalla.html?f=vivo&n=6">En vivo</a><a href="a-una-pantalla.html?f=liga&n=8&d=2">Liga</a></div></div></div>
+<div class="o"><a href="b-por-pasos.html?f=cuadro&n=6"><img src="shots/b.webp" alt="Propuesta B" width="800" height="500" loading="lazy"></a><div><h3>B · Por pasos</h3><p>Una pregunta por pantalla: qué, quiénes y detalles.</p><p>A favor: imposible perderse la primera vez, y en el teléfono casi no hay que desplazarse. En contra: más toques cada vez, volver atrás para corregir, y el resultado recién se confirma al final.</p><div class="go"><a href="b-por-pasos.html?f=cuadro&n=0">Cuadro</a><a href="b-por-pasos.html?f=vivo&n=6">En vivo</a><a href="b-por-pasos.html?f=liga&n=8">Liga</a></div></div></div>
+<div class="o"><a href="c-vista-previa.html?f=cuadro&n=6"><img src="shots/c.webp" alt="Propuesta C" width="800" height="500" loading="lazy"></a><div><h3>C · Vista previa (recomendada)</h3><p>Los campos de A, y al lado el cuadro, el calendario o la tabla que se arma con cada elección. Al agregar un participante aparece en su cruce; al cambiar a «Grupos» se ven los grupos; con dos divisiones se ve quién sube y quién baja.</p><p>A favor: el dibujo reemplaza casi todo el texto. En contra: es la que más trabajo lleva, y en el teléfono la vista previa queda debajo de los campos.</p><div class="go"><a href="c-vista-previa.html?f=cuadro&n=0">Cuadro</a><a href="c-vista-previa.html?f=cuadro&n=8&k=artist&l=groups">Con grupos</a><a href="c-vista-previa.html?f=vivo&n=6">En vivo</a><a href="c-vista-previa.html?f=liga&n=8&d=2">Liga</a></div></div></div>
+<h2>Comparación</h2><div class="t"><table><thead><tr><th></th><th>Hoy</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>
+<tr><td>Notas fijas entre los campos</td><td>4 a 6 en el cuadro</td><td>Ninguna</td><td>Ninguna</td><td>Ninguna</td></tr>
+<tr><td>Se ve el resultado antes de crear</td><td>No</td><td>No</td><td>Resumen al final</td><td>Siempre</td></tr>
+<tr><td>Pantallas</td><td>1</td><td>1</td><td>3</td><td>1</td></tr>
+<tr><td>Tamaño del cambio</td><td></td><td>Chico</td><td>Mediano</td><td>Mediano a grande</td></tr></tbody></table></div>
+<h2>Sobre los ejemplos</h2><p>Todo se puede probar: buscar, agregar, ordenar, cambiar el formato y crear. Nada se guarda. Los músicos salen con iniciales porque el sitio todavía no tiene fotos suyas.</p>
+<p class="cr" id="c" style="margin-top:20px"></p>
+</main><script src="../tournaments-2026-12/data.js"></script><script>c.textContent = "Fotos de artistas: " + Object.entries(PH).map(([n, p]) => `${n}: ${p.c}`).join(" / ") + ". Todas de Wikimedia Commons, reducidas."</script></body></html>

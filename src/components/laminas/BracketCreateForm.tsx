@@ -1,289 +1,242 @@
 "use client";
 
-import { useState, type SubmitEventHandler } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useTargetSearch } from "@/components/quick-actions/use-target-search";
+import { DiscographyEntrants } from "@/components/games/DiscographyEntrants";
+import { EntrantPicker } from "@/components/games/EntrantPicker";
+import { fromDetails, plainFace, type Entrant } from "@/components/games/entrants";
+import { Choice, GameField } from "@/components/games/fields";
+import { GameCreateLayout } from "@/components/games/GameCreateLayout";
+import { PickedEntrants } from "@/components/games/PickedEntrants";
+import { BracketPreview, GroupsPreview } from "@/components/games/previews";
+import { useCreateError } from "@/components/games/use-create-error";
+import { useDiscography, useEntrantDetails } from "@/components/games/use-entrants";
 import { useRouter } from "@/i18n/navigation";
-import { createBracket, type BracketSourceInput } from "@/lib/api/laminas";
+import { createBracket } from "@/lib/api/laminas";
+import type { LaminaCandidate } from "@/lib/api/schemas/laminas";
+import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
 import { BRACKET_MAX_SIZE, layoutSizes, type BracketLayout } from "@/lib/brackets/seed";
+import { bracketStatus } from "@/lib/games/form-status";
+import { previewGroups, previewRounds } from "@/lib/games/preview";
 import { INSTRUMENTS, participantKind, type Instrument } from "@/lib/musicians";
-import { FIELD as field, SEGMENT_GROUP, SEGMENT_ROW, segmentOption as segment } from "./form-parts";
 import { LaminaSourcePanel } from "./LaminaSourcePanel";
 import { MusicianSuggestions } from "./MusicianSuggestions";
-import { useBracketCount } from "./use-bracket-count";
 import { useLaminaSource } from "./use-lamina-source";
 
-// Alta de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B): de artistas, discos o canciones, desde la
-// discografía de un artista (sus discos o sus canciones), tus valoraciones, favoritos o una lista (discos y canciones), o eligiendo a mano. Con menos
-// participantes que el tamaño, el servidor arma el mayor cuadro que cabe; la siembra sale de tus notas. Nace privado.
-// Formato (add-tournaments-phase4): eliminación directa o grupos de 4 + eliminación (desde 8).
-// Músicos (add-musician-tournaments): un cuadro de artistas con un instrumento, obligatorio. Se eligen entre las sugerencias o con el
-// buscador, que no ofrece grupos, y la siembra es el orden en que se eligieron.
-// Pases directos (add-bracket-byes): no se elige el tamaño. Sale de cuántos hay (hasta 64) y el formulario dice qué cuadro queda.
+// Alta de un cuadro (spec bracket-laminas; openspec: redesign-game-creation-forms): qué se enfrenta, de dónde salen y el formato, con el cuadro
+// armándose al lado. Los participantes salen de la discografía de un artista, de tus valoraciones, favoritos o una lista, o se eligen uno
+// por uno; siempre se crea con los elegidos, así lo que se ve es lo que queda. La siembra sale de tus notas, con la misma función que usa
+// el servidor; en un cuadro de músicos (artistas con un instrumento, obligatorio) es el orden en que se eligieron.
 
 type EntityType = "artist" | "release-group" | "recording";
 /** Lo que se elige en el formulario: los músicos son artistas con instrumento. */
 type Kind = EntityType | "musician";
 const KINDS = ["artist", "musician", "release-group", "recording"] as const satisfies readonly Kind[];
-type BracketSourceChoice = "discography" | "ratings" | "favorites" | "list" | "manual";
+const SOURCES = ["discography", "ratings", "favorites", "list", "manual"] as const;
+type Source = (typeof SOURCES)[number];
+const hasSources = (kind: Kind) => kind === "release-group" || kind === "recording";
 
-const SOURCES: Record<Kind, readonly BracketSourceChoice[]> = {
-  artist: ["manual"],
-  musician: ["manual"],
-  "release-group": ["discography", "ratings", "favorites", "list", "manual"],
-  recording: ["discography", "ratings", "favorites", "list", "manual"],
-};
-
-const PICKER: Record<EntityType, "artist" | "album" | "song"> = { artist: "artist", "release-group": "album", recording: "song" };
 /** Lo más que devuelve el pedido de candidatos de una fuente. */
 const SOURCE_LIMIT = 50;
+const NO_ARTIST: readonly Entrant[] = [];
+
+const fromLamina = ({ target, score }: LaminaCandidate): Entrant => ({
+  id: target.id,
+  title: target.title,
+  subtitle: target.artistName,
+  face: plainFace(target.id, target.title, target.coverThumbUrl),
+  score,
+  resolved: true,
+});
 
 export function BracketCreateForm() {
-  const t = useTranslations("laminas.bracket.create");
-  const tFields = useTranslations("laminas.fields");
+  const t = useTranslations("duels.gameForm");
+  const tCreate = useTranslations("laminas.bracket.create");
   const router = useRouter();
   const [kind, setKind] = useState<Kind>("release-group");
   const [instrument, setInstrument] = useState<Instrument | null>(null);
-  const musicians = kind === "musician";
-  const entityType: EntityType = musicians ? "artist" : kind;
+  const [source, setSource] = useState<Source>("discography");
   const [layout, setLayout] = useState<BracketLayout>("knockout");
-  const minSize = layoutSizes(layout)[0]!;
-  const [source, setSourceChoice] = useState<BracketSourceChoice>("discography");
-  const [query, setQuery] = useState("");
-  const [artist, setArtist] = useState<{ id: string; name: string } | null>(null);
-  const [manual, setManual] = useState<Array<{ id: string; title: string }>>([]);
+  const [artist, setArtist] = useState<Entrant | null>(null);
+  const [manual, setManual] = useState<Entrant[]>([]);
+  // Los que entran de la discografía; `null` mientras no se toca: los mejor valorados.
+  const [kept, setKept] = useState<ReadonlySet<string> | null>(null);
   const [editedTitle, setEditedTitle] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const fromSource = source === "ratings" || source === "favorites" || source === "list";
-  const preview = useLaminaSource({
-    entityType: entityType === "artist" ? "release-group" : entityType,
-    slots: BRACKET_MAX_SIZE,
-    limit: SOURCE_LIMIT,
-  });
-  const searchType = source === "discography" ? "artist" : PICKER[entityType];
-  const searching = (source === "discography" && !artist) || (source === "manual" && manual.length < BRACKET_MAX_SIZE);
-  const { candidates: found, searchable } = useTargetSearch(searchType, searching ? query : "");
-  const candidates = musicians ? found.filter((candidate) => candidate.artistType !== "group" && candidate.artistType !== "various") : found;
+  const [error, setError] = useCreateError();
 
-  function chooseSource(next: BracketSourceChoice) {
-    setSourceChoice(next);
-    setArtist(null);
-    setManual([]);
-    setQuery("");
-    setEditedTitle(null);
-    preview.setSource(next === "ratings" || next === "favorites" || next === "list" ? next : "manual");
+  const musicians = kind === "musician";
+  const entityType: EntityType = musicians ? "artist" : kind;
+  const catalogType = entityType === "recording" ? "recording" : "release-group";
+  const minSize = layoutSizes(layout)[0]!;
+  const fromDiscography = hasSources(kind) && source === "discography";
+  const fromPanel = hasSources(kind) && (source === "ratings" || source === "favorites" || source === "list");
+
+  const panel = useLaminaSource({ entityType: catalogType, slots: BRACKET_MAX_SIZE, limit: SOURCE_LIMIT });
+  const discography = useDiscography(catalogType, fromDiscography ? (artist?.id ?? null) : null);
+  const picks = useEntrantDetails(entityType, manual);
+
+  const best = useMemo(
+    () => new Set(proposeSeeds(discography.entrants.map((entrant) => entrant.id), new Map(discography.entrants.map((entrant) => [entrant.id, entrant.score])), BRACKET_MAX_SIZE)),
+    [discography.entrants],
+  );
+  const inDiscography = kept ?? best;
+  const entrants = fromPanel
+    ? panel.selected.map(fromLamina)
+    : fromDiscography
+      ? discography.entrants.filter((entrant) => inDiscography.has(entrant.id)).map(fromDetails)
+      : picks;
+
+  const ids = entrants.map((entrant) => entrant.id);
+  const roster = new Map(entrants.map((entrant) => [entrant.id, entrant]));
+  const seeds = musicians ? ids : proposeSeeds(ids, new Map(entrants.map((entrant) => [entrant.id, entrant.score])), BRACKET_MAX_SIZE);
+
+  const suggestion =
+    fromDiscography && artist
+      ? tCreate("suggestedTitle.discography", { artist: artist.title })
+      : tCreate("suggestedTitle.generic", { kind: tCreate(`kinds.${participantKind(entityType, instrument)}`) });
+  const title = editedTitle ?? suggestion;
+  const status = bracketStatus({
+    count: ids.length,
+    layout,
+    title,
+    needsInstrument: musicians && !instrument,
+    source: fromDiscography ? discography.status : "ready",
+  });
+
+  function chooseSource(next: Source) {
+    if (next === source) return;
+    setSource(next);
+    panel.setSource(next === "discography" ? "manual" : next);
   }
 
-  function chooseType(next: Kind) {
+  function chooseKind(next: Kind) {
     if (next === kind) return;
+    // Discos y canciones del mismo artista: se conserva el artista, no lo elegido.
+    if (!hasSources(next)) setArtist(null);
     setKind(next);
     setInstrument(null);
-    setSourceChoice(SOURCES[next][0]!);
-    setArtist(null);
     setManual([]);
-    setQuery("");
-    setEditedTitle(null);
-    preview.setSource(SOURCES[next][0] === "manual" || SOURCES[next][0] === "discography" ? "manual" : SOURCES[next][0]!);
+    setKept(null);
   }
 
-  const targetIds = fromSource ? preview.selected.map((candidate) => candidate.target.id) : manual.map((item) => item.id);
-  const sourceInput: BracketSourceInput | null =
-    source === "discography"
-      ? artist && { type: "discography", artistId: artist.id }
-      : targetIds.length >= minSize
-        ? { type: "picked", targetIds }
-        : null;
-  const suggestion =
-    source === "discography"
-      ? artist
-        ? t("suggestedTitle.discography", { artist: artist.name })
-        : ""
-      : t("suggestedTitle.generic", { kind: t(`kinds.${participantKind(entityType, instrument)}`) });
-  const title = editedTitle ?? suggestion;
-  const ready = Boolean(sourceInput && title.trim() && (!musicians || instrument));
-  const count = useBracketCount(targetIds.length, layout);
+  function chooseArtist(next: Entrant | null) {
+    setArtist(next);
+    setKept(null);
+  }
 
-  const submit: SubmitEventHandler<HTMLFormElement> = async (event) => {
-    event.preventDefault();
-    if (!sourceInput || !ready) return;
+  function toggle(id: string) {
+    const next = new Set(inDiscography);
+    if (!next.delete(id)) next.add(id);
+    setKept(next);
+  }
+
+  async function submit() {
     setPending(true);
-    setFailed(false);
+    setError(null);
     try {
-      const created = await createBracket({ title: title.trim(), entityType, ...(musicians && instrument ? { instrument } : {}), layout, source: sourceInput });
+      const created = await createBracket({ title: title.trim(), entityType, ...(musicians && instrument ? { instrument } : {}), layout, source: { type: "picked", targetIds: ids } });
       router.push(`/me/cards/${created.id}`);
-    } catch {
-      setFailed(true);
+    } catch (reason) {
+      setError(reason);
       setPending(false);
     }
+  }
+
+  const limits = { min: minSize, max: BRACKET_MAX_SIZE };
+  const entrantsHelp = musicians ? (layout === "groups" ? "musicianGroups" : "musician") : layout === "groups" ? "groups" : "bracket";
+  const entrantsField = {
+    label: t("entrants"),
+    help: t(`entrantsHelp.${entrantsHelp}`, limits),
+    name: "entrants" as const,
+    aside: fromDiscography ? t("pickedOf", { count: ids.length, total: discography.entrants.length }) : ids.length > 0 ? t("picked", { count: ids.length }) : null,
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded border border-ink-border bg-ink-surface p-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-base text-paper">{t("heading")}</h2>
-        <p className="font-body text-sm text-paper-muted">{t("description")}</p>
-      </header>
-
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-data text-xs text-paper-muted">{t("type")}</legend>
-        <div className={SEGMENT_GROUP}>
-          {KINDS.map((option) => (
-            <button key={option} type="button" aria-pressed={kind === option} onClick={() => chooseType(option)} className={segment(kind === option)}>
-              {t(`types.${option}`)}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+    <GameCreateLayout
+      kind="bracket"
+      title={title}
+      onTitle={setEditedTitle}
+      status={status}
+      statusText={t(`status.${status.message}`, status.values ?? {})}
+      visibilityHelp={t("visibilityHelp.bracket")}
+      pending={pending}
+      error={error}
+      onSubmit={submit}
+      preview={layout === "groups" ? <GroupsPreview groups={previewGroups(seeds)} roster={roster} /> : <BracketPreview rounds={previewRounds(seeds)} roster={roster} />}
+    >
+      <GameField label={t("type")}>
+        <Choice options={KINDS.map((value) => ({ value, label: t(`types.${value}`) }))} value={kind} onChange={chooseKind} />
+      </GameField>
 
       {musicians ? (
-        <fieldset className="flex flex-col gap-1">
-          <legend className="font-data text-xs text-paper-muted">{t("musicians.instrument")}</legend>
-          <div className={SEGMENT_GROUP}>
-            {INSTRUMENTS.map((option) => (
-              <button key={option} type="button" aria-pressed={instrument === option} onClick={() => setInstrument(option)} className={segment(instrument === option)}>
-                {t(`musicians.instruments.${option}`)}
-              </button>
-            ))}
-          </div>
-          <p className="font-data text-xs text-paper-muted">{t("musicians.instrumentHint")}</p>
-        </fieldset>
+        <GameField label={t("instrument")} help={t("instrumentHelp")} name="instrument">
+          <Choice options={INSTRUMENTS.map((value) => ({ value, label: tCreate(`musicians.instruments.${value}`) }))} value={instrument} onChange={setInstrument} />
+        </GameField>
       ) : null}
 
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-data text-xs text-paper-muted">{t("layout")}</legend>
-        <div className={SEGMENT_ROW}>
-          {(["knockout", "groups"] as const).map((option) => (
-            <button key={option} type="button" aria-pressed={layout === option} onClick={() => setLayout(option)} className={segment(layout === option)}>
-              {t(`layouts.${option}`)}
+      {hasSources(kind) ? (
+        <GameField label={t("source")}>
+          <Choice options={SOURCES.map((value) => ({ value, label: t(`sources.${value}`) }))} value={source} onChange={chooseSource} />
+        </GameField>
+      ) : null}
+
+      {fromDiscography && !artist ? (
+        <GameField label={t("artist")} name="entrants">
+          <EntrantPicker entityType="artist" label={t("search.artist")} picked={NO_ARTIST} full={false} max={1} onPick={chooseArtist} />
+        </GameField>
+      ) : null}
+
+      {fromDiscography && artist ? (
+        <GameField {...entrantsField}>
+          <p className="flex flex-wrap items-center gap-x-3">
+            <span className="font-display text-base font-semibold text-paper">{artist.title}</span>
+            <button type="button" onClick={() => chooseArtist(null)} className="min-h-10 font-display text-sm font-medium text-amber underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11">
+              {t("change")}
             </button>
-          ))}
-        </div>
-        <p className="font-data text-xs text-paper-muted">{t(`layoutHint.${layout}`)}</p>
-      </fieldset>
-
-      {SOURCES[kind].length > 1 ? (
-        <fieldset className="flex flex-col gap-1">
-          <legend className="font-data text-xs text-paper-muted">{t("source")}</legend>
-          <div className={SEGMENT_GROUP}>
-            {SOURCES[kind].map((option) => (
-              <button key={option} type="button" aria-pressed={source === option} onClick={() => chooseSource(option)} className={segment(source === option)}>
-                {t(`sources.${option}`)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+          </p>
+          <DiscographyEntrants entityType={catalogType} discography={discography} picked={inDiscography} max={BRACKET_MAX_SIZE} onToggle={toggle} />
+        </GameField>
       ) : null}
 
-      {source === "discography" && artist ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-display text-sm text-paper">{artist.name}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setArtist(null);
-              setEditedTitle(null);
-            }}
-            className="min-h-9 font-data text-xs text-paper-muted transition-colors hover:text-paper"
+      {fromPanel ? (
+        <GameField {...entrantsField}>
+          <LaminaSourcePanel state={panel} rankStart={null} />
+        </GameField>
+      ) : null}
+
+      {!fromDiscography && !fromPanel && (!musicians || instrument) ? (
+        <GameField {...entrantsField}>
+          <EntrantPicker
+            key={entityType}
+            entityType={entityType}
+            label={t(`search.${kind}`)}
+            picked={picks}
+            full={manual.length >= BRACKET_MAX_SIZE}
+            max={BRACKET_MAX_SIZE}
+            musicians={musicians}
+            suggestions={!musicians}
+            onPick={(entrant) => setManual([...manual, entrant])}
           >
-            {t("change")}
-          </button>
-        </div>
-      ) : null}
-
-      {source === "manual" && manual.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <ul className="flex flex-wrap gap-1.5">
-            {manual.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => setManual(manual.filter((other) => other.id !== item.id))}
-                  aria-label={t("remove", { name: item.title })}
-                  className="flex min-h-9 items-center gap-1 rounded-full border border-ink-border px-3 font-data text-xs text-paper hover:border-danger"
-                >
-                  {item.title}
-                  <span aria-hidden>×</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {instrument ? (
-        <MusicianSuggestions
-          key={instrument}
-          instrument={instrument}
-          picked={new Set(manual.map((item) => item.id))}
-          full={manual.length >= BRACKET_MAX_SIZE}
-          onPick={(musician) => setManual([...manual, musician])}
-        />
-      ) : null}
-
-      {searching && (!musicians || instrument) ? (
-        <div className="flex flex-col gap-2">
-          <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
-            {source === "discography" ? t("search.discography") : t(`search.manual.${kind}`)}
-            <input type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} className={field} />
-          </label>
-          {searchable && candidates.length > 0 ? (
-            <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-              {candidates
-                .filter((candidate) => !manual.some((item) => item.id === candidate.id))
-                .map((candidate) => (
-                  <li key={candidate.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (source === "discography") setArtist({ id: candidate.id, name: candidate.title });
-                        else setManual([...manual, { id: candidate.id, title: candidate.title }]);
-                        setQuery("");
-                      }}
-                      className="flex min-h-11 w-full flex-col justify-center rounded px-2 py-1.5 text-left transition-colors hover:bg-ink"
-                    >
-                      <span className="truncate font-display text-sm text-paper">{candidate.title}</span>
-                      {candidate.subtitle || candidate.year ? (
-                        <span className="truncate font-data text-xs text-paper-muted">{[candidate.subtitle, candidate.year].filter(Boolean).join(" · ")}</span>
-                      ) : null}
-                    </button>
-                  </li>
-                ))}
-            </ul>
+            <PickedEntrants entrants={picks} ordered={musicians} onChange={setManual} />
+          </EntrantPicker>
+          {instrument ? (
+            <MusicianSuggestions
+              key={instrument}
+              instrument={instrument}
+              picked={new Set(ids)}
+              full={manual.length >= BRACKET_MAX_SIZE}
+              onPick={({ id, title: name, bands }) =>
+                setManual([...manual, { id, title: name, subtitle: bands.join(" · ") || null, face: plainFace(id, name), score: null, resolved: false }])
+              }
+            />
           ) : null}
-        </div>
+        </GameField>
       ) : null}
 
-      {fromSource ? <LaminaSourcePanel state={preview} rankStart={null} /> : null}
-
-      <p className="font-data text-xs text-paper-muted">{t(layout === "groups" ? "fitNoteGroups" : musicians ? "musicians.fitNote" : "fitNote", { min: minSize, max: BRACKET_MAX_SIZE })}</p>
-      {/* Cuántos van y qué cuadro sale; en la discografía no se sabe hasta crearlo. */}
-      {source !== "discography" && targetIds.length > 0 ? (
-        <p role="status" className={`font-data text-xs ${count.missing > 0 ? "text-danger" : "text-paper-muted"}`}>
-          {count.text}
-        </p>
-      ) : null}
-      {source === "manual" && manual.length >= BRACKET_MAX_SIZE ? <p className="font-data text-xs text-paper-muted">{t("full", { max: BRACKET_MAX_SIZE })}</p> : null}
-
-      {sourceInput ? (
-        <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
-          {tFields("title")}
-          <input value={title} maxLength={100} onChange={(event) => setEditedTitle(event.target.value)} className={field} />
-        </label>
-      ) : null}
-      <p className="font-data text-xs text-paper-muted">{t("privateNote")}</p>
-      {failed ? (
-        <p role="alert" className="font-data text-xs text-danger">
-          {t("failed")}
-        </p>
-      ) : null}
-      <button
-        type="submit"
-        disabled={!ready || pending}
-        className="self-start rounded bg-amber px-4 py-2 font-display text-sm text-ink transition-colors hover:bg-amber-hover disabled:opacity-50"
-      >
-        {pending ? t("pending") : t("submit")}
-      </button>
-    </form>
+      <GameField label={t("layout")} help={t("layoutHelp")}>
+        <Choice options={(["knockout", "groups"] as const).map((value) => ({ value, label: t(`layouts.${value}`) }))} value={layout} onChange={setLayout} />
+      </GameField>
+    </GameCreateLayout>
   );
 }

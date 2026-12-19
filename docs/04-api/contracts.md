@@ -2555,6 +2555,13 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`); `pic
   y `score: null`.
 - `GET /api/catalog/musicians?instrument=&page=` → `{ musicians: [{ id, name, bands }], hasMore }`, de 24 en 24, `page` de 1 a 20: sugerencias por
   instrumento según el catálogo guardado. Nunca sale a MusicBrainz. Otro `instrument` o `page` → `VALIDATION_ERROR`.
+- `POST /api/me/game-entrants` (`redesign-game-creation-forms`) con `{ entityType, ids }` (de 1 a 80, sin repetidos en la respuesta) o
+  `{ entityType: 'release-group' | 'recording', artistId }` (la discografía de un artista: los discos de la sección principal o sus canciones, hasta 300, con
+  los mejor valorados siempre dentro) → `{ entrants: [{ id, title, artistName, face, score }] }`, en el orden pedido y sin los que no existen. `score` es la
+  nota de quien pide. Exige sesión y no escribe nada suyo; por ids nunca sale a un proveedor. Un artista sin sincronizar se trae de MusicBrainz, como al
+  crear el cuadro desde él: puede responder sus errores. Mal formado → `VALIDATION_ERROR`.
+- `GET /api/me/game-entrants/suggestions?type=` → `{ entrants }`, hasta 12 del tipo (`artist`, `release-group`, `recording`): lo mejor valorado y después los
+  favoritos de quien pide, solo de la base propia. Otro `type` → `VALIDATION_ERROR`.
 - `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, instrument?, layout?, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
   `size` ya no se pide (`add-bracket-byes`): el cuadro de eliminación directa es la menor potencia de 2 que contiene a los participantes
   (hasta 64, con pases directos) y el de grupos el mayor que cabe. Si llega, debe ser 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`) y se ignora. `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a

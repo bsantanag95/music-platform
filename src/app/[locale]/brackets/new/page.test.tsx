@@ -10,10 +10,10 @@ vi.mock("@/i18n/client-messages", () => ({ withClientMessages: (_scope: string, 
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("@/services/auth/page-auth", () => ({ requirePageUser: async () => ({ id: "u1", username: "ana" }) }));
 vi.mock("@/services/tournaments/tournaments", () => ({ getBracketInvitation: mocks.invitation }));
-vi.mock("@/components/laminas/GameEditorShell", () => ({
-  GameEditorShell: ({ title, children }: { title: string; children: React.ReactNode }) => (
+vi.mock("@/components/games/GameCreateShell", () => ({
+  GameCreateShell: ({ kind, children }: { kind: string; children: React.ReactNode }) => (
     <main>
-      <h1>{title}</h1>
+      <h1>{kind}</h1>
       {children}
     </main>
   ),
@@ -34,7 +34,7 @@ beforeEach(() => {
 describe("/brackets/new", () => {
   it("muestra solo el formulario del cuadro", async () => {
     const { container } = await open({});
-    expect(screen.getByRole("heading", { name: "title" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "bracket" })).toBeInTheDocument();
     expect([...container.querySelectorAll("[data-form]")].map((el) => (el as HTMLElement).dataset.form)).toEqual(["bracket"]);
     expect(mocks.invitation).not.toHaveBeenCalled();
   });
