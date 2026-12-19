@@ -299,39 +299,7 @@
     "windowUpcoming": "Voting opens {opens}",
     "windowClosedPoints": "Voting closed · {a} {pa} pts, {b} {pb} pts",
     "windowClosed": "Voting closed",
-    "matchKicker": "Season {season} · {division} · Matchday {matchday}",
-    "create": {
-      "heading": "Create a league",
-      "description": "Everyone plays everyone, with matchdays that open on their own. The community votes on each duel and the table builds itself; when the season ends, the top go up and the bottom go down.",
-      "title": "Name",
-      "titlePlaceholder": "Pop League 2026",
-      "type": "What faces off",
-      "cadence": "Each matchday lasts",
-      "cadenceHint": "{matchdays, plural, one {# matchday} other {# matchdays}} of {cadence, select, daily {one day} other {one week}} each.",
-      "divisions": "Divisions",
-      "spots": "Promotion and relegation spots",
-      "spotsHint": "{count, plural, one {The top goes up and the bottom goes down} other {The top # go up and the bottom # go down}} in each division.",
-      "entries": "Entrants ({min} to {max} per division)",
-      "addTo": "Add to",
-      "remove": "Remove {name}",
-      "full": "This division already has {max}.",
-      "searchInto": "Search for {division}",
-      "search": {
-        "artist": "Search for an artist",
-        "release-group": "Search for an album",
-        "recording": "Search for a song"
-      },
-      "problems": {
-        "divisions": "Choose between 1 and 4 divisions.",
-        "divisionSize": "Each division needs at least {min} entrants.",
-        "promotionSpots": "With {spots} spots, each division needs more than {spots, plural, one {two} other {twice that many}} entrants.",
-        "duplicate": "An entrant cannot appear twice.",
-        "title": "Give it a name."
-      },
-      "publicNote": "The league is public as soon as you create it and matchday 1 opens right away. You can have up to 3 leagues running.",
-      "pending": "Creating…",
-      "submit": "Create the league"
-    }
+    "matchKicker": "Season {season} · {division} · Matchday {matchday}"
   },
   "live": {
     "kind": {
@@ -375,29 +343,6 @@
     "advances": "Voting closed · {name} goes through, {reason}",
     "changeHint": "You can change or withdraw your vote until the round closes.",
     "create": {
-      "heading": "Create a live tournament",
-      "description": "Everyone votes on the same matches at the same time. When each round closes, the most voted go through, all the way to the champion.",
-      "title": "Name",
-      "titlePlaceholder": "2000s pop world cup",
-      "type": "What competes",
-      "types": {
-        "artist": "Artists",
-        "release-group": "Albums",
-        "recording": "Songs"
-      },
-      "roundLength": "Each round lasts",
-      "start": "Starts",
-      "startNow": "Now",
-      "startLater": "On a date",
-      "startDate": "Date and time, within the next {days} days",
-      "entries": "Entrants (4, 8, 16, 32 or 64)",
-      "seedHint": "The order is the seeding: the first ones are the favorites and meet as late as possible.",
-      "sizeReady": "{count} entrants, {rounds} rounds of {length, select, hour {1 hour} day {1 day} other {3 days}}.",
-      "sizeMissing": "{count, plural, =0 {No entrants} one {# entrant} other {# entrants}}: {missing, plural, other {# more}} for a bracket of {size}.",
-      "publicNote": "The tournament is public and can't be edited after you create it.",
-      "invalid": "Check the details: the start must be within the next {days} days.",
-      "pending": "Creating…",
-      "submit": "Create the tournament",
       "ineligible": {
         "age": "To create a live tournament, your account must be at least {days} days old.",
         "limit": "You already have an unfinished live tournament. You can create another when it ends."
@@ -523,5 +468,154 @@
       "loadError": "The contestants couldn't be loaded.",
       "retry": "Try again"
     }
+  },
+  "gameForm": {
+    "help": "Help: {field}",
+    "titles": {
+      "bracket": "Create a bracket",
+      "live": "Create a live tournament",
+      "league": "Create a league"
+    },
+    "leads": {
+      "bracket": "You choose who wins each match.",
+      "live": "Everyone votes on the same matches at once.",
+      "league": "Everyone plays everyone, and the community votes."
+    },
+    "how": {
+      "bracket": "You pick the entrants, the bracket is drawn and you choose the winner match by match until the champion.",
+      "live": "Each round stays open for as long as you choose. When it closes, the most voted go through, all the way to the champion.",
+      "league": "Each matchday opens on its own, with one duel per entrant. The votes build the season table."
+    },
+    "type": "What faces off?",
+    "types": {
+      "artist": "Artists",
+      "musician": "Musicians",
+      "release-group": "Albums",
+      "recording": "Songs"
+    },
+    "instrument": "Instrument",
+    "instrumentHelp": "They face off on how they play it. It can't be changed after you create it.",
+    "source": "Where do they come from?",
+    "sources": {
+      "discography": "One artist",
+      "ratings": "My ratings",
+      "favorites": "My favorites",
+      "list": "A list",
+      "manual": "I'll pick them"
+    },
+    "artist": "Which artist?",
+    "change": "Change",
+    "loadingDiscography": "Getting their discography…",
+    "discographyFailed": "Their discography could not be loaded.",
+    "discographyEmpty": "We don't have any songs or albums of theirs to face off yet.",
+    "retry": "Try again",
+    "entrants": "Entrants",
+    "picked": "{count} picked",
+    "pickedOf": "{count} of {total}",
+    "entrantsHelp": {
+      "bracket": "From {min} to {max}. If they don't fill the bracket, the ones you rated highest go straight to the second round.",
+      "groups": "From {min} to {max}. 8, 16, 32 or 64 get in; any extras you rated lowest are left out.",
+      "musician": "From {min} to {max}. Order matters: the first one is the favorite and, if they don't fill the bracket, the first ones go straight to the second round.",
+      "musicianGroups": "From {min} to {max}. Order matters: the first one is the favorite. 8, 16, 32 or 64 get in; the last ones are left out if there are extras.",
+      "live": "There must be 4, 8, 16, 32 or 64. Order matters: the first ones are the favorites and meet as late as possible.",
+      "league": "From {min} to {max} per division."
+    },
+    "search": {
+      "artist": "Search for an artist",
+      "musician": "Search for a musician",
+      "release-group": "Search for an album",
+      "recording": "Search for a song"
+    },
+    "searchInto": "Search for {division}",
+    "suggested": "From yours",
+    "full": "You've reached the maximum of {max}.",
+    "pickedList": "Picked",
+    "remove": "Remove {name}",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "moved": "{name}, position {position} of {total}",
+    "layout": "Format",
+    "layouts": {
+      "knockout": "Knockout",
+      "groups": "Groups"
+    },
+    "layoutHelp": "Knockout: the loser is out. Groups: four in each, everyone plays everyone; the top two of each go through to the knockout.",
+    "round": "Each round lasts",
+    "roundHelp": "When each round closes, the most voted go through. If they tie, their head-to-head decides; then the community score and the order.",
+    "start": "Starts",
+    "startNow": "Now",
+    "startLater": "On a date",
+    "startDate": "Date and time",
+    "startHelp": "You can schedule it up to {days} days ahead. It starts on its own.",
+    "cadence": "Matchdays",
+    "cadences": {
+      "daily": "Daily",
+      "weekly": "Weekly"
+    },
+    "cadenceHelp": "On each matchday everyone faces a different rival. When it closes, the next one opens.",
+    "divisions": "Divisions",
+    "divisionsHelp": "With two or more, when the season ends the top go up and the bottom go down.",
+    "division": "Division",
+    "spots": "Going up and down",
+    "spotsHelp": "How many go up and how many go down in each division when the season ends.",
+    "removeDivision": {
+      "title": "Remove divisions?",
+      "message": "{count, plural, one {# entrant} other {# entrants}} will be removed along with the extra divisions.",
+      "confirm": "Remove",
+      "cancel": "Cancel"
+    },
+    "name": "Name",
+    "suggestedLive": "Tournament of {kind}",
+    "preview": {
+      "label": "How it looks",
+      "free": "open",
+      "bye": "goes through",
+      "closes": "closes {date}",
+      "group": "Group {letter}",
+      "groupsPass": "The top two of each group go through",
+      "matchdays": "{count} {cadence, select, daily {daily} other {weekly}} {count, plural, one {matchday} other {matchdays}}",
+      "up": "goes up",
+      "down": "goes down",
+      "points": "0 pts"
+    },
+    "status": {
+      "artist": "Choose an artist",
+      "instrument": "Choose an instrument",
+      "loading": "Getting their discography…",
+      "failed": "Their discography could not be loaded",
+      "name": "Give it a name",
+      "start": "Choose when it starts",
+      "startRange": "The start must fall within the next 14 days",
+      "missing": "{count, plural, one {# more entrant} other {# more entrants}} needed",
+      "missingDivision": "{count, plural, one {# more entrant} other {# more entrants}} needed in {name}",
+      "toSize": "Add {add} to reach {up}, or remove {remove} to stay at {down}",
+      "bracketFull": "Bracket of {size}, full",
+      "bracketByes": "Bracket of {size}: {byes, plural, one {# goes} other {# go}} straight through",
+      "groups": "{groups} groups of 4",
+      "groupsOut": "{groups} groups of 4; {out, plural, one {# is} other {# are}} left out",
+      "live": "{rounds} rounds, ends {date}",
+      "league": "{matchdays} matchdays, ready to start"
+    },
+    "visibility": {
+      "bracket": "Only you can see it",
+      "live": "It's public and can't be edited later",
+      "league": "It's public and starts when you create it"
+    },
+    "visibilityField": "who can see it",
+    "visibilityHelp": {
+      "bracket": "Nobody else sees it until you publish it. Picking winners doesn't change your ratings or vote in head-to-heads.",
+      "live": "Anyone can see it and vote. You can only have one live tournament running.",
+      "league": "Anyone can see it and vote. You can have up to {max} leagues running."
+    },
+    "submit": {
+      "bracket": "Create bracket",
+      "live": "Publish tournament",
+      "league": "Publish league"
+    },
+    "pending": "Creating…",
+    "failed": "It could not be created. Try again.",
+    "searching": "Searching…",
+    "searchFailed": "The search failed. Try again.",
+    "noResults": "No results for “{query}”."
   }
 }

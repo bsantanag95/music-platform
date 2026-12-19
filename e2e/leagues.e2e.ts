@@ -15,18 +15,18 @@ test("crea una liga de artistas, vota un duelo de su jornada y pone un enlace pa
   await menu.getByRole("link", { name: /^Liga\b/ }).click();
   await expect(page).toHaveURL(/\/es\/leagues\/new$/);
 
-  const form = page.locator("form[data-league-create]");
+  const form = page.locator("form[data-game-create='league']");
   const title = form.getByRole("textbox", { name: "Nombre" });
   await fillWhenHydrated(title, "Liga E2E de solistas", () => expect(title).toHaveValue("Liga E2E de solistas"));
-  await form.getByRole("button", { name: "Jornadas diarias" }).click();
+  await form.getByRole("button", { name: "Diarias", exact: true }).click();
   const field = form.getByRole("searchbox", { name: "Buscar un artista" });
   for (const name of entrants) {
     const option = form.getByRole("button", { name: new RegExp(`^${name}`) });
     await fillWhenHydrated(field, name, () => expect(option).toBeVisible({ timeout: 5_000 }));
     await option.click();
   }
-  const submit = form.getByRole("button", { name: "Crear la liga" });
-  await expect(submit).toBeEnabled();
+  await expect(form.getByRole("status")).toHaveText("3 jornadas, lista para empezar");
+  const submit = form.getByRole("button", { name: "Publicar liga" });
   await submit.click();
 
   // La temporada 1 empieza ya: 3 jornadas de 2 duelos, la 1 abierta.

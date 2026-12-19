@@ -2,19 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { HelpTip } from "@/components/games/HelpTip";
 import { getMusicianSuggestions } from "@/lib/api/laminas";
 import type { MusicianSuggestions as Page } from "@/lib/api/schemas/laminas";
 import type { Instrument } from "@/lib/musicians";
 
 // Sugerencias de músicos al armar un cuadro (openspec: add-musician-tournaments): quién toca el instrumento según las formaciones del
-// catálogo, con sus bandas. Son una ayuda: el catálogo no tiene el dato de todos, así que el buscador queda siempre debajo.
+// catálogo, con sus bandas. Son una ayuda: el catálogo no tiene el dato de todos, así que el buscador queda siempre encima.
 
 interface MusicianSuggestionsProps {
   instrument: Instrument;
   picked: ReadonlySet<string>;
   /** Ya no caben más. */
   full: boolean;
-  onPick: (musician: { id: string; title: string }) => void;
+  onPick: (musician: { id: string; title: string; bands: string[] }) => void;
 }
 
 /** Cada instrumento se monta de nuevo (`key`): lo cargado de otro no se mezcla. */
@@ -47,12 +48,13 @@ export function MusicianSuggestions({ instrument, picked, full, onPick }: Musici
 
   return (
     <section aria-labelledby="musician-suggestions" className="flex flex-col gap-2">
-      <header className="flex flex-col gap-0.5">
-        <h3 id="musician-suggestions" className="font-display text-sm text-paper">
+      <header className="flex min-h-7 items-center gap-2">
+        <h3 id="musician-suggestions" className="font-data text-[13px] text-paper-muted">
           {t(`heading.${instrument}`)}
         </h3>
-        <p className="font-data text-xs text-paper-muted">{status === "done" && loaded.musicians.length === 0 ? t("empty") : t("hint")}</p>
+        <HelpTip field={t(`heading.${instrument}`)}>{t("hint")}</HelpTip>
       </header>
+      {status === "done" && loaded.musicians.length === 0 ? <p className="font-body text-[15px] text-paper-muted">{t("empty")}</p> : null}
       {shown.length > 0 ? (
         <ul className="grid max-h-80 gap-1 overflow-y-auto sm:grid-cols-2 md:grid-cols-3">
           {shown.map((musician) => (
@@ -60,7 +62,7 @@ export function MusicianSuggestions({ instrument, picked, full, onPick }: Musici
               <button
                 type="button"
                 disabled={full}
-                onClick={() => onPick({ id: musician.id, title: musician.name })}
+                onClick={() => onPick({ id: musician.id, title: musician.name, bands: musician.bands })}
                 className="flex min-h-11 w-full flex-col justify-center rounded border border-ink-border px-3 py-1.5 text-left transition-colors hover:border-amber disabled:opacity-50 disabled:hover:border-ink-border"
               >
                 <span className="truncate font-display text-sm text-paper">{musician.name}</span>

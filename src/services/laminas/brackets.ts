@@ -41,6 +41,7 @@ import {
   type BracketPick,
   type BracketSize,
 } from "@/lib/brackets/seed";
+import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
 import { duelSideColor, nameInitials } from "@/lib/duels";
 import type { Instrument } from "@/lib/musicians";
 import { compareByYear } from "@/services/catalog/artist-discography-view";
@@ -116,7 +117,7 @@ const ITEM_COLUMN = {
 } as const;
 
 /** Notas vigentes del dueño por id del objetivo. */
-async function scoresOf(ownerId: string, entityType: BracketEntityType, targetIds: readonly string[]): Promise<Map<string, LaminaScore>> {
+export async function scoresOf(ownerId: string, entityType: BracketEntityType, targetIds: readonly string[]): Promise<Map<string, LaminaScore>> {
   if (targetIds.length === 0) return new Map();
   const column = RATING_COLUMN[entityType];
   const rows = await db
@@ -126,18 +127,7 @@ async function scoresOf(ownerId: string, entityType: BracketEntityType, targetId
   return new Map(rows.flatMap((row) => (row.targetId ? [[row.targetId, { stars: row.stars, detailedScore: row.detailedScore }] as const] : [])));
 }
 
-const scoreValue = (score: LaminaScore | undefined) => (score ? Number(score.stars) * 1000 + (score.detailedScore ?? 0) : -1);
-
-/** Ordena por la nota del dueño (la siembra propuesta), conservando el orden recibido entre iguales, y recorta al tamaño. */
-export function proposeSeeds(targetIds: readonly string[], scores: ReadonlyMap<string, LaminaScore>, size: number): string[] {
-  return targetIds
-    .map((id, index) => ({ id, index, value: scoreValue(scores.get(id)) }))
-    .sort((a, b) => b.value - a.value || a.index - b.index)
-    .slice(0, size)
-    .map((entry) => entry.id);
-}
-
-async function discographyTargets(artistId: string): Promise<string[]> {
+export async function discographyTargets(artistId: string): Promise<string[]> {
   const [row] = await db.select().from(artist).where(eq(artist.id, artistId)).limit(1);
   if (!row) throw invalid("El artista no existe");
   // Si ya está sincronizada se lee tal cual: armar un cuadro no dispara una resincronización.
@@ -150,7 +140,7 @@ async function discographyTargets(artistId: string): Promise<string[]> {
 }
 
 /** Las canciones de los discos principales de un artista, en el orden de sus discos y de sus pistas, sin repetir. */
-async function discographySongs(artistId: string): Promise<string[]> {
+export async function discographySongs(artistId: string): Promise<string[]> {
   const discs = await discographyTargets(artistId);
   if (discs.length === 0) return [];
   const rows = await db

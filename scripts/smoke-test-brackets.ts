@@ -21,7 +21,11 @@ import { eq, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
-import { appUser, artist, bracketPick, credit, rating, recording, release, releaseGroup, track, userList } from "../src/db/schema";
+import { countQueries } from "../src/db/query-counter";
+import { bracketRounds } from "../src/lib/brackets/seed";
+import { proposeSeeds } from "../src/lib/brackets/proposed-seeds";
+import { previewRounds } from "../src/lib/games/preview";
+import { appUser, artist, bracketPick, credit, favorite, rating, recording, release, releaseGroup, track, userList } from "../src/db/schema";
 
 assertSmokeAllowed();
 
@@ -39,8 +43,12 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, share] = await Promise.all([import("../src/services/laminas/brackets"), import("../src/services/share/targets/bracket")]);
-  return { brackets, share };
+  const [brackets, share, entrants] = await Promise.all([
+    import("../src/services/laminas/brackets"),
+    import("../src/services/share/targets/bracket"),
+    import("../src/services/games/entrants"),
+  ]);
+  return { brackets, share, entrants };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_bracket_${label}_${suffix}`, email: `smoke_bracket_${label}_${suffix}@example.test` });
@@ -75,7 +83,7 @@ void runSmoke({
   name: "brackets",
   cleanup,
   async run({ check }) {
-    const { brackets, share } = await loadServices();
+    const { brackets, share, entrants } = await loadServices();
     const ana = newUser("ana");
     await db.insert(appUser).values([ana]);
     const artists = await db
@@ -181,6 +189,25 @@ void runSmoke({
     // Pases directos: seis participantes sin tope arman un cuadro de 8 con dos pases directos, que no se guardan como elecciones.
     const byes = await brackets.createBracket(ana.id, { title: "Con pases", entityType: "artist", source: { type: "picked", targetIds: ids } });
     check(byes.size === 8 && byes.items.length === 6 && byes.editsParticipants, "seis participantes: cuadro de 8 que su dueño puede editar");
+
+    // Alta (redesign-game-creation-forms): los participantes llegan en lote, con la nota de quien pide, y la vista previa es lo que se crea.
+    const { result: few, summary: fewQueries } = await countQueries(() => entrants.resolveEntrants(ana.id, { entityType: "artist", ids: [ids[0]!] }));
+    const { result: many, summary: manyQueries } = await countQueries(() => entrants.resolveEntrants(ana.id, { entityType: "artist", ids: [...ids, randomUUID()] }));
+    check(few.length === 1 && many.map((entrant) => entrant.id).join() === ids.join(), "los participantes llegan en el orden pedido, sin el que no existe");
+    check(manyQueries.total === fewQueries.total, `las consultas no crecen con los participantes (${manyQueries.total})`);
+    check(many[5]!.score?.stars === "5.0" && many[1]!.score === null, "cada uno con la nota de quien pide");
+    const seeds = proposeSeeds(ids, new Map(many.map((entrant) => [entrant.id, entrant.score])), 64);
+    check(seeds.join() === byes.items.map((item) => item.target.id).join(), "la siembra de la vista previa es la del cuadro creado");
+    const shown = previewRounds(seeds).map((round) => round.map((match) => [match.a, match.b]));
+    const real = bracketRounds(byes.items.map((item) => item.target.id), []).map((round) => round.map((match) => [match.a, match.b]));
+    check(JSON.stringify(shown) === JSON.stringify(real), "los cruces de la vista previa son los del cuadro creado");
+    const fromArtist = await entrants.resolveEntrants(ana.id, { entityType: "recording", artistId: ids[0]! });
+    check(fromArtist.length === 5 && fromArtist.every((entrant) => songs.some((song) => song.id === entrant.id)), "las canciones de una discografía llegan para elegirlas");
+    await db.insert(favorite).values({ userId: ana.id, artistId: ids[2]! });
+    const suggested = await entrants.suggestEntrants(ana.id, "artist");
+    check(suggested.map((entrant) => entrant.id).join() === [ids[5], ids[4], ids[0], ids[2]].join(), "sugiere lo mejor valorado y después los favoritos");
+    check((await entrants.suggestEntrants(ana.id, "recording")).length === 0, "sin nada de ese tipo no sugiere");
+
     const f1 = byes.items[0]!.id;
     // Primera ronda de 8: 1–(8), 4–5, 2–(7), 3–6. Los pases directos son los slots 0 y 2.
     check(

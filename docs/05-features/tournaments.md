@@ -324,8 +324,27 @@ Mockups en `mockups/bracket-play-2026-12/`; elegida la A, «Escenario». Jugar e
 - **Editar participantes** (`PUT /api/me/cards/[id]/participants`): en «Así quedará el cuadro», el dueño de un torneo que nadie más jugó
   puede quitar, reemplazar y agregar (hasta 64) antes de la primera elección; el tamaño se recalcula y el torneo copia el cambio. En
   grupos solo se reemplaza. El enlace «Escuchar» de quien sale se retira.
-- **Formulario:** contador «13 elegidos · cuadro de 16 con 3 pases directos», «Faltan 2 participantes para el mínimo de 4» o, en
-  grupos, «entran 16 y quedan fuera 3»; no deja pasar de 64.
+- **Formulario:** dice qué cuadro sale («Cuadro de 16: 3 pasan directo»), cuántos faltan para el mínimo o, en grupos, cuántos quedan fuera; no
+  deja pasar de 64. Al editar los participantes sigue el contador «13 elegidos · cuadro de 16 con 3 pases directos».
+
+## Crear un cuadro, un torneo en vivo o una liga (`redesign-game-creation-forms`, 2026-12-19)
+
+Mockups en `mockups/create-games-2026-12/`; elegida la C, «Vista previa». Las tres altas comparten marco, piezas (`src/components/games/`) y orden:
+qué se enfrenta, quiénes y opciones.
+
+- **La vista previa** se arma con cada elección: los cruces por ronda (con el cierre de cada una en un torneo en vivo), los grupos, o las tablas de la liga con
+  quién sube y baja. Sale de las mismas funciones que arman el juego (`src/lib/games/preview.ts`), así que coincide con lo que se crea. Desde 960 px
+  acompaña a los campos; por debajo va después de ellos y el botón queda pegado abajo.
+- **Los textos de ayuda** viven en un «?» junto a la etiqueta (`HelpTip`): puntero, toque o teclado. Lo que bloquea la creación y lo irreversible
+  nunca están solo ahí: una frase dice qué falta («Faltan 2 participantes») o cómo queda, y junto al botón siempre se lee quién lo verá.
+- **El botón no se deshabilita** por datos que faltan: lleva el foco al campo pendiente. Las reglas están en `src/lib/games/form-status.ts`.
+- **Elegir participantes** (`EntrantPicker`): resultados con foto o carátula y, con el buscador vacío, hasta 6 «De los tuyos» (lo mejor valorado y
+  los favoritos). Las imágenes y las notas llegan en un pedido por lote (`POST /api/me/game-entrants`), nunca uno por fila.
+- **El orden** solo se numera y se puede mover (flechas o arrastre) donde es la siembra: torneo en vivo y cuadro de músicos. En los demás cuadros siembran las
+  notas del dueño, con la misma función en el cliente y en el servidor (`src/lib/brackets/proposed-seeds.ts`).
+- **Desde la discografía de un artista** se ven sus discos o canciones y se quitan los que sobran antes de crear; entran los 64 mejor valorados. El cuadro se
+  crea con los elegidos (`source: picked`). Un artista sin sincronizar se trae en ese momento, y si falla se puede reintentar.
+- **El nombre** se propone según lo elegido y deja de cambiar cuando la persona lo edita.
 
 ## Portada de Torneos (`redesign-tournaments-home-phase1`, 2026-12-17)
 

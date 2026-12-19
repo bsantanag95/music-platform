@@ -29,7 +29,8 @@ eliminación directa SHALL ser la menor potencia de 2 que contiene a los partici
 directos; en grupos + eliminación SHALL ser el mayor cuadro de grupos que cabe (8, 16, 32 o 64). Si hay más participantes que el tamaño,
 SHALL tomarse los mejor valorados por el dueño (en un cuadro de músicos, los primeros elegidos). Un participante SHALL NOT repetirse. El
 formulario SHALL mostrar cuántos van, el cuadro que saldría y sus pases directos (o, en grupos, cuántos quedan fuera), o cuántos faltan para
-el mínimo, y SHALL NOT dejar elegir más de 64.
+el mínimo, y SHALL NOT dejar elegir más de 64. Al elegir un artista, SHALL mostrar los discos o canciones que
+entrarían, con los mejor valorados elegidos si hay más de 64, y SHALL permitir quitarlos y volver a ponerlos antes de crear.
 
 #### Scenario: Discografía con 13 discos
 - **WHEN** alguien arma un cuadro de eliminación directa desde una discografía de 13 discos
@@ -50,6 +51,14 @@ el mínimo, y SHALL NOT dejar elegir más de 64.
 #### Scenario: Cuadro de guitarristas
 - **WHEN** alguien elige «Músicos» y guitarra, agrega 6 sugerencias y 2 con el buscador, y lo crea
 - **THEN** queda un cuadro privado de 8 guitarristas listo para jugar
+
+#### Scenario: Quitar un disco antes de crear
+- **WHEN** alguien elige la discografía de un artista con 9 discos y quita uno
+- **THEN** el cuadro se crea con los otros 8
+
+#### Scenario: Discografía que no llega
+- **WHEN** no se pueden traer los discos del artista elegido
+- **THEN** el formulario lo dice, permite reintentar y cambiar de artista o de fuente
 
 ### Requirement: Siembra
 El orden de los participantes SHALL ser su siembra (1 = favorito), propuesta por la nota del dueño y modificable antes de jugar. En un cuadro de músicos,

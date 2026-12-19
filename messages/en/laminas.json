@@ -359,25 +359,7 @@
   },
   "bracket": {
     "create": {
-      "heading": "New bracket",
-      "description": "Single elimination between artists, musicians, albums or songs: pick a winner match by match until the champion.",
-      "type": "What faces off",
-      "types": {
-        "artist": "Artists",
-        "musician": "Musicians",
-        "release-group": "Albums",
-        "recording": "Songs"
-      },
-      "source": "Where they come from",
-      "sources": {
-        "discography": "An artist's discography",
-        "ratings": "My ratings",
-        "favorites": "My favorites",
-        "list": "A list",
-        "manual": "By hand"
-      },
       "search": {
-        "discography": "Artist",
         "manual": {
           "artist": "Search for an artist",
           "musician": "Search for a musician",
@@ -385,19 +367,11 @@
           "recording": "Search for a song"
         }
       },
-      "change": "Change",
       "count": "{count} picked · bracket of {size}",
       "countByes": "{count} picked · bracket of {size} with {byes, plural, one {# bye} other {# byes}}",
       "countGroups": "{count} picked · {size} get in and {out} {out, plural, one {is} other {are}} left out",
       "missing": "{missing, plural, one {# more entrant} other {# more entrants}} needed to reach the minimum of {min}.",
       "full": "You've reached the maximum of {max}.",
-      "remove": "Remove {name}",
-      "fitNote": "The bracket fits whatever you pick, from {min} to {max}. If there aren't enough to fill it, the top seeds get a bye to the second round, like in tennis. With more than {max}, the ones you rated highest get in.",
-      "fitNoteGroups": "With groups, the largest bracket that fits gets in (8, 16, 32 or 64, at least {min}); any extras you rated lowest are left out.",
-      "privateNote": "It starts visible only to you. Picking winners never changes your ratings or votes in duels.",
-      "submit": "Build bracket",
-      "pending": "Building…",
-      "failed": "It could not be built. Try again.",
       "suggestedTitle": {
         "discography": "{artist} bracket",
         "generic": "My {kind} bracket"
@@ -412,17 +386,7 @@
         "keyboards": "keyboardists",
         "vocals": "singers"
       },
-      "layout": "Format",
-      "layouts": {
-        "knockout": "Knockout",
-        "groups": "Groups + knockout"
-      },
-      "layoutHint": {
-        "knockout": "Every match eliminates: the loser is out.",
-        "groups": "Groups of 4, everyone plays everyone; the top two of each group go through to the knockout."
-      },
       "musicians": {
-        "instrument": "Instrument",
         "instruments": {
           "guitar": "Guitar",
           "bass": "Bass",
@@ -430,7 +394,6 @@
           "keyboards": "Keyboards",
           "vocals": "Vocals"
         },
-        "instrumentHint": "They face off on how they play it. It can't be changed later.",
         "heading": {
           "guitar": "Guitarists in the catalog",
           "bass": "Bassists in the catalog",
@@ -438,13 +401,12 @@
           "keyboards": "Keyboardists in the catalog",
           "vocals": "Singers in the catalog"
         },
-        "hint": "Suggestions based on the line-ups we know. If someone is missing, search below.",
-        "empty": "We don't know any musicians for this instrument yet. Search below.",
+        "hint": "Based on the line-ups we know. If someone is missing, search for them by name.",
+        "empty": "We don't know any musicians for this instrument yet. Search for them by name.",
         "loading": "Loading suggestions…",
         "failed": "Suggestions could not be loaded.",
         "retry": "Try again",
-        "more": "Show more",
-        "fitNote": "The order you pick them in is the seeding: the first one is the favorite. The bracket fits whatever you pick, from {min} to {max}; if there aren't enough to fill it, the first ones get a bye to the second round."
+        "more": "Show more"
       }
     },
     "format": "Bracket of {size}",
@@ -706,10 +668,6 @@
     "almostAll": "You rated all {total} albums by {artist}. Your tier list is almost done."
   },
   "editors": {
-    "bracket": {
-      "title": "Bracket",
-      "description": "Knockout or groups: you decide who wins each match."
-    },
     "tier": {
       "title": "Tier list",
       "description": "Put albums or songs in tiers, from S to F."

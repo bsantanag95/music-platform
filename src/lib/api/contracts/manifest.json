@@ -2289,6 +2289,32 @@
       ]
     },
     {
+      "method": "POST",
+      "route": "/api/me/game-entrants",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/games",
+          "name": "GameEntrantsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/games.ts:9"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/game-entrants/suggestions",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/games",
+          "name": "GameEntrantsResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/games.ts:18"
+      ]
+    },
+    {
       "method": "GET",
       "route": "/api/me/lists",
       "schemas": [

@@ -359,25 +359,7 @@
   },
   "bracket": {
     "create": {
-      "heading": "Nuevo cuadro",
-      "description": "Eliminación directa entre artistas, músicos, discos o canciones: eliges ganador cruce a cruce hasta el campeón.",
-      "type": "Qué se enfrenta",
-      "types": {
-        "artist": "Artistas",
-        "musician": "Músicos",
-        "release-group": "Discos",
-        "recording": "Canciones"
-      },
-      "source": "De dónde salen",
-      "sources": {
-        "discography": "Discografía de un artista",
-        "ratings": "Mis valoraciones",
-        "favorites": "Mis favoritos",
-        "list": "Una lista",
-        "manual": "A mano"
-      },
       "search": {
-        "discography": "Artista",
         "manual": {
           "artist": "Buscar un artista",
           "musician": "Buscar un músico",
@@ -385,19 +367,11 @@
           "recording": "Buscar una canción"
         }
       },
-      "change": "Cambiar",
       "count": "{count, plural, one {# elegido} other {# elegidos}} · cuadro de {size}",
       "countByes": "{count, plural, one {# elegido} other {# elegidos}} · cuadro de {size} con {byes, plural, one {# pase directo} other {# pases directos}}",
       "countGroups": "{count, plural, one {# elegido} other {# elegidos}} · entran {size} y {out, plural, one {queda fuera #} other {quedan fuera #}}",
       "missing": "{missing, plural, one {Falta # participante} other {Faltan # participantes}} para el mínimo de {min}.",
       "full": "Llegaste al máximo de {max}.",
-      "remove": "Quitar {name}",
-      "fitNote": "El cuadro se ajusta a los que elijas, de {min} a {max}. Si faltan para llenarlo, las mejores siembras pasan directo a la segunda ronda, como en el tenis. Con más de {max}, entran los que mejor valoraste.",
-      "fitNoteGroups": "En grupos entra el mayor cuadro que cabe (8, 16, 32 o 64, mínimo {min}); si sobran, quedan fuera los que peor valoraste.",
-      "privateNote": "Nace solo para ti. Elegir ganadores nunca cambia tus notas ni vota en duelos.",
-      "submit": "Armar cuadro",
-      "pending": "Armando…",
-      "failed": "No se pudo armar. Inténtalo de nuevo.",
       "suggestedTitle": {
         "discography": "Cuadro de {artist}",
         "generic": "Mi cuadro de {kind}"
@@ -412,17 +386,7 @@
         "keyboards": "tecladistas",
         "vocals": "cantantes"
       },
-      "layout": "Formato",
-      "layouts": {
-        "knockout": "Eliminación directa",
-        "groups": "Grupos + eliminación"
-      },
-      "layoutHint": {
-        "knockout": "Cada cruce elimina: el que pierde queda fuera.",
-        "groups": "Grupos de 4, todos contra todos; los dos primeros de cada grupo pasan a la eliminación."
-      },
       "musicians": {
-        "instrument": "Instrumento",
         "instruments": {
           "guitar": "Guitarra",
           "bass": "Bajo",
@@ -430,7 +394,6 @@
           "keyboards": "Teclados",
           "vocals": "Voz"
         },
-        "instrumentHint": "Se enfrentan por cómo lo tocan. No se puede cambiar después.",
         "heading": {
           "guitar": "Guitarristas del catálogo",
           "bass": "Bajistas del catálogo",
@@ -438,13 +401,12 @@
           "keyboards": "Tecladistas del catálogo",
           "vocals": "Cantantes del catálogo"
         },
-        "hint": "Sugerencias según las formaciones que conocemos. Si falta alguien, búscalo abajo.",
-        "empty": "Todavía no conocemos músicos de este instrumento. Búscalos abajo.",
+        "hint": "Salen de las formaciones que conocemos. Si falta alguien, búscalo por su nombre.",
+        "empty": "Todavía no conocemos músicos de este instrumento. Búscalos por su nombre.",
         "loading": "Cargando sugerencias…",
         "failed": "No se pudieron cargar las sugerencias.",
         "retry": "Reintentar",
-        "more": "Ver más",
-        "fitNote": "El orden en que los eliges es la siembra: el primero es el favorito. El cuadro se ajusta a los que elijas, de {min} a {max}; si faltan para llenarlo, los primeros pasan directo a la segunda ronda."
+        "more": "Ver más"
       }
     },
     "format": "Cuadro de {size}",
@@ -706,10 +668,6 @@
     "almostAll": "Valoraste los {total} discos de {artist}. Tu tier list ya está casi hecha."
   },
   "editors": {
-    "bracket": {
-      "title": "Cuadro",
-      "description": "Eliminatorias o grupos: tú decides quién gana cada cruce."
-    },
     "tier": {
       "title": "Tier list",
       "description": "Ordena discos o canciones en niveles, de S a F."

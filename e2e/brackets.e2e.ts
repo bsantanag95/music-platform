@@ -15,21 +15,31 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   await create.click();
   await page.getByRole("link", { name: /^Cuadro/ }).first().click();
   await expect(page).toHaveURL(/\/es\/brackets\/new$/);
-  const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Nuevo cuadro" }) });
+  const form = page.locator("form[data-game-create='bracket']");
   const songs = form.getByRole("button", { name: "Canciones", exact: true });
   await waitForHydration(songs);
   await songs.click();
-  await form.getByRole("button", { name: "A mano", exact: true }).click();
+  await form.getByRole("button", { name: "Los elijo yo", exact: true }).click();
 
   const field = form.getByRole("searchbox", { name: "Buscar una canción" });
   for (const title of [first, second, third, fourth]) {
-    const option = form.getByRole("button", { name: new RegExp(title) });
+    const option = form.getByRole("button", { name: new RegExp(`^${title}`) });
     await fillWhenHydrated(field, title, () => expect(option).toBeVisible({ timeout: 5_000 }));
     await option.click();
   }
-  // Sin tamaño que elegir (add-bracket-byes): el contador dice qué cuadro sale.
-  await expect(form.getByText("4 elegidos · cuadro de 4")).toBeVisible();
-  await form.getByRole("button", { name: "Armar cuadro" }).click();
+  // La frase dice qué cuadro sale y la vista previa muestra sus cruces (redesign-game-creation-forms): 1 contra 4.
+  await expect(form.getByRole("status")).toHaveText("Cuadro de 4, completo");
+  const firstMatch = form.locator("[data-preview-match]").first();
+  await expect(firstMatch).toContainText(first);
+  await expect(firstMatch).toContainText(fourth);
+  // La ayuda de un campo se abre con el teclado y se cierra con Escape, con el foco en su «?».
+  const help = form.getByRole("button", { name: "Ayuda: Formato" });
+  await help.press("Enter");
+  await expect(form.getByText(/^Eliminación: el que pierde queda fuera/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveAttribute("aria-expanded", "false");
+  await expect(help).toBeFocused();
+  await form.getByRole("button", { name: "Crear cuadro" }).click();
 
   // Sin notas, la siembra sigue el orden elegido: semifinales 1 contra 4 y 2 contra 3.
   await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
@@ -184,7 +194,7 @@ test("juega un cuadro de grupos: grupos, eliminación y tablas", async ({ page }
 // F13 (add-musician-tournaments): una sugerencia, que puede ser cualquier guitarrista de la base, y tres músicos del buscador.
 test("arma un cuadro de guitarristas con una sugerencia y el buscador, y lo juega", async ({ page }) => {
   await page.goto(es("/brackets/new"));
-  const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Nuevo cuadro" }) });
+  const form = page.locator("form[data-game-create='bracket']");
   const musicians = form.getByRole("button", { name: "Músicos", exact: true });
   await waitForHydration(musicians);
   await musicians.click();
@@ -197,12 +207,12 @@ test("arma un cuadro de guitarristas con una sugerencia y el buscador, y lo jueg
   await expect(form.getByRole("button", { name: `Quitar ${favorite}`, exact: true })).toBeVisible();
   const field = form.getByRole("searchbox", { name: "Buscar un músico" });
   for (const name of GROUP_ARTISTS.slice(1, 4)) {
-    const option = form.getByRole("button", { name: new RegExp(`^(?!Quitar).*${name}`) });
+    const option = form.getByRole("button", { name: new RegExp(`^${name}`) }).first();
     await fillWhenHydrated(field, name, () => expect(option).toBeVisible({ timeout: 5_000 }));
     await option.click();
   }
-  await expect(form.getByRole("textbox", { name: "Título" })).toHaveValue("Mi cuadro de guitarristas");
-  await form.getByRole("button", { name: "Armar cuadro" }).click();
+  await expect(form.getByRole("textbox", { name: "Nombre" })).toHaveValue("Mi cuadro de guitarristas");
+  await form.getByRole("button", { name: "Crear cuadro" }).click();
 
   await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/^4 guitarristas, eliminación directa/)).toBeVisible();
