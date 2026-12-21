@@ -317,19 +317,15 @@
       "day": "1 día",
       "three_days": "3 días"
     },
-    "openStatus": "{stage} · se vota hasta el {closes}",
     "upcomingStatus": "Empieza el {opens}",
     "finishedStatus": "Terminó el {date}",
     "closesIn": "Cierra en",
     "startsIn": "Empieza en",
     "daysAndClock": "{days} d {clock}",
-    "voteHint": "Toca a quien gana. El reparto se ve al votar o al cerrar la ronda; puedes cambiar tu voto hasta entonces.",
+    "voteHint": "Toca a quien gana. El reparto se ve al votar o al cerrar la ronda.",
     "upcomingHint": "Estos son los primeros cruces. Se votan cuando empiece el torneo.",
-    "bracketTitle": "Cuadro",
     "tieRule": "Avanza el más votado. Con empate decide el enfrentamiento directo del par; después, la nota media de la comunidad y, al final, la siembra.",
     "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
-    "result": "{a} %–{b} % · {count, plural, one {# voto} other {# votos}}",
-    "seed": "Siembra {seed}",
     "discuss": "Comentar",
     "suspicious": "Muchos votos de cuentas nuevas (solo lo ves tú porque moderas)",
     "decidedBy": {
@@ -348,7 +344,32 @@
         "limit": "Ya tienes un torneo en vivo sin terminar. Podrás crear otro cuando acabe."
       },
       "backToPlay": "Volver a Torneos"
-    }
+    },
+    "yourVote": "Tu voto",
+    "opensAtStart": "Se abre al empezar",
+    "discussLabel": "Comentar {a} contra {b}",
+    "schedule": "Rondas",
+    "roundClosed": "cerrada",
+    "roundCurrent": "se vota hasta {closes}",
+    "roundNext": "cierra {closes}",
+    "subtitle": "{kind}. {rounds}.",
+    "notOpenYet": "Se vota cuando empiece",
+    "matches": "{count, plural, one {# cruce} other {# cruces}}",
+    "toVote": "{count, plural, one {Falta tu voto} other {# cruces por votar}}",
+    "missing": "{missing, plural, one {Te falta # de {total}} other {Te faltan # de {total}}}",
+    "allVoted": "{count, plural, one {Ya votaste} other {Votaste los # cruces}}",
+    "nextUnvoted": "Siguiente sin votar",
+    "passed": "Cambió la ronda. Pasaron {names}.",
+    "passedCount": "Cambió la ronda. Quedan {count} participantes.",
+    "afterRound": "{stage}: se vota desde el {opens}",
+    "afterFinal": "El resultado se sabe el {closes}",
+    "canChange": "Puedes cambiar tu voto hasta entonces.",
+    "boardPlaying": "Así va el cuadro",
+    "boardUpcoming": "Así empieza el cuadro",
+    "boardDone": "Así terminó el cuadro",
+    "tieHelp": "quién avanza",
+    "rivalResult": "{a} % a {b} %",
+    "hits": "Votaste al que avanzó en {hits} de {voted, plural, one {# cruce} other {# cruces}}."
   },
   "games": {
     "title": "Mis juegos",
@@ -466,7 +487,8 @@
       "hidden": "Moderación retiró el enlace que habías puesto. Puedes poner otro.",
       "loading": "Cargando participantes…",
       "loadError": "No se pudieron cargar los participantes.",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "close": "Cerrar"
     }
   },
   "gameForm": {

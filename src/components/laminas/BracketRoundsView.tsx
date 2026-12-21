@@ -5,7 +5,7 @@ import { BracketGroupTables } from "./BracketGroupTables";
 
 // Rondas de un cuadro como planilla (openspec: add-tournaments-phase1 tramo B, dirección D): una columna por ronda, cada cruce con sus
 // dos participantes; el ganador resaltado y el eliminado atenuado, también para el lector de pantalla. Arriba, el campeón o «En juego».
-// Sin imágenes y solo de lectura: la usan el cuadro de la comunidad y los torneos en vivo. El de una persona es `BracketBoard`.
+// Sin imágenes y solo de lectura: la usa el cuadro de la comunidad. El de una persona y el de un torneo en vivo son `BracketBoard`.
 // En grupos (add-tournaments-phase4) van primero las tablas de cada grupo con sus seis duelos y después la eliminación.
 
 export interface BracketViewItem {
@@ -33,7 +33,6 @@ export function BracketRoundsView({
   picks,
   matchNote,
   championLabel,
-  showChampion = true,
   layout = "knockout",
 }: {
   items: BracketViewItem[];
@@ -43,8 +42,6 @@ export function BracketRoundsView({
   matchNote?: (match: BracketMatch) => string | null;
   /** Etiqueta del campeón ("Campeón de la comunidad"); sin ella, "Campeón". */
   championLabel?: string;
-  /** `false` si la página ya muestra al campeón aparte (torneos en vivo). */
-  showChampion?: boolean;
 }) {
   const t = useTranslations("laminas.bracket");
   const byId = new Map(items.map((item) => [item.id, item]));
@@ -78,12 +75,10 @@ export function BracketRoundsView({
 
   return (
     <div className="flex flex-col gap-4">
-      {showChampion ? (
-        <p className="flex flex-col gap-0.5">
-          <span className="font-data text-xs uppercase tracking-wider text-paper-muted">{championItem ? (championLabel ?? t("champion")) : t("inPlay")}</span>
-          <span className={`font-display text-2xl ${championItem ? "text-amber" : "text-paper-muted"}`}>{championItem ? championItem.title : "?"}</span>
-        </p>
-      ) : null}
+      <p className="flex flex-col gap-0.5">
+        <span className="font-data text-xs uppercase tracking-wider text-paper-muted">{championItem ? (championLabel ?? t("champion")) : t("inPlay")}</span>
+        <span className={`font-display text-2xl ${championItem ? "text-amber" : "text-paper-muted"}`}>{championItem ? championItem.title : "?"}</span>
+      </p>
       {tables.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h3 className="font-display text-lg text-paper">{t("groupsTitle")}</h3>

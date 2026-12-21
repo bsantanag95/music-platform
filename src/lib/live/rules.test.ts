@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCreateLive, decideMatch, isSuspicious, liveCalendar, liveEnd, resolveStart, roundWindow, validateLiveShape, type LiveTally } from "./rules";
+import { canCreateLive, decideMatch, isSuspicious, liveCalendar, liveEnd, liveSchedule, resolveStart, roundWindow, validateLiveShape, type LiveTally } from "./rules";
 
 const START = new Date("2026-12-12T12:00:00Z");
 const HOUR = 60 * 60_000;
@@ -49,6 +49,15 @@ describe("resolveStart", () => {
     expect(resolveStart(new Date(later.getTime() + 1), START)).toBeNull();
     expect(resolveStart(new Date(START.getTime() - 2 * HOUR), START)).toBeNull();
     expect(resolveStart(new Date(Number.NaN), START)).toBeNull();
+  });
+});
+
+describe("liveSchedule", () => {
+  it("encadena las rondas y termina con el cierre de la final", () => {
+    const rounds = liveSchedule(START, "day", 8);
+    expect(rounds.map((round) => round.round)).toEqual([1, 2, 3]);
+    expect(rounds[1]!.opensAt).toEqual(rounds[0]!.closesAt);
+    expect(rounds[2]!.closesAt).toEqual(liveEnd(START, "day", 8));
   });
 });
 

@@ -200,7 +200,8 @@ con lo mismo (`src/components/duels/PhotoCredits.tsx`).
 El cuadro de una persona muestra caras de sus participantes (`redesign-bracket-play`): su página y la pública llevan el mismo desplegable, y
 bajo el campeón va su crédito directo. Jugar el cuadro es una pantalla completa que **tapa el pie**: por eso repite dentro, en «Ayuda y
 créditos», la atribución del pie (`src/components/layout/SourceAttribution.tsx`), y cada duelo lleva a la vista los créditos de sus dos
-fotos. Una pantalla nueva que tape el pie debe hacer lo mismo. Las carátulas no pasan de 250 px ni se amplían.
+fotos. Una pantalla nueva que tape el pie debe hacer lo mismo. La página de un torneo en vivo (`redesign-live-page`) lleva el mismo desplegable
+con todos sus participantes, y el crédito directo bajo el campeón. Las carátulas no pasan de 250 px ni se amplían.
 
 ## G) Discos cargados a mano (ADR 0066)
 

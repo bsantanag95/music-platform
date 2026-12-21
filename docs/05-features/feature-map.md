@@ -127,8 +127,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Entrada:** `/tournaments` → «Crear» → «Torneo en vivo» (sesión del usuario de prueba, con 60 días de antigüedad, y cuatro solistas sembrados).
   **E2E:** `e2e/live.e2e.ts` (cambio `add-tournaments-phase6`).
 - **Pasos:** nombre, rondas de 1 hora, cuatro solistas con el buscador (la vista previa dice cuándo cierra cada ronda) → «Publicar torneo» → votar en la primera semifinal → recargar →
-  «Comentar».
-- **Esperado:** el torneo abre en semifinales con su cuenta regresiva y 2 cruces; al votar aparece el reparto y sigue tras recargar; el duelo
+  «Comentar» (cruces en cartel desde `redesign-live-page`).
+- **Esperado:** el torneo abre en semifinales con su cuenta regresiva y 2 cruces; al votar aparece el reparto, la barra pasa a «Te falta 1 de 2» y sigue tras recargar; el duelo
   muestra «Torneo en vivo · Semifinales» y su cierre. Las rondas y los desempates los cubre el smoke test `live`. El video corto se graba al final
   de F7, desde la hoja de compartir del cuadro.
 

@@ -16,7 +16,7 @@ vi.mock("@/lib/api/listen-links", () => ({ getListenLinks: mocks.get, setListenL
 vi.mock("@/lib/api/client", () => ({ ApiError: mocks.ApiError }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 
-import { ListenLinksEditor } from "./ListenLinksEditor";
+import { ListenLinksButton, ListenLinksEditor } from "./ListenLinksEditor";
 
 const ID = "00000000-0000-4000-8000-0000000000c1";
 const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
@@ -87,5 +87,23 @@ describe("ListenLinksEditor (spec listen-links)", () => {
     fireEvent(details, new Event("toggle"));
     await userEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("0 de 1 con enlace")).toBeInTheDocument();
+  });
+});
+
+describe("ListenLinksButton", () => {
+  it("abre los enlaces en un diálogo, los pide una sola vez y Escape vuelve al botón", async () => {
+    mocks.get.mockResolvedValue({ entityType: "artist", items: [item(1, link()), item(2)] });
+    renderWithIntl(<ListenLinksButton container="live" id={ID} />);
+    const button = screen.getByRole("button", { name: "Enlaces para escuchar" });
+    expect(mocks.get).not.toHaveBeenCalled();
+    await userEvent.click(button);
+    const dialog = within(screen.getByRole("dialog", { name: "Enlaces para escuchar" }));
+    expect(await dialog.findByText("1 de 2 con enlace")).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith("live", ID);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    expect(mocks.get).toHaveBeenCalledTimes(1);
   });
 });

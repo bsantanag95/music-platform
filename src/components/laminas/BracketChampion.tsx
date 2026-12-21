@@ -3,14 +3,37 @@ import { useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { AppImage } from "@/components/ui/AppImage";
-import type { BracketDetail } from "@/lib/api/schemas/laminas";
+import { Link } from "@/i18n/navigation";
+import type { BracketDetail, BracketFace as Face } from "@/lib/api/schemas/laminas";
+import type { DuelEntityType } from "@/lib/duels";
 import { bracketRounds } from "@/lib/brackets/seed";
 import { championPath } from "@/lib/brackets/view";
 import { BracketFace } from "./BracketFace";
 import { stageKey } from "./BracketRoundsView";
 
-// El campeón de un cuadro completo, en grande, con los rivales que venció (openspec: redesign-bracket-play). Lo muestran la página del
-// dueño, con sus acciones como `children`, y la pública. La carátula va a 250 px como máximo, por licencia.
+// El campeón, en grande, con los rivales que venció (openspec: redesign-bracket-play). `BracketChampion` lo saca de un cuadro personal: lo
+// muestran la página del dueño, con sus acciones como `children`, y la pública. Un torneo en vivo le pasa a `ChampionView` los suyos, con el
+// resultado de cada cruce (redesign-live-page). La carátula va a 250 px como máximo, por licencia.
+
+interface ChampionEntry {
+  id: string;
+  name: string;
+  artistName: string | null;
+  bands?: readonly string[];
+  face: Face;
+  /** Su ficha, si el nombre la enlaza. */
+  href?: string;
+}
+
+export interface ChampionRival {
+  round: number;
+  /** Participantes que llegaban a esa ronda. */
+  participants: number;
+  name: string;
+  face: Face;
+  /** Con qué resultado le ganó. */
+  note?: string;
+}
 
 export function BracketChampion({
   bracket,
@@ -21,7 +44,6 @@ export function BracketChampion({
   headingRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
 }) {
-  const t = useTranslations("laminas.bracket");
   const byId = new Map(bracket.items.map((item) => [item.id, item]));
   const rounds = bracketRounds(
     bracket.items.map((item) => item.id),
@@ -30,7 +52,40 @@ export function BracketChampion({
   );
   const champion = byId.get(rounds.at(-1)?.[0]?.winner ?? "");
   if (!champion) return null;
-  const { face, target } = champion;
+  return (
+    <ChampionView
+      title={bracket.title}
+      entityType={bracket.entityType}
+      champion={{ id: champion.id, name: champion.target.title, artistName: champion.target.artistName, bands: champion.bands, face: champion.face }}
+      rivals={championPath(rounds).map(({ round, participants, rival }) => {
+        const item = byId.get(rival)!;
+        return { round, participants, name: item.target.title, face: item.face };
+      })}
+      headingRef={headingRef}
+    >
+      {children}
+    </ChampionView>
+  );
+}
+
+export function ChampionView({
+  title,
+  entityType,
+  champion,
+  rivals,
+  headingRef,
+  children,
+}: {
+  /** Nombre del cuadro o del torneo. */
+  title: string;
+  entityType: DuelEntityType;
+  champion: ChampionEntry;
+  rivals: readonly ChampionRival[];
+  headingRef?: Ref<HTMLHeadingElement>;
+  children?: ReactNode;
+}) {
+  const t = useTranslations("laminas.bracket");
+  const { face, name, artistName, bands = [] } = champion;
   const initials = <span className="font-display text-8xl font-bold text-white/85">{face.initials}</span>;
 
   return (
@@ -39,9 +94,9 @@ export function BracketChampion({
         <div
           aria-hidden="true"
           className="relative flex h-72 items-center justify-center overflow-hidden rounded-lg md:h-[min(54vh,28rem)]"
-          style={{ backgroundColor: bracket.entityType === "artist" || !face.imageUrl ? face.color : "var(--color-ink-surface)" }}
+          style={{ backgroundColor: entityType === "artist" || !face.imageUrl ? face.color : "var(--color-ink-surface)" }}
         >
-          {bracket.entityType !== "artist" ? (
+          {entityType !== "artist" ? (
             <CoverThumb cover={face.imageUrl} label="" className="size-[250px]" fallback={initials} />
           ) : face.imageUrl ? (
             <AppImage src={face.imageUrl} alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover object-[center_25%]" />
@@ -49,37 +104,43 @@ export function BracketChampion({
             initials
           )}
         </div>
-        <PhotoCredits sides={[{ id: champion.id, name: target.title, imageCredit: face.imageCredit }]} />
+        <PhotoCredits sides={[{ id: champion.id, name, imageCredit: face.imageCredit }]} />
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <p className="font-display text-base font-medium text-amber">{t("championOf", { title: bracket.title })}</p>
+          <p className="font-display text-base font-medium text-amber">{t("championOf", { title })}</p>
           <h2
             id="bracket-champion"
             ref={headingRef}
             tabIndex={headingRef ? -1 : undefined}
             className={`line-clamp-5 text-balance break-words font-display font-bold leading-[1.15] tracking-tight text-paper outline-none ${
-              target.title.length > 40 ? "text-2xl sm:text-3xl" : "text-4xl sm:text-5xl xl:text-6xl"
+              name.length > 40 ? "text-2xl sm:text-3xl" : "text-4xl sm:text-5xl xl:text-6xl"
             }`}
           >
-            {target.title}
+            {champion.href ? (
+              <Link href={champion.href} className="hover:text-amber">
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
           </h2>
-          {target.artistName ? <p className="font-data text-sm text-paper-muted">{target.artistName}</p> : null}
-          {champion.bands.length > 0 ? <p className="font-data text-sm text-paper-muted">{champion.bands.join(" · ")}</p> : null}
+          {artistName ? <p className="font-data text-sm text-paper-muted">{artistName}</p> : null}
+          {bands.length > 0 ? <p className="font-data text-sm text-paper-muted">{bands.join(" · ")}</p> : null}
         </div>
         <ul aria-label={t("beat")} className="flex flex-wrap gap-x-6 gap-y-3">
-          {championPath(rounds).map(({ round, participants, rival }) => {
-            const item = byId.get(rival)!;
-            return (
-              <li key={round} className="flex min-w-0 items-center gap-2.5">
-                <BracketFace face={item.face} className="size-11 text-base" />
-                <span className="min-w-0">
-                  <span className="block truncate font-display text-sm text-paper">{item.target.title}</span>
-                  <span className="block font-data text-xs text-paper-muted">{t(`stages.${stageKey(participants)}`)}</span>
+          {rivals.map(({ round, participants, name: rival, face: rivalFace, note }) => (
+            <li key={round} className="flex min-w-0 items-center gap-2.5">
+              <BracketFace face={rivalFace} className="size-11 text-base" />
+              <span className="min-w-0">
+                <span className="block truncate font-display text-sm text-paper">{rival}</span>
+                <span className="block font-data text-xs text-paper-muted">
+                  {t(`stages.${stageKey(participants)}`)}
+                  {note ? ` · ${note}` : null}
                 </span>
-              </li>
-            );
-          })}
+              </span>
+            </li>
+          ))}
         </ul>
         {children}
       </div>

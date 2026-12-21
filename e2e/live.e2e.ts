@@ -48,6 +48,7 @@ test("crea un torneo en vivo y vota un cruce de la ronda abierta", async ({ page
   await waitForHydration(vote);
   await vote.click();
   await expect(matches.first().getByRole("button", { name: `${entrants[0]}: 100 %` })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-live-progress]")).toHaveText("Te falta 1 de 2");
   await page.reload();
   await expect(matches.first().getByRole("button", { name: `${entrants[0]}: 100 %` })).toHaveAttribute("aria-pressed", "true");
 
