@@ -54,7 +54,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("LiveMatchCard (spec live-tournament-page)", () => {
   it("vota el lado tocado, muestra el reparto y refresca la página", async () => {
     mocks.voteDuel.mockResolvedValue({ duel: votedDuel() });
-    renderWithIntl(<LiveMatchCard match={match()} authenticated />);
+    renderWithIntl(<LiveMatchCard entityType="artist" match={match()} authenticated />);
     await userEvent.click(screen.getByRole("button", { name: "Votar por Madonna" }));
     expect(mocks.voteDuel).toHaveBeenCalledWith(DUEL, "b");
     expect(await screen.findByRole("button", { name: "Madonna: 75 %" })).toHaveAttribute("aria-pressed", "true");
@@ -63,7 +63,7 @@ describe("LiveMatchCard (spec live-tournament-page)", () => {
   });
 
   it("sin sesión invita a entrar sin votar", async () => {
-    renderWithIntl(<LiveMatchCard match={match()} authenticated={false} />);
+    renderWithIntl(<LiveMatchCard entityType="artist" match={match()} authenticated={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Votar por Cher" }));
     expect(mocks.voteDuel).not.toHaveBeenCalled();
     expect(screen.getAllByRole("link").some((link) => link.getAttribute("href")?.includes("/auth/"))).toBe(true);
@@ -71,19 +71,29 @@ describe("LiveMatchCard (spec live-tournament-page)", () => {
 
   it("si la ronda cerró mientras tanto, lo dice y refresca", async () => {
     mocks.voteDuel.mockRejectedValue(new mocks.ApiError("DUEL_CLOSED"));
-    renderWithIntl(<LiveMatchCard match={match()} authenticated />);
+    renderWithIntl(<LiveMatchCard entityType="artist" match={match()} authenticated />);
     await userEvent.click(screen.getByRole("button", { name: "Votar por Madonna" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("La votación de este duelo no está abierta.");
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
   });
 
+  it("marca el voto con texto y muestra la señal solo si el servidor la trae", () => {
+    const base = match({ viewerSide: "b" });
+    renderWithIntl(
+      <LiveMatchCard entityType="artist" match={{ ...base, sides: [{ ...base.sides[0], percent: 60, suspicious: true }, { ...base.sides[1], percent: 40 }] }} authenticated />,
+    );
+    expect(screen.getByRole("button", { name: "Madonna: 60 %" })).toHaveTextContent("Tu voto");
+    expect(screen.getByRole("button", { name: "Cher: 40 %" })).not.toHaveTextContent("Tu voto");
+    expect(screen.getByText(/^Madonna: Muchos votos de cuentas nuevas/)).toBeInTheDocument();
+  });
+
   it("antes de empezar no se puede votar", () => {
-    renderWithIntl(<LiveMatchCard match={match({ state: "upcoming" })} authenticated />);
+    renderWithIntl(<LiveMatchCard entityType="artist" match={match({ state: "upcoming" })} authenticated />);
     for (const button of screen.getAllByRole("button", { name: /^Votar por/ })) expect(button).toBeDisabled();
   });
 
   it("escuchar no vota, y se puede antes de que abra la ronda (spec listen-links)", async () => {
-    renderWithIntl(<LiveMatchCard match={match({ state: "upcoming" })} authenticated={false} />);
+    renderWithIntl(<LiveMatchCard entityType="artist" match={match({ state: "upcoming" })} authenticated={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Escuchar: Madonna" }));
     expect(screen.getByRole("link", { name: "Escuchar en YouTube" })).toHaveAttribute("href", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     await userEvent.click(screen.getByRole("button", { name: "Escuchar: Cher" }));

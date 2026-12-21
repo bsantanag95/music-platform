@@ -309,7 +309,8 @@ Mockups en `mockups/bracket-play-2026-12/`; elegida la A, «Escenario». Jugar e
   no borra nada: solo elegir al otro lo cambia, con aviso si hay elecciones que dependían de él.
 - **El cuadro** (`BracketBoard`) es el mismo en la página, en la pública y como segunda vista del juego («Cuadro»), donde se toca al ganador de cualquier cruce definido
   o se resuelve la ronda o el grupo por notas. Va en espejo con 4 a 16 en eliminación y 1340 px o más; en lo demás, una ronda a la vez.
-- El torneo de la comunidad y los torneos en vivo siguen con la planilla por rondas (`BracketRoundsView`).
+- La página de un torneo en vivo usa el mismo cuadro con los resultados de cada cruce (`results`; ver «La página de un torneo en vivo»). El torneo de la comunidad
+  sigue con la planilla por rondas (`BracketRoundsView`).
 
 ## Pases directos y participantes antes de jugar (`add-bracket-byes`, 2026-12-18)
 
@@ -383,6 +384,20 @@ Nadie conoce a todos los participantes de un torneo, y quien no los conoce vota 
 - **El menú** (`ListenMenu`) está en las tres tarjetas donde se vota: `DuelCard` (página del duelo, portada e Inicio), `BracketPlay` y `LiveMatchCard`. Es igual
   en los dos lados: si un solo lado tuviera botón, parecería el recomendado. Siempre ofrece las dos búsquedas, así que un enlace caído tiene alternativa.
 - **Nunca vota:** es hermano del botón de votar, no hijo, y se queda con sus flechas y su Escape, que en el juego y en el duelo votan o salen.
-- **El editor** (`ListenLinksEditor`), «Enlaces para escuchar», va plegado en la página propia del cuadro, la liga y el torneo en vivo, y solo lo ve su creador.
+- **El editor** (`ListenLinksEditor`), «Enlaces para escuchar», va plegado en la página propia del cuadro y de la liga, y en un diálogo junto a «Compartir» en la del
+  torneo en vivo (`ListenLinksButton`). Solo lo ve su creador.
   Está ahí y no en los formularios de crear para no alargarlos y para que se pueda completar después.
 - **Lo que no hace:** reproducir dentro de la app (la CSP sigue con `frame-src 'none'`), contar quién escuchó ni exigirlo para votar.
+
+## La página de un torneo en vivo (`redesign-live-page`, 2026-12-21)
+
+Mockups en `mockups/live-2026-12/`; elegida la B, «Cartel». `/live/<id>` va a lo ancho y no cambia reglas, rutas ni datos.
+
+- **Arriba:** título, reloj y una barra con todas las rondas y el cierre de cada una (`LiveSchedule`; las fechas salen de `liveSchedule`).
+- **La ronda** (`LiveRound`): todos sus cruces a la vista, dos por fila desde 768 px y a todo lo ancho en la final. Cada cruce (`LiveMatchCard`) son dos fotos o
+  portadas; se vota tocando una y el reparto aparece ahí. Desde 9 cruces son más bajos en el teléfono.
+- **El avance** solo existe con sesión y con la ronda abierta: una barra fija dice cuántos faltan y «Siguiente sin votar» lleva al que sigue, dando la vuelta. Cuenta el
+  voto al instante: si un refresco pedido antes de votar llega después, no lo deshace (10 segundos). Con todo votado se dice qué viene y cuándo.
+- **Cambio de ronda** con la página abierta: se avisa quiénes pasaron (hasta 4 nombres; si no, cuántos quedan). El foco solo se mueve si el cruce donde estaba ya no existe.
+- **El cuadro** es `BracketBoard` con resultados: porcentajes solo de lo que quien mira puede ver, votos, desempate y ✓ en el voto propio. La regla de desempate va detrás del «?».
+- **Al terminar:** el campeón con enlace a su ficha, a quién le ganó y con qué resultado (`ChampionView`), y en cuántos cruces acertó quien votó.

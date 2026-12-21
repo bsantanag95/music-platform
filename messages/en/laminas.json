@@ -553,7 +553,8 @@
     "seedsSecond": "Choose who swaps places with {name}.",
     "seedsSwapped": "{a} and {b} swapped places.",
     "delete": "Delete bracket",
-    "deleteTitle": "Delete this bracket?"
+    "deleteTitle": "Delete this bracket?",
+    "yourVote": "your vote"
   },
   "tournament": {
     "play": "Make your own",

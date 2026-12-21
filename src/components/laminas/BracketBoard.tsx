@@ -11,7 +11,8 @@ import { BracketFace } from "./BracketFace";
 import { BracketGroupTables } from "./BracketGroupTables";
 import { stageKey } from "./BracketRoundsView";
 
-// El cuadro de una persona (openspec: redesign-bracket-play, design D6): lo muestran su página, el juego y la página pública.
+// El cuadro de una persona (openspec: redesign-bracket-play, design D6): lo muestran su página, el juego y la página pública. También el de un
+// torneo en vivo, con el resultado de cada cruce en `results` (redesign-live-page, D8).
 //
 // Dos disposiciones. En espejo, con la final al centro: eliminación de hasta 16 y 1340 px de ancho o más (medido: con 16, más angosto
 // los nombres se cortan). Por rondas, una a la vez: en cualquier otro ancho y siempre desde 32. Las dos van en el HTML y elige el CSS,
@@ -32,6 +33,20 @@ export type BoardAction =
   /** Cambiar la siembra: se tocan dos participantes de la primera ronda o de los grupos. */
   | { type: "swap"; selected: string | null; onSelect: (id: string) => void };
 
+/** El resultado de un cruce votado por todos. */
+export interface BoardResult {
+  round: number;
+  slot: number;
+  /** Porcentaje de cada participante; `null` si quien mira todavía no lo puede ver. */
+  percents: Record<string, number> | null;
+  /** Se vota ahora. */
+  live: boolean;
+  /** A quién votó quien mira. */
+  picked: string | null;
+  /** Votos y, si hubo desempate, cómo se decidió. */
+  note: string | null;
+}
+
 const MIRROR_MAX = 16;
 
 export function BracketBoard({
@@ -39,15 +54,18 @@ export function BracketBoard({
   picks,
   layout,
   action,
+  results,
 }: {
   items: BoardItem[];
   picks: readonly BracketPick[];
   layout: BracketLayout;
   action?: BoardAction;
+  results?: readonly BoardResult[];
 }) {
   const t = useTranslations("laminas.bracket");
   const byId = new Map(items.map((item) => [item.id, item]));
   const ids = items.map((item) => item.id);
+  const resultOf = new Map(results?.map((result) => [`${result.round}:${result.slot}`, result]));
   const allRounds = bracketRounds(ids, picks, layout);
   const rounds = allRounds.filter((matches) => matches[0]!.round >= 1);
   const groupMatches = roundMatches(allRounds, 0);
@@ -82,12 +100,23 @@ export function BracketBoard({
     // En un duelo de grupo perder no elimina.
     const status = won ? t("winner") : lost ? (match.round === 0 ? t("lostMatch") : t("eliminated")) : null;
     const selected = action?.type === "swap" && action.selected === item.id;
+    const result = resultOf.get(`${match.round}:${match.slot}`);
+    const percent = result?.percents?.[item.id];
     const content = (
       <>
         <BracketFace face={item.face} className={size === "large" ? "size-12 text-base" : "size-9 text-xs"} />
-        <span className={`min-w-0 flex-1 truncate font-display ${size === "large" ? "text-base" : "text-sm"} ${selected ? "text-ink" : won ? "text-amber" : "text-paper"}`}>{item.title}</span>
+        <span className={`min-w-0 flex-1 truncate font-display ${size === "large" ? "text-base" : "text-sm"} ${selected ? "text-ink" : won ? "text-amber" : "text-paper"}`}>
+          {item.title}
+        </span>
+        {/* Fuera del nombre, que se corta en las columnas angostas. */}
+        {result?.picked === item.id ? (
+          <span className="shrink-0 font-data text-xs text-amber">
+            <span aria-hidden="true">✓</span>
+            <span className="sr-only">, {t("yourVote")}</span>
+          </span>
+        ) : null}
         {/* En los duelos de grupo la siembra ya está en la tabla de arriba, y sin ella caben los nombres. */}
-        {match.round > 0 ? <span className={`shrink-0 font-data text-[11px] ${selected ? "text-ink" : "text-paper-muted"}`}>{item.seed}</span> : null}
+        {match.round > 0 ? <span className={`shrink-0 font-data text-[11px] ${selected ? "text-ink" : "text-paper-muted"}`}>{percent === undefined ? item.seed : `${percent}%`}</span> : null}
         {status ? <span className="sr-only">, {status}</span> : null}
       </>
     );
@@ -111,13 +140,15 @@ export function BracketBoard({
   }
 
   function card(match: BracketMatch, size?: "compact" | "large") {
+    const result = resultOf.get(`${match.round}:${match.slot}`);
     return (
       <div
         data-current={isCurrent(match) || undefined}
-        className="w-full min-w-0 divide-y divide-ink-border overflow-hidden rounded border border-ink-border bg-ink-surface data-[current]:border-amber data-[current]:ring-1 data-[current]:ring-amber"
+        className={`w-full min-w-0 divide-y divide-ink-border overflow-hidden rounded border bg-ink-surface ${result?.live ? "border-amber/70" : "border-ink-border"} data-[current]:border-amber data-[current]:ring-1 data-[current]:ring-amber`}
       >
         {entrant(match, match.a, size)}
         {entrant(match, match.b, size)}
+        {result?.note ? <span className="block px-2 py-1 font-data text-[11px] leading-snug text-paper-muted">{result.note}</span> : null}
       </div>
     );
   }

@@ -553,7 +553,8 @@
     "seedsSecond": "Elige con quién cambia de lugar {name}.",
     "seedsSwapped": "{a} y {b} cambiaron de lugar.",
     "delete": "Eliminar cuadro",
-    "deleteTitle": "¿Eliminar este cuadro?"
+    "deleteTitle": "¿Eliminar este cuadro?",
+    "yourVote": "tu voto"
   },
   "tournament": {
     "play": "Arma la tuya",

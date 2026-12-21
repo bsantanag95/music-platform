@@ -3,13 +3,12 @@
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { AppImage } from "@/components/ui/AppImage";
-import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { ListenMenu } from "@/components/listen/ListenMenu";
 import { PhotoCredits } from "./PhotoCredits";
+import { SideImage } from "./SideImage";
 import { ApiError } from "@/lib/api/client";
 import { voteDuel, withdrawDuelVote } from "@/lib/api/duels";
-import type { Duel, DuelSideView } from "@/lib/api/schemas/duels";
+import type { Duel } from "@/lib/api/schemas/duels";
 import { DUEL_VOTE_PARAM, buildIntentAuthHref } from "@/lib/laminas/intent";
 import { isDuelSide, type DuelSide } from "@/lib/duels";
 import { afterRouterMount, replaceUrl } from "@/lib/router-url";
@@ -246,30 +245,6 @@ function SideButton({ duel, side, pending, locked, onVote }: { duel: Duel; side:
         <span aria-hidden="true" className="absolute bottom-0 left-0 h-1 bg-amber transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${result.percent}%` }} />
       ) : null}
     </button>
-  );
-}
-
-function SideImage({ view, entityType, dimmed }: { view: DuelSideView; entityType: Duel["entityType"]; dimmed: boolean }) {
-  const dim = dimmed ? "saturate-[.3] brightness-[.55]" : "";
-  if (entityType === "artist") {
-    return view.imageUrl ? (
-      <AppImage src={view.imageUrl} alt="" fill sizes="(min-width: 640px) 400px, 100vw" className={`object-cover object-[center_25%] ${dim}`} />
-    ) : (
-      <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center font-display text-8xl font-bold text-white/85 ${dim}`}>
-        {view.initials}
-      </span>
-    );
-  }
-  // Disco o canción: la carátula a su tamaño de miniatura (nunca ampliada) sobre el color de su mitad.
-  return (
-    <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center pb-10 ${dim}`}>
-      <CoverThumb
-        cover={view.imageUrl}
-        label=""
-        className="size-36 rounded shadow-lg sm:size-40"
-        fallback={<span className="flex size-36 items-center justify-center rounded bg-black/25 font-display text-5xl font-bold text-white/85 sm:size-40">{view.initials}</span>}
-      />
-    </span>
   );
 }
 

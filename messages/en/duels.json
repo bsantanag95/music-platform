@@ -317,19 +317,15 @@
       "day": "1 day",
       "three_days": "3 days"
     },
-    "openStatus": "{stage} · voting until {closes}",
     "upcomingStatus": "Starts {opens}",
     "finishedStatus": "Ended {date}",
     "closesIn": "Closes in",
     "startsIn": "Starts in",
     "daysAndClock": "{days}d {clock}",
-    "voteHint": "Tap the winner. The split shows once you vote or when the round closes; you can change your vote until then.",
+    "voteHint": "Tap the winner. The split shows once you vote or when the round closes.",
     "upcomingHint": "These are the first matches. Voting opens when the tournament starts.",
-    "bracketTitle": "Bracket",
     "tieRule": "The most voted goes through. A tie is decided by the pair's head-to-head, then the community average rating and, last, the seeding.",
     "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
-    "result": "{a}%–{b}% · {count, plural, one {# vote} other {# votes}}",
-    "seed": "Seed {seed}",
     "discuss": "Comment",
     "suspicious": "Many votes from new accounts (only you see this because you moderate)",
     "decidedBy": {
@@ -348,7 +344,32 @@
         "limit": "You already have an unfinished live tournament. You can create another when it ends."
       },
       "backToPlay": "Back to Tournaments"
-    }
+    },
+    "yourVote": "Your vote",
+    "opensAtStart": "Opens at the start",
+    "discussLabel": "Comment on {a} vs {b}",
+    "schedule": "Rounds",
+    "roundClosed": "closed",
+    "roundCurrent": "voting until {closes}",
+    "roundNext": "closes {closes}",
+    "subtitle": "{kind}. {rounds}.",
+    "notOpenYet": "Voting opens at the start",
+    "matches": "{count, plural, one {# match} other {# matches}}",
+    "toVote": "{count, plural, one {Your vote is missing} other {# matches to vote}}",
+    "missing": "{missing} of {total} left",
+    "allVoted": "{count, plural, one {You have voted} other {You voted all # matches}}",
+    "nextUnvoted": "Next unvoted",
+    "passed": "New round. {names} went through.",
+    "passedCount": "New round. {count} contestants left.",
+    "afterRound": "{stage}: voting opens {opens}",
+    "afterFinal": "The result will be known {closes}",
+    "canChange": "You can change your vote until then.",
+    "boardPlaying": "How the bracket is going",
+    "boardUpcoming": "How the bracket starts",
+    "boardDone": "How the bracket ended",
+    "tieHelp": "who goes through",
+    "rivalResult": "{a}% to {b}%",
+    "hits": "You voted for the winner in {hits} of {voted, plural, one {# match} other {# matches}}."
   },
   "games": {
     "title": "My games",
@@ -466,7 +487,8 @@
       "hidden": "Moderation removed the link you had added. You can add another one.",
       "loading": "Loading contestants…",
       "loadError": "The contestants couldn't be loaded.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "close": "Close"
     }
   },
   "gameForm": {

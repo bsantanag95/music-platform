@@ -52,13 +52,13 @@ export function LiveClock({ target, state }: { target: string; state: "upcoming"
     };
   }, [router]);
 
-  if (left === null) return <p className="min-h-9" aria-hidden="true" />;
+  if (left === null) return <p className="min-h-9 md:min-h-[4.5rem]" aria-hidden="true" />;
   const { days, hours, minutes, seconds } = remaining(left);
   const clock = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   return (
-    <p role="timer" className="flex min-h-9 items-baseline gap-2" data-live-clock>
-      <span className="font-data text-xs uppercase tracking-wider text-paper-muted">{t(state === "open" ? "closesIn" : "startsIn")}</span>
-      <span className="font-display text-2xl font-bold tabular-nums text-amber">{days > 0 ? t("daysAndClock", { days, clock }) : clock}</span>
+    <p role="timer" className="flex min-h-9 items-baseline justify-between gap-3 md:min-h-[4.5rem] md:flex-col md:items-end md:justify-end md:gap-1" data-live-clock>
+      <span className="font-data text-sm text-paper-muted">{t(state === "open" ? "closesIn" : "startsIn")}</span>
+      <span className="font-display text-3xl font-bold leading-none tabular-nums tracking-tight text-amber md:text-5xl">{days > 0 ? t("daysAndClock", { days, clock }) : clock}</span>
     </p>
   );
 }

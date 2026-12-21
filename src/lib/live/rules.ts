@@ -41,6 +41,11 @@ export function roundWindow(start: Date, length: LiveRoundLength, round: number)
   return { opensAt: new Date(start.getTime() + (round - 1) * ms), closesAt: new Date(start.getTime() + round * ms) };
 }
 
+/** Apertura y cierre de todas las rondas, de la primera a la final. */
+export function liveSchedule(start: Date, length: LiveRoundLength, size: number): { round: number; opensAt: Date; closesAt: Date }[] {
+  return Array.from({ length: roundCount(size) }, (_, index) => ({ round: index + 1, ...roundWindow(start, length, index + 1) }));
+}
+
 /** Cierre de la final. */
 export function liveEnd(start: Date, length: LiveRoundLength, size: number): Date {
   return roundWindow(start, length, roundCount(size)).closesAt;

@@ -19,6 +19,7 @@ const PROVIDER_NAME = { youtube: "YouTube", spotify: "Spotify" } as const;
 const TRIGGER = {
   name: "w-full border-ink-border px-3 text-paper hover:border-amber",
   label: "border-white/30 bg-black/60 px-3 text-white hover:border-amber",
+  overlay: "min-w-11 border-white/20 bg-black/60 text-white hover:border-amber hover:text-amber",
   icon: "min-w-11 border-ink-border text-paper-muted hover:border-amber hover:text-paper",
 } as const;
 
@@ -28,7 +29,7 @@ export interface ListenMenuProps {
   link: ListenLink | null;
   /** Solo con sesión se puede reportar el enlace. */
   authenticated: boolean;
-  /** Qué acompaña al icono: el nombre del participante, la palabra «Escuchar» o nada. */
+  /** Qué acompaña al icono: el nombre del participante, la palabra «Escuchar» o nada (`overlay` es el icono solo, sobre una foto). */
   variant: keyof typeof TRIGGER;
   /** Lado del botón al que se alinea el panel. */
   align?: "left" | "right";
@@ -96,7 +97,7 @@ export function ListenMenu({ name, artistName, link, authenticated, variant, ali
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={t("open", { name })}
-        title={variant === "icon" ? t("open", { name }) : undefined}
+        title={variant === "icon" || variant === "overlay" ? t("open", { name }) : undefined}
         onClick={() => setOpen((current) => !current)}
         className={`inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded border font-display text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber ${TRIGGER[variant]}`}
       >
