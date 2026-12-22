@@ -85,8 +85,8 @@ fecha relativa y, para comentarios y reseñas, un fragmento del cuerpo. La fuent
 accesible sin sesión y SHALL poder paginarse con una acción de "cargar más".
 
 Una Lámina SHALL aparecer solo si su audiencia es `public`, tiene algo que mostrar (un Top, al menos un puesto; una tier list,
-al menos un ítem en un nivel; un cuadro, siempre) y no está oculta por moderación. SHALL generar una única entrada, con la
-fecha de su último cambio y enlace a su página. Las listas normales, los torneos en vivo, las ligas y los enfrentamientos
+al menos un ítem en un nivel; un cuadro, un campeón) y no está oculta por moderación. SHALL generar una única entrada, con la
+fecha de su último cambio y enlace a su página; la de un cuadro SHALL nombrar a su campeón. Las listas normales, los torneos en vivo, las ligas y los enfrentamientos
 SHALL NOT aparecer en esta fuente.
 
 La fuente SHALL poder filtrarse por tipo —valoraciones, comentarios, reseñas o Láminas— y
@@ -145,6 +145,16 @@ La fuente SHALL poder filtrarse por tipo —valoraciones, comentarios, reseñas 
 
 - **WHEN** se publican Láminas nuevas
 - **THEN** el bloque de actividad de la comunidad de Inicio sigue mostrando solo valoraciones, comentarios y reseñas
+
+#### Scenario: Cuadro con campeón
+
+- **WHEN** una persona con perfil público termina un cuadro con audiencia `public`
+- **THEN** aparece en "Recientes" una sola vez, con el texto de que coronó a su campeón, el título del cuadro y enlace a su página
+
+#### Scenario: Cuadro sin terminar
+
+- **WHEN** un cuadro público está armado o a medias, sin campeón
+- **THEN** no aparece en "Recientes"
 
 ### Requirement: Fuente "De la gente que seguís"
 
