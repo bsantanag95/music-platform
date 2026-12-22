@@ -21,6 +21,7 @@ export const ArtistSearchResultSchema = z.object({
   cached: z.boolean(),
   exact: z.boolean(),
   photoUrl: z.string().nullable().optional(),
+  coverUrl: z.string().nullable().optional(),
   beginYear: z.number().int().nullable().optional(),
   endYear: z.number().int().nullable().optional(),
   discCount: z.number().int().nullable().optional(),

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { AppImage } from "@/components/ui/AppImage";
 import { Link } from "@/i18n/navigation";
 import { artistHref } from "@/lib/catalog-links";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { AddToListPanel } from "@/components/lists/AddToListPanel";
@@ -103,6 +104,8 @@ export function FollowedArtistRow({ artist, mode, onUnfollow, busy = false }: Fo
               <div className="relative aspect-square w-full">
                 <AppImage src={artist.photoUrl} alt="" fill sizes="160px" className="object-cover" />
               </div>
+            ) : artist.coverUrl ? (
+              <CoverThumb cover={artist.coverUrl} label="" className="aspect-square w-full" />
             ) : (
               <DiscPlaceholder alt="" className="aspect-square w-full" />
             )}
@@ -130,6 +133,8 @@ export function FollowedArtistRow({ artist, mode, onUnfollow, busy = false }: Fo
             <div className="relative size-10 shrink-0 overflow-hidden rounded-full">
               <AppImage src={artist.photoUrl} alt="" fill sizes="2.5rem" className="object-cover" />
             </div>
+          ) : artist.coverUrl ? (
+            <CoverThumb cover={artist.coverUrl} label="" className="size-10 rounded-md" />
           ) : (
             <DiscPlaceholder alt="" className="size-10 shrink-0 rounded-full" />
           )}

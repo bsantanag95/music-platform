@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { artistHref } from "@/lib/catalog-links";
 import { AppImage } from "@/components/ui/AppImage";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { countryName } from "@/components/artist/artist-format";
 import type { ArtistSearchResult } from "@/services/catalog/search/types";
 import type { ResultHighlight } from "@/services/catalog/search/filters";
@@ -69,7 +70,7 @@ function useArtistMeta(highlight: ResultHighlight[] = []) {
   };
 }
 
-/** Foto de Commons del artista, o el ícono si no tiene (o fue retirada). */
+/** Foto de Commons del artista; sin ella, la carátula que lo representa (add-artist-portrait-fallback) o el ícono. */
 function ArtistAvatar({ artist, size }: { artist: ArtistSearchResult; size: "sm" | "lg" }) {
   const box = size === "lg" ? "size-14" : "size-10";
   if (artist.photoUrl) {
@@ -79,6 +80,7 @@ function ArtistAvatar({ artist, size }: { artist: ArtistSearchResult; size: "sm"
       </span>
     );
   }
+  if (artist.coverUrl) return <CoverThumb cover={artist.coverUrl} label="" className={`${box} rounded-md bg-ink-surface`} />;
   return (
     <span
       className={`flex ${box} shrink-0 items-center justify-center rounded-full ${
@@ -221,7 +223,7 @@ export function ArtistResults({
 
 // ---------- Respuesta de la búsqueda rápida (openspec: redesign-search-phase2, design D2)
 
-/** Foto grande de la respuesta o de una opción de la elección; sin foto, la inicial del nombre. */
+/** Foto grande de la respuesta o de una opción de la elección; sin foto, su carátula de respaldo o la inicial del nombre. */
 function BigPortrait({ artist, size }: { artist: ArtistSearchResult; size: "answer" | "choice" }) {
   const box = size === "answer" ? "size-20 sm:size-24" : "size-24 sm:size-28";
   if (artist.photoUrl) {
@@ -231,6 +233,8 @@ function BigPortrait({ artist, size }: { artist: ArtistSearchResult; size: "answ
       </span>
     );
   }
+  // La carátula va a su tamaño de miniatura (≤250 px), nunca ampliada.
+  if (artist.coverUrl) return <CoverThumb cover={artist.coverUrl} label="" className={`${box} rounded-xl bg-ink-surface`} />;
   return (
     <span
       aria-hidden

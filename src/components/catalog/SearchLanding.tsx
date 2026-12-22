@@ -38,6 +38,8 @@ export function SearchLanding({ suggestions }: { suggestions: TrySuggestions | n
                       height={40}
                       className="size-10 shrink-0 rounded-full object-cover"
                     />
+                  ) : artist.coverUrl ? (
+                    <CoverThumb cover={artist.coverUrl} label="" className="size-10 rounded-md" />
                   ) : (
                     <DiscPlaceholder alt="" className="size-10 shrink-0 rounded-full" />
                   )}

@@ -21,6 +21,10 @@ vi.mock("@/db", () => ({
   db: { select: mocks.select, insert: mocks.insert, delete: mocks.deleteFn },
 }));
 
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback).
+const portraitCovers = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: portraitCovers.resolve }));
+
 function chainFor() {
   let table = "";
   const resolved = () => Promise.resolve(rowsByTable[table] ?? []);
@@ -48,6 +52,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   for (const k of Object.keys(rowsByTable)) delete rowsByTable[k];
   mocks.select.mockImplementation(() => chainFor());
+  portraitCovers.resolve.mockResolvedValue(new Map());
   const onConflictDoNothing = vi.fn().mockResolvedValue(undefined);
   mocks.insert.mockReturnValue({ values: () => ({ onConflictDoNothing }) });
   mocks.deleteFn.mockReturnValue({ where: async () => undefined });
@@ -94,6 +99,23 @@ describe("listFollowedArtists", () => {
     const result = await listFollowedArtists("u1", 1, 2);
     expect(result.artists).toHaveLength(2);
     expect(result.hasNext).toBe(false);
+  });
+
+  it("pide la carátula de respaldo solo de los artistas sin foto, en un lote", async () => {
+    rowsByTable.artist_follow = [
+      { id: "a1", name: "Radiohead", type: "group", photoUrl: null },
+      { id: "a2", name: "Björk", type: "person", photoUrl: "p" },
+    ];
+    portraitCovers.resolve.mockResolvedValue(new Map([["a1", { id: "rg1", title: "Single", thumbUrl: "/covers/a1.webp" }]]));
+
+    const result = await listFollowedArtists("u1", 1, 2);
+
+    expect(portraitCovers.resolve).toHaveBeenCalledTimes(1);
+    expect(portraitCovers.resolve).toHaveBeenCalledWith(["a1"]);
+    expect(result.artists).toEqual([
+      expect.objectContaining({ id: "a1", coverUrl: "/covers/a1.webp" }),
+      expect.objectContaining({ id: "a2", coverUrl: null }),
+    ]);
   });
 
   it("rechaza paginación inválida", async () => {

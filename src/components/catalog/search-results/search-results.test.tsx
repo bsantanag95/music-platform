@@ -404,6 +404,19 @@ describe("filas que ayudan a elegir (refine-search-results-phase3)", () => {
     expect(document.querySelector('img[src*="kiss.jpg"]')).not.toBeNull();
   });
 
+  it("artista sin foto con carátula de respaldo la muestra como carátula (add-artist-portrait-fallback)", () => {
+    const { container } = renderWithIntl(
+      <ArtistResults query="kiss" results={[{ ...kiss, photoUrl: null, coverUrl: "https://covers.example/kiss-single-250.webp" }]} />,
+    );
+    expect(document.querySelector('img[src*="kiss-single-250"]')).not.toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("artista sin foto ni carátulas: sin imagen, solo el ícono", () => {
+    renderWithIntl(<ArtistResults query="kiss" results={[{ ...kiss, photoUrl: null, coverUrl: null }]} />);
+    expect(document.querySelector("img")).toBeNull();
+  });
+
   it("artista sin datos extra: solo lo que hay", () => {
     renderWithIntl(
       <ArtistResults query="kiss" results={[{ ...kiss, photoUrl: null, beginYear: null, discCount: null, country: null }]} />,

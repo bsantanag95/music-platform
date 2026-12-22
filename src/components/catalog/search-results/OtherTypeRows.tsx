@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { albumHref, artistHref } from "@/lib/catalog-links";
 import { AppImage } from "@/components/ui/AppImage";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import type { OtherTypeMatches } from "@/services/catalog/search/other-type";
 import { searchHref } from "../search-types";
 import { SearchTypeIcon } from "../SearchTypeIcon";
@@ -46,6 +47,8 @@ export function OtherTypeRows({ matches }: { matches: OtherTypeMatches }) {
                     <span className="relative size-10 shrink-0 overflow-hidden rounded-full bg-ink">
                       <AppImage src={artist.photoUrl} alt="" fill sizes="2.5rem" className="object-cover" />
                     </span>
+                  ) : artist.coverUrl ? (
+                    <CoverThumb cover={artist.coverUrl} label="" className="size-10 rounded-md bg-ink" />
                   ) : (
                     <span
                       aria-hidden

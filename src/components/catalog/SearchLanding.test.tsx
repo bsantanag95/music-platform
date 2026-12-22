@@ -24,7 +24,7 @@ describe("SearchLanding (refine-search-results-phase2)", () => {
     renderWithIntl(
       <SearchLanding
         suggestions={{
-          artists: [{ id: "a1", name: "Charli xcx", photoUrl: null }],
+          artists: [{ id: "a1", name: "Charli xcx", photoUrl: null, coverUrl: null }],
           albums: [{ id: "r1", title: "BRAT", artistName: "Charli xcx", year: 2024, coverThumbUrl: null, coverResolved: true }],
         }}
       />,
@@ -34,6 +34,21 @@ describe("SearchLanding (refine-search-results-phase2)", () => {
     expect(screen.getByRole("link", { name: /Charli xcx\s*Artista/ })).toHaveAttribute("href", expect.stringContaining("/artist/"));
     expect(screen.getByRole("link", { name: /BRAT/ })).toHaveAttribute("href", expect.stringContaining("/album/"));
     expect(screen.getByText("Álbum de Charli xcx · 2024")).toBeInTheDocument();
+  });
+
+  it("un artista sin foto muestra su carátula de respaldo (add-artist-portrait-fallback)", () => {
+    renderWithIntl(
+      <SearchLanding
+        suggestions={{
+          artists: [
+            { id: "a1", name: "Ammar", photoUrl: null, coverUrl: "https://covers.example/ammar-250.webp" },
+            { id: "a2", name: "Sin nada", photoUrl: null, coverUrl: null },
+          ],
+          albums: [],
+        }}
+      />,
+    );
+    expect(document.querySelectorAll('img[src*="ammar-250"]')).toHaveLength(1);
   });
 
   it("sin actividad no muestra 'Prueba con'", () => {
