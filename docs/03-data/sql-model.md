@@ -179,6 +179,10 @@ borrador nunca publicado desaparece su historial, que no tiene nada público que
 borradores nunca publicados (`is_official = false` y `official_withdrawn_at IS NULL`) pueden
 borrarse; las listas publicadas o retiradas no.
 
+`official_tournament_deletion` (migración `0122`, `add-official-tournament-delete`) registra los torneos oficiales borrados: `actor_id`
+(`ON DELETE RESTRICT`, como el resto de la auditoría), `title`, `entity_type`, `size` y `created_at`. El cuadro ya no existe, así que el título
+se copia; `editorial_action` no sirve para esto porque su FK a `user_list` es `CASCADE` y se lleva el rastro con el cuadro.
+
 `password_hash` es nullable para permitir usuarios autenticados mediante proveedores externos.
 Cuando tiene valor, contiene únicamente el hash Argon2id de la contraseña local; nunca se guarda la
 contraseña en texto plano.

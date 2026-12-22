@@ -431,6 +431,12 @@
       "withdraw": "Retirar",
       "withdrawTitle": "¿Retirar el torneo oficial?",
       "withdrawMessage": "Deja de listarse y su página deja de abrirse. Los cuadros de quienes ya lo jugaron no cambian.",
+      "delete": "Borrar torneo",
+      "deleteHint": "Solo se puede borrar si nadie lo jugó; si ya lo jugaron, se queda retirado.",
+      "deleteTitle": "¿Borrar el torneo oficial?",
+      "deleteMessage": "Se borran el torneo, sus participantes y su cuadro. No se puede deshacer; quedará registrado quién lo borró.",
+      "deletePlayed": "No se puede borrar: otras personas ya tienen su cuadro de este torneo. Se queda retirado y sus cuadros no cambian.",
+      "deleteFailed": "No se pudo borrar el torneo. Inténtalo de nuevo.",
       "viewPage": "Ver la página del torneo"
     },
     "participants": {

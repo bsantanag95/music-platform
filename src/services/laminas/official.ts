@@ -1,9 +1,10 @@
 // Torneos oficiales (openspec: add-official-tournaments). Un cuadro de la cuenta curadora (`@exploracion`) es el origen de un torneo
 // oficial: lo arma un admin (`editorial.publish`), nace privado y se publica o retira con su propia acción, que deja rastro en
 // `editorial_action`. Un cuadro oficial no se juega desde su página: se juega con "Arma la tuya", así que no tiene elecciones ni campeón.
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { tournament, userList } from "@/db/schema";
+import { officialTournamentDeletion, tournament, userList } from "@/db/schema";
+import { pgErrorCode } from "@/db/errors";
 import { ApiError } from "@/lib/api/errors";
 import { requirePermissionForUser, userHasPermission } from "@/services/auth/authorization";
 import { createBracket, getOwnedBracket, type BracketDetail } from "@/services/laminas/brackets";
@@ -57,6 +58,45 @@ export const publishOfficialBracket = (actorId: string, id: string) => setOffici
 
 /** Lo retira sin tocar los cuadros de quienes ya lo jugaron. */
 export const withdrawOfficialBracket = (actorId: string, id: string) => setOfficialAudience(actorId, id, "private");
+
+/**
+ * Borra un torneo oficial (openspec: add-official-tournament-delete): solo si no está publicado y nadie más tiene un cuadro de ese torneo.
+ * Borra el cuadro oficial (con sus participantes y elecciones) y el torneo con sus entradas; nunca un cuadro ajeno. Deja una fila en
+ * `official_tournament_deletion` (quién, cuándo y el título), que sobrevive al borrado (migración 0122).
+ */
+export async function deleteOfficialBracket(actorId: string, id: string): Promise<void> {
+  await requirePermissionForUser(actorId, "editorial.publish");
+  const curatorId = await requireCuratorAccountId();
+  const notFound = () => new ApiError("LAMINA_NOT_FOUND", 404, "El torneo oficial no existe");
+  const played = () => new ApiError("OFFICIAL_TOURNAMENT_PLAYED", 409, "Otras personas ya tienen su cuadro de este torneo: solo puede quedarse retirado");
+  try {
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ title: userList.title, entityType: userList.entityType, audience: userList.audience, tournamentId: userList.tournamentId })
+        .from(userList)
+        .where(and(eq(userList.id, id), eq(userList.ownerId, curatorId), eq(userList.kind, "bracket")))
+        .for("update")
+        .limit(1);
+      if (!row?.tournamentId) throw notFound();
+      if (row.audience === "public") throw new ApiError("OFFICIAL_TOURNAMENT_PUBLISHED", 409, "Un torneo publicado se retira antes de borrarlo");
+      const [other] = await tx
+        .select({ id: userList.id })
+        .from(userList)
+        .where(and(eq(userList.tournamentId, row.tournamentId), ne(userList.id, id)))
+        .limit(1);
+      if (other) throw played();
+      const [sized] = await tx.select({ size: tournament.size }).from(tournament).where(eq(tournament.id, row.tournamentId));
+      if (!sized) throw notFound();
+      await tx.insert(officialTournamentDeletion).values({ actorId, title: row.title, entityType: row.entityType, size: sized.size });
+      await tx.delete(userList).where(eq(userList.id, id));
+      await tx.delete(tournament).where(eq(tournament.id, row.tournamentId));
+    });
+  } catch (error) {
+    // Alguien lo jugó entre la comprobación y el borrado: la clave foránea del torneo lo impide y es lo mismo que haberlo visto antes.
+    if (pgErrorCode(error) === "23001" || pgErrorCode(error) === "23503") throw played();
+    throw error;
+  }
+}
 
 export type OfficialBracketState = "draft" | "published" | "withdrawn";
 

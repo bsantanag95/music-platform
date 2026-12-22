@@ -18,7 +18,7 @@ import { eq, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
-import { appUser, artist, editorialAction, tournament, userRole } from "../src/db/schema";
+import { appUser, artist, editorialAction, officialTournamentDeletion, tournament, userList, userRole } from "../src/db/schema";
 import { DEFAULT_TOURNAMENT_FILTERS } from "../src/lib/tournaments/listing";
 import { CURATOR_USERNAME } from "../src/services/discovery/constants";
 
@@ -69,6 +69,8 @@ async function cleanup() {
       SELECT t.origin_list_id FROM tournament t JOIN tournament_entry e ON e.tournament_id = t.id JOIN artist a ON a.id = e.artist_id
       WHERE a.mbid::text LIKE ${`${MBID_PREFIX}%`}
     ) AND owner_id IN (SELECT id FROM app_user WHERE username = ${CURATOR_USERNAME})`);
+  // El registro de borrados restringe el borrado de su autor (add-official-tournament-delete).
+  await db.execute(sql`DELETE FROM official_tournament_deletion WHERE actor_id IN (SELECT id FROM app_user WHERE username LIKE 'smoke_official_%')`);
   await db.delete(appUser).where(like(appUser.username, "smoke_official_%"));
   // La cuenta curadora solo se borra si la creó el script (su correo es el del script): en la BD real ya existe con otro.
   await db.delete(appUser).where(eq(appUser.email, CURATOR_EMAIL));
@@ -194,5 +196,37 @@ void runSmoke({
     const actions = (await audit()).map((entry) => entry.action);
     check(JSON.stringify(actions) === JSON.stringify(["create", "publish", "withdraw", "publish"]), "cada acción dejó su rastro, en orden");
     check((await official.listOfficialBrackets()).find((entry) => entry.id === created.id)?.state === "published", "en /admin vuelve a figurar publicado");
+
+    // Borrar (add-official-tournament-delete): solo no publicado y sin cuadros ajenos.
+    check((await errorCode(() => official.deleteOfficialBracket(plain.id, created.id))) === "ROLE_REQUIRED", "sin permiso no se borra");
+    check((await errorCode(() => official.deleteOfficialBracket(admin.id, created.id))) === "OFFICIAL_TOURNAMENT_PUBLISHED", "publicado no se borra: se retira primero");
+    await official.withdrawOfficialBracket(admin.id, created.id);
+    check((await errorCode(() => official.deleteOfficialBracket(admin.id, created.id))) === "OFFICIAL_TOURNAMENT_PLAYED", "retirado pero jugado no se borra (los cuadros de otras personas)");
+    check(
+      (await db.select({ id: userList.id }).from(userList).where(eq(userList.id, created.id))).length === 1 &&
+        (await db.select({ id: tournament.id }).from(tournament).where(eq(tournament.id, tournamentId))).length === 1,
+      "el rechazo no tocó el cuadro oficial ni el torneo",
+    );
+    check((await errorCode(() => official.deleteOfficialBracket(admin.id, leoPlay.bracket.id))) === "LAMINA_NOT_FOUND", "no sirve para borrar el cuadro de otra persona");
+    check((await db.select({ id: userList.id }).from(userList).where(eq(userList.id, leoPlay.bracket.id))).length === 1, "el cuadro de Leo sigue ahí");
+    check((await db.select().from(officialTournamentDeletion).where(eq(officialTournamentDeletion.actorId, admin.id))).length === 0, "los rechazos no dejan registro de borrado");
+
+    // Un borrador nunca jugado se borra del todo, con su registro.
+    const draft = await official.createOfficialBracket(admin.id, { ...params, title: `Borrador smoke ${suffix}` });
+    const draftTournamentId = draft.tournamentId;
+    await official.deleteOfficialBracket(admin.id, draft.id);
+    check((await db.select({ id: userList.id }).from(userList).where(eq(userList.id, draft.id))).length === 0, "el borrador se borró");
+    check((await db.select({ id: tournament.id }).from(tournament).where(eq(tournament.id, draftTournamentId))).length === 0, "su torneo también");
+    const logged = await db.select().from(officialTournamentDeletion).where(eq(officialTournamentDeletion.actorId, admin.id));
+    check(logged.length === 1 && logged[0]!.title === `Borrador smoke ${suffix}` && logged[0]!.entityType === "artist" && logged[0]!.size === 4, "queda quién lo borró, cuándo y qué era");
+    check((await official.listOfficialBrackets()).every((entry) => entry.id !== draft.id), "ya no figura en /admin");
+    check((await errorCode(() => official.deleteOfficialBracket(admin.id, draft.id))) === "LAMINA_NOT_FOUND", "borrarlo de nuevo responde que no existe");
+
+    // Un torneo retirado que nunca se jugó también se borra.
+    const spare = await official.createOfficialBracket(admin.id, { ...params, title: `Retirado smoke ${suffix}` });
+    await official.publishOfficialBracket(admin.id, spare.id);
+    await official.withdrawOfficialBracket(admin.id, spare.id);
+    await official.deleteOfficialBracket(admin.id, spare.id);
+    check((await db.select({ id: tournament.id }).from(tournament).where(eq(tournament.id, spare.tournamentId))).length === 0, "un retirado sin jugadas se borra");
   },
 });
