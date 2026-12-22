@@ -298,6 +298,8 @@ export async function listEditorialLists(status?: EditorialStatusFilter) {
     .where(
       and(
         eq(appUser.username, CURATOR_USERNAME),
+        // Los cuadros de la cuenta son torneos oficiales (add-official-tournaments): se gestionan aparte.
+        eq(userList.kind, "standard"),
         // Las colecciones generadas por plantilla no se gestionan aquí (automate-explore-collections).
         notGeneratedCollectionCondition(),
         status ? statusCondition(status) : undefined,

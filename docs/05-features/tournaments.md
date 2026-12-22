@@ -431,3 +431,21 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Sección:** hasta 6, el total y «Ver todo»; tres columnas desde `lg`, dos desde `sm` y una tira que se desliza en el teléfono. La dueña tiene
   «Crear» (el menú de Torneos) y, sin juegos, un aviso. «Créditos de las fotos» plegado debajo.
 - **Página** `/users/<nombre>/games`: pestañas por tipo con su cuenta (las vacías no se muestran), la misma tarjeta y paginación.
+
+## Torneos oficiales (`add-official-tournaments`, 2026-12-22, ADR 0093)
+
+- **Qué es.** Un torneo de cuadro que arma la página y juega cualquiera con su propio campeón. Es un torneo común cuyo cuadro de origen
+  es de la cuenta curadora `@exploracion`; no hay columna ni migración (`user_list.is_official` es de las listas oficiales y no se usa).
+- **Quién y cómo.** Solo un admin (`editorial.publish`), en el mismo editor de cuadros (`/brackets/new`) con «Publicar como: yo / torneo
+  oficial». Como oficial solo ofrece el buscador y la discografía de un artista, y la siembra es el orden elegido (no se leen las notas
+  del admin). Nace sin publicar.
+- **Estados.** Sin publicar (`private`, nunca publicado), publicado (`public`) y retirado (`private`, con un `publish` en
+  `editorial_action`). Se publica y se retira desde la página del cuadro (`/me/cards/<id>`), donde el admin también cambia siembra y
+  participantes; `/admin` lista los oficiales con su estado. Cada acción deja su rastro (`create`, `publish`, `withdraw`).
+- **Dónde se ve.** Con la marca «Oficial» en la lista de Torneos y en la página del torneo. Un oficial sin publicar o retirado no tiene
+  página, no sale en la lista, no se juega (ni desde el cuadro público de otra persona) y su enlace en el perfil de quien lo jugó
+  desaparece; los cuadros de quienes lo jugaron quedan como están.
+- **Cómo se juega.** Con «Arma la tuya», como cualquier torneo: cada persona con sesión tiene su cuadro y su campeón, y el resultado de
+  la comunidad sale desde 3 jugadas. El cuadro oficial no se juega desde su página y no cuenta como jugada.
+- **Después.** Nominados de un premio y criterios del catálogo como fuente, el destacado en Inicio, propuestas de curadores, borrar y el
+  juego anónimo.

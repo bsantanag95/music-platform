@@ -7,7 +7,9 @@ import { withClientMessages } from "@/i18n/client-messages";
 import { ApiError } from "@/lib/api/errors";
 import { isValidUuid } from "@/lib/validation";
 import { requirePageUser } from "@/services/auth/page-auth";
+import { CURATOR_USERNAME } from "@/services/discovery/constants";
 import { getOwnedBracket } from "@/services/laminas/brackets";
+import { actingBracketOwner } from "@/services/laminas/official";
 import { getOwnedLamina, ownedLaminaKind } from "@/services/laminas/laminas";
 import { getOwnedTierList } from "@/services/laminas/tiers";
 
@@ -16,13 +18,15 @@ async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> })
   if (!isValidUuid(id)) notFound();
   const user = await requirePageUser();
   // Una Lámina propia de cualquier tipo: el Top N, la tier list y el cuadro tienen cada uno su editor.
-  const loaded = await ownedLaminaKind(id, user.id)
+  // Un admin abre los torneos oficiales (de la cuenta curadora) como si fueran suyos (add-official-tournaments).
+  const owner = await actingBracketOwner(user.id, id);
+  const loaded = await ownedLaminaKind(id, owner)
     .then(async (kind) =>
       kind === "tier"
-        ? ({ kind, tierList: await getOwnedTierList(id, user.id) } as const)
+        ? ({ kind, tierList: await getOwnedTierList(id, owner) } as const)
         : kind === "bracket"
-          ? ({ kind, bracket: await getOwnedBracket(id, user.id) } as const)
-          : ({ kind, lamina: await getOwnedLamina(id, user.id) } as const),
+          ? ({ kind, bracket: await getOwnedBracket(id, owner) } as const)
+          : ({ kind, lamina: await getOwnedLamina(id, owner) } as const),
     )
     .catch((error: unknown) => {
       if (error instanceof ApiError) return null;
@@ -34,7 +38,11 @@ async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> })
   if (loaded.kind === "bracket") {
     return (
       <main className="mx-auto min-h-screen w-full max-w-[84rem] px-4 py-8 sm:py-10">
-        <BracketWorkspace initial={loaded.bracket} ownerUsername={user.username} attribution={<SourceAttribution />} />
+        <BracketWorkspace
+          initial={loaded.bracket}
+          ownerUsername={loaded.bracket.official ? CURATOR_USERNAME : user.username}
+          attribution={<SourceAttribution />}
+        />
       </main>
     );
   }

@@ -119,6 +119,24 @@
     }
   },
   "adminConsole": {
+    "tournaments": {
+      "title": "Torneos oficiales",
+      "description": "Cuadros que arma la página para que cualquiera los juegue con su propio campeón. Se arman en el editor de cuadros y se publican o retiran en su página.",
+      "create": "Armar un torneo oficial",
+      "empty": "Todavía no hay torneos oficiales.",
+      "kinds": {
+        "artist": "Torneo de {count} artistas",
+        "release-group": "Torneo de {count} discos",
+        "recording": "Torneo de {count} canciones"
+      },
+      "plays": "{count, plural, =0 {sin jugadas} one {# jugada} other {# jugadas}}",
+      "author": "armado por @{username}",
+      "state": {
+        "draft": "Sin publicar",
+        "published": "Publicado",
+        "withdrawn": "Retirado"
+      }
+    },
     "title": "Administración editorial",
     "description": "Crea, propone, publica y retira listas editoriales.",
     "empty": "No hay listas editoriales.",

@@ -148,6 +148,8 @@ export const BracketDetailSchema = z.object({
   editsListenLinks: z.boolean(),
   // Puede quitar, reemplazar y agregar participantes antes de jugar (add-bracket-byes): su torneo, sin elecciones y sin otros cuadros.
   editsParticipants: z.boolean(),
+  // Torneo oficial de la página: su dueño es la cuenta curadora (add-official-tournaments).
+  official: z.boolean(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),
@@ -183,6 +185,8 @@ export const CreateBracketRequestSchema = z.object({
   size: BracketSizeSchema.optional(),
   // Sin él, eliminación directa (los clientes de la fase 1).
   layout: BracketLayoutSchema.optional(),
+  // Armarlo como torneo oficial de la página: solo con `editorial.publish` (add-official-tournaments).
+  official: z.boolean().optional(),
   source: z.discriminatedUnion("type", [
     z.object({ type: z.literal("discography"), artistId: z.uuid() }),
     // Lo elegido en la vista previa de tus valoraciones, favoritos o una lista, o con el buscador.

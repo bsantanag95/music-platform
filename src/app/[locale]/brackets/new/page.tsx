@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { withClientMessages } from "@/i18n/client-messages";
 import { parseLaminaIntent } from "@/lib/laminas/intent";
 import { requirePageUser } from "@/services/auth/page-auth";
+import { userHasPermission } from "@/services/auth/authorization";
 import { getBracketInvitation } from "@/services/tournaments/tournaments";
 
 // Editor propio del cuadro (openspec: separate-game-editors, spec game-editors). `?from=<id>` ("Arma la tuya", add-tournaments-phase2) invita a
@@ -23,6 +24,7 @@ async function NewBracketPage({ searchParams }: { searchParams?: Promise<{ from?
     requirePageUser(),
     searchParams,
   ]);
+  const canPublishOfficial = await userHasPermission(user.id, "editorial.publish");
   const inspirationId = parseLaminaIntent(query?.from);
   const invitation = inspirationId ? await getBracketInvitation(inspirationId, user.id) : null;
   return (
@@ -45,7 +47,7 @@ async function NewBracketPage({ searchParams }: { searchParams?: Promise<{ from?
           )}
         </section>
       ) : null}
-      <BracketCreateForm />
+      <BracketCreateForm canPublishOfficial={canPublishOfficial} />
     </GameCreateShell>
   );
 }

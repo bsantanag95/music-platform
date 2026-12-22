@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { resetBracketPicks, setBracketParticipants, setBracketPicks, setBracketSeeds, updateBracket } from "@/lib/api/laminas";
+import { publishOfficialBracket, resetBracketPicks, setBracketParticipants, setBracketPicks, setBracketSeeds, updateBracket, withdrawOfficialBracket } from "@/lib/api/laminas";
 import { useRouter } from "@/i18n/navigation";
 import type { BracketDetail, BracketPick } from "@/lib/api/schemas/laminas";
 import { applyPick, bracketChampion, bracketRounds, nextOpenMatch, ratingKey, resolveByRatings, resolveRound, seedIndex, type BracketMatch } from "@/lib/brackets/seed";
@@ -109,6 +109,9 @@ export function useBracketGame(initial: BracketDetail) {
     /** Los participantes nuevos (ids del catálogo) en orden de siembra, antes de jugar. */
     saveParticipants: (targetIds: string[]) => run(() => setBracketParticipants(bracket.id, targetIds)),
     saveAudience: (audience: BracketDetail["audience"]) => run(() => updateBracket(bracket.id, { audience })),
+    /** Torneo oficial: publicarlo y retirarlo tienen su propia acción (add-official-tournaments). */
+    publishOfficial: () => run(() => publishOfficialBracket(bracket.id)),
+    withdrawOfficial: () => run(() => withdrawOfficialBracket(bracket.id)),
     /** El enlace «Escuchar» de un participante, que se guarda aparte (`ListenLinksEditor`). */
     setListen: (targetId: string, listen: BracketDetail["items"][number]["listen"]) => {
       const next: BracketDetail = { ...bracket, items: bracket.items.map((item) => (item.target.id === targetId ? { ...item, listen } : item)) };

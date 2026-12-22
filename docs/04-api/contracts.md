@@ -2568,6 +2568,11 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`); `pic
   `size` ya no se pide (`add-bracket-byes`): el cuadro de eliminación directa es la menor potencia de 2 que contiene a los participantes
   (hasta 64, con pases directos) y el de grupos el mayor que cabe. Si llega, debe ser 4, 8, 16, 32 o 64 (otro → `VALIDATION_ERROR`) y se ignora. `source`: `{ type: 'discography', artistId }` (discos de la sección principal o, en un cuadro de canciones, sus canciones; no de artistas) o `{ type: 'picked', targetIds }` (de 1 a
   64). Con más de 64 entran los mejor valorados; con menos de 4 participantes (8 en grupos), `VALIDATION_ERROR`. Nace `private`; no pide la comprobación social.
+- `POST /api/me/cards` de un cuadro acepta `official: true` (`add-official-tournaments`, ADR 0093): lo arma como torneo oficial, un cuadro de la cuenta
+  curadora sin publicar, y exige `editorial.publish` (`ROLE_REQUIRED` si no). `BracketDetail.official` indica si lo es.
+- `POST /api/admin/editorial/tournaments/[id]/publish` y `.../withdraw` (`editorial.publish`) → `200 { bracket }`: lo hacen público o lo retiran y dejan su
+  rastro en `editorial_action`. Un cuadro que no es un torneo oficial → `LAMINA_NOT_FOUND` (404). En un cuadro oficial, `PATCH /api/me/cards/[id]` con `audience` →
+  `VALIDATION_ERROR`; un admin lo lee y cambia título, siembra y participantes por las mismas rutas `/api/me/cards/[id]…`, y no puede borrarlo ni jugarlo.
 - `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.
 - `GET|PATCH|DELETE /api/me/cards/[id]` de un cuadro: `PATCH` con `{ title?, audience? }`; abrir la audiencia respeta la suspensión social.
 - `PUT /api/me/cards/[id]/seeds` con `{ itemIds }` (de 4 a 64): la nueva siembra; debe traer exactamente los ítems del cuadro (`VALIDATION_ERROR` si no).

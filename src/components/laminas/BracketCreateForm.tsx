@@ -33,6 +33,8 @@ type EntityType = "artist" | "release-group" | "recording";
 type Kind = EntityType | "musician";
 const KINDS = ["artist", "musician", "release-group", "recording"] as const satisfies readonly Kind[];
 const SOURCES = ["discography", "ratings", "favorites", "list", "manual"] as const;
+/** Un torneo oficial sale de datos públicos del catálogo: nada de las notas, favoritos ni listas de quien lo arma. */
+const OFFICIAL_SOURCES = ["discography", "manual"] as const satisfies readonly (typeof SOURCES)[number][];
 type Source = (typeof SOURCES)[number];
 const hasSources = (kind: Kind) => kind === "release-group" || kind === "recording";
 
@@ -49,7 +51,7 @@ const fromLamina = ({ target, score }: LaminaCandidate): Entrant => ({
   resolved: true,
 });
 
-export function BracketCreateForm() {
+export function BracketCreateForm({ canPublishOfficial = false }: { /** Un admin (`editorial.publish`) puede armarlo como torneo oficial de la página. */ canPublishOfficial?: boolean }) {
   const t = useTranslations("duels.gameForm");
   const tCreate = useTranslations("laminas.bracket.create");
   const router = useRouter();
@@ -57,6 +59,7 @@ export function BracketCreateForm() {
   const [instrument, setInstrument] = useState<Instrument | null>(null);
   const [source, setSource] = useState<Source>("discography");
   const [layout, setLayout] = useState<BracketLayout>("knockout");
+  const [official, setOfficial] = useState(false);
   const [artist, setArtist] = useState<Entrant | null>(null);
   const [manual, setManual] = useState<Entrant[]>([]);
   // Los que entran de la discografía; `null` mientras no se toca: los mejor valorados.
@@ -77,8 +80,16 @@ export function BracketCreateForm() {
   const picks = useEntrantDetails(entityType, manual);
 
   const best = useMemo(
-    () => new Set(proposeSeeds(discography.entrants.map((entrant) => entrant.id), new Map(discography.entrants.map((entrant) => [entrant.id, entrant.score])), BRACKET_MAX_SIZE)),
-    [discography.entrants],
+    () =>
+      new Set(
+        proposeSeeds(
+          discography.entrants.map((entrant) => entrant.id),
+          // Un torneo oficial no se siembra con las notas del admin.
+          new Map(discography.entrants.map((entrant) => [entrant.id, official ? null : entrant.score])),
+          BRACKET_MAX_SIZE,
+        ),
+      ),
+    [discography.entrants, official],
   );
   const inDiscography = kept ?? best;
   const entrants = fromPanel
@@ -89,7 +100,7 @@ export function BracketCreateForm() {
 
   const ids = entrants.map((entrant) => entrant.id);
   const roster = new Map(entrants.map((entrant) => [entrant.id, entrant]));
-  const seeds = musicians ? ids : proposeSeeds(ids, new Map(entrants.map((entrant) => [entrant.id, entrant.score])), BRACKET_MAX_SIZE);
+  const seeds = musicians || official ? ids : proposeSeeds(ids, new Map(entrants.map((entrant) => [entrant.id, entrant.score])), BRACKET_MAX_SIZE);
 
   const suggestion =
     fromDiscography && artist
@@ -108,6 +119,13 @@ export function BracketCreateForm() {
     if (next === source) return;
     setSource(next);
     panel.setSource(next === "discography" ? "manual" : next);
+  }
+
+  function chooseOfficial(next: boolean) {
+    if (next === official) return;
+    setOfficial(next);
+    // Las fuentes privadas no sirven a un torneo oficial: se vuelve al buscador y se vacía lo elegido con ellas.
+    if (next && (source === "ratings" || source === "favorites" || source === "list")) chooseSource("manual");
   }
 
   function chooseKind(next: Kind) {
@@ -135,7 +153,7 @@ export function BracketCreateForm() {
     setPending(true);
     setError(null);
     try {
-      const created = await createBracket({ title: title.trim(), entityType, ...(musicians && instrument ? { instrument } : {}), layout, source: { type: "picked", targetIds: ids } });
+      const created = await createBracket({ title: title.trim(), entityType, ...(musicians && instrument ? { instrument } : {}), layout, source: { type: "picked", targetIds: ids }, ...(official ? { official: true } : {}) });
       router.push(`/me/cards/${created.id}`);
     } catch (reason) {
       setError(reason);
@@ -159,12 +177,18 @@ export function BracketCreateForm() {
       onTitle={setEditedTitle}
       status={status}
       statusText={t(`status.${status.message}`, status.values ?? {})}
-      visibilityHelp={t("visibilityHelp.bracket")}
+      visibilityHelp={t(official ? "visibilityHelp.officialBracket" : "visibilityHelp.bracket")}
       pending={pending}
       error={error}
       onSubmit={submit}
       preview={layout === "groups" ? <GroupsPreview groups={previewGroups(seeds)} roster={roster} /> : <BracketPreview rounds={previewRounds(seeds)} roster={roster} />}
     >
+      {canPublishOfficial ? (
+        <GameField label={t("publishAs")} help={t("publishAsHelp")}>
+          <Choice options={(["self", "official"] as const).map((value) => ({ value, label: t(`publishAsOptions.${value}`) }))} value={official ? "official" : "self"} onChange={(value) => chooseOfficial(value === "official")} />
+        </GameField>
+      ) : null}
+
       <GameField label={t("type")}>
         <Choice options={KINDS.map((value) => ({ value, label: t(`types.${value}`) }))} value={kind} onChange={chooseKind} />
       </GameField>
@@ -177,7 +201,7 @@ export function BracketCreateForm() {
 
       {hasSources(kind) ? (
         <GameField label={t("source")}>
-          <Choice options={SOURCES.map((value) => ({ value, label: t(`sources.${value}`) }))} value={source} onChange={chooseSource} />
+          <Choice options={(official ? OFFICIAL_SOURCES : SOURCES).map((value) => ({ value, label: t(`sources.${value}`) }))} value={source} onChange={chooseSource} />
         </GameField>
       ) : null}
 

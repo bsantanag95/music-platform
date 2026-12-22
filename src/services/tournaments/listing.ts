@@ -18,7 +18,7 @@ import { GENRE_FAMILIES, type FamilyKey } from "@/services/genres/families";
 import { closeDueMatches } from "@/services/leagues/close";
 import { listSeasonWinners } from "@/services/leagues/leagues";
 import { closeDueRounds } from "@/services/live/close";
-import { hasPage, originTitle } from "./tournaments";
+import { hasPage, officialTournamentIds, originTitle } from "./tournaments";
 
 /** Un torneo en la lista. */
 export interface TournamentListItem {
@@ -28,6 +28,8 @@ export interface TournamentListItem {
   /** Solo en un cuadro de músicos. */
   instrument: Instrument | null;
   state: TournamentState;
+  /** Torneo oficial de la página (add-official-tournaments): solo un cuadro puede serlo. */
+  official: boolean;
   /** `null` en un enfrentamiento y en un cuadro sin título visible: la fila arma uno. */
   title: string | null;
   size: number;
@@ -375,6 +377,7 @@ const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOStrin
 
 async function completeRows(rows: Row[]): Promise<TournamentListItem[]> {
   const winners = await readWinners(rows);
+  const official = await officialTournamentIds(rows.filter((row) => row.format === "brackets").map((row) => row.id));
   const byType = new Map<DuelEntityType, Set<string>>();
   for (const row of rows) {
     const refs = byType.get(row.entity_type) ?? new Set();
@@ -394,6 +397,7 @@ async function completeRows(rows: Row[]): Promise<TournamentListItem[]> {
         entityType: row.entity_type,
         instrument: row.instrument,
         state: row.state,
+        official: official.has(row.id),
         title: row.title,
         size: row.size,
         a,

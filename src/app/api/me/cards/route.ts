@@ -4,6 +4,7 @@ import { CreateBracketRequestSchema, CreateLaminaRequestSchema, CreateTierListRe
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
 import { createBracket } from "@/services/laminas/brackets";
+import { createOfficialBracket } from "@/services/laminas/official";
 import { createLamina, listMyLaminas } from "@/services/laminas/laminas";
 import { createTierList } from "@/services/laminas/tiers";
 import { readJsonBody } from "@/lib/http/request-body";
@@ -21,8 +22,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     // Nace privado siempre (lo impone el servicio): no abre nada, así que no exige permiso social.
     const user = await requireUser();
     // El tamaño sale de cuántos participantes hay (add-bracket-byes): el `size` de un cliente viejo se ignora.
-    const input = { ...bracket.data };
+    const { official, ...input } = bracket.data;
     delete input.size;
+    // Un torneo oficial lo arma un admin (`editorial.publish`, 403 si no): es de la cuenta curadora y nace sin publicar.
+    if (official) return NextResponse.json({ bracket: await createOfficialBracket(user.id, input) }, { status: 201 });
     return NextResponse.json({ bracket: await createBracket(user.id, input) }, { status: 201 });
   }
   if (body && typeof body === "object" && "kind" in body && body.kind === "tier") {

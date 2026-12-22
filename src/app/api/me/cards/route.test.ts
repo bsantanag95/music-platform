@@ -48,6 +48,7 @@ vi.mock("@/services/laminas/tiers", () => ({
 }));
 
 vi.mock("@/services/laminas/brackets", () => ({ createBracket: vi.fn(), updateBracket: vi.fn(), getOwnedBracket: vi.fn() }));
+vi.mock("@/services/laminas/official", () => ({ createOfficialBracket: vi.fn(), actingBracketOwner: async (actor: string) => actor }));
 
 import { PATCH } from "./[id]/route";
 import { POST as addItem, PUT as reorder } from "./[id]/items/route";

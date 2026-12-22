@@ -50,6 +50,7 @@ export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-display text-[0.95rem] font-semibold leading-snug text-paper transition-colors [overflow-wrap:anywhere] group-hover:text-amber">{title}</span>
         <span className="font-data text-xs leading-relaxed text-paper-muted">
+          {item.official ? <span className="text-amber">{t("list.official")} · </span> : null}
           <span className={item.format === "live" && open ? "text-amber" : ""}>{t(`list.format.${item.format}`)}</span>
           {details.map((detail) => (
             <span key={detail}> · {detail}</span>

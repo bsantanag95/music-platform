@@ -61,6 +61,55 @@ beforeEach(() => {
   }));
 });
 
+describe("torneo oficial (add-official-tournaments)", () => {
+  const OPTIONS = /^(Yo|Torneo oficial)$/;
+
+  it("quien no puede publicar no ve la opción", () => {
+    renderWithIntl(<BracketCreateForm />);
+    expect(screen.queryByText("Publicar como")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Torneo oficial" })).not.toBeInTheDocument();
+  });
+
+  it("un admin lo arma como oficial: se sembra con el orden elegido y la creación lo pide", async () => {
+    mocks.resolve.mockResolvedValue([entrant(1, "Ratt", "2.0"), entrant(2, "Dokken", "5.0"), entrant(3, "Warrant"), entrant(4, "Poison")]);
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm canPublishOfficial />);
+    expect(screen.getAllByRole("button", { name: OPTIONS })).toHaveLength(2);
+    await user.click(press("Torneo oficial"));
+    await user.click(press("Artistas"));
+    await pick(user, "Ratt", "Dokken", "Warrant", "Poison");
+    // Las notas del admin no siembran: queda el orden en que se eligieron.
+    await waitFor(() => expect(firstRound()[0]).toMatch(/Ratt.*Poison/));
+    await user.click(submit());
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ official: true, source: { type: "picked", targetIds: [id(1), id(2), id(3), id(4)] } }));
+    expect(mocks.push).toHaveBeenCalledWith("/me/cards/b1");
+  });
+
+  it("como oficial no ofrece las fuentes que traen datos privados", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm canPublishOfficial />);
+    expect(press("Mis valoraciones")).toBeInTheDocument();
+    await user.click(press("Torneo oficial"));
+    expect(screen.queryByRole("button", { name: "Mis valoraciones" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mis favoritos" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Una lista" })).not.toBeInTheDocument();
+    expect(press("De un artista")).toBeInTheDocument();
+    expect(press("Los elijo yo")).toBeInTheDocument();
+    // Volver a «Yo» las devuelve.
+    await user.click(press("Yo"));
+    expect(press("Mis valoraciones")).toBeInTheDocument();
+  });
+
+  it("un cuadro propio no manda la opción", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm canPublishOfficial />);
+    await user.click(press("Artistas"));
+    await pick(user, "Ratt", "Dokken", "Warrant", "Poison");
+    await user.click(submit());
+    expect(mocks.create.mock.calls[0]![0]).not.toHaveProperty("official");
+  });
+});
+
 describe("alta de un cuadro", () => {
   it("dice qué falta, lleva ahí al crear y ordena la vista previa por la nota", async () => {
     mocks.resolve.mockResolvedValue([entrant(2, "Dokken", "4.5")]);

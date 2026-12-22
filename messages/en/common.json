@@ -119,6 +119,24 @@
     }
   },
   "adminConsole": {
+    "tournaments": {
+      "title": "Official tournaments",
+      "description": "Brackets the site makes so anyone can play them with their own champion. They are made in the bracket editor and published or withdrawn from their page.",
+      "create": "Make an official tournament",
+      "empty": "There are no official tournaments yet.",
+      "kinds": {
+        "artist": "Tournament of {count} artists",
+        "release-group": "Tournament of {count} albums",
+        "recording": "Tournament of {count} songs"
+      },
+      "plays": "{count, plural, =0 {no plays} one {# play} other {# plays}}",
+      "author": "made by @{username}",
+      "state": {
+        "draft": "Unpublished",
+        "published": "Published",
+        "withdrawn": "Withdrawn"
+      }
+    },
     "title": "Editorial administration",
     "description": "Create, submit, publish and withdraw editorial lists.",
     "empty": "There are no editorial lists.",

@@ -80,6 +80,7 @@ async function TournamentPage({ params }: TournamentPageProps) {
       />
       <header className="flex flex-col gap-1">
         <p className="font-data text-xs uppercase tracking-wider text-paper-muted">
+          {page.official ? <span className="text-amber">{t("official")} · </span> : null}
           {t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length })}
           {page.layout === "groups" ? ` · ${tBracket("create.layouts.groups")}` : null}
         </p>
