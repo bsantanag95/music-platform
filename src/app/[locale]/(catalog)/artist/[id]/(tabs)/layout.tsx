@@ -11,7 +11,7 @@ import { ArtistCommunity, hasCommunity } from "@/components/artist/ArtistCommuni
 import { ArtistCommunitySection } from "@/components/artist/ArtistCommunitySection";
 import { ArtistFollowInvite, ArtistIdentity, ArtistMeta, ArtistOutbound, ArtistPhotoCredit, ArtistPortrait } from "@/components/artist/ArtistHeader";
 import { ArtistStage } from "@/components/artist/ArtistStage";
-import { WALL_MIN, stageBackdrop, stageCovers, stagePortrait } from "@/components/artist/artist-stage";
+import { WALL_MIN, portraitFallback, portraitFallbackItems, stageBackdrop, stageCovers, stagePortrait } from "@/components/artist/artist-stage";
 import { resolveStageCovers, stageCoversToResolve } from "@/services/catalog/stage-covers";
 import { ArtistRelationPanel } from "@/components/artist/ArtistRelationPanel";
 import { ArtistTabs } from "@/components/artist/ArtistTabs";
@@ -132,9 +132,19 @@ async function ArtistLayout({ children, params }: ArtistLayoutProps) {
 
   // Carátulas que faltan para llenar la portada, resueltas con un tiempo acotado (openspec: refine-artist-stage).
   const mainItems = discography?.sections.find((section) => section.key === "main")?.items ?? [];
-  const lateCovers = await resolveStageCovers(stageCoversToResolve(mainItems, WALL_MIN));
+  // Sin ninguna carátula resuelta en Principal, el retrato se respalda en las demás secciones (sin Apariciones), y también
+  // se resuelven esas carátulas (openspec: add-artist-portrait-fallback).
+  const mainHasCover = mainItems.some((item) => item.coverResolved && item.coverThumbUrl);
+  const fallbackItems = mainHasCover || profile.photo ? [] : portraitFallbackItems(discography);
+  const lateCovers = await resolveStageCovers([...stageCoversToResolve(mainItems, WALL_MIN), ...stageCoversToResolve(fallbackItems, 1)]);
   const covers = stageCovers(discography, lateCovers);
-  const portrait = stagePortrait(profile.photo !== null, covers, discography?.bestRatedId ?? null, artist.name);
+  const portrait = stagePortrait(
+    profile.photo !== null,
+    covers,
+    discography?.bestRatedId ?? null,
+    artist.name,
+    covers.length === 0 ? portraitFallback(discography, lateCovers) : undefined,
+  );
   const backdrop = stageBackdrop(covers, portrait.kind === "cover" ? portrait.cover.id : null);
   const frame = "mx-auto w-full max-w-[88rem] px-4 sm:px-8 xl:px-12";
 

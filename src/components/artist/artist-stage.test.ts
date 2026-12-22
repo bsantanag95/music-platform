@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { fanLayout, initialsOf, stageBackdrop, stageCovers, stagePortrait, wallCells } from "./artist-stage";
+import { fanLayout, initialsOf, portraitFallback, portraitFallbackItems, stageBackdrop, stageCovers, stagePortrait, wallCells } from "./artist-stage";
 
 const item = (id: string, year: number | null, cover = true) => ({
   id,
@@ -23,6 +23,47 @@ describe("stageCovers", () => {
 
   it("sin discografía no hay carátulas", () => {
     expect(stageCovers(null)).toEqual([]);
+  });
+});
+
+describe("portraitFallback (add-artist-portrait-fallback)", () => {
+  const section = (key: string, ...items: ReturnType<typeof item>[]) => ({ key, items });
+
+  it("toma la primera sección de respaldo con carátula: Sencillos, En vivo, Recopilatorios, Otros", () => {
+    const fallback = portraitFallback({
+      sections: [section("main", item("m", 2000, false)), section("live", item("l", 2005)), section("singles", item("s", 2001)), section("other", item("o", 2002))],
+    });
+    expect(fallback.covers.map((c) => c.id)).toEqual(["s"]);
+    expect(portraitFallback({ sections: [section("live", item("l", 2005)), section("other", item("o", 2002))] }).covers.map((c) => c.id)).toEqual(["l"]);
+  });
+
+  it("salta una sección sin carátula y nunca usa Apariciones", () => {
+    expect(portraitFallback({ sections: [section("singles", item("s", 2001, false)), section("compilations", item("c", 2003))] }).covers.map((c) => c.id)).toEqual(["c"]);
+    expect(portraitFallback({ sections: [section("appearances", item("a", 2010))] })).toEqual({ covers: [], bestRatedId: null });
+    expect(portraitFallback(null)).toEqual({ covers: [], bestRatedId: null });
+  });
+
+  it("suma las carátulas recién resueltas y respeta el mejor valorado", () => {
+    const rated = (id: string, average: number | null, count: number) => ({ ...item(id, 2000, false), coverResolved: false, community: { average, count } });
+    const resolved = new Map([
+      ["s1", "/s1.jpg"],
+      ["s2", "/s2.jpg"],
+    ]);
+    expect(portraitFallback({ sections: [section("singles", rated("s1", 3, 8), rated("s2", 4.5, 6), rated("s3", 5, 9))] }, resolved)).toEqual({
+      covers: [
+        { id: "s1", title: "Disco s1", year: 2000, thumbUrl: "/s1.jpg" },
+        { id: "s2", title: "Disco s2", year: 2000, thumbUrl: "/s2.jpg" },
+      ],
+      bestRatedId: "s2",
+    });
+  });
+});
+
+describe("portraitFallbackItems", () => {
+  it("junta los discos de las secciones de respaldo y deja fuera Principal y Apariciones", () => {
+    const sections = ["main", "appearances", "other", "singles"].map((key) => ({ key, items: [item(key, 2000)] }));
+    expect(portraitFallbackItems({ sections }).map((i) => i.id)).toEqual(["singles", "other"]);
+    expect(portraitFallbackItems(null)).toEqual([]);
   });
 });
 
@@ -84,8 +125,21 @@ describe("stagePortrait", () => {
     expect(stagePortrait(false, covers, null, "X")).toMatchObject({ kind: "cover", cover: { id: "b" } });
   });
 
+  it("sin carátulas en Principal, usa las del respaldo con la misma regla (add-artist-portrait-fallback)", () => {
+    const fallback = { covers: [covers[0]!, covers[1]!], bestRatedId: null };
+    expect(stagePortrait(false, [], null, "X", fallback)).toMatchObject({ kind: "cover", cover: { id: "b" } });
+    expect(stagePortrait(false, [], null, "X", { ...fallback, bestRatedId: "a" })).toMatchObject({ kind: "cover", cover: { id: "a" } });
+  });
+
+  it("Principal manda sobre el respaldo y la foto sobre ambos", () => {
+    const fallback = { covers: [{ id: "z", title: "Z", year: 2024, thumbUrl: "/z" }], bestRatedId: "z" };
+    expect(stagePortrait(false, covers, null, "X", fallback)).toMatchObject({ cover: { id: "b" } });
+    expect(stagePortrait(true, [], null, "X", fallback)).toEqual({ kind: "photo" });
+  });
+
   it("sin foto ni carátulas, las iniciales", () => {
     expect(stagePortrait(false, [], null, "Iron Maiden")).toEqual({ kind: "initials", initials: "IM" });
+    expect(stagePortrait(false, [], null, "Iron Maiden", { covers: [], bestRatedId: null })).toEqual({ kind: "initials", initials: "IM" });
     expect(initialsOf("Metallica")).toBe("M");
     expect(initialsOf("¡Álvaro díaz")).toBe("ÁD");
     expect(initialsOf("  ")).toBe("?");

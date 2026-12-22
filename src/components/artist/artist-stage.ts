@@ -21,8 +21,29 @@ export const WALL_DISTINCT_MAX = 24;
 /** Celdas del muro: 9 columnas × 5 filas en escritorio, 5 × 9 en el teléfono. */
 export const WALL_CELLS = 45;
 
+interface DiscographyItemLike {
+  id: string;
+  title: string;
+  year: number | null;
+  coverThumbUrl: string | null;
+  coverResolved: boolean;
+  community?: { average: number | null; count: number };
+}
+
 interface DiscographyLike {
-  sections: { key: string; items: { id: string; title: string; year: number | null; coverThumbUrl: string | null; coverResolved: boolean }[] }[];
+  sections: { key: string; items: DiscographyItemLike[] }[];
+}
+
+/**
+ * Secciones que respaldan el retrato cuando Principal no tiene ninguna carátula (openspec: add-artist-portrait-fallback),
+ * por orden de preferencia. Apariciones no entra: ahí el artista es invitado en discos de otros.
+ */
+export const PORTRAIT_FALLBACK_SECTIONS = ["singles", "live", "compilations", "other"] as const;
+
+/** Discos de las secciones de respaldo, en el orden de preferencia de sus secciones (la carátula aún sin resolver incluida). */
+export function portraitFallbackItems(discography: DiscographyLike | null): DiscographyItemLike[] {
+  if (!discography) return [];
+  return PORTRAIT_FALLBACK_SECTIONS.flatMap((key) => discography.sections.find((section) => section.key === key)?.items ?? []);
 }
 
 /**
@@ -40,6 +61,40 @@ export function stageCovers(discography: DiscographyLike | null, resolved: Reado
     covers.push({ id: item.id, title: item.title, year: item.year, thumbUrl });
   }
   return covers;
+}
+
+/** Carátulas de la primera sección de respaldo que tenga alguna, y su disco mejor valorado (≥5 valoraciones, como en Principal). */
+export interface PortraitFallback {
+  covers: StageCover[];
+  bestRatedId: string | null;
+}
+
+/**
+ * Carátulas con las que se arma el retrato de un artista sin foto y sin carátulas en Principal (openspec:
+ * add-artist-portrait-fallback): las de la primera sección de `PORTRAIT_FALLBACK_SECTIONS` que tenga alguna. `resolved` suma
+ * las recién resueltas al cargar la página.
+ */
+export function portraitFallback(discography: DiscographyLike | null, resolved: ReadonlyMap<string, string> = new Map()): PortraitFallback {
+  for (const key of PORTRAIT_FALLBACK_SECTIONS) {
+    const items = discography?.sections.find((section) => section.key === key)?.items ?? [];
+    const seen = new Set<string>();
+    const covers: StageCover[] = [];
+    let best: { id: string; average: number; count: number } | null = null;
+    for (const item of items) {
+      const thumbUrl = item.coverResolved ? item.coverThumbUrl : (resolved.get(item.id) ?? null);
+      if (!thumbUrl || seen.has(item.id)) continue;
+      seen.add(item.id);
+      covers.push({ id: item.id, title: item.title, year: item.year, thumbUrl });
+      const average = item.community?.average ?? null;
+      const count = item.community?.count ?? 0;
+      // Mayor media; empate, más valoraciones (la misma regla que `pickBestRated` de Principal).
+      if (average !== null && (best === null || average > best.average || (average === best.average && count > best.count))) {
+        best = { id: item.id, average, count };
+      }
+    }
+    if (covers.length > 0) return { covers, bestRatedId: best?.id ?? null };
+  }
+  return { covers: [], bestRatedId: null };
 }
 
 export interface StageBackdrop {
@@ -98,15 +153,27 @@ export function initialsOf(name: string): string {
   return letters.join("") || "?";
 }
 
+/** La carátula del mejor valorado o, si no lo hay, la del más reciente con año (o la última); `null` sin carátulas. */
+function pickPortraitCover(covers: StageCover[], bestRatedId: string | null): StageCover | null {
+  const best = bestRatedId ? covers.find((cover) => cover.id === bestRatedId) : undefined;
+  if (best) return best;
+  return [...covers].reverse().find((cover) => cover.year !== null) ?? covers[covers.length - 1] ?? null;
+}
+
 /**
  * Retrato: la foto; sin foto, la carátula del disco mejor valorado o, si no lo hay, la del disco principal más reciente
- * con año; sin carátulas, las iniciales.
+ * con año; sin carátulas en Principal, la misma regla sobre la primera sección de respaldo con carátula (`fallback`,
+ * add-artist-portrait-fallback); sin ninguna, las iniciales.
  */
-export function stagePortrait(hasPhoto: boolean, covers: StageCover[], bestRatedId: string | null, name: string): StagePortrait {
+export function stagePortrait(
+  hasPhoto: boolean,
+  covers: StageCover[],
+  bestRatedId: string | null,
+  name: string,
+  fallback: PortraitFallback = { covers: [], bestRatedId: null },
+): StagePortrait {
   if (hasPhoto) return { kind: "photo" };
-  const best = bestRatedId ? covers.find((cover) => cover.id === bestRatedId) : undefined;
-  if (best) return { kind: "cover", cover: best };
-  const latest = [...covers].reverse().find((cover) => cover.year !== null) ?? covers[covers.length - 1];
-  if (latest) return { kind: "cover", cover: latest };
+  const cover = pickPortraitCover(covers, bestRatedId) ?? pickPortraitCover(fallback.covers, fallback.bestRatedId);
+  if (cover) return { kind: "cover", cover };
   return { kind: "initials", initials: initialsOf(name) };
 }
