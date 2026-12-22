@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { artistHref } from "@/lib/catalog-links";
 import { Button } from "@/components/ui/Button";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { ApiError } from "@/lib/api/client";
 import { createListenEntry, deleteListenEntry } from "@/lib/api/diary";
@@ -27,6 +28,8 @@ interface ArtistJourneyManagerProps {
   artistId: string;
   artistName: string;
   artistPhotoUrl: string | null;
+  /** Carátula de respaldo si el artista no tiene foto (add-artist-portrait-fallback). */
+  artistCoverUrl?: string | null;
   initialJourney: ArtistJourneyDetail;
   categoryLabels: Record<ReleaseGroupCategory, string>;
 }
@@ -74,6 +77,7 @@ export function ArtistJourneyManager({
   artistId,
   artistName,
   artistPhotoUrl,
+  artistCoverUrl,
   initialJourney,
   categoryLabels,
 }: ArtistJourneyManagerProps) {
@@ -273,6 +277,8 @@ export function ArtistJourneyManager({
               <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full">
                 <AppImage src={artistPhotoUrl} alt={artistName} fill sizes="4rem" className="object-cover" />
               </div>
+            ) : artistCoverUrl ? (
+              <CoverThumb cover={artistCoverUrl} label="" className="h-16 w-16 rounded-lg" />
             ) : (
               <DiscPlaceholder
                 alt={tCatalog("artist.noPhotoAlt")}

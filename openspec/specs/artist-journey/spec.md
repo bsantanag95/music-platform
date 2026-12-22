@@ -671,16 +671,23 @@ local y guardar en una sola operación" — sin llamar al servidor hasta que el 
 
 ### Requirement: Foto del artista en el encabezado de gestión
 El sistema SHALL mostrar la foto del artista en el encabezado de la página de gestión del
-recorrido cuando el catálogo tiene una foto registrada para ese artista, y un reemplazo neutro —
-mismo tratamiento que el resto del catálogo — cuando no la tiene. El nombre del artista en ese
-mismo encabezado SHALL enlazar a la página de ese artista.
+recorrido cuando el catálogo tiene una foto registrada (no retirada) para ese artista; sin foto, la
+carátula del disco que lo representa (`add-artist-portrait-fallback`, misma regla que su página), dibujada
+como carátula; y solo sin ninguna carátula, un reemplazo neutro — mismo tratamiento que el resto del
+catálogo. Lo mismo SHALL valer para el artista de cada entrada del listado de recorridos (`artistCoverUrl`,
+modos Detallada y Gráfico). El nombre del artista en ese mismo encabezado SHALL enlazar a la página de ese
+artista.
 
 #### Scenario: Foto disponible
 - **WHEN** el artista del recorrido tiene una foto registrada en el catálogo
 - **THEN** el encabezado de la página de gestión la muestra
 
 #### Scenario: Sin foto registrada
-- **WHEN** el artista del recorrido no tiene ninguna foto registrada
+- **WHEN** el artista del recorrido no tiene ninguna foto registrada pero algún disco suyo tiene carátula
+- **THEN** el encabezado muestra esa carátula (la que lo representa en su página)
+
+#### Scenario: Sin foto ni carátulas
+- **WHEN** el artista del recorrido no tiene foto ni ningún disco con carátula
 - **THEN** el encabezado muestra el mismo reemplazo neutro que usa el resto del catálogo para
   artistas sin foto
 

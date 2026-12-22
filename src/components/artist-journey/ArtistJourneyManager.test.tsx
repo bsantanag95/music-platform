@@ -95,13 +95,14 @@ const emptyJourney = () =>
 
 function renderManager(
   over: Partial<ArtistJourneyDetail> = {},
-  props: { artistPhotoUrl?: string | null } = {},
+  props: { artistPhotoUrl?: string | null; artistCoverUrl?: string | null } = {},
 ) {
   return renderWithIntl(
     <ArtistJourneyManager
       artistId="artist-1"
       artistName="Deep Purple"
       artistPhotoUrl={props.artistPhotoUrl ?? null}
+      artistCoverUrl={props.artistCoverUrl ?? null}
       initialJourney={journey(over)}
       categoryLabels={categoryLabels}
     />,
@@ -230,6 +231,12 @@ describe("ArtistJourneyManager", () => {
     it("muestra la foto del artista cuando hay una registrada", () => {
       renderManager({}, { artistPhotoUrl: "https://example.com/photo.jpg" });
       expect(screen.getByAltText("Deep Purple")).toHaveAttribute("src", "https://example.com/photo.jpg");
+    });
+
+    it("sin foto, muestra la carátula de respaldo (add-artist-portrait-fallback)", () => {
+      const { container } = renderManager({}, { artistCoverUrl: "https://covers.example/dp-250.webp" });
+      expect(container.querySelectorAll('img[src*="dp-250"]')).toHaveLength(1);
+      expect(screen.queryByText("Sin foto disponible")).not.toBeInTheDocument();
     });
 
     it("sin foto registrada, muestra el reemplazo neutro", () => {
