@@ -61,7 +61,7 @@ import type { Audience } from "@/services/social/types";
 export type BracketEntityType = "artist" | "release-group" | "recording";
 
 /** Cara de un participante: foto de Commons con su crédito o carátula de 250 px; sin imagen, iniciales sobre un color. */
-export type BracketFace = Pick<DuelSideView, "imageUrl" | "imageCredit" | "initials" | "color">;
+export type BracketFace = Pick<DuelSideView, "imageUrl" | "imageCredit" | "imageKind" | "initials" | "color">;
 
 export type BracketItem = UserListItemEntry & { seed: number; score: LaminaScore | null; face: BracketFace; /** En un cuadro de músicos, hasta dos bandas donde toca el instrumento. */ bands: string[]; listen: ListenLinkView | null };
 
@@ -203,8 +203,8 @@ async function readPicks(listId: string): Promise<BracketPickView[]> {
 }
 
 function faceOf(side: DuelSideView | undefined, target: { id: string; title: string }): BracketFace {
-  if (!side) return { imageUrl: null, imageCredit: null, initials: nameInitials(target.title), color: duelSideColor(target.id) };
-  return { imageUrl: side.imageUrl, imageCredit: side.imageCredit, initials: side.initials, color: side.color };
+  if (!side) return { imageUrl: null, imageCredit: null, imageKind: "photo", initials: nameInitials(target.title), color: duelSideColor(target.id) };
+  return { imageUrl: side.imageUrl, imageCredit: side.imageCredit, imageKind: side.imageKind, initials: side.initials, color: side.color };
 }
 
 async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: boolean }): Promise<BracketDetail> {

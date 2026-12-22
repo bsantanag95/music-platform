@@ -5,7 +5,7 @@ Página pública de un torneo en vivo: votar los cruces de la ronda abierta, seg
 ## Requirements
 ### Requirement: Página del torneo en vivo
 `/live/<id>` SHALL mostrar título, cuenta regresiva de la ronda en curso, todos los cruces de esa ronda para votar en la misma página, el cuadro completo y,
-terminado, el campeón. Cada lado de un cruce SHALL mostrar la foto o la portada del participante, o sus iniciales si no tiene, y tocarla SHALL votarlo. El
+terminado, el campeón. Cada lado de un cruce SHALL mostrar la foto o la portada del participante (la de un artista sin foto es la carátula que representa su retrato) o sus iniciales si no tiene ninguna, y tocarla SHALL votarlo. El
 reparto de un cruce abierto SHALL verse solo tras votarlo, también en el cuadro; el lado votado SHALL distinguirse con texto además de color. «Escuchar» y
 «Comentar» SHALL NOT votar.
 

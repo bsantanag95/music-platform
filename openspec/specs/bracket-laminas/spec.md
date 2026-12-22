@@ -238,7 +238,8 @@ completo SHALL ofrecer «Cambiar un resultado», que abre esa vista.
 
 ### Requirement: Imágenes de los participantes y sus créditos
 El juego y el cuadro SHALL mostrar la foto libre de cada artista o la carátula de cada disco o canción, nunca a más de 250 px, y las iniciales
-sobre un color cuando no hay imagen. Una foto SHALL mostrarse solo con autor y licencia, y sus créditos SHALL estar disponibles, con enlaces, en la misma
+sobre un color cuando no hay imagen. Un artista sin foto libre SHALL mostrar la carátula que representa su retrato (la regla de `artist-header`: Principal y,
+sin carátulas allí, Sencillos, En vivo, Recopilatorios u Otros; nunca Apariciones), como una carátula y no como una foto. Una foto SHALL mostrarse solo con autor y licencia, y sus créditos SHALL estar disponibles, con enlaces, en la misma
 pantalla. La pantalla de juego, que no tiene pie, SHALL dar acceso a la atribución de datos y carátulas que el pie lleva. Una imagen retirada SHALL NOT
 mostrarse.
 
@@ -247,7 +248,11 @@ mostrarse.
 - **THEN** cada mitad muestra su foto y en la pantalla se ven el autor y la licencia de ambas
 
 #### Scenario: Artista sin foto libre
-- **WHEN** uno de los dos no tiene foto con crédito completo
+- **WHEN** uno de los dos no tiene foto con crédito completo pero algún disco propio tiene carátula
+- **THEN** su mitad muestra esa carátula a su tamaño de miniatura, sin crédito de foto
+
+#### Scenario: Artista sin foto ni carátulas
+- **WHEN** uno de los dos no tiene foto con crédito completo ni ningún disco propio con carátula
 - **THEN** su mitad muestra sus iniciales
 
 #### Scenario: Duelo de discos

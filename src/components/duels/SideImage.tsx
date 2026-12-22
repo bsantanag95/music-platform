@@ -1,7 +1,7 @@
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { AppImage } from "@/components/ui/AppImage";
 import type { DuelSideView } from "@/lib/api/schemas/duels";
-import type { DuelEntityType } from "@/lib/duels";
+import { isPhotoSide, type DuelEntityType } from "@/lib/duels";
 
 // La imagen que llena el lado de un duelo, compartida por la tarjeta de duelo y los cruces en vivo (openspec: redesign-live-page). Un artista
 // llena el lado con su foto; un disco o una canción muestra su carátula a su tamaño de miniatura, nunca ampliada, sobre el color del lado.
@@ -15,7 +15,7 @@ export function SideImage({
   coverClass = "size-36 sm:size-40",
   initialsClass = "text-8xl",
 }: {
-  view: Pick<DuelSideView, "imageUrl" | "initials">;
+  view: Pick<DuelSideView, "imageUrl" | "imageKind" | "initials">;
   entityType: DuelEntityType;
   /** El lado que no se eligió. */
   dimmed: boolean;
@@ -26,7 +26,7 @@ export function SideImage({
   initialsClass?: string;
 }) {
   const dim = dimmed ? "saturate-[.3] brightness-[.55]" : "";
-  if (entityType === "artist") {
+  if (isPhotoSide(entityType, view.imageKind)) {
     return view.imageUrl ? (
       <AppImage src={view.imageUrl} alt="" fill sizes={sizes} className={`object-cover object-[center_25%] ${dim}`} />
     ) : (

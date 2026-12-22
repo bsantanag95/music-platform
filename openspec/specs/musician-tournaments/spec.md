@@ -72,10 +72,10 @@ participantes. Sin ese dato MUST NOT mostrarse un texto de relleno.
 ### Requirement: Fotos de los músicos
 Las fotos SHALL cumplir las mismas reglas de licencia y crédito que las de cualquier artista. Al crear un cuadro de músicos, la ficha de los participantes
 sin foto y con la ficha vencida SHALL pedirse en segundo plano, sin demorar la creación y pudiendo descartarse bajo carga. Sin foto disponible MUST verse
-las iniciales.
+la carátula que representa su retrato (artist-header) o, sin carátulas, las iniciales.
 
 #### Scenario: Sin foto libre
-- **WHEN** un participante no tiene una foto con licencia libre
+- **WHEN** un participante no tiene una foto con licencia libre y ningún disco propio con carátula
 - **THEN** se ven sus iniciales y el cuadro se juega igual
 
 #### Scenario: Proveedor caído
