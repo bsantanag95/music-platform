@@ -503,6 +503,36 @@ describe("pestaña Premios (refine-artist-page-phase3)", () => {
   });
 });
 
+describe("retrato sin foto (openspec: add-artist-portrait-fallback)", () => {
+  const withCover = (id: string, section: ArtistDiscographyView["sections"][number]["key"]) => ({ ...item(id, section), coverThumbUrl: `/c/${id}.jpg` });
+  const portraitLabel = (id: string) => artistEs.portraitCover.replace("{title}", `Disco ${id}`);
+
+  it("sin carátulas en Principal, el retrato es la de un sencillo", async () => {
+    mocks.loadDiscography.mockResolvedValue({ ...VIEW, bestRatedId: null, sections: [{ key: "singles", items: [withCover("s1", "singles")] }] });
+    await renderLayout();
+    expect(screen.getByRole("link", { name: portraitLabel("s1") })).toBeInTheDocument();
+  });
+
+  it("Principal manda sobre el respaldo, y Apariciones no cuenta", async () => {
+    mocks.loadDiscography.mockResolvedValue({
+      ...VIEW,
+      bestRatedId: null,
+      sections: [
+        { key: "main", items: [withCover("m1", "main")] },
+        { key: "singles", items: [withCover("s1", "singles")] },
+      ],
+    });
+    await renderLayout();
+    expect(screen.getByRole("link", { name: portraitLabel("m1") })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: portraitLabel("s1") })).not.toBeInTheDocument();
+
+    cleanup();
+    mocks.loadDiscography.mockResolvedValue({ ...VIEW, bestRatedId: null, sections: [{ key: "appearances", items: [withCover("a1", "appearances")] }] });
+    await renderLayout();
+    expect(screen.queryByRole("link", { name: portraitLabel("a1") })).not.toBeInTheDocument();
+  });
+});
+
 describe("foto del artista en la portada (openspec: add-artist-photo-suggestions)", () => {
   const suggest = catalogEs.report.photo.open;
   const revert = catalogEs.report.photo.revert;
