@@ -29,7 +29,7 @@ function actionOf(game: MyGame, username: string): { href: string; key: ActionKe
   return game.hidden ? { href: editor, key: "edit" } : { href: `/users/${encodeURIComponent(username)}/cards/${game.id}`, key: "share" };
 }
 
-function statusOf(game: MyGame, { t, tLamina, format }: MyGameTexts): string {
+export function statusOf(game: MyGame, { t, tLamina, format }: MyGameTexts): string {
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
   switch (game.kind) {
     case "bracket":

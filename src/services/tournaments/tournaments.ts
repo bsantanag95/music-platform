@@ -26,8 +26,6 @@ import { ApiError } from "@/lib/api/errors";
 import { CURATOR_USERNAME } from "@/services/discovery/constants";
 import type { Instrument } from "@/lib/musicians";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail } from "@/services/laminas/brackets";
-import { getProfileByUsername } from "@/services/social/profiles";
-import { audiencesForProfile } from "@/services/social/visibility";
 import { ensureTournamentFresh, type StoredCommunityMatch } from "./recompute";
 
 /** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
@@ -390,77 +388,6 @@ export async function getEntityTournaments(
     })),
     tournamentCount: count?.total ?? 0,
     duels,
-  };
-}
-
-export interface ProfileBracket {
-  id: string;
-  title: string;
-  entityType: TournamentEntityType;
-  instrument: Instrument | null;
-  size: number;
-  champion: DuelSideView | null;
-  /** El torneo, si tiene página. */
-  tournamentId: string | null;
-}
-
-const PROFILE_BRACKETS_SHOWN = 6;
-
-/** Los cuadros de un perfil que quien mira puede ver (spec profile-tournaments), los más recientes primero. */
-export async function listProfileBrackets(username: string, viewerId: string | null): Promise<{ brackets: ProfileBracket[]; total: number }> {
-  const profile = await getProfileByUsername(username, viewerId);
-  const audiences = audiencesForProfile(profile);
-  if (audiences.length === 0) return { brackets: [], total: 0 };
-  const where = and(
-    eq(userList.ownerId, profile.id),
-    eq(userList.kind, "bracket"),
-    inArray(userList.audience, audiences),
-    profile.relation === "self" ? undefined : eq(userList.moderationStatus, "visible"),
-  );
-  const [rows, [count]] = await Promise.all([
-    db
-      .select({
-        id: userList.id,
-        title: userList.title,
-        entityType: userList.entityType,
-        // Participantes, no lugares: un cuadro con pases directos tiene menos (add-bracket-byes).
-        entrants: sql<number>`(SELECT count(*)::int FROM user_list_item i WHERE i.list_id = "user_list"."id")`,
-        tournamentId: userList.tournamentId,
-        instrument: sql<Instrument | null>`(SELECT t.instrument FROM tournament t WHERE t.id = "user_list"."tournament_id")`,
-        hasPage: sql<boolean>`EXISTS (
-          SELECT 1 FROM user_list l JOIN app_user u ON u.id = l.owner_id
-          WHERE l.tournament_id = "user_list"."tournament_id" AND l.kind = 'bracket' AND l.audience = 'public'
-            AND l.moderation_status = 'visible' AND u.profile_visibility = 'public' AND u.deactivated_at IS NULL
-        ) AND NOT EXISTS (
-          SELECT 1 FROM tournament t JOIN user_list o ON o.id = t.origin_list_id JOIN app_user cu ON cu.id = o.owner_id
-          WHERE t.id = "user_list"."tournament_id" AND cu.username = ${CURATOR_USERNAME} AND o.audience <> 'public'
-        )`,
-      })
-      .from(userList)
-      .where(where)
-      .orderBy(desc(userList.updatedAt), desc(userList.id))
-      .limit(PROFILE_BRACKETS_SHOWN),
-    db.select({ total: sql<number>`count(*)::int` }).from(userList).where(where),
-  ]);
-  const champions = await bracketChampions(rows.map((row) => row.id));
-  const byType = new Map<TournamentEntityType, string[]>();
-  for (const row of rows) {
-    const ref = champions.get(row.id);
-    if (ref) byType.set(row.entityType as TournamentEntityType, [...(byType.get(row.entityType as TournamentEntityType) ?? []), ref]);
-  }
-  const sides = new Map<string, DuelSideView>();
-  for (const [type, refs] of byType) for (const [ref, side] of await resolveSides(type, refs)) sides.set(ref, side);
-  return {
-    brackets: rows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      entityType: row.entityType as TournamentEntityType,
-      instrument: row.instrument,
-      size: row.entrants,
-      champion: sides.get(champions.get(row.id) ?? "") ?? null,
-      tournamentId: row.hasPage ? row.tournamentId : null,
-    })),
-    total: count?.total ?? 0,
   };
 }
 

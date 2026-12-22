@@ -20,7 +20,7 @@ interface ProfileSectionHeadingProps {
 // cerraba el perfil.
 export function ProfileSectionHeading({ title, count, more, id, ownerAction }: ProfileSectionHeadingProps) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="relative flex items-baseline justify-between gap-3">
       <h2 id={id} className="flex items-baseline gap-2 font-display text-xl text-paper">
         {title}
         {count != null && <span className="font-data text-xs text-paper-muted">{count}</span>}
