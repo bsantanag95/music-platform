@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { artist, artistFollow } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { journeyStatesForArtists } from "@/services/artist-journeys/artist-journeys";
+import { withPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import type { FollowedArtist } from "@/services/social/artist-following";
 
 // Sección "Exploración" del perfil (openspec: add-artist-following): los
@@ -48,7 +49,8 @@ export const listProfileFollowedArtists = cache(
           id: artist.id,
           name: artist.name,
           type: artist.type,
-          photoUrl: artist.photoUrl,
+          // La foto retirada a pedido no se muestra (ADR 0021).
+          photoUrl: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
         })
         .from(artistFollow)
         .innerJoin(artist, eq(artist.id, artistFollow.artistId))
@@ -66,13 +68,17 @@ export const listProfileFollowedArtists = cache(
     // Faceta de recorrido (openspec: add-artist-journey, D6 de design.md):
     // una sola consulta agregada para todos los artistas de la página, nunca
     // una por artista. Solo del dueño del perfil — nunca del visitante.
-    const journeyStates = await journeyStatesForArtists(
-      profile.id,
-      rows.map((r) => r.id),
-    );
+    const [journeyStates, covered] = await Promise.all([
+      journeyStatesForArtists(
+        profile.id,
+        rows.map((r) => r.id),
+      ),
+      // Carátula de respaldo de quienes no tienen foto, en lote (openspec: add-artist-portrait-fallback).
+      withPortraitCovers(rows),
+    ]);
 
     return {
-      artists: rows.map((row) => ({ ...row, journeyState: journeyStates.get(row.id) })),
+      artists: covered.map((row) => ({ ...row, journeyState: journeyStates.get(row.id) })),
       totalCount,
       page,
       pageSize,

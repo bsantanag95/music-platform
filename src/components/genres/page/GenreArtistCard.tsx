@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { AppImage } from "@/components/ui/AppImage";
 import { Link } from "@/i18n/navigation";
@@ -7,7 +8,7 @@ import type { GenreArtist } from "@/services/genres/artists";
 import { GenreFollowButton } from "./GenreFollowButton";
 
 // Tarjeta de artista de la página de género (openspec: redesign-genre-page y add-genre-artist-discovery):
-// foto con licencia libre o el disco de reemplazo, nombre enlazado, la cantidad de álbumes *del género*
+// foto con licencia libre, la carátula que lo representa (add-artist-portrait-fallback) o el disco de reemplazo, nombre enlazado, la cantidad de álbumes *del género*
 // (o siempre «Discografía sin explorar» cuando la discografía no se recorrió entera: una cantidad parcial se
 // leería como el total), un
 // disco destacado como razón para entrar y, con sesión, «Ya lo conoces» y el botón de seguir. Los enlaces
@@ -25,6 +26,8 @@ export function GenreArtistCard({ artist, authenticated = false }: { artist: Gen
           <div className="relative size-20 overflow-hidden rounded-full border border-ink-border">
             <AppImage src={artist.photoUrl} alt="" fill sizes="5rem" className="object-cover" />
           </div>
+        ) : artist.coverUrl ? (
+          <CoverThumb cover={artist.coverUrl} label="" className="size-20 rounded-lg border border-ink-border" />
         ) : (
           <DiscPlaceholder alt="" className="size-20 rounded-full border border-ink-border" />
         )}

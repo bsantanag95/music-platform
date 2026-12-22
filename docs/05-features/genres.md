@@ -84,7 +84,8 @@ Cada riel tiene "Ver todo →" hacia su pestaña. En escritorio el aside va a la
   (cuadrícula o lista) en la URL, con paginación en servidor. `orden=mejor` con los demás filtros apagados es el orden
   de Explorar. Lo ejecuta `listAlbumsFiltered` (`discovery.ts`), la misma función que ya usan los listados de Explorar.
   Con filtros sin resultados se ofrece "Limpiar filtros"; con el género sin música, el mensaje de género vacío.
-- **Artistas**: los de las semillas del género o de un subgénero (tipo conocido), con foto y "N álbumes del género"
+- **Artistas**: los de las semillas del género o de un subgénero (tipo conocido), con foto (sin foto, la carátula que lo
+  representa, `add-artist-portrait-fallback`; solo sin ninguna, el disco de reemplazo) y "N álbumes del género"
   (los acreditados que cumplen el género, no el total), búsqueda por nombre, filtros de descubrimiento y órdenes (ver
   "Descubrir artistas"). `seguidos` ordena por cantidad de seguidores sin mostrarla.
 - **Listas**: listas públicas de álbumes con ≥ 3 álbumes del género, por guardados y luego por álbumes del género. La

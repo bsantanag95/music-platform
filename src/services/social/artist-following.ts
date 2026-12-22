@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, artistFollow, favorite } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
-import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
+import { withPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { addDays, FUTURE_DAYS, isoDay, PAST_DAYS } from "@/services/home/release-calendar";
 
 // Seguir artista — relación unilateral usuario → artista
@@ -101,12 +101,6 @@ const FOLLOWED_SELECT = {
   // La foto retirada a pedido no se muestra (ADR 0021): igual que en la búsqueda.
   photoUrl: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
 } as const;
-
-/** Suma la carátula de respaldo a los artistas sin foto, en lote (nunca una consulta por artista). */
-async function withPortraitCovers<T extends { id: string; photoUrl: string | null }>(rows: T[]): Promise<(T & { coverUrl: string | null })[]> {
-  const covers = await resolveArtistPortraitCovers(rows.filter((row) => !row.photoUrl).map((row) => row.id));
-  return rows.map((row) => ({ ...row, coverUrl: row.photoUrl ? null : (covers.get(row.id)?.thumbUrl ?? null) }));
-}
 
 export async function listFollowedArtists(
   userId: string,

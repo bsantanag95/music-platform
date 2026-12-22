@@ -135,3 +135,11 @@ export async function resolveArtistPortraitCovers(artistIds: string[]): Promise<
   }
   return result;
 }
+
+/** Suma `coverUrl` a los artistas sin foto de `rows` (con foto: `null`), en lote: una sola resolución para toda la página. */
+export async function withPortraitCovers<T extends { id: string; photoUrl: string | null }>(
+  rows: T[],
+): Promise<(T & { coverUrl: string | null })[]> {
+  const covers = await resolveArtistPortraitCovers(rows.filter((row) => !row.photoUrl).map((row) => row.id));
+  return rows.map((row) => ({ ...row, coverUrl: row.photoUrl ? null : (covers.get(row.id)?.thumbUrl ?? null) }));
+}
