@@ -447,7 +447,30 @@
       "live": "Crea un torneo en vivo",
       "duels": "Crea un enfrentamiento"
     },
-    "progressNote": "Tu año en discos y tus discografías para compartir están en <link>Progreso</link>."
+    "progressNote": "Tu año en discos y tus discografías para compartir están en <link>Progreso</link>.",
+    "profile": {
+      "seeAll": "Ver todo",
+      "votingNow": "Se vota ahora",
+      "upcoming": "Por empezar",
+      "entrants": {
+        "artist": "{count} artistas",
+        "release-group": "{count} discos",
+        "recording": "{count} canciones"
+      },
+      "emptyOwn": "Todavía no creaste ningún juego. Arma un cuadro, abre un torneo en vivo o una liga, o enfrenta a dos artistas.",
+      "pageTitle": "Torneos de {name}",
+      "metaTitle": "Torneos de {name}",
+      "tabsLabel": "Tipo de juego",
+      "tabs": {
+        "all": "Todo",
+        "brackets": "Cuadros",
+        "live": "En vivo",
+        "leagues": "Ligas",
+        "duels": "Enfrentamientos"
+      },
+      "empty": "No hay nada que mostrar aquí.",
+      "emptyOwnTab": "Todavía no creaste nada de este tipo."
+    }
   },
   "keysHintWide": "Usa la flecha hacia la izquierda o hacia arriba para votar por el primero y la flecha hacia la derecha o hacia abajo para el segundo.",
   "photoCredits": {

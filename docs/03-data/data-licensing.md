@@ -195,7 +195,8 @@ La atribución de Wikipedia y de las fotos de Commons (D) no va en el footer: es
 se muestra junto al resumen y bajo la foto, en la página del artista, y junto al texto «Sobre el género» en la
 página de género. Las fotos de artista de un duelo (su página, Inicio y la tanda de Torneos) llevan debajo una línea con autor y licencia,
 con enlaces al archivo y a la licencia; las del cuadro o del torneo en vivo destacados en Torneos, un desplegable «Créditos de las fotos»
-con lo mismo (`src/components/duels/PhotoCredits.tsx`).
+con lo mismo (`src/components/duels/PhotoCredits.tsx`). La sección «Torneos» del perfil y `/users/<nombre>/games` llevan el mismo
+desplegable con las fotos que muestran sus tarjetas (`redesign-profile-tournaments`).
 
 El cuadro de una persona muestra caras de sus participantes (`redesign-bracket-play`): su página y la pública llevan el mismo desplegable, y
 bajo el campeón va su crédito directo. Jugar el cuadro es una pantalla completa que **tapa el pie**: por eso repite dentro, en «Ayuda y

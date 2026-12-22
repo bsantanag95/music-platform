@@ -1,9 +1,10 @@
 // Mis juegos (openspec: split-play-hub-phase2, spec my-games): todo lo que una persona armó o creó, con su estado. Una consulta `UNION ALL`
 // ordena y recorta las cuatro fuentes; después cada tipo lee el detalle de sus ids por lote (design D4). Solo lo creado, nunca lo votado.
+// El perfil (openspec: redesign-profile-tournaments) usa las mismas fuentes con un filtro de visibilidad y las caras de los participantes.
 
 import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { duel, league, leagueSeason, liveMatch, liveTournament, userList, userListItem } from "@/db/schema";
+import { duel, league, leagueEntry, leagueSeason, liveEntry, liveMatch, liveTournament, userList, userListItem } from "@/db/schema";
 import type { Instrument } from "@/lib/musicians";
 import { BRACKET_FORMATS, bracketLayoutOf, bracketSizeOf, roundCount } from "@/lib/brackets/seed";
 import type { DuelEntityType } from "@/lib/duels";
@@ -20,6 +21,8 @@ export type GameTab = (typeof GAME_TABS)[number];
 interface GameBase {
   id: string;
   entityType: DuelEntityType;
+  /** Hasta 4 participantes por siembra o posición, para la imagen de la tarjeta del perfil. Solo si se piden (`faces`). */
+  faces?: DuelSideView[];
 }
 
 interface LaminaGame extends GameBase {
@@ -73,23 +76,35 @@ const LAMINA_GAMES = ["bracket", "tier", "top"] as const;
  * Fuentes de cada pestaña: tipo, id y fecha de la última modificación propia. Votar o cerrar una ronda no toca ninguna: una liga se mueve al
  * empezar una temporada, y un torneo en vivo y un duelo conservan la de su alta.
  */
-function sourcesFor(ownerId: string, tab: GameTab | undefined): SQL {
+/**
+ * Qué ve otra persona (spec profile-tournaments): los cuadros de esas audiencias y nada oculto por moderación. `undefined`, la dueña: todo.
+ * Torneos en vivo, ligas y duelos son públicos: el filtro de audiencia no los toca.
+ */
+export interface GameVisibility {
+  audiences: readonly Audience[];
+}
+
+function sourcesFor(ownerId: string, tab: GameTab | undefined, visibility?: GameVisibility, tabs: readonly GameTab[] = GAME_TABS): SQL {
+  const visible = (alias: string) => (visibility ? sql` AND ${sql.raw(alias)}.moderation_status = 'visible'` : sql``);
+  const audience = visibility
+    ? sql` AND l.audience IN (${visibility.audiences.length > 0 ? sql.join(visibility.audiences.map((value) => sql`${value}`), sql`, `) : sql`NULL`})`
+    : sql``;
   const lists = (kinds: SQL) =>
-    sql`SELECT l.kind AS kind, l.id AS id, l.updated_at AS at FROM user_list l WHERE l.owner_id = ${ownerId} AND l.kind IN (${kinds})`;
+    sql`SELECT l.kind AS kind, l.id AS id, l.updated_at AS at FROM user_list l WHERE l.owner_id = ${ownerId} AND l.kind IN (${kinds})${audience}${visible("l")}`;
   const sources: Record<GameTab, SQL> = {
     brackets: lists(sql`'bracket'`),
     rankings: lists(sql`'tier', 'top'`),
-    leagues: sql`SELECT 'league' AS kind, g.id AS id, (SELECT max(se.created_at) FROM league_season se WHERE se.league_id = g.id) AS at FROM league g WHERE g.owner_id = ${ownerId}`,
-    live: sql`SELECT 'live' AS kind, t.id AS id, t.created_at AS at FROM live_tournament t WHERE t.owner_id = ${ownerId}`,
+    leagues: sql`SELECT 'league' AS kind, g.id AS id, (SELECT max(se.created_at) FROM league_season se WHERE se.league_id = g.id) AS at FROM league g WHERE g.owner_id = ${ownerId}${visible("g")}`,
+    live: sql`SELECT 'live' AS kind, t.id AS id, t.created_at AS at FROM live_tournament t WHERE t.owner_id = ${ownerId}${visible("t")}`,
     duels: sql`SELECT 'duel' AS kind, d.id AS id, d.created_at AS at FROM duel d WHERE d.created_by = ${ownerId} AND d.kind = 'direct'`,
   };
-  return tab ? sources[tab] : sql.join(GAME_TABS.map((key) => sources[key]), sql` UNION ALL `);
+  return tab ? sources[tab] : sql.join(tabs.map((key) => sources[key]), sql` UNION ALL `);
 }
 
 /** Cuántos hay en cada pestaña. */
-export async function countMyGames(ownerId: string): Promise<MyGameCounts> {
+export async function countMyGames(ownerId: string, visibility?: GameVisibility, tabs: readonly GameTab[] = GAME_TABS): Promise<MyGameCounts> {
   const rows = await db.execute<{ kind: MyGame["kind"]; n: number }>(
-    sql`SELECT kind, count(*)::int AS n FROM (${sourcesFor(ownerId, undefined)}) s GROUP BY kind`,
+    sql`SELECT kind, count(*)::int AS n FROM (${sourcesFor(ownerId, undefined, visibility, tabs)}) s GROUP BY kind`,
   );
   const of = new Map([...rows].map((row) => [row.kind, Number(row.n)]));
   const n = (kind: MyGame["kind"]) => of.get(kind) ?? 0;
@@ -98,17 +113,74 @@ export async function countMyGames(ownerId: string): Promise<MyGameCounts> {
 
 export async function listMyGames(
   ownerId: string,
-  { tab, limit = LISTING_PAGE_SIZE, offset = 0 }: { tab?: GameTab; limit?: number; offset?: number } = {},
+  {
+    tab,
+    limit = LISTING_PAGE_SIZE,
+    offset = 0,
+    visibility,
+    tabs = GAME_TABS,
+    faces = false,
+  }: { tab?: GameTab; limit?: number; offset?: number; visibility?: GameVisibility; tabs?: readonly GameTab[]; faces?: boolean } = {},
 ): Promise<MyGame[]> {
   const rows = [
     ...(await db.execute<{ kind: MyGame["kind"]; id: string }>(
-      sql`SELECT kind, id FROM (${sourcesFor(ownerId, tab)}) s ORDER BY at DESC, id DESC LIMIT ${limit} OFFSET ${offset}`,
+      sql`SELECT kind, id FROM (${sourcesFor(ownerId, tab, visibility, tabs)}) s ORDER BY at DESC, id DESC LIMIT ${limit} OFFSET ${offset}`,
     )),
   ];
   const idsOf = (...kinds: string[]) => rows.filter((row) => kinds.includes(row.kind)).map((row) => row.id);
   const details = await Promise.all([laminaGames(idsOf(...LAMINA_GAMES)), leagueGames(idsOf("league")), liveGames(idsOf("live")), duelGames(idsOf("duel"))]);
   const byId = new Map(details.flat().map((game) => [game.id, game]));
-  return rows.flatMap((row) => byId.get(row.id) ?? []);
+  const games = rows.flatMap((row) => byId.get(row.id) ?? []);
+  return faces ? withFaces(games) : games;
+}
+
+/** Participantes que se muestran en la tarjeta. */
+const FACES = 4;
+
+/** Las caras de cada cuadro, torneo en vivo y liga, por lote: una consulta por fuente y una por tipo de entidad. */
+async function withFaces(games: MyGame[]): Promise<MyGame[]> {
+  const ids = (kind: MyGame["kind"]) => games.filter((game) => game.kind === kind).map((game) => game.id);
+  const ranked = (partition: SQL, order: SQL) => sql`row_number() OVER (PARTITION BY ${partition} ORDER BY ${order})`;
+  const [brackets, lives, leagues] = await Promise.all([
+    ids("bracket").length === 0
+      ? []
+      : db
+          .select({
+            id: userListItem.listId,
+            ref: sql<string>`COALESCE(${userListItem.artistId}, ${userListItem.releaseGroupId}, ${userListItem.recordingId})`,
+            n: ranked(sql`${userListItem.listId}`, sql`${userListItem.position}, ${userListItem.id}`).as("n"),
+          })
+          .from(userListItem)
+          .where(inArray(userListItem.listId, ids("bracket"))),
+    ids("live").length === 0
+      ? []
+      : db
+          .select({ id: liveEntry.tournamentId, ref: sql<string>`${liveEntry.ref}`, n: ranked(sql`${liveEntry.tournamentId}`, sql`${liveEntry.position}`).as("n") })
+          .from(liveEntry)
+          .where(inArray(liveEntry.tournamentId, ids("live"))),
+    ids("league").length === 0
+      ? []
+      : db
+          .select({
+            id: leagueSeason.leagueId,
+            ref: sql<string>`${leagueEntry.ref}`,
+            // La temporada más nueva primero; dentro, por posición.
+            n: ranked(sql`${leagueSeason.leagueId}`, sql`${leagueSeason.number} DESC, ${leagueEntry.position}, ${leagueEntry.divisionId}`).as("n"),
+          })
+          .from(leagueEntry)
+          .innerJoin(leagueSeason, eq(leagueSeason.id, leagueEntry.seasonId))
+          .where(inArray(leagueSeason.leagueId, ids("league"))),
+  ]);
+  const refsOf = new Map<string, string[]>();
+  for (const row of [...brackets, ...lives, ...leagues].sort((x, y) => Number(x.n) - Number(y.n))) {
+    if (Number(row.n) > FACES) continue;
+    refsOf.set(row.id, [...(refsOf.get(row.id) ?? []), row.ref]);
+  }
+  const sides = await sidesOf(games.flatMap((game) => (refsOf.get(game.id) ?? []).map((ref) => ({ entityType: game.entityType, ref }))));
+  return games.map((game) => {
+    const refs = refsOf.get(game.id);
+    return refs ? { ...game, faces: refs.flatMap((ref) => sides.get(ref) ?? []) } : game;
+  });
 }
 
 /** Lados del catálogo de tipos mezclados: una consulta por tipo. */

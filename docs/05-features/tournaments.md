@@ -166,7 +166,7 @@ El torneo tiene su propia página con el cuadro, los grupos o la tabla, y cada d
 | Superficie | Qué muestra |
 |---|---|
 | **Artista, disco y canción** | Sección "Torneos": palmarés (🏆 campeón, finalista), torneos en curso con "Vota ahora", división actual en las ligas ("Primera · Liga Pop · 3.º") e historial cara a cara destacado. |
-| **Perfil** | Torneos creados y torneos jugados; quizá un "olfato" (cuántas veces votó por el que terminó ganando). Respeta la audiencia. |
+| **Perfil** | Sección «Torneos»: lo que la persona creó (cuadros, torneos en vivo, ligas, enfrentamientos) con imagen y estado, y `/users/<nombre>/games` con todo (`redesign-profile-tournaments`). Lo jugado y el "olfato" siguen por definir. Respeta la audiencia. |
 | **Header** | **Torneos** (`/tournaments`): portada con lo que se vota ahora y una vista por tipo (Cuadros, En vivo, Enfrentamientos, Ligas). Las tier lists y los Tops viven en Listas (§11 T9). |
 | **Inicio sin sesión** | Un duelo destacado que se vota de inmediato, sin cuenta: el gancho de entrada más directo de la página. |
 | **Inicio con sesión** | "Tus duelos de hoy" (jornadas de las ligas y torneos que sigues) y los torneos de la gente que sigues. |
@@ -414,3 +414,20 @@ Mockups en `mockups/live-2026-12/`; elegida la B, «Cartel». `/live/<id>` va a 
 - **Contrato:** `list.event = "completed"` y `list.champion` (`docs/04-api/contracts.md`).
 - **El diario no.** `/me/diary` es el diario de escucha (una escucha de un disco, canción o artista con su contexto y reacción): un cuadro
   no es una escucha. El resultado de un cuadro está en el estante «Torneos» del perfil, en «Juegos» y en la actividad.
+
+## «Torneos» en el perfil (`redesign-profile-tournaments`, 2026-12-22)
+
+Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A · Vitrina**.
+
+- **Qué entra:** lo que la persona creó, no lo que votó: sus cuadros (según su audiencia), torneos en vivo, ligas y enfrentamientos, lo más
+  reciente primero. Las tier lists y los Tops no salen en el perfil (queda para otro cambio). Las fuentes y el estado son los de «Mis juegos»
+  (`services/play/my-games.ts`) con un filtro de visibilidad; `services/play/profile-games.ts` los envuelve para el perfil.
+- **Visibilidad:** nada si quien mira no puede ver el perfil. Torneos en vivo, ligas y enfrentamientos son públicos, pero solo salen en un perfil
+  que se puede ver. Lo oculto por moderación solo lo ve la dueña, marcado. Mostrarlos hace visible quién los creó: lo dice Privacidad.
+- **Tarjeta** (`components/profiles/ProfileGameCard.tsx`): imagen 16:9 con el campeón, hasta cuatro participantes por siembra o posición, o los
+  dos lados de un enfrentamiento con «VS»; encima, el campeón, «Se vota ahora», «Por empezar» o los cruces que faltan. Debajo, tipo (y audiencia
+  de un cuadro para la dueña), título y una línea de datos. Toda la tarjeta es un enlace: cuadro → `/users/<nombre>/cards/<id>`, en vivo →
+  `/live/<id>`, liga → `/leagues/<id>`, enfrentamiento → `/duels/<id>`.
+- **Sección:** hasta 6, el total y «Ver todo»; tres columnas desde `lg`, dos desde `sm` y una tira que se desliza en el teléfono. La dueña tiene
+  «Crear» (el menú de Torneos) y, sin juegos, un aviso. «Créditos de las fotos» plegado debajo.
+- **Página** `/users/<nombre>/games`: pestañas por tipo con su cuenta (las vacías no se muestran), la misma tarjeta y paginación.

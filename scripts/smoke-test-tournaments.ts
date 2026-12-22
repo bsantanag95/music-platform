@@ -36,14 +36,15 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, tournaments, recompute, duels, share] = await Promise.all([
+  const [brackets, tournaments, recompute, duels, share, profileGames] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/tournaments/tournaments"),
     import("../src/services/tournaments/recompute"),
     import("../src/services/duels/duels"),
     import("../src/services/share/targets/tournament"),
+    import("../src/services/play/profile-games"),
   ]);
-  return { brackets, tournaments, recompute, duels, share };
+  return { brackets, tournaments, recompute, duels, share, profileGames };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_tourn_${label}_${suffix}`, email: `smoke_tourn_${label}_${suffix}@example.test` });
@@ -81,7 +82,7 @@ void runSmoke({
   name: "tournaments",
   cleanup,
   async run({ check }) {
-    const { brackets, tournaments, recompute, duels, share } = await loadServices();
+    const { brackets, tournaments, recompute, duels, share, profileGames } = await loadServices();
     const [ana, leo, mia, zoe, eva] = ["ana", "leo", "mia", "zoe", "eva"].map(newUser) as [
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
@@ -224,9 +225,10 @@ void runSmoke({
     check(loser.palmares.length === 0 && loser.tournamentCount >= 1, "quien no llegó a la final aparece en el torneo pero no en el palmarés");
 
     // Perfil e imagen.
-    const profile = await tournaments.listProfileBrackets(ana.username, null);
-    check(profile.brackets[0]?.id === original.id && profile.brackets[0].tournamentId === tournamentId, "el perfil muestra el cuadro público con su torneo");
-    check((await tournaments.listProfileBrackets(leo.username, null)).total === 0, "el cuadro privado no sale en el perfil");
+    const profile = await profileGames.listProfileGames(ana.username, null);
+    check(profile.some((game) => game.id === original.id && game.kind === "bracket" && (game.faces?.length ?? 0) > 0), "el perfil muestra el cuadro público con sus caras");
+    check(profileGames.totalOf(await profileGames.countProfileGames(leo.username, null)) === 0, "el cuadro privado no sale en el perfil");
+    check((await profileGames.listProfileGames(leo.username, leo.id)).length > 0, "su dueño sí lo ve");
     const target = await share.loadTournamentTarget(tournamentId, "es");
     check(target?.card.media.type === "typographic" && target.card.bracket?.champion !== null, "la imagen del torneo es solo texto, con el campeón");
 
