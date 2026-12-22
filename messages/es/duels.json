@@ -546,8 +546,32 @@
       "discography": "De un artista",
       "ratings": "Mis valoraciones",
       "favorites": "Mis favoritos",
+      "award": "De un premio",
+      "curated": "De una lista oficial",
       "list": "Una lista",
       "manual": "Los elijo yo"
+    },
+    "catalog": {
+      "fromAward": "Cargar desde un premio",
+      "fromAwardHelp": "Elige un premio y una edición, o «Ganadores de todos los años», y una categoría. Se cargan sus nominados o ganadores del catálogo y puedes quitar, agregar y ordenar antes de crear. Solo aparecen categorías con 4 o más.",
+      "fromList": "Cargar desde una lista oficial",
+      "fromListHelp": "Las listas editoriales publicadas del tipo elegido, con 4 o más ítems. Se cargan en su orden y puedes cambiarlos antes de crear.",
+      "award": "Premio",
+      "edition": "Edición",
+      "category": "Categoría",
+      "list": "Lista",
+      "choose": "Elige…",
+      "winners": "Ganadores de todos los años",
+      "loading": "Cargando…",
+      "failed": "No se pudo cargar. Vuelve a elegir para reintentar.",
+      "loaded": "{count, plural, one {Se cargó # participante.} other {Se cargaron # participantes.}} Puedes cambiarlos abajo.",
+      "noAwards": "Todavía no hay premios cargados.",
+      "noCategories": "Esa edición no tiene categorías con 4 o más participantes del catálogo.",
+      "noLists": "No hay listas oficiales de este tipo con 4 o más ítems.",
+      "suggestedTitle": {
+        "nominees": "Nominados a {category} · {award} {year}",
+        "winners": "Ganadores de {category} · {award}"
+      }
     },
     "artist": "¿De qué artista?",
     "change": "Cambiar",

@@ -19,6 +19,7 @@ import { BRACKET_MAX_SIZE, layoutSizes, type BracketLayout } from "@/lib/bracket
 import { bracketStatus } from "@/lib/games/form-status";
 import { previewGroups, previewRounds } from "@/lib/games/preview";
 import { INSTRUMENTS, participantKind, type Instrument } from "@/lib/musicians";
+import { AwardSource, ListSource, type LoadedSource } from "./CatalogSource";
 import { LaminaSourcePanel } from "./LaminaSourcePanel";
 import { MusicianSuggestions } from "./MusicianSuggestions";
 import { useLaminaSource } from "./use-lamina-source";
@@ -32,11 +33,16 @@ type EntityType = "artist" | "release-group" | "recording";
 /** Lo que se elige en el formulario: los músicos son artistas con instrumento. */
 type Kind = EntityType | "musician";
 const KINDS = ["artist", "musician", "release-group", "recording"] as const satisfies readonly Kind[];
-const SOURCES = ["discography", "ratings", "favorites", "list", "manual"] as const;
-/** Un torneo oficial sale de datos públicos del catálogo: nada de las notas, favoritos ni listas de quien lo arma. */
-const OFFICIAL_SOURCES = ["discography", "manual"] as const satisfies readonly (typeof SOURCES)[number][];
+const SOURCES = ["discography", "ratings", "favorites", "list", "award", "curated", "manual"] as const;
 type Source = (typeof SOURCES)[number];
+/** Un torneo oficial sale de datos públicos del catálogo: nada de las notas, favoritos ni listas de quien lo arma. */
+const OFFICIAL_SOURCES = ["discography", "award", "curated", "manual"] as const satisfies readonly Source[];
+/** Un artista no tiene discografía ni notas de discos: se carga de un premio o una lista oficial, o se busca. */
+const ARTIST_SOURCES = ["award", "curated", "manual"] as const satisfies readonly Source[];
 const hasSources = (kind: Kind) => kind === "release-group" || kind === "recording";
+/** Las fuentes de cada tipo; los músicos solo se buscan (sin fuente que elegir). */
+const sourceOptions = (kind: Kind, official: boolean): readonly Source[] =>
+  kind === "musician" ? [] : kind === "artist" ? ARTIST_SOURCES : official ? OFFICIAL_SOURCES : SOURCES;
 
 /** Lo más que devuelve el pedido de candidatos de una fuente. */
 const SOURCE_LIMIT = 50;
@@ -51,13 +57,25 @@ const fromLamina = ({ target, score }: LaminaCandidate): Entrant => ({
   resolved: true,
 });
 
-export function BracketCreateForm({ canPublishOfficial = false }: { /** Un admin (`editorial.publish`) puede armarlo como torneo oficial de la página. */ canPublishOfficial?: boolean }) {
+export function BracketCreateForm({
+  canPublishOfficial = false,
+  awardNames = {},
+}: {
+  /** Un admin (`editorial.publish`) puede armarlo como torneo oficial de la página. */
+  canPublishOfficial?: boolean;
+  /** Nombre de cada premio por su identificador, en el idioma de quien mira (si falta uno, se muestra el identificador). */
+  awardNames?: Readonly<Record<string, string>>;
+}) {
   const t = useTranslations("duels.gameForm");
   const tCreate = useTranslations("laminas.bracket.create");
   const router = useRouter();
   const [kind, setKind] = useState<Kind>("release-group");
   const [instrument, setInstrument] = useState<Instrument | null>(null);
   const [source, setSource] = useState<Source>("discography");
+  // El nombre que propone la fuente del catálogo (premio o lista); `null` mientras no se cargó nada.
+  const [catalogTitle, setCatalogTitle] = useState<string | null>(null);
+  // Cambia cuando la persona cambia el tipo: el selector de premios empieza de cero (cargar una categoría de artistas también cambia el tipo, y no).
+  const [sourceKey, setSourceKey] = useState(0);
   const [layout, setLayout] = useState<BracketLayout>("knockout");
   const [official, setOfficial] = useState(false);
   const [artist, setArtist] = useState<Entrant | null>(null);
@@ -72,8 +90,11 @@ export function BracketCreateForm({ canPublishOfficial = false }: { /** Un admin
   const entityType: EntityType = musicians ? "artist" : kind;
   const catalogType = entityType === "recording" ? "recording" : "release-group";
   const minSize = layoutSizes(layout)[0]!;
-  const fromDiscography = hasSources(kind) && source === "discography";
-  const fromPanel = hasSources(kind) && (source === "ratings" || source === "favorites" || source === "list");
+  const options = sourceOptions(kind, official);
+  const current: Source = options.includes(source) ? source : "manual";
+  const fromDiscography = hasSources(kind) && current === "discography";
+  const fromPanel = hasSources(kind) && (current === "ratings" || current === "favorites" || current === "list");
+  const fromCatalog = current === "award" || current === "curated";
 
   const panel = useLaminaSource({ entityType: catalogType, slots: BRACKET_MAX_SIZE, limit: SOURCE_LIMIT });
   const discography = useDiscography(catalogType, fromDiscography ? (artist?.id ?? null) : null);
@@ -103,9 +124,11 @@ export function BracketCreateForm({ canPublishOfficial = false }: { /** Un admin
   const seeds = musicians || official ? ids : proposeSeeds(ids, new Map(entrants.map((entrant) => [entrant.id, entrant.score])), BRACKET_MAX_SIZE);
 
   const suggestion =
-    fromDiscography && artist
-      ? tCreate("suggestedTitle.discography", { artist: artist.title })
-      : tCreate("suggestedTitle.generic", { kind: tCreate(`kinds.${participantKind(entityType, instrument)}`) });
+    fromCatalog && catalogTitle
+      ? catalogTitle
+      : fromDiscography && artist
+        ? tCreate("suggestedTitle.discography", { artist: artist.title })
+        : tCreate("suggestedTitle.generic", { kind: tCreate(`kinds.${participantKind(entityType, instrument)}`) });
   const title = editedTitle ?? suggestion;
   const status = bracketStatus({
     count: ids.length,
@@ -118,7 +141,17 @@ export function BracketCreateForm({ canPublishOfficial = false }: { /** Un admin
   function chooseSource(next: Source) {
     if (next === source) return;
     setSource(next);
-    panel.setSource(next === "discography" ? "manual" : next);
+    setCatalogTitle(null);
+    panel.setSource(next === "ratings" || next === "favorites" || next === "list" ? next : "manual");
+  }
+
+  /** Lo que cargó una fuente del catálogo: el tipo de la categoría o de la lista, los participantes y el nombre propuesto. */
+  function loadCatalog({ entityType: type, entrants: loaded, title: proposed }: LoadedSource) {
+    setKind(type);
+    setInstrument(null);
+    setKept(null);
+    setCatalogTitle(proposed);
+    setManual(loaded.slice(0, BRACKET_MAX_SIZE).map(fromDetails));
   }
 
   function chooseOfficial(next: boolean) {
@@ -136,6 +169,8 @@ export function BracketCreateForm({ canPublishOfficial = false }: { /** Un admin
     setInstrument(null);
     setManual([]);
     setKept(null);
+    setCatalogTitle(null);
+    setSourceKey(sourceKey + 1);
   }
 
   function chooseArtist(next: Entrant | null) {
@@ -199,9 +234,21 @@ export function BracketCreateForm({ canPublishOfficial = false }: { /** Un admin
         </GameField>
       ) : null}
 
-      {hasSources(kind) ? (
+      {options.length > 0 ? (
         <GameField label={t("source")}>
-          <Choice options={(official ? OFFICIAL_SOURCES : SOURCES).map((value) => ({ value, label: t(`sources.${value}`) }))} value={source} onChange={chooseSource} />
+          <Choice options={options.map((value) => ({ value, label: t(`sources.${value}`) }))} value={current} onChange={chooseSource} />
+        </GameField>
+      ) : null}
+
+      {current === "award" ? (
+        <GameField label={t("catalog.fromAward")} help={t("catalog.fromAwardHelp")}>
+          <AwardSource key={sourceKey} awardNames={awardNames} onLoad={loadCatalog} />
+        </GameField>
+      ) : null}
+
+      {current === "curated" ? (
+        <GameField label={t("catalog.fromList")} help={t("catalog.fromListHelp")}>
+          <ListSource key={entityType} entityType={entityType} onLoad={loadCatalog} />
         </GameField>
       ) : null}
 

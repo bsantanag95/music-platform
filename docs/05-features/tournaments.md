@@ -449,3 +449,19 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   la comunidad sale desde 3 jugadas. El cuadro oficial no se juega desde su página y no cuenta como jugada.
 - **Después.** Nominados de un premio y criterios del catálogo como fuente, el destacado en Inicio, propuestas de curadores, borrar y el
   juego anónimo.
+
+## Fuentes de participantes del catálogo (`add-tournament-entrant-sources`, 2026-12-22)
+
+- **Qué hay.** El editor de cuadros suma dos fuentes, para cualquier persona (son datos públicos del catálogo): **«De un premio»** y **«De una lista
+  oficial»**. Se ofrecen en discos y canciones (junto a la discografía) y en artistas, y en un torneo oficial se quedan las de datos públicos (discografía,
+  premio, lista oficial y buscador); las de datos privados (valoraciones, favoritos, mis listas) siguen sin ofrecerse. Los músicos solo se buscan.
+- **Un premio.** Premio → edición (un año, o «Ganadores de todos los años») → categoría. Carga los nominados en el orden curado o, con «Ganadores», el
+  ganador de cada ceremonia de la más reciente a la más antigua. Solo entran los resueltos contra el catálogo y solo se ofrecen categorías con 4 o más. El tipo
+  del cuadro es el de la categoría (cambia solo). Nombre propuesto: «Nominados a X · Premio año» o «Ganadores de X · Premio».
+- **Una lista oficial.** Las listas editoriales publicadas del tipo con 4 o más ítems, incluidas las colecciones de Explorar (por ahí entran los criterios de
+  género y década que ya generan las plantillas), en su orden. Nombre propuesto: el título de la lista.
+- **Cómo se crea.** Las fuentes solo llenan la selección del formulario: se puede quitar, agregar y reordenar antes de crear, y crear sigue siendo
+  `source: { type: 'picked', targetIds }`. Con más de 64 entran los primeros 64 (en un torneo oficial no se siembra por notas, así que es el orden de la fuente).
+- **Dónde.** `services/games/award-sources.ts` y `list-sources.ts`; se piden por `POST /api/me/game-entrants` (formas `awardEditionIds` y `listId`) y se
+  eligen con `GET /api/me/game-sources/awards|lists` (`docs/04-api/contracts.md`). Sin migración.
+- **No entra:** criterios libres por género, década o año como fuente propia, destacar el torneo en Inicio y las propuestas de curadores.

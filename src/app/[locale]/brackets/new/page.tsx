@@ -19,11 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function NewBracketPage({ searchParams }: { searchParams?: Promise<{ from?: string }> }) {
-  const [tLamina, user, query] = await Promise.all([
+  const [tLamina, tAwards, user, query] = await Promise.all([
     getTranslations("laminas"),
+    getTranslations("awards"),
     requirePageUser(),
     searchParams,
   ]);
+  // Los nombres de los premios van como dato: son del catálogo, no de la interfaz, y el formulario los muestra en su selector.
+  const awardNames = tAwards.raw("names") as Record<string, string>;
   const canPublishOfficial = await userHasPermission(user.id, "editorial.publish");
   const inspirationId = parseLaminaIntent(query?.from);
   const invitation = inspirationId ? await getBracketInvitation(inspirationId, user.id) : null;
@@ -47,7 +50,7 @@ async function NewBracketPage({ searchParams }: { searchParams?: Promise<{ from?
           )}
         </section>
       ) : null}
-      <BracketCreateForm canPublishOfficial={canPublishOfficial} />
+      <BracketCreateForm canPublishOfficial={canPublishOfficial} awardNames={awardNames} />
     </GameCreateShell>
   );
 }

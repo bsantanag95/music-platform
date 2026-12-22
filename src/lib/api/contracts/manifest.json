@@ -2342,6 +2342,37 @@
     },
     {
       "method": "GET",
+      "route": "/api/me/game-sources/awards",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/games",
+          "name": "AwardSourceCategoriesResponseSchema"
+        },
+        {
+          "module": "@/lib/api/schemas/games",
+          "name": "AwardSourcesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/games.ts:23",
+        "src/lib/api/games.ts:29"
+      ]
+    },
+    {
+      "method": "GET",
+      "route": "/api/me/game-sources/lists",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/games",
+          "name": "ListSourcesResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/games.ts:33"
+      ]
+    },
+    {
+      "method": "GET",
       "route": "/api/me/lists",
       "schemas": [
         {

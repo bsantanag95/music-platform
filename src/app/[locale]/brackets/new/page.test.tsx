@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ID = "5e0ce000-0000-4000-8000-000000000001";
 const mocks = vi.hoisted(() => ({ invitation: vi.fn(), canPublish: vi.fn() }));
-vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => Object.assign((key: string) => key, { raw: () => ({ grammy: "Premios Grammy" }) }) }));
 vi.mock("@/i18n/client-messages", () => ({ withClientMessages: (_scope: string, Page: unknown) => Page }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("@/services/auth/page-auth", () => ({ requirePageUser: async () => ({ id: "u1", username: "ana" }) }));
@@ -20,7 +20,9 @@ vi.mock("@/components/games/GameCreateShell", () => ({
   ),
 }));
 vi.mock("@/components/laminas/BracketCreateForm", () => ({
-  BracketCreateForm: ({ canPublishOfficial }: { canPublishOfficial?: boolean }) => <div data-form="bracket" data-official={String(canPublishOfficial)} />,
+  BracketCreateForm: ({ canPublishOfficial, awardNames }: { canPublishOfficial?: boolean; awardNames?: Record<string, string> }) => (
+    <div data-form="bracket" data-official={String(canPublishOfficial)} data-awards={Object.keys(awardNames ?? {}).join()} />
+  ),
 }));
 vi.mock("@/components/laminas/PlayTournamentButton", () => ({ PlayTournamentButton: () => <button>jugar</button> }));
 
@@ -39,6 +41,8 @@ describe("/brackets/new", () => {
   it("la opción de torneo oficial solo llega a quien puede publicar (add-official-tournaments)", async () => {
     const { container, unmount } = await open({});
     expect(container.querySelector("[data-form]")).toHaveAttribute("data-official", "false");
+    // Los nombres de los premios llegan al formulario como dato (add-tournament-entrant-sources).
+    expect(container.querySelector("[data-form]")).toHaveAttribute("data-awards", "grammy");
     unmount();
     mocks.canPublish.mockResolvedValue(true);
     const admin = await open({});

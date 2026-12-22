@@ -6,11 +6,27 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 // Alta de un cuadro (openspec: redesign-game-creation-forms): vista previa, estado, discografía editable y nombre propuesto. Y de músicos
 // (add-musician-tournaments): instrumento obligatorio, sugerencias y buscador sin grupos.
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), musicians: vi.fn(), push: vi.fn(), search: vi.fn(), resolve: vi.fn(), suggest: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  create: vi.fn(),
+  musicians: vi.fn(),
+  push: vi.fn(),
+  search: vi.fn(),
+  resolve: vi.fn(),
+  suggest: vi.fn(),
+  awards: vi.fn(),
+  categories: vi.fn(),
+  lists: vi.fn(),
+}));
 
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/api/laminas", () => ({ createBracket: mocks.create, getMusicianSuggestions: mocks.musicians }));
-vi.mock("@/lib/api/games", () => ({ resolveGameEntrants: mocks.resolve, suggestGameEntrants: mocks.suggest }));
+vi.mock("@/lib/api/games", () => ({
+  resolveGameEntrants: mocks.resolve,
+  suggestGameEntrants: mocks.suggest,
+  listAwardSources: mocks.awards,
+  listAwardCategories: mocks.categories,
+  listListSources: mocks.lists,
+}));
 vi.mock("@/components/quick-actions/use-target-search", () => ({ useTargetSearch: mocks.search }));
 vi.mock("./use-lamina-source", () => ({ useLaminaSource: () => ({ source: "manual", setSource: vi.fn(), selected: [] }) }));
 vi.mock("./LaminaSourcePanel", () => ({ LaminaSourcePanel: () => null }));
@@ -34,6 +50,13 @@ const ARTISTS = [
   { type: "artist", id: id(5), title: "Jimi Hendrix", subtitle: null, year: null, coverThumbUrl: null, artistType: "unknown" },
 ];
 
+const CEREMONY_2025 = "80000000-0000-4000-8000-000000000025";
+const CEREMONY_2024 = "80000000-0000-4000-8000-000000000024";
+const LIST_ID = "80000000-0000-4000-8000-0000000000a1";
+const ALBUM_OF_THE_YEAR = { editionIds: [id(60)], key: "album", name: { es: "Álbum del año", en: "Album of the Year" }, entityType: "release-group", tier: "general", entrants: 5 };
+const NEW_ARTIST = { editionIds: [id(61)], key: "new", name: { es: "Artista revelación", en: "Best New Artist" }, entityType: "artist", tier: "general", entrants: 4 };
+const five = [1, 2, 3, 4, 5].map((n) => entrant(n, `Disco ${n}`));
+
 const press = (name: string | RegExp) => screen.getByRole("button", { name });
 const submit = () => press("Crear cuadro");
 const status = () => screen.getByRole("status");
@@ -52,6 +75,9 @@ beforeEach(() => {
   mocks.create.mockResolvedValue({ id: "b1" });
   mocks.suggest.mockResolvedValue([]);
   mocks.resolve.mockResolvedValue([]);
+  mocks.awards.mockResolvedValue([{ slug: "grammy", kind: "competition", ceremonies: [{ id: CEREMONY_2025, year: 2025 }, { id: CEREMONY_2024, year: 2024 }] }]);
+  mocks.categories.mockResolvedValue([ALBUM_OF_THE_YEAR, NEW_ARTIST]);
+  mocks.lists.mockResolvedValue([{ id: LIST_ID, title: "Discos de culto", count: 6 }]);
   mocks.musicians.mockResolvedValue({ musicians: [musician(6, "Brian May", ["Queen"]), musician(7, "David Gilmour", ["Pink Floyd"]), musician(8, "Tony Iommi")], hasMore: false });
   mocks.search.mockImplementation((_type: string, query: string) => ({
     candidates: query ? ARTISTS.filter((artist) => artist.title.startsWith(query)) : [],
@@ -107,6 +133,106 @@ describe("torneo oficial (add-official-tournaments)", () => {
     await pick(user, "Ratt", "Dokken", "Warrant", "Poison");
     await user.click(submit());
     expect(mocks.create.mock.calls[0]![0]).not.toHaveProperty("official");
+  });
+});
+
+describe("fuentes del catálogo (add-tournament-entrant-sources)", () => {
+  const choose = (user: ReturnType<typeof userEvent.setup>, label: string, option: string) => user.selectOptions(screen.getByLabelText(label), option);
+  const AWARDS = { grammy: "Premios Grammy" };
+  const render = (props: { canPublishOfficial?: boolean } = {}) => renderWithIntl(<BracketCreateForm awardNames={AWARDS} {...props} />);
+
+  it("un artista ofrece premio, lista oficial y buscador, no la discografía", async () => {
+    const user = userEvent.setup();
+    render();
+    await user.click(press("Artistas"));
+    expect(press("De un premio")).toBeInTheDocument();
+    expect(press("De una lista oficial")).toBeInTheDocument();
+    expect(press("Los elijo yo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "De un artista" })).not.toBeInTheDocument();
+  });
+
+  it("carga los nominados de una categoría, propone el nombre y crea con ellos", async () => {
+    mocks.resolve.mockResolvedValue(five);
+    const user = userEvent.setup();
+    render();
+    await user.click(press("De un premio"));
+    await choose(user, "Premio", "Premios Grammy");
+    await choose(user, "Edición", "2025");
+    expect(mocks.categories).toHaveBeenCalledWith({ ceremonyId: CEREMONY_2025 }, expect.anything());
+    await choose(user, "Categoría", "Álbum del año (5)");
+    expect(mocks.resolve).toHaveBeenCalledWith({ entityType: "release-group", awardEditionIds: [id(60)] }, expect.anything());
+    expect(await screen.findByText(/Se cargaron 5 participantes/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Nominados a Álbum del año · Premios Grammy 2025");
+    expect(status()).toHaveTextContent("Cuadro de 8");
+    await user.click(submit());
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Nominados a Álbum del año · Premios Grammy 2025", entityType: "release-group", source: { type: "picked", targetIds: five.map((entry) => entry.id) } }),
+    );
+  });
+
+  it("«Ganadores de todos los años» pide las categorías del premio y solo los ganadores", async () => {
+    mocks.resolve.mockResolvedValue(five);
+    const user = userEvent.setup();
+    render();
+    await user.click(press("De un premio"));
+    await choose(user, "Premio", "Premios Grammy");
+    await choose(user, "Edición", "Ganadores de todos los años");
+    expect(mocks.categories).toHaveBeenCalledWith({ awardSlug: "grammy" }, expect.anything());
+    await choose(user, "Categoría", "Álbum del año (5)");
+    expect(mocks.resolve).toHaveBeenCalledWith({ entityType: "release-group", awardEditionIds: [id(60)], winnersOnly: true }, expect.anything());
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Ganadores de Álbum del año · Premios Grammy");
+  });
+
+  it("una categoría de artistas cambia el tipo del cuadro", async () => {
+    mocks.resolve.mockResolvedValue([1, 2, 3, 4].map((n) => entrant(n, `Artista ${n}`)));
+    const user = userEvent.setup();
+    render();
+    await user.click(press("De un premio"));
+    await choose(user, "Premio", "Premios Grammy");
+    await choose(user, "Edición", "2025");
+    await choose(user, "Categoría", "Artista revelación (4)");
+    expect(await screen.findByText(/Se cargaron 4 participantes/)).toBeInTheDocument();
+    expect(press("Artistas")).toHaveAttribute("aria-pressed", "true");
+    await user.click(submit());
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ entityType: "artist" }));
+  });
+
+  it("carga una lista oficial en su orden con su título", async () => {
+    mocks.resolve.mockResolvedValue(five);
+    const user = userEvent.setup();
+    render();
+    await user.click(press("De una lista oficial"));
+    await choose(user, "Lista", "Discos de culto (6)");
+    expect(mocks.lists).toHaveBeenCalledWith("release-group", expect.anything());
+    expect(mocks.resolve).toHaveBeenCalledWith({ entityType: "release-group", listId: LIST_ID }, expect.anything());
+    expect(await screen.findByText(/Se cargaron 5 participantes/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Discos de culto");
+  });
+
+  it("si no se pudo cargar, avisa", async () => {
+    mocks.awards.mockRejectedValue(new Error("falla"));
+    const user = userEvent.setup();
+    render();
+    await user.click(press("De un premio"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo cargar");
+  });
+
+  it("un torneo oficial las ofrece, sin las fuentes de datos privados", async () => {
+    mocks.resolve.mockResolvedValue(five);
+    const user = userEvent.setup();
+    render({ canPublishOfficial: true });
+    await user.click(press("Torneo oficial"));
+    expect(press("De un premio")).toBeInTheDocument();
+    expect(press("De una lista oficial")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mis valoraciones" })).not.toBeInTheDocument();
+    await user.click(press("De un premio"));
+    await choose(user, "Premio", "Premios Grammy");
+    await choose(user, "Edición", "2025");
+    await choose(user, "Categoría", "Álbum del año (5)");
+    expect(await screen.findByText(/Se cargaron 5 participantes/)).toBeInTheDocument();
+    await user.click(submit());
+    // Un torneo oficial no se siembra con las notas del admin: queda el orden de la fuente.
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ official: true, source: { type: "picked", targetIds: five.map((entry) => entry.id) } }));
   });
 });
 

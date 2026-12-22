@@ -30,6 +30,10 @@ describe("POST /api/me/game-entrants", () => {
   it.each([
     { entityType: "artist", ids: [ID] },
     { entityType: "recording", artistId: ID },
+    // De un premio o de una lista oficial (add-tournament-entrant-sources).
+    { entityType: "artist", awardEditionIds: [ID] },
+    { entityType: "release-group", awardEditionIds: [ID, testUuid(2)], winnersOnly: true },
+    { entityType: "recording", listId: ID },
   ])("resuelve %o para quien pide", async (body) => {
     const response = await post(body);
     expect(response.status).toBe(200);
@@ -46,6 +50,11 @@ describe("POST /api/me/game-entrants", () => {
     // Un artista no tiene discografía de artistas, y las dos formas no se combinan.
     { entityType: "artist", artistId: ID },
     { entityType: "recording", artistId: ID, ids: [ID] },
+    { entityType: "artist", awardEditionIds: [] },
+    { entityType: "artist", awardEditionIds: Array.from({ length: 61 }, (_, n) => testUuid(n + 1)) },
+    { entityType: "artist", awardEditionIds: ["x"] },
+    { entityType: "artist", listId: "x" },
+    { entityType: "artist", listId: ID, ids: [ID] },
   ])("rechaza un pedido mal formado", async (body) => {
     expect((await post(body)).status).toBe(400);
     expect(mocks.resolve).not.toHaveBeenCalled();
