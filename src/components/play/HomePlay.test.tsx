@@ -42,6 +42,7 @@ describe("HomePlay", () => {
       live: null,
       duels: [{ id: "d1", entityType: "artist", a: side("x", "Chappell Roan"), b: side("y", "Sabrina Carpenter"), totalVotes: 2, viewerSide: null }],
       brackets: [{ id: "b1", title: "Mundial del pop", username: "ana", displayName: null, champion: null }],
+      official: null,
     });
     renderWithIntl((await HomePlay({ userId: "u1" }))!);
     expect(mocks.homePlay).toHaveBeenCalledWith("u1");
@@ -56,6 +57,7 @@ describe("HomePlay", () => {
       live: { id: "l1", title: "Copa del synthpop", entityType: "artist", size: 8, participants: 4, state: "open", startsAt: "2026-12-13T00:00:00Z", closesAt: "2026-12-14T00:00:00Z", votes: 12 },
       duels: [],
       brackets: [],
+      official: null,
     });
     renderWithIntl((await HomePlay({ userId: "u1" }))!);
     const section = screen.getByRole("region", { name: "Para jugar" });
@@ -65,8 +67,23 @@ describe("HomePlay", () => {
     expect(tile).toHaveTextContent("hoy 21:00");
   });
 
+  it("abre con el torneo oficial destacado, con su insignia y su acción, y alcanza para mostrar la sección", async () => {
+    mocks.homePlay.mockResolvedValue({
+      live: null,
+      duels: [],
+      brackets: [],
+      official: { id: "t1", title: "Álbum del año: nominados 2026", entityType: "release-group", instrument: null, size: 8, plays: 5, champion: null },
+    });
+    renderWithIntl((await HomePlay({ userId: "u1" }))!);
+    const section = screen.getByRole("region", { name: "Para jugar" });
+    const tile = within(section).getByRole("link", { name: /Álbum del año: nominados 2026/ });
+    expect(tile).toHaveAttribute("href", "/tournaments/t1");
+    expect(tile).toHaveTextContent("Oficial");
+    expect(tile).toHaveTextContent("Juega");
+  });
+
   it("sin nada que mostrar no hay sección", async () => {
-    mocks.homePlay.mockResolvedValue({ live: null, duels: [], brackets: [] });
+    mocks.homePlay.mockResolvedValue({ live: null, duels: [], brackets: [], official: null });
     expect(await HomePlay({ userId: "u1" })).toBeNull();
   });
 });

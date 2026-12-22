@@ -131,7 +131,9 @@ entró) seguido de los mismos bloques de descubrimiento. Este cambio cierra su j
    ni rachas — recibimiento, no panel de progreso (anti-feature "sin gamificación").
 2. **Invitación de Tu año en discos** (`YearInvitationCard`), solo del 1 de diciembre al 15 de
    enero.
-   - **Para jugar** (`add-tournaments-phase3`), antes de «La comunidad»: el torneo en vivo en curso que termina antes
+   - **Para jugar** (`add-tournaments-phase3`), antes de «La comunidad»: el **torneo oficial destacado** (`add-official-tournament-highlight`: el
+     oficial publicado hace menos de 30 días que la persona no ha jugado, con insignia «Oficial» y «Juega»; se destaca aunque no haya nada más),
+     el torneo en vivo en curso que termina antes
      (`split-play-hub-phase3`), hasta 3 duelos populares que la persona no votó y hasta 4
      cuadros públicos recientes de quienes sigue, sin los de torneos que ya jugó. Sin nada que mostrar no hay sección.
    - **Tier lists** (`HomeTierLists`, `split-play-hub-phase3`), después de «Para jugar»: hasta 3 tier lists recientes de quienes sigue o, si

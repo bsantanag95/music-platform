@@ -64,6 +64,24 @@ export function PlayLiveTile({ live, t, stage, when }: { live: LiveListItem; t: 
   );
 }
 
+/** El torneo oficial destacado de Inicio (openspec: add-official-tournament-highlight, spec home-play): el único con acción propia, porque es lo que se quiere jugar. */
+export function OfficialTournamentTile({ tournament, title, t }: { tournament: PlayTournament; title: string; t: PlayT }) {
+  return (
+    <Link href={`/tournaments/${tournament.id}`} className={`${TILE} sm:flex-row sm:items-center sm:justify-between sm:gap-6`} data-play-official>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="font-data text-[0.7rem] uppercase tracking-wider text-amber">
+          {t("list.official")} · {t(`tournamentKind.${tournament.entityType}`, { count: tournament.size })}
+        </span>
+        <span className="font-display text-xl font-semibold leading-snug text-paper">{title}</span>
+        <span className="font-data text-xs text-paper-muted">
+          {tournament.champion ? t("bracket.champion", { name: tournament.champion.name }) : t("plays", { count: tournament.plays })}
+        </span>
+      </span>
+      <span className="inline-flex min-h-11 shrink-0 items-center rounded bg-amber px-4 py-2 font-display text-sm font-medium text-ink">{t("bracket.play")}</span>
+    </Link>
+  );
+}
+
 export function FollowedBracketTile({ bracket, t }: { bracket: FollowedBracket; t: PlayT }) {
   return (
     <Link href={`/users/${encodeURIComponent(bracket.username)}/cards/${bracket.id}`} className={TILE} data-play-bracket>

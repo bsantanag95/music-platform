@@ -7,12 +7,12 @@ import { db } from "@/db";
 import { appUser, tournament, tournamentEntry, userFollow, userList, type TournamentEntityType } from "@/db/schema";
 import type { Instrument } from "@/lib/musicians";
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
-import { FEATURED_MIN_RECENT_PLAYS, FEATURED_ROTATION, FEATURED_WINDOW_DAYS, pickOfTheDay } from "@/lib/brackets/featured";
+import { FEATURED_MIN_RECENT_PLAYS, FEATURED_ROTATION, FEATURED_WINDOW_DAYS, OFFICIAL_FEATURED_DAYS, pickOfTheDay } from "@/lib/brackets/featured";
 import { getDuels, listPopularDuelIds, listPopularDuels, resolveSides, type DuelListItem, type DuelSideView, type DuelView } from "@/services/duels/duels";
 import { getLivePage, listLiveTournaments, type LiveListItem, type LivePage } from "@/services/live/live";
 import { notBlockedByReader } from "@/services/lists/discovery";
 import { getBracketPreview, type BracketPreview } from "@/services/tournaments/preview";
-import { bracketChampions, hasPage, originTitle, publicBracket } from "@/services/tournaments/tournaments";
+import { bracketChampions, hasPage, officialOrigin, originTitle, publicBracket } from "@/services/tournaments/tournaments";
 
 /** Duelos de la tanda de la portada (redesign-tournaments-home-phase1). */
 export const PLAY_DUEL_BATCH = 5;
@@ -39,6 +39,8 @@ export interface FeaturedBracket extends PlayTournament {
   recentPlays: number | null;
   /** Quien mira ya lo jugó (porque ya los jugó todos): se enlaza al torneo en vez de invitar a jugar. */
   played: boolean;
+  /** Torneo oficial de la página, destacado por su publicación reciente (add-official-tournament-highlight). */
+  official: boolean;
   preview: BracketPreview;
 }
 
@@ -121,6 +123,23 @@ async function findBusiestBracket(where: SQL | undefined): Promise<{ id: string;
   return row ?? null;
 }
 
+/**
+ * El torneo oficial que se destaca (spec home-play y play-hub): publicado hace menos de `OFFICIAL_FEATURED_DAYS` días (su última acción
+ * `publish`), con página (publicado y sin retirar) y, con sesión, sin cuadro de quien mira. El publicado más recientemente primero.
+ */
+export async function findOfficialFeatured(viewerId: string | null): Promise<PlayTournament | null> {
+  const publishedAt = sql<Date>`(SELECT max(a.created_at) FROM editorial_action a WHERE a.list_id = "tournament"."origin_list_id" AND a.action = 'publish')`;
+  const [row] = await db
+    .select({ id: tournament.id })
+    .from(tournament)
+    .where(and(hasPage(), officialOrigin, sql`${publishedAt} > now() - make_interval(days => ${OFFICIAL_FEATURED_DAYS})`, viewerId ? notPlayedBy(viewerId) : undefined))
+    .orderBy(desc(publishedAt), desc(tournament.id))
+    .limit(1);
+  if (!row) return null;
+  const [entry] = await readPlayTournaments(eq(tournament.id, row.id), 1);
+  return entry ?? null;
+}
+
 async function findFeaturedBracket(where: SQL | undefined, now: Date): Promise<{ tournament: PlayTournament; recentPlays: number | null } | null> {
   const busiest = await findBusiestBracket(where);
   if (busiest) {
@@ -133,15 +152,22 @@ async function findFeaturedBracket(where: SQL | undefined, now: Date): Promise<{
 
 /**
  * El cuadro destacado de la portada (spec play-hub): el más jugado de la semana o, si ninguno llega al mínimo, uno de los más jugados de
- * siempre que cambia cada día. Sin los que quien mira ya jugó, salvo que los haya jugado todos.
+ * siempre que cambia cada día. Sin los que quien mira ya jugó, salvo que los haya jugado todos. Un torneo oficial publicado hace poco y por jugar
+ * tiene prioridad sobre ambos.
  */
 export async function getFeaturedBracket(viewerId: string | null, now = new Date()): Promise<FeaturedBracket | null> {
+  // Un torneo oficial reciente por jugar va primero (add-official-tournament-highlight).
+  const official = await findOfficialFeatured(viewerId);
+  const officialPreview = official ? await getBracketPreview(official.id) : null;
+  if (official && officialPreview) {
+    return { ...official, plays: officialPreview.plays, champion: officialPreview.champion, recentPlays: null, played: false, official: true, preview: officialPreview };
+  }
   const fresh = await findFeaturedBracket(viewerId ? notPlayedBy(viewerId) : undefined, now);
   const found = fresh ?? (viewerId ? await findFeaturedBracket(undefined, now) : null);
   if (!found) return null;
   const preview = await getBracketPreview(found.tournament.id);
   if (!preview) return null;
-  return { ...found.tournament, plays: preview.plays, champion: preview.champion, recentPlays: found.recentPlays, played: !fresh, preview };
+  return { ...found.tournament, plays: preview.plays, champion: preview.champion, recentPlays: found.recentPlays, played: !fresh, official: false, preview };
 }
 
 /** El torneo en vivo que ya empezó y termina antes: los que están en curso van primero. */
@@ -235,10 +261,17 @@ export interface HomePlay {
   live: LiveListItem | null;
   duels: DuelListItem[];
   brackets: FollowedBracket[];
+  /** El torneo oficial recién publicado que quien mira todavía no jugó. */
+  official: PlayTournament | null;
 }
 
 /** "Para jugar" de Inicio con sesión: el torneo en vivo en curso, duelos que no votó y cuadros de quienes sigue. */
 export async function getHomePlay(viewerId: string): Promise<HomePlay> {
-  const [live, duels, brackets] = await Promise.all([findOpenLive(), listPopularDuels(HOME_PLAY_DUELS, { unvotedBy: viewerId }), listFollowedBrackets(viewerId)]);
-  return { live, duels, brackets };
+  const [live, duels, brackets, official] = await Promise.all([
+    findOpenLive(),
+    listPopularDuels(HOME_PLAY_DUELS, { unvotedBy: viewerId }),
+    listFollowedBrackets(viewerId),
+    findOfficialFeatured(viewerId),
+  ]);
+  return { live, duels, brackets, official };
 }

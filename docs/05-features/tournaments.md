@@ -465,3 +465,16 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Dónde.** `services/games/award-sources.ts` y `list-sources.ts`; se piden por `POST /api/me/game-entrants` (formas `awardEditionIds` y `listId`) y se
   eligen con `GET /api/me/game-sources/awards|lists` (`docs/04-api/contracts.md`). Sin migración.
 - **No entra:** criterios libres por género, década o año como fuente propia, destacar el torneo en Inicio y las propuestas de curadores.
+
+## Torneo oficial destacado (`add-official-tournament-highlight`, 2026-12-22)
+
+- **Qué.** Un torneo oficial publicado hace menos de **30 días** (su última acción `publish` en `editorial_action`; `OFFICIAL_FEATURED_DAYS` en
+  `src/lib/brackets/featured.ts`) se destaca en dos lugares: abre «Para jugar» de Inicio con sesión (tarjeta con «Oficial» y «Juega») y ocupa el
+  lugar del cuadro destacado de la portada de Torneos. El torneo en vivo en curso conserva su prioridad en la portada.
+- **Para quién.** Con sesión, solo si todavía no tiene cuadro en ese torneo (si ya lo jugó se pasa al siguiente oficial reciente, o a la
+  rotación habitual); sin sesión, el publicado más recientemente en la portada y nada en Inicio (jugar exige sesión).
+- **Sin marca manual.** Publicar es la decisión: no hay un «destacar» que quitar. Pasados los 30 días vuelve a la rotación normal y sigue en
+  la lista; retirarlo o volverlo a privado lo quita al instante (`hasPage()`); volver a publicarlo reinicia el plazo.
+- **Dónde.** `findOfficialFeatured` y `getFeaturedBracket` en `src/services/play/play.ts`; `OfficialTournamentTile` en `PlayTiles.tsx`. Sin
+  migración ni contratos de API nuevos.
+- **No entra:** varios oficiales a la vez, destacar sin sesión en Inicio, avisar a quienes siguen la cuenta curadora.

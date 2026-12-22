@@ -41,6 +41,7 @@ export async function FeaturedBracketPanel({ bracket, signedIn }: { bracket: Fea
   return (
     <section aria-labelledby="play-bracket" data-featured-bracket className="flex min-w-0 flex-col gap-3">
       <header className="flex flex-col gap-1">
+        {bracket.official ? <p className="font-data text-[0.7rem] uppercase tracking-wider text-amber">{t("list.official")}</p> : null}
         <h2 id="play-bracket" className={HEADING}>
           <Link href={href} className="transition-colors hover:text-amber">
             {title}

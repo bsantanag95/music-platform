@@ -44,6 +44,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-15 cubre la nota de la comunidad en 1–100: cabecera, listados, tarjetas y búsqueda (add-community-score-badge/-toggle/-cards) y poner el puntaje a una pista (add-track-score-input).
   // 2026-12-17 cubre «Escuchar» y los enlaces de los torneos (add-tournament-listen-links), también en Directrices, Términos y Privacidad.
   // 2026-12-22 cubre además los torneos «Oficiales» que arma la página (add-official-tournaments), jugados con «Arma la tuya».
+  // 2026-12-22 cubre además que un torneo «Oficial» se destaque en Inicio y en Torneos durante 30 días (add-official-tournament-highlight).
   // 2026-12-22 cubre además cargar participantes de un premio o de una lista oficial al armar un cuadro (add-tournament-entrant-sources).
   help: { namespace: "info", path: "/help", updated: "2026-12-22", pendingLegalReview: false },
   dataSources: {
