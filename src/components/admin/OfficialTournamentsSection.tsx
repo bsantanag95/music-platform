@@ -34,7 +34,7 @@ export async function OfficialTournamentsSection({ brackets }: { brackets: Offic
                   {bracket.title}
                 </Link>
                 <span className="font-data text-xs text-paper-muted">
-                  {t(`kinds.${bracket.entityType}`, { count: bracket.size })} · {t("plays", { count: bracket.plays })}
+                  {t(`kinds.${bracket.entityType}`, { count: bracket.size })} · {t("players", { count: bracket.players })}
                   {bracket.author ? ` · ${t("author", { username: bracket.author.username })}` : ""}
                 </span>
               </div>

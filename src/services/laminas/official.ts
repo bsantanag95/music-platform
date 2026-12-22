@@ -106,7 +106,11 @@ export interface OfficialBracketSummary {
   entityType: "artist" | "release-group" | "recording";
   size: number;
   state: OfficialBracketState;
-  plays: number;
+  /**
+   * Cuántas otras cuentas tienen su cuadro de este torneo, públicos o privados, hayan votado o no (add-official-tournament-delete). No es
+   * `tournament.plays`, que solo cuenta los públicos con votos: este es el dato que decide si se puede borrar.
+   */
+  players: number;
   createdAt: string;
   author: { username: string; displayName: string | null } | null;
 }
@@ -122,7 +126,7 @@ export async function listOfficialBrackets(): Promise<OfficialBracketSummary[]> 
       entityType: userList.entityType,
       size: tournament.size,
       audience: userList.audience,
-      plays: tournament.plays,
+      players: sql<number>`(SELECT count(*)::int FROM user_list p WHERE p.tournament_id = "user_list"."tournament_id" AND p.id <> "user_list"."id")`,
       createdAt: userList.createdAt,
       everPublished: sql<boolean>`EXISTS (SELECT 1 FROM editorial_action a WHERE a.list_id = "user_list"."id" AND a.action = 'publish')`,
       authorUsername: sql<string | null>`(SELECT u.username FROM editorial_action a JOIN app_user u ON u.id = a.actor_id WHERE a.list_id = "user_list"."id" AND a.action = 'create' LIMIT 1)`,
@@ -138,7 +142,7 @@ export async function listOfficialBrackets(): Promise<OfficialBracketSummary[]> 
     entityType: row.entityType as OfficialBracketSummary["entityType"],
     size: row.size,
     state: row.audience === "public" ? "published" : row.everPublished ? "withdrawn" : "draft",
-    plays: row.plays,
+    players: row.players,
     createdAt: row.createdAt.toISOString(),
     author: row.authorUsername ? { username: row.authorUsername, displayName: row.authorDisplayName } : null,
   }));

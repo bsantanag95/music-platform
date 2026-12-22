@@ -203,6 +203,10 @@ void runSmoke({
     await official.withdrawOfficialBracket(admin.id, created.id);
     check((await errorCode(() => official.deleteOfficialBracket(admin.id, created.id))) === "OFFICIAL_TOURNAMENT_PLAYED", "retirado pero jugado no se borra (los cuadros de otras personas)");
     check(
+      (await official.listOfficialBrackets()).find((entry) => entry.id === created.id)?.players === 2,
+      "en /admin cuenta a quienes tienen su cuadro, también el privado sin votos (el dato que impide borrarlo)",
+    );
+    check(
       (await db.select({ id: userList.id }).from(userList).where(eq(userList.id, created.id))).length === 1 &&
         (await db.select({ id: tournament.id }).from(tournament).where(eq(tournament.id, tournamentId))).length === 1,
       "el rechazo no tocó el cuadro oficial ni el torneo",
@@ -214,6 +218,7 @@ void runSmoke({
     // Un borrador nunca jugado se borra del todo, con su registro.
     const draft = await official.createOfficialBracket(admin.id, { ...params, title: `Borrador smoke ${suffix}` });
     const draftTournamentId = draft.tournamentId;
+    check((await official.listOfficialBrackets()).find((entry) => entry.id === draft.id)?.players === 0, "un borrador nuevo no tiene a nadie: se puede borrar");
     await official.deleteOfficialBracket(admin.id, draft.id);
     check((await db.select({ id: userList.id }).from(userList).where(eq(userList.id, draft.id))).length === 0, "el borrador se borró");
     check((await db.select({ id: tournament.id }).from(tournament).where(eq(tournament.id, draftTournamentId))).length === 0, "su torneo también");

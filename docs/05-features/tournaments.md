@@ -489,4 +489,6 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   si alguien lo juega entre la comprobación y el borrado, la clave foránea del torneo lo impide y responde lo mismo.
 - **Rastro.** Fila en `official_tournament_deletion` (migración 0122): quién, cuándo, título, tipo y tamaño. `editorial_action` no sirve porque se
   borra en cascada con el cuadro.
+- **`/admin` muestra a quién lo juega.** Cada torneo oficial dice cuántas otras cuentas tienen su cuadro (públicos o privados, con votos o
+  sin ellos), no `tournament.plays`, que solo cuenta los públicos con votos: es el dato que decide si se puede borrar.
 - **No entra:** borrar o convertir en torneo de la comunidad uno ya jugado, deshacer un borrado, borrar en lote.
