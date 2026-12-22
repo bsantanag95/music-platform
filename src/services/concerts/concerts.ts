@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { artist, concert, concertEntry } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { isValidConcertDate, type ConcertEntryDto, type ConcertTotals } from "@/lib/api/schemas/concerts";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
 import { audiencesForProfile } from "@/services/social/visibility";
 import type { Audience } from "@/services/social/types";
@@ -61,7 +62,8 @@ const baseSelection = {
   id: concertEntry.id,
   artistId: concertEntry.artistId,
   artistName: artist.name,
-  artistPhoto: artist.photoUrl,
+  // La foto retirada a pedido no se muestra (ADR 0021).
+  artistPhoto: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
   eventDate: concertEntry.eventDate,
   country: concertEntry.country,
   city: concertEntry.city,
@@ -97,11 +99,11 @@ type Row = {
 
 type LinkedSummaries = Awaited<ReturnType<typeof linkedConcertSummaries>>;
 
-function serialize(row: Row, linked: LinkedSummaries = new Map()): ConcertEntry {
+function serialize(row: Row, linked: LinkedSummaries = new Map(), covers: Map<string, string> = new Map()): ConcertEntry {
   const shared = row.concertId ? linked.get(row.concertId) : undefined;
   return {
     id: row.id,
-    artist: { id: row.artistId, name: row.artistName, photoUrl: row.artistPhoto },
+    artist: { id: row.artistId, name: row.artistName, photoUrl: row.artistPhoto, coverUrl: row.artistPhoto ? null : (covers.get(row.artistId) ?? null) },
     eventDate: row.eventDate,
     country: row.country,
     city: row.city,
@@ -120,8 +122,13 @@ function serialize(row: Row, linked: LinkedSummaries = new Map()): ConcertEntry 
 
 /** Filas con el tipo y las personas de su concierto compartido, leídos por lote. */
 async function serializeAll(rows: Row[]): Promise<ConcertEntry[]> {
-  const linked = await linkedConcertSummaries(rows.map((row) => row.concertId).filter((id): id is string => Boolean(id)));
-  return rows.map((row) => serialize(row, linked));
+  const [linked, covers] = await Promise.all([
+    linkedConcertSummaries(rows.map((row) => row.concertId).filter((id): id is string => Boolean(id))),
+    // Carátula de respaldo de los artistas sin foto (openspec: add-artist-portrait-fallback), en lote.
+    resolveArtistPortraitCovers(rows.filter((row) => !row.artistPhoto).map((row) => row.artistId)),
+  ]);
+  const coverUrls = new Map([...covers].map(([id, cover]) => [id, cover.thumbUrl]));
+  return rows.map((row) => serialize(row, linked, coverUrls));
 }
 
 // Fecha descendente como texto: dentro de un mismo período, la fecha más precisa queda antes que la parcial

@@ -33,6 +33,24 @@ function entry(id: string, eventDate: string, overrides: Partial<ConcertEntryDto
   };
 }
 
+describe("ConcertYearList: artista sin foto (add-artist-portrait-fallback)", () => {
+  it("muestra la carátula de respaldo; con foto, la foto; sin nada, la inicial", () => {
+    const artist = { id: "00000000-0000-4000-8000-0000000000a1", name: "Soda Stereo" };
+    renderWithIntl(
+      <ConcertYearList
+        entries={[
+          entry("c1", "2024-05-01", { artist: { ...artist, photoUrl: null, coverUrl: "https://covers.example/soda-250.webp" } }),
+          entry("c2", "2023-05-01", { artist: { ...artist, id: "00000000-0000-4000-8000-0000000000a2", name: "Gustavo", photoUrl: "https://upload.wikimedia.org/g.jpg" } }),
+          entry("c3", "2022-05-01", { artist: { ...artist, id: "00000000-0000-4000-8000-0000000000a3", name: "Zeta", photoUrl: null, coverUrl: null } }),
+        ]}
+      />,
+    );
+    expect(document.querySelectorAll('img[src*="soda-250"]')).toHaveLength(1);
+    expect(document.querySelectorAll('img[src*="g.jpg"]')).toHaveLength(1);
+    expect(document.querySelectorAll("img")).toHaveLength(2);
+  });
+});
+
 describe("ConcertYearList", () => {
   it("agrupa por año con su cantidad y muestra lugar, gira y enlace al setlist", () => {
     renderWithIntl(
