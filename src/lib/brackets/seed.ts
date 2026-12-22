@@ -72,6 +72,15 @@ export function roundCount(size: number): number {
 }
 
 /**
+ * La ronda de la final de un formato: la última de la eliminación. En grupos la ronda 0 son los grupos y la eliminación empieza con la
+ * mitad de participantes. Los pases directos solo están en la primera ronda, así que la final es siempre un cruce real que se guarda.
+ */
+export function bracketFinalRound(format: BracketFormat): number {
+  const size = bracketSizeOf(format);
+  return roundCount(bracketLayoutOf(format) === "groups" ? size / 2 : size);
+}
+
+/**
  * Siembra estándar: el orden de las siembras en la línea del cuadro, de arriba abajo. Los cruces de la primera ronda son pares
  * consecutivos (1–8, 4–5, 2–7, 3–6 en un cuadro de 8): la siembra 1 y la 2 quedan en mitades distintas y, en general, las 2^k
  * primeras en ramas distintas, así que solo se cruzan lo más tarde posible.

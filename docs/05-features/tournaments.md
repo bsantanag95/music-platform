@@ -401,3 +401,16 @@ Mockups en `mockups/live-2026-12/`; elegida la B, «Cartel». `/live/<id>` va a 
 - **Cambio de ronda** con la página abierta: se avisa quiénes pasaron (hasta 4 nombres; si no, cuántos quedan). El foco solo se mueve si el cruce donde estaba ya no existe.
 - **El cuadro** es `BracketBoard` con resultados: porcentajes solo de lo que quien mira puede ver, votos, desempate y ✓ en el voto propio. La regla de desempate va detrás del «?».
 - **Al terminar:** el campeón con enlace a su ficha, a quién le ganó y con qué resultado (`ChampionView`), y en cuántos cruces acertó quien votó.
+
+## El cuadro terminado en la actividad (`add-bracket-champion-activity`, 2026-12-22)
+
+- **Cuándo entra.** Un cuadro se anuncia en la actividad (Inicio, `/me/feed`, «Recientes» de `/activity` y «Tú») solo cuando tiene campeón,
+  con el texto «Coronó a X campeón de un cuadro». Antes entraba al crearlo, vacío, porque se suponía que «nace completo». Armado o a
+  medias no aparece, y «Volver a empezar» o cambiar un resultado que quita la final lo retira. Audiencia, moderación y bloqueos siguen
+  igual: el cuadro nace privado y publicarlo es un gesto explícito.
+- **Cómo se sabe.** `LAMINA_HAS_CONTENT` (`src/services/feed/feed.ts`) pide la elección de la final: ronda `bracketFinalRound(formato)`
+  (2 a 6 en eliminación directa; una menos en grupos, donde la ronda 0 son los grupos), lugar 0. Los pases directos solo están en la
+  primera ronda, así que la final siempre se guarda. No hay columna nueva ni migración. El título del campeón sale en la misma consulta.
+- **Contrato:** `list.event = "completed"` y `list.champion` (`docs/04-api/contracts.md`).
+- **El diario no.** `/me/diary` es el diario de escucha (una escucha de un disco, canción o artista con su contexto y reacción): un cuadro
+  no es una escucha. El resultado de un cuadro está en el estante «Torneos» del perfil, en «Juegos» y en la actividad.

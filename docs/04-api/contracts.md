@@ -1290,7 +1290,9 @@ review · collection · wanted · camino · game` (`follow` y `follow-artist` no
 el artista acreditado; para listas y Caminos, sobre su título).
 
 **Listas, Láminas y juegos** (`add-games-to-activity`): una entrada `kind: "list"` de una Lámina trae `list.lamina: true` y
-`list.laminaKind` (`top · tier · bracket`). Un torneo en vivo o una liga es `{ kind: "game", id, createdAt, game: { type: "live" |
+`list.laminaKind` (`top · tier · bracket`). Un cuadro entra solo cuando tiene campeón (elección en su final): `event: "completed"` y `list.champion`
+(título del disco o la canción, o nombre del artista que ganó); los Tops y las tier lists siguen con `created · updated` (`add-bracket-champion-activity`).
+Un torneo en vivo o una liga es `{ kind: "game", id, createdAt, game: { type: "live" |
 "league", title, entityType }, author }`, sin `audience` (son siempre públicos), una sola vez y con la fecha de creación.
 
 **200 OK:** `{ entries: [FeedEntry], pageSize, nextCursor, hasNext }` (`nextCursor: string | null`, `null` en la última

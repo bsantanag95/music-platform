@@ -1234,6 +1234,23 @@ describe("Láminas, torneos en vivo y ligas (add-games-to-activity)", () => {
     expect(screen.getByText("Privado", { exact: false })).toBeInTheDocument();
   });
 
+  it("un cuadro terminado dice a quién coronó, en el feed y en el rastro propio", () => {
+    const bracket: FeedEntry = {
+      ...tier,
+      id: "00000000-0000-4000-8000-0000000000e2",
+      event: "completed",
+      audience: "public",
+      list: { id: "00000000-0000-4000-8000-0000000000e2", title: "Mis discos", entityType: "release-group", lamina: true, laminaKind: "bracket", champion: "The Wall" },
+    };
+    const { unmount } = renderWithIntl(<FeedActivityList entries={[bracket]} />);
+    expect(screen.getByText(/Coronó a The Wall campeón de un cuadro/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mis discos" })).toBeInTheDocument();
+    unmount();
+
+    renderWithIntl(<FeedActivityList entries={[bracket]} variant="own" />);
+    expect(screen.getByText(/Coronó a The Wall campeón de un cuadro/)).toBeInTheDocument();
+  });
+
   it("un torneo en vivo y una liga enlazan a su página", () => {
     renderWithIntl(<FeedActivityList entries={[game("live"), game("league")]} />);
 

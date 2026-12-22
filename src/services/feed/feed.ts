@@ -1,5 +1,6 @@
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { BRACKET_FORMATS, bracketFinalRound } from "@/lib/brackets/seed";
 import { db } from "@/db";
 import {
   appUser,
@@ -89,7 +90,7 @@ export interface FeedFavorite {
 export interface FeedListEvent {
   kind: "list";
   id: string;
-  event: "created" | "updated";
+  event: "created" | "updated" | "completed";
   audience: Audience;
   createdAt: string;
   list: {
@@ -98,6 +99,8 @@ export interface FeedListEvent {
     entityType: "artist" | "release-group" | "recording";
     lamina?: boolean;
     laminaKind?: "top" | "tier" | "bracket";
+    /** Quién ganó el cuadro (con `event: "completed"`). */
+    champion?: string;
   };
   author: FeedAuthor;
 }
@@ -574,9 +577,31 @@ export function caminoCompletedFeedQuery(where: SQL | undefined, limit: number, 
 // `listCommunityActivity` y `listMyRecentActivity`: cada caller pasa su `where`.
 // ---------------------------------------------------------------------------
 
+/** Ronda de la final de cada formato de cuadro, de `BRACKET_FORMATS` (add-bracket-champion-activity). */
+const BRACKET_FINAL_ROUND_SQL = sql.raw(
+  `CASE "user_list"."lamina_format" ${BRACKET_FORMATS.map((format) => `WHEN '${format}' THEN ${bracketFinalRound(format)}`).join(" ")} END`,
+);
+
+/** El cuadro tiene campeón: hay elección en su final. */
+const BRACKET_HAS_CHAMPION = sql`EXISTS (
+  SELECT 1 FROM bracket_pick p WHERE p.list_id = "user_list"."id" AND p.slot = 0 AND p.round = ${BRACKET_FINAL_ROUND_SQL}
+)`;
+
+/** Título del campeón de un cuadro (el disco, la canción o el artista que ganó la final); null si no lo tiene. */
+const BRACKET_CHAMPION_TITLE_SQL = sql<string | null>`(
+  SELECT COALESCE(a.name, rg.title, r.title)
+  FROM bracket_pick p
+  JOIN user_list_item i ON i.id = p.winner_item_id
+  LEFT JOIN artist a ON a.id = i.artist_id
+  LEFT JOIN release_group rg ON rg.id = i.release_group_id
+  LEFT JOIN recording r ON r.id = i.recording_id
+  WHERE p.list_id = "user_list"."id" AND p.slot = 0 AND p.round = ${BRACKET_FINAL_ROUND_SQL}
+  LIMIT 1
+)`;
+
 /**
  * La Lámina tiene algo que mostrar: un Top con algún puesto, una tier list con algún disco en un nivel (la bandeja no
- * se muestra) y un cuadro siempre, porque nace completo.
+ * se muestra) y un cuadro con campeón: armado o a medias no se anuncia (add-bracket-champion-activity).
  */
 export const LAMINA_HAS_CONTENT = or(
   and(eq(userList.kind, "top"), sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id")`),
@@ -584,7 +609,7 @@ export const LAMINA_HAS_CONTENT = or(
     eq(userList.kind, "tier"),
     sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id" AND i.tier IS NOT NULL)`,
   ),
-  eq(userList.kind, "bracket"),
+  and(eq(userList.kind, "bracket"), BRACKET_HAS_CHAMPION),
 )!;
 
 /** Listas y Láminas, una entrada por lista, fechada en su último cambio. */
@@ -599,6 +624,8 @@ export function listEventFeedQuery(where: SQL | undefined, limit: number, cursor
       audience: userList.audience,
       createdAt: userList.createdAt,
       updatedAt: userList.updatedAt,
+      // Solo un cuadro con campeón llega hasta acá (LAMINA_HAS_CONTENT); en lo demás es null.
+      championTitle: sql<string | null>`CASE WHEN ${userList.kind} = 'bracket' THEN ${BRACKET_CHAMPION_TITLE_SQL} END`,
       authorId: userList.ownerId,
       authorUsername: appUser.username,
       authorDisplayName: appUser.displayName,
@@ -617,7 +644,8 @@ export function listEventFeedEntry(row: ListEventRow): FeedListEvent {
   return {
     kind: "list",
     id: row.id,
-    event: row.updatedAt > row.createdAt ? "updated" : "created",
+    // Un cuadro se anuncia al terminarlo, no al crearlo ni al cambiarlo (add-bracket-champion-activity).
+    event: row.championTitle ? "completed" : row.updatedAt > row.createdAt ? "updated" : "created",
     audience: row.audience as Audience,
     createdAt: row.updatedAt.toISOString(),
     list: {
@@ -625,6 +653,7 @@ export function listEventFeedEntry(row: ListEventRow): FeedListEvent {
       title: row.title,
       entityType: row.entityType as "artist" | "release-group" | "recording",
       ...(laminaKind ? { lamina: true, laminaKind } : {}),
+      ...(row.championTitle ? { champion: row.championTitle } : {}),
     },
     author: { id: row.authorId ?? "", username: row.authorUsername ?? "", displayName: row.authorDisplayName },
   };

@@ -626,7 +626,9 @@ function actionLabel(entry: FeedEntry, t: FeedT, own = false): string {
       // El título ya no va acá: pasa a ser su propio titular (ver `ReviewKicker`).
       return t("reviewVerb");
     case "list":
-      if (entry.list.laminaKind) return t(`${own ? "laminaOwn" : "laminaKind"}.${entry.list.laminaKind}.${entry.event}`);
+      if (entry.list.laminaKind) {
+        return t(`${own ? "laminaOwn" : "laminaKind"}.${entry.list.laminaKind}.${entry.event}`, { champion: entry.list.champion ?? "" });
+      }
       return entry.list.lamina ? t(`lamina.${entry.event}`) : t(`list.${entry.event}`);
     case "game":
       return t(`game.${entry.game.type}`);

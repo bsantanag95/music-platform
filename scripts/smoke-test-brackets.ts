@@ -43,12 +43,14 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, share, entrants] = await Promise.all([
+  const [brackets, share, entrants, activity, home] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/share/targets/bracket"),
     import("../src/services/games/entrants"),
+    import("../src/services/activity/community-activity"),
+    import("../src/services/home/home"),
   ]);
-  return { brackets, share, entrants };
+  return { brackets, share, entrants, activity, home };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_bracket_${label}_${suffix}`, email: `smoke_bracket_${label}_${suffix}@example.test` });
@@ -83,7 +85,7 @@ void runSmoke({
   name: "brackets",
   cleanup,
   async run({ check }) {
-    const { brackets, share, entrants } = await loadServices();
+    const { brackets, share, entrants, activity, home } = await loadServices();
     const ana = newUser("ana");
     await db.insert(appUser).values([ana]);
     const artists = await db
@@ -160,6 +162,30 @@ void runSmoke({
     const target = await share.loadBracketTarget(created.id, "es");
     check(target?.card.media.type === "typographic" && target.card.credits.length === 0, "la imagen del cuadro es solo texto");
     check(target?.card.bracket?.champion === null, "a medias, la imagen queda en juego");
+
+    // Actividad (add-bracket-champion-activity): un cuadro público entra solo con campeón y lo nombra.
+    const inActivity = async () => {
+      const page = await activity.listCommunityActivity(null, null, 50, { kind: "list" });
+      return page.entries.find((entry) => entry.kind === "list" && entry.list.id === created.id);
+    };
+    check((await inActivity()) === undefined, "actividad: un cuadro público sin elecciones no aparece");
+    await brackets.setBracketPicks(created.id, ana.id, [{ round: 1, slot: 0, winner: s2 }]);
+    check((await inActivity()) === undefined, "actividad: a medias tampoco");
+    await brackets.setBracketPicks(created.id, ana.id, [{ round: 1, slot: 1, winner: s1 }, { round: 2, slot: 0, winner: s2 }]);
+    const crowned = await inActivity();
+    const [championRow] = await db.select({ name: artist.name }).from(artist).where(eq(artist.id, created.items.find((item) => item.id === s2)!.target.id));
+    check(
+      crowned?.kind === "list" && crowned.event === "completed" && crowned.list.laminaKind === "bracket" && crowned.list.champion === championRow?.name,
+      "actividad: con campeón aparece una sola vez y nombra a quién coronó",
+    );
+    const own = await home.listMyRecentActivity(ana.id, null, 50);
+    check(own.entries.some((entry) => entry.kind === "list" && entry.list.id === created.id && entry.event === "completed"), "actividad propia: también con campeón");
+    await brackets.updateBracket(created.id, ana.id, { audience: "private" });
+    check((await inActivity()) === undefined, "actividad: privado no aparece");
+    await brackets.updateBracket(created.id, ana.id, { audience: "public" });
+    await brackets.setBracketSeeds(created.id, ana.id, [s1, s2, s3, s4]);
+    check((await inActivity()) === undefined, "actividad: volver a empezar la retira");
+    await brackets.setBracketSeeds(created.id, ana.id, [s2, s1, s3, s4]);
 
     // Las canciones de una discografía ya sincronizada (sin salir a MusicBrainz): las de los discos principales, sin repetir.
     const now = new Date();
