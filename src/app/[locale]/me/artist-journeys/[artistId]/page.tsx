@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { getArtistById } from "@/services/catalog/ingest-artist";
 import { getArtistJourneyDetail } from "@/services/artist-journeys/artist-journeys";
 import { isValidUuid } from "@/lib/validation";
@@ -31,6 +32,9 @@ async function ArtistJourneyManagePage({ params }: ArtistJourneyManagePageProps)
     getArtistJourneyDetail(user.id, artistId),
   ]);
   if (!artistRow || !journey) notFound();
+  // La foto retirada a pedido no se muestra (ADR 0021); sin foto, la carátula que representa al artista.
+  const photoUrl = artistRow.photoBlockedAt ? null : artistRow.photoUrl;
+  const coverUrl = photoUrl ? null : ((await resolveArtistPortraitCovers([artistId])).get(artistId)?.thumbUrl ?? null);
 
   const categoryLabels = {
     studio: tCatalog("artist.categories.studio"),
@@ -53,7 +57,8 @@ async function ArtistJourneyManagePage({ params }: ArtistJourneyManagePageProps)
       <ArtistJourneyManager
         artistId={artistId}
         artistName={artistRow.name}
-        artistPhotoUrl={artistRow.photoUrl}
+        artistPhotoUrl={photoUrl}
+        artistCoverUrl={coverUrl}
         initialJourney={journey}
         categoryLabels={categoryLabels}
       />

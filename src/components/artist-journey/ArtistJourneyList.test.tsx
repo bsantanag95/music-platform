@@ -97,6 +97,14 @@ describe("ArtistJourneyList", () => {
     expect(screen.getByRole("menuitem", { name: "Eliminar" })).toBeInTheDocument();
   });
 
+  it("un artista sin foto muestra la carátula de respaldo en Detallada y en Gráfico (add-artist-portrait-fallback)", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ArtistJourneyList journeys={[summary({ artistCoverUrl: "https://covers.example/dp-250.webp" })]} />);
+    expect(document.querySelectorAll('img[src*="dp-250"]')).toHaveLength(1);
+    await user.click(screen.getByRole("radio", { name: "Gráfico" }));
+    expect(document.querySelectorAll('img[src*="dp-250"]')).toHaveLength(1);
+  });
+
   it("modo Detallada muestra progreso discreto (sin fracción numérica) y última actualización", () => {
     renderWithIntl(
       <ArtistJourneyList

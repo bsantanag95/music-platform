@@ -210,6 +210,15 @@ describe("PersonLineupView", () => {
     pending: 0,
   };
 
+  it("un grupo sin foto muestra la carátula de respaldo; sin ella, el disco (add-artist-portrait-fallback)", () => {
+    const lineup: PersonLineup = {
+      ...TOMMY,
+      groups: [{ ...TOMMY.groups[0]!, coverUrl: "https://covers.example/crue-250.webp" }, TOMMY.groups[1]!],
+    };
+    renderWithIntl(<PersonLineupView lineup={lineup} />);
+    expect(document.querySelectorAll('img[src*="crue-250"]')).toHaveLength(1);
+  });
+
   it("bloques Bandas, Apoyo para y Músicos de apoyo", () => {
     renderWithIntl(<PersonLineupView lineup={TOMMY} />);
     const crue = screen.getByRole("link", { name: /Mötley Crüe/ });

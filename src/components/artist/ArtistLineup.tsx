@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { artistHref } from "@/lib/catalog-links";
 import { AppImage } from "@/components/ui/AppImage";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { messageKey } from "@/components/album/credit-roles";
 import type {
@@ -240,6 +241,8 @@ function GroupCard({ group }: { group: PersonGroupEntry }) {
           <span className="relative aspect-[4/3] w-14 shrink-0 overflow-hidden rounded">
             <AppImage src={group.photoUrl} alt="" fill sizes="56px" className="object-cover" />
           </span>
+        ) : group.coverUrl ? (
+          <CoverThumb cover={group.coverUrl} label="" className="size-14" />
         ) : (
           <DiscPlaceholder alt={tArtist("noPhotoAlt")} className="aspect-[4/3] w-14 shrink-0" />
         )}

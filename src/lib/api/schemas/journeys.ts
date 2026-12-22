@@ -71,6 +71,8 @@ export const ArtistJourneySummarySchema = z.object({
   artistId: z.uuid(),
   artistName: z.string(),
   artistPhotoUrl: z.string().nullable(),
+  // Carátula de respaldo de un artista sin foto (add-artist-portrait-fallback); se pinta como carátula.
+  artistCoverUrl: z.string().nullable().optional(),
   state: ArtistJourneyStateSchema,
   // Progreso (selección vs. escuchados): se usa para una barra discreta sin
   // fracción numérica visible — nunca como texto "X de Y" fuera de la

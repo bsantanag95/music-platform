@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { artist, artistSupport, membership, membershipPeriod } from "@/db/schema";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { resolveArtistPortraitCovers } from "./artist-portrait-covers";
 import { discographySection } from "./discography-sections";
 import { readArtistDiscography } from "./ingest-discography";
 import {
@@ -49,6 +50,8 @@ export interface PersonGroupEntry {
   artistId: string;
   name: string;
   photoUrl: string | null;
+  /** Carátula de respaldo si el grupo no tiene foto (openspec: add-artist-portrait-fallback); `null` con foto o sin carátulas. */
+  coverUrl?: string | null;
   isFounder: boolean;
   current: boolean;
   lines: InstrumentLine[];
@@ -494,9 +497,13 @@ async function readPersonLineup(person: {
     lifeEnd: person.lifeEnd,
   });
 
+  // Carátula de respaldo de los grupos sin foto, en lote (una resolución para todos).
+  const sortedGroups = groups.sort(byCurrentThenYear).map(({ entry }) => entry);
+  const covers = await resolveArtistPortraitCovers(sortedGroups.filter((g) => !g.photoUrl).map((g) => g.artistId));
+
   return {
     kind: "person",
-    groups: groups.sort(byCurrentThenYear).map(({ entry }) => entry),
+    groups: sortedGroups.map((g) => ({ ...g, coverUrl: g.photoUrl ? null : (covers.get(g.artistId)?.thumbUrl ?? null) })),
     supportFor,
     supportersCurrent: withAffiliations(classified.supportCurrent, supporters.people, affiliations),
     supportersPast: withAffiliations(classified.supportPast, supporters.people, affiliations),

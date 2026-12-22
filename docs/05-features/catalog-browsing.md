@@ -419,7 +419,7 @@ de biblioteca y biografía, con la misma estructura que el álbum):
   expande solo esa fila. Los **músicos de apoyo** van en su propio bloque (MusicBrainz no
   distingue gira de estudio). Mientras se sincronizan los integrantes en segundo plano (10 por
   visita) se avisa que sus otras bandas aparecerán en la próxima visita.
-- **Bandas** (una persona): tarjetas de sus grupos con foto, instrumentos y períodos, años del
+- **Bandas** (una persona): tarjetas de sus grupos con foto (sin ella, la carátula que lo representa, `add-artist-portrait-fallback`), instrumentos y períodos, años del
   grupo y discos principales; "Apoyo para" (artistas a los que acompañó); y sus propios
   músicos de apoyo si es solista.
 - Al pie, fuera de las pestañas: **Comentarios** de la comunidad, con **tema** (cambio

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { lockList } from "@/services/lists/lists";
 import { artist, userList, userListItem, type ReleaseGroupRow } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { findOrIngestDiscography } from "@/services/catalog/ingest-discography";
 import { getArtistById } from "@/services/catalog/ingest-artist";
 import {
@@ -364,6 +365,8 @@ export interface ArtistJourneySummary {
   artistId: string;
   artistName: string;
   artistPhotoUrl: string | null;
+  /** Carátula de respaldo si el artista no tiene foto (openspec: add-artist-portrait-fallback). */
+  artistCoverUrl?: string | null;
   state: ArtistJourneyState;
   // Progreso crudo: el listado (`/me/artist-journeys`) lo usa solo para una
   // barra discreta sin texto de fracción — nunca como "X de Y" visible, ese
@@ -388,7 +391,8 @@ export async function listMyArtistJourneys(ownerId: string): Promise<ArtistJourn
       listId: userList.id,
       artistId: userList.journeyArtistId,
       artistName: artist.name,
-      artistPhotoUrl: artist.photoUrl,
+      // La foto retirada a pedido no se muestra (ADR 0021).
+      artistPhotoUrl: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
       journeyArchivedAt: userList.journeyArchivedAt,
       createdAt: userList.createdAt,
       updatedAt: userList.updatedAt,
@@ -399,12 +403,14 @@ export async function listMyArtistJourneys(ownerId: string): Promise<ArtistJourn
     .orderBy(desc(userList.createdAt), desc(userList.id));
 
   const listIds = rows.map((r) => r.listId);
-  const [countsByList, details] = await Promise.all([
+  const [countsByList, details, covers] = await Promise.all([
     countsByListId(ownerId, listIds),
     progressDetailsByListId(
       ownerId,
       listIds.map((id) => ({ id, order: "release" as const })),
     ),
+    // Carátula de respaldo de los artistas sin foto, en lote.
+    resolveArtistPortraitCovers(rows.filter((r) => !r.artistPhotoUrl).map((r) => r.artistId as string)),
   ]);
 
   return rows.map((row) => {
@@ -416,6 +422,7 @@ export async function listMyArtistJourneys(ownerId: string): Promise<ArtistJourn
       artistId: row.artistId as string,
       artistName: row.artistName,
       artistPhotoUrl: row.artistPhotoUrl,
+      artistCoverUrl: row.artistPhotoUrl ? null : (covers.get(row.artistId as string)?.thumbUrl ?? null),
       state,
       progress: { selectedCount, listenedCount },
       updatedAt: row.updatedAt.toISOString(),

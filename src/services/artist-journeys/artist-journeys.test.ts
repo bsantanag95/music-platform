@@ -26,6 +26,9 @@ vi.mock("@/services/journeys/progress", async (importOriginal) => ({
     );
   },
 }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+const portraitCovers = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: portraitCovers.resolve }));
 vi.mock("@/services/catalog/ingest-artist", () => ({ getArtistById: mocks.getArtistById }));
 vi.mock("@/services/catalog/ingest-discography", () => ({
   findOrIngestDiscography: mocks.findOrIngestDiscography,
@@ -149,6 +152,7 @@ describe("servicio de artist-journeys", () => {
     // encoladas.
     vi.resetAllMocks();
     mocks.getArtistById.mockResolvedValue(artistRow);
+    portraitCovers.resolve.mockResolvedValue(new Map());
     mocks.findOrIngestDiscography.mockResolvedValue(discography);
     // `db.transaction` real ejecuta el callback con un `tx` de la misma forma
     // que `db` — acá reutilizamos el propio mock de `db` como `tx`, así que
@@ -396,13 +400,19 @@ describe("servicio de artist-journeys", () => {
         ]),
       );
 
+    portraitCovers.resolve.mockResolvedValue(new Map([[artistId, { id: "rg", title: "Machine Head", thumbUrl: "/covers/dp.webp" }]]));
+
     const journeys = await listMyArtistJourneys(ownerId);
 
+    // Carátula de respaldo de ambos artistas sin foto, pedida en un lote.
+    expect(portraitCovers.resolve).toHaveBeenCalledTimes(1);
+    expect(portraitCovers.resolve).toHaveBeenCalledWith([artistId, "00000000-0000-4000-8000-000000000098"]);
     expect(journeys).toEqual([
       {
         artistId,
         artistName: "Deep Purple",
         artistPhotoUrl: null,
+        artistCoverUrl: "/covers/dp.webp",
         state: "complete",
         progress: { selectedCount: 2, listenedCount: 2 },
         updatedAt: "2026-01-03T00:00:00.000Z",
@@ -413,6 +423,7 @@ describe("servicio de artist-journeys", () => {
         artistId: "00000000-0000-4000-8000-000000000098",
         artistName: "Iron Maiden",
         artistPhotoUrl: null,
+        artistCoverUrl: null,
         state: "archived",
         progress: { selectedCount: 3, listenedCount: 1 },
         updatedAt: "2026-02-01T00:00:00.000Z",
