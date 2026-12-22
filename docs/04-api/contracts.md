@@ -2547,8 +2547,8 @@ orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su d
 
 **Cuadro** (`add-tournaments-phase1`, tramo B): las mismas rutas base, con la respuesta `{ bracket }`. `bracket` trae `{ id, kind: 'bracket', title,
 entityType, size, tournamentId, audience, updatedAt, items, picks }`; cada ítem lleva `seed`, la nota del dueño (`score`, solo para él) y `face`
-(`{ imageUrl, imageCredit: { author, license, sourceUrl, licenseUrl } | null, initials, color }`, `redesign-bracket-play`: foto de Commons solo con autor y licencia y sin
-retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`); `picks` son
+(`{ imageUrl, imageCredit: { author, license, sourceUrl, licenseUrl } | null, imageKind: "photo"|"cover", initials, color }`, `redesign-bracket-play`: foto de Commons solo con autor y licencia y sin
+retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imageKind` dice qué es `imageUrl`, y un artista sin foto con carátula propia trae esa carátula como `cover`, `add-artist-portrait-fallback`); `picks` son
 `{ round, slot, winner, automatic }` (id de ítem), solo las vigentes. `tournamentId` es su torneo (`add-tournaments-phase2`).
 
 - Cuadro de músicos (`add-musician-tournaments`): `instrument` (`guitar`, `bass`, `drums`, `keyboards`, `vocals`) es opcional al crear y solo
@@ -2773,11 +2773,12 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   veces o cuerpo inválido), `INVALID_TARGET` (404, alguna entidad no existe o no es de ese tipo), `RATE_LIMITED` (429),
   `SOCIAL_SUSPENSION_ACTIVE` (403).
 - `GET /api/duels/{id}` (público): `{ duel }` con `id`, `entityType`, `a`/`b` (`id`, `name`, `artistName`, `href`, `imageUrl`,
-  `imageCredit`, `initials`, `color`), `totalVotes`, `viewerSide` (`"a"|"b"|null`), `results` (`{ a: { votes, percent }, b }` solo
+  `imageCredit`, `imageKind`, `initials`, `color`), `totalVotes`, `viewerSide` (`"a"|"b"|null`), `results` (`{ a: { votes, percent }, b }` solo
   si quien mira votó; si no, `null`) y `createdAt`. `404 DUEL_NOT_FOUND`. Desde `add-tournaments-phase5` suma `kind` (`"direct"|"league"|"live"`)
   y `window` (`{ opensAt, closesAt, state: "upcoming"|"open"|"closed" }` en un partido de liga o un cruce en vivo, `null` en un directo); un partido cerrado
   trae `results` para todos, con sus votos congelados. `imageCredit` es `{ author, license, sourceUrl, licenseUrl }` (los dos enlaces pueden
-  ser `null`) o `null` sin foto de artista.
+  ser `null`) o `null` sin foto de artista. `imageKind` es `"photo"` (foto de Commons que llena el lado) o `"cover"` (carátula de 250 px a su tamaño: la de un disco o
+  una canción y, desde `add-artist-portrait-fallback`, la de un artista sin foto, con la misma regla que su retrato); un artista sin ninguna imagen trae `imageUrl: null` y `"photo"`.
 - `PUT /api/duels/{id}/vote` (sesión): `{ side: "a"|"b" }` → `{ duel }` (vota o cambia el voto). `DELETE` retira el voto → `{ duel }`.
   `RATE_LIMITED` (429) por cuenta. En un partido de liga o un cruce en vivo fuera de su ventana, `409 DUEL_CLOSED` (también al retirar).
 - `POST /api/duels/{id}/skip` (sesión, sin cuerpo): «No conozco a ninguno» → `{ skipped: true }`. Idempotente y privado; no cuenta como voto y

@@ -59,6 +59,14 @@ export function duelSideColor(id: string): string {
   return `hsl(${hash % 360} 55% 42%)`;
 }
 
+/**
+ * Si la imagen de un lado se pinta como foto (llena el lado, con crédito) y no como carátula (a su tamaño de miniatura). Solo un
+ * artista con foto, o sin imagen alguna, es «foto»; su carátula de respaldo (add-artist-portrait-fallback) va como la de un disco.
+ */
+export function isPhotoSide(entityType: DuelEntityType, imageKind: "photo" | "cover"): boolean {
+  return entityType === "artist" && imageKind !== "cover";
+}
+
 /** Iniciales de un nombre (hasta dos letras), para el lado sin imagen. */
 export function nameInitials(name: string): string {
   const words = name.trim().split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word));

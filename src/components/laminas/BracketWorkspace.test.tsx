@@ -47,7 +47,7 @@ const item = (n: number, score: { stars: string; detailedScore: number | null } 
   seed: n,
   target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: "Banda", coverThumbUrl: null },
   score,
-  face: { imageUrl: null, imageCredit: null, initials: `D${n}`, color: "#333333" },
+  face: { imageUrl: null, imageCredit: null, imageKind: "photo" as const, initials: `D${n}`, color: "#333333" },
   bands: [],
   listen: null,
 });

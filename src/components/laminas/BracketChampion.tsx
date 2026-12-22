@@ -5,7 +5,7 @@ import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { AppImage } from "@/components/ui/AppImage";
 import { Link } from "@/i18n/navigation";
 import type { BracketDetail, BracketFace as Face } from "@/lib/api/schemas/laminas";
-import type { DuelEntityType } from "@/lib/duels";
+import { isPhotoSide, type DuelEntityType } from "@/lib/duels";
 import { bracketRounds } from "@/lib/brackets/seed";
 import { championPath } from "@/lib/brackets/view";
 import { BracketFace } from "./BracketFace";
@@ -94,9 +94,9 @@ export function ChampionView({
         <div
           aria-hidden="true"
           className="relative flex h-72 items-center justify-center overflow-hidden rounded-lg md:h-[min(54vh,28rem)]"
-          style={{ backgroundColor: entityType === "artist" || !face.imageUrl ? face.color : "var(--color-ink-surface)" }}
+          style={{ backgroundColor: isPhotoSide(entityType, face.imageKind) || !face.imageUrl ? face.color : "var(--color-ink-surface)" }}
         >
-          {entityType !== "artist" ? (
+          {!isPhotoSide(entityType, face.imageKind) ? (
             <CoverThumb cover={face.imageUrl} label="" className="size-[250px]" fallback={initials} />
           ) : face.imageUrl ? (
             <AppImage src={face.imageUrl} alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover object-[center_25%]" />

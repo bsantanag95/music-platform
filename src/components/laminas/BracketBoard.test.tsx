@@ -8,7 +8,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
 }));
 
-const face = { imageUrl: null, imageCredit: null, initials: "X", color: "red" };
+const face = { imageUrl: null, imageCredit: null, imageKind: "photo" as const, initials: "X", color: "red" };
 const items: BoardItem[] = ["Ratt", "Poison", "Europe", "Dokken"].map((title, index) => ({ id: title, seed: index + 1, title, face }));
 const picks = [{ round: 1, slot: 0, winner: "Ratt" }];
 const rounds = () => within(screen.getByTestId("bracket-rounds"));

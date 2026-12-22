@@ -269,7 +269,7 @@ B Fixture, C Cara a cara) y la elegida, **D · Combinada** (`d-combinada.html`):
 - **Duelo (de C):** arriba contra abajo, un toque o clic para votar, siguiente duelo al votar. En escritorio, la columna
   de B al lado (rondas, cara a cara, comentarios); en el teléfono, una hoja inferior.
 - **Disco contra disco:** la carátula a su tamaño real (≤250 px, sin ampliar) sobre el color de su mitad; con artistas,
-  la mitad se llena con la foto de Commons o las iniciales.
+  la mitad se llena con la foto de Commons; sin foto, el artista se muestra con la carátula que representa su retrato (la misma regla que su página, `add-artist-portrait-fallback`: Principal y, sin carátulas allí, Sencillos, En vivo, Recopilatorios u Otros; nunca Apariciones) a su tamaño de miniatura, y sin carátulas, con las iniciales.
 - **Jugar:** pila de duelos en el teléfono, quiniela por ronda en escritorio, "Resolver por mis notas" en ambas. *(Reemplazado por
   `redesign-bracket-play`: ver «La página y el juego de un cuadro».)*
 - **Torneo y liga (de B):** planilla por rondas y tabla con zonas; el cuadro en espejo (de A) como vista "Cuadro".

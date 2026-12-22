@@ -128,6 +128,7 @@ export const BracketPickViewSchema = BracketPickSchema.extend({ automatic: z.boo
 export const BracketFaceSchema = z.object({
   imageUrl: z.string().nullable(),
   imageCredit: z.object({ author: z.string(), license: z.string(), sourceUrl: z.string().nullable(), licenseUrl: z.string().nullable() }).nullable(),
+  imageKind: z.enum(["photo", "cover"]),
   initials: z.string(),
   color: z.string(),
 });

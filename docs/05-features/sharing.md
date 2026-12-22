@@ -94,7 +94,7 @@ Principios que este feature no puede romper:
 | **Escucha** (entrada del diario) | Misma página de relación, con `?escucha=<id>` | Carátula + mes y año + reacción + impresión | ✅ | La escucha nace privada → la hoja ofrece "Hacer pública y compartir" |
 | **Reseña** | `/review/<id>` | Carátula + cita (≤200 caracteres) + estrellas (el puntaje detallado solo lo ve su autor) | ✅ | Reseña visible y no oculta por moderación |
 | **Comentario** | Página propia `/comment/<id>` (D16) | Cita + objeto comentado | ❌ nueva | Comentario visible; las respuestas llevan a su raíz |
-| **Duelo** (`add-tournaments-phase1`) | `/duels/<id>` | Los dos lados (foto de Commons con crédito o iniciales; carátula ≤250 px) + "¿Quién gana?"; nunca el reparto | ✅ | Siempre (es público) |
+| **Duelo** (`add-tournaments-phase1`) | `/duels/<id>` | Los dos lados (foto de Commons con crédito; sin foto, la carátula ≤250 px que representa al artista o iniciales; carátula ≤250 px en discos y canciones) + "¿Quién gana?"; nunca el reparto | ✅ | Siempre (es público) |
 | **Mi voto** (`add-tournaments-phase3`) | `/duels/<id>` (referencia `<id>.<a\|b>`) | Los dos lados con el votado destacado y «Mi voto: X» (Historia, Publicación, Enlace); sin quién vota, sin reparto ni total | ✅ | Siempre; el duelo lo ofrece tras votar |
 | **Lista** | `/users/<u>/lists/<id>` | Mosaico de 4 carátulas + título + cantidad | ✅ | Lista pública |
 | **Lista para completar** (Camino) | `/users/<u>/caminos/<id>` | Mosaico + cantidad de discos (sin progreso: el del dueño sale de sus escuchas, que tienen audiencia propia, y la página solo muestra el de quien mira) | ✅ | Pública |

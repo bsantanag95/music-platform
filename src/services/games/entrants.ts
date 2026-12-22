@@ -19,8 +19,8 @@ async function describe(userId: string, entityType: BracketEntityType, ids: read
   return ids.flatMap((id) => {
     const side = sides.get(id);
     if (!side) return [];
-    const { name, artistName, imageUrl, imageCredit, initials, color } = side;
-    return [{ id, title: name, artistName, face: { imageUrl, imageCredit, initials, color }, score: scores.get(id) ?? null }];
+    const { name, artistName, imageUrl, imageCredit, imageKind, initials, color } = side;
+    return [{ id, title: name, artistName, face: { imageUrl, imageCredit, imageKind, initials, color }, score: scores.get(id) ?? null }];
   });
 }
 
