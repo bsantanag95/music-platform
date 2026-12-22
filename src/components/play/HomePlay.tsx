@@ -1,18 +1,20 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { FollowedBracketTile, PlayDuelTile, PlayLiveTile } from "@/components/play/PlayTiles";
+import { FollowedBracketTile, OfficialTournamentTile, PlayDuelTile, PlayLiveTile, tournamentDisplayTitle } from "@/components/play/PlayTiles";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getHomePlay } from "@/services/play/play";
 
-// «Para jugar» de Inicio con sesión (openspec: add-tournaments-phase3 y split-play-hub-phase3, spec home-play): el torneo en vivo que se
+// «Para jugar» de Inicio con sesión (openspec: add-tournaments-phase3 y split-play-hub-phase3, spec home-play): el torneo oficial recién publicado, el torneo en vivo que se
 // vota ahora, duelos populares que todavía no votó y cuadros públicos recientes de quienes sigue, sin los de torneos que ya jugó. Sin nada que mostrar, no hay sección.
 
 export async function HomePlay({ userId }: { userId: string }) {
   const play = await getHomePlay(userId);
-  if (!play.live && play.duels.length === 0 && play.brackets.length === 0) return null;
+  if (!play.official && !play.live && play.duels.length === 0 && play.brackets.length === 0) return null;
   const [t, tBracket, format] = await Promise.all([getTranslations("duels.play"), getTranslations("laminas.bracket"), getFormatter()]);
+  const officialTitle = play.official ? await tournamentDisplayTitle(play.official) : null;
   return (
     <section aria-labelledby="home-play" className="flex flex-col gap-6" data-home-play>
       <SectionHeading id="home-play" title={t("homeTitle")} description={t("homeDescription")} seeAll={{ href: "/tournaments", label: t("seeAll") }} />
+      {play.official && officialTitle ? <OfficialTournamentTile tournament={play.official} title={officialTitle} t={t} /> : null}
       {play.live ? (
         <div className="flex flex-col gap-3">
           <h3 className="font-display text-lg font-semibold text-paper">{t("homeLive")}</h3>

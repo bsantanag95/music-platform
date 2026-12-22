@@ -1,7 +1,7 @@
 // Smoke test del cambio add-official-tournaments contra Postgres REAL: un admin arma un torneo oficial (cuadro de la cuenta curadora
 // `@exploracion`), nace sin publicar y solo él lo ve y lo edita; al publicarlo tiene página, sale en la lista con su marca y cualquiera
 // lo juega con «Arma la tuya» (su propio cuadro y campeón; el original no cuenta como jugada); al retirarlo la página y la lista se
-// cierran aunque otros hayan publicado su cuadro, y cada acción deja rastro en `editorial_action`. Sin permiso se rechaza todo.
+// cierran aunque otros hayan publicado su cuadro, y cada acción deja rastro en `editorial_action`. Sin permiso se rechaza todo. Y el destaque (add-official-tournament-highlight): recién publicado se destaca, vence a los 30 días, ya jugado o retirado no.
 // Escribe artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7d*`), usuarios `smoke_official_*` y, si no existe, la cuenta
 // `exploracion` (se borra al terminar solo si la creó el script). Si se interrumpió, limpiar con
 //   DELETE FROM user_list WHERE kind = 'bracket' AND owner_id IN (SELECT id FROM app_user WHERE username = 'exploracion') AND tournament_id IN
@@ -39,14 +39,15 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [official, brackets, tournaments, listing, recompute] = await Promise.all([
+  const [official, brackets, tournaments, listing, recompute, play] = await Promise.all([
     import("../src/services/laminas/official"),
     import("../src/services/laminas/brackets"),
     import("../src/services/tournaments/tournaments"),
     import("../src/services/tournaments/listing"),
     import("../src/services/tournaments/recompute"),
+    import("../src/services/play/play"),
   ]);
-  return { official, brackets, tournaments, listing, recompute };
+  return { official, brackets, tournaments, listing, recompute, play };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_official_${label}_${suffix}`, email: `smoke_official_${label}_${suffix}@example.test` });
@@ -82,7 +83,7 @@ void runSmoke({
   name: "official-tournaments",
   cleanup,
   async run({ check }) {
-    const { official, brackets, tournaments, listing, recompute } = await loadServices();
+    const { official, brackets, tournaments, listing, recompute, play } = await loadServices();
     const [admin, plain, leo, mia] = ["admin", "plain", "leo", "mia"].map(newUser) as [
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
@@ -136,7 +137,13 @@ void runSmoke({
     const filters = { ...DEFAULT_TOURNAMENT_FILTERS, q: suffix };
     const row = (await listing.listTournaments({ filters, view: "brackets", page: 1, viewerId: null })).items.find((item) => item.id === tournamentId);
     check(row?.official === true, "sale en la lista con la marca de oficial");
+    // Destacado (add-official-tournament-highlight): recién publicado, lo ve quien no lo jugó y también la portada.
+    check((await play.findOfficialFeatured(plain.id))?.id === tournamentId, "recién publicado, se destaca a quien no lo ha jugado");
+    check((await play.findOfficialFeatured(null))?.id === tournamentId, "sin sesión también se destaca el oficial más reciente");
+    const featuredBracket = await play.getFeaturedBracket(plain.id);
+    check(featuredBracket?.id === tournamentId && featuredBracket.official && !featuredBracket.played, "la zona destacada de la portada lo prioriza y lo marca como oficial");
     const leoPlay = await tournaments.playTournament(leo.id, tournamentId, { title: params.title });
+    check((await play.findOfficialFeatured(leo.id))?.id !== tournamentId, "quien ya lo jugó no lo ve destacado");
     check(!leoPlay.existing && leoPlay.bracket.audience === "private" && leoPlay.bracket.official === false, "cualquiera lo juega con «Arma la tuya»: su propio cuadro, suyo y privado");
     const miaPlay = await tournaments.playTournament(mia.id, tournamentId, { title: params.title });
     const itemOf = (bracket: { items: Array<{ id: string; target: { id: string } }> }, artistId: string) => bracket.items.find((entry) => entry.target.id === artistId)!.id;
@@ -153,6 +160,16 @@ void runSmoke({
     const [counted] = await db.select({ plays: tournament.plays }).from(tournament).where(eq(tournament.id, tournamentId));
     check(counted?.plays === 2, "las jugadas son las de quienes lo jugaron: el cuadro original no cuenta");
 
+    // Vence a los 30 días de publicado: deja de destacarse, pero sigue en la lista.
+    await db.execute(sql`UPDATE editorial_action SET created_at = now() - interval '45 days' WHERE list_id = ${created.id} AND action = 'publish'`);
+    check((await play.findOfficialFeatured(plain.id))?.id !== tournamentId, "publicado hace 45 días, ya no se destaca");
+    check((await play.getFeaturedBracket(plain.id))?.official !== true, "tampoco en la zona destacada de la portada");
+    check(await tournaments.tournamentHasPage(tournamentId), "vencido el destaque, el torneo sigue con página");
+    await db.execute(sql`UPDATE editorial_action SET created_at = now() - interval '29 days' WHERE list_id = ${created.id} AND action = 'publish'`);
+    check((await play.findOfficialFeatured(plain.id))?.id === tournamentId, "publicado hace 29 días, aún se destaca");
+    // Se devuelve a ahora para que el rastro siga en orden.
+    await db.execute(sql`UPDATE editorial_action SET created_at = now() WHERE list_id = ${created.id} AND action = 'publish'`);
+
     // Retirar: se cierra aunque otros tengan su cuadro público.
     await brackets.updateBracket(leoPlay.bracket.id, leo.id, { audience: "public" });
     await official.withdrawOfficialBracket(admin.id, created.id);
@@ -167,11 +184,13 @@ void runSmoke({
       (await errorCode(() => tournaments.playTournament(plain.id, tournamentId, { title: params.title, fromBracketId: leoPlay.bracket.id }))) === "TOURNAMENT_NOT_FOUND",
       "retirado, tampoco se juega desde el cuadro público de otra persona",
     );
+    check((await play.findOfficialFeatured(plain.id))?.id !== tournamentId, "retirado, deja de destacarse de inmediato");
     check((await brackets.getOwnedBracket(leoPlay.bracket.id, leo.id)).picks.length === 3, "los cuadros de quienes lo jugaron quedan intactos");
 
     // Vuelve a publicarse.
     await official.publishOfficialBracket(admin.id, created.id);
     check(await tournaments.tournamentHasPage(tournamentId), "al volver a publicarlo, la página vuelve");
+    check((await play.findOfficialFeatured(plain.id))?.id === tournamentId, "al volver a publicarlo, vuelve a destacarse con su fecha nueva");
     const actions = (await audit()).map((entry) => entry.action);
     check(JSON.stringify(actions) === JSON.stringify(["create", "publish", "withdraw", "publish"]), "cada acción dejó su rastro, en orden");
     check((await official.listOfficialBrackets()).find((entry) => entry.id === created.id)?.state === "published", "en /admin vuelve a figurar publicado");

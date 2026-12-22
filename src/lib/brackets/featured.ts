@@ -5,6 +5,8 @@ export const FEATURED_WINDOW_DAYS = 7;
 export const FEATURED_MIN_RECENT_PLAYS = 3;
 /** Entre cuántos de los más jugados de siempre rota. */
 export const FEATURED_ROTATION = 5;
+/** Días desde que se publica un torneo oficial durante los que se destaca (openspec: add-official-tournament-highlight). */
+export const OFFICIAL_FEATURED_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

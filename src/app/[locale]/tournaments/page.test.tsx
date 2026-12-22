@@ -107,6 +107,7 @@ describe("Portada de Torneos", () => {
     champion: side("a", "Ana"),
     recentPlays: 4,
     played: false,
+    official: false,
     preview: {
       plays: 9,
       missingPlays: 0,
@@ -191,6 +192,19 @@ describe("Portada de Torneos", () => {
     await renderPage(TournamentsPage(search()));
     expect(screen.getByRole("link", { name: "Ver el torneo" })).toHaveAttribute("href", "/tournaments/t9");
     expect(screen.getByText("9 jugadas")).toBeInTheDocument();
+  });
+
+  it("un torneo oficial destacado lleva su insignia; uno común, no (add-official-tournament-highlight)", async () => {
+    mocks.session.mockResolvedValue({ user: { id: "u1" } });
+    mocks.hub.mockResolvedValue({ ...EMPTY, bracket: { ...bracket, official: true, recentPlays: null } });
+    await renderPage(TournamentsPage(search()));
+    const panel = within(screen.getByRole("region", { name: "Guitarristas" }));
+    expect(panel.getByText("Oficial")).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: "Juega este cuadro" })).toBeInTheDocument();
+    cleanup();
+    mocks.hub.mockResolvedValue({ ...EMPTY, bracket });
+    await renderPage(TournamentsPage(search()));
+    expect(within(screen.getByRole("region", { name: "Guitarristas" })).queryByText("Oficial")).not.toBeInTheDocument();
   });
 
   it("un cuadro de grupos muestra sus primeros grupos y, sin jugadas mínimas, cuántas faltan", async () => {

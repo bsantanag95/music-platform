@@ -222,7 +222,7 @@ mira `performance.now()`/`hrtime`):
   (MBID `5e0ce000-0000-4000-8000-00000000b7f1…9`) y un usuario `smoke_entrants_*` con cuatro listas, y los borra al terminar (también si falla). Si se
   interrumpió, aplicar las sentencias de la cabecera del script. Verifica qué categorías y listas se ofrecen (4 o más resueltos, publicadas, del tipo), el
   orden de nominados, ganadores y listas, que un nominado sin resolver se omite y que una categoría o lista de otro tipo se rechaza.
-- `smoke-test-official-tournaments.ts` (cambio `add-official-tournaments`) crea cuatro artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7d1…4`),
+- `smoke-test-official-tournaments.ts` (cambios `add-official-tournaments` y `add-official-tournament-highlight`, este último verifica el destaque: recién publicado, vencido a los 45 días, ya jugado, retirado y republicado; mueve la fecha de la acción `publish` y la devuelve) crea cuatro artistas sintéticos (MBID `5e0ce000-0000-4000-8000-00000000b7d1…4`),
   cuatro usuarios `smoke_official_*` (uno con rol `admin`) y, si no existe, la cuenta `exploracion` (solo la borra si la creó él), y los borra al terminar
   (también si falla): primero los cuadros oficiales de prueba y su rastro, después los usuarios, el torneo y los artistas. Si se interrumpió, aplicar las
   sentencias de la cabecera del script. Verifica quién puede armarlo, que nace sin publicar y solo lo ve el admin, publicar, la página, la lista con su marca,
