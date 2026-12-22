@@ -710,7 +710,7 @@ de hasta `RAIL_SIZE` discos: cada disco con su posición en cifras grandes de co
 carátulas del mismo tamaño, y debajo el título, el artista y la cifra; desde `md` en una rejilla de cuatro columnas (seis desde `lg`) que
 se ve entera sin desplazar y, por debajo, en una fila con desplazamiento táctil. La posición SHALL ser la del orden de la lista (`ol`); la
 cifra grande es decorativa. Artistas y Canciones SHALL mostrarse como un ranking de hasta 10: el n.º 1 como pieza grande y el resto numerado
-en lista, el artista con su foto si la hay y la canción con la carátula de su disco y su artista. Cada ítem SHALL enlazar a su página. El subtítulo SHALL decir la ventana usada ("este mes", "en los
+en lista, el artista con su foto si la hay (sin foto, la carátula del disco que lo representa, `add-artist-portrait-fallback`, como cuadrado) y la canción con la carátula de su disco y su artista. Cada ítem SHALL enlazar a su página. El subtítulo SHALL decir la ventana usada ("este mes", "en los
 últimos 3 meses" o "de siempre"); con pestañas de ventanas distintas, el subtítulo SHALL ser el de la pestaña activa. Una pestaña sin
 resultado SHALL NOT mostrarse y, sin ninguna, la sección SHALL omitirse. La primera pestaña con resultado SHALL estar activa al cargar,
 cambiar de pestaña SHALL NOT pedir datos al servidor y, sin JavaScript, SHALL verse la pestaña de álbumes. Las pestañas SHALL ser

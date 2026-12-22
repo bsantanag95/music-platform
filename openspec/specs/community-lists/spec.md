@@ -313,7 +313,10 @@ siluetas de disco ni recortar una imagen fuera del cuadrado: una sola imagen SHA
 mitades y tres SHALL ocupar tres celdas de una grilla de 2×2, con la cuarta como una celda neutra que muestra los ítems
 restantes ("+N") o, si no hay más, el tipo de la lista. Sin ninguna, SHALL mostrarse una única silueta de disco. Las
 imágenes SHALL ser la carátula del álbum, la de un álbum representativo de una canción y, en una lista de artistas, la foto
-del artista si no fue retirada, recortada en círculo dentro de su celda, salvo en `/me/lists`, donde es cuadrada. La primera de "Destacadas" SHALL
+del artista si no fue retirada, recortada en círculo dentro de su celda, salvo en `/me/lists`, donde es cuadrada. Un artista de la lista
+sin foto (o con la foto retirada) SHALL aportar en su lugar la carátula del disco que lo representa (`add-artist-portrait-fallback`,
+la misma regla que su página, resuelta en lote), con la forma de las demás imágenes del mosaico; solo un artista sin foto ni
+carátulas no aporta imagen. La primera de "Destacadas" SHALL
 presentarse como exhibidor, con sus carátulas en abanico en lugar del mosaico (ver "Destacadas como exhibidor").
 
 #### Scenario: Lista con dos imágenes
@@ -325,6 +328,11 @@ presentarse como exhibidor, con sus carátulas en abanico en lugar del mosaico (
 
 - **WHEN** una lista de artistas tiene artistas con foto
 - **THEN** su mosaico muestra esas fotos, en círculo fuera de `/me/lists` y cuadradas en `/me/lists`
+
+#### Scenario: Lista de artistas sin foto
+
+- **WHEN** una lista de artistas tiene artistas sin foto pero con algún disco con carátula
+- **THEN** su mosaico muestra esas carátulas en la posición de cada artista, en lugar de quedar sin imágenes
 
 #### Scenario: Una sola destacada
 

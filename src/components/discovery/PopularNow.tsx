@@ -76,7 +76,11 @@ export function PopularNow({
             id: item.id,
             href: artistHref(item.name, item.id),
             title: item.name,
-            image: { src: item.photoUrl, shape: "round" as const },
+            // Sin foto, la carátula que representa al artista (add-artist-portrait-fallback), como cuadrado.
+            image:
+              !item.photoUrl && item.coverUrl
+                ? { src: item.coverUrl, shape: "square" as const }
+                : { src: item.photoUrl, shape: "round" as const },
             figure: figure(item.people),
           }))}
         />

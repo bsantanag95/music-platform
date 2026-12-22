@@ -72,6 +72,22 @@ describe("PopularNow", () => {
     expect(links[1]).toHaveTextContent(/^2Disco b/);
   });
 
+  it("un artista sin foto muestra su carátula de respaldo en el ranking (add-artist-portrait-fallback)", () => {
+    render({
+      ...full,
+      albums: null,
+      artists: {
+        window: "quarter",
+        items: [
+          { id: "x", name: "Zoe", photoUrl: null, coverUrl: "https://covers.example/zoe-250.webp", people: 6 },
+          { id: "y", name: "Yma", photoUrl: null, coverUrl: "https://covers.example/yma-250.webp", people: 2 },
+        ],
+      },
+    });
+    expect(document.querySelectorAll('img[src*="zoe-250"]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('img[src*="yma-250"]')).toHaveLength(1);
+  });
+
   it("artistas y canciones siguen como ranking con el n.º 1 aparte", () => {
     render({ ...full, albums: null, artists: { window: "quarter", items: [{ id: "x", name: "Zoe", photoUrl: null, people: 6 }, { id: "y", name: "Yma", photoUrl: null, people: 2 }] } });
 
