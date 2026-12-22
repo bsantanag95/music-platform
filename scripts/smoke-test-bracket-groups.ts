@@ -36,13 +36,14 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, tournaments, recompute, share] = await Promise.all([
+  const [brackets, tournaments, recompute, share, activity] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/tournaments/tournaments"),
     import("../src/services/tournaments/recompute"),
     import("../src/services/share/targets/bracket"),
+    import("../src/services/activity/community-activity"),
   ]);
-  return { brackets, tournaments, recompute, share };
+  return { brackets, tournaments, recompute, share, activity };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_groups_${label}_${suffix}`, email: `smoke_groups_${label}_${suffix}@example.test` });
@@ -70,7 +71,7 @@ void runSmoke({
   name: "bracket-groups",
   cleanup,
   async run({ check }) {
-    const { brackets, tournaments, recompute, share } = await loadServices();
+    const { brackets, tournaments, recompute, share, activity } = await loadServices();
     const users = ["ana", "leo", "mia", "zoe"].map(newUser);
     const [ana, leo, mia, zoe] = users as [ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>];
     await db.insert(appUser).values(users);
@@ -130,6 +131,13 @@ void runSmoke({
     ]);
     check(bracketChampion(bracketRounds(itemIds, played.picks, "groups")) === itemIds[2], "la eliminación se juega y da un campeón");
 
+    // Actividad (add-bracket-champion-activity): en grupos la final es la ronda 2; el campeón la completa.
+    await brackets.updateBracket(original.id, ana.id, { audience: "public" });
+    const inActivity = async () =>
+      (await activity.listCommunityActivity(null, null, 50, { kind: "list" })).entries.find((entry) => entry.kind === "list" && entry.list.id === original.id);
+    const crowned = await inActivity();
+    check(crowned?.kind === "list" && crowned.event === "completed" && Boolean(crowned.list.champion), "actividad: un cuadro de grupos con campeón se anuncia");
+
     // Cambiar un resultado de grupo que saca a un clasificado borra la eliminación que dependía de él.
     const slotOf = (x: number, y: number) =>
       groupStageMatches(itemIds, []).find((match) => [match.a, match.b].sort().join() === [itemIds[x], itemIds[y]].sort().join())!.slot;
@@ -139,6 +147,7 @@ void runSmoke({
     ]);
     const stored = await db.select({ round: bracketPick.round }).from(bracketPick).where(eq(bracketPick.listId, original.id));
     check(!played.picks.some((pick) => pick.round === 2) && !stored.some((pick) => pick.round === 2), "lo que dependía del grupo cambiado se borra");
+    check((await inActivity()) === undefined, "actividad: sin la final ya no se anuncia");
 
     // "Arma la tuya" copia el formato; con 3 jugadas la comunidad tiene grupos y eliminación.
     await brackets.updateBracket(original.id, ana.id, { audience: "public" });

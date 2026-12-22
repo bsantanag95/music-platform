@@ -192,8 +192,7 @@
       "updated": "Updated a tier list"
     },
     "bracket": {
-      "created": "Published a bracket",
-      "updated": "Updated a bracket"
+      "completed": "Crowned {champion} champion of a bracket"
     }
   },
   "laminaOwn": {
@@ -206,8 +205,7 @@
       "updated": "Updated a tier list"
     },
     "bracket": {
-      "created": "Made a bracket",
-      "updated": "Updated a bracket"
+      "completed": "Crowned {champion} champion of a bracket"
     }
   },
   "game": {

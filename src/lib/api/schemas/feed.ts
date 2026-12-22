@@ -38,7 +38,7 @@ export type FeedFavorite = z.infer<typeof FeedFavoriteSchema>;
 export const FeedListEventSchema = z.object({
   kind: z.literal("list"),
   id: z.uuid(),
-  event: z.enum(["created", "updated"]),
+  event: z.enum(["created", "updated", "completed"]),
   audience: DiaryAudienceSchema,
   createdAt: z.string(),
   list: z.object({
@@ -49,6 +49,8 @@ export const FeedListEventSchema = z.object({
     lamina: z.boolean().optional(),
     // Qué Lámina es, para nombrarla en el texto (add-games-to-activity).
     laminaKind: z.enum(["top", "tier", "bracket"]).optional(),
+    // Quién ganó el cuadro: solo con `event: "completed"` (add-bracket-champion-activity).
+    champion: z.string().optional(),
   }),
   author: AuthorSummarySchema,
 });

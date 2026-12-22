@@ -192,8 +192,7 @@
       "updated": "Actualizó una tier list"
     },
     "bracket": {
-      "created": "Publicó un cuadro",
-      "updated": "Actualizó un cuadro"
+      "completed": "Coronó a {champion} campeón de un cuadro"
     }
   },
   "laminaOwn": {
@@ -206,8 +205,7 @@
       "updated": "Actualizó una tier list"
     },
     "bracket": {
-      "created": "Armó un cuadro",
-      "updated": "Actualizó un cuadro"
+      "completed": "Coronó a {champion} campeón de un cuadro"
     }
   },
   "game": {
