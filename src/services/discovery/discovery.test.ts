@@ -17,6 +17,7 @@ import {
   resetGenreFamiliesCache,
   listNewAlbums,
   listNewReleases,
+  listPopularSection,
   listRecentByYear,
   listTopRated,
   listUpcomingAlbums,
@@ -36,6 +37,9 @@ vi.mock("@/db", () => ({ db: mocks.db }));
 vi.mock("./family-covers", () => ({ listFamilyCovers: mocks.familyCovers }));
 vi.mock("./popularity", () => ({ allTimeAlbumRanking: mocks.ranking, listPopularNow: mocks.popularNow }));
 vi.mock("@/services/lists/lists", () => ({ enrichLists: mocks.enrichLists }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+const portraitCovers = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: portraitCovers.resolve }));
 
 // Proxy que devuelve `this` para cualquier método encadenado y resuelve a
 // `result` al hacer await (mismo helper que src/services/lists/discovery.test.ts).
@@ -76,6 +80,47 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Un ranking de popularidad por defecto: el orden «popular» lo lee siempre.
   mocks.ranking.mockResolvedValue(["r1"]);
+  portraitCovers.resolve.mockResolvedValue(new Map());
+});
+
+describe("listPopularSection: artistas sin foto (add-artist-portrait-fallback)", () => {
+  it("trae la carátula de respaldo solo de quien no tiene foto o la tiene retirada, en un lote", async () => {
+    mocks.popularNow.mockResolvedValue({
+      albums: null,
+      songs: null,
+      artists: {
+        window: "quarter",
+        items: [
+          { id: "a1", people: 9 },
+          { id: "a2", people: 7 },
+          { id: "a3", people: 5 },
+        ],
+      },
+    });
+    mocks.db.select.mockReturnValueOnce(
+      chain([
+        { id: "a1", name: "Con foto", photoUrl: "https://upload.wikimedia.org/a1.jpg", photoBlockedAt: null },
+        { id: "a2", name: "Sin foto", photoUrl: null, photoBlockedAt: null },
+        { id: "a3", name: "Foto retirada", photoUrl: "https://upload.wikimedia.org/a3.jpg", photoBlockedAt: new Date() },
+      ]),
+    );
+    portraitCovers.resolve.mockResolvedValue(
+      new Map([
+        ["a2", { id: "rg", title: "Single", thumbUrl: "/covers/a2.webp" }],
+        ["a3", { id: "rg3", title: "EP", thumbUrl: "/covers/a3.webp" }],
+      ]),
+    );
+
+    const section = await listPopularSection();
+
+    expect(portraitCovers.resolve).toHaveBeenCalledTimes(1);
+    expect(portraitCovers.resolve).toHaveBeenCalledWith(["a2", "a3"]);
+    expect(section.artists?.items.map((item) => [item.id, item.photoUrl, item.coverUrl])).toEqual([
+      ["a1", "https://upload.wikimedia.org/a1.jpg", null],
+      ["a2", null, "/covers/a2.webp"],
+      ["a3", null, "/covers/a3.webp"],
+    ]);
+  });
 });
 
 describe("listFeaturedCollections", () => {

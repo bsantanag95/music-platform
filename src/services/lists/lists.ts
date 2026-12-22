@@ -21,6 +21,7 @@ import {
   type ListTheme,
 } from "./types";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { scheduleCoverMirrorsForUrls } from "@/services/catalog/cover-mirror";
 import { applyItemPlacements } from "./reorder";
 import { notGeneratedCollectionCondition } from "@/services/discovery/collections/conditions";
@@ -392,26 +393,55 @@ export async function enrichLists(
   // El `row_number()` corre después del WHERE, así que ordena solo las
   // disponibles: "las primeras N carátulas disponibles", igual que el detalle.
   const itemCover = sql<string | null>`coalesce(${releaseGroup.coverThumbUrl}, ${LIST_ITEM_SONG_COVER}, case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end)`;
-  const covers = await db
-    .select({
-      listId: userListItem.listId,
-      cover: itemCover,
-      rn: sql<number>`row_number() over (partition by ${userListItem.listId} order by ${userListItem.position})`,
-    })
-    .from(userListItem)
-    .leftJoin(releaseGroup, eq(userListItem.releaseGroupId, releaseGroup.id))
-    .leftJoin(artist, eq(userListItem.artistId, artist.id))
-    .where(and(inArray(userListItem.listId, listIds), sql`${itemCover} is not null`));
-  const sorted = covers
-    .filter((row) => Number(row.rn) <= coverLimit)
-    .sort((a, b) => Number(a.rn) - Number(b.rn));
+  const [covers, bareArtists] = await Promise.all([
+    db
+      .select({
+        listId: userListItem.listId,
+        position: userListItem.position,
+        cover: itemCover,
+        rn: sql<number>`row_number() over (partition by ${userListItem.listId} order by ${userListItem.position})`,
+      })
+      .from(userListItem)
+      .leftJoin(releaseGroup, eq(userListItem.releaseGroupId, releaseGroup.id))
+      .leftJoin(artist, eq(userListItem.artistId, artist.id))
+      .where(and(inArray(userListItem.listId, listIds), sql`${itemCover} is not null`)),
+    // Artistas de las listas sin foto (o con la foto retirada): su carátula de respaldo ocupa su lugar en el mosaico
+    // (openspec: add-artist-portrait-fallback); antes la lista de artistas poco conocidos quedaba sin imágenes.
+    db
+      .select({ listId: userListItem.listId, position: userListItem.position, artistId: userListItem.artistId })
+      .from(userListItem)
+      .leftJoin(releaseGroup, eq(userListItem.releaseGroupId, releaseGroup.id))
+      .leftJoin(artist, eq(userListItem.artistId, artist.id))
+      .where(and(inArray(userListItem.listId, listIds), sql`${userListItem.artistId} is not null`, sql`${itemCover} is null`)),
+  ]);
+  const portraitCovers = await resolveArtistPortraitCovers(
+    bareArtists.flatMap((row) => (row.artistId ? [row.artistId] : [])),
+  );
+  const tiles = [
+    ...covers.map((row) => ({ listId: row.listId, position: Number(row.position), cover: row.cover, mirror: true })),
+    ...bareArtists.map((row) => ({
+      listId: row.listId,
+      position: Number(row.position),
+      cover: row.artistId ? (portraitCovers.get(row.artistId)?.thumbUrl ?? null) : null,
+      mirror: false,
+    })),
+  ]
+    .filter((tile) => tile.cover)
+    .sort((a, b) => a.position - b.position);
+  const perList = new Map<string, number>();
+  const sorted = tiles.filter((tile) => {
+    const taken = perList.get(tile.listId) ?? 0;
+    if (taken >= coverLimit) return false;
+    perList.set(tile.listId, taken + 1);
+    return true;
+  });
   for (const row of sorted) {
     const entry = result.get(row.listId);
     if (entry && row.cover) entry.coverThumbs.push(row.cover);
   }
 
   // Carátulas que siguen siendo un hotlink a Cover Art Archive: se espejan al terminar la respuesta.
-  scheduleCoverMirrorsForUrls(sorted.map((row) => row.cover));
+  scheduleCoverMirrorsForUrls(sorted.filter((row) => row.mirror).map((row) => row.cover));
 
   return result;
 }

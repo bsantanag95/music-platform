@@ -25,6 +25,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/db", () => ({ db: mocks.db }));
 const coverMirror = vi.hoisted(() => ({ scheduleCoverMirrorsForUrls: vi.fn() }));
 vi.mock("@/services/catalog/cover-mirror", () => coverMirror);
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+const portraitCovers = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: portraitCovers.resolve }));
 // El helper de precedencia tiene sus propios tests (default-audience.test.ts);
 // aquí se mockea para no añadir una consulta al encadenado de `db.select` y se
 // comprueba solo el cableado: qué tipo y qué valor explícito recibe.
@@ -87,6 +90,7 @@ function mockOwnedList(row: unknown, items: unknown[] = [], pinned = false) {
 describe("servicio de listas", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    portraitCovers.resolve.mockResolvedValue(new Map());
   });
 
   it("resuelve el objetivo y rechaza uno inexistente con LIST_TARGET_INVALID", async () => {
@@ -303,6 +307,38 @@ describe("servicio de listas", () => {
     await expect(deleteList(listRow.id, "ajeno")).rejects.toMatchObject({ code: "LIST_NOT_FOUND" });
   });
 
+  it("el mosaico de una lista de artistas sin foto usa su carátula de respaldo en su lugar (add-artist-portrait-fallback)", async () => {
+    portraitCovers.resolve.mockResolvedValue(
+      new Map([
+        ["a-sin-foto", { id: "rg1", title: "Single", thumbUrl: "/covers/sin-foto.webp" }],
+        ["a-otro", { id: "rg2", title: "EP", thumbUrl: "/covers/otro.webp" }],
+      ]),
+    );
+    mocks.db.select
+      .mockReturnValueOnce(chain([{ list: albumListRow, pinnedAt: null }]))
+      .mockReturnValueOnce(chain([{ entityType: "artist", n: 3 }]))
+      .mockReturnValueOnce(chain([{ n: 0 }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ listId: albumListRow.id, n: 3 }]))
+      // Un artista con foto en la posición 2; los otros dos no tienen foto (posiciones 1 y 3).
+      .mockReturnValueOnce(chain([{ listId: albumListRow.id, position: 2, cover: "https://upload.wikimedia.org/foto.jpg", rn: 1 }]))
+      .mockReturnValueOnce(
+        chain([
+          { listId: albumListRow.id, position: 3, artistId: "a-otro" },
+          { listId: albumListRow.id, position: 1, artistId: "a-sin-foto" },
+          { listId: albumListRow.id, position: 4, artistId: "a-sin-nada" },
+        ]),
+      );
+
+    const result = await listMyLists(owner);
+
+    expect(portraitCovers.resolve).toHaveBeenCalledWith(["a-otro", "a-sin-foto", "a-sin-nada"]);
+    // Orden de la lista: posiciones 1, 2 y 3; el artista sin ninguna carátula no aporta tesela.
+    expect(result.lists[0]?.coverThumbs).toEqual(["/covers/sin-foto.webp", "https://upload.wikimedia.org/foto.jpg", "/covers/otro.webp"]);
+    // Solo las carátulas de la fuente original se espejan; las de respaldo ya son miniaturas guardadas.
+    expect(coverMirror.scheduleCoverMirrorsForUrls).toHaveBeenCalledWith(["https://upload.wikimedia.org/foto.jpg"]);
+  });
+
   it("listMyLists pagina, enriquece y valida paginación", async () => {
     mocks.db.select
       // página de listas (join con pin)
@@ -320,10 +356,12 @@ describe("servicio de listas", () => {
       // enrichLists: carátulas
       .mockReturnValueOnce(
         chain([
-          { listId: albumListRow.id, cover: "http://c/1", rn: 1 },
-          { listId: albumListRow.id, cover: "http://c/2", rn: 2 },
+          { listId: albumListRow.id, position: 1, cover: "http://c/1", rn: 1 },
+          { listId: albumListRow.id, position: 2, cover: "http://c/2", rn: 2 },
         ]),
-      );
+      )
+      // enrichLists: artistas sin foto (carátula de respaldo)
+      .mockReturnValueOnce(chain([]));
     const result = await listMyLists(owner);
     expect(result.lists.length).toBe(1);
     expect(result.lists[0]?.itemCount).toBe(3);

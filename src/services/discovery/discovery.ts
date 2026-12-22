@@ -14,6 +14,7 @@ import {
 import { ApiError } from "@/lib/api/errors";
 import { createTtlCache } from "@/lib/ttl-cache";
 import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
 import { COLLECTION_FAMILIES, type CollectionFamily } from "./collections/families";
 import { escapeLike } from "@/services/catalog/search/normalize";
@@ -122,6 +123,8 @@ export interface PopularArtist {
   name: string;
   /** Foto de Commons con licencia verificada; `null` si no hay o fue retirada. */
   photoUrl: string | null;
+  /** Carátula de respaldo si no hay foto (openspec: add-artist-portrait-fallback); `null` con foto o sin carátulas. */
+  coverUrl?: string | null;
   people: number;
 }
 export interface PopularSong {
@@ -649,7 +652,10 @@ async function hydrateArtists(result: PopularResult | null): Promise<PopularTab<
     .select({ id: artist.id, name: artist.name, photoUrl: artist.photoUrl, photoBlockedAt: artist.photoBlockedAt })
     .from(artist)
     .where(inArray(artist.id, result.items.map((item) => item.id)));
-  const found = rows.map((row) => ({ id: row.id, name: row.name, photoUrl: row.photoBlockedAt ? null : row.photoUrl, people: 0 }));
+  const withPhoto = rows.map((row) => ({ id: row.id, name: row.name, photoUrl: row.photoBlockedAt ? null : row.photoUrl, people: 0 }));
+  // Carátula de respaldo de los artistas sin foto, en lote.
+  const covers = await resolveArtistPortraitCovers(withPhoto.filter((row) => !row.photoUrl).map((row) => row.id));
+  const found = withPhoto.map((row) => ({ ...row, coverUrl: row.photoUrl ? null : (covers.get(row.id)?.thumbUrl ?? null) }));
   return inScoreOrder(result, found, (item, people) => ({ ...item, people }));
 }
 
