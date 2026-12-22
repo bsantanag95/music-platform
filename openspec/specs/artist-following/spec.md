@@ -193,7 +193,8 @@ aplicarse sin mostrar antes el otro modo.
 ### Requirement: Sección "Exploración" del perfil
 
 El perfil SHALL exponer una sección **"Exploración"** con los artistas que el dueño sigue,
-presentados como rejilla (nombre + monograma/foto, enlace a la página del artista). La
+presentados como rejilla (nombre + monograma/foto, enlace a la página del artista; un artista sin foto muestra la carátula
+del disco que lo representa, `coverUrl`, `add-artist-portrait-fallback`, y solo sin ninguna el disco genérico). La
 sección SHALL renderizarse solo en los niveles de acceso **autorizado y dueño** y SHALL NOT
 renderizarse cuando el dueño no sigue a ningún artista. SHALL ubicarse después de la huella
 de gusto y antes de los estantes de contenido.

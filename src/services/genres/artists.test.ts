@@ -14,6 +14,9 @@ vi.mock("@/db", () => ({
     },
   },
 }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+const covers = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: covers.resolve }));
 vi.mock("./read", () => ({
   albumInGenreTree: () => ({ queryChunks: [] }),
   albumInGenreTreeOnce: () => ({ queryChunks: [] }),
@@ -42,6 +45,8 @@ const row = (id: string, albums: number, over: Record<string, unknown> = {}) => 
 beforeEach(() => {
   state.results = [];
   state.queries = [];
+  covers.resolve.mockReset();
+  covers.resolve.mockResolvedValue(new Map());
 });
 
 describe("listGenreArtists: página y marcas", () => {
@@ -55,11 +60,32 @@ describe("listGenreArtists: página y marcas", () => {
       name: "Artista a",
       type: "group",
       photoUrl: null,
+      coverUrl: null,
       albumCount: 5,
       discographyComplete: true,
       hasMbid: true,
       featuredAlbum: null,
     });
+  });
+
+  it("pide la carátula de respaldo solo de los artistas sin foto de la página, en un lote", async () => {
+    state.results = [[row("a", 5, { photo_url: "https://upload.wikimedia.org/a.jpg" }), row("b", 4), row("c", 3)], [], []];
+    covers.resolve.mockResolvedValue(new Map([["b", { id: "rg", title: "Single", thumbUrl: "/covers/b.webp" }]]));
+
+    const page = await listGenreArtists("g-1", { page: 1, pageSize: 2 });
+
+    expect(covers.resolve).toHaveBeenCalledTimes(1);
+    expect(covers.resolve).toHaveBeenCalledWith(["b"]);
+    expect(page.artists.map((a) => [a.id, a.coverUrl])).toEqual([
+      ["a", null],
+      ["b", "/covers/b.webp"],
+    ]);
+  });
+
+  it("no lee la foto retirada a pedido", async () => {
+    state.results = [[row("a", 1)], []];
+    await listGenreArtists("g-1");
+    expect(render(0).sql).toContain("CASE WHEN a.photo_blocked_at IS NULL THEN a.photo_url END AS photo_url");
   });
 
   it("sin lector no consulta marcas ni devuelve known/following", async () => {

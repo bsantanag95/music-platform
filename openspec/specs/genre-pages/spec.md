@@ -43,6 +43,11 @@ el género o uno de sus subgéneros y cuyo tipo es conocido. Cada artista SHALL 
 «Discografía sin explorar» cuando su discografía no se recorrió entera, aunque el catálogo conozca algunos álbumes suyos), su disco destacado y, con sesión, las marcas personales definidas en `genre-artist-discovery` (botón de seguir y
 «Ya lo conoces»). El orden predeterminado SHALL ser por esa cantidad de álbumes y, a igualdad, por nombre.
 
+Un artista sin foto (o con la foto retirada) SHALL mostrar en su lugar la carátula del disco que lo representa
+(`coverUrl`, `add-artist-portrait-fallback`: la misma regla que su página, nunca Apariciones), dibujada como carátula a
+su tamaño de miniatura y no como foto circular; solo sin ninguna carátula, el disco de reemplazo. Las carátulas de la
+página se resuelven en lote.
+
 #### Scenario: Orden de artistas
 
 - **WHEN** dos artistas tienen el género y uno tiene más álbumes del género acreditados
