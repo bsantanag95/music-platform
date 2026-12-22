@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
 
 // "Prueba con" de la portada de /search sin consulta (openspec: refine-search-results-phase2, design D3): los artistas
@@ -11,6 +12,8 @@ export interface TryArtist {
   id: string;
   name: string;
   photoUrl: string | null;
+  /** Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback). */
+  coverUrl: string | null;
 }
 
 export interface TryAlbum {
@@ -67,11 +70,14 @@ async function read(days: number): Promise<TrySuggestions> {
       ORDER BY count(DISTINCT s.user_id) DESC, rg.title
       LIMIT ${PER_KIND}`),
   ]);
+  const artistRows = artists as unknown as { id: string; name: string; photo_url: string | null }[];
+  const covers = await resolveArtistPortraitCovers(artistRows.filter((row) => !row.photo_url).map((row) => row.id));
   return {
-    artists: (artists as unknown as { id: string; name: string; photo_url: string | null }[]).map((row) => ({
+    artists: artistRows.map((row) => ({
       id: row.id,
       name: row.name,
       photoUrl: row.photo_url,
+      coverUrl: row.photo_url ? null : (covers.get(row.id)?.thumbUrl ?? null),
     })),
     albums: (
       albums as unknown as {

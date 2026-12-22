@@ -130,6 +130,12 @@ de artista SHALL mostrar además, cuando se conozcan, la foto, sus años de acti
 y, si su discografía ya se exploró en la plataforma, cuántos discos principales tiene en el catálogo. Las coincidencias no
 exactas SHALL aparecer después, sin repetir las de arriba.
 
+Un artista sin foto (o con la foto retirada) SHALL mostrar, en lugar de la foto, la carátula del disco que lo representa
+(`coverUrl`, la misma regla que su página: Principal y, si no tiene carátula, la primera de Sencillos, En vivo,
+Recopilatorios u Otros; nunca Apariciones), dibujada como carátula a su tamaño de miniatura, sin ampliarla ni recortarla en
+círculo. Solo sin ninguna carátula SHALL mostrar el ícono o la inicial. Con foto, `coverUrl` es `null`. Las carátulas de
+todos los artistas de la página SHALL resolverse en lote, no una consulta por artista.
+
 #### Scenario: KISS
 - **WHEN** una persona busca `KISS` en Artistas
 - **THEN** ve una tarjeta con la banda de rock estadounidense como respuesta, luego los otros KISS con su desambiguación,

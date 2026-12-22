@@ -66,6 +66,17 @@ describe("FollowedArtistList", () => {
     expect(screen.getByRole("link", { name: "Buscar artistas" })).toHaveAttribute("href", "/search?type=artist");
   });
 
+  it("sin foto, la fila usa la carátula de respaldo y, sin ella, el disco genérico (add-artist-portrait-fallback)", async () => {
+    const withCover: FollowedArtistDto[] = [
+      { id: "a1", name: "Zebra Katz", type: "person", photoUrl: null, coverUrl: "https://covers.example/zebra-250.webp", favorite: false },
+      { id: "a2", name: "AC/DC", type: "group", photoUrl: null, coverUrl: null, favorite: false },
+    ];
+    renderWithIntl(<FollowedArtistList initial={withCover} />);
+    await screen.findByRole("button", { name: "Acciones para «Zebra Katz»" });
+    expect(document.querySelectorAll('img[src*="zebra-250"]')).toHaveLength(1);
+    expect(document.querySelectorAll("img")).toHaveLength(1);
+  });
+
   it("la fila no lleva botón de seguimiento", async () => {
     renderWithIntl(<FollowedArtistList initial={artists} />);
     await screen.findByRole("button", { name: "Acciones para «Zebra Katz»" });

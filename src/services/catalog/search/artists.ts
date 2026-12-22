@@ -6,6 +6,7 @@
 // como stub (una operación) para que todo resultado enlace por id local.
 
 import { ApiError } from "@/lib/api/errors";
+import { resolveArtistPortraitCovers } from "../artist-portrait-covers";
 import type { ArtistRow } from "@/db/schema";
 import { musicbrainz } from "../../musicbrainz/client";
 import type { MBArtistSearchItem } from "../../musicbrainz/types";
@@ -71,12 +72,20 @@ function yearOf(date: string | null | undefined): number | null {
 }
 
 interface Extras {
+  /** Carátula de respaldo de los que no tienen foto (openspec: add-artist-portrait-fallback), por id. */
+  covers: Map<string, string>;
   discCounts: Map<string, number>;
   members: Map<string, { id: string; name: string; more: number }>;
   spans?: Map<string, { from: number; to: number | null }>;
 }
 
-function toResult(entry: Entry, query: string, { discCounts, members, spans }: Extras): ArtistSearchResult {
+/** Carátula de respaldo de los artistas de la página que no tienen foto (o la tienen retirada), en lote. */
+async function portraitCoversOf(rows: ArtistRow[]): Promise<Map<string, string>> {
+  const covers = await resolveArtistPortraitCovers(rows.filter((row) => row.photoBlockedAt || !row.photoUrl).map((row) => row.id));
+  return new Map([...covers].map(([id, cover]) => [id, cover.thumbUrl]));
+}
+
+function toResult(entry: Entry, query: string, { covers, discCounts, members, spans }: Extras): ArtistSearchResult {
   const span = spans?.get(entry.row.id);
   // La ficha local manda; un stub sin ficha toma lo que trae la búsqueda (openspec: refine-advanced-search-phase3).
   const life = entry.remote?.["life-span"];
@@ -96,6 +105,7 @@ function toResult(entry: Entry, query: string, { discCounts, members, spans }: E
     cached: entry.row.discographySyncedAt !== null,
     exact: isExactMatch(entry.row.name, query),
     photoUrl: entry.row.photoBlockedAt ? null : (entry.row.photoUrl ?? null),
+    coverUrl: covers.get(entry.row.id) ?? null,
     beginYear: yearOf(lifeBegin),
     endYear: ended ? yearOf(lifeEnd) : null,
     discCount: entry.row.discographySyncedAt ? (discCounts.get(entry.row.id) ?? 0) : null,
@@ -224,10 +234,11 @@ export async function searchArtists(
 
   const fetched = offset + remote.length;
   // "Integrante de" de las personas de la página, en una consulta (openspec: add-catalog-search-fields).
-  const members = await memberOf(filtered.map((entry) => entry.row));
+  const rows = filtered.map((entry) => entry.row);
+  const [members, covers] = await Promise.all([memberOf(rows), portraitCoversOf(rows)]);
   return {
     type: "artist",
-    results: sortByRank(filtered).map((entry) => toResult(entry, q, { discCounts, members })),
+    results: sortByRank(filtered).map((entry) => toResult(entry, q, { covers, discCounts, members })),
     remoteFailed,
     total,
     nextOffset: total !== null && remote.length > 0 && fetched < total ? fetched : null,
@@ -248,10 +259,11 @@ async function catalogArtists(
 ): Promise<ArtistSearchResponse> {
   const page = await catalogArtistPage(q, filters, fields, resolved, offset);
   const active = fields.activeFrom !== undefined || fields.activeTo !== undefined;
-  const [discCounts, members, spans] = await Promise.all([
+  const [discCounts, members, spans, covers] = await Promise.all([
     primaryDiscCounts(page.rows.filter((row) => row.discographySyncedAt !== null).map((row) => row.id)),
     memberOf(page.rows),
     active ? activeSpans(page.rows) : undefined,
+    portraitCoversOf(page.rows),
   ]);
   const entries: Entry[] = page.rows.map((row, index) => ({
     row,
@@ -261,7 +273,7 @@ async function catalogArtists(
   }));
   return {
     type: "artist",
-    results: entries.map((entry) => toResult(entry, q, { discCounts, members, spans })),
+    results: entries.map((entry) => toResult(entry, q, { covers, discCounts, members, spans })),
     remoteFailed: false,
     total: page.total,
     nextOffset: page.nextOffset,

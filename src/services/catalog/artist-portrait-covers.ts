@@ -106,9 +106,13 @@ export async function resolveArtistPortraitCovers(artistIds: string[]): Promise<
     byArtist.set(row.artistId, discs);
   }
 
-  // Valoraciones solo de los discos que compiten (los que están en una sección que puede representar al artista).
+  // Valoraciones solo de los discos que compiten: los de la primera sección con carátula de cada artista (la única de la que
+  // sale su carátula), para no leer las de toda su discografía.
   const contenders = new Set<string>();
-  for (const discs of byArtist.values()) for (const disc of discs.values()) if (PORTRAIT_COVER_SECTIONS.includes(disc.section)) contenders.add(disc.id);
+  for (const discs of byArtist.values()) {
+    const section = PORTRAIT_COVER_SECTIONS.find((key) => [...discs.values()].some((disc) => disc.section === key));
+    if (section) for (const disc of discs.values()) if (disc.section === section) contenders.add(disc.id);
+  }
   const ratingRows =
     contenders.size === 0
       ? []

@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, artistFollow, favorite } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { addDays, FUTURE_DAYS, isoDay, PAST_DAYS } from "@/services/home/release-calendar";
 
 // Seguir artista — relación unilateral usuario → artista
@@ -15,6 +16,8 @@ export interface FollowedArtist {
   name: string;
   type: string;
   photoUrl: string | null;
+  /** Carátula de respaldo si no tiene foto (openspec: add-artist-portrait-fallback); `null` con foto o sin carátulas. */
+  coverUrl?: string | null;
   /**
    * Faceta de recorrido de artista (openspec: add-artist-journey), solo en la
    * sección "Exploración" del perfil (`listProfileFollowedArtists`). `undefined`
@@ -95,8 +98,15 @@ const FOLLOWED_SELECT = {
   id: artist.id,
   name: artist.name,
   type: artist.type,
-  photoUrl: artist.photoUrl,
+  // La foto retirada a pedido no se muestra (ADR 0021): igual que en la búsqueda.
+  photoUrl: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
 } as const;
+
+/** Suma la carátula de respaldo a los artistas sin foto, en lote (nunca una consulta por artista). */
+async function withPortraitCovers<T extends { id: string; photoUrl: string | null }>(rows: T[]): Promise<(T & { coverUrl: string | null })[]> {
+  const covers = await resolveArtistPortraitCovers(rows.filter((row) => !row.photoUrl).map((row) => row.id));
+  return rows.map((row) => ({ ...row, coverUrl: row.photoUrl ? null : (covers.get(row.id)?.thumbUrl ?? null) }));
+}
 
 export async function listFollowedArtists(
   userId: string,
@@ -116,7 +126,7 @@ export async function listFollowedArtists(
     .offset((page - 1) * pageSize);
 
   return {
-    artists: rows.slice(0, pageSize),
+    artists: await withPortraitCovers(rows.slice(0, pageSize)),
     page,
     pageSize,
     hasNext: rows.length > pageSize,
@@ -150,19 +160,22 @@ export async function listAllFollowedArtists(
     .orderBy(desc(artistFollow.createdAt), desc(artistFollow.id));
   if (rows.length === 0) return [];
 
-  const [news, latest] = await Promise.all([
+  const [news, latest, covered] = await Promise.all([
     newsByArtist(rows, today),
     latestReleaseByArtist(
       rows.map((row) => row.id),
       today,
     ),
+    withPortraitCovers(rows),
   ]);
+  const coverById = new Map(covered.map((row) => [row.id, row.coverUrl]));
 
   return rows.map(({ id, name, type, photoUrl, country, favorite, followedAt }) => ({
     id,
     name,
     type,
     photoUrl,
+    coverUrl: coverById.get(id) ?? null,
     country,
     favorite,
     followedAt: followedAt.toISOString(),

@@ -27,6 +27,11 @@ export interface ArtistSearchResult {
    * sincronizada; `null` si no se exploró).
    */
   photoUrl?: string | null;
+  /**
+   * Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): la del disco que representa su
+   * retrato; `null` con foto o sin ninguna carátula. Se pinta como carátula, no como foto.
+   */
+  coverUrl?: string | null;
   beginYear?: number | null;
   endYear?: number | null;
   discCount?: number | null;

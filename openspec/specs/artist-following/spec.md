@@ -81,6 +81,9 @@ El sistema SHALL exponer una ruta `/[locale]/me/artists` que liste **todos** los
 usuario en sesión sigue, del más reciente al más antiguo, sin cortar la lista. La ruta SHALL requerir sesión. El panel
 del dueño del perfil SHALL incluir un enlace a esta superficie.
 
+Un artista sin foto SHALL mostrar la carátula del disco que lo representa (`coverUrl`, `add-artist-portrait-fallback`) en la
+cuadrícula y en la lista, dibujada como carátula y no como foto; solo sin ninguna carátula, el disco genérico.
+
 Cada artista SHALL ofrecer un menú de acciones nombrado con el artista ("Acciones para «X»"), de al menos 44 px con
 puntero grueso, con "Añadir a una lista", "Marcar como favorito" o "Quitar de favoritos" según su estado, y "Dejar de
 seguir". La fila SHALL NOT llevar un botón de seguimiento. Dejar de seguir SHALL quitar la fila y ofrecer **Deshacer**,

@@ -255,6 +255,13 @@ retirada), `beginYear`, `endYear` (solo si terminó) y `discCount` (discos princ
 discografía no se exploró). Cada álbum suma `community: { average, count }` (`average` es `null` con menos de 5
 valoraciones) y, con sesión, `yourStars` (`null` si no lo valoró).
 
+**Carátula de respaldo (openspec: `add-artist-portrait-fallback`).** Un artista sin foto (o con la foto retirada) suma
+`coverUrl`: la miniatura (≤250 px) del disco que lo representa (el mejor valorado o el más reciente de Principal; si no
+hay carátula, la primera sección con carátula entre Sencillos, En vivo, Recopilatorios y Otros; nunca Apariciones); `null`
+con foto o sin ninguna carátula. No es una foto: `photoUrl` sigue siendo solo la de Commons y se pinta como carátula,
+nunca ampliada. Lo mismo en los artistas seguidos de `/me/artists` (`FollowedArtistSchema`, sin ruta de API propia: la
+página los lee del servicio) y en «Prueba con» de la portada de `/search`.
+
 Desde `refine-advanced-search-phase3`, cada artista suma `beginArea` (ciudad o región donde nació o se formó; `null` si
 no se conoce) y, si aún no tiene ficha local, `beginYear`, `endYear` y `beginArea` salen de lo que trae la búsqueda de
 MusicBrainz. Cada canción suma `durationSec` (segundos de su grabación principal; `null` si no se conoce).

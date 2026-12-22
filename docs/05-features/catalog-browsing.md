@@ -69,6 +69,11 @@ Mientras llega MusicBrainz, el aviso va bajo las filas locales con dos filas de 
 muestra las búsquedas recientes como pastillas, "Prueba con" (hasta 4 artistas y 4 discos con más personas que los
 siguieron, valoraron o escucharon en público en 7 días, o 30; sin cifras) y el consejo «Artista - Título».
 
+**Artistas sin foto (cambio `add-artist-portrait-fallback`).** En las filas de Artistas, la respuesta, las filas de otros tipos,
+«Prueba con» y `/me/artists` (cuadrícula y lista), un artista sin foto de Commons (o con la foto retirada) muestra la carátula del
+disco que lo representa (la misma regla que su página, `resolveArtistPortraitCovers`, en lote) como cuadrado de esquinas
+redondeadas a su tamaño de miniatura, nunca ampliada ni recortada en círculo; solo sin ninguna carátula, el ícono, la inicial o el disco.
+
 **Filas (cambio `refine-search-results-phase3`).** Artistas: foto de Commons, país por su nombre, años de actividad o
 de vida y, con la discografía explorada, cuántos discos tiene en el catálogo; la mejor coincidencia suma hasta 3 géneros.
 Álbumes: media de la comunidad (desde 5 valoraciones) y, con sesión, tu nota, también en "Cargar más". Usuarios:

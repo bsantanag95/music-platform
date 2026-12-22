@@ -210,6 +210,8 @@ export const FollowedArtistSchema = z.object({
   name: z.string(),
   type: z.string(),
   photoUrl: z.string().nullable(),
+  // Carátula de respaldo de un artista sin foto (add-artist-portrait-fallback); se pinta como carátula.
+  coverUrl: z.string().nullable().optional(),
   // Solo en `/me/artists` (refine-artists-page-phase1): el menú ofrece marcar o quitar el favorito según el estado.
   favorite: z.boolean().optional(),
   // Solo en `/me/artists` (redesign-artists-toolbar): segmentos, orden por último lanzamiento y, en la Fase 3, la fila.

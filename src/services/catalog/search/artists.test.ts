@@ -12,6 +12,8 @@ vi.mock("@/services/musicbrainz/client", () => ({
 }));
 vi.mock("../ingest-artist", () => ({ upsertArtistStubsFromSearch: vi.fn() }));
 vi.mock("./local-match", () => ({ matchLocalArtists: vi.fn() }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+vi.mock("../artist-portrait-covers", () => ({ resolveArtistPortraitCovers: vi.fn(async () => new Map()) }));
 // "Integrante de" lee la base por página (openspec: add-catalog-search-fields): aquí, nadie es integrante.
 vi.mock("./catalog-fields", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./catalog-fields")>()),
@@ -31,6 +33,7 @@ vi.mock("./activity", () => ({
 const { musicbrainz } = await import("@/services/musicbrainz/client");
 const { upsertArtistStubsFromSearch } = await import("../ingest-artist");
 const { matchLocalArtists } = await import("./local-match");
+const { resolveArtistPortraitCovers } = await import("../artist-portrait-covers");
 const { activityScores, primaryDiscCounts } = await import("./activity");
 const { searchArtists, uniqueExactArtist } = await import("./artists");
 const catalogFields = await import("./catalog-fields");
@@ -92,6 +95,7 @@ function stubsEcho() {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(activityScores).mockResolvedValue(new Map());
+  vi.mocked(resolveArtistPortraitCovers).mockResolvedValue(new Map());
   stubsEcho();
 });
 
@@ -108,6 +112,25 @@ describe("searchArtists", () => {
     expect(upsertArtistStubsFromSearch).not.toHaveBeenCalled();
     expect(response.results.map((artist) => artist.name)).toEqual(["Kiss", "Kiss Army"]);
     expect(response).toMatchObject({ remoteFailed: false, total: null, nextOffset: null });
+  });
+
+  it("un artista sin foto trae la carátula que lo representa; con foto no se pide (add-artist-portrait-fallback)", async () => {
+    const withPhoto = row({ mbid: "kiss", name: "Kiss", photoUrl: "https://upload.wikimedia.org/kiss.jpg" });
+    const withoutPhoto = row({ mbid: "kiss-army", name: "Kiss Army" });
+    const blocked = row({ mbid: "kiss-kiss", name: "Kiss Kiss", photoUrl: "https://upload.wikimedia.org/x.jpg", photoBlockedAt: new Date() });
+    vi.mocked(matchLocalArtists).mockResolvedValue([withPhoto, withoutPhoto, blocked]);
+    vi.mocked(resolveArtistPortraitCovers).mockResolvedValue(
+      new Map([[withoutPhoto.id, { id: "rg-1", title: "Single", thumbUrl: "/covers/single.webp" }]]),
+    );
+
+    const { results } = await searchArtists("kiss", { localOnly: true });
+
+    expect(resolveArtistPortraitCovers).toHaveBeenCalledWith(expect.arrayContaining([withoutPhoto.id, blocked.id]));
+    expect(vi.mocked(resolveArtistPortraitCovers).mock.calls[0]![0]).not.toContain(withPhoto.id);
+    const byName = Object.fromEntries(results.map((artist) => [artist.name, artist]));
+    expect(byName["Kiss Army"]).toMatchObject({ photoUrl: null, coverUrl: "/covers/single.webp" });
+    expect(byName["Kiss"]).toMatchObject({ photoUrl: "https://upload.wikimedia.org/kiss.jpg", coverUrl: null });
+    expect(byName["Kiss Kiss"]).toMatchObject({ photoUrl: null, coverUrl: null });
   });
 
   it("una sola solicitud a MusicBrainz y nunca resuelve álbumes ni canciones", async () => {
