@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { ApiError } from "@/lib/api/errors";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { escapeLike } from "@/services/catalog/search/normalize";
 import { artistFollowingCondition, artistKnownCondition } from "./artist-known";
 import { DISCOVER_MAX_ALBUMS, DISCOVER_MIN_AVG, GENRE_PAGE_SIZE, MIN_RATINGS_PER_ALBUM } from "./constants";
@@ -35,6 +36,8 @@ export interface GenreArtist {
   type: string;
   /** Foto con licencia libre verificada (ADR 0021); `null` si no hay. */
   photoUrl: string | null;
+  /** Carátula de respaldo si no hay foto (openspec: add-artist-portrait-fallback); `null` con foto o sin carátulas. */
+  coverUrl?: string | null;
   /** Álbumes acreditados al artista que son del género o de un subgénero. */
   albumCount: number;
   /** La discografía se recorrió entera: sin esto el conteo, el tamaño y el debut son desconocidos. */
@@ -206,7 +209,7 @@ export async function listGenreArtists(genreId: string, options: GenreArtistOpti
     ), tree_artists AS MATERIALIZED (
       SELECT DISTINCT s.artist_id FROM artist_genre_seed s WHERE s.genre_id IN ${tree}
     )
-    SELECT a.id, a.name, a.type, a.photo_url, album_count,
+    SELECT a.id, a.name, a.type, CASE WHEN a.photo_blocked_at IS NULL THEN a.photo_url END AS photo_url, album_count,
            (a.discography_complete_at IS NOT NULL) AS complete, (a.mbid IS NOT NULL) AS has_mbid,
            ${signal} AS has_signal
     FROM tree_artists ta
@@ -227,8 +230,9 @@ export async function listGenreArtists(genreId: string, options: GenreArtistOpti
 
   const pageRows = rows.slice(0, pageSize);
   const ids = pageRows.map((r) => r.id);
-  const [featured, marks] = await Promise.all([
+  const [featured, covers, marks] = await Promise.all([
     featuredAlbums(genreId, ids),
+    resolveArtistPortraitCovers(pageRows.filter((r) => !r.photo_url).map((r) => r.id)),
     readerId ? readerMarks(readerId, ids) : Promise.resolve(new Map<string, { known: boolean; following: boolean }>()),
   ]);
 
@@ -240,6 +244,7 @@ export async function listGenreArtists(genreId: string, options: GenreArtistOpti
         name: r.name,
         type: r.type,
         photoUrl: r.photo_url,
+        coverUrl: r.photo_url ? null : (covers.get(r.id)?.thumbUrl ?? null),
         albumCount: Number(r.album_count),
         discographyComplete: r.complete === true,
         hasMbid: r.has_mbid === true,

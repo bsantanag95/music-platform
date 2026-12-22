@@ -67,7 +67,12 @@ export function ConcertYearList({ entries, renderActions, showAudience = false, 
                     <span className={`tabular-nums text-paper ${date.sub ? "font-display text-xl" : "text-xs"}`}>{date.main}</span>
                     {date.sub && <span className="text-[0.65rem] uppercase tracking-wide text-paper-muted">{date.sub}</span>}
                   </time>
-                  <ConcertArtistPhoto name={entry.artist.name} photoUrl={entry.artist.photoUrl ?? null} className="hidden sm:flex" />
+                  <ConcertArtistPhoto
+                    name={entry.artist.name}
+                    photoUrl={entry.artist.photoUrl ?? null}
+                    coverUrl={entry.artist.coverUrl ?? null}
+                    className="hidden sm:flex"
+                  />
                   <div className={`flex min-w-0 flex-col gap-1 ${actions ? "" : "col-span-2 sm:col-span-1"}`}>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link

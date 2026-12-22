@@ -32,6 +32,17 @@ describe("ExploreSection — faceta de recorrido de artista", () => {
     expect(await ExploreSection({ username: "ana", artists: [], totalCount: 0 })).toBeNull();
   });
 
+  it("sin foto muestra la carátula de respaldo (add-artist-portrait-fallback)", async () => {
+    render(
+      await ExploreSection({
+        username: "ana",
+        artists: [artist({ coverUrl: "https://covers.example/dp-250.webp" }), artist({ id: "a2", name: "Sin nada" })],
+        totalCount: 2,
+      }),
+    );
+    expect(document.querySelectorAll('img[src*="dp-250"]')).toHaveLength(1);
+  });
+
   it("no muestra ningún indicador cuando el artista no tiene recorrido", async () => {
     render(await ExploreSection({ username: "ana", artists: [artist()], totalCount: 1 }));
     expect(screen.queryByLabelText("journeyStateInProgress")).not.toBeInTheDocument();

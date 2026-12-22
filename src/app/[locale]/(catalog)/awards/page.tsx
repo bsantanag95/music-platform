@@ -85,7 +85,10 @@ async function AwardsIndexPage({ params, searchParams }: AwardsIndexProps) {
     href: artistHref(entry.name, entry.id),
     title: entry.name,
     subtitle: entry.awardSlugs.map(awardName).join(" · "),
-    image: { src: entry.photoUrl, shape: "round" },
+    image:
+      !entry.photoUrl && entry.coverUrl
+        ? { src: entry.coverUrl, shape: "square" }
+        : { src: entry.photoUrl, shape: "round" },
     figure: t("winsCount", { count: entry.wins }),
   }));
 

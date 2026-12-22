@@ -19,6 +19,7 @@ import {
   type AwardSubjectKind,
   type AwardVoting,
 } from "@/db/schema";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
 
 // Lectura de premios para las páginas (openspec: add-music-awards, design D5). Consultas planas a la base: nada
@@ -41,7 +42,7 @@ export interface AlbumRef {
 export type NomineeSubject =
   | { kind: "release_group"; album: AlbumRef }
   | { kind: "recording"; id: string; title: string; artistName: string | null; anchor: AlbumRef | null }
-  | { kind: "artist"; id: string; name: string; photoUrl: string | null };
+  | { kind: "artist"; id: string; name: string; photoUrl: string | null; coverUrl?: string | null };
 
 export interface NominationView {
   id: string;
@@ -185,6 +186,10 @@ async function nominationViews(rows: NominationRow[]): Promise<Map<string, Nomin
   ]);
   const recordingById = new Map(recordings.map((r) => [r.id, r]));
   const artistById = new Map(artists.map((a) => [a.id, a]));
+  // Carátula de respaldo de los artistas nominados sin foto (openspec: add-artist-portrait-fallback), en lote.
+  const portraitCovers = await resolveArtistPortraitCovers(
+    artists.filter((a) => a.photoBlockedAt || !a.photoUrl).map((a) => a.id),
+  );
 
   const views = new Map<string, NominationView>();
   for (const row of rows) {
@@ -202,7 +207,14 @@ async function nominationViews(rows: NominationRow[]): Promise<Map<string, Nomin
         anchor: row.anchorReleaseGroupId ? (albums.get(row.anchorReleaseGroupId) ?? null) : null,
       };
     } else if (person) {
-      subject = { kind: "artist", id: person.id, name: person.name, photoUrl: person.photoBlockedAt ? null : person.photoUrl };
+      const photoUrl = person.photoBlockedAt ? null : person.photoUrl;
+      subject = {
+        kind: "artist",
+        id: person.id,
+        name: person.name,
+        photoUrl,
+        coverUrl: photoUrl ? null : (portraitCovers.get(person.id)?.thumbUrl ?? null),
+      };
     }
     views.set(row.id, { id: row.id, won: row.won, text: row.nomineeText, credit: row.creditText, subject });
   }
@@ -440,6 +452,8 @@ export interface MostAwardedArtist {
   id: string;
   name: string;
   photoUrl: string | null;
+  /** Carátula de respaldo si no hay foto (openspec: add-artist-portrait-fallback). */
+  coverUrl?: string | null;
   /** Premios ganados: nominaciones ganadoras, sumando todas las ceremonias y todos los premios. */
   wins: number;
   /** Premios distintos en los que ganó (slugs, en orden alfabético). */
@@ -489,7 +503,15 @@ export async function listMostAwardedArtists(limit = 10): Promise<MostAwardedArt
     ORDER BY wins DESC, count(DISTINCT cd.ceremony_id) DESC, max(cd.held_on) DESC, ar.name
     LIMIT ${limit}
   `)) as unknown as { id: string; name: string; photo_url: string | null; wins: number; award_slugs: string[] }[];
-  return rows.map((row) => ({ id: row.id, name: row.name, photoUrl: row.photo_url, wins: row.wins, awardSlugs: row.award_slugs }));
+  const covers = await resolveArtistPortraitCovers(rows.filter((row) => !row.photo_url).map((row) => row.id));
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    photoUrl: row.photo_url,
+    coverUrl: row.photo_url ? null : (covers.get(row.id)?.thumbUrl ?? null),
+    wins: row.wins,
+    awardSlugs: row.award_slugs,
+  }));
 }
 
 /** Año de la ceremonia más reciente cargada de un premio; `null` si el premio no existe o no tiene ceremonias. */

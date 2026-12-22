@@ -111,7 +111,8 @@ cantidades, y SHALL programar su sincronización en segundo plano sin esperarla.
 ### Requirement: Pestaña Bandas de una persona
 
 La página de una persona SHALL ofrecer la pestaña Bandas con, en este orden y omitiendo los
-vacíos: el bloque Bandas (una tarjeta por grupo con foto, nombre, marca de fundadora, líneas de
+vacíos: el bloque Bandas (una tarjeta por grupo con foto o, sin ella, la carátula del disco que lo representa
+(`coverUrl`, `add-artist-portrait-fallback`; solo sin ninguna, el disco genérico), nombre, marca de fundadora, líneas de
 instrumentos con períodos, años de actividad del grupo y cantidad de discos principales cuando
 su discografía está sincronizada, actuales primero), el bloque Apoyo para (artistas a los que da
 apoyo, con instrumentos y períodos) y el bloque Músicos de apoyo (sus propios músicos de apoyo,

@@ -3,6 +3,7 @@
 import { AppImage } from "@/components/ui/AppImage";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { ProgressBar } from "@/components/progress/ProgressBar";
 import { ProgressRowMeta } from "@/components/progress/ProgressRowMeta";
@@ -31,6 +32,8 @@ export function ArtistJourneysDetailed({ journeys, actions }: ArtistJourneyRende
               <div className="relative size-10 shrink-0 overflow-hidden rounded-full bg-ink-surface">
                 <AppImage src={journey.artistPhotoUrl} alt="" fill sizes="2.5rem" className="object-cover" />
               </div>
+            ) : journey.artistCoverUrl ? (
+              <CoverThumb cover={journey.artistCoverUrl} label="" className="size-10 rounded-md" />
             ) : (
               <DiscPlaceholder alt="" className="size-10 shrink-0 rounded-full" />
             )}

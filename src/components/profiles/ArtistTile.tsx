@@ -1,5 +1,6 @@
 import { AppImage } from "@/components/ui/AppImage";
 import { Link } from "@/i18n/navigation";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { artistHref } from "@/lib/catalog-links";
 import type { FollowedArtist } from "@/services/social/artist-following";
@@ -30,6 +31,12 @@ export function ArtistTile({ artist, shared, size = "size-20", t }: ArtistTilePr
           <div className={`relative ${size} overflow-hidden rounded-full border border-ink-border transition-colors group-hover:border-amber`}>
             <AppImage src={artist.photoUrl} alt="" fill sizes="6rem" className="object-cover" />
           </div>
+        ) : artist.coverUrl ? (
+          <CoverThumb
+            cover={artist.coverUrl}
+            label=""
+            className={`${size} rounded-lg border border-ink-border transition-colors group-hover:border-amber`}
+          />
         ) : (
           <DiscPlaceholder
             alt=""

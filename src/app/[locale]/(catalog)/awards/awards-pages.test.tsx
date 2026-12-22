@@ -209,6 +209,24 @@ describe("/awards: hub de premios", () => {
     expect(items[0]!.subtitle).toBe("names.grammy · names.latin-grammy");
   });
 
+  it("el ranking pinta la foto en círculo y, sin foto, la carátula de respaldo como cuadrado (add-artist-portrait-fallback)", async () => {
+    mocks.listLatestCeremoniesByAward.mockResolvedValue([latest("grammy", 2026), latest("latin-grammy", 2025)]);
+    mocks.listMostAwardedArtists.mockResolvedValue([
+      { id: "a", name: "Con foto", photoUrl: "https://upload.wikimedia.org/a.jpg", coverUrl: null, wins: 5, awardSlugs: ["grammy"] },
+      { id: "b", name: "Con carátula", photoUrl: null, coverUrl: "/covers/b.webp", wins: 4, awardSlugs: ["grammy"] },
+      { id: "c", name: "Sin nada", photoUrl: null, coverUrl: null, wins: 3, awardSlugs: ["grammy"] },
+    ]);
+
+    const element = await AwardsIndexPage({ params });
+
+    const items = (findAll(element, PopularChart)[0]!.props as { items: { image: { src: string | null; shape: string } }[] }).items;
+    expect(items.map((item) => item.image)).toEqual([
+      { src: "https://upload.wikimedia.org/a.jpg", shape: "round" },
+      { src: "/covers/b.webp", shape: "square" },
+      { src: null, shape: "round" },
+    ]);
+  });
+
   it("sin ganadores ni un ranking de al menos tres artistas no muestra esas secciones", async () => {
     mocks.listLatestCeremoniesByAward.mockResolvedValue([latest("grammy", 2026), latest("latin-grammy", 2025)]);
     mocks.listMostAwardedArtists.mockResolvedValue(

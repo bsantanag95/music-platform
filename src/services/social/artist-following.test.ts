@@ -23,7 +23,16 @@ vi.mock("@/db", () => ({
 
 // Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback).
 const portraitCovers = vi.hoisted(() => ({ resolve: vi.fn() }));
-vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: portraitCovers.resolve }));
+// `withPortraitCovers` se rehace sobre la resolución mockeada (el original llamaría a la real del mismo módulo).
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({
+  withPortraitCovers: async (rows: { id: string; photoUrl: string | null }[]) => {
+    const covers = (await portraitCovers.resolve(rows.filter((row) => !row.photoUrl).map((row) => row.id))) as Map<
+      string,
+      { thumbUrl: string }
+    >;
+    return rows.map((row) => ({ ...row, coverUrl: row.photoUrl ? null : (covers.get(row.id)?.thumbUrl ?? null) }));
+  },
+}));
 
 function chainFor() {
   let table = "";

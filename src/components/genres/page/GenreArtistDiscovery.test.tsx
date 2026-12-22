@@ -78,6 +78,16 @@ describe("GenreFollowButton", () => {
 });
 
 describe("GenreArtistCard", () => {
+  it("sin foto muestra la carátula de respaldo y, sin ella, el disco de reemplazo (add-artist-portrait-fallback)", () => {
+    const { unmount } = renderWithIntl(
+      <GenreArtistCard artist={artist({ coverUrl: "https://covers.example/slowdive-250.webp" })} />,
+    );
+    expect(document.querySelectorAll('img[src*="slowdive-250"]')).toHaveLength(1);
+    unmount();
+    renderWithIntl(<GenreArtistCard artist={artist({ coverUrl: null })} />);
+    expect(document.querySelector('img[src*="slowdive-250"]')).toBeNull();
+  });
+
   it("sin sesión muestra el disco destacado pero ninguna marca personal ni botón", () => {
     renderWithIntl(
       <GenreArtistCard artist={artist({ featuredAlbum: { id: "rg1", title: "Souvlaki", year: 1993 }, known: true })} authenticated={false} />,

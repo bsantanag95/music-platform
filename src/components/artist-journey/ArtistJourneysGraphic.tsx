@@ -4,6 +4,7 @@ import { AppImage } from "@/components/ui/AppImage";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ProgressBar } from "@/components/progress/ProgressBar";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
 import { ArtistJourneyCardMenu } from "./ArtistJourneyCardMenu";
 import { stateLabel, type ArtistJourneyRendererProps } from "./artist-journey-list-shared";
@@ -30,6 +31,8 @@ export function ArtistJourneysGraphic({ journeys, actions }: ArtistJourneyRender
               <div className="relative aspect-square w-full bg-ink-surface">
                 <AppImage src={journey.artistPhotoUrl} alt="" fill sizes="20vw" className="object-cover" />
               </div>
+            ) : journey.artistCoverUrl ? (
+              <CoverThumb cover={journey.artistCoverUrl} label="" className="aspect-square w-full" />
             ) : (
               <DiscPlaceholder alt="" className="aspect-square w-full" />
             )}

@@ -827,7 +827,8 @@ profundidades distintas:
 ## Artistas seguidos (antes «Exploración»)
 
 Los **artistas que el dueño sigue** (`artist_follow`, cambio `add-artist-following`),
-rejilla de foto/monograma + nombre con enlace a cada artista. Desde `redesign-user-profile-phase1`
+rejilla de foto/monograma + nombre con enlace a cada artista (sin foto, la carátula del disco que lo representa,
+`add-artist-portrait-fallback`, como cuadrado redondeado a tamaño de miniatura; solo sin ninguna, el disco genérico). Desde `redesign-user-profile-phase1`
 vive en la franja de identidad, con el rótulo «Artistas seguidos» (sin tercera persona), el total
 enlazado a la lista completa y avatares de 3,5 rem en 4 columnas. Se muestra en los niveles
 autorizado y dueño; no aparece si el dueño no sigue a ningún artista.

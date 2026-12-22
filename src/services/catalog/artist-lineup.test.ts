@@ -14,6 +14,9 @@ vi.mock("@/db", () => {
   return { db: { select: () => chain(queue.results.shift() ?? []) } };
 });
 vi.mock("./ingest-discography", () => ({ readArtistDiscography: mocks.readArtistDiscography }));
+// Carátula de respaldo de un grupo sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+const portraitCovers = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("./artist-portrait-covers", () => ({ resolveArtistPortraitCovers: portraitCovers.resolve }));
 
 const { getArtistLineup } = await import("./artist-lineup");
 
@@ -124,6 +127,11 @@ describe("getArtistLineup de un grupo", () => {
 });
 
 describe("getArtistLineup de una persona", () => {
+  beforeEach(() => {
+    portraitCovers.resolve.mockReset();
+    portraitCovers.resolve.mockResolvedValue(new Map());
+  });
+
   it("trae sus grupos con discos principales, el apoyo que da y sus músicos de apoyo", async () => {
     mocks.readArtistDiscography.mockResolvedValue([
       { primaryType: "Album", secondaryTypes: [], category: "studio", creditRole: "primary" },
@@ -165,6 +173,38 @@ describe("getArtistLineup de una persona", () => {
     expect(lineup.pending).toBe(0);
     // Solo la discografía del grupo sincronizado se lee; nunca se sincroniza.
     expect(mocks.readArtistDiscography).toHaveBeenCalledTimes(1);
+  });
+
+  it("un grupo sin foto trae la carátula que lo representa; con foto no se pide (add-artist-portrait-fallback)", async () => {
+    mocks.readArtistDiscography.mockResolvedValue([]);
+    portraitCovers.resolve.mockResolvedValue(new Map([["mom", { id: "rg", title: "Single", thumbUrl: "/covers/mom.webp" }]]));
+    const group = (id: string, photoUrl: string | null) => ({
+      id,
+      name: id,
+      photoUrl,
+      photoBlockedAt: null,
+      lifeBegin: "1981",
+      lifeEnd: null,
+      lifeEnded: false,
+      discographySyncedAt: null,
+    });
+    queue.results = [
+      [{ id: "ozzy", type: "person", lifeEnded: false, lifeEnd: null }],
+      [
+        { group: group("mom", null), role: null, joinedOn: null, leftOn: null, ...period("1999", "2010", ["drums (drum set)"]) },
+        { group: group("crue", "https://thumb/crue.jpg"), role: null, joinedOn: null, leftOn: null, ...period("1981", null, ["drums (drum set)"], { ended: false }) },
+      ],
+      [],
+      [],
+      [],
+      [],
+    ];
+
+    const lineup = await getArtistLineup("ozzy");
+    if (lineup?.kind !== "person") throw new Error("se esperaba una persona");
+
+    expect(portraitCovers.resolve).toHaveBeenCalledWith(["mom"]);
+    expect(Object.fromEntries(lineup.groups.map((g) => [g.artistId, g.coverUrl]))).toEqual({ mom: "/covers/mom.webp", crue: null });
   });
 
   it("un artista inexistente devuelve null", async () => {
