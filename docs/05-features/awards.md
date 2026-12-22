@@ -134,7 +134,7 @@ La página medía 9.036 px en escritorio y 19.370 en móvil (33 categorías, tod
   el grupo que se está viendo (`aria-current="location"`): la página es muy larga y antes había que volver arriba para saltar de grupo.
 - **Ganador**: trofeo y "Ganador" en texto ámbar, sin bloque relleno (con decenas de categorías, el bloque ámbar macizo en cada una gastaba
   el color). Los nominados usan la misma tipografía de títulos que el ganador. En las categorías de personas (`subjectKind = artist`:
-  Mejor artista nuevo, Productor y Compositor del año), un nominado sin foto lleva su **inicial** en un círculo, no la silueta de disco.
+  Mejor artista nuevo, Productor y Compositor del año), un nominado sin foto lleva la carátula del disco que lo representa (`add-artist-portrait-fallback`; también en «Los más premiados») y, sin ninguna, su **inicial** en un círculo, no la silueta de disco.
 - **Categorías destacadas** (`FEATURED_CATEGORIES = 4`, `featured-categories.ts`): las cuatro primeras del campo general en el orden curado
   (en los Grammy, las "Big Four": Álbum, Grabación y Canción del año y Mejor artista nuevo) llevan el ganador grande (carátula de 112 px) y
   todos los nominados a la vista, con su número. Es una regla de presentación: no hay un campo nuevo en los JSON curados.

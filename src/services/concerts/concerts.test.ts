@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   patched: [] as unknown[],
   getProfileByUsername: vi.fn(),
   resolveAudience: vi.fn(),
+  resolveCovers: vi.fn(),
 }));
 
 function chain(kind: string): unknown {
@@ -49,6 +50,8 @@ vi.mock("@/db", () => ({
 }));
 vi.mock("@/services/social/default-audience", () => ({ resolveNewContentAudience: mocks.resolveAudience }));
 vi.mock("@/services/social/profiles", () => ({ getProfileByUsername: mocks.getProfileByUsername }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: mocks.resolveCovers }));
 
 const USER = "00000000-0000-4000-8000-000000000001";
 const ARTIST = "00000000-0000-4000-8000-0000000000a1";
@@ -75,6 +78,8 @@ beforeEach(() => {
   mocks.calls = [];
   mocks.inserted = [];
   mocks.patched = [];
+  mocks.resolveCovers.mockReset();
+  mocks.resolveCovers.mockResolvedValue(new Map());
   mocks.resolveAudience.mockImplementation(async (_user: string, _type: string, explicit?: string) => explicit ?? "followers");
 });
 
@@ -134,6 +139,27 @@ describe("listas", () => {
       totals: { concerts: 1, artists: 1, cities: 1, countries: 1 },
       truncated: false,
     });
+  });
+
+  it("el artista sin foto trae la carátula que lo representa; con foto no se pide (add-artist-portrait-fallback)", async () => {
+    const OTHER = "00000000-0000-4000-8000-0000000000a2";
+    mocks.results = [
+      [
+        { ...row, artistPhoto: null },
+        { ...row, id: "00000000-0000-4000-8000-0000000000c2", artistId: OTHER, artistName: "Gustavo", artistPhoto: "https://upload.wikimedia.org/g.jpg" },
+      ],
+      [{ concerts: 2, artists: 2, cities: 1, countries: 1 }],
+    ];
+    mocks.resolveCovers.mockResolvedValue(new Map([[ARTIST, { id: "rg", title: "Signos", thumbUrl: "/covers/soda.webp" }]]));
+
+    const { entries } = await listOwnConcerts(USER);
+
+    expect(mocks.resolveCovers).toHaveBeenCalledTimes(1);
+    expect(mocks.resolveCovers).toHaveBeenCalledWith([ARTIST]);
+    expect(entries.map((e) => [e.artist.id, e.artist.photoUrl, e.artist.coverUrl])).toEqual([
+      [ARTIST, null, "/covers/soda.webp"],
+      [OTHER, "https://upload.wikimedia.org/g.jpg", null],
+    ]);
   });
 
   it("perfil sin permiso (bloqueo o privado): lista vacía sin leer conciertos", async () => {

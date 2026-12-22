@@ -17,7 +17,7 @@ export function ConcertArtistGrid({ entries }: { entries: readonly ConcertEntryD
             href={`/me/concerts?artista=${group.artist.id}`}
             className="flex items-center gap-3 rounded-lg border border-ink-border bg-ink-surface p-2.5 transition-colors hover:border-paper-muted/50"
           >
-            <ConcertArtistPhoto name={group.artist.name} photoUrl={group.artist.photoUrl ?? null} />
+            <ConcertArtistPhoto name={group.artist.name} photoUrl={group.artist.photoUrl ?? null} coverUrl={group.artist.coverUrl ?? null} />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-display text-base text-paper">{group.artist.name}</span>
               <span className="font-data text-xs text-paper-muted">

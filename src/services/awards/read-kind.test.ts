@@ -7,6 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ db: { select: vi.fn(), execute: vi.fn() } }));
 vi.mock("@/db", () => ({ db: mocks.db }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
+const portraitCovers = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: portraitCovers.resolve }));
 
 const { isClosedClass, listHallOfFameClasses, listLatestCeremoniesByAward, listMostAwardedArtists, listRecentHeadlineWinners } =
   await import("./read");
@@ -31,6 +34,8 @@ beforeEach(() => {
   seen = { where: [] };
   mocks.db.select.mockImplementation(() => chain([], seen));
   mocks.db.execute.mockResolvedValue([]);
+  portraitCovers.resolve.mockReset();
+  portraitCovers.resolve.mockResolvedValue(new Map());
 });
 
 describe("tarjetas, ganadores recientes y rankings: solo competencias", () => {
@@ -49,6 +54,22 @@ describe("tarjetas, ganadores recientes y rankings: solo competencias", () => {
     const sqlText = render(mocks.db.execute.mock.calls[0]![0]).sql;
     expect(sqlText).toContain("a.kind = 'competition'");
     expect(sqlText).toContain("n.won");
+  });
+
+  it("«Los más premiados»: sin foto trae la carátula que representa al artista; con foto no se pide", async () => {
+    mocks.db.execute.mockResolvedValue([
+      { id: "a1", name: "Con foto", photo_url: "https://upload.wikimedia.org/a.jpg", wins: 5, award_slugs: ["grammy"] },
+      { id: "a2", name: "Sin foto", photo_url: null, wins: 4, award_slugs: ["grammy"] },
+    ]);
+    portraitCovers.resolve.mockResolvedValue(new Map([["a2", { id: "rg", title: "Disco", thumbUrl: "/covers/a2.webp" }]]));
+
+    const rows = await listMostAwardedArtists();
+
+    expect(portraitCovers.resolve).toHaveBeenCalledWith(["a2"]);
+    expect(rows.map((r) => [r.id, r.coverUrl])).toEqual([
+      ["a1", null],
+      ["a2", "/covers/a2.webp"],
+    ]);
   });
 
   it("el bloque de salones pide solo ceremonias de salones de la fama", async () => {

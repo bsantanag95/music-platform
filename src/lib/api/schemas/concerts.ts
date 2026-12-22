@@ -70,8 +70,16 @@ const ConcertThresholdedCountSchema = z.discriminatedUnion("kind", [
 
 export const ConcertEntrySchema = z.object({
   id: z.uuid(),
-  /** `photoUrl`: miniatura de la foto de Commons del artista, si tiene (openspec: redesign-my-concerts). */
-  artist: z.object({ id: z.uuid(), name: z.string(), photoUrl: z.string().nullable().optional() }),
+  /**
+   * `photoUrl`: miniatura de la foto de Commons del artista, si tiene (openspec: redesign-my-concerts); `coverUrl`: sin
+   * foto, la carátula que lo representa (add-artist-portrait-fallback), que se pinta como carátula.
+   */
+  artist: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    photoUrl: z.string().nullable().optional(),
+    coverUrl: z.string().nullable().optional(),
+  }),
   eventDate: z.string(),
   country: z.string().nullable(),
   city: z.string().nullable(),

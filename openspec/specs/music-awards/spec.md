@@ -394,6 +394,10 @@ catálogo, SHALL NOT contar. SHALL entrar solo quien tenga al menos dos premios 
 por ceremonias distintas, luego por el premio más reciente y luego por nombre. Con menos de tres artistas, la sección SHALL NOT
 mostrarse.
 
+Un artista del ranking sin foto SHALL mostrar la carátula del disco que lo representa (`coverUrl`, `add-artist-portrait-fallback`),
+dibujada como carátula y no como foto circular. Lo mismo SHALL valer para un nominado artista sin foto; solo sin ninguna carátula
+muestra su inicial.
+
 #### Scenario: Ranking que cruza premios
 
 - **WHEN** una artista ganó dos premios en los Grammy y uno en los Latin Grammy

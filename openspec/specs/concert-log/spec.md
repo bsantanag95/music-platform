@@ -107,7 +107,7 @@ vio más de una vez y nadie lo iguala. Los registros a los que les falta ciudad 
 un aviso que permita ver solo esos. Una barra fija SHALL ofrecer las vistas Por año (por defecto) y Por artista (una
 tarjeta por artista con cuántas veces lo vio y en qué años, que lleva al filtro `?artista=`) y, en Por año, saltos a cada
 año. Cada fila SHALL mostrar la fecha como un bloque (día y mes, o la precisión que tenga), la foto del artista desde
-pantallas medianas (su inicial si no tiene) y, si el registro está enlazado a un concierto compartido, cuántas personas
+pantallas medianas (sin foto, la carátula del disco que lo representa, `coverUrl`, `add-artist-portrait-fallback`; sin ninguna, su inicial) y, si el registro está enlazado a un concierto compartido, cuántas personas
 estuvieron (con el umbral de 5) y si es un festival. La página
 SHALL aceptar `?artista=<id>` para mostrar solo los de un artista, con forma de quitar el filtro. Sin registros SHALL
 mostrar un estado vacío que explique cómo registrar desde la página de un artista.

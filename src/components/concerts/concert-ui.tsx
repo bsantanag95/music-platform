@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AppImage } from "@/components/ui/AppImage";
+import { CoverThumb } from "@/components/catalog/CoverThumb";
 
 // Piezas visuales que comparten las listas y los formularios de conciertos: la pestaña del artista, Mis conciertos, la
 // página de conciertos de un perfil y los dos diálogos. Una sola anatomía de fila (fecha · contenido · acción) y un solo
@@ -108,9 +109,27 @@ export function ConcertAudienceIcon({ audience }: { audience: "private" | "follo
 
 /**
  * Foto del artista en una fila o tarjeta de conciertos (openspec: redesign-my-concerts): la miniatura de Commons si la
- * tiene; si no, su inicial sobre la superficie, del mismo tamaño, para que las filas no salten.
+ * tiene; si no, la carátula que lo representa (add-artist-portrait-fallback) y, sin ninguna, su inicial sobre la
+ * superficie, del mismo tamaño, para que las filas no salten.
  */
-export function ConcertArtistPhoto({ name, photoUrl, className = "" }: { name: string; photoUrl: string | null; className?: string }) {
+export function ConcertArtistPhoto({
+  name,
+  photoUrl,
+  coverUrl = null,
+  className = "",
+}: {
+  name: string;
+  photoUrl: string | null;
+  coverUrl?: string | null;
+  className?: string;
+}) {
+  if (!photoUrl && coverUrl) {
+    return (
+      <span aria-hidden="true" className={`shrink-0 ${className || "flex"}`}>
+        <CoverThumb cover={coverUrl} label="" className="size-[3.25rem]" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"

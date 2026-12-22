@@ -68,6 +68,10 @@ export function NomineeVisual({
       </div>
     );
   }
+  // Sin foto, la carátula que lo representa (add-artist-portrait-fallback), como carátula y no en círculo.
+  if (subject?.kind === "artist" && subject.coverUrl) {
+    return <CoverThumb cover={subject.coverUrl} label="" className={`${size} rounded-md`} />;
+  }
   if (subject?.kind === "artist") return <Initial name={subject.name} size={size} />;
   if (!subject && person) return <Initial name={nomination.text} size={size} />;
   if (fallback) return fallback;
