@@ -1218,6 +1218,30 @@ export type ContentReportRow = typeof contentReport.$inferSelect;
 export type ModerationActionRow = typeof moderationAction.$inferSelect;
 export type UserRoleActionRow = typeof userRoleAction.$inferSelect;
 export type EditorialActionRow = typeof editorialAction.$inferSelect;
+
+// Torneos oficiales borrados (migración 0122, openspec: add-official-tournament-delete): quién, cuándo y qué. El cuadro ya no existe, así que el
+// título se copia. `actor_id` es RESTRICT como el resto de la auditoría.
+export const officialTournamentDeletion = pgTable(
+  "official_tournament_deletion",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "restrict" }),
+    title: text("title").notNull(),
+    entityType: text("entity_type").notNull(),
+    size: integer("size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_official_tournament_deletion_created").on(t.createdAt.desc()),
+    check("chk_official_tournament_deletion_title", sql`char_length(${t.title}) BETWEEN 1 AND 200`),
+    check("chk_official_tournament_deletion_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
+    check("chk_official_tournament_deletion_size", sql`${t.size} > 0`),
+  ],
+);
+
+export type OfficialTournamentDeletionRow = typeof officialTournamentDeletion.$inferSelect;
 export type SessionRow = typeof session.$inferSelect;
 export type AuthIdentityRow = typeof authIdentity.$inferSelect;
 export type PasswordResetTokenRow = typeof passwordResetToken.$inferSelect;

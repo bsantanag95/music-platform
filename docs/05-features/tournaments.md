@@ -478,3 +478,17 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Dónde.** `findOfficialFeatured` y `getFeaturedBracket` en `src/services/play/play.ts`; `OfficialTournamentTile` en `PlayTiles.tsx`. Sin
   migración ni contratos de API nuevos.
 - **No entra:** varios oficiales a la vez, destacar sin sesión en Inicio, avisar a quienes siguen la cuenta curadora.
+
+## Borrar un torneo oficial (`add-official-tournament-delete`, 2026-12-22)
+
+- **Qué.** Un admin (`editorial.publish`) borra desde los controles oficiales de la página del cuadro («Borrar torneo», con confirmación) un
+  torneo oficial **no publicado** en el que **nadie más tenga cuadro**, público o privado. Borra el cuadro oficial con sus participantes y
+  elecciones y el torneo con sus entradas; ningún cuadro ajeno se toca. Vuelve a `/admin`.
+- **Reglas en el servicio** (`deleteOfficialBracket`, `services/laminas/official.ts`), dentro de una transacción con el cuadro bloqueado: publicado →
+  `OFFICIAL_TOURNAMENT_PUBLISHED` (se retira antes, a propósito en dos pasos); con cuadros ajenos → `OFFICIAL_TOURNAMENT_PLAYED` (se queda retirado);
+  si alguien lo juega entre la comprobación y el borrado, la clave foránea del torneo lo impide y responde lo mismo.
+- **Rastro.** Fila en `official_tournament_deletion` (migración 0122): quién, cuándo, título, tipo y tamaño. `editorial_action` no sirve porque se
+  borra en cascada con el cuadro.
+- **`/admin` muestra a quién lo juega.** Cada torneo oficial dice cuántas otras cuentas tienen su cuadro (públicos o privados, con votos o
+  sin ellos), no `tournament.plays`, que solo cuenta los públicos con votos: es el dato que decide si se puede borrar.
+- **No entra:** borrar o convertir en torneo de la comunidad uno ya jugado, deshacer un borrado, borrar en lote.

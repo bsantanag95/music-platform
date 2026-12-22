@@ -129,7 +129,7 @@
         "release-group": "Torneo de {count} discos",
         "recording": "Torneo de {count} canciones"
       },
-      "plays": "{count, plural, =0 {sin jugadas} one {# jugada} other {# jugadas}}",
+      "players": "{count, plural, =0 {nadie lo jugó} one {# persona lo juega} other {# personas lo juegan}}",
       "author": "armado por @{username}",
       "state": {
         "draft": "Sin publicar",

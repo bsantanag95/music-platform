@@ -224,6 +224,19 @@
       ]
     },
     {
+      "method": "DELETE",
+      "route": "/api/admin/editorial/tournaments/[id]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/common",
+          "name": "NoContentResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:161"
+      ]
+    },
+    {
       "method": "POST",
       "route": "/api/admin/editorial/tournaments/[id]/publish",
       "schemas": [
@@ -1743,7 +1756,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:165"
+        "src/lib/api/laminas.ts:170"
       ]
     },
     {
@@ -1756,7 +1769,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:182"
+        "src/lib/api/laminas.ts:187"
       ]
     },
     {
@@ -1769,7 +1782,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:169"
+        "src/lib/api/laminas.ts:174"
       ]
     },
     {
@@ -1782,7 +1795,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:160"
+        "src/lib/api/laminas.ts:165"
       ]
     },
     {
@@ -3248,7 +3261,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:174"
+        "src/lib/api/laminas.ts:179"
       ]
     },
     {

@@ -2589,7 +2589,11 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   curadora sin publicar, y exige `editorial.publish` (`ROLE_REQUIRED` si no). `BracketDetail.official` indica si lo es.
 - `POST /api/admin/editorial/tournaments/[id]/publish` y `.../withdraw` (`editorial.publish`) → `200 { bracket }`: lo hacen público o lo retiran y dejan su
   rastro en `editorial_action`. Un cuadro que no es un torneo oficial → `LAMINA_NOT_FOUND` (404). En un cuadro oficial, `PATCH /api/me/cards/[id]` con `audience` →
-  `VALIDATION_ERROR`; un admin lo lee y cambia título, siembra y participantes por las mismas rutas `/api/me/cards/[id]…`, y no puede borrarlo ni jugarlo.
+  `VALIDATION_ERROR`; un admin lo lee y cambia título, siembra y participantes por las mismas rutas `/api/me/cards/[id]…`, y no puede jugarlo. Borrarlo tiene su propia ruta:
+- `DELETE /api/admin/editorial/tournaments/[id]` (`add-official-tournament-delete`, `editorial.publish`) → `204`: borra un torneo oficial **no publicado** en el que **nadie más tiene
+  cuadro** (cuadro oficial con participantes y elecciones, y torneo con entradas) y deja una fila en `official_tournament_deletion`. Publicado →
+  `OFFICIAL_TOURNAMENT_PUBLISHED` (409); con el cuadro de otra cuenta, público o privado → `OFFICIAL_TOURNAMENT_PLAYED` (409), sin tocar nada; sin permiso →
+  `ROLE_REQUIRED`; un cuadro que no es un torneo oficial → `LAMINA_NOT_FOUND` (404).
 - `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.
 - `GET|PATCH|DELETE /api/me/cards/[id]` de un cuadro: `PATCH` con `{ title?, audience? }`; abrir la audiencia respeta la suspensión social.
 - `PUT /api/me/cards/[id]/seeds` con `{ itemIds }` (de 4 a 64): la nueva siembra; debe traer exactamente los ítems del cuadro (`VALIDATION_ERROR` si no).

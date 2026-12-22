@@ -431,6 +431,12 @@
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw the official tournament?",
       "withdrawMessage": "It stops being listed and its page stops opening. The brackets of people who already played it do not change.",
+      "delete": "Delete tournament",
+      "deleteHint": "It can only be deleted if nobody has played it; once played, it stays withdrawn.",
+      "deleteTitle": "Delete the official tournament?",
+      "deleteMessage": "The tournament, its participants and its bracket are deleted. This cannot be undone; who deleted it is recorded.",
+      "deletePlayed": "It cannot be deleted: other people already have their bracket of this tournament. It stays withdrawn and their brackets do not change.",
+      "deleteFailed": "The tournament could not be deleted. Try again.",
       "viewPage": "See the tournament page"
     },
     "participants": {

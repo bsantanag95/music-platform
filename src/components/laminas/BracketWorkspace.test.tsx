@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/errors";
 import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 
@@ -8,7 +9,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 // pantalla aparte, volver a un cruce sin borrar nada, el cuadro para resolver, la siembra por intercambio y quién lo ve. En jsdom las dos
 // disposiciones del cuadro conviven: las consultas se acotan a la de rondas.
 
-const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), participants: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn(), refresh: vi.fn(), createTier: vi.fn(), publish: vi.fn(), withdraw: vi.fn() }));
+const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), participants: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn(), refresh: vi.fn(), createTier: vi.fn(), publish: vi.fn(), withdraw: vi.fn(), deleteOfficial: vi.fn() }));
 const router = { push: mocks.push, refresh: mocks.refresh };
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
@@ -26,6 +27,7 @@ vi.mock("@/lib/api/laminas", () => ({
   createTierList: mocks.createTier,
   publishOfficialBracket: mocks.publish,
   withdrawOfficialBracket: mocks.withdraw,
+  deleteOfficialBracket: mocks.deleteOfficial,
 }));
 vi.mock("@/components/quick-actions/use-target-search", () => ({
   useTargetSearch: (_type: string, query: string) => ({
@@ -235,6 +237,34 @@ describe("un torneo oficial (add-official-tournaments)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Retirar" }));
     expect(mocks.withdraw).toHaveBeenCalledWith(ID);
     expect(await screen.findByRole("button", { name: "Publicar" })).toBeInTheDocument();
+  });
+
+  it("sin publicar ofrece borrar, pide confirmación y vuelve a /admin (add-official-tournament-delete)", async () => {
+    mocks.deleteOfficial.mockResolvedValue(null);
+    const user = userEvent.setup();
+    open({ official: true });
+    expect(screen.getByText(/Solo se puede borrar si nadie lo jugó/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Borrar torneo" }));
+    expect(mocks.deleteOfficial).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: "¿Borrar el torneo oficial?" });
+    await user.click(within(dialog).getByRole("button", { name: "Borrar torneo" }));
+    expect(mocks.deleteOfficial).toHaveBeenCalledWith(ID);
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/admin"));
+  });
+
+  it("si ya lo jugaron, lo dice y no se va de la página", async () => {
+    mocks.deleteOfficial.mockRejectedValue(new ApiError("OFFICIAL_TOURNAMENT_PLAYED", 409, "jugado"));
+    const user = userEvent.setup();
+    open({ official: true });
+    await user.click(screen.getByRole("button", { name: "Borrar torneo" }));
+    await user.click(within(screen.getByRole("dialog", { name: "¿Borrar el torneo oficial?" })).getByRole("button", { name: "Borrar torneo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/otras personas ya tienen su cuadro/);
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("publicado no ofrece borrar: primero se retira", () => {
+    open({ official: true, audience: "public" });
+    expect(screen.queryByRole("button", { name: "Borrar torneo" })).not.toBeInTheDocument();
   });
 
   it("mientras se cambia la siembra, publicar espera", async () => {

@@ -156,6 +156,11 @@ export function withdrawOfficialBracket(id: string) {
   return bracket(`/api/admin/editorial/tournaments/${id}/withdraw`, { method: "POST" });
 }
 
+/** Borra un torneo oficial no publicado y sin jugadas. Solo con `editorial.publish`. */
+export function deleteOfficialBracket(id: string) {
+  return apiFetch(`/api/admin/editorial/tournaments/${id}`, commonSchemas.NoContentResponseSchema, { method: "DELETE" });
+}
+
 export function setBracketSeeds(id: string, itemIds: string[]) {
   return bracket(`/api/me/cards/${id}/seeds`, { method: "PUT", headers: json, body: JSON.stringify({ itemIds }) });
 }

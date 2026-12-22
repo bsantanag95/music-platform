@@ -51,6 +51,8 @@ desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o un
 | `RATING_NOT_FOUND` | 404 | No existe un rating propio para borrar. |
 | `COMMENT_NOT_FOUND` | 404 | No existe el comentario solicitado. |
 | `DUEL_NOT_FOUND` | 404 | No existe el duelo solicitado (votar o retirar el voto). |
+| `OFFICIAL_TOURNAMENT_PUBLISHED` | 409 | Borrar un torneo oficial que sigue publicado (`add-official-tournament-delete`): se retira primero. |
+| `OFFICIAL_TOURNAMENT_PLAYED` | 409 | Borrar un torneo oficial en el que otra cuenta tiene su cuadro, público o privado: se queda retirado y esos cuadros no se tocan. |
 | `TOURNAMENT_NOT_FOUND` | 404 | "Arma la tuya" sobre un torneo que no existe, sin página y sin un cuadro visible de ese torneo desde el que se llega. |
 | `LEAGUE_NOT_FOUND` | 404 | La liga no existe, está oculta por moderación o el id no es válido (empezar temporada, moderar). |
 | `LEAGUE_LIMIT_REACHED` | 409 | La cuenta ya tiene 3 ligas con temporada en curso (crear una liga o empezar una temporada). |
