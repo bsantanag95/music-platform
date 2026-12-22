@@ -9,7 +9,9 @@ La cabecera SHALL mostrar la foto del artista como retrato **circular** junto al
 móvil. El crédito que exige la licencia (autor y licencia, enlazados a la página del archivo en Commons y al texto de la licencia)
 SHALL mostrarse en la portada, en la esquina inferior derecha. Sin foto, el retrato SHALL ser la carátula del disco mejor valorado
 de la discografía principal o, si no lo hay, la del disco principal más reciente con carátula, en formato cuadrado y enlazada a ese
-disco, sin crédito. Sin foto ni carátulas, el retrato SHALL mostrar las iniciales del nombre.
+disco, sin crédito. Si la discografía principal no tiene ninguna carátula, el retrato SHALL aplicar la misma regla (mejor valorado o
+más reciente) a la primera de estas secciones que tenga alguna: Sencillos, En vivo, Recopilatorios y Otros; Apariciones SHALL NOT
+usarse, porque ahí el artista es invitado. Sin foto ni carátulas en ninguna de ellas, el retrato SHALL mostrar las iniciales del nombre.
 
 #### Scenario: Foto con licencia CC BY-SA
 
@@ -21,9 +23,19 @@ disco, sin crédito. Sin foto ni carátulas, el retrato SHALL mostrar las inicia
 - **WHEN** el artista no tiene foto y su disco mejor valorado tiene carátula
 - **THEN** el retrato es esa carátula en cuadrado, enlazada al disco, y no hay crédito de foto
 
+#### Scenario: Sin foto y solo un sencillo
+
+- **WHEN** el artista no tiene foto, no tiene discos principales con carátula y su único sencillo tiene carátula
+- **THEN** el retrato es la carátula del sencillo en cuadrado, enlazada a él, y no hay crédito de foto
+
+#### Scenario: Solo apariciones
+
+- **WHEN** el artista no tiene foto y la única carátula que existe es la de un disco de otro artista donde es invitado
+- **THEN** el retrato muestra sus iniciales
+
 #### Scenario: Sin foto ni carátulas
 
-- **WHEN** el artista no tiene foto ni ningún disco con carátula
+- **WHEN** el artista no tiene foto ni ningún disco propio con carátula
 - **THEN** el retrato muestra sus iniciales y no hay crédito de foto
 
 ### Requirement: Identidad del artista

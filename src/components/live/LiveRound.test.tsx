@@ -16,7 +16,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/components/share/LazyShareSheet", () => ({ LazyShareSheet: () => null }));
 
-const entry = (name: string) => ({ id: name, name, artistName: null, href: "#", imageUrl: null, imageCredit: null, initials: "X", color: "red" });
+const entry = (name: string) => ({ id: name, name, artistName: null, href: "#", imageUrl: null, imageCredit: null, imageKind: "photo" as const, initials: "X", color: "red" });
 
 function match(index: number, names: [string, string], overrides: Partial<LiveMatchView> = {}): LiveMatchView {
   const side = (name: string, letter: "a" | "b") => ({ side: letter, seed: 1, entry: entry(name), percent: null, suspicious: false, listen: null });

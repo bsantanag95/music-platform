@@ -26,6 +26,8 @@ export const DuelSideViewSchema = z.object({
   href: z.string(),
   imageUrl: z.string().nullable(),
   imageCredit: z.object({ author: z.string(), license: z.string(), sourceUrl: z.string().nullable(), licenseUrl: z.string().nullable() }).nullable(),
+  /** Qué es `imageUrl`: foto que llena el lado o carátula a su tamaño de miniatura (el respaldo de un artista sin foto es carátula). */
+  imageKind: z.enum(["photo", "cover"]),
   initials: z.string(),
   color: z.string(),
 });

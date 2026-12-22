@@ -413,8 +413,8 @@ usar el marco común con las cuatro primeras del Top 5. Sin la marca del año, u
 
 ### Requirement: Imágenes de un duelo
 Un duelo SHALL tener imagen en los formatos Enlace y Historia con los dos lados, su nombre y "¿Quién gana?", la marca y
-la dirección corta impresa. Los lados SHALL usar la foto de Commons con licencia y créditos, o las iniciales; los
-discos y canciones, la carátula de 250 px sin ampliar (dentro del tope de imágenes por imagen compuesta). La imagen
+la dirección corta impresa. Los lados SHALL usar la foto de Commons con licencia y créditos o, un artista sin foto, la carátula que representa su retrato y, sin
+carátulas, las iniciales; los discos y canciones, la carátula de 250 px sin ampliar (dentro del tope de imágenes por imagen compuesta). La imagen
 SHALL NOT mostrar porcentajes ni conteos de votos.
 
 #### Scenario: Historia de un duelo de discos

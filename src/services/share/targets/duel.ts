@@ -4,7 +4,7 @@ import { getDuel } from "@/services/duels/duels";
 import { shareTranslator } from "../i18n";
 import type { ShareDuelSide, ShareTarget } from "../types";
 import { isValidUuid } from "@/lib/validation";
-import { isDuelSide, type DuelSide } from "@/lib/duels";
+import { isDuelSide, isPhotoSide, type DuelSide } from "@/lib/duels";
 import { clipDescription, downloadName } from "./shared";
 
 // Duelo (openspec: add-tournaments-phase1): Enlace e Historia con los dos lados, leído como visitante anónimo, así que nunca
@@ -27,12 +27,11 @@ export async function loadDuelTarget(ref: string, locale: ShareLocale): Promise<
   const duel = await getDuel(id, null);
   if (!duel) return null;
   const t = shareTranslator(locale);
-  const imageKind = duel.entityType === "artist" ? "photo" : "cover";
   const side = (view: typeof duel.a): ShareDuelSide => ({
     title: view.name,
     subtitle: view.artistName,
     image: { url: view.imageUrl, fallbackTitle: view.name, fallbackSubtitle: view.artistName },
-    imageKind,
+    imageKind: isPhotoSide(duel.entityType, view.imageKind) ? "photo" : "cover",
     initials: view.initials,
     color: view.color,
   });
@@ -41,7 +40,7 @@ export async function loadDuelTarget(ref: string, locale: ShareLocale): Promise<
   const photoCredits = [duel.a, duel.b].flatMap((view) =>
     view.imageCredit ? [t("share.image.credits.photo", { author: view.imageCredit.author, license: view.imageCredit.license })] : [],
   );
-  const hasCovers = imageKind === "cover" && Boolean(duel.a.imageUrl || duel.b.imageUrl);
+  const hasCovers = [duel.a, duel.b].some((view) => view.imageUrl && !isPhotoSide(duel.entityType, view.imageKind));
   const credits = [...photoCredits, ...(hasCovers ? [t("share.image.credits.covers")] : []), t("share.image.credits.catalog")];
   return {
     kind: "duel",

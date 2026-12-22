@@ -31,6 +31,7 @@ const side = (name: string, credit = false): DuelSideView => ({
   href: `/artist/${name}`,
   imageUrl: null,
   imageCredit: credit ? { author: `Autor de ${name}`, license: "CC BY 4.0", sourceUrl: null, licenseUrl: null } : null,
+  imageKind: "photo",
   initials: name.slice(0, 2).toUpperCase(),
   color: "#335",
 });

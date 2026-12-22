@@ -14,6 +14,7 @@ const side = (name: string, extra: Record<string, unknown> = {}) => ({
   href: "/x",
   imageUrl: null,
   imageCredit: null,
+  imageKind: "photo",
   initials: name.slice(0, 2).toUpperCase(),
   color: "hsl(1 55% 42%)",
   ...extra,
@@ -49,12 +50,27 @@ describe("loadDuelTarget (spec share-images)", () => {
     expect(target?.card.duel?.sides[1].image.url).toBeNull();
   });
 
+  it("un artista sin foto con carátula de respaldo va como carátula, con el crédito de carátulas (add-artist-portrait-fallback)", async () => {
+    mocks.getDuel.mockResolvedValue({
+      id: DUEL,
+      entityType: "artist",
+      a: side("Ammar", { imageUrl: "https://covers/ammar-250.jpg", imageKind: "cover" }),
+      b: side("Sabrina Carpenter", { imageUrl: "https://upload.wikimedia.org/b.jpg", imageCredit: { author: "Ana", license: "CC BY-SA 4.0" } }),
+      totalVotes: 0,
+      viewerSide: null,
+      results: null,
+    });
+    const target = await loadDuelTarget(DUEL, "en");
+    expect(target?.card.duel?.sides.map((s) => s.imageKind)).toEqual(["cover", "photo"]);
+    expect(target?.card.credits).toEqual(expect.arrayContaining(["Photo: Ana · CC BY-SA 4.0", "Covers: Cover Art Archive"]));
+  });
+
   it("un duelo de discos usa carátulas y su crédito", async () => {
     mocks.getDuel.mockResolvedValue({
       id: DUEL,
       entityType: "release-group",
-      a: side("Brat", { artistName: "Charli xcx", imageUrl: "https://covers/brat-250.jpg" }),
-      b: side("Short n' Sweet", { artistName: "Sabrina Carpenter" }),
+      a: side("Brat", { artistName: "Charli xcx", imageUrl: "https://covers/brat-250.jpg", imageKind: "cover" }),
+      b: side("Short n' Sweet", { artistName: "Sabrina Carpenter", imageKind: "cover" }),
       totalVotes: 0,
       viewerSide: null,
       results: null,

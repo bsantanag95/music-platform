@@ -8,6 +8,7 @@ import { ListenMenu } from "@/components/listen/ListenMenu";
 import { AppImage } from "@/components/ui/AppImage";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { BracketDetail, BracketItem } from "@/lib/api/schemas/laminas";
+import { isPhotoSide } from "@/lib/duels";
 import { GROUP_MATCHES, groupLetter, groupOfSlot } from "@/lib/brackets/groups";
 import { roundMatches, type BracketMatch } from "@/lib/brackets/seed";
 import { previousMatch } from "@/lib/brackets/view";
@@ -298,7 +299,8 @@ export function BracketPlay({ game, attribution, onLeave }: { game: BracketGame;
           {reveal && artists && open ? (
             <div aria-hidden="true" className="pointer-events-none absolute size-px overflow-hidden opacity-0">
               {[open.a!, open.b!].map((id) => {
-                const url = byId.get(id)?.face.imageUrl;
+                const face = byId.get(id)?.face;
+                const url = face && isPhotoSide("artist", face.imageKind) ? face.imageUrl : null;
                 return url ? <AppImage key={id} src={url} alt="" fill loading="eager" sizes={HALF_SIZES} /> : null;
               })}
             </div>
@@ -408,7 +410,7 @@ function DuelHalf({
         style={{ backgroundColor: face.color }}
       >
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-          {entityType === "artist" ? (
+          {isPhotoSide(entityType, face.imageKind) ? (
             face.imageUrl ? (
               <AppImage src={face.imageUrl} alt="" fill priority sizes={HALF_SIZES} className="object-cover object-[center_25%]" />
             ) : (

@@ -25,7 +25,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/share/LazyShareSheet", () => ({ LazyShareSheet: () => null }));
 
 const DUEL = "00000000-0000-4000-8000-0000000000d1";
-const entry = (name: string) => ({ id: name, name, artistName: null, href: "#", imageUrl: null, imageCredit: null, initials: "X", color: "red" });
+const entry = (name: string) => ({ id: name, name, artistName: null, href: "#", imageUrl: null, imageCredit: null, imageKind: "photo" as const, initials: "X", color: "red" });
 
 /** Arriba va el lado `b` del duelo: el orden del cuadro no es el canónico. */
 function match(overrides: Partial<LiveMatchView> = {}): LiveMatchView {

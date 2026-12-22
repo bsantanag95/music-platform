@@ -12,6 +12,7 @@ import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { pgConstraintName } from "@/db/errors";
 import { DUEL_LIMITS, DUEL_SIDE_COLUMNS, canonicalPair, duelResults, duelSideColor, nameInitials, type DuelEntityType, type DuelKind, type DuelSide } from "@/lib/duels";
 import { consumeAuthAttempt } from "@/services/auth/rate-limit";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
 import { closeDueMatchesForDuel } from "@/services/leagues/close";
 import { closeDueRoundsForDuel } from "@/services/live/close";
@@ -28,6 +29,11 @@ export interface DuelSideView {
   imageUrl: string | null;
   /** Crédito de la foto de un artista, con su archivo y su licencia en Commons; `null` sin foto o en discos y canciones. */
   imageCredit: { author: string; license: string; sourceUrl: string | null; licenseUrl: string | null } | null;
+  /**
+   * Qué es `imageUrl`: una foto (llena el lado, con crédito) o una carátula (a su tamaño de miniatura, nunca ampliada). Un disco o una
+   * canción siempre es `cover`; un artista sin foto con carátula propia también (add-artist-portrait-fallback); sin imagen, el de su tipo.
+   */
+  imageKind: "photo" | "cover";
   initials: string;
   color: string;
 }
@@ -111,15 +117,20 @@ export async function resolveSides(entityType: DuelEntityType, ids: string[]): P
       .select({ id: artist.id, name: artist.name, photoUrl: artist.photoUrl, photoAuthor: artist.photoAuthor, photoLicense: artist.photoLicense, photoLicenseUrl: artist.photoLicenseUrl, photoSourceUrl: artist.photoSourceUrl, photoBlockedAt: artist.photoBlockedAt })
       .from(artist)
       .where(inArray(artist.id, unique));
+    // La foto solo con crédito completo y sin retirar (ADR 0021); sin ella, la carátula que representa al artista (la misma regla
+    // que su retrato, add-artist-portrait-fallback) y, sin carátulas, las iniciales.
+    const hasPhoto = (row: (typeof rows)[number]) => Boolean(row.photoUrl && row.photoAuthor && row.photoLicense && !row.photoBlockedAt);
+    const covers = await resolveArtistPortraitCovers(rows.filter((row) => !hasPhoto(row)).map((row) => row.id));
     for (const row of rows) {
-      // La foto solo con crédito completo y sin retirar (ADR 0021); si no, iniciales.
-      const hasPhoto = Boolean(row.photoUrl && row.photoAuthor && row.photoLicense && !row.photoBlockedAt);
+      const photo = hasPhoto(row);
+      const cover = photo ? undefined : covers.get(row.id);
       sides.set(row.id, {
         ...base(row.id, row.name),
         artistName: null,
         href: artistHref(row.name, row.id),
-        imageUrl: hasPhoto ? row.photoUrl : null,
-        imageCredit: hasPhoto ? { author: row.photoAuthor!, license: row.photoLicense!, sourceUrl: row.photoSourceUrl, licenseUrl: row.photoLicenseUrl } : null,
+        imageUrl: photo ? row.photoUrl : (cover?.thumbUrl ?? null),
+        imageCredit: photo ? { author: row.photoAuthor!, license: row.photoLicense!, sourceUrl: row.photoSourceUrl, licenseUrl: row.photoLicenseUrl } : null,
+        imageKind: cover ? "cover" : "photo",
       });
     }
     return sides;
@@ -141,6 +152,7 @@ export async function resolveSides(entityType: DuelEntityType, ids: string[]): P
         href: albumHref(slugArtistName(ref), row.title, row.id),
         imageUrl: row.coverBlockedAt ? null : row.coverThumbUrl,
         imageCredit: null,
+        imageKind: "cover",
       });
     }
     return sides;
@@ -174,6 +186,7 @@ export async function resolveSides(entityType: DuelEntityType, ids: string[]): P
       href: songHref(slugArtistName(ref), row.title, row.id),
       imageUrl: row.coverThumbUrl,
       imageCredit: null,
+      imageKind: "cover",
     });
   }
   return sides;

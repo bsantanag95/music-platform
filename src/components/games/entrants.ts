@@ -17,7 +17,7 @@ export const PICKER: Record<DuelEntityType, "artist" | "album" | "song"> = { art
 
 /** Sin imagen todavía: sus iniciales sobre su color, como en el juego. */
 export function plainFace(id: string, title: string, imageUrl: string | null = null): Entrant["face"] {
-  return { imageUrl, imageCredit: null, initials: nameInitials(title), color: duelSideColor(id) };
+  return { imageUrl, imageCredit: null, imageKind: "cover", initials: nameInitials(title), color: duelSideColor(id) };
 }
 
 export function fromCandidate(candidate: TargetCandidate): Entrant {
