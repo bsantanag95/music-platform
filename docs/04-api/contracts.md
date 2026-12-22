@@ -2562,6 +2562,16 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   los mejor valorados siempre dentro) → `{ entrants: [{ id, title, artistName, face, score }] }`, en el orden pedido y sin los que no existen. `score` es la
   nota de quien pide. Exige sesión y no escribe nada suyo; por ids nunca sale a un proveedor. Un artista sin sincronizar se trae de MusicBrainz, como al
   crear el cuadro desde él: puede responder sus errores. Mal formado → `VALIDATION_ERROR`.
+  Dos formas más (`add-tournament-entrant-sources`): `{ entityType, awardEditionIds: [...] (de 1 a 60), winnersOnly? }` carga los nominados (en el orden
+  curado) o, con `winnersOnly`, los ganadores de esas ediciones de categoría, de la ceremonia más reciente a la más antigua; solo los resueltos contra el
+  catálogo, sin repetidos, y una categoría de otro tipo → `VALIDATION_ERROR`. `{ entityType, listId }` carga una lista oficial publicada del tipo, en su
+  orden; si no lo es → `LIST_NOT_FOUND` (404). En ambas, hasta 300.
+- `GET /api/me/game-sources/awards` (`add-tournament-entrant-sources`) → `{ awards: [{ slug, kind, ceremonies: [{ id, year }] }] }`, las ceremonias de la más
+  reciente a la más antigua. Con `?ceremonyId=` → `{ categories }` de esa ceremonia con 4 o más nominados resueltos; con `?awardSlug=` → `{ categories }` con 4 o
+  más ganadores resueltos entre todas sus ceremonias. Cada categoría: `{ editionIds, key, name: { es, en }, entityType, tier, entrants }`; en el orden de la
+  página del premio. Los dos parámetros juntos o mal formados → `VALIDATION_ERROR`.
+- `GET /api/me/game-sources/lists?type=` → `{ lists: [{ id, title, count }] }`: las listas oficiales publicadas del tipo con 4 o más ítems, las más recientes
+  primero (hasta 200). Otro `type` → `VALIDATION_ERROR`. Las dos rutas exigen sesión y solo leen datos públicos.
 - `GET /api/me/game-entrants/suggestions?type=` → `{ entrants }`, hasta 12 del tipo (`artist`, `release-group`, `recording`): lo mejor valorado y después los
   favoritos de quien pide, solo de la base propia. Otro `type` → `VALIDATION_ERROR`.
 - `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, instrument?, layout?, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.

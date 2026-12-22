@@ -1,6 +1,6 @@
 import { apiFetch } from "./client";
 import { lazySchemas } from "./lazy-schemas";
-import type { GameEntrant, GameEntrantsRequest } from "./schemas/games";
+import type { AwardSourceCategory, AwardSourcesResponse, GameEntrant, GameEntrantsRequest, ListSource } from "./schemas/games";
 
 // Participantes de las altas de juegos (openspec: redesign-game-creation-forms): imagen, créditos y nota, y sugerencias. Solo lecturas.
 const gamesSchemas = lazySchemas(() => import("./schemas/games"));
@@ -16,4 +16,19 @@ export function resolveGameEntrants(input: GameEntrantsRequest, signal?: AbortSi
 
 export function suggestGameEntrants(entityType: GameEntrantsRequest["entityType"], signal?: AbortSignal): Promise<GameEntrant[]> {
   return apiFetch(`/api/me/game-entrants/suggestions?type=${entityType}`, gamesSchemas.GameEntrantsResponseSchema, { signal }).then((response) => response.entrants);
+}
+
+// Fuentes de participantes del catálogo (add-tournament-entrant-sources): premios, sus categorías y las listas oficiales.
+export function listAwardSources(signal?: AbortSignal): Promise<AwardSourcesResponse["awards"]> {
+  return apiFetch("/api/me/game-sources/awards", gamesSchemas.AwardSourcesResponseSchema, { signal }).then((response) => response.awards);
+}
+
+/** Categorías de una ceremonia (nominados) o, con `awardSlug`, de todas las de un premio (ganadores). */
+export function listAwardCategories(scope: { ceremonyId: string } | { awardSlug: string }, signal?: AbortSignal): Promise<AwardSourceCategory[]> {
+  const query = "ceremonyId" in scope ? `ceremonyId=${scope.ceremonyId}` : `awardSlug=${encodeURIComponent(scope.awardSlug)}`;
+  return apiFetch(`/api/me/game-sources/awards?${query}`, gamesSchemas.AwardSourceCategoriesResponseSchema, { signal }).then((response) => response.categories);
+}
+
+export function listListSources(entityType: GameEntrantsRequest["entityType"], signal?: AbortSignal): Promise<ListSource[]> {
+  return apiFetch(`/api/me/game-sources/lists?type=${entityType}`, gamesSchemas.ListSourcesResponseSchema, { signal }).then((response) => response.lists);
 }

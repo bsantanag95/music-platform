@@ -546,8 +546,32 @@
       "discography": "One artist",
       "ratings": "My ratings",
       "favorites": "My favorites",
+      "award": "From an award",
+      "curated": "From an official list",
       "list": "A list",
       "manual": "I'll pick them"
+    },
+    "catalog": {
+      "fromAward": "Load from an award",
+      "fromAwardHelp": "Choose an award and an edition, or “Winners across the years”, and a category. Its nominees or winners from the catalog are loaded and you can remove, add and reorder before creating. Only categories with 4 or more appear.",
+      "fromList": "Load from an official list",
+      "fromListHelp": "Published editorial lists of the chosen type with 4 or more items. They are loaded in their order and you can change them before creating.",
+      "award": "Award",
+      "edition": "Edition",
+      "category": "Category",
+      "list": "List",
+      "choose": "Choose…",
+      "winners": "Winners across the years",
+      "loading": "Loading…",
+      "failed": "Couldn't load. Choose again to retry.",
+      "loaded": "{count, plural, one {Loaded # entrant.} other {Loaded # entrants.}} You can change them below.",
+      "noAwards": "No awards have been loaded yet.",
+      "noCategories": "That edition has no categories with 4 or more catalog entrants.",
+      "noLists": "There are no official lists of this type with 4 or more items.",
+      "suggestedTitle": {
+        "nominees": "Nominees for {category} · {award} {year}",
+        "winners": "Winners of {category} · {award}"
+      }
     },
     "artist": "Which artist?",
     "change": "Change",
