@@ -88,7 +88,7 @@ Principios que este feature no puede romper:
 
 | Qué | Destino (URL) | Imagen del enlace (OG) | Página hoy | Condición para compartir |
 |---|---|---|---|---|
-| Álbum, artista, canción | Su página de catálogo | Carátula/foto, título, artista, año; cifras de comunidad solo con umbral (≥5) | ✅ | Siempre (catálogo) |
+| Álbum, artista, canción | Su página de catálogo | Carátula/foto (un artista sin foto de Commons, o con la foto retirada, usa la carátula ≤250 px que lo representa, `add-artist-portrait-fallback`; sin ninguna, monograma), título, artista, año; cifras de comunidad solo con umbral (≥5) | ✅ | Siempre (catálogo) |
 | Género, premio, ceremonia, salón, colección de Explorar | Su página | Mosaico de carátulas + título | ✅ | Siempre |
 | **Valoración** de álbum o canción | Página de **relación** `/users/<u>/album/<id>` (y `/song/<id>`) | Carátula + "@ana" + 86 o 4.5★ | ✅ | Marca "compartida" o destacada (D15): `rating` no tiene audiencia |
 | **Escucha** (entrada del diario) | Misma página de relación, con `?escucha=<id>` | Carátula + mes y año + reacción + impresión | ✅ | La escucha nace privada → la hoja ofrece "Hacer pública y compartir" |

@@ -5,6 +5,7 @@ import { albumHref, artistHref, localeHref, songHref } from "@/lib/catalog-links
 import type { ShareLocale } from "@/lib/share/kinds";
 import { isValidUuid } from "@/lib/validation";
 import { summarizeRatings } from "@/services/catalog/album-community-shared";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
 import { monogramLetter } from "@/components/social/monogram";
 import { shareTranslator } from "../i18n";
@@ -150,6 +151,7 @@ export async function loadArtistTarget(id: string, locale: ShareLocale): Promise
       lifeEnd: artist.lifeEnd,
       lifeEnded: artist.lifeEnded,
       photoUrl: artist.photoUrl,
+      photoBlockedAt: artist.photoBlockedAt,
       photoAuthor: artist.photoAuthor,
       photoLicense: artist.photoLicense,
     })
@@ -162,9 +164,12 @@ export async function loadArtistTarget(id: string, locale: ShareLocale): Promise
   const typeKey = row.type === "person" || row.type === "group" || row.type === "various" ? row.type : "unknown";
   const typeLabel = t(`share.image.artistType.${typeKey}`);
   const years = activeYears(row.lifeBegin, row.lifeEnd, row.lifeEnded);
-  // La foto solo con crédito completo (ADR 0021): sin autor o licencia no se dibuja.
-  const photoUrl = row.photoUrl && row.photoAuthor && row.photoLicense ? row.photoUrl : null;
-  const credits = [t("share.image.credits.catalog")];
+  // La foto solo con crédito completo y no retirada (ADR 0021): sin autor o licencia, o retirada, no se dibuja.
+  const photoUrl = row.photoUrl && row.photoAuthor && row.photoLicense && !row.photoBlockedAt ? row.photoUrl : null;
+  // Sin foto, la carátula que lo representa (openspec: add-artist-portrait-fallback): la imagen la dibuja como carátula, a
+  // tamaño de miniatura, y no como retrato; solo sin ninguna carátula queda el monograma.
+  const coverUrl = photoUrl ? null : ((await resolveArtistPortraitCovers([row.id])).get(row.id)?.thumbUrl ?? null);
+  const credits = coverUrl ? catalogCredits(t, true) : [t("share.image.credits.catalog")];
   if (photoUrl) credits.unshift(t("share.image.credits.photo", { author: row.photoAuthor!, license: row.photoLicense! }));
 
   return {
@@ -181,7 +186,9 @@ export async function loadArtistTarget(id: string, locale: ShareLocale): Promise
       title: row.name,
       subtitle: typeLabel,
       meta: [row.beginAreaName, years].filter((part): part is string => Boolean(part)),
-      media: { type: "photo", photo: { url: photoUrl, fallbackTitle: row.name, fallbackSubtitle: null }, monogram: monogramLetter(row.name) },
+      media: coverUrl
+        ? { type: "cover", cover: { url: coverUrl, fallbackTitle: row.name, fallbackSubtitle: null } }
+        : { type: "photo", photo: { url: photoUrl, fallbackTitle: row.name, fallbackSubtitle: null }, monogram: monogramLetter(row.name) },
       community: null,
       credits,
     },

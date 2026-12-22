@@ -93,7 +93,9 @@ el renderizador no acepta (como WebP) SHALL convertirse a PNG en el servidor ant
 disco sin carátula, con la carátula retirada o cuya carátula falla al obtenerse SHALL mostrarse con un
 recuadro tipográfico (título y artista), y la imagen SHALL generarse igual. La foto de un artista SHALL
 usarse solo si la ficha tiene foto con licencia verificada y SHALL ir acompañada de su crédito (autor y
-licencia) en la línea de créditos; sin foto, el artista SHALL mostrarse con un monograma tipográfico.
+licencia) en la línea de créditos; una foto retirada a pedido SHALL NOT usarse. Sin foto, el artista SHALL mostrarse con la carátula del
+disco que lo representa (la misma regla que su página, `add-artist-portrait-fallback`), dibujada como carátula a su tamaño de
+miniatura —nunca ampliada ni como retrato— y con el crédito de carátulas; solo sin ninguna carátula, con un monograma tipográfico.
 El avatar de un usuario SHALL mostrarse si existe; si no, su monograma determinista.
 
 #### Scenario: Carátula en WebP del espejo
@@ -107,6 +109,10 @@ El avatar de un usuario SHALL mostrarse si existe; si no, su monograma determini
 #### Scenario: Foto de artista con licencia
 - **WHEN** se genera la imagen de un artista con foto de Commons
 - **THEN** la línea de créditos incluye el autor y la licencia de la foto
+
+#### Scenario: Artista sin foto con carátula
+- **WHEN** se genera la imagen de un artista sin foto de Commons (o con la foto retirada) cuyo disco representativo tiene carátula
+- **THEN** la imagen muestra esa carátula, a no más de 250 px de lado, y la línea de créditos incluye el crédito de carátulas
 
 #### Scenario: Falla al obtener la carátula
 - **WHEN** el espejo y Cover Art Archive fallan al servir una carátula
@@ -125,7 +131,7 @@ El sistema SHALL generar la imagen Enlace de cada objeto con este cuerpo:
 - **Álbum:** carátula, título, artista principal y año; la media de estrellas de la comunidad solo con 5 o
   más valoraciones.
 - **Canción:** carátula de su disco, título, artista principal y disco.
-- **Artista:** foto (o monograma), nombre, tipo y años de actividad cuando se conocen.
+- **Artista:** foto (sin ella, la carátula que lo representa; sin ninguna, monograma), nombre, tipo y años de actividad cuando se conocen.
 - **Género:** nombre y un mosaico de hasta 4 carátulas de sus discos de estudio más valorados.
 - **Índices de premios, de salones y de colecciones:** composición tipográfica con el nombre. La ficha de un
   premio o de un salón redirige a su última ceremonia o clase, así que se comparte esa.
