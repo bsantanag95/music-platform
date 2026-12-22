@@ -447,7 +447,30 @@
       "live": "Create a live tournament",
       "duels": "Create a head-to-head"
     },
-    "progressNote": "Your year in albums and the discographies you can share are in <link>Progress</link>."
+    "progressNote": "Your year in albums and the discographies you can share are in <link>Progress</link>.",
+    "profile": {
+      "seeAll": "See all",
+      "votingNow": "Voting now",
+      "upcoming": "Coming up",
+      "entrants": {
+        "artist": "{count} artists",
+        "release-group": "{count} albums",
+        "recording": "{count} songs"
+      },
+      "emptyOwn": "You haven't created any games yet. Build a bracket, open a live tournament or a league, or start a head-to-head.",
+      "pageTitle": "{name}'s tournaments",
+      "metaTitle": "{name}'s tournaments",
+      "tabsLabel": "Game type",
+      "tabs": {
+        "all": "All",
+        "brackets": "Brackets",
+        "live": "Live",
+        "leagues": "Leagues",
+        "duels": "Head-to-heads"
+      },
+      "empty": "Nothing to show here.",
+      "emptyOwnTab": "You haven't created anything of this type yet."
+    }
   },
   "keysHintWide": "Use the left or up arrow to vote for the first one and the right or down arrow for the second.",
   "photoCredits": {

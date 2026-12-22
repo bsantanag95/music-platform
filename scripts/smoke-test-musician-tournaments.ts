@@ -36,7 +36,7 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, tournaments, recompute, listing, musicians, games, shareTournament, shareBracket] = await Promise.all([
+  const [brackets, tournaments, recompute, listing, musicians, games, shareTournament, shareBracket, profileGames] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/tournaments/tournaments"),
     import("../src/services/tournaments/recompute"),
@@ -45,8 +45,9 @@ async function loadServices() {
     import("../src/services/play/my-games"),
     import("../src/services/share/targets/tournament"),
     import("../src/services/share/targets/bracket"),
+    import("../src/services/play/profile-games"),
   ]);
-  return { brackets, tournaments, recompute, listing, musicians, games, shareTournament, shareBracket };
+  return { brackets, tournaments, recompute, listing, musicians, games, shareTournament, shareBracket, profileGames };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_music_${label}_${suffix}`, email: `smoke_music_${label}_${suffix}@example.test` });
@@ -73,7 +74,7 @@ void runSmoke({
   name: "musician-tournaments",
   cleanup,
   async run({ check }) {
-    const { brackets, tournaments, recompute, listing, musicians, games, shareTournament, shareBracket } = await loadServices();
+    const { brackets, tournaments, recompute, listing, musicians, games, shareTournament, shareBracket, profileGames } = await loadServices();
     const [ana, leo, mia] = ["ana", "leo", "mia"].map(newUser) as [ReturnType<typeof newUser>, ReturnType<typeof newUser>, ReturnType<typeof newUser>];
     await db.insert(appUser).values([ana, leo, mia]);
     const names = ["Guitarra", "Doble", "Coros", "Fagot", "Apoyo", "Stub", "Banda A", "Banda B", "Banda C", "Varios"];
@@ -161,7 +162,8 @@ void runSmoke({
     check(found?.instrument === "guitar" && !(await list("artist")).items.some((item) => item.id === original.tournamentId), "la lista lo da en «Músicos» y no en «Artistas»");
     const palmares = (await tournaments.getEntityTournaments("artist", id("Stub"), null)).palmares[0];
     check(palmares?.place === "champion" && palmares.instrument === "guitar", "el palmarés dice el instrumento");
-    check((await tournaments.listProfileBrackets(ana.username, null)).brackets[0]?.instrument === "guitar", "el perfil también");
+    const shown = (await profileGames.listProfileGames(ana.username, null)).find((game) => game.kind === "bracket");
+    check(shown?.kind === "bracket" && shown.instrument === "guitar", "el perfil también");
     const mine = (await games.listMyGames(ana.id, { tab: "brackets" })).map((game) => (game.kind === "bracket" ? game.instrument : null));
     check(mine.includes("guitar") && mine.includes("drums"), "y Juegos");
     check((await shareTournament.loadTournamentTarget(original.tournamentId, "es"))?.card.meta?.[0] === "4 guitarristas", "la imagen del torneo dice el instrumento");

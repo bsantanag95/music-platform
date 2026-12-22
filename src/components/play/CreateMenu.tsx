@@ -13,7 +13,11 @@ export interface CreateOption {
   text: string;
 }
 
-export function CreateMenu({ label, options }: { label: string; options: CreateOption[] }) {
+/**
+ * `align="end"`: en el teléfono el panel se ancla al borde derecho del contenedor posicionado más cercano (el encabezado de una sección del
+ * perfil), no al botón, que no está pegado al borde; desde `sm`, al botón como siempre.
+ */
+export function CreateMenu({ label, options, align = "start" }: { label: string; options: CreateOption[]; align?: "start" | "end" }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -40,7 +44,7 @@ export function CreateMenu({ label, options }: { label: string; options: CreateO
   return (
     <div
       ref={container}
-      className="relative shrink-0"
+      className={`shrink-0 ${align === "end" ? "sm:relative" : "relative"}`}
       onBlur={(event) => {
         // Salir con Tab lo cierra; `relatedTarget` es `null` al tocar algo que no recibe foco, y de eso se ocupa `pointerdown`.
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false);
@@ -63,7 +67,7 @@ export function CreateMenu({ label, options }: { label: string; options: CreateO
         id={panelId}
         data-create-menu
         hidden={!open}
-        className="absolute left-0 z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-ink-border bg-ink-surface p-1.5 sm:left-auto sm:right-0"
+        className={`absolute z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-ink-border bg-ink-surface p-1.5 ${align === "end" ? "right-0" : "left-0 sm:left-auto sm:right-0"}`}
       >
         {options.map((option) => (
           <li key={option.key}>

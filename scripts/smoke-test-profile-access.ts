@@ -26,7 +26,7 @@ async function loadServices() {
     const loaded = originalLoad.call(this, request, parent, isMain);
     return request === "react" ? { ...(loaded as object), cache: requestCache } : loaded;
   };
-  const [view, diary, reviews, favorites, lists, camino, collection, concerts, tournaments, stats, rotation, exploration, recency, affinity, highlights, counter] =
+  const [view, diary, reviews, favorites, lists, camino, collection, concerts, profileGames, stats, rotation, exploration, recency, affinity, highlights, counter] =
     await Promise.all([
       import("../src/services/profiles/profile-view"),
       import("../src/services/diary/diary"),
@@ -36,7 +36,7 @@ async function loadServices() {
       import("../src/services/camino/camino"),
       import("../src/services/collection/collection"),
       import("../src/services/concerts/concerts"),
-      import("../src/services/tournaments/tournaments"),
+      import("../src/services/play/profile-games"),
       import("../src/services/profiles/stats"),
       import("../src/services/profiles/in-rotation"),
       import("../src/services/profiles/exploration"),
@@ -56,7 +56,8 @@ async function loadServices() {
       camino.listVisibleCaminos(username, viewerId, 1, 5),
       collection.getCollectionPreview(username, viewerId),
       concerts.getConcertPreview(username, viewerId),
-      tournaments.listProfileBrackets(username, viewerId),
+      profileGames.countProfileGames(username, viewerId),
+      profileGames.listProfileGames(username, viewerId, { limit: profileGames.PROFILE_GAMES_SHOWN }),
       stats.getTasteFingerprint(username, viewerId),
       rotation.getProfileInRotation(username, viewerId),
       exploration.listProfileFollowedArtists(username, viewerId),

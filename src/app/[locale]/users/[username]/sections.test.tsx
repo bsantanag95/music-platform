@@ -14,6 +14,7 @@ import {
   OwnerRequestsSection,
   ProfileCompletionSection,
   StartRow,
+  TournamentsRail,
   DIARY_PROFILE_PREVIEW,
 } from "./sections";
 import { ProfileCompletion, type CompletionPart } from "@/components/profiles/ProfileCompletion";
@@ -76,6 +77,8 @@ const svc = vi.hoisted(() => ({
   getProfileAffinity: vi.fn(),
   getProfileRatingHighlights: vi.fn(),
   countPendingFollowRequests: vi.fn(),
+  countProfileGames: vi.fn(),
+  listProfileGames: vi.fn(),
 }));
 
 vi.mock("@/services/diary/diary", () => ({ listUserDiary: svc.listUserDiary }));
@@ -91,7 +94,14 @@ vi.mock("@/services/collection/collection", () => ({
   getCollectionPreview: svc.getCollectionPreview,
 }));
 vi.mock("@/services/concerts/concerts", () => ({ getConcertPreview: svc.getConcertPreview }));
-vi.mock("@/services/tournaments/tournaments", () => ({ listProfileBrackets: async () => ({ brackets: [], total: 0 }) }));
+vi.mock("@/services/play/profile-games", () => ({
+  countProfileGames: svc.countProfileGames,
+  listProfileGames: svc.listProfileGames,
+  PROFILE_GAMES_SHOWN: 6,
+  totalOf: (counts: { brackets: number; live: number; leagues: number; duels: number } | null) => (counts ? counts.brackets + counts.live + counts.leagues + counts.duels : 0),
+}));
+vi.mock("@/components/play/CreateMenu", () => ({ CreateMenu: () => null }));
+vi.mock("@/components/play/TournamentsShell", () => ({ createOptions: () => [] }));
 vi.mock("@/services/profiles/stats", () => ({ getTasteFingerprint: svc.getTasteFingerprint }));
 vi.mock("@/services/profiles/showcase", () => ({ getShowcase: svc.getShowcase }));
 vi.mock("@/services/profiles/in-rotation", () => ({
@@ -651,5 +661,37 @@ describe("secciones editables del dueño", () => {
   it("OwnerRequestsSection: sin solicitudes no dibuja nada", async () => {
     svc.countPendingFollowRequests.mockResolvedValue(0);
     expect(await OwnerRequestsSection({ ownerId: "owner" })).toBeNull();
+  });
+});
+
+// Sección «Torneos» (openspec: redesign-profile-tournaments, spec profile-tournaments).
+describe("TournamentsRail", () => {
+  const NONE = { brackets: 0, rankings: 0, leagues: 0, live: 0, duels: 0 };
+  type Rail = { props: { count?: number; more?: { href: string }; ownerAction?: unknown; children: { props: { children: unknown } } } };
+
+  it("una visita no ve la sección sin juegos visibles ni en un perfil que no puede ver", async () => {
+    svc.countProfileGames.mockResolvedValue(NONE);
+    expect(await TournamentsRail(section)).toBeNull();
+    svc.countProfileGames.mockResolvedValue(null);
+    expect(await TournamentsRail(section)).toBeNull();
+    expect(svc.listProfileGames).not.toHaveBeenCalled();
+  });
+
+  it("la dueña sin juegos ve la sección con «Crear» y sin total ni «Ver todo»", async () => {
+    svc.countProfileGames.mockResolvedValue(NONE);
+    const rail = (await TournamentsRail({ ...section, isOwn: true })) as unknown as Rail;
+    expect(rail.props.ownerAction).toBeTruthy();
+    expect(rail.props.count).toBeUndefined();
+    expect(rail.props.more).toBeUndefined();
+  });
+
+  it("pide 6, cuenta sin tier lists ni Tops y enlaza «Ver todo»; una visita no tiene «Crear»", async () => {
+    svc.countProfileGames.mockResolvedValue({ ...NONE, brackets: 4, duels: 5, rankings: 7 });
+    svc.listProfileGames.mockResolvedValue([]);
+    const rail = (await TournamentsRail(section)) as unknown as Rail;
+    expect(svc.listProfileGames).toHaveBeenCalledWith("ana", null, { limit: 6 });
+    expect(rail.props.count).toBe(9);
+    expect(rail.props.more?.href).toBe("/users/ana/games");
+    expect(rail.props.ownerAction).toBeUndefined();
   });
 });

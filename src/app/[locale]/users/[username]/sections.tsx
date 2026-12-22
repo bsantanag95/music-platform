@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { genreLocaleOf } from "@/services/genres/names";
 import { identityGenreLabels } from "@/services/genres/read";
@@ -9,7 +9,11 @@ import { listUserLists } from "@/services/lists/lists";
 import { listVisibleCaminos } from "@/services/camino/camino";
 import { getCollectionPreview } from "@/services/collection/collection";
 import { getConcertPreview } from "@/services/concerts/concerts";
-import { listProfileBrackets } from "@/services/tournaments/tournaments";
+import { PhotoCredits } from "@/components/duels/PhotoCredits";
+import { CreateMenu } from "@/components/play/CreateMenu";
+import { createOptions } from "@/components/play/TournamentsShell";
+import { creditedFaces, ProfileGameCard } from "@/components/profiles/ProfileGameCard";
+import { countProfileGames, listProfileGames, PROFILE_GAMES_SHOWN, totalOf } from "@/services/play/profile-games";
 import { getTasteFingerprint } from "@/services/profiles/stats";
 import { getShowcase } from "@/services/profiles/showcase";
 import { getProfileInRotation } from "@/services/profiles/in-rotation";
@@ -506,35 +510,47 @@ export async function ListsCollectionRow({
   return <ProfileRow start={listsNode} end={collectionNode} />;
 }
 
-// Estante "Torneos" (openspec: add-tournaments-phase2, spec profile-tournaments): los cuadros que la persona armó o jugó con
-// "Arma la tuya", según su audiencia, con su campeón y el enlace al torneo si tiene página. Sin cuadros visibles no se muestra.
-export async function TournamentsRail({ username, viewerId }: SectionProps) {
-  const { brackets, total } = await listProfileBrackets(username, viewerId);
-  if (total === 0) return null;
-  const t = await getTranslations("laminas.tournament");
+// Estante "Torneos" (openspec: add-tournaments-phase2 y redesign-profile-tournaments, spec profile-tournaments): lo que la persona creó y quien
+// mira puede ver (cuadros según su audiencia, torneos en vivo, ligas y duelos), con imagen y un solo enlace por tarjeta, y «Ver todo» a
+// `/users/<nombre>/games`. La dueña tiene «Crear» y, sin juegos, un aviso; una visita no ve la sección vacía.
+export async function TournamentsRail({ username, viewerId, isOwn }: SectionProps) {
+  const counts = await countProfileGames(username, viewerId);
+  const total = totalOf(counts);
+  if (total === 0 && !isOwn) return null;
+  const [games, tGames, tLamina, tPlay, format] = await Promise.all([
+    total > 0 ? listProfileGames(username, viewerId, { limit: PROFILE_GAMES_SHOWN }) : [],
+    getTranslations("duels.games"),
+    getTranslations("laminas"),
+    getTranslations("duels.play"),
+    getFormatter(),
+  ]);
+  const create = isOwn ? <CreateMenu label={tPlay("createLabel")} options={createOptions(tPlay, true)} align="end" /> : undefined;
   return (
-    <ProfileRail id="torneos" label={t("profileTitle")} count={total}>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {brackets.map((bracket) => (
-          <li key={bracket.id} className="flex min-w-0 flex-col gap-0.5 rounded border border-ink-border bg-ink-surface p-3">
-            <Link
-              href={`/users/${encodeURIComponent(username)}/cards/${bracket.id}`}
-              className="truncate font-display text-sm text-paper hover:text-amber"
-            >
-              {bracket.title}
-            </Link>
-            <span className="truncate font-data text-xs text-paper-muted">
-              {bracket.instrument ? `${t(`generatedTitle.${bracket.instrument}`, { count: bracket.size })} · ` : ""}
-              {bracket.champion ? t("bracketChampion", { name: bracket.champion.name }) : t("inPlay")}
-            </span>
-            {bracket.tournamentId ? (
-              <Link href={`/tournaments/${bracket.tournamentId}`} className="font-data text-xs text-amber underline-offset-4 hover:underline">
-                {t("viewTournament")}
-              </Link>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+    <ProfileRail
+      id="torneos"
+      label={tLamina("tournament.profileTitle")}
+      count={total > 0 ? total : undefined}
+      more={total > 0 ? { href: `/users/${encodeURIComponent(username)}/games`, label: tGames("profile.seeAll") } : undefined}
+      ownerAction={create}
+    >
+      {total === 0 ? (
+        <p className="font-body text-sm text-paper-muted">{tGames("profile.emptyOwn")}</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {/* En el teléfono, una tira que se desliza; desde `sm`, grilla. */}
+          <ul
+            data-listing="profile-games"
+            className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:scroll-px-0 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden"
+          >
+            {games.map((game) => (
+              <li key={game.id} className="w-[78%] shrink-0 snap-start sm:w-auto sm:min-w-0">
+                <ProfileGameCard game={game} username={username} own={isOwn} texts={{ t: tGames, tLamina, format }} />
+              </li>
+            ))}
+          </ul>
+          <PhotoCredits collapsed sides={creditedFaces(games)} />
+        </div>
+      )}
     </ProfileRail>
   );
 }
