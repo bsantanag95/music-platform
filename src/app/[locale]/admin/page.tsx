@@ -3,6 +3,8 @@ import { requirePagePermission } from "@/services/auth/page-auth";
 import { getUserPermissions } from "@/services/auth/authorization";
 import { listEditorialLists } from "@/services/lists/editorial";
 import { EditorialConsole } from "@/components/admin/EditorialConsole";
+import { OfficialTournamentsSection } from "@/components/admin/OfficialTournamentsSection";
+import { listOfficialBrackets } from "@/services/laminas/official";
 import { listEligibleForFeature, listFeaturedAdmin, listTemplatesAdmin } from "@/services/discovery/featured";
 import {
   EditorialListsResponseSchema,
@@ -15,11 +17,13 @@ async function AdminPage() {
   const t = await getTranslations("common.adminConsole");
   const user = await requirePagePermission("editorial.author");
   const permissions = await getUserPermissions(user.id);
-  const [lists, featured, eligible, templates] = await Promise.all([
+  // Los torneos oficiales se publican y retiran con `editorial.publish` (add-official-tournaments).
+  const [lists, featured, eligible, templates, tournaments] = await Promise.all([
     listEditorialLists(),
     listFeaturedAdmin(),
     listEligibleForFeature(),
     listTemplatesAdmin(),
+    permissions.includes("editorial.publish") ? listOfficialBrackets() : Promise.resolve(null),
   ]);
   const initial = EditorialListsResponseSchema.parse({ lists });
   return (
@@ -28,6 +32,7 @@ async function AdminPage() {
         <h1 className="font-display text-3xl text-paper">{t("title")}</h1>
         <p className="mt-2 font-body text-paper-muted">{t("description")}</p>
       </header>
+      {tournaments ? <OfficialTournamentsSection brackets={tournaments} /> : null}
       <EditorialConsole
         initial={initial}
         permissions={permissions}

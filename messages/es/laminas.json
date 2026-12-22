@@ -423,6 +423,16 @@
     "inPlay": "En juego",
     "tbd": "Por definir",
     "bye": "Pase directo",
+    "official": {
+      "badge": "Torneo oficial",
+      "draft": "Sin publicar: nadie lo ve todavía. Revisa los participantes y la siembra, y publícalo para que cualquiera pueda jugarlo.",
+      "published": "Publicado: cualquiera con sesión lo juega con «Arma la tuya» y tiene su propio cuadro y su campeón.",
+      "publish": "Publicar",
+      "withdraw": "Retirar",
+      "withdrawTitle": "¿Retirar el torneo oficial?",
+      "withdrawMessage": "Deja de listarse y su página deja de abrirse. Los cuadros de quienes ya lo jugaron no cambian.",
+      "viewPage": "Ver la página del torneo"
+    },
     "participants": {
       "edit": "Editar participantes",
       "hint": "Quita, reemplaza o agrega participantes antes de empezar. El cuadro se ajusta a los que queden: si faltan para llenarlo, las mejores siembras pasan directo a la segunda ronda.",
@@ -575,6 +585,7 @@
       "vocals": "Torneo de {count} cantantes"
     },
     "plays": "{count, plural, =0 {Nadie lo jugó todavía} one {# jugada} other {# jugadas}}",
+    "official": "Oficial",
     "ctaTitle": "Juega este torneo",
     "ctaText": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al cuadro de la comunidad, sin tu nombre.",
     "communityTitle": "Cuadro de la comunidad",

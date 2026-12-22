@@ -130,6 +130,8 @@ export function createBracket(input: {
   instrument?: Instrument;
   layout?: "knockout" | "groups";
   source: BracketSourceInput;
+  /** Armarlo como torneo oficial de la página: solo con `editorial.publish` (add-official-tournaments). */
+  official?: boolean;
 }) {
   const body = { kind: "bracket", ...input };
   return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
@@ -142,6 +144,16 @@ export function getMusicianSuggestions(instrument: Instrument, page: number, sig
 
 export function updateBracket(id: string, input: UpdateBracketRequest) {
   return bracket(`/api/me/cards/${id}`, { method: "PATCH", headers: json, body: JSON.stringify(input) });
+}
+
+/** Publica un torneo oficial: la página del torneo existe y cualquiera lo juega. Solo con `editorial.publish`. */
+export function publishOfficialBracket(id: string) {
+  return bracket(`/api/admin/editorial/tournaments/${id}/publish`, { method: "POST" });
+}
+
+/** Retira un torneo oficial sin tocar los cuadros de quienes ya lo jugaron. */
+export function withdrawOfficialBracket(id: string) {
+  return bracket(`/api/admin/editorial/tournaments/${id}/withdraw`, { method: "POST" });
 }
 
 export function setBracketSeeds(id: string, itemIds: string[]) {

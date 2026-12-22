@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Editor propio del cuadro (openspec: separate-game-editors): solo su formulario, y la invitación de «Arma la tuya» con `?from=`.
 
 const ID = "5e0ce000-0000-4000-8000-000000000001";
-const mocks = vi.hoisted(() => ({ invitation: vi.fn() }));
+const mocks = vi.hoisted(() => ({ invitation: vi.fn(), canPublish: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 vi.mock("@/i18n/client-messages", () => ({ withClientMessages: (_scope: string, Page: unknown) => Page }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("@/services/auth/page-auth", () => ({ requirePageUser: async () => ({ id: "u1", username: "ana" }) }));
 vi.mock("@/services/tournaments/tournaments", () => ({ getBracketInvitation: mocks.invitation }));
+vi.mock("@/services/auth/authorization", () => ({ userHasPermission: mocks.canPublish }));
 vi.mock("@/components/games/GameCreateShell", () => ({
   GameCreateShell: ({ kind, children }: { kind: string; children: React.ReactNode }) => (
     <main>
@@ -18,7 +19,9 @@ vi.mock("@/components/games/GameCreateShell", () => ({
     </main>
   ),
 }));
-vi.mock("@/components/laminas/BracketCreateForm", () => ({ BracketCreateForm: () => <div data-form="bracket" /> }));
+vi.mock("@/components/laminas/BracketCreateForm", () => ({
+  BracketCreateForm: ({ canPublishOfficial }: { canPublishOfficial?: boolean }) => <div data-form="bracket" data-official={String(canPublishOfficial)} />,
+}));
 vi.mock("@/components/laminas/PlayTournamentButton", () => ({ PlayTournamentButton: () => <button>jugar</button> }));
 
 import Page from "./page";
@@ -29,9 +32,20 @@ const open = async (params: Record<string, string>) => render(await NewBracketPa
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.invitation.mockResolvedValue(null);
+  mocks.canPublish.mockResolvedValue(false);
 });
 
 describe("/brackets/new", () => {
+  it("la opción de torneo oficial solo llega a quien puede publicar (add-official-tournaments)", async () => {
+    const { container, unmount } = await open({});
+    expect(container.querySelector("[data-form]")).toHaveAttribute("data-official", "false");
+    unmount();
+    mocks.canPublish.mockResolvedValue(true);
+    const admin = await open({});
+    expect(admin.container.querySelector("[data-form]")).toHaveAttribute("data-official", "true");
+    expect(mocks.canPublish).toHaveBeenCalledWith("u1", "editorial.publish");
+  });
+
   it("muestra solo el formulario del cuadro", async () => {
     const { container } = await open({});
     expect(screen.getByRole("heading", { name: "bracket" })).toBeInTheDocument();

@@ -423,6 +423,16 @@
     "inPlay": "In play",
     "tbd": "To be decided",
     "bye": "Bye",
+    "official": {
+      "badge": "Official tournament",
+      "draft": "Not published: nobody sees it yet. Check the participants and the seeding, then publish it so anyone can play it.",
+      "published": "Published: anyone signed in plays it with “Make your own” and gets their own bracket and champion.",
+      "publish": "Publish",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw the official tournament?",
+      "withdrawMessage": "It stops being listed and its page stops opening. The brackets of people who already played it do not change.",
+      "viewPage": "See the tournament page"
+    },
     "participants": {
       "edit": "Edit entrants",
       "hint": "Remove, replace or add entrants before you start. The bracket fits whoever is left: if there aren't enough to fill it, the top seeds get a bye to the second round.",
@@ -575,6 +585,7 @@
       "vocals": "{count}-singer tournament"
     },
     "plays": "{count, plural, =0 {Nobody has played it yet} one {# play} other {# plays}}",
+    "official": "Official",
     "ctaTitle": "Play this tournament",
     "ctaText": "Same entrants, your picks. Your hand-made picks count toward the community bracket, without your name.",
     "communityTitle": "Community bracket",

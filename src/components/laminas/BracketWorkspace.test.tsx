@@ -8,7 +8,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 // pantalla aparte, volver a un cruce sin borrar nada, el cuadro para resolver, la siembra por intercambio y quién lo ve. En jsdom las dos
 // disposiciones del cuadro conviven: las consultas se acotan a la de rondas.
 
-const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), participants: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn(), refresh: vi.fn(), createTier: vi.fn() }));
+const mocks = vi.hoisted(() => ({ picks: vi.fn(), seeds: vi.fn(), participants: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn(), push: vi.fn(), refresh: vi.fn(), createTier: vi.fn(), publish: vi.fn(), withdraw: vi.fn() }));
 const router = { push: mocks.push, refresh: mocks.refresh };
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
@@ -24,6 +24,8 @@ vi.mock("@/lib/api/laminas", () => ({
   updateBracket: mocks.update,
   deleteLamina: mocks.del,
   createTierList: mocks.createTier,
+  publishOfficialBracket: mocks.publish,
+  withdrawOfficialBracket: mocks.withdraw,
 }));
 vi.mock("@/components/quick-actions/use-target-search", () => ({
   useTargetSearch: (_type: string, query: string) => ({
@@ -56,6 +58,7 @@ const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   tournamentId: "30000000-0000-4000-8000-000000000001",
   editsListenLinks: false,
   editsParticipants: false,
+  official: false,
   entityType: "release-group",
   instrument: null,
   size: 4,
@@ -195,6 +198,58 @@ describe("la página del cuadro", () => {
   it("uno de artistas no ofrece la tier list", () => {
     open({ picks: won, entityType: "artist" });
     expect(screen.queryByRole("button", { name: "Ordénalos en una tier list" })).not.toBeInTheDocument();
+  });
+});
+
+describe("un torneo oficial (add-official-tournaments)", () => {
+  it("sin publicar: dice que es oficial, no se juega y ofrece publicar; siembra y participantes siguen", () => {
+    open({ official: true, editsParticipants: true });
+    expect(screen.getByText("Torneo oficial")).toBeInTheDocument();
+    expect(screen.getByText(/Sin publicar/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publicar" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Empezar torneo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Eliminar cuadro" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Quién lo ve" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cambiar la siembra" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar participantes" })).toBeInTheDocument();
+  });
+
+  it("publicar lo pasa a publicado: enlaza a su página y ofrece retirar", async () => {
+    mocks.publish.mockImplementation(async () => ({ ...latest, audience: "public" }));
+    const user = userEvent.setup();
+    open({ official: true });
+    await user.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(mocks.publish).toHaveBeenCalledWith(ID);
+    expect(await screen.findByRole("button", { name: "Retirar" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Ver la página del torneo" })).toHaveAttribute("href", `/tournaments/${latest.tournamentId}`);
+    expect(screen.queryByRole("button", { name: "Publicar" })).not.toBeInTheDocument();
+  });
+
+  it("retirar pide confirmación y no toca nada hasta confirmar", async () => {
+    mocks.withdraw.mockImplementation(async () => ({ ...latest, audience: "private" }));
+    const user = userEvent.setup();
+    open({ official: true, audience: "public" });
+    await user.click(screen.getByRole("button", { name: "Retirar" }));
+    expect(mocks.withdraw).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: "¿Retirar el torneo oficial?" });
+    await user.click(within(dialog).getByRole("button", { name: "Retirar" }));
+    expect(mocks.withdraw).toHaveBeenCalledWith(ID);
+    expect(await screen.findByRole("button", { name: "Publicar" })).toBeInTheDocument();
+  });
+
+  it("mientras se cambia la siembra, publicar espera", async () => {
+    const user = userEvent.setup();
+    open({ official: true });
+    await user.click(screen.getByRole("button", { name: "Cambiar la siembra" }));
+    expect(screen.getByRole("button", { name: "Publicar" })).toBeDisabled();
+  });
+
+  it("un cuadro propio no muestra nada de oficial", () => {
+    open();
+    expect(screen.queryByText("Torneo oficial")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publicar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Eliminar cuadro" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Empezar torneo" })).toBeInTheDocument();
   });
 });
 

@@ -5,7 +5,7 @@
 // moderación, de un perfil público y una cuenta activa. Sin página no hay título que mostrar ni palmarés: el torneo no tiene
 // texto propio, su título es el del cuadro original mientras ese cuadro se pueda ver.
 
-import { and, desc, eq, exists, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, isNull, not, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   appUser,
@@ -23,6 +23,7 @@ import { bracketChampion, bracketLayoutOf, bracketRounds, nextOpenMatch, roundMa
 import { musicianBands } from "@/services/catalog/musicians";
 import { listEntityDuels, resolveSides, type DuelSideView, type EntityDuel } from "@/services/duels/duels";
 import { ApiError } from "@/lib/api/errors";
+import { CURATOR_USERNAME } from "@/services/discovery/constants";
 import type { Instrument } from "@/lib/musicians";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail } from "@/services/laminas/brackets";
 import { getProfileByUsername } from "@/services/social/profiles";
@@ -40,15 +41,43 @@ export function publicBracket(): SQL {
   )!;
 }
 
-/** El torneo tiene al menos un cuadro público y visible (subconsulta correlacionada con `tournament`). */
+/** Torneo oficial (add-official-tournaments): su cuadro de origen es de la cuenta curadora (subconsulta correlacionada con `tournament`). */
+export const officialOrigin = sql<boolean>`EXISTS (
+  SELECT 1 FROM user_list o JOIN app_user u ON u.id = o.owner_id
+  WHERE o.id = "tournament"."origin_list_id" AND u.username = ${CURATOR_USERNAME}
+)`;
+
+/** Torneo oficial sin publicar o retirado: su origen es de la cuenta curadora y no es público. Retirarlo lo oculta aunque otros publiquen su cuadro. */
+const officialUnpublished = sql<boolean>`EXISTS (
+  SELECT 1 FROM user_list o JOIN app_user u ON u.id = o.owner_id
+  WHERE o.id = "tournament"."origin_list_id" AND u.username = ${CURATOR_USERNAME} AND o.audience <> 'public'
+)`;
+
+/** El torneo tiene al menos un cuadro público y visible (subconsulta correlacionada con `tournament`) y no es un oficial sin publicar. */
 export function hasPage(): SQL {
-  return exists(
-    db
-      .select({ one: sql`1` })
-      .from(userList)
-      .innerJoin(appUser, eq(appUser.id, userList.ownerId))
-      .where(and(eq(userList.tournamentId, tournament.id), publicBracket())),
-  );
+  return and(
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(userList)
+        .innerJoin(appUser, eq(appUser.id, userList.ownerId))
+        .where(and(eq(userList.tournamentId, tournament.id), publicBracket())),
+    ),
+    not(officialUnpublished),
+  )!;
+}
+
+/** Si el torneo es oficial y está sin publicar o retirado: no se abre ni se juega, ni siquiera desde el cuadro público de otra persona. */
+async function isOfficialClosed(id: string): Promise<boolean> {
+  const [row] = await db.select({ id: tournament.id }).from(tournament).where(and(eq(tournament.id, id), officialUnpublished)).limit(1);
+  return Boolean(row);
+}
+
+/** Cuáles de estos torneos son oficiales, en una consulta. */
+export async function officialTournamentIds(ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db.select({ id: tournament.id }).from(tournament).where(and(inArray(tournament.id, [...ids]), officialOrigin));
+  return new Set(rows.map((row) => row.id));
 }
 
 /** Título del cuadro original si es público y visible; `null` → título generado por tipo y tamaño. */
@@ -81,6 +110,8 @@ export interface TournamentPage {
   /** Título del cuadro original; `null` si no se puede ver (la página genera uno por tipo y tamaño). */
   title: string | null;
   entityType: TournamentEntityType;
+  /** Torneo oficial de la página (add-official-tournaments). */
+  official: boolean;
   /** Solo en un torneo de músicos (add-musician-tournaments). */
   instrument: Instrument | null;
   size: number;
@@ -189,6 +220,9 @@ export async function bracketProgress(listIds: string[]): Promise<Map<string, Br
 
 /** La página del torneo; `null` si no existe o ningún cuadro es público y visible (404). */
 export async function getTournamentPage(id: string, viewerId: string | null): Promise<TournamentPage | null> {
+  // Un torneo oficial sin publicar o retirado no abre aunque alguien haya publicado su propio cuadro.
+  const [open] = await db.select({ id: tournament.id }).from(tournament).where(and(eq(tournament.id, id), hasPage())).limit(1);
+  if (!open) return null;
   const visible = await db
     .select({ id: userList.id, title: userList.title, ownerId: userList.ownerId, username: appUser.username, displayName: appUser.displayName })
     .from(userList)
@@ -211,6 +245,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
       championSeed: tournament.championSeed,
       finalistSeed: tournament.finalistSeed,
       title: originTitle,
+      official: officialOrigin,
     })
     .from(tournament)
     .where(eq(tournament.id, id))
@@ -256,6 +291,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     id: row.id,
     title: row.title,
     entityType: row.entityType,
+    official: row.official,
     instrument: row.instrument,
     size: row.size,
     layout: row.format,
@@ -395,6 +431,9 @@ export async function listProfileBrackets(username: string, viewerId: string | n
           SELECT 1 FROM user_list l JOIN app_user u ON u.id = l.owner_id
           WHERE l.tournament_id = "user_list"."tournament_id" AND l.kind = 'bracket' AND l.audience = 'public'
             AND l.moderation_status = 'visible' AND u.profile_visibility = 'public' AND u.deactivated_at IS NULL
+        ) AND NOT EXISTS (
+          SELECT 1 FROM tournament t JOIN user_list o ON o.id = t.origin_list_id JOIN app_user cu ON cu.id = o.owner_id
+          WHERE t.id = "user_list"."tournament_id" AND cu.username = ${CURATOR_USERNAME} AND o.audience <> 'public'
         )`,
       })
       .from(userList)
@@ -438,7 +477,7 @@ export async function playTournament(
   if (input.fromBracketId) {
     const username = await bracketOwnerUsername(input.fromBracketId);
     const from = username ? await getUserBracket(username, input.fromBracketId, viewerId).catch(() => null) : null;
-    allowed = from?.tournamentId === tournamentId;
+    allowed = from?.tournamentId === tournamentId && !(await isOfficialClosed(tournamentId));
   }
   if (!allowed) allowed = await tournamentHasPage(tournamentId);
   if (!allowed) throw new ApiError("TOURNAMENT_NOT_FOUND", 404, "El torneo no existe");

@@ -17,6 +17,7 @@ import { BoardCredits, BracketBoard, toBoardItems } from "./BracketBoard";
 import { BracketChampion } from "./BracketChampion";
 import { BracketParticipantsEditor } from "./BracketParticipantsEditor";
 import { BracketPlay } from "./BracketPlay";
+import { OfficialBracketControls } from "./OfficialBracketControls";
 import { TierFromBracketButton } from "./TierFromBracketButton";
 import { useBracketGame } from "./use-bracket-game";
 
@@ -149,12 +150,25 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="break-words font-display text-3xl font-bold text-paper sm:text-4xl">{bracket.title}</h1>
             <p className="font-body text-base text-paper-muted">
-              {t(`summary.${participantKind(bracket.entityType, bracket.instrument)}`, { count: bracket.items.length })}, {t(`summary.${bracket.layout}`)}. {t(`audience.hint.${bracket.audience}`)}
+              {t(`summary.${participantKind(bracket.entityType, bracket.instrument)}`, { count: bracket.items.length })}, {t(`summary.${bracket.layout}`)}.
+              {bracket.official ? "" : ` ${t(`audience.hint.${bracket.audience}`)}`}
             </p>
+            {bracket.official ? <p className="w-fit rounded border border-amber/60 px-2 py-0.5 font-data text-xs text-amber">{t("official.badge")}</p> : null}
           </div>
-          <button ref={playButton} type="button" disabled={busy || seedOrder !== null || editingParticipants} onClick={enter} className={PRIMARY}>
-            {moment === "ready" ? t("start") : t("continue")}
-          </button>
+          {bracket.official ? (
+            // Un torneo oficial no se juega desde acá: se publica y lo juega cada persona con «Arma la tuya».
+            <OfficialBracketControls
+              bracket={bracket}
+              busy={busy}
+              disabled={seedOrder !== null || editingParticipants}
+              onPublish={game.publishOfficial}
+              onWithdraw={game.withdrawOfficial}
+            />
+          ) : (
+            <button ref={playButton} type="button" disabled={busy || seedOrder !== null || editingParticipants} onClick={enter} className={PRIMARY}>
+              {moment === "ready" ? t("start") : t("continue")}
+            </button>
+          )}
         </header>
       )}
 
@@ -172,7 +186,7 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
           </div>
           {audience}
         </BracketChampion>
-      ) : bracket.audience !== "private" ? (
+      ) : bracket.audience !== "private" && !bracket.official ? (
         // Un cuadro que ya se ve y volvió a empezar: sin esto no habría cómo dejarlo privado.
         audience
       ) : null}
@@ -280,9 +294,11 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
         />
       ) : null}
 
-      <button type="button" onClick={() => setConfirming("delete")} className={`${QUIET} w-fit text-danger`}>
-        {t("delete")}
-      </button>
+      {bracket.official ? null : (
+        <button type="button" onClick={() => setConfirming("delete")} className={`${QUIET} w-fit text-danger`}>
+          {t("delete")}
+        </button>
+      )}
 
       <ConfirmDialog
         open={confirming === "reset"}

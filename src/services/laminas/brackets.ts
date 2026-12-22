@@ -52,6 +52,7 @@ import { isMainDisc } from "@/services/laminas/discography";
 import { resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { findVisibleLamina, notFound, type LaminaRow, type LaminaScore } from "@/services/laminas/laminas";
 import { listenLinksOf, type ListenLinkView } from "@/services/listen-links/read";
+import { isCuratorAccount } from "@/services/laminas/official-account";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { recomputeTournament } from "@/services/tournaments/recompute";
@@ -86,6 +87,8 @@ export interface BracketDetail {
   editsListenLinks: boolean;
   /** Además, sin elecciones y sin otros cuadros en el torneo: puede cambiar los participantes (add-bracket-byes). */
   editsParticipants: boolean;
+  /** Torneo oficial de la página (add-official-tournaments): su dueño es la cuenta curadora. */
+  official: boolean;
   audience: Audience;
   updatedAt: string;
   /** Participantes en orden de siembra. La nota del dueño solo la ve el dueño (para "Resolver por mis notas"). */
@@ -206,10 +209,11 @@ function faceOf(side: DuelSideView | undefined, target: { id: string; title: str
 
 async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: boolean }): Promise<BracketDetail> {
   const entityType = row.entityType as BracketEntityType;
-  const [items, picks, [own]] = await Promise.all([
+  const [items, picks, [own], official] = await Promise.all([
     listItems(row.id),
     readPicks(row.id),
     db.select({ instrument: tournament.instrument, originListId: tournament.originListId }).from(tournament).where(eq(tournament.id, row.tournamentId!)).limit(1),
+    isCuratorAccount(row.ownerId),
   ]);
   const instrument = own?.instrument ?? null;
   const targetIds = items.map((item) => item.target.id);
@@ -236,6 +240,7 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     tournamentId: row.tournamentId!,
     editsListenLinks: origin,
     editsParticipants,
+    official,
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     items: items.map((item, index) => ({
@@ -427,6 +432,8 @@ export async function bracketOwnerUsername(id: string): Promise<string | null> {
 
 export async function updateBracket(id: string, ownerId: string, changes: { title?: string; audience?: Audience }): Promise<BracketDetail> {
   await requireOwnedBracket(id, ownerId);
+  // Un torneo oficial se publica y se retira con su propia acción, que deja rastro (add-official-tournaments).
+  if (changes.audience && (await isCuratorAccount(ownerId))) throw invalid("Un torneo oficial se publica o se retira, no cambia de audiencia");
   await db
     .update(userList)
     .set({

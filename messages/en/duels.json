@@ -210,6 +210,7 @@
       "clear": "Clear filters",
       "dated": "With a closing date",
       "undated": "No closing date",
+      "official": "Official",
       "format": {
         "live": "Live",
         "brackets": "Bracket",
@@ -561,6 +562,12 @@
       "knockout": "Knockout",
       "groups": "Groups"
     },
+    "publishAs": "Publish as",
+    "publishAsHelp": "As an official tournament it is made by the official account: it starts unpublished, is seeded in the order you pick, and each person plays it with their own champion. Only public catalog data is used, not your ratings.",
+    "publishAsOptions": {
+      "self": "Me",
+      "official": "Official tournament"
+    },
     "layoutHelp": "Knockout: the loser is out. Groups: four in each, everyone plays everyone; the top two of each go through to the knockout.",
     "round": "Each round lasts",
     "roundHelp": "When each round closes, the most voted go through. If they tie, their head-to-head decides; then the community score and the order.",
@@ -625,6 +632,7 @@
     },
     "visibilityField": "who can see it",
     "visibilityHelp": {
+      "officialBracket": "It starts unpublished: you see it, adjust it and publish it from its page. Once published, anyone signed in plays it.",
       "bracket": "Nobody else sees it until you publish it. Picking winners doesn't change your ratings or vote in head-to-heads.",
       "live": "Anyone can see it and vote. You can only have one live tournament running.",
       "league": "Anyone can see it and vote. You can have up to {max} leagues running."

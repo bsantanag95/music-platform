@@ -210,6 +210,7 @@
       "clear": "Quitar filtros",
       "dated": "Con fecha de cierre",
       "undated": "Sin fecha de cierre",
+      "official": "Oficial",
       "format": {
         "live": "En vivo",
         "brackets": "Cuadro",
@@ -561,6 +562,12 @@
       "knockout": "Eliminación",
       "groups": "Grupos"
     },
+    "publishAs": "Publicar como",
+    "publishAsHelp": "Como torneo oficial de la página lo arma la cuenta oficial: nace sin publicar, se siembra en el orden que elijas y lo juega cada persona con su propio campeón. Solo salen datos públicos del catálogo, no tus notas.",
+    "publishAsOptions": {
+      "self": "Yo",
+      "official": "Torneo oficial"
+    },
     "layoutHelp": "Eliminación: el que pierde queda fuera. Grupos: de a 4, todos contra todos; los dos primeros de cada uno pasan a la eliminación.",
     "round": "Cada ronda dura",
     "roundHelp": "Al cerrar cada ronda avanzan los más votados. Si empatan, decide su enfrentamiento directo; después, la nota de la comunidad y el orden.",
@@ -625,6 +632,7 @@
     },
     "visibilityField": "quién lo ve",
     "visibilityHelp": {
+      "officialBracket": "Nace sin publicar: lo ves, lo ajustas y lo publicas desde su página. Una vez publicado, cualquiera con sesión lo juega.",
       "bracket": "Nadie más lo ve hasta que lo publiques. Elegir ganadores no cambia tus notas ni vota en enfrentamientos.",
       "live": "Cualquiera puede verlo y votar. Solo puedes tener un torneo en vivo en curso.",
       "league": "Cualquiera puede verla y votar. Puedes tener hasta {max} ligas en curso."

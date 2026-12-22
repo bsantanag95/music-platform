@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
   picks: vi.fn(),
   reset: vi.fn(),
   getOwned: vi.fn(),
+  createOfficial: vi.fn(),
+  acting: vi.fn(),
 }));
 
 vi.mock("@/services/auth/authorization", () => ({ requireUser: mocks.user, requireSocialActivityAllowed: mocks.allowed }));
@@ -43,6 +45,8 @@ vi.mock("@/services/laminas/brackets", () => ({
   resetBracketPicks: mocks.reset,
 }));
 
+vi.mock("@/services/laminas/official", () => ({ createOfficialBracket: mocks.createOfficial, actingBracketOwner: mocks.acting }));
+
 import { GET, PATCH } from "./[id]/route";
 import { DELETE as resetPicks, PUT as putPicks } from "./[id]/picks/route";
 import { PUT as putParticipants } from "./[id]/participants/route";
@@ -62,7 +66,9 @@ beforeEach(() => {
   mocks.user.mockResolvedValue({ id: "u1" });
   mocks.allowed.mockResolvedValue(undefined);
   mocks.kind.mockResolvedValue("bracket");
-  for (const fn of [mocks.create, mocks.update, mocks.seeds, mocks.participants, mocks.picks, mocks.reset, mocks.getOwned]) fn.mockResolvedValue(bracket);
+  // Sin ser admin, el dueño que actúa es quien llama; con un cuadro oficial es la cuenta curadora (add-official-tournaments).
+  mocks.acting.mockImplementation(async (actor: string) => actor);
+  for (const fn of [mocks.createOfficial, mocks.create, mocks.update, mocks.seeds, mocks.participants, mocks.picks, mocks.reset, mocks.getOwned]) fn.mockResolvedValue(bracket);
 });
 
 describe("cuadro", () => {
@@ -93,6 +99,40 @@ describe("cuadro", () => {
     // El tamaño sale de cuántos participantes hay (add-bracket-byes): el de un cliente viejo no llega al servicio.
     expect(mocks.create.mock.calls[0]![1]).not.toHaveProperty("size");
     expect(mocks.allowed).not.toHaveBeenCalled();
+  });
+
+  it("armado como torneo oficial: va a su servicio sin la opción, y el servidor decide el permiso", async () => {
+    const body = { kind: "bracket", title: "Grammy", entityType: "release-group", official: true, source: { type: "picked", targetIds: ITEMS } };
+    expect((await POST(req("POST", body))).status).toBe(201);
+    expect(mocks.createOfficial).toHaveBeenCalledWith("u1", expect.objectContaining({ title: "Grammy", source: { type: "picked", targetIds: ITEMS } }));
+    expect(mocks.createOfficial.mock.calls[0]![1]).not.toHaveProperty("official");
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("sin permiso para publicar, el torneo oficial se rechaza con 403", async () => {
+    mocks.createOfficial.mockRejectedValueOnce(new ApiError("ROLE_REQUIRED", 403, "La sesión no tiene el permiso requerido"));
+    const body = { kind: "bracket", title: "Grammy", entityType: "release-group", official: true, source: { type: "picked", targetIds: ITEMS } };
+    const response = await POST(req("POST", body));
+    expect(response.status).toBe(403);
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("un admin abre, siembra y edita los participantes de un torneo oficial como si fuera suyo", async () => {
+    const curator = testUuid(99);
+    mocks.acting.mockResolvedValue(curator);
+    expect((await GET(req("GET"), context)).status).toBe(200);
+    expect(mocks.getOwned).toHaveBeenCalledWith(ID, curator);
+    expect((await putSeeds(req("PUT", { itemIds: ITEMS }), context)).status).toBe(200);
+    expect(mocks.seeds).toHaveBeenCalledWith(ID, curator, ITEMS);
+    expect((await putParticipants(req("PUT", { targetIds: ITEMS }), context)).status).toBe(200);
+    expect(mocks.participants).toHaveBeenCalledWith(ID, curator, ITEMS);
+  });
+
+  it("las elecciones siguen siendo de quien llama: un torneo oficial no se juega", async () => {
+    mocks.acting.mockResolvedValue(testUuid(99));
+    const picks = [{ round: 1, slot: 0, winner: ITEMS[0] }];
+    expect((await putPicks(req("PUT", { picks }), context)).status).toBe(200);
+    expect(mocks.picks).toHaveBeenCalledWith(ID, "u1", picks);
   });
 
   it("un tamaño que no es potencia de dos se rechaza sin llegar al servicio", async () => {
