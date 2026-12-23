@@ -19,7 +19,7 @@ participantes.
 - **WHEN** alguien que ya tiene un cuadro en ese torneo toca "Arma la tuya"
 - **THEN** llega a su cuadro existente y no se crea otro
 
-#### Scenario: Sin sesión desde un cuadro compartido
+#### Scenario: Sin sesión
 - **WHEN** un visitante sin cuenta toca "Arma la tuya" en el cuadro compartido de Ana
 - **THEN** va al registro con la intención de Lámina y, al volver con sesión, ve el mismo cuadro con el botón listo
 
