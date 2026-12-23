@@ -507,5 +507,9 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   no encajan (el torneo cambió), el cuadro se crea sin ellas y se avisa. Sin `?guardar=1`, una copia pendiente se ofrece con un botón.
 - **Votos.** Lo jugado sin cuenta no cuenta hasta guardarse; al guardarse cuenta como cualquier cuadro (lo hecho a mano sí, lo automático no). No
   hay escrituras sin cuenta, así que no hace falta un límite propio.
-- **No entra:** ligas, torneos en vivo, compartir la imagen de un cuadro sin guardar, sincronizar entre dispositivos y jugar sin cuenta desde el
-  cuadro compartido de otra persona (su botón sigue llevando al registro).
+- **No entra:** ligas, torneos en vivo, compartir la imagen de un cuadro sin guardar y sincronizar entre dispositivos.
+- **Desde el cuadro compartido** (`add-anonymous-play-from-shared-bracket`, 2026-12-23). En `/users/<u>/cards/<id>`, sin sesión y si el torneo
+  tiene página, el mismo bloque «Jugar» sustituye a la invitación al registro. Se juega con la siembra del torneo (`getTournamentPage` +
+  `tournamentPreviewBracket`), no con la de ese cuadro, que su dueño puede haber cambiado: es la misma partida que en la página del torneo, con
+  la misma copia del navegador, y se guarda allí (la intención `torneo` vuelve a `/tournaments/<id>?guardar=1`), con el título del torneo. Sin
+  página del torneo (un oficial retirado) queda la invitación con la intención de Lámina.

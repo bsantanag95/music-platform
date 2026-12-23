@@ -205,6 +205,36 @@ test.describe("sin sesión", () => {
     await expect(page.getByRole("link", { name: "Tu cuadro en este torneo" })).toBeVisible();
     expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith("tournament-play:")))).toEqual([]);
   });
+
+  // add-anonymous-play-from-shared-bracket: desde el cuadro compartido se juega lo mismo, sin pasar por el registro.
+  test("juega sin cuenta desde el cuadro compartido de otra persona y sigue en la página del torneo", async ({ page }) => {
+    const [first, second, , fourth] = TRACK_TITLES as [string, string, string, string];
+    const { rivalBracketPath, rivalTournamentPath } = seedPaths();
+    // Las jugadas de antes: depende de si el test anterior ya guardó su cuadro.
+    await page.goto(es(rivalTournamentPath));
+    const plays = (await page.getByText(/^\d+ jugadas?$/).first().textContent())?.trim() ?? "";
+    expect(plays).toMatch(/^\d+ jugadas?$/);
+    await page.goto(es(rivalBracketPath));
+    await expect(page.getByRole("heading", { level: 1, name: RIVAL_BRACKET_TITLE })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Arma la tuya" })).toHaveCount(0);
+
+    const play = page.getByRole("button", { name: "Jugar", exact: true });
+    await waitForHydration(play);
+    await expect(play).toBeEnabled();
+    await play.click();
+    // La siembra del torneo: primera contra cuarta.
+    await expect(page.getByRole("button", { name: `Elige a ${fourth}` })).toBeVisible();
+    await page.getByRole("button", { name: `Elige a ${first}` }).click();
+    // Salir cuando ya se ve el cruce siguiente (tras el instante en que se revela el ganador).
+    await expect(page.getByRole("button", { name: `Elige a ${second}` })).toBeVisible();
+    await page.getByRole("button", { name: "Salir. Queda guardado" }).click();
+    await expect(page.getByRole("button", { name: "Seguir jugando" })).toBeVisible();
+
+    // La misma partida en la página del torneo, y nada llegó al servidor.
+    await page.goto(es(rivalTournamentPath));
+    await expect(page.getByRole("button", { name: "Seguir jugando" })).toBeVisible();
+    await expect(page.getByText(plays, { exact: true }).first()).toBeVisible();
+  });
 });
 
 // Flujo 10 — Jugar un cuadro de grupos (feature-map.md, F10; cambio add-tournaments-phase4). El usuario de prueba tiene un cuadro de
