@@ -147,6 +147,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Esperado:** sin sesión se juega en la misma pantalla de juego y se ve «Tu campeón: …»; el torneo sigue con sus jugadas (nada llegó al servidor) y
   recargar conserva lo jugado. Al iniciar sesión vuelve al torneo y llega a `/es/me/cards/<id>` con el cuadro terminado; el torneo suma una
   jugada, ofrece «Tu cuadro en este torneo» y la copia del navegador (`tournament-play:<id>`) ya no está.
+- **Desde el cuadro compartido** (`add-anonymous-play-from-shared-bracket`): en el cuadro público de `e2e_vecina`, sin sesión, «Jugar» abre la
+  misma partida con la siembra del torneo; lo jugado ahí se ve al abrir la página del torneo («Ver tu cuadro», «Tu campeón: …»).
 
 ## Flujos solo manuales (aún sin E2E)
 

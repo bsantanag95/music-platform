@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { AnonymousTournamentPlay } from "@/components/laminas/AnonymousTournamentPlay";
 import { LaminaCta } from "@/components/laminas/LaminaCta";
+import { SourceAttribution } from "@/components/layout/SourceAttribution";
 import { BoardCredits, BracketBoard } from "@/components/laminas/BracketBoard";
 import { BracketChampion } from "@/components/laminas/BracketChampion";
 import { TierListView } from "@/components/laminas/TierListView";
@@ -18,7 +20,7 @@ import { isValidUuid } from "@/lib/validation";
 import { resolveSession } from "@/services/auth/sessions";
 import { getUserLamina, laminaKindById } from "@/services/laminas/laminas";
 import { getUserBracket, ownBracketInTournament } from "@/services/laminas/brackets";
-import { tournamentHasPage } from "@/services/tournaments/tournaments";
+import { getTournamentPage, tournamentHasPage, tournamentPreviewBracket } from "@/services/tournaments/tournaments";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 import { getUserTierList } from "@/services/laminas/tiers";
 import { buildShareMetadata } from "@/services/share/metadata";
@@ -93,6 +95,10 @@ async function bracketPage(username: string, id: string, viewerId: string | null
     tournamentHasPage(bracket.tournamentId),
     viewerId && !owner ? ownBracketInTournament(viewerId, bracket.tournamentId) : Promise.resolve(null),
   ]);
+  // Sin sesión se juega aquí mismo (add-anonymous-play-from-shared-bracket), con la siembra del torneo y no la de este cuadro:
+  // así es la misma partida que en la página del torneo, comparte su copia en el navegador y encaja al guardarla allí.
+  const tournamentPage = !viewerId && hasPage ? await getTournamentPage(bracket.tournamentId, null) : null;
+  const preview = tournamentPage ? await tournamentPreviewBracket(tournamentPage, bracket.title) : null;
   const items = bracket.items.map((item) => ({ id: item.id, seed: item.seed, title: item.target.title, face: item.face }));
   const moment = bracketMoment(
     bracketRounds(
@@ -155,8 +161,16 @@ async function bracketPage(username: string, id: string, viewerId: string | null
             <PlayTournamentButton tournamentId={bracket.tournamentId} title={bracket.title} fromBracketId={bracket.id} />
           )}
         </aside>
+      ) : preview ? (
+        <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="font-display text-base text-paper">{t("bracket.cta.title")}</h2>
+            <p className="font-body text-sm text-paper-muted">{t("bracket.cta.description")}</p>
+          </div>
+          <AnonymousTournamentPlay preview={preview} attribution={<SourceAttribution />} />
+        </aside>
       ) : (
-        // Sin sesión: la intención de Lámina lleva al registro y vuelve a `/me/cards?desde=<id>`, con el botón listo.
+        // Sin sesión y sin página del torneo: la intención de Lámina lleva al registro y vuelve a `/me/cards?desde=<id>`.
         <LaminaCta
           intent={{ kind: "lamina", id: bracket.id }}
           signedInHref={null}

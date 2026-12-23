@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   bracket: vi.fn(),
   top: vi.fn(),
   metadata: vi.fn(),
+  hasPage: vi.fn(),
+  tournamentPage: vi.fn(),
+  preview: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NOT_FOUND");
   }),
@@ -28,7 +31,18 @@ vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.session }));
 vi.mock("@/services/laminas/laminas", () => ({ getUserLamina: mocks.top, laminaKindById: mocks.kind }));
 vi.mock("@/services/laminas/tiers", () => ({ getUserTierList: mocks.tier }));
 vi.mock("@/services/laminas/brackets", () => ({ getUserBracket: mocks.bracket, ownBracketInTournament: async () => null }));
-vi.mock("@/services/tournaments/tournaments", () => ({ tournamentHasPage: async () => false }));
+vi.mock("@/services/tournaments/tournaments", () => ({
+  tournamentHasPage: mocks.hasPage,
+  getTournamentPage: mocks.tournamentPage,
+  tournamentPreviewBracket: mocks.preview,
+}));
+vi.mock("@/components/laminas/AnonymousTournamentPlay", () => ({
+  AnonymousTournamentPlay: ({ preview }: { preview: { id: string; items: Array<{ id: string }> } }) => (
+    <div>{`jugar sin cuenta:${preview.id}:${preview.items.map((item) => item.id).join(",")}`}</div>
+  ),
+}));
+vi.mock("@/components/layout/SourceAttribution", () => ({ SourceAttribution: () => null }));
+vi.mock("@/components/laminas/PlayTournamentButton", () => ({ PlayTournamentButton: () => <button>Arma la tuya</button> }));
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: mocks.metadata }));
 vi.mock("@/i18n/client-messages", () => ({ withClientMessages: (_route: string, page: unknown) => page }));
 vi.mock("@/i18n/navigation", () => ({
@@ -76,6 +90,7 @@ beforeEach(() => {
   mocks.session.mockResolvedValue(null);
   mocks.kind.mockResolvedValue("tier");
   mocks.tier.mockResolvedValue(tierList());
+  mocks.hasPage.mockResolvedValue(false);
 });
 
 describe("página pública de una tier list", () => {
@@ -188,6 +203,46 @@ describe("página pública de un cuadro", () => {
     await render();
     expect(screen.getByRole("heading", { name: "Así quedará el cuadro" })).toBeInTheDocument();
     expect(screen.queryByText("Campeón de Cuadro de Banda")).not.toBeInTheDocument();
+  });
+
+  describe("sin sesión", () => {
+    const TOURNAMENT = "30000000-0000-4000-8000-000000000001";
+    // La siembra del torneo, no la de este cuadro: su dueño cambió el orden.
+    const tournamentPage = { id: TOURNAMENT, entries: [] };
+    const preview = { id: TOURNAMENT, items: [4, 3, 2, 1].map((n) => ({ id: `10000000-0000-4000-8000-00000000000${n}` })) };
+
+    it("con página del torneo, se juega aquí mismo con la siembra del torneo", async () => {
+      mocks.kind.mockResolvedValue("bracket");
+      mocks.bracket.mockResolvedValue({ ...bracket, tournamentId: TOURNAMENT });
+      mocks.hasPage.mockResolvedValue(true);
+      mocks.tournamentPage.mockResolvedValue(tournamentPage);
+      mocks.preview.mockResolvedValue(preview);
+      await render();
+      expect(mocks.tournamentPage).toHaveBeenCalledWith(TOURNAMENT, null);
+      expect(mocks.preview).toHaveBeenCalledWith(tournamentPage, "Cuadro de Banda");
+      expect(screen.getByText(`jugar sin cuenta:${TOURNAMENT}:${preview.items.map((item) => item.id).join(",")}`)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Juega este mismo torneo" })).toBeInTheDocument();
+      expect(screen.queryByText(/^arma la tuya:/)).not.toBeInTheDocument();
+    });
+
+    it("sin página del torneo, queda la invitación con la intención de Lámina", async () => {
+      mocks.kind.mockResolvedValue("bracket");
+      mocks.bracket.mockResolvedValue({ ...bracket, tournamentId: TOURNAMENT });
+      await render();
+      expect(mocks.tournamentPage).not.toHaveBeenCalled();
+      expect(screen.getByText(new RegExp(`^arma la tuya:${ID}:sin sesión`))).toBeInTheDocument();
+    });
+
+    it("con sesión no arma la vista previa", async () => {
+      mocks.session.mockResolvedValue({ user: { id: "40000000-0000-4000-8000-000000000001", username: "leo" } });
+      mocks.kind.mockResolvedValue("bracket");
+      mocks.bracket.mockResolvedValue({ ...bracket, tournamentId: TOURNAMENT });
+      mocks.hasPage.mockResolvedValue(true);
+      await render();
+      expect(mocks.tournamentPage).not.toHaveBeenCalled();
+      expect(screen.queryByText(/^jugar sin cuenta:/)).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Arma la tuya" })).toBeInTheDocument();
+    });
   });
 
   it("uno que no se puede ver responde 404", async () => {
