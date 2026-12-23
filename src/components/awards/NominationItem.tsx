@@ -9,6 +9,7 @@ import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import type { AlbumRef, CoverInfo, NominationView } from "@/services/awards/read";
 import { splitNomineeText } from "./nominee-text";
 import { TypeCover } from "./TypeCover";
+import { artistInitial } from "@/lib/artist-initial";
 
 // Un nominado de una categoría de premios (openspec: add-music-awards, design D5; redesign-awards-pages). Con el sujeto
 // resuelto en el catálogo (álbum o grabación) se muestran el título y el artista en dos líneas, como las tarjetas de
@@ -31,7 +32,7 @@ function Initial({ name, size }: { name: string; size: string }) {
       aria-hidden="true"
       className={`flex shrink-0 items-center justify-center rounded-full bg-ink font-display text-paper-muted ring-1 ring-ink-border ${size}`}
     >
-      {name.trim().charAt(0).toUpperCase()}
+      {artistInitial(name)}
     </span>
   );
 }

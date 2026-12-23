@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AppImage } from "@/components/ui/AppImage";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { artistInitial } from "@/lib/artist-initial";
 
 // Piezas visuales que comparten las listas y los formularios de conciertos: la pestaña del artista, Mis conciertos, la
 // página de conciertos de un perfil y los dos diálogos. Una sola anatomía de fila (fecha · contenido · acción) y un solo
@@ -138,7 +139,7 @@ export function ConcertArtistPhoto({
       {photoUrl ? (
         <AppImage src={photoUrl} alt="" fill sizes="52px" className="object-cover object-[center_20%]" />
       ) : (
-        name.trim().charAt(0).toUpperCase()
+        artistInitial(name)
       )}
     </span>
   );

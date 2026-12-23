@@ -88,6 +88,12 @@ describe("PopularNow", () => {
     expect(document.querySelectorAll('img[src*="yma-250"]')).toHaveLength(1);
   });
 
+  it("un artista sin foto ni carátula muestra su inicial sin contar los signos del principio", () => {
+    render({ ...full, albums: null, artists: { window: "quarter", items: [{ id: "x", name: "*NSYNC", photoUrl: null, people: 6 }] } });
+    const initial = document.querySelector("span[aria-hidden='true']");
+    expect(initial?.textContent).toBe("N");
+  });
+
   it("artistas y canciones siguen como ranking con el n.º 1 aparte", () => {
     render({ ...full, albums: null, artists: { window: "quarter", items: [{ id: "x", name: "Zoe", photoUrl: null, people: 6 }, { id: "y", name: "Yma", photoUrl: null, people: 2 }] } });
 
