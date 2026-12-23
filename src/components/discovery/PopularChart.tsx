@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import { AppImage } from "@/components/ui/AppImage";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { artistInitial } from "@/lib/artist-initial";
 
 export interface PopularChartItem {
   id: string;
@@ -27,7 +28,7 @@ function Picture({ item, className, sizes }: { item: PopularChartItem; className
       {item.image.src ? (
         <AppImage src={item.image.src} alt="" fill sizes={sizes} className="object-cover" />
       ) : (
-        <span aria-hidden="true">{item.title.trim().charAt(0).toUpperCase()}</span>
+        <span aria-hidden="true">{artistInitial(item.title)}</span>
       )}
     </span>
   );

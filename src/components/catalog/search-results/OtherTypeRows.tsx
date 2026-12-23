@@ -7,6 +7,7 @@ import type { OtherTypeMatches } from "@/services/catalog/search/other-type";
 import { searchHref } from "../search-types";
 import { SearchTypeIcon } from "../SearchTypeIcon";
 import { ResultCover } from "./ResultCover";
+import { artistInitial } from "@/lib/artist-initial";
 
 // Filas mini de coincidencias en otro tipo (openspec: redesign-search-phase2 y phase3, design D5): las comparten el panel
 // lateral «x en otros tipos» y el estado sin resultados. Carátula, retrato (o inicial) o icono, título y una línea de datos.
@@ -54,7 +55,7 @@ export function OtherTypeRows({ matches }: { matches: OtherTypeMatches }) {
                       aria-hidden
                       className="flex size-10 shrink-0 items-center justify-center rounded-full border border-ink-border bg-ink font-display text-sm font-bold text-paper-muted"
                     >
-                      {artist.name.trim().charAt(0).toUpperCase() || "?"}
+                      {artistInitial(artist.name)}
                     </span>
                   )
                 }

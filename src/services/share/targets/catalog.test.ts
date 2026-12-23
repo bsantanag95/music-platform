@@ -74,6 +74,12 @@ describe("loadArtistTarget: imagen del artista", () => {
     expect(target?.card.media).toMatchObject({ type: "photo", photo: { url: null }, monogram: "A" });
   });
 
+  it("el monograma salta los signos del principio del nombre", async () => {
+    mocks.rows = [row({ name: "*NSYNC" })];
+    const target = await loadArtistTarget(ID, "es");
+    expect(target?.card.media).toMatchObject({ type: "photo", monogram: "N" });
+  });
+
   it("un id inválido o inexistente devuelve null", async () => {
     expect(await loadArtistTarget("no-es-uuid", "es")).toBeNull();
     mocks.rows = [];

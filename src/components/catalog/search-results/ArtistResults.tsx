@@ -11,6 +11,7 @@ import { MetaLine, type MetaSegment } from "./MetaLine";
 import { ResultsGroupHeading } from "./ResultsGroupHeading";
 import { Folded } from "./Folded";
 import { answeredIds, type ArtistAnswer, type ArtistCandidate } from "@/services/catalog/search/artist-answer";
+import { artistInitial } from "@/lib/artist-initial";
 
 // Resultados del tipo Artistas (openspec: redesign-scoped-search). Con
 // homónimos (KISS, Icon) no hay redirección: la primera coincidencia exacta
@@ -240,7 +241,7 @@ function BigPortrait({ artist, size }: { artist: ArtistSearchResult; size: "answ
       aria-hidden
       className={`flex ${box} shrink-0 items-center justify-center rounded-full border border-ink-border bg-ink font-display text-3xl font-bold text-paper-muted`}
     >
-      {artist.name.trim().charAt(0).toUpperCase() || "?"}
+      {artistInitial(artist.name)}
     </span>
   );
 }

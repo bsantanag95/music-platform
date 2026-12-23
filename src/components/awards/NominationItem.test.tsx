@@ -32,4 +32,17 @@ describe("NomineeVisual: artista", () => {
     expect(document.querySelector("img")).toBeNull();
     expect(container).toHaveTextContent("B");
   });
+
+  it("la inicial salta los signos del principio del nombre", () => {
+    const nomination: NominationView = {
+      id: "n2",
+      won: false,
+      text: "*NSYNC",
+      credit: null,
+      subject: { kind: "artist", id: "a2", name: "*NSYNC", photoUrl: null, coverUrl: null },
+    };
+    const { container } = renderWithIntl(<NomineeVisual nomination={nomination} size="size-16" />);
+    expect(container).toHaveTextContent("N");
+    expect(container).not.toHaveTextContent("*");
+  });
 });

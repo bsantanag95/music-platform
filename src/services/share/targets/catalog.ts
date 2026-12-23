@@ -7,7 +7,7 @@ import { isValidUuid } from "@/lib/validation";
 import { summarizeRatings } from "@/services/catalog/album-community-shared";
 import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { resolvePrimaryArtists, slugArtistName } from "@/services/catalog/primary-artists";
-import { monogramLetter } from "@/components/social/monogram";
+import { artistInitial } from "@/lib/artist-initial";
 import { shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
 import { catalogCredits, clipDescription, downloadName, joinParts, releaseYear } from "./shared";
@@ -188,7 +188,7 @@ export async function loadArtistTarget(id: string, locale: ShareLocale): Promise
       meta: [row.beginAreaName, years].filter((part): part is string => Boolean(part)),
       media: coverUrl
         ? { type: "cover", cover: { url: coverUrl, fallbackTitle: row.name, fallbackSubtitle: null } }
-        : { type: "photo", photo: { url: photoUrl, fallbackTitle: row.name, fallbackSubtitle: null }, monogram: monogramLetter(row.name) },
+        : { type: "photo", photo: { url: photoUrl, fallbackTitle: row.name, fallbackSubtitle: null }, monogram: artistInitial(row.name) },
       community: null,
       credits,
     },
