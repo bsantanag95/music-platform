@@ -476,7 +476,8 @@
     "eliminated": "eliminado",
     "cta": {
       "title": "Juega este mismo torneo",
-      "description": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al resultado de la comunidad."
+      "description": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al resultado de la comunidad.",
+      "descriptionSignedOut": "Mismos participantes, tus elecciones. Juégalo sin cuenta; para que lo que eliges a mano sume al resultado de la comunidad, guárdalo con una cuenta."
     },
     "formatGroups": "Grupos + eliminación · {size}",
     "group": "Grupo {letter}",
@@ -594,6 +595,7 @@
     "official": "Oficial",
     "ctaTitle": "Juega este torneo",
     "ctaText": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al cuadro de la comunidad, sin tu nombre.",
+    "ctaTextSignedOut": "Mismos participantes, tus elecciones. Juégalo sin cuenta; para que lo que eliges a mano sume al cuadro de la comunidad (sin tu nombre), guárdalo con una cuenta.",
     "communityTitle": "Cuadro de la comunidad",
     "communityChampion": "Campeón de la comunidad",
     "communityHint": "Cada cruce lo gana quien tiene más votos directos contra el otro. Sin votos directos, se estima con todas las jugadas del torneo; si tampoco alcanza, decide la nota media y luego la siembra.",
@@ -639,7 +641,7 @@
     "anonChampion": "Tu campeón: {name}",
     "anonSave": "Guarda tu cuadro",
     "anonLogin": "Ya tengo cuenta",
-    "anonHint": "No hace falta cuenta para jugar: lo que elijas se guarda solo en este navegador.",
+    "anonHint": "Mientras no lo guardes, lo que elijas queda solo en este navegador.",
     "anonSaveHint": "Está guardado solo en este navegador y todavía no suma a la comunidad. Con una cuenta lo conservas y tus elecciones cuentan.",
     "saveLocal": "Guardar lo que jugaste sin cuenta",
     "saving": "Guardando tu cuadro…",

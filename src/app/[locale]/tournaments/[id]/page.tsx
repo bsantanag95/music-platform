@@ -101,7 +101,8 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
       <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="font-display text-base text-paper">{t("ctaTitle")}</h2>
-          <p className="font-body text-sm text-paper-muted">{t("ctaText")}</p>
+          {/* Sin sesión lo jugado queda en el navegador y no suma hasta guardarlo con una cuenta. */}
+          <p className="font-body text-sm text-paper-muted">{t(viewerId ? "ctaText" : "ctaTextSignedOut")}</p>
         </div>
         {viewerId ? (
           <SaveAnonymousPlay

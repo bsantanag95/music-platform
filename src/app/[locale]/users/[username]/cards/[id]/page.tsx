@@ -165,7 +165,7 @@ async function bracketPage(username: string, id: string, viewerId: string | null
         <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="font-display text-base text-paper">{t("bracket.cta.title")}</h2>
-            <p className="font-body text-sm text-paper-muted">{t("bracket.cta.description")}</p>
+            <p className="font-body text-sm text-paper-muted">{t("bracket.cta.descriptionSignedOut")}</p>
           </div>
           <AnonymousTournamentPlay preview={preview} attribution={<SourceAttribution />} />
         </aside>
