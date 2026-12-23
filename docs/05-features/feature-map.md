@@ -140,6 +140,14 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Esperado:** sin instrumento no hay buscador; el nombre propuesto es «Mi cuadro de guitarristas»; el cuadro dice «4 guitarristas» y siembra en el
   orden elegido; en el juego se ve la banda y no existe «Resolver por mis notas»; al final, la persona elegida es la campeona.
 
+### F14 — Jugar un torneo sin cuenta y guardarlo
+
+- **Entrada:** la página del torneo del cuadro de `e2e_vecina`, sin sesión. **E2E:** `e2e/brackets.e2e.ts` (cambio `add-anonymous-tournament-play`).
+- **Pasos:** «Jugar» → elegir hasta el campeón → recargar → «Ya tengo cuenta» → iniciar sesión como `e2e_invitada`.
+- **Esperado:** sin sesión se juega en la misma pantalla de juego y se ve «Tu campeón: …»; el torneo sigue con sus jugadas (nada llegó al servidor) y
+  recargar conserva lo jugado. Al iniciar sesión vuelve al torneo y llega a `/es/me/cards/<id>` con el cuadro terminado; el torneo suma una
+  jugada, ofrece «Tu cuadro en este torneo» y la copia del navegador (`tournament-play:<id>`) ya no está.
+
 ## Flujos solo manuales (aún sin E2E)
 
 Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya motivo (un incidente o un cambio frecuente).

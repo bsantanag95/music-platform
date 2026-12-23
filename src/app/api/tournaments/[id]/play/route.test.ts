@@ -33,6 +33,21 @@ beforeEach(() => {
 });
 
 describe("POST /api/tournaments/[id]/play", () => {
+  it("lleva al servicio lo jugado sin sesión, por participante, y devuelve si se descartó (add-anonymous-tournament-play)", async () => {
+    mocks.play.mockResolvedValue({ bracket, existing: false, picksDropped: true });
+    const picks = [{ round: 1, slot: 0, winner: testUuid(9), automatic: false }];
+    const response = await POST(req({ title: "Mundial", picks }), context());
+    expect(response.status).toBe(201);
+    expect(mocks.play).toHaveBeenCalledWith("u1", TOURNAMENT, { title: "Mundial", picks });
+    expect((await response.json()).picksDropped).toBe(true);
+  });
+
+  it("rechaza elecciones con otra forma", async () => {
+    const response = await POST(req({ title: "Mundial", picks: [{ round: 1, slot: 0, winner: "x" }] }), context());
+    expect(response.status).toBe(400);
+    expect(mocks.play).not.toHaveBeenCalled();
+  });
+
   it("crea el cuadro propio en el torneo: 201", async () => {
     const response = await POST(req({ title: "Mundial", fromBracketId: FROM }), context());
     expect(response.status).toBe(201);

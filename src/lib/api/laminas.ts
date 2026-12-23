@@ -175,7 +175,7 @@ export function setBracketPicks(id: string, picks: BracketPick[]) {
 }
 
 /** "Arma la tuya": crea el cuadro propio en el torneo o devuelve el que ya tenías (`existing`). */
-export function playTournament(tournamentId: string, input: { title: string; fromBracketId?: string }) {
+export function playTournament(tournamentId: string, input: { title: string; fromBracketId?: string; picks?: BracketPick[] }) {
   return apiFetch(`/api/tournaments/${tournamentId}/play`, laminasSchemas.PlayTournamentResponseSchema, {
     method: "POST",
     headers: json,

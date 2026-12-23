@@ -2610,6 +2610,9 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   propio nuevo (privado, sin elecciones, mismos participantes y siembra) o `200 { bracket, existing: true }` con el que ya tenías. Exige sesión; no pide la
   comprobación social. Se puede si `fromBracketId` es un cuadro de ese torneo que quien juega puede ver, o si el torneo tiene página; si no,
   `TOURNAMENT_NOT_FOUND` (404). `title` (1 a 100) es el que ve quien juega.
+  `picks?` (`add-anonymous-tournament-play`, hasta 127) son las elecciones hechas sin sesión, con `winner` = el participante del torneo (artista, disco o
+  canción), no un ítem: el cuadro todavía no existe. Se aplican al cuadro nuevo con las reglas de `PUT …/picks`; si no encajan, el cuadro queda sin
+  elecciones y la respuesta trae `picksDropped: true`. Con `existing: true` no se aplican: el cuadro que ya tenías no cambia.
 - En un Top N o una tier list, `/seeds` y `/picks` responden `LAMINA_NOT_FOUND`. La imagen es `/api/share/image/bracket/<id>`, en `post`, `link` y `story`.
 
 ## Discografía compartida (cambio `add-discography-lamina-phase1`, ADR 0053)

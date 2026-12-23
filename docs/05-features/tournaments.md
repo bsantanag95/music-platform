@@ -490,5 +490,22 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Rastro.** Fila en `official_tournament_deletion` (migración 0122): quién, cuándo, título, tipo y tamaño. `editorial_action` no sirve porque se
   borra en cascada con el cuadro.
 - **`/admin` muestra a quién lo juega.** Cada torneo oficial dice cuántas otras cuentas tienen su cuadro (públicos o privados, con votos o
-  sin ellos), no `tournament.plays`, que solo cuenta los públicos con votos: es el dato que decide si se puede borrar.
+  sin ellos), no `tournament.plays`, que solo cuenta los cuadros con al menos una elección a mano: un cuadro recién creado no suma una
+  jugada pero impide el borrado, así que es el dato que decide si se puede borrar.
 - **No entra:** borrar o convertir en torneo de la comunidad uno ya jugado, deshacer un borrado, borrar en lote.
+
+## Jugar un torneo sin cuenta (`add-anonymous-tournament-play`, 2026-12-22)
+
+- **Qué.** Quien abre la página de un torneo sin sesión ve «Jugar» y juega el cuadro entero en la misma pantalla de juego que con cuenta, sobre
+  un cuadro de vista previa armado en el servidor con los participantes del torneo (`tournamentPreviewBracket`; no existe en la base, sus ítems
+  son los participantes). Antes no había botón: solo la invitación a registrarse si alguien había compartido su cuadro.
+- **Dónde queda.** Solo en el navegador (`localStorage`, `tournament-play:<id>`, versión 1, 30 días, `src/lib/brackets/anonymous-play.ts`): qué
+  participante ganó cada cruce y si fue automático. Se descarta si caduca o no encaja con los participantes. Figura en `/cookies`.
+- **Guardar.** «Guarda tu cuadro» / «Ya tengo cuenta» llevan al registro o al inicio de sesión con la intención `torneo=<uuid>`, que vuelve a
+  `/tournaments/<id>?guardar=1`. Ahí, con sesión, `SaveAnonymousPlay` manda lo jugado en `POST /api/tournaments/[id]/play` (`picks`, por
+  participante) y lleva al cuadro creado. Si la cuenta ya tenía cuadro en ese torneo, se queda el suyo y la copia se borra; si las elecciones
+  no encajan (el torneo cambió), el cuadro se crea sin ellas y se avisa. Sin `?guardar=1`, una copia pendiente se ofrece con un botón.
+- **Votos.** Lo jugado sin cuenta no cuenta hasta guardarse; al guardarse cuenta como cualquier cuadro (lo hecho a mano sí, lo automático no). No
+  hay escrituras sin cuenta, así que no hace falta un límite propio.
+- **No entra:** ligas, torneos en vivo, compartir la imagen de un cuadro sin guardar, sincronizar entre dispositivos y jugar sin cuenta desde el
+  cuadro compartido de otra persona (su botón sigue llevando al registro).

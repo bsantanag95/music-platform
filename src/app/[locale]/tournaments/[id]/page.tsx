@@ -2,25 +2,31 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { AnonymousTournamentPlay } from "@/components/laminas/AnonymousTournamentPlay";
 import { BracketRoundsView } from "@/components/laminas/BracketRoundsView";
 import { LaminaCtaActions } from "@/components/laminas/LaminaCta";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
+import { SaveAnonymousPlay } from "@/components/laminas/SaveAnonymousPlay";
+import { SourceAttribution } from "@/components/layout/SourceAttribution";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
 import { withClientMessages } from "@/i18n/client-messages";
+import { TOURNAMENT_SAVE_PARAM } from "@/lib/laminas/intent";
 import { participantKind } from "@/lib/musicians";
 import { isValidUuid } from "@/lib/validation";
 import { resolveSession } from "@/services/auth/sessions";
 import { buildShareMetadata } from "@/services/share/metadata";
-import { getTournamentPage, type TournamentPage as TournamentPageData } from "@/services/tournaments/tournaments";
+import { getTournamentPage, tournamentPreviewBracket, type TournamentPage as TournamentPageData } from "@/services/tournaments/tournaments";
 
 // Página del torneo (openspec: add-tournaments-phase2, spec tournament-page): el cuadro de la comunidad como planilla, con los votos
 // directos y el criterio de cada cruce; cuántas personas lo jugaron; "Arma la tuya"; y los cuadros públicos de quienes lo jugaron.
-// Existe mientras al menos un cuadro del torneo sea público y visible.
+// Existe mientras al menos un cuadro del torneo sea público y visible. Sin sesión se juega en el navegador y se guarda al volver con ella
+// (add-anonymous-tournament-play).
 
 interface TournamentPageProps {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 const loadSession = cache(() => resolveSession());
@@ -39,8 +45,9 @@ async function tournamentTitle(page: Pick<TournamentPageData, "title" | "entityT
   return t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length });
 }
 
-async function TournamentPage({ params }: TournamentPageProps) {
+async function TournamentPage({ params, searchParams }: TournamentPageProps) {
   const { id } = await params;
+  const autoSave = (await searchParams)?.[TOURNAMENT_SAVE_PARAM] === "1";
   if (!isValidUuid(id)) notFound();
   const session = await loadSession();
   const viewerId = session?.user.id ?? null;
@@ -66,6 +73,8 @@ async function TournamentPage({ params }: TournamentPageProps) {
   const subtitleOf = (entry: { id: string; artistName: string | null }) => entry.artistName ?? (page.bands[entry.id]?.join(" · ") || null);
   const missing = Math.max(page.minPlays - page.plays, 0);
   const invitationFrom = page.brackets[0]?.id;
+  // Sin sesión se juega aquí mismo, sobre los participantes del torneo.
+  const preview = viewerId ? null : await tournamentPreviewBracket(page, title);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:py-10">
@@ -93,15 +102,28 @@ async function TournamentPage({ params }: TournamentPageProps) {
           <h2 className="font-display text-base text-paper">{t("ctaTitle")}</h2>
           <p className="font-body text-sm text-paper-muted">{t("ctaText")}</p>
         </div>
-        {page.viewerBracketId ? (
-          <Link
-            href={`/me/cards/${page.viewerBracketId}`}
-            className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
-          >
-            {t("yourBracket")}
-          </Link>
-        ) : viewerId ? (
-          <PlayTournamentButton tournamentId={page.id} title={title} />
+        {viewerId ? (
+          <SaveAnonymousPlay
+            tournamentId={page.id}
+            title={title}
+            participants={page.entries.map((entry) => entry.id)}
+            ownBracketId={page.viewerBracketId}
+            autoSave={autoSave}
+            fallback={
+              page.viewerBracketId ? (
+                <Link
+                  href={`/me/cards/${page.viewerBracketId}`}
+                  className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
+                >
+                  {t("yourBracket")}
+                </Link>
+              ) : (
+                <PlayTournamentButton tournamentId={page.id} title={title} />
+              )
+            }
+          />
+        ) : preview ? (
+          <AnonymousTournamentPlay preview={preview} attribution={<SourceAttribution />} />
         ) : invitationFrom ? (
           <LaminaCtaActions intent={{ kind: "lamina", id: invitationFrom }} signedInHref={null} />
         ) : null}

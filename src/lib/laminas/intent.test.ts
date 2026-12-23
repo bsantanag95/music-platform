@@ -185,4 +185,16 @@ describe("intención de votar en un duelo (add-tournaments-phase1, ADR 0082)", (
     expect(parseBuildIntent({ duelo: `${DUEL}:a`, enfrentar: `artist:${DUEL}` })?.kind).toBe("duel");
     expect(normalizeBuildIntent({ kind: "duelCreate", entityType: "artist", id: DUEL })?.kind).toBe("duelCreate");
   });
+
+  it("torneo vuelve a la página del torneo a guardar lo jugado sin sesión, la última de todas (add-anonymous-tournament-play)", () => {
+    const intent = parseBuildIntent({ torneo: DUEL.toUpperCase() });
+    expect(intent).toEqual({ kind: "tournament", id: DUEL });
+    expect(buildIntentDestination(intent!, "ana")).toBe(`/tournaments/${DUEL}?guardar=1`);
+    expect(buildIntentQuery(intent)).toBe(`torneo=${DUEL}`);
+    expect(buildIntentParamsFrom(new URLSearchParams(`torneo=${DUEL}`)).torneo).toBe(DUEL);
+    expect(parseBuildIntent({ torneo: "no-es-un-id" })).toBeNull();
+    expect(parseBuildIntent({ enfrentar: `artist:${DUEL}`, torneo: DUEL })?.kind).toBe("duelCreate");
+    expect(normalizeBuildIntent({ kind: "tournament", id: DUEL })).toEqual({ kind: "tournament", id: DUEL });
+    expect(normalizeBuildIntent({ kind: "tournament", id: 7 })).toBeNull();
+  });
 });

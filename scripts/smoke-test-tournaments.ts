@@ -83,14 +83,16 @@ void runSmoke({
   cleanup,
   async run({ check }) {
     const { brackets, tournaments, recompute, duels, share, profileGames } = await loadServices();
-    const [ana, leo, mia, zoe, eva] = ["ana", "leo", "mia", "zoe", "eva"].map(newUser) as [
+    const [ana, leo, mia, zoe, eva, uma, ivy] = ["ana", "leo", "mia", "zoe", "eva", "uma", "ivy"].map(newUser) as [
+      ReturnType<typeof newUser>,
+      ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
     ];
-    await db.insert(appUser).values([ana, leo, mia, zoe, eva]);
+    await db.insert(appUser).values([ana, leo, mia, zoe, eva, uma, ivy]);
     const artists = await db
       .insert(artist)
       .values([1, 2, 3, 4].map((n) => ({ mbid: `${MBID_PREFIX}${n}`, type: "person", name: `Smoke Tourn ${n} ${suffix}` })))
@@ -231,6 +233,41 @@ void runSmoke({
     check((await profileGames.listProfileGames(leo.username, leo.id)).length > 0, "su dueño sí lo ve");
     const target = await share.loadTournamentTarget(tournamentId, "es");
     check(target?.card.media.type === "typographic" && target.card.bracket?.champion !== null, "la imagen del torneo es solo texto, con el campeón");
+
+    // Sin sesión (add-anonymous-tournament-play): el cuadro de vista previa y guardar lo jugado al entrar, por participante.
+    const shown = (await tournaments.getTournamentPage(tournamentId, null))!;
+    const preview = await tournaments.tournamentPreviewBracket(shown, "Mundial smoke");
+    check(
+      preview !== null &&
+        preview.picks.length === 0 &&
+        preview.items.map((item) => item.id).join() === [a1, a2, a3, a4].join() &&
+        preview.items.every((item) => item.target.id === item.id),
+      "la vista previa trae los participantes en su siembra, identificados por participante y sin elecciones",
+    );
+    const winnerOf = (bracket: { items: Array<{ id: string; target: { id: string } }>; picks: Array<{ round: number; slot: number; winner: string }> }, round: number, slot: number) =>
+      bracket.items.find((item) => item.id === bracket.picks.find((pick) => pick.round === round && pick.slot === slot)?.winner)?.target.id;
+    const playsBefore = (await versions(tournamentId)).plays;
+    const evaPlay = await tournaments.playTournament(eva.id, tournamentId, {
+      title: "Mundial smoke",
+      picks: [
+        { round: 1, slot: 0, winner: a4, automatic: false },
+        { round: 1, slot: 1, winner: a3, automatic: true },
+        { round: 2, slot: 0, winner: a3, automatic: false },
+      ],
+    });
+    check(
+      !evaPlay.existing && !evaPlay.picksDropped && evaPlay.bracket.picks.length === 3 && winnerOf(evaPlay.bracket, 2, 0) === a3,
+      "guardar lo jugado sin sesión crea el cuadro con esas elecciones",
+    );
+    check(evaPlay.bracket.picks.find((pick) => pick.round === 1 && pick.slot === 1)?.automatic === true, "lo automático sin sesión sigue siendo automático");
+    await recompute.recomputeTournament(tournamentId);
+    check((await versions(tournamentId)).plays === playsBefore + 1, "al guardarse cuenta como una jugada más");
+    const evaAgain = await tournaments.playTournament(eva.id, tournamentId, { title: "Otro", picks: [{ round: 1, slot: 0, winner: a1, automatic: false }] });
+    check(evaAgain.existing && winnerOf(evaAgain.bracket, 1, 0) === a4, "si ya tenía cuadro, lo jugado sin sesión no lo pisa");
+    const umaPlay = await tournaments.playTournament(uma.id, tournamentId, { title: "Mundial smoke", picks: [{ round: 1, slot: 0, winner: a2, automatic: false }] });
+    check(!umaPlay.existing && umaPlay.picksDropped === true && umaPlay.bracket.picks.length === 0, "un ganador que no llega a ese cruce: el cuadro se crea sin elecciones y lo avisa");
+    const ivyPlay = await tournaments.playTournament(ivy.id, tournamentId, { title: "Mundial smoke", picks: [{ round: 1, slot: 0, winner: randomUUID(), automatic: false }] });
+    check(!ivyPlay.existing && ivyPlay.picksDropped === true && ivyPlay.bracket.picks.length === 0, "un ganador que no es del torneo: tampoco se aplica nada");
 
     // Sin cuadros públicos no hay página; borrar el original no borra el torneo.
     await db.delete(userList).where(and(eq(userList.id, original.id), eq(userList.ownerId, ana.id)));

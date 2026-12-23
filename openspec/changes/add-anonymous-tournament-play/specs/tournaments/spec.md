@@ -1,0 +1,40 @@
+## MODIFIED Requirements
+
+### Requirement: Arma la tuya sobre un cuadro
+Quien puede ver un cuadro o la página de su torneo SHALL poder armar el suyo en ese torneo: un cuadro propio nuevo con
+los mismos participantes y la misma siembra, sin elecciones, que nace "Solo yo". Cada cuenta SHALL tener a lo sumo un
+cuadro por torneo (índice único en la base); si ya tiene uno, "Arma la tuya" SHALL llevarla al suyo. Sin sesión, en la
+página del torneo SHALL poder jugarlo entero en el navegador sin escribir nada en el servidor; lo jugado SHALL guardarse
+solo en ese navegador y SHALL no contar en el resultado de la comunidad. Al registrarse o iniciar sesión desde ahí, SHALL
+volver a la página del torneo y crear su cuadro con esas elecciones, validadas con las mismas reglas que el editor; si ya
+tenía un cuadro en ese torneo, SHALL conservarse el suyo. En el cuadro compartido de otra persona, sin sesión SHALL
+usarse la intención de Lámina existente. El dueño del cuadro copiado SHALL poder cambiar su propia siembra, no los
+participantes.
+
+#### Scenario: Jugar el torneo de otra persona
+- **WHEN** alguien con sesión toca "Arma la tuya" en el cuadro público de Ana
+- **THEN** se crea su cuadro privado en el mismo torneo, con los mismos participantes y sin elecciones, y llega a su editor
+
+#### Scenario: Ya lo jugó
+- **WHEN** alguien que ya tiene un cuadro en ese torneo toca "Arma la tuya"
+- **THEN** llega a su cuadro existente y no se crea otro
+
+#### Scenario: Sin sesión desde un cuadro compartido
+- **WHEN** un visitante sin cuenta toca "Arma la tuya" en el cuadro compartido de Ana
+- **THEN** va al registro con la intención de Lámina y, al volver con sesión, ve el mismo cuadro con el botón listo
+
+#### Scenario: Jugar sin cuenta
+- **WHEN** un visitante sin cuenta toca «Jugar» en la página de un torneo y elige ganadores hasta el campeón
+- **THEN** ve su campeón sin haber creado nada en el servidor, y el resultado de la comunidad no cambia
+
+#### Scenario: Guardar al registrarse
+- **WHEN** ese visitante toca «Guarda tu cuadro», crea su cuenta y vuelve
+- **THEN** tiene su cuadro privado en ese torneo con las mismas elecciones, y sus elecciones a mano empiezan a contar
+
+#### Scenario: Ya tenía cuadro
+- **WHEN** alguien juega sin sesión un torneo que ya jugó con su cuenta e inicia sesión para guardar
+- **THEN** se conserva su cuadro de antes, no se pisa, y se le avisa
+
+#### Scenario: El torneo cambió
+- **WHEN** las elecciones guardadas en el navegador ya no encajan con los participantes del torneo
+- **THEN** se crea su cuadro sin elecciones y se le avisa que las tendrá que volver a hacer
