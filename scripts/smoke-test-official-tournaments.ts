@@ -146,7 +146,7 @@ void runSmoke({
     check(featuredBracket?.id === tournamentId && featuredBracket.official && !featuredBracket.played, "la zona destacada de la portada lo prioriza y lo marca como oficial");
     const leoPlay = await tournaments.playTournament(leo.id, tournamentId, { title: params.title });
     check((await play.findOfficialFeatured(leo.id))?.id !== tournamentId, "quien ya lo jugó no lo ve destacado");
-    check(!leoPlay.existing && leoPlay.bracket.audience === "private" && leoPlay.bracket.official === false, "cualquiera lo juega con «Arma la tuya»: su propio cuadro, suyo y privado");
+    check(!leoPlay.existing && leoPlay.bracket.audience === "followers" && leoPlay.bracket.official === false, "cualquiera lo juega con «Arma la tuya»: su propio cuadro, suyo y, sin preferencia, para seguidores");
     const miaPlay = await tournaments.playTournament(mia.id, tournamentId, { title: params.title });
     const itemOf = (bracket: { items: Array<{ id: string; target: { id: string } }> }, artistId: string) => bracket.items.find((entry) => entry.target.id === artistId)!.id;
     for (const [play, owner] of [[leoPlay.bracket, leo.id], [miaPlay.bracket, mia.id]] as const) {

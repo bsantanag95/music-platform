@@ -407,7 +407,8 @@ Mockups en `mockups/live-2026-12/`; elegida la B, «Cartel». `/live/<id>` va a 
 - **Cuándo entra.** Un cuadro se anuncia en la actividad (Inicio, `/me/feed`, «Recientes» de `/activity` y «Tú») solo cuando tiene campeón,
   con el texto «Coronó a X campeón de un cuadro». Antes entraba al crearlo, vacío, porque se suponía que «nace completo». Armado o a
   medias no aparece, y «Volver a empezar» o cambiar un resultado que quita la final lo retira. Audiencia, moderación y bloqueos siguen
-  igual: el cuadro nace privado y publicarlo es un gesto explícito.
+  igual: publicarlo es un gesto explícito (el cuadro de un torneo que se juega nace con la audiencia por defecto de la cuenta desde
+  `add-bracket-default-audience`; ver abajo).
 - **Cómo se sabe.** `LAMINA_HAS_CONTENT` (`src/services/feed/feed.ts`) pide la elección de la final: ronda `bracketFinalRound(formato)`
   (2 a 6 en eliminación directa; una menos en grupos, donde la ronda 0 son los grupos), lugar 0. Los pases directos solo están en la
   primera ronda, así que la final siempre se guarda. No hay columna nueva ni migración. El título del campeón sale en la misma consulta.
@@ -529,3 +530,16 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   cuadro de la comunidad; se guarda por siembra en `tournament.stats` (migración `0123`, que marcó todos los torneos como viejos para que se
   calculen al abrir su página). `getTournamentPage` las devuelve ya ordenadas (`compareStats`); la tabla es `TournamentStatsTable`.
 - **No entra:** estadísticas entre torneos, por persona, gráficos, ligas y torneos en vivo.
+
+## Audiencia del cuadro al jugar un torneo (`add-bracket-default-audience`, 2026-12-23)
+
+- **Al jugar un torneo** («Arma la tuya», incluido un torneo oficial, o guardar lo jugado sin cuenta) el cuadro nace con la audiencia por
+  defecto de la cuenta (Ajustes → Privacidad y audiencia); sin preferencia («Según el tipo»), con la de las listas: **seguidores**, como las
+  tier lists y los Tops. Antes nacía siempre «Solo yo». `joinTournament` la resuelve con `resolveNewContentAudience(ownerId, "list")` antes de
+  abrir la transacción (ADR 0063).
+- **El cuadro que crea un torneo** (`createBracket`) sigue naciendo «Solo yo»: es el origen del torneo y hacerlo visible publica su página;
+  además su fuente puede traer datos privados.
+- **No cambia:** un cuadro que ya existía conserva su audiencia (si la cuenta ya tenía cuadro en el torneo, «Arma la tuya» lo devuelve tal
+  cual); «Aplicar a lo existente» no toca cuadros; la actividad sigue anunciando un cuadro solo cuando tiene campeón; las elecciones cuentan
+  en el torneo sea cual sea la audiencia. La pantalla de juego muestra la audiencia y, si el cuadro no es privado, el selector para volverlo
+  privado mientras se juega.

@@ -515,11 +515,11 @@
       "intro": "Who can see your profile and the audience new content is created with.",
       "audience": {
         "title": "Default audience for new content",
-        "intro": "Applies to the favorites, diary entries, lists, collection copies and concerts you add from now on. It does not change what you already have (that is what \"Apply to existing content\" below is for), and you can adjust each item separately.",
+        "intro": "Applies to the favorites, diary entries, lists, collection copies and concerts you add from now on, and to your bracket in each tournament you play. It does not change what you already have (that is what \"Apply to existing content\" below is for), and you can adjust each item separately.",
         "options": {
           "auto": {
             "title": "By type (recommended)",
-            "description": "Each type keeps its usual value: public favorites, lists, collection and concerts for followers, private diary."
+            "description": "Each type keeps its usual value: public favorites, lists, collection, concerts and tournament brackets for followers, private diary."
           },
           "private": {
             "title": "Private",

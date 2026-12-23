@@ -56,6 +56,7 @@ import { isCuratorAccount } from "@/services/laminas/official-account";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { recomputeTournament } from "@/services/tournaments/recompute";
+import { resolveNewContentAudience } from "@/services/social/default-audience";
 import type { Audience } from "@/services/social/types";
 
 export type BracketEntityType = "artist" | "release-group" | "recording";
@@ -290,6 +291,7 @@ async function insertBracket(
     layout: BracketLayout;
     tournamentId: string;
     targetIds: readonly string[];
+    audience: Audience;
   },
 ): Promise<LaminaRow> {
   const [row] = await tx
@@ -298,8 +300,7 @@ async function insertBracket(
       ownerId,
       entityType: values.entityType,
       title: normalizeTitle(values.title),
-      // Nace privado siempre: una fuente puede traer favoritos, listas o notas privadas.
-      audience: "private",
+      audience: values.audience,
       kind: "bracket",
       laminaFormat: bracketFormat(values.size, values.layout),
       theme: "personal_ranking",
@@ -355,7 +356,16 @@ export async function createBracket(
     await tx
       .insert(tournamentEntry)
       .values(seeds.map((targetId, index) => ({ tournamentId: made.id, seed: index + 1, [ITEM_COLUMN[entityType]]: targetId })));
-    const row = await insertBracket(tx, ownerId, { title: params.title, entityType, size, layout, tournamentId: made.id, targetIds: seeds });
+    // Nace privado siempre: una fuente puede traer favoritos, listas o notas privadas, y publicarlo publica la página del torneo.
+    const row = await insertBracket(tx, ownerId, {
+      title: params.title,
+      entityType,
+      size,
+      layout,
+      tournamentId: made.id,
+      targetIds: seeds,
+      audience: "private",
+    });
     await tx.update(tournament).set({ originListId: row.id }).where(eq(tournament.id, made.id));
     return row;
   });
@@ -376,7 +386,7 @@ export async function ownBracketInTournament(ownerId: string, tournamentId: stri
 
 /**
  * "Arma la tuya" (spec tournaments): un cuadro propio en el torneo de `tournamentId`, con sus participantes y su siembra de origen,
- * sin elecciones y privado. Si la cuenta ya tiene uno, lo devuelve (`existing: true`). Quien llama ya comprobó que puede ver el
+ * sin elecciones y con la audiencia por defecto de la cuenta. Si la cuenta ya tiene uno, lo devuelve (`existing: true`). Quien llama ya comprobó que puede ver el
  * cuadro o la página del torneo desde el que llega. El título es el del cuadro desde el que llega.
  *
  * `picks` son las elecciones hechas sin sesión (openspec: add-anonymous-tournament-play), con el ganador por participante del torneo (el id
@@ -399,9 +409,20 @@ export async function joinTournament(
     .where(eq(tournamentEntry.tournamentId, tournamentId))
     .orderBy(asc(tournamentEntry.seed));
   const targetIds = entries.map((entry) => entry.ref!);
+  // Nace con la audiencia por defecto de la cuenta y, sin preferencia, con la de las listas (openspec: add-bracket-default-audience): los
+  // participantes son los del torneo, que quien lo juega ya puede ver. Se resuelve antes de la transacción (ADR 0063).
+  const audience = await resolveNewContentAudience(ownerId, "list");
   try {
     const created = await db.transaction((tx) =>
-      insertBracket(tx, ownerId, { title, entityType: row.entityType, size: row.size as BracketSize, layout: row.format, tournamentId, targetIds }),
+      insertBracket(tx, ownerId, {
+        title,
+        entityType: row.entityType,
+        size: row.size as BracketSize,
+        layout: row.format,
+        tournamentId,
+        targetIds,
+        audience,
+      }),
     );
     const bracket = await buildBracketDetail(created, { forOwner: true });
     if (picks.length === 0) return { bracket, existing: false };

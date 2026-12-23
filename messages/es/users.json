@@ -515,11 +515,11 @@
       "intro": "Quién puede ver tu perfil y con qué audiencia nace lo que agregues.",
       "audience": {
         "title": "Audiencia por defecto del contenido nuevo",
-        "intro": "Aplica a los favoritos, entradas de diario, listas, copias de colección y conciertos que agregues desde ahora. No cambia lo que ya tienes (para eso está «Aplicar a lo existente», más abajo) y puedes ajustar cada elemento por separado.",
+        "intro": "Aplica a los favoritos, entradas de diario, listas, copias de colección y conciertos que agregues desde ahora, y a tu cuadro de cada torneo que juegues. No cambia lo que ya tienes (para eso está «Aplicar a lo existente», más abajo) y puedes ajustar cada elemento por separado.",
         "options": {
           "auto": {
             "title": "Según el tipo (recomendado)",
-            "description": "Cada tipo conserva su valor habitual: favoritos públicos, listas, colección y conciertos para seguidores, diario privado."
+            "description": "Cada tipo conserva su valor habitual: favoritos públicos, listas, colección, conciertos y cuadros de torneos para seguidores, diario privado."
           },
           "private": {
             "title": "Privado",

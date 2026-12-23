@@ -148,7 +148,7 @@ test("juega el cuadro de otra persona con «Arma la tuya» y ve el torneo", asyn
   await expect(page.getByRole("heading", { level: 1, name: RIVAL_BRACKET_TITLE })).toBeVisible();
   await expect(page.getByText("2 jugadas")).toBeVisible();
   await expect(page.getByText("Falta 1 jugada para ver el cuadro de la comunidad.")).toBeVisible();
-  // El cuadro propio es privado: solo aparece el de la otra persona.
+  // El cuadro propio no es público (nace para seguidores, add-bracket-default-audience): solo aparece el de la otra persona.
   const brackets = page.getByRole("region", { name: "Cuadros de quienes lo jugaron" });
   await expect(brackets.getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Tu cuadro en este torneo" })).toBeVisible();

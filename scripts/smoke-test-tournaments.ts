@@ -99,7 +99,9 @@ void runSmoke({
       .returning({ id: artist.id });
     const ids = artists.map((row) => row.id) as [string, string, string, string];
 
-    // Crear un cuadro crea su torneo con los mismos participantes y la misma siembra.
+    // Crear un cuadro crea su torneo con los mismos participantes y la misma siembra. Nace privado aunque la cuenta prefiera público
+    // (add-bracket-default-audience): publicarlo publica la página del torneo.
+    await db.update(appUser).set({ defaultAudience: "public" }).where(eq(appUser.id, ana.id));
     const original = await brackets.createBracket(ana.id, { title: "Mundial smoke", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids } });
     const tournamentId = original.tournamentId;
     const entries = await db
@@ -113,6 +115,7 @@ void runSmoke({
     );
     const [origin] = await db.select({ origin: tournament.originListId }).from(tournament).where(eq(tournament.id, tournamentId));
     check(origin?.origin === original.id, "el cuadro original queda como origen del torneo");
+    check(original.audience === "private", "el cuadro que crea el torneo nace privado aunque la cuenta prefiera público");
     const [orphans] = await db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM user_list WHERE kind = 'bracket' AND tournament_id IS NULL`);
     check(Number(orphans?.total) === 0, "ningún cuadro queda sin torneo (backfill y CHECK)");
 
@@ -139,10 +142,10 @@ void runSmoke({
     check(
       !leoPlay.existing &&
         leoPlay.bracket.tournamentId === tournamentId &&
-        leoPlay.bracket.audience === "private" &&
+        leoPlay.bracket.audience === "followers" &&
         leoPlay.bracket.picks.length === 0 &&
         leoPlay.bracket.items.every((item, index) => item.target.id === original.items[index]!.target.id),
-      "Arma la tuya: cuadro privado, sin elecciones, mismos participantes y siembra",
+      "Arma la tuya: sin preferencia nace para seguidores, sin elecciones, mismos participantes y siembra",
     );
     const again = await tournaments.playTournament(leo.id, tournamentId, { title: "Otro título" });
     check(again.existing && again.bracket.id === leoPlay.bracket.id, "si ya lo jugó, devuelve el suyo");
@@ -272,6 +275,7 @@ void runSmoke({
     const winnerOf = (bracket: { items: Array<{ id: string; target: { id: string } }>; picks: Array<{ round: number; slot: number; winner: string }> }, round: number, slot: number) =>
       bracket.items.find((item) => item.id === bracket.picks.find((pick) => pick.round === round && pick.slot === slot)?.winner)?.target.id;
     const playsBefore = (await versions(tournamentId)).plays;
+    await db.update(appUser).set({ defaultAudience: "public" }).where(eq(appUser.id, eva.id));
     const evaPlay = await tournaments.playTournament(eva.id, tournamentId, {
       title: "Mundial smoke",
       picks: [
@@ -284,11 +288,15 @@ void runSmoke({
       !evaPlay.existing && !evaPlay.picksDropped && evaPlay.bracket.picks.length === 3 && winnerOf(evaPlay.bracket, 2, 0) === a3,
       "guardar lo jugado sin sesión crea el cuadro con esas elecciones",
     );
+    check(evaPlay.bracket.audience === "public", "lo guardado nace con la audiencia por defecto de la cuenta");
     check(evaPlay.bracket.picks.find((pick) => pick.round === 1 && pick.slot === 1)?.automatic === true, "lo automático sin sesión sigue siendo automático");
     await recompute.recomputeTournament(tournamentId);
     check((await versions(tournamentId)).plays === playsBefore + 1, "al guardarse cuenta como una jugada más");
     const evaAgain = await tournaments.playTournament(eva.id, tournamentId, { title: "Otro", picks: [{ round: 1, slot: 0, winner: a1, automatic: false }] });
     check(evaAgain.existing && winnerOf(evaAgain.bracket, 1, 0) === a4, "si ya tenía cuadro, lo jugado sin sesión no lo pisa");
+    await db.update(appUser).set({ defaultAudience: "private" }).where(eq(appUser.id, eva.id));
+    check((await tournaments.playTournament(eva.id, tournamentId, { title: "Otro" })).bracket.audience === "public", "un cuadro existente conserva su audiencia");
+    await brackets.updateBracket(evaPlay.bracket.id, eva.id, { audience: "private" });
     const umaPlay = await tournaments.playTournament(uma.id, tournamentId, { title: "Mundial smoke", picks: [{ round: 1, slot: 0, winner: a2, automatic: false }] });
     check(!umaPlay.existing && umaPlay.picksDropped === true && umaPlay.bracket.picks.length === 0, "un ganador que no llega a ese cruce: el cuadro se crea sin elecciones y lo avisa");
     const ivyPlay = await tournaments.playTournament(ivy.id, tournamentId, { title: "Mundial smoke", picks: [{ round: 1, slot: 0, winner: randomUUID(), automatic: false }] });
