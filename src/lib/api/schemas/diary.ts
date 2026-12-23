@@ -42,6 +42,9 @@ export const ListenTargetInfoSchema = z.object({
   albumId: z.uuid().nullable().optional(),
   albumTitle: z.string().nullable().optional(),
   coverThumbUrl: z.string().nullable(),
+  // Solo un artista sin foto: `coverThumbUrl` es entonces la carátula del disco que lo representa
+  // (openspec: add-artist-portrait-fallback) y se dibuja cuadrada, no en círculo. Ausente = foto o carátula de siempre.
+  imageKind: z.literal("cover").optional(),
 });
 export type ListenTargetInfo = z.infer<typeof ListenTargetInfoSchema>;
 

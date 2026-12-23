@@ -116,7 +116,7 @@ export function DiaryContextRail({ toLog, profileDiaryHref }: DiaryContextRailPr
                   <CoverThumb
                     cover={item.target.coverThumbUrl}
                     label=""
-                    className={`size-10 shrink-0 ${item.targetType === "artist" ? "!rounded-full" : ""}`}
+                    className={`size-10 shrink-0 ${item.targetType === "artist" && item.target.imageKind !== "cover" ? "!rounded-full" : ""}`}
                   />
                   <span className="min-w-0 flex-1">
                     <Link

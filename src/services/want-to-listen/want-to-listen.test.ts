@@ -14,6 +14,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/db", () => ({ db: mocks.db }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): el resolvedor real consulta la base;
+// aquí se simula con un mapa artista → miniatura, vacío por defecto.
+const portraitCovers = vi.hoisted(() => ({ byArtist: new Map<string, string>() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({
+  withArtistCovers: async <T extends { artistId: string | null; artistPhoto?: string | null }>(rows: T[]) =>
+    rows.map((row) => ({
+      ...row,
+      artistCover: row.artistId && !row.artistPhoto ? (portraitCovers.byArtist.get(row.artistId) ?? null) : null,
+    })),
+}));
+
 const scheduleCoverMirrors = vi.hoisted(() => vi.fn());
 vi.mock("@/services/catalog/cover-mirror", () => ({ scheduleCoverMirrors }));
 
@@ -199,6 +210,22 @@ describe("servicio de want-to-listen", () => {
       targetType: "release-group",
       target: { title: "The Dark Side of the Moon", coverThumbUrl: "https://example.com/cover.jpg" },
     });
+  });
+
+  // openspec: add-artist-portrait-fallback
+  it("listMyWantToListen: un artista sin foto usa la carátula de respaldo, marcada cuadrada; con foto, la foto", async () => {
+    portraitCovers.byArtist.set(target.id, "/covers/sin-foto.webp");
+    const withPhoto = { ...entryRow, id: "00000000-0000-4000-8000-000000000006", artistPhoto: "https://example.com/foto.webp" };
+    mocks.db.select
+      .mockReturnValueOnce(joinPaged([{ ...entryRow, artistPhoto: null }, withPhoto]))
+      .mockReturnValueOnce(countRows(2, 0));
+
+    const result = await listMyWantToListen(user);
+
+    expect(result.items[0]!.target).toMatchObject({ coverThumbUrl: "/covers/sin-foto.webp", imageKind: "cover" });
+    expect(result.items[1]!.target).toMatchObject({ coverThumbUrl: "https://example.com/foto.webp" });
+    expect(result.items[1]!.target).not.toHaveProperty("imageKind");
+    portraitCovers.byArtist.clear();
   });
 
   // openspec: redesign-want-to-listen-toolbar

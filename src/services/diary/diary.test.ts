@@ -38,6 +38,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/db", () => ({ db: mocks.db }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): el resolvedor real consulta la base;
+// aquí se simula con un mapa artista → miniatura, vacío por defecto.
+const portraitCovers = vi.hoisted(() => ({ byArtist: new Map<string, string>() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({
+  withArtistCovers: async <T extends { artistId: string | null; artistPhoto?: string | null }>(rows: T[]) =>
+    rows.map((row) => ({
+      ...row,
+      artistCover: row.artistId && !row.artistPhoto ? (portraitCovers.byArtist.get(row.artistId) ?? null) : null,
+    })),
+}));
+
 // El helper de precedencia tiene sus propios tests (default-audience.test.ts);
 // aquí se mockea para no añadir una consulta al encadenado de `db.select` y se
 // comprueba solo el cableado: qué tipo y qué valor explícito recibe.
@@ -578,6 +589,29 @@ describe("servicio del diario", () => {
   });
 
   describe("imagen por tipo y Want to Listen (redesign-diary-page)", () => {
+    // openspec: add-artist-portrait-fallback
+    it("un artista sin foto usa la carátula de respaldo y la marca para dibujarla cuadrada", async () => {
+      const artistId = "00000000-0000-4000-8000-0000000000c1";
+      portraitCovers.byArtist.set(artistId, "/covers/sin-foto.webp");
+      mocks.db.select.mockReturnValue(
+        joinPagedCapturing([
+          { ...entryRow, id: "00000000-0000-4000-8000-0000000000a3", artistId, artistPhoto: null },
+          { ...entryRow, id: "00000000-0000-4000-8000-0000000000a4", artistId: "00000000-0000-4000-8000-0000000000c2", artistPhoto: null },
+          { ...entryRow, id: "00000000-0000-4000-8000-0000000000a5", artistId, artistPhoto: "https://example.com/foto.webp" },
+        ]),
+      );
+
+      const result = await listMyDiary(user, 1, 20);
+
+      expect(result.entries[0]!.target).toMatchObject({ coverThumbUrl: "/covers/sin-foto.webp", imageKind: "cover" });
+      // Sin ninguna carátula: sin imagen y sin marca; con foto: la foto de siempre, sin marca.
+      expect(result.entries[1]!.target.coverThumbUrl).toBeNull();
+      expect(result.entries[1]!.target).not.toHaveProperty("imageKind");
+      expect(result.entries[2]!.target).toMatchObject({ coverThumbUrl: "https://example.com/foto.webp" });
+      expect(result.entries[2]!.target).not.toHaveProperty("imageKind");
+      portraitCovers.byArtist.clear();
+    });
+
     it("usa la foto del artista y la carátula del álbum de una canción", async () => {
       const rows = [
         { ...entryRow, id: "00000000-0000-4000-8000-0000000000a1", artistPhoto: "https://example.com/artist.webp" },

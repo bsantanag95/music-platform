@@ -12,7 +12,8 @@ import type { ListenEntry } from "@/lib/api/schemas/diary";
 export function diaryCover(entry: Pick<ListenEntry, "target">): { src: string | null; shape: "square" | "round" } {
   return {
     src: entry.target.coverThumbUrl,
-    shape: entry.target.type === "artist" ? "round" : "square",
+    // Una carátula de respaldo (`imageKind: "cover"`, add-artist-portrait-fallback) va cuadrada, nunca estirada a círculo.
+    shape: entry.target.type === "artist" && entry.target.imageKind !== "cover" ? "round" : "square",
   };
 }
 

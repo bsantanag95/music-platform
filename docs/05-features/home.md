@@ -148,7 +148,8 @@ entró) seguido de los mismos bloques de descubrimiento. Este cambio cierra su j
 4. **Lo último que escuchaste** (`RecentListensShelf`, `redesign-signed-in-home-phase2`): estante
    con los últimos objetivos **distintos** anotados como escucha (hasta 8; `listMyRecentListens`
    lee las 60 escuchas más recientes y deduplica por objetivo), cada uno con tu valoración en
-   forma compacta o el contexto de la escucha, y la fecha. El título enlaza a la entidad y el
+   forma compacta o el contexto de la escucha, y la fecha. Un artista sin foto (o con la foto retirada) muestra la carátula
+   que lo representa (`add-artist-portrait-fallback`, resuelta en lote). El título enlaza a la entidad y el
    artista acreditado a su página (`artistId`, `PRIMARY_ARTIST_ID_SQL`). No filtra por audiencia
    (contenido propio). Rejilla de 8 desde `lg`, riel horizontal por debajo. Se oculta sin escuchas.
 5. **De quienes sigues** (`FeedPreview`): `listFeed` con `pageSize = 30` y

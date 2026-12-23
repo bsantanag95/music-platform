@@ -136,6 +136,21 @@ export async function resolveArtistPortraitCovers(artistIds: string[]): Promise<
   return result;
 }
 
+/**
+ * Suma `artistCover` a las filas de un objetivo que puede ser un artista (`artistId`): la carátula que lo representa si no
+ * tiene foto (`artistPhoto` vacío), `null` en cualquier otro caso. En lote, una sola resolución para toda la página.
+ */
+export async function withArtistCovers<T extends { artistId: string | null; artistPhoto?: string | null }>(
+  rows: T[],
+): Promise<(T & { artistCover: string | null })[]> {
+  const ids = rows.flatMap((row) => (row.artistId && !row.artistPhoto ? [row.artistId] : []));
+  const covers = await resolveArtistPortraitCovers(ids);
+  return rows.map((row) => ({
+    ...row,
+    artistCover: row.artistId && !row.artistPhoto ? (covers.get(row.artistId)?.thumbUrl ?? null) : null,
+  }));
+}
+
 /** Suma `coverUrl` a los artistas sin foto de `rows` (con foto: `null`), en lote: una sola resolución para toda la página. */
 export async function withPortraitCovers<T extends { id: string; photoUrl: string | null }>(
   rows: T[],
