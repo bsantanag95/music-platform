@@ -14,4 +14,4 @@
 ## 3. Verificación
 
 - [x] 3.1 Smoke `brackets`/`tournaments` y E2E de cuadros: ajustar lo que suponía privado
-- [ ] 3.2 `pnpm run verify` con smokes, `npx vitest run src/test src/i18n scripts`, E2E completo, recorrido en el navegador
+- [x] 3.2 `pnpm run verify` con smokes, `npx vitest run src/test src/i18n scripts`, E2E completo, recorrido en el navegador
