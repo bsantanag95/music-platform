@@ -29,9 +29,10 @@ cuadro por torneo (índice único en la base); si ya tiene uno, "Arma la tuya" S
 página del torneo SHALL poder jugarlo entero en el navegador sin escribir nada en el servidor; lo jugado SHALL guardarse
 solo en ese navegador y SHALL no contar en el resultado de la comunidad. Al registrarse o iniciar sesión desde ahí, SHALL
 volver a la página del torneo y crear su cuadro con esas elecciones, validadas con las mismas reglas que el editor; si ya
-tenía un cuadro en ese torneo, SHALL conservarse el suyo. En el cuadro compartido de otra persona, sin sesión SHALL
-usarse la intención de Lámina existente. El dueño del cuadro copiado SHALL poder cambiar su propia siembra, no los
-participantes.
+tenía un cuadro en ese torneo, SHALL conservarse el suyo. En el cuadro compartido de otra persona, sin sesión SHALL poder
+jugarlo igual, con la siembra del torneo y no la del cuadro compartido, y guardarlo de la misma forma; si el torneo no
+tiene página, SHALL usarse la intención de Lámina existente. El dueño del cuadro copiado SHALL poder cambiar su propia
+siembra, no los participantes.
 
 #### Scenario: Jugar el torneo de otra persona
 - **WHEN** alguien con sesión toca "Arma la tuya" en el cuadro público de Ana
@@ -42,7 +43,11 @@ participantes.
 - **THEN** llega a su cuadro existente y no se crea otro
 
 #### Scenario: Sin sesión
-- **WHEN** un visitante sin cuenta toca "Arma la tuya" en el cuadro compartido de Ana
+- **WHEN** un visitante sin cuenta abre el cuadro compartido de Ana, cuyo torneo tiene página, y toca «Jugar»
+- **THEN** juega ahí mismo con la siembra del torneo, aunque Ana haya cambiado la suya, sin crear nada en el servidor
+
+#### Scenario: Sin sesión y sin página del torneo
+- **WHEN** un visitante sin cuenta abre un cuadro cuyo torneo no tiene página
 - **THEN** va al registro con la intención de Lámina y, al volver con sesión, ve el mismo cuadro con el botón listo
 
 #### Scenario: Jugar sin cuenta
