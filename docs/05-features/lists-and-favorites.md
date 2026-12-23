@@ -32,7 +32,7 @@ Mantiene el mundo visual vigente ("The Vinyl Listening Room") y los principios d
   sin gamificar.
 - **Muro agrupado por tipo** (artistas · álbumes · canciones), una sola consulta ordenada por
   rango de tipo y el cliente la parte en secciones. Tres tratamientos de ficha: **álbum** con
-  carátula, **artista** con placa tipográfica (los artistas no exponen carátula), **canción**
+  carátula, **artista** con placa tipográfica (los artistas no exponen carátula; la placa muestra la primera letra o dígito del nombre, sin contar signos del principio, `artistInitial`), **canción**
   con la silueta de disco del sistema (las canciones tampoco). Nunca un rectángulo vacío.
 - **Toolbar:** búsqueda por título del objetivo o artista acreditado (`q`), filtro por tipo (`type`), filtro por
   audiencia (`audience`) y orden (`sort`: recencia / alfabético). Todo en servidor, sobre el
