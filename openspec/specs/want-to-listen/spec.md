@@ -240,7 +240,7 @@ a una más nueva.
 El listado propio SHALL incluir, para una entrada de artista, su foto (`coverThumbUrl`, `null` si no tiene) y, para
 una entrada de álbum, su año de primera publicación (`year`) y su categoría (`category`: `studio`, `single_ep`,
 `compilation` o `live_other`), ambos `null` si no se conocen. La página SHALL mostrar la foto del artista en círculo
-(con la inicial como respaldo), "artista · año · tipo" bajo el título de un álbum y, en Detallada e Índice, cuánto
+(sin foto, o con la foto retirada, la carátula del disco que lo representa (`add-artist-portrait-fallback`, `imageKind: "cover"`), cuadrada con `imageKind: "cover"` en el objetivo, y solo sin ninguna carátula la inicial), "artista · año · tipo" bajo el título de un álbum y, en Detallada e Índice, cuánto
 hace que se anotó cada entrada.
 
 #### Scenario: Álbum con datos

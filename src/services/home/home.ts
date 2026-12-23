@@ -1,3 +1,4 @@
+import { withArtistCovers } from "@/services/catalog/artist-portrait-covers";
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
@@ -175,7 +176,8 @@ export async function listMyRecentListens(userId: string, limit = 8): Promise<Ho
       releaseGroupId: listenEntry.releaseGroupId,
       recordingId: listenEntry.recordingId,
       artistName: artist.name,
-      artistPhoto: artist.photoUrl,
+      // Una foto retirada a pedido no se lee: sin ella, la carátula de respaldo (`withArtistCovers`).
+      artistPhoto: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
       creditedArtist: PRIMARY_ARTIST_SQL(listenEntry.releaseGroupId, listenEntry.recordingId),
       creditedArtistId: PRIMARY_ARTIST_ID_SQL(listenEntry.releaseGroupId, listenEntry.recordingId),
       releaseTitle: releaseGroup.title,
@@ -192,13 +194,16 @@ export async function listMyRecentListens(userId: string, limit = 8): Promise<Ho
     .limit(RECENT_LISTENS_SCAN);
 
   const seen = new Set<string>();
-  const picked = rows.filter((row) => {
+  const dedup = rows.filter((row) => {
     const key = row.artistId ?? row.releaseGroupId ?? row.recordingId ?? row.id;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   }).slice(0, limit);
-  if (picked.length === 0) return [];
+  if (dedup.length === 0) return [];
+  // Un artista sin foto muestra la carátula que lo representa (openspec: add-artist-portrait-fallback); el estante dibuja
+  // siempre cuadrados, así que no hace falta marcar la forma.
+  const picked = await withArtistCovers(dedup);
 
   const idsOf = (column: "artistId" | "releaseGroupId" | "recordingId") =>
     picked.map((row) => row[column]).filter((id): id is string => id != null);
@@ -236,7 +241,7 @@ export async function listMyRecentListens(userId: string, limit = 8): Promise<Ho
         title: (type === "artist" ? row.artistName : type === "release-group" ? row.releaseTitle : row.recordingTitle) ?? "",
         artistName: type === "artist" ? null : row.creditedArtist,
         artistId: type === "artist" ? null : row.creditedArtistId,
-        coverThumbUrl: type === "artist" ? row.artistPhoto : type === "release-group" ? row.releaseCover : row.recordingCover,
+        coverThumbUrl: type === "artist" ? (row.artistPhoto ?? row.artistCover) : type === "release-group" ? row.releaseCover : row.recordingCover,
       },
       rating: own ? { stars: String(own.stars), detailedScore: own.detailedScore } : null,
     };

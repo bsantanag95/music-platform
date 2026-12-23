@@ -518,7 +518,7 @@ marcas de completado ni conteos.
 El sistema SHALL mostrar en Inicio, solo con sesión y solo si la persona tiene al menos una
 escucha, un estante «Lo último que escuchaste» con hasta 8 objetivos distintos que la persona
 anotó como escucha, del más reciente al más antiguo, contando para cada objetivo solo su escucha
-más reciente. Cada elemento SHALL mostrar la carátula (o la imagen de reserva), el título, el
+más reciente. Cada elemento SHALL mostrar la carátula (o la imagen de reserva; de un artista sin foto, la carátula del disco que lo representa, `add-artist-portrait-fallback`), el título, el
 artista cuando aplica, la fecha relativa de esa escucha y, si la persona valoró el objetivo, su
 valoración en la forma compacta de `rating-display`; si no lo valoró, el contexto de la escucha.
 Cada elemento SHALL enlazar a su entidad, y el estante SHALL ofrecer un acceso al diario. El

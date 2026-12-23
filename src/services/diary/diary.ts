@@ -1,3 +1,4 @@
+import { withArtistCovers } from "@/services/catalog/artist-portrait-covers";
 import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -279,7 +280,7 @@ export async function listMyDiary(
     .offset((page - 1) * pageSize);
 
   return {
-    entries: rows.slice(0, pageSize).map(serializeEntry),
+    entries: (await withArtistCovers(rows.slice(0, pageSize))).map(serializeEntry),
     page,
     pageSize,
     hasNext: rows.length > pageSize,
@@ -330,7 +331,7 @@ export async function listMyListensForRecording(
   const rows = await selectEntries()
     .where(and(eq(listenEntry.userId, userId), eq(listenEntry.recordingId, recordingId)))
     .orderBy(desc(listenEntry.createdAt), desc(listenEntry.id));
-  return rows.map(serializeEntry);
+  return (await withArtistCovers(rows)).map(serializeEntry);
 }
 
 /** Entrada del diario con autor (para el feed). */
@@ -395,7 +396,7 @@ export async function listUserDiary(
   ]);
 
   return {
-    entries: rows.slice(0, pageSize).map(serializeEntry),
+    entries: (await withArtistCovers(rows.slice(0, pageSize))).map(serializeEntry),
     page,
     pageSize,
     hasNext: rows.length > pageSize,
@@ -523,7 +524,7 @@ async function getOwnedEntry(id: string, userId: string): Promise<DiaryEntry> {
     .limit(1);
   const row = rows[0];
   if (!row) throw new ApiError("LISTEN_ENTRY_NOT_FOUND", 404, "La escucha no existe");
-  return serializeEntry(row);
+  return serializeEntry((await withArtistCovers([row]))[0]!);
 }
 
 // Si el objetivo de la escucha está en Want to Listen de su propio autor
@@ -559,7 +560,8 @@ function selectEntries({ withWantToListen = false }: { withWantToListen?: boolea
       artistName: artist.name,
       // Imagen por tipo de objetivo (openspec: redesign-diary-page, D2): foto
       // del artista y, para una canción, la carátula de un álbum que la contiene.
-      artistPhoto: artist.photoUrl,
+      // Una foto retirada a pedido no se lee: sin ella, la carátula de respaldo (`withArtistCovers`).
+      artistPhoto: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
       creditedArtist: PRIMARY_ARTIST_SQL(listenEntry.releaseGroupId, listenEntry.recordingId),
       creditedArtistId: PRIMARY_ARTIST_ID_SQL(listenEntry.releaseGroupId, listenEntry.recordingId),
       releaseTitle: releaseGroup.title,
@@ -593,6 +595,8 @@ function serializeEntry(row: {
   recordingId: string | null;
   artistName: string | null;
   artistPhoto?: string | null;
+  /** Carátula de respaldo de un artista sin foto (`withArtistCovers`). */
+  artistCover?: string | null;
   creditedArtist?: string | null;
   creditedArtistId?: string | null;
   releaseTitle: string | null;
@@ -604,7 +608,16 @@ function serializeEntry(row: {
 }): DiaryEntry {
   let target: DiaryTargetInfo;
   if (row.artistId) {
-    target = { type: "artist", id: row.artistId, title: row.artistName ?? "", subtitle: null, artistId: null, coverThumbUrl: row.artistPhoto ?? null };
+    const useCover = !row.artistPhoto && Boolean(row.artistCover);
+    target = {
+      type: "artist",
+      id: row.artistId,
+      title: row.artistName ?? "",
+      subtitle: null,
+      artistId: null,
+      coverThumbUrl: row.artistPhoto ?? row.artistCover ?? null,
+      ...(useCover ? { imageKind: "cover" as const } : {}),
+    };
   } else if (row.releaseGroupId) {
     target = { type: "release-group", id: row.releaseGroupId, title: row.releaseTitle ?? "", subtitle: row.creditedArtist ?? null, artistId: row.creditedArtistId ?? null, coverThumbUrl: row.releaseCover };
   } else {

@@ -590,7 +590,8 @@ cualquier ancho de pantalla: fecha, carátula, cuerpo y acciones.
   por fila, lo dice el encabezado del grupo. La fecha completa y la relativa SHALL seguir disponibles como valor
   accesible y como texto al pasar el mouse o el foco.
 - **Carátula**: para un álbum, su carátula; para una canción, la carátula de un álbum que la contiene; para un artista,
-  su foto recortada en círculo. Sin imagen, el disco de vinilo, en círculo para artistas.
+  su foto recortada en círculo (sin foto, o con la foto retirada, la carátula del disco que lo representa (`add-artist-portrait-fallback`, `imageKind: "cover"`), cuadrada y no estirada a círculo, con la misma regla que su página).
+  Sin imagen, el disco de vinilo, en círculo para artistas.
 - **Cuerpo**: el título del objetivo SHALL ser el elemento visual dominante, con una afordancia de enlace que no dependa
   de `:hover`, y la reacción (si existe) SHALL mostrarse junto a él (ver «Reacciones: etiquetas y presentación»). Debajo,
   una línea secundaria SHALL mostrar el artista acreditado (enlazado a su página cuando el objetivo es un álbum o una
