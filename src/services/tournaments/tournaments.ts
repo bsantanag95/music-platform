@@ -27,7 +27,8 @@ import { CURATOR_USERNAME } from "@/services/discovery/constants";
 import type { Instrument } from "@/lib/musicians";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail, type BracketPickInput } from "@/services/laminas/brackets";
 import { listenLinksOf } from "@/services/listen-links/read";
-import { ensureTournamentFresh, type StoredCommunityMatch } from "./recompute";
+import { compareStats } from "@/lib/brackets/stats";
+import { ensureTournamentFresh, type StoredCommunityMatch, type StoredTournamentStats } from "./recompute";
 
 /** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
 export function publicBracket(): SQL {
@@ -104,6 +105,15 @@ export interface TournamentBracketSummary {
   champion: DuelSideView | null;
 }
 
+export interface TournamentStatsRow {
+  side: DuelSideView;
+  champion: number;
+  finals: number;
+  won: number;
+  played: number;
+  typicalRound: number | null;
+}
+
 export interface TournamentPage {
   id: string;
   /** Título del cuadro original; `null` si no se puede ver (la página genera uno por tipo y tamaño). */
@@ -123,6 +133,11 @@ export interface TournamentPage {
    * (round 0; vacío en eliminación directa). Las tablas salen de ellos con las reglas del formato.
    */
   community: { rounds: CommunityMatchView[][]; groupMatches: CommunityMatchView[]; champion: DuelSideView; finalist: DuelSideView } | null;
+  /**
+   * Estadísticas por participante (add-tournament-stats), desde `minPlays` jugadas y ya ordenadas para la tabla. `finished` son los
+   * cuadros con la final elegida a mano; `typicalRound` va de 0 (fase de grupos) a `finalRound + 1` (campeón).
+   */
+  stats: { finished: number; finalRound: number; rows: TournamentStatsRow[] } | null;
   /** Participantes en orden de siembra de origen. */
   entries: DuelSideView[];
   /** En un torneo de músicos, hasta dos bandas de cada participante, por su id. */
@@ -241,6 +256,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
       format: tournament.format,
       plays: tournament.plays,
       result: tournament.result,
+      stats: tournament.stats,
       championSeed: tournament.championSeed,
       finalistSeed: tournament.finalistSeed,
       title: originTitle,
@@ -286,6 +302,19 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     if (champion && finalist) community = { rounds, groupMatches, champion, finalist };
   }
 
+  let stats: TournamentPage["stats"] = null;
+  const storedStats = (row.stats as StoredTournamentStats | null) ?? null;
+  if (row.plays >= COMMUNITY_MIN_PLAYS && storedStats) {
+    const rows = storedStats.entries
+      .flatMap((entry) => {
+        const side = bySeed.get(entry.seed);
+        return side ? [{ ...entry, side }] : [];
+      })
+      .sort(compareStats)
+      .map(({ side, champion, finals, won, played, typicalRound }) => ({ side, champion, finals, won, played, typicalRound }));
+    stats = { finished: storedStats.finished, finalRound: storedStats.finalRound, rows };
+  }
+
   return {
     id: row.id,
     title: row.title,
@@ -297,6 +326,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     plays: row.plays,
     minPlays: COMMUNITY_MIN_PLAYS,
     community,
+    stats,
     entries: entryRows.flatMap((entry) => (bySeed.get(entry.seed) ? [bySeed.get(entry.seed)!] : [])),
     bands: Object.fromEntries(bands),
     brackets: shown.map((bracket) => ({

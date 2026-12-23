@@ -513,3 +513,19 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   `tournamentPreviewBracket`), no con la de ese cuadro, que su dueño puede haber cambiado: es la misma partida que en la página del torneo, con
   la misma copia del navegador, y se guarda allí (la intención `torneo` vuelve a `/tournaments/<id>?guardar=1`), con el título del torneo. Sin
   página del torneo (un oficial retirado) queda la invitación con la intención de Lámina.
+
+## Estadísticas del torneo (`add-tournament-stats`, 2026-12-23)
+
+- **Qué.** La página de un torneo de cuadro suma la sección «Estadísticas»: una tabla con cada participante y cuántas veces lo eligieron campeón,
+  cuántas llegó a la final (las dos con su porcentaje sobre los cuadros terminados), sus cruces ganados sobre jugados y hasta dónde llega
+  normalmente («Llega a»). Ordenada por campeón, final, cruces y siembra.
+- **Qué cuenta.** Los mismos cuadros que el cuadro de la comunidad (visibles, de cuentas activas, de cualquier audiencia, sin nombres) y solo
+  las elecciones a mano: los cruces salen de `bracketPreferences`. Un cuadro está **terminado** si su final se eligió a mano; solo los terminados
+  suman campeón, final y ronda alcanzada. La ronda alcanzada se lee del cuadro tal como quedó (la ronda en la que perdió, campeón si ganó la
+  final, fase de grupos si no pasó) y «Llega a» es su mediana baja (con un número par, la menor de las dos centrales).
+- **Umbral.** Desde 3 jugadas, como el cuadro de la comunidad: con 1 o 2, la tabla dejaría ver las elecciones de un cuadro concreto, que puede
+  ser privado.
+- **Cálculo.** Función pura `tournamentStats` (`src/lib/brackets/stats.ts`, con tests y propiedades) en el mismo `recomputeTournament` que el
+  cuadro de la comunidad; se guarda por siembra en `tournament.stats` (migración `0123`, que marcó todos los torneos como viejos para que se
+  calculen al abrir su página). `getTournamentPage` las devuelve ya ordenadas (`compareStats`); la tabla es `TournamentStatsTable`.
+- **No entra:** estadísticas entre torneos, por persona, gráficos, ligas y torneos en vivo.

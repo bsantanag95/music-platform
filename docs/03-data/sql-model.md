@@ -1583,6 +1583,9 @@ atómicas desde `src/db/shared-limits.ts`.
 - `tournament`: `entity_type` (`artist`/`release-group`/`recording`), `size` (4..64, potencia de 2), `origin_list_id → user_list ON DELETE
   SET NULL` (el cuadro que lo creó; da el título), resultado guardado (`plays`, `champion_seed`, `finalist_seed`, `result` JSONB con los
   cruces por siembra, `computed_at`) y versiones `change_version` / `computed_version`: el resultado está viejo mientras la primera sea mayor.
+- `tournament.stats` (migración `0123`, openspec `add-tournament-stats`): JSONB con las estadísticas por participante que guarda el mismo
+  recálculo que `result` (`finished`, `finalRound` y por siembra `champion`, `finals`, `won`, `played`, `typicalRound`); nulo hasta el primer
+  recálculo. La migración sube `change_version` de todos los torneos para que se calculen al abrir su página.
 - `tournament.instrument` (migración `0120`, openspec `add-musician-tournaments`, ADR 0090): `guitar`/`bass`/`drums`/`keyboards`/`vocals`, o nulo
   si no es un torneo de músicos (`chk_tournament_instrument`); solo con `entity_type = 'artist'` (`chk_tournament_instrument_artist`).
 - `tournament_entry (tournament_id, seed)`: participantes con la siembra de origen; arco exclusivo `artist_id`/`release_group_id`/
