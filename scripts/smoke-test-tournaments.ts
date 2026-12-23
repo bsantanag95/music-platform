@@ -188,6 +188,26 @@ void runSmoke({
     check(page?.brackets.length === 1 && page.title === "Mundial smoke", "la página lista solo los cuadros públicos y toma el título del original");
     check((await tournaments.getTournamentPage(tournamentId, leo.id))?.viewerBracketId === leoPlay.bracket.id, "quien ya jugó ve su cuadro");
 
+    // Estadísticas (add-tournament-stats): 3 cuadros terminados. Campeón: 3 dos veces (Leo, Mia) y 4 una (Ana).
+    const stats = page?.stats;
+    const statsOf = (id: string) => stats?.rows.find((row) => row.side.id === id);
+    check(stats?.finished === 3 && stats.finalRound === 2, "estadísticas sobre 3 cuadros terminados, final en la ronda 2");
+    check(
+      stats?.rows.map((row) => row.side.id).join() === [a3, a4, a1, a2].join(),
+      "la tabla se ordena por veces campeón, luego final, luego cruces",
+    );
+    check(
+      JSON.stringify(statsOf(a3) && { ...statsOf(a3), side: undefined }) ===
+        JSON.stringify({ champion: 2, finals: 3, won: 5, played: 6, typicalRound: 3 }),
+      "el 3: campeón 2 veces, en las 3 finales, 5 de 6 cruces, llega a campeón",
+    );
+    check(
+      JSON.stringify(statsOf(a4) && { ...statsOf(a4), side: undefined }) ===
+        JSON.stringify({ champion: 1, finals: 2, won: 3, played: 5, typicalRound: 2 }),
+      "el 4: campeón 1 vez, 2 finales, 3 de 5 cruces, llega a la final (mediana de cuartos, final y campeón)",
+    );
+    check(statsOf(a2)?.won === 0 && statsOf(a2)?.played === 3 && statsOf(a2)?.typicalRound === 1, "el 2 pierde sus 3 cruces y se queda en la primera ronda");
+
     // Resolver a mano después de resolver por notas pasa a contar.
     const zoePlay = await tournaments.playTournament(zoe.id, tournamentId, { title: "Mundial smoke" });
     await play(zoePlay.bracket, zoe.id, [a4, a3, a3], true);
@@ -197,6 +217,11 @@ void runSmoke({
     await brackets.setBracketPicks(zoePlay.bracket.id, zoe.id, [{ round: 2, slot: 0, winner: zoeItem }]);
     await recompute.recomputeTournament(tournamentId);
     check((await versions(tournamentId)).plays === 4, "elegir a mano un cruce resuelto por notas pasa a contar");
+    const withZoe = (await tournaments.getTournamentPage(tournamentId, null))?.stats;
+    check(
+      withZoe?.finished === 4 && withZoe.rows.find((row) => row.side.id === a3)?.played === 7,
+      "con la final a mano, el cuadro de Zoe pasa a estar terminado, pero sus cruces automáticos no suman",
+    );
 
     // Moderación y desactivación dejan de contar (los triggers marcan el resultado como viejo).
     const beforeHide = await versions(tournamentId);

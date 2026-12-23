@@ -597,6 +597,17 @@
     "communityTitle": "Cuadro de la comunidad",
     "communityChampion": "Campeón de la comunidad",
     "communityHint": "Cada cruce lo gana quien tiene más votos directos contra el otro. Sin votos directos, se estima con todas las jugadas del torneo; si tampoco alcanza, decide la nota media y luego la siembra.",
+    "stats": {
+      "title": "Estadísticas",
+      "participant": "Participante",
+      "champion": "Campeón",
+      "finals": "Final",
+      "matches": "Cruces",
+      "reach": "Llega a",
+      "share": "{count} · {percent} %",
+      "record": "{won}/{played} · {percent} %",
+      "hint": "{count, plural, =0 {Todavía no hay cuadros terminados: «Campeón», «Final» y «Llega a» se calculan sobre los cuadros con la final elegida a mano.} one {Sobre # cuadro terminado (con la final elegida a mano). «Cruces» suma todos los duelos elegidos a mano; lo automático no cuenta. «Llega a» es hasta dónde llega normalmente.} other {Sobre # cuadros terminados (con la final elegida a mano). «Cruces» suma todos los duelos elegidos a mano; lo automático no cuenta. «Llega a» es hasta dónde llega normalmente.}}"
+    },
     "communityHintMusicians": "Cada cruce lo gana quien tiene más votos directos contra el otro. Sin votos directos, se estima con todas las jugadas del torneo; si tampoco alcanza, decide la siembra.",
     "missingPlays": "{count, plural, one {Falta # jugada para ver el cuadro de la comunidad.} other {Faltan # jugadas para ver el cuadro de la comunidad.}}",
     "matchVotes": "{count, plural, =0 {Sin votos directos} one {# voto} other {# votos}}",

@@ -191,7 +191,8 @@ mira `performance.now()`/`hrtime`):
   llega, cambiar una borra las dependientes), la FK compuesta del ganador, que cambiar la siembra borra las elecciones, la visibilidad
   (nace privado) y la imagen solo texto.
 - `smoke-test-tournaments.ts` (cambios `add-tournaments-phase2` y `add-anonymous-tournament-play`, que suma el cuadro de vista previa y guardar lo
-  jugado sin sesión: elecciones aplicadas, existente intacto, descartadas si no encajan) crea cuatro artistas sintéticos (MBID
+  jugado sin sesión: elecciones aplicadas, existente intacto, descartadas si no encajan; y `add-tournament-stats`, las estadísticas por
+  participante con cifras conocidas) crea cuatro artistas sintéticos (MBID
   `5e0ce000-0000-4000-8000-00000000b7b1…4`) y siete usuarios `smoke_tourn_*` con cuadros, elecciones, un duelo y un voto, y los borra al terminar (también si falla): primero los
   usuarios, después el duelo y el torneo (sobreviven a los cuadros y referencian el catálogo con `RESTRICT`) y al final los artistas. Si se
   interrumpió, aplicar las sentencias de la cabecera del script. Necesita la migración `0114`. Verifica que crear un cuadro crea su torneo,

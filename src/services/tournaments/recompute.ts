@@ -10,6 +10,8 @@ import { db } from "@/db";
 import { appUser, bracketPick, rating, tournament, tournamentEntry, userList, userListItem } from "@/db/schema";
 import type { TournamentEntityType } from "@/db/schema";
 import { bracketPreferences, resolveCommunityBracket, type CommunityBasis, type Preference } from "@/lib/brackets/community";
+import { bracketFinalRound, bracketFormat, type BracketSize } from "@/lib/brackets/seed";
+import { tournamentStats, type StatsBracket } from "@/lib/brackets/stats";
 
 /** Un cruce del cuadro de la comunidad, guardado con siembras de origen. */
 export interface StoredCommunityMatch {
@@ -20,6 +22,13 @@ export interface StoredCommunityMatch {
   winner: number;
   directVotes: number;
   basis: CommunityBasis;
+}
+
+/** Las estadísticas guardadas (add-tournament-stats), por siembra como `result`. */
+export interface StoredTournamentStats {
+  finished: number;
+  finalRound: number;
+  entries: Array<{ seed: number; champion: number; finals: number; won: number; played: number; typicalRound: number | null }>;
 }
 
 const RATING_COLUMN = {
@@ -98,6 +107,8 @@ export async function recomputeTournament(id: string): Promise<void> {
     const itemsByList = groupBy(items, (item) => item.listId);
     const picksByList = groupBy(picks, (pick) => pick.listId);
     const preferences: Preference[] = [];
+    // Los mismos cuadros, traducidos a participantes, para las estadísticas.
+    const statsBrackets: StatsBracket[] = [];
     let plays = 0;
     for (const listId of listIds) {
       const own = itemsByList.get(listId) ?? [];
@@ -114,7 +125,20 @@ export async function recomputeTournament(id: string): Promise<void> {
       });
       if (found.length > 0) plays++;
       preferences.push(...found);
+      statsBrackets.push({
+        items: own.map((item) => item.ref),
+        picks: (picksByList.get(listId) ?? []).flatMap((pick) => {
+          const winner = refOf.get(pick.winner);
+          return winner ? [{ round: pick.round, slot: pick.slot, winner, automatic: pick.automatic }] : [];
+        }),
+      });
     }
+    const computed = tournamentStats(refs, statsBrackets, row.format, bracketFinalRound(bracketFormat(row.size as BracketSize, row.format)));
+    const stats: StoredTournamentStats = {
+      finished: computed.finished,
+      finalRound: computed.finalRound,
+      entries: [...computed.byParticipant].map(([ref, entry]) => ({ seed: seedOf.get(ref)!, ...entry })),
+    };
 
     // En un torneo de músicos no desempata: la nota de un artista no dice cómo toca (ADR 0090). Decide la siembra.
     const house = row.instrument ? new Map<string, number>() : await houseScores(tx, row.entityType, refs);
@@ -139,6 +163,7 @@ export async function recomputeTournament(id: string): Promise<void> {
         championSeed: seedOf.get(community.champion)!,
         finalistSeed: seedOf.get(community.finalist)!,
         result,
+        stats,
       })
       .where(eq(tournament.id, id));
   });

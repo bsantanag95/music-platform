@@ -8,6 +8,7 @@ import { LaminaCtaActions } from "@/components/laminas/LaminaCta";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 import { SaveAnonymousPlay } from "@/components/laminas/SaveAnonymousPlay";
 import { SourceAttribution } from "@/components/layout/SourceAttribution";
+import { TournamentStatsTable } from "@/components/tournaments/TournamentStatsTable";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
@@ -161,6 +162,16 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
           </>
         )}
       </section>
+
+      {page.stats ? (
+        // Desde las jugadas mínimas, como el cuadro de la comunidad (add-tournament-stats).
+        <section className="flex flex-col gap-3" aria-labelledby="estadisticas">
+          <h2 id="estadisticas" className="font-display text-xl text-paper">
+            {t("stats.title")}
+          </h2>
+          <TournamentStatsTable stats={page.stats} subtitleOf={subtitleOf} />
+        </section>
+      ) : null}
 
       {page.brackets.length > 0 ? (
         <section className="flex flex-col gap-3" aria-labelledby="cuadros">

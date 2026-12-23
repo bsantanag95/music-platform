@@ -1495,6 +1495,8 @@ export const tournament = pgTable(
     championSeed: smallint("champion_seed"),
     finalistSeed: smallint("finalist_seed"),
     result: jsonb("result"),
+    /** Estadísticas por participante (0123, add-tournament-stats): `StoredTournamentStats`. Nulo hasta el primer recálculo. */
+    stats: jsonb("stats"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
