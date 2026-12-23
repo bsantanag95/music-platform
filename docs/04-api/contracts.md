@@ -1212,7 +1212,9 @@ Lista paginada del diario propio en orden cronológico descendente. Cada entrada
 con `{ type, id, title, subtitle, artistId, coverThumbUrl }`, `isHighlighted` e `inWantToListen`.
 
 - `coverThumbUrl` depende del tipo (`redesign-diary-page`): la carátula del álbum; para una canción,
-  la carátula de un álbum que la contiene; para un artista, su foto. `null` si no hay imagen.
+  la carátula de un álbum que la contiene; para un artista, su foto (una foto retirada a pedido no se lee) o, sin foto, la
+  carátula del disco que lo representa con `imageKind: "cover"` (`add-artist-portrait-fallback`; el campo solo viene en ese
+  caso y el cliente la dibuja cuadrada, no en círculo). `null` si no hay imagen.
 - `inWantToListen` dice si el objetivo está en Want to Listen del propio usuario (siempre `false`
   para canciones). Solo lo trae esta lectura y las respuestas de las mutaciones propias; el diario
   de un perfil (`GET /api/users/[username]/diary`) no lo expone.
@@ -1622,7 +1624,9 @@ toda la lista, calculada **sin** el filtro de tipo. `artistName`/`artistId` son 
 un álbum (`null` en entradas de artista).
 Desde `redesign-want-to-listen-views`, `target` también trae `year` (año de primera publicación) y `category`
 (`studio` | `single_ep` | `compilation` | `live_other`) de un álbum (`null` en artistas), y `coverThumbUrl` de una
-entrada de **artista** es su foto (`artist.photo_url`, `null` si no tiene; antes siempre `null`).
+entrada de **artista** es su foto (`artist.photo_url`, `null` si no tiene; antes siempre `null`). Sin foto (o con la foto
+retirada) es la carátula del disco que lo representa y `target.imageKind` vale `"cover"` (`add-artist-portrait-fallback`;
+el campo solo viene en ese caso y el cliente la dibuja cuadrada); sin ninguna carátula, `null`.
 **400** con `VALIDATION_ERROR` si `type` o `sort` no son válidos (o la paginación). **401** con `AUTH_REQUIRED` sin
 sesión.
 

@@ -15,6 +15,17 @@ const mocks = vi.hoisted(() => ({
 
 import { withSortAt } from "@/test/feed-rows";
 vi.mock("@/db", () => ({ db: mocks.db }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): el resolvedor real consulta la base;
+// aquí se simula con un mapa artista → miniatura, vacío por defecto.
+const portraitCovers = vi.hoisted(() => ({ byArtist: new Map<string, string>() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({
+  withArtistCovers: async <T extends { artistId: string | null; artistPhoto?: string | null }>(rows: T[]) =>
+    rows.map((row) => ({
+      ...row,
+      artistCover: row.artistId && !row.artistPhoto ? (portraitCovers.byArtist.get(row.artistId) ?? null) : null,
+    })),
+}));
+
 
 // innerJoin()/leftJoin()×n.where().orderBy().limit() → terminal de cada query de Inicio
 function sourceQuery(rows: unknown[]) {
@@ -158,6 +169,26 @@ describe("servicio de datos de Inicio", () => {
         rating: { stars: "4.5", detailedScore: 88 },
       });
       expect(listens[1]!.rating).toBeNull();
+    });
+
+    // openspec: add-artist-portrait-fallback
+    it("un artista sin foto muestra la carátula que lo representa en el estante", async () => {
+      const artistId = "00000000-0000-4000-8000-000000000a77";
+      portraitCovers.byArtist.set(artistId, "/covers/sin-foto.webp");
+      mocks.db.select
+        .mockReset()
+        .mockReturnValueOnce(
+          sourceQuery([
+            { ...row("la", rg(1), "x"), artistId, releaseGroupId: null, artistName: "Ammar", artistPhoto: null },
+            { ...row("lb", rg(2), "y"), artistId: "00000000-0000-4000-8000-000000000a78", releaseGroupId: null, artistName: "Con foto", artistPhoto: "https://example.com/foto.webp" },
+          ]),
+        )
+        .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn().mockResolvedValue([]) })) });
+
+      const listens = await listMyRecentListens("u1");
+
+      expect(listens.map((listen) => listen.target.coverThumbUrl)).toEqual(["/covers/sin-foto.webp", "https://example.com/foto.webp"]);
+      portraitCovers.byArtist.clear();
     });
 
     it("respeta el límite", async () => {

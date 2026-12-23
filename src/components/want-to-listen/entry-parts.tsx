@@ -27,6 +27,10 @@ export function EntryMedia({
     return <CoverThumb cover={entry.target.coverThumbUrl} label="" className={className} priority={priority} />;
   }
   if (entry.target.coverThumbUrl) {
+    // Carátula de respaldo de un artista sin foto (add-artist-portrait-fallback): cuadrada, no en círculo.
+    if (entry.target.imageKind === "cover") {
+      return <CoverThumb cover={entry.target.coverThumbUrl} label="" className={className} priority={priority} />;
+    }
     return (
       <CoverThumb
         cover={entry.target.coverThumbUrl}

@@ -222,7 +222,7 @@ Una grilla fija de cuatro columnas que no se parte en ningún ancho:
 1. **Fecha:** día y día de la semana abreviado, solo cuando cambia respecto de la fila anterior del
    mes; la fecha completa y la relativa quedan como valor accesible.
 2. **Carátula según el tipo:** la del álbum; la de un álbum que contiene la canción; la foto del
-   artista, en círculo. Sin imagen, el disco de vinilo (en círculo para artistas). El diario del perfil
+   artista, en círculo (sin foto o con la foto retirada: la carátula del disco que lo representa, cuadrada, con `target.imageKind: "cover"`; `add-artist-portrait-fallback`). Sin imagen, el disco de vinilo (en círculo para artistas). El diario del perfil
    usa las mismas imágenes.
 3. **Cuerpo:** el título manda, con la reacción a su lado como ícono ámbar (nombre accesible y
    `title`); debajo, «Artista · Tipo · Contexto» y la audiencia como ícono. La impresión, como cita.
@@ -304,7 +304,7 @@ La Fase 3 (`redesign-want-to-listen-views`) rehace las entradas y sus acciones:
   estado del lote), Añadir a una lista (abre el panel bajo la entrada) y Quitar de Pendientes.
 - **Quitar** es inmediato y el aviso ofrece **Deshacer** durante 6 s (vuelve a anotar; la fecha se reinicia). Un solo
   aviso a la vez.
-- **Datos:** foto del artista en círculo (la inicial como respaldo), «artista · año · tipo» del álbum y «anotado hace
+- **Datos:** foto del artista en círculo (sin foto, la carátula que lo representa, cuadrada, con `imageKind: "cover"`; solo sin ninguna, la inicial), «artista · año · tipo» del álbum y «anotado hace
   X». Un artista con recorrido lleva la etiqueta «Discografía en curso».
 - **Detallada** con filas separadas por línea y solo el `⋯` como acción; **Índice**
   como tabla (Título, Artista, Año, Anotado; en móvil solo Título y acciones); **Gráfico** con el `⋯` sobre la

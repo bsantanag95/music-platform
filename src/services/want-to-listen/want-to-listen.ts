@@ -1,3 +1,4 @@
+import { withArtistCovers } from "@/services/catalog/artist-portrait-covers";
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { artist, releaseGroup, wantToListenEntry } from "@/db/schema";
@@ -226,7 +227,7 @@ export async function listMyWantToListen(
     countByType(userId),
   ]);
 
-  const items = rows.slice(0, pageSize).map(serializeEntry);
+  const items = (await withArtistCovers(rows.slice(0, pageSize))).map(serializeEntry);
 
   // Álbumes cuya carátula sigue siendo un hotlink a Cover Art Archive: se espejan al terminar la
   // respuesta, para que la próxima visita ya use el storage propio.
@@ -247,7 +248,8 @@ const ENTRY_ROW_SELECT = {
   artistId: wantToListenEntry.artistId,
   releaseGroupId: wantToListenEntry.releaseGroupId,
   artistName: artist.name,
-  artistPhoto: artist.photoUrl,
+  // Una foto retirada a pedido no se lee: sin ella, la carátula de respaldo (`withArtistCovers`).
+  artistPhoto: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
   creditedArtist: PRIMARY_ARTIST_NAME,
   creditedArtistId: PRIMARY_ARTIST_ID,
   releaseTitle: releaseGroup.title,
@@ -270,7 +272,7 @@ async function getOwnedEntry(id: string, userId: string): Promise<WantToListenEn
     .limit(1);
 
   if (!row) throw new ApiError("WANT_TO_LISTEN_TARGET_INVALID", 404, "La entrada no existe");
-  return serializeEntry(row);
+  return serializeEntry((await withArtistCovers([row]))[0]!);
 }
 
 function serializeEntry(row: {
@@ -280,6 +282,8 @@ function serializeEntry(row: {
   releaseGroupId: string | null;
   artistName: string | null;
   artistPhoto?: string | null;
+  /** Carátula de respaldo de un artista sin foto (`withArtistCovers`). */
+  artistCover?: string | null;
   creditedArtist: string | null;
   creditedArtistId: string | null;
   releaseTitle: string | null;
@@ -292,7 +296,9 @@ function serializeEntry(row: {
   const title = row.artistId ? (row.artistName ?? "") : (row.releaseTitle ?? "");
   // La foto del artista va en el mismo campo que la carátula del álbum, como en el Diario
   // (openspec: redesign-want-to-listen-views).
-  const coverThumbUrl = row.artistId ? (row.artistPhoto ?? null) : row.releaseCover;
+  // Sin foto, la carátula que lo representa (openspec: add-artist-portrait-fallback), marcada para dibujarla cuadrada.
+  const coverThumbUrl = row.artistId ? (row.artistPhoto ?? row.artistCover ?? null) : row.releaseCover;
+  const isCover = Boolean(row.artistId && !row.artistPhoto && row.artistCover);
 
   return {
     id: row.id,
@@ -302,6 +308,7 @@ function serializeEntry(row: {
       id: targetId,
       title,
       coverThumbUrl,
+      ...(isCover ? { imageKind: "cover" as const } : {}),
       artistName: row.artistId ? null : row.creditedArtist,
       artistId: row.artistId ? null : row.creditedArtistId,
       year: row.artistId ? null : (row.releaseYear ?? null),

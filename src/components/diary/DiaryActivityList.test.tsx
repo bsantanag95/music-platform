@@ -269,6 +269,15 @@ describe("DiaryActivityList", () => {
     expect(shapes).toEqual(["round", "square"]);
   });
 
+  // openspec: add-artist-portrait-fallback
+  it("un artista sin foto con carátula de respaldo (imageKind: cover) va cuadrado, no estirado a círculo", () => {
+    const artist = initial.entries[0]!;
+    const withCover: ListenEntry = { ...artist, target: { ...artist.target, coverThumbUrl: "/covers/sin-foto.webp", imageKind: "cover" } };
+    const { container } = renderWithQuery(<DiaryActivityList initial={{ ...initial, entries: [withCover] }} />);
+    expect(artist.target.type).toBe("artist");
+    expect(Array.from(container.querySelectorAll("[data-cover-shape]")).map((node) => node.getAttribute("data-cover-shape"))).toEqual(["square"]);
+  });
+
   it("editar es un ícono siempre visible con nombre accesible 'Editar'", () => {
     renderWithQuery(<DiaryActivityList initial={initial} />);
     expect(screen.getAllByRole("button", { name: "Editar" })).toHaveLength(2);
