@@ -14,6 +14,16 @@ const mocks = vi.hoisted(() => ({ select: vi.fn(), getProfileByUsername: vi.fn()
 vi.mock("@/db", () => ({ db: { select: mocks.select } }));
 vi.mock("@/services/storage/avatar-urls", () => ({ resolveImageUrls: async () => new Map<string, string>() }));
 vi.mock("@/services/feed/feed", () => ({ PRIMARY_ARTIST_SQL: () => ({}) }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): el resolvedor real consulta la base;
+// aquí se simula con un mapa artista → miniatura, vacío por defecto.
+const portraitCovers = vi.hoisted(() => ({ byArtist: new Map<string, string>() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({
+  resolveArtistPortraitCovers: async (ids: string[]) =>
+    new Map(ids.flatMap((id) => (portraitCovers.byArtist.has(id) ? [[id, { id: "rg", title: "t", thumbUrl: portraitCovers.byArtist.get(id)! }]] : []))),
+  withPortraitCovers: async <T extends { id: string; photoUrl: string | null }>(rows: T[]) =>
+    rows.map((row) => ({ ...row, coverUrl: row.photoUrl ? null : (portraitCovers.byArtist.get(row.id) ?? null) })),
+}));
+
 vi.mock("@/services/social/profiles", () => ({ getProfileByUsername: mocks.getProfileByUsername }));
 
 // Cadena keyed por tabla, salvo user_follow que necesita respuestas
@@ -225,5 +235,27 @@ describe("getProfileAffinity", () => {
     expect(affinity?.sharedFollowedArtists).toEqual([
       { type: "artist", id: "a1", title: "Radiohead", artistName: null, coverThumbUrl: null },
     ]);
+  });
+
+  // openspec: add-artist-portrait-fallback
+  it("un artista en común sin foto usa la carátula que lo representa, marcada cuadrada; con foto, la foto", async () => {
+    mocks.getProfileByUsername.mockResolvedValue(accessible);
+    rowsByTable.favorite = [];
+    rowsByTable.rating = [];
+    followQueue = [[]];
+    rowsByTable.artist_follow = [{ id: "a1" }, { id: "a2" }];
+    rowsByTable.artist = [
+      { id: "a1", name: "Radiohead", photoUrl: null },
+      { id: "a2", name: "Blur", photoUrl: "https://upload.wikimedia.org/blur.jpg" },
+    ];
+    portraitCovers.byArtist.set("a1", "/covers/radiohead.webp");
+
+    const affinity = await getProfileAffinity("ana", "viewer");
+
+    expect(affinity?.sharedFollowedArtists).toEqual([
+      { type: "artist", id: "a1", title: "Radiohead", artistName: null, coverThumbUrl: "/covers/radiohead.webp", imageKind: "cover" },
+      { type: "artist", id: "a2", title: "Blur", artistName: null, coverThumbUrl: "https://upload.wikimedia.org/blur.jpg" },
+    ]);
+    portraitCovers.byArtist.clear();
   });
 });

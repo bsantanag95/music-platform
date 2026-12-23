@@ -887,7 +887,9 @@ el propio dueño, ante bloqueo, o si no hay ninguna coincidencia. El hint de seg
 común aparece también en el aviso de perfil privado, y los artistas en común alimentan además
 la insignia "tú también" de «Artistas seguidos». En la cabecera se muestra en una sola línea
 (`ProfileAffinity compact`): el número de seguidores en común junto al rótulo y cada grupo como
-miniaturas con el nombre de tooltip (fotos de artista incluidas).
+miniaturas con el nombre de tooltip (fotos de artista incluidas; un artista sin foto, o con la foto retirada, usa la carátula
+del disco que lo representa, cuadrada, `add-artist-portrait-fallback`). El artista definitorio de la Tarjeta de Identidad
+sigue la misma regla.
 
 ## Diario
 

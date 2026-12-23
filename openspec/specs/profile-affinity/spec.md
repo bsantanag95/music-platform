@@ -44,6 +44,16 @@ están vacíos.
 - **WHEN** existe una relación de bloqueo entre el visitante y el dueño
 - **THEN** no se calcula ni se muestra el bloque de afinidad
 
+### Requirement: Imagen de los artistas en común
+
+Un artista de las coincidencias (por ejemplo, un artista seguido por ambos) SHALL mostrar su foto en círculo y, sin foto
+o con la foto retirada a pedido, la carátula del disco que lo representa (`add-artist-portrait-fallback`, resuelta en
+lote), cuadrada y no estirada a círculo. Sin ninguna carátula, la miniatura queda vacía como hasta ahora.
+
+#### Scenario: Artista en común sin foto
+- **WHEN** un artista seguido por ambos no tiene foto pero sí un disco con carátula
+- **THEN** su miniatura es esa carátula, cuadrada
+
 ### Requirement: Seguidores en común en el aviso de perfil privado
 
 El aviso de perfil privado mostrado a un visitante autenticado no autorizado SHALL indicar,

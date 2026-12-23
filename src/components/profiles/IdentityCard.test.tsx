@@ -66,6 +66,20 @@ describe("IdentityCard", () => {
     ]);
   });
 
+  // openspec: add-artist-portrait-fallback
+  it("el artista con foto va en círculo; con la carátula de respaldo (imageKind: cover), cuadrada", async () => {
+    const withPhoto = { ...artist, coverThumbUrl: "https://upload.wikimedia.org/foto.jpg" };
+    const { unmount } = renderWithIntl(await IdentityCard({ identityCard: { artist: withPhoto, album: null, anthem: null } }));
+    expect(screen.getByTestId("cover").className).toContain("rounded-full");
+    unmount();
+
+    renderWithIntl(
+      await IdentityCard({ identityCard: { artist: { ...artist, coverThumbUrl: "/covers/sin-foto.webp", imageKind: "cover" }, album: null, anthem: null } }),
+    );
+    expect(screen.getByTestId("cover").className).not.toContain("rounded-full");
+    expect(screen.getByTestId("cover").className).toContain("rounded-md");
+  });
+
   it("va bajo el rótulo «Identidad musical» (spec social-profiles, 'Cabecera del perfil')", async () => {
     renderWithIntl(await IdentityCard({ identityCard: { artist, album, anthem } }));
     expect(screen.getByRole("heading", { name: "identityCard.heading" })).toBeInTheDocument();

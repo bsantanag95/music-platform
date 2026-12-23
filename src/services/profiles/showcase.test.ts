@@ -30,6 +30,16 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("@/services/feed/feed", () => ({ PRIMARY_ARTIST_SQL: () => ({}), RECORDING_COVER_SQL: () => ({}) }));
+// Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): el resolvedor real consulta la base;
+// aquí se simula con un mapa artista → miniatura, vacío por defecto.
+const portraitCovers = vi.hoisted(() => ({ byArtist: new Map<string, string>() }));
+vi.mock("@/services/catalog/artist-portrait-covers", () => ({
+  resolveArtistPortraitCovers: async (ids: string[]) =>
+    new Map(ids.flatMap((id) => (portraitCovers.byArtist.has(id) ? [[id, { id: "rg", title: "t", thumbUrl: portraitCovers.byArtist.get(id)! }]] : []))),
+  withPortraitCovers: async <T extends { id: string; photoUrl: string | null }>(rows: T[]) =>
+    rows.map((row) => ({ ...row, coverUrl: row.photoUrl ? null : (portraitCovers.byArtist.get(row.id) ?? null) })),
+}));
+
 
 function chainFor() {
   let table = "";
@@ -201,6 +211,28 @@ describe("getShowcase", () => {
 
     expect(showcase.identityCard.artist).toMatchObject({ type: "artist", id: "a9", title: "Boygenius" });
     expect(showcase.identityCard.album).toBeNull();
+  });
+
+  // openspec: add-artist-portrait-fallback
+  it("un artista definitorio sin foto usa la carátula que lo representa, marcada cuadrada; con foto, la foto", async () => {
+    rowsByTable.user_pinned_item = [];
+    rowsByTable.user_showcase = [{ anthemRecordingId: null, definingArtistId: "a9", definingReleaseGroupId: null }];
+    rowsByTable.artist = [{ name: "Boygenius", photoUrl: null }];
+    portraitCovers.byArtist.set("a9", "/covers/boygenius.webp");
+
+    const sinFoto = await getShowcase("u1");
+    expect(sinFoto.identityCard.artist).toMatchObject({ coverThumbUrl: "/covers/boygenius.webp", imageKind: "cover" });
+
+    rowsByTable.artist = [{ name: "Boygenius", photoUrl: "https://upload.wikimedia.org/b.jpg" }];
+    const conFoto = await getShowcase("u1");
+    expect(conFoto.identityCard.artist).toMatchObject({ coverThumbUrl: "https://upload.wikimedia.org/b.jpg" });
+    expect(conFoto.identityCard.artist).not.toHaveProperty("imageKind");
+
+    rowsByTable.artist = [{ name: "Boygenius", photoUrl: null }];
+    portraitCovers.byArtist.clear();
+    const sinNada = await getShowcase("u1");
+    expect(sinNada.identityCard.artist).toMatchObject({ coverThumbUrl: null });
+    expect(sinNada.identityCard.artist).not.toHaveProperty("imageKind");
   });
 
   it("resuelve el álbum definitorio con carátula y artista acreditado", async () => {
