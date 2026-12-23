@@ -25,7 +25,8 @@ import { listEntityDuels, resolveSides, type DuelSideView, type EntityDuel } fro
 import { ApiError } from "@/lib/api/errors";
 import { CURATOR_USERNAME } from "@/services/discovery/constants";
 import type { Instrument } from "@/lib/musicians";
-import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail } from "@/services/laminas/brackets";
+import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail, type BracketPickInput } from "@/services/laminas/brackets";
+import { listenLinksOf } from "@/services/listen-links/read";
 import { ensureTournamentFresh, type StoredCommunityMatch } from "./recompute";
 
 /** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
@@ -398,8 +399,8 @@ export async function getEntityTournaments(
 export async function playTournament(
   viewerId: string,
   tournamentId: string,
-  input: { title: string; fromBracketId?: string },
-): Promise<{ bracket: BracketDetail; existing: boolean }> {
+  input: { title: string; fromBracketId?: string; picks?: BracketPickInput[] },
+): Promise<{ bracket: BracketDetail; existing: boolean; picksDropped?: boolean }> {
   let allowed = false;
   if (input.fromBracketId) {
     const username = await bracketOwnerUsername(input.fromBracketId);
@@ -408,7 +409,43 @@ export async function playTournament(
   }
   if (!allowed) allowed = await tournamentHasPage(tournamentId);
   if (!allowed) throw new ApiError("TOURNAMENT_NOT_FOUND", 404, "El torneo no existe");
-  return joinTournament(viewerId, tournamentId, input.title);
+  return joinTournament(viewerId, tournamentId, input.title, input.picks);
+}
+
+/**
+ * El cuadro que juega sin sesión quien abre la página de un torneo (openspec: add-anonymous-tournament-play): los participantes en su
+ * siembra, sin elecciones, con la forma de un cuadro para que la pantalla de juego sea la misma. No existe en la base: el id es el del torneo
+ * y el de cada ítem, el del participante (así lo que se juega se guarda después por participante). `null` si falta algún participante.
+ */
+export async function tournamentPreviewBracket(page: TournamentPage, title: string): Promise<BracketDetail | null> {
+  if (page.entries.length < 2) return null;
+  const listen = await listenLinksOf(page.id);
+  return {
+    id: page.id,
+    kind: "bracket",
+    title,
+    entityType: page.entityType,
+    instrument: page.instrument,
+    size: page.size as BracketDetail["size"],
+    layout: page.layout,
+    tournamentId: page.id,
+    editsListenLinks: false,
+    editsParticipants: false,
+    official: page.official,
+    audience: "private",
+    updatedAt: new Date(0).toISOString(),
+    items: page.entries.map((entry, index) => ({
+      id: entry.id,
+      position: index + 1,
+      seed: index + 1,
+      target: { id: entry.id, title: entry.name, artistName: entry.artistName, coverThumbUrl: entry.imageKind === "cover" ? entry.imageUrl : null },
+      score: null,
+      face: { imageUrl: entry.imageUrl, imageCredit: entry.imageCredit, imageKind: entry.imageKind, initials: entry.initials, color: entry.color },
+      bands: page.bands[entry.id] ?? [],
+      listen: listen.get(entry.id) ?? null,
+    })),
+    picks: [],
+  };
 }
 
 export interface BracketInvitation {

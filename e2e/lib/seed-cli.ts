@@ -26,6 +26,7 @@ async function main(): Promise<void> {
         profilePath: `/users/${USER.username}`,
         otherProfilePath: `/users/${USER.otherUsername}`,
         rivalBracketPath: `/users/${USER.otherUsername}/cards/${seeded.rivalBracketId}`,
+        rivalTournamentPath: `/tournaments/${seeded.rivalTournamentId}`,
       }),
     );
     console.log("[e2e] Datos de prueba sembrados.");

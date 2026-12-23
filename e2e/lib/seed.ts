@@ -21,7 +21,7 @@ export async function cleanupE2eData(): Promise<void> {
   const { inArray, like, or, sql } = await import("drizzle-orm");
 
   // Los usuarios primero: su borrado en cascada limpia valoraciones, listas, escuchas y marcas.
-  await db.delete(schema.appUser).where(inArray(schema.appUser.username, [USER.username, USER.otherUsername]));
+  await db.delete(schema.appUser).where(inArray(schema.appUser.username, [USER.username, USER.otherUsername, USER.guestUsername]));
   // Los duelos entre canciones sembradas (F6) y los partidos de las ligas de artistas sembrados (F11) impiden borrarlos: fuera antes,
   // con sus comentarios. Las ligas primero (sus partidos referencian los duelos con RESTRICT).
   const recordings = db.select({ id: schema.recording.id }).from(schema.recording).where(like(sql`${schema.recording.mbid}::text`, "e2e00000-%"));
@@ -78,6 +78,7 @@ export interface SeededData {
   artistId: string;
   /** Cuadro público de la otra persona, para «Arma la tuya» (F8). */
   rivalBracketId: string;
+  rivalTournamentId: string;
 }
 
 export async function seedE2eData(): Promise<SeededData> {
@@ -157,11 +158,13 @@ export async function seedE2eData(): Promise<SeededData> {
   // Usuarios: el de las pruebas y una persona pública para el flujo de perfil de terceros.
   const user = await registerUser({ username: USER.username, email: USER.email, password: USER.password });
   const other = await registerUser({ username: USER.otherUsername, email: USER.otherEmail, password: USER.password });
-  if (!user || !other) throw new Error("No se pudieron crear los usuarios de prueba");
+  // F14: alguien que juega sin sesión y después entra a guardar.
+  const guest = await registerUser({ username: USER.guestUsername, email: USER.guestEmail, password: USER.password });
+  if (!user || !other || !guest) throw new Error("No se pudieron crear los usuarios de prueba");
   // Sin onboarding pendiente: de lo contrario el login redirige a /welcome y ensucia los flujos.
   // Con 60 días de antigüedad: crear un torneo en vivo pide 30 (F12).
   const createdAt = new Date(now.getTime() - 60 * 24 * 60 * 60_000);
-  for (const id of [user.id, other.id]) {
+  for (const id of [user.id, other.id, guest.id]) {
     await db.update(schema.appUser).set({ onboardedAt: now, createdAt }).where(eq(schema.appUser.id, id));
   }
 
@@ -207,5 +210,5 @@ export async function seedE2eData(): Promise<SeededData> {
     source: { type: "picked", targetIds: soloists.map((row) => row.id) },
   });
 
-  return { userId: user.id, releaseGroupId: releaseGroup.id, artistId: artist.id, rivalBracketId: rival.id };
+  return { userId: user.id, releaseGroupId: releaseGroup.id, artistId: artist.id, rivalBracketId: rival.id, rivalTournamentId: rival.tournamentId };
 }

@@ -621,7 +621,20 @@
       "percent": "{percent}% in favour",
       "voteNow": "Vote now",
       "blockHeading": "Duels and tournaments"
-    }
+    },
+    "anonPlay": "Play",
+    "anonContinue": "Keep playing",
+    "anonReview": "See your bracket",
+    "anonChampion": "Your champion: {name}",
+    "anonSave": "Save your bracket",
+    "anonLogin": "I have an account",
+    "anonHint": "You don't need an account to play: your picks are saved only in this browser.",
+    "anonSaveHint": "It's saved only in this browser and doesn't count toward the community yet. With an account you keep it and your picks count.",
+    "saveLocal": "Save what you played without an account",
+    "saving": "Saving your bracket…",
+    "saveFailed": "Your bracket couldn't be saved. Try again.",
+    "saveKept": "You already had a bracket in this tournament: yours was kept and what you played without an account was discarded.",
+    "saveDropped": "The tournament changed since you played it: your bracket was saved, but without your picks."
   },
   "community": {
     "tabsLabel": "Lists sections",

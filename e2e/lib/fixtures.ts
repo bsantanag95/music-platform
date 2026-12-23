@@ -27,6 +27,9 @@ export const USER = {
   /** Otro usuario público, para el flujo de perfil de terceros. */
   otherUsername: "e2e_vecina",
   otherEmail: "e2e_vecina@example.test",
+  /** Una cuenta que nunca jugó nada: guarda el torneo jugado sin sesión (F14). */
+  guestUsername: "e2e_invitada",
+  guestEmail: "e2e_invitada@example.test",
 };
 
 export const LIST_TITLE = "Lista E2E de Prueba";
@@ -57,4 +60,6 @@ export interface SeedPaths {
   otherProfilePath: string;
   /** Página pública del cuadro de la otra persona (F8). */
   rivalBracketPath: string;
+  /** Página del torneo de ese cuadro (F14). */
+  rivalTournamentPath: string;
 }

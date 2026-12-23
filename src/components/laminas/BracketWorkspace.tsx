@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { ListenLinksEditor } from "@/components/listen/ListenLinksEditor";
@@ -11,7 +10,6 @@ import { deleteLamina } from "@/lib/api/laminas";
 import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { bracketMoment, bracketProgress } from "@/lib/brackets/view";
 import { participantKind } from "@/lib/musicians";
-import { replaceUrl } from "@/lib/router-url";
 import { BracketAudience } from "./BracketAudience";
 import { BoardCredits, BracketBoard, toBoardItems } from "./BracketBoard";
 import { BracketChampion } from "./BracketChampion";
@@ -20,6 +18,7 @@ import { BracketPlay } from "./BracketPlay";
 import { OfficialBracketControls } from "./OfficialBracketControls";
 import { TierFromBracketButton } from "./TierFromBracketButton";
 import { useBracketGame } from "./use-bracket-game";
+import { usePlayView } from "./use-play-view";
 
 // La página de un cuadro propio (spec bracket-laminas, openspec: redesign-bracket-play; mockups/bracket-play-2026-12, propuesta A). Tres
 // momentos, sin pestañas: «Así quedará el cuadro» con la siembra, «Así va el cuadro» y «Así terminó el cuadro» con el campeón, compartir y
@@ -30,43 +29,6 @@ import { useBracketGame } from "./use-bracket-game";
 const QUIET = "inline-flex min-h-10 items-center font-data text-xs underline-offset-4 hover:underline disabled:opacity-50 [@media(pointer:coarse)]:min-h-11";
 const PRIMARY =
   "inline-flex min-h-12 items-center justify-center rounded bg-amber px-7 font-display text-base font-medium text-ink transition-colors hover:bg-amber-hover disabled:opacity-50 max-sm:w-full";
-
-const isPlayUrl = () => new URLSearchParams(window.location.search).get("view") === "play";
-
-/** Entrar y salir del juego con el historial del navegador. */
-function usePlayView() {
-  const params = useSearchParams();
-  const [playing, setPlaying] = useState(params.get("view") === "play");
-  const pathname = useRef<string | null>(null);
-  // Entró con el botón de la página: salir es volver atrás. Por enlace directo no hay página a la que volver.
-  const pushed = useRef(false);
-
-  useEffect(() => {
-    pathname.current = window.location.pathname;
-    const onPopState = () => {
-      if (window.location.pathname !== pathname.current) return;
-      setPlaying(isPlayUrl());
-      pushed.current = isPlayUrl();
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  return {
-    playing,
-    enter() {
-      window.history.pushState(null, "", `${window.location.pathname}?view=play`);
-      pushed.current = true;
-      setPlaying(true);
-    },
-    leave() {
-      setPlaying(false);
-      if (pushed.current) window.history.back();
-      else replaceUrl(window.location.pathname);
-      pushed.current = false;
-    },
-  };
-}
 
 export function BracketWorkspace({ initial, ownerUsername, attribution }: { initial: BracketDetail; ownerUsername: string; /** La atribución de datos y carátulas del pie, que la pantalla de juego tapa. */ attribution: ReactNode }) {
   const t = useTranslations("laminas.bracket");

@@ -23,7 +23,15 @@ export interface PendingChange {
  */
 const unsynced = new Map<string, BracketDetail>();
 
-export function useBracketGame(initial: BracketDetail) {
+/**
+ * Un cuadro que no está en la base (openspec: add-anonymous-tournament-play): quien juega sin sesión. Cada elección se aplica igual, con las
+ * reglas puras, y en vez de ir al servidor se entrega aquí (que la guarda en el navegador). Solo se juega: no hay siembra, audiencia ni enlaces.
+ */
+export interface LocalBracketStore {
+  save: (picks: BracketDetail["picks"]) => void;
+}
+
+export function useBracketGame(initial: BracketDetail, local?: LocalBracketStore) {
   const router = useRouter();
   const [bracket, setBracket] = useState(() => unsynced.get(initial.id) ?? initial);
   const [busy, setBusy] = useState(false);
@@ -70,6 +78,11 @@ export function useBracketGame(initial: BracketDetail) {
     const live = picks.reduce((current, pick) => applyPick(ids, current, pick, layout)?.picks ?? current, bracket.picks as { round: number; slot: number; winner: string }[]);
     const origin = new Map([...bracket.picks, ...picks].map((pick) => [`${pick.round}:${pick.slot}`, pick.automatic ?? false]));
     const optimistic = live.map(({ round, slot, winner }) => ({ round, slot, winner, automatic: origin.get(`${round}:${slot}`) ?? false }));
+    if (local) {
+      setBracket({ ...bracket, picks: optimistic });
+      local.save(optimistic);
+      return Promise.resolve(true);
+    }
     return run(() => setBracketPicks(bracket.id, picks), { ...bracket, picks: optimistic });
   }
 
@@ -104,7 +117,12 @@ export function useBracketGame(initial: BracketDetail) {
       return picks.length > 0 ? save(picks) : Promise.resolve(true);
     },
 
-    reset: () => run(() => resetBracketPicks(bracket.id)),
+    reset: (): Promise<boolean> => {
+      if (!local) return run(() => resetBracketPicks(bracket.id));
+      setBracket({ ...bracket, picks: [] });
+      local.save([]);
+      return Promise.resolve(true);
+    },
     saveSeeds: (order: string[]) => run(() => setBracketSeeds(bracket.id, order)),
     /** Los participantes nuevos (ids del catálogo) en orden de siembra, antes de jugar. */
     saveParticipants: (targetIds: string[]) => run(() => setBracketParticipants(bracket.id, targetIds)),

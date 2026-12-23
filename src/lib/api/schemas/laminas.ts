@@ -166,8 +166,11 @@ export const BracketMutationResponseSchema = z.object({ bracket: BracketDetailSc
 export const PlayTournamentRequestSchema = z.object({
   title: z.string().trim().min(1).max(100),
   fromBracketId: z.uuid().optional(),
+  // Lo jugado sin sesión (add-anonymous-tournament-play): el ganador es el participante del torneo, no un ítem del cuadro.
+  picks: z.array(BracketPickSchema).max(127).optional(),
 });
-export const PlayTournamentResponseSchema = z.object({ bracket: BracketDetailSchema, existing: z.boolean() });
+// `picksDropped`: las elecciones de `picks` no encajaron con el torneo y el cuadro quedó sin ellas.
+export const PlayTournamentResponseSchema = z.object({ bracket: BracketDetailSchema, existing: z.boolean(), picksDropped: z.boolean().optional() });
 
 // Sugerencias por instrumento al armar el cuadro. No es una lista completa ni un ranking.
 export const MusicianSuggestionsSchema = z.object({

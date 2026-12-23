@@ -12,7 +12,7 @@ async function LoginPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ reset?: string; lamina?: string; discografia?: string; anio?: string; tier?: string; comentar?: string; duelo?: string; enfrentar?: string }>;
+  searchParams?: Promise<{ reset?: string; lamina?: string; discografia?: string; anio?: string; tier?: string; comentar?: string; duelo?: string; enfrentar?: string; torneo?: string }>;
 }) {
   const { locale } = await params;
   const { reset, ...intentParams } = (await searchParams) ?? {};

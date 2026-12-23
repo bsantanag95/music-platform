@@ -621,7 +621,20 @@
       "percent": "{percent} % a favor",
       "voteNow": "Vota ahora",
       "blockHeading": "Duelos y torneos"
-    }
+    },
+    "anonPlay": "Jugar",
+    "anonContinue": "Seguir jugando",
+    "anonReview": "Ver tu cuadro",
+    "anonChampion": "Tu campeón: {name}",
+    "anonSave": "Guarda tu cuadro",
+    "anonLogin": "Ya tengo cuenta",
+    "anonHint": "No hace falta cuenta para jugar: lo que elijas se guarda solo en este navegador.",
+    "anonSaveHint": "Está guardado solo en este navegador y todavía no suma a la comunidad. Con una cuenta lo conservas y tus elecciones cuentan.",
+    "saveLocal": "Guardar lo que jugaste sin cuenta",
+    "saving": "Guardando tu cuadro…",
+    "saveFailed": "No se pudo guardar tu cuadro. Inténtalo de nuevo.",
+    "saveKept": "Ya tenías un cuadro en este torneo: se quedó el tuyo y lo que jugaste sin cuenta se descartó.",
+    "saveDropped": "El torneo cambió desde que lo jugaste: tu cuadro se guardó, pero sin tus elecciones."
   },
   "community": {
     "tabsLabel": "Secciones de Listas",

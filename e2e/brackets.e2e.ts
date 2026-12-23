@@ -3,7 +3,7 @@
 // página pública con el campeón.
 
 import { expect, test } from "./lib/test";
-import { GROUP_ARTISTS, GROUPS_BRACKET_TITLE, RIVAL_BRACKET_TITLE, TRACK_TITLES } from "./lib/fixtures";
+import { GROUP_ARTISTS, GROUPS_BRACKET_TITLE, RIVAL_BRACKET_TITLE, TRACK_TITLES, USER } from "./lib/fixtures";
 import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
 import { es, seedPaths } from "./lib/paths";
 
@@ -152,6 +152,59 @@ test("juega el cuadro de otra persona con «Arma la tuya» y ve el torneo", asyn
   const brackets = page.getByRole("region", { name: "Cuadros de quienes lo jugaron" });
   await expect(brackets.getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Tu cuadro en este torneo" })).toBeVisible();
+});
+
+// Flujo 14 — Jugar un torneo sin cuenta y guardarlo al entrar (feature-map.md, F14; cambio add-anonymous-tournament-play). Va después de F8:
+// guardar suma una jugada, y F8 cuenta las del torneo. Sin sesión, lo jugado queda en el navegador; al entrar desde «Ya tengo cuenta», la
+// página del torneo crea el cuadro con esas elecciones.
+test.describe("sin sesión", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("juega un torneo sin cuenta, lo conserva al recargar y lo guarda al iniciar sesión", async ({ page }) => {
+    const [first, second, third] = TRACK_TITLES as [string, string, string, string];
+    const { rivalTournamentPath } = seedPaths();
+    await page.goto(es(rivalTournamentPath));
+    await expect(page.getByRole("heading", { level: 1, name: RIVAL_BRACKET_TITLE })).toBeVisible();
+    await expect(page.getByText("2 jugadas")).toBeVisible();
+
+    const play = page.getByRole("button", { name: "Jugar", exact: true });
+    await waitForHydration(play);
+    await expect(play).toBeEnabled();
+    await play.click();
+    // La siembra del torneo: primera contra cuarta y segunda contra tercera.
+    await page.getByRole("button", { name: `Elige a ${first}` }).click();
+    await expect(page.getByRole("button", { name: `Elige a ${third}` })).toBeVisible();
+    await page.getByRole("button", { name: `Elige a ${second}` }).click();
+    // Completar una ronda muestra quiénes pasan antes de seguir.
+    await page.getByRole("button", { name: "Jugar la final" }).click();
+    await page.getByRole("button", { name: `Elige a ${first}` }).click();
+    await expect(page.getByText(`Tu campeón: ${first}`)).toBeVisible();
+    // Nada llegó al servidor: el torneo sigue con dos jugadas.
+    await expect(page.getByText("2 jugadas")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText(`Tu campeón: ${first}`)).toBeVisible();
+
+    const login = page.getByRole("link", { name: "Ya tengo cuenta" });
+    await waitForHydration(login);
+    await login.click();
+    await expect(page).toHaveURL(/\/es\/auth\/login\?torneo=[0-9a-f-]{36}$/);
+    const submit = page.getByRole("button", { name: "Iniciar sesión", exact: true });
+    await waitForHydration(submit);
+    await page.getByLabel("Email o nombre de usuario").fill(USER.guestUsername);
+    await page.getByLabel("Contraseña", { exact: true }).fill(USER.password);
+    await submit.click();
+
+    await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: "Así terminó el cuadro" })).toBeVisible();
+    await expect(page.getByText(first).first()).toBeVisible();
+
+    // Guardado: ahora cuenta, y la copia del navegador ya no está.
+    await page.goto(es(rivalTournamentPath));
+    await expect(page.getByText("3 jugadas")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Tu cuadro en este torneo" })).toBeVisible();
+    expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith("tournament-play:")))).toEqual([]);
+  });
 });
 
 // Flujo 10 — Jugar un cuadro de grupos (feature-map.md, F10; cambio add-tournaments-phase4). El usuario de prueba tiene un cuadro de

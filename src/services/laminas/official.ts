@@ -108,7 +108,8 @@ export interface OfficialBracketSummary {
   state: OfficialBracketState;
   /**
    * Cuántas otras cuentas tienen su cuadro de este torneo, públicos o privados, hayan votado o no (add-official-tournament-delete). No es
-   * `tournament.plays`, que solo cuenta los públicos con votos: este es el dato que decide si se puede borrar.
+   * `tournament.plays`, que solo cuenta los cuadros con al menos una elección a mano: un cuadro recién creado no suma una jugada pero
+   * impide borrar el torneo, así que este es el dato que decide si se puede borrar.
    */
   players: number;
   createdAt: string;

@@ -378,12 +378,17 @@ export async function ownBracketInTournament(ownerId: string, tournamentId: stri
  * "Arma la tuya" (spec tournaments): un cuadro propio en el torneo de `tournamentId`, con sus participantes y su siembra de origen,
  * sin elecciones y privado. Si la cuenta ya tiene uno, lo devuelve (`existing: true`). Quien llama ya comprobó que puede ver el
  * cuadro o la página del torneo desde el que llega. El título es el del cuadro desde el que llega.
+ *
+ * `picks` son las elecciones hechas sin sesión (openspec: add-anonymous-tournament-play), con el ganador por participante del torneo (el id
+ * del artista, disco o canción): los ítems del cuadro todavía no existen. Se aplican con las reglas de `setBracketPicks`; si no encajan (el
+ * torneo cambió), el cuadro queda sin elecciones y `picksDropped` lo dice. Un cuadro que ya existía no se toca.
  */
 export async function joinTournament(
   ownerId: string,
   tournamentId: string,
   title: string,
-): Promise<{ bracket: BracketDetail; existing: boolean }> {
+  picks: readonly BracketPickInput[] = [],
+): Promise<{ bracket: BracketDetail; existing: boolean; picksDropped?: boolean }> {
   const existing = await ownBracketInTournament(ownerId, tournamentId);
   if (existing) return { bracket: await getOwnedBracket(existing, ownerId), existing: true };
   const [row] = await db.select().from(tournament).where(eq(tournament.id, tournamentId)).limit(1);
@@ -398,13 +403,32 @@ export async function joinTournament(
     const created = await db.transaction((tx) =>
       insertBracket(tx, ownerId, { title, entityType: row.entityType, size: row.size as BracketSize, layout: row.format, tournamentId, targetIds }),
     );
-    return { bracket: await buildBracketDetail(created, { forOwner: true }), existing: false };
+    const bracket = await buildBracketDetail(created, { forOwner: true });
+    if (picks.length === 0) return { bracket, existing: false };
+    return { ...(await applyAnonymousPicks(bracket, ownerId, picks)), existing: false };
   } catch (error) {
     // Dos toques a la vez: el índice único (dueño, torneo) deja uno; el otro devuelve ese.
     if (!isUniqueViolation(error)) throw error;
     const raced = await ownBracketInTournament(ownerId, tournamentId);
     if (!raced) throw error;
     return { bracket: await getOwnedBracket(raced, ownerId), existing: true };
+  }
+}
+
+/** Traduce el participante de cada elección al ítem del cuadro recién creado y las aplica; si alguna no encaja, no aplica ninguna. */
+async function applyAnonymousPicks(
+  bracket: BracketDetail,
+  ownerId: string,
+  picks: readonly BracketPickInput[],
+): Promise<{ bracket: BracketDetail; picksDropped: boolean }> {
+  const itemOf = new Map(bracket.items.map((item) => [item.target.id, item.id]));
+  const translated = picks.map((pick) => ({ ...pick, winner: itemOf.get(pick.winner.toLowerCase()) }));
+  if (translated.some((pick) => !pick.winner)) return { bracket, picksDropped: true };
+  try {
+    return { bracket: await setBracketPicks(bracket.id, ownerId, translated as BracketPickInput[]), picksDropped: false };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "VALIDATION_ERROR") return { bracket, picksDropped: true };
+    throw error;
   }
 }
 

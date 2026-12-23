@@ -11,6 +11,8 @@ import { isValidUuid } from "@/lib/validation";
 // La sexta, `duel` (openspec: add-tournaments-phase1, ADR 0082), vuelve al duelo con el lado que se tocó sin sesión; el voto lo emite la
 // página con la sesión ya iniciada, nunca el flujo de autenticación. Comentar en un duelo usa `comment`. La séptima, `duelCreate`,
 // vuelve a la creación de un duelo con un lado fijado (`enfrentar=<tipo>:<uuid>`); no crea nada. Esas dos tienen la menor prioridad.
+// La octava, `tournament` (openspec: add-anonymous-tournament-play), vuelve a la página de un torneo jugado sin sesión (`torneo=<uuid>`) para
+// guardar el cuadro que quedó en el navegador; lo guarda la página con la sesión ya iniciada, nunca el flujo de autenticación. Es la última.
 
 export type CommentIntentTarget = "artist" | "album" | "song" | "duel";
 
@@ -21,7 +23,8 @@ export type BuildIntent =
   | { kind: "tier"; artistId: string }
   | { kind: "comment"; target: CommentIntentTarget; id: string }
   | { kind: "duel"; id: string; side: "a" | "b" }
-  | { kind: "duelCreate"; entityType: DuelIntentEntity; id: string };
+  | { kind: "duelCreate"; entityType: DuelIntentEntity; id: string }
+  | { kind: "tournament"; id: string };
 
 /** Tipos que se pueden enfrentar (los de `src/lib/duels.ts`; repetidos para no arrastrar ese módulo al cliente de autenticación). */
 export type DuelIntentEntity = "artist" | "release-group" | "recording";
@@ -86,6 +89,7 @@ export interface BuildIntentParams {
   comentar?: unknown;
   duelo?: unknown;
   enfrentar?: unknown;
+  torneo?: unknown;
 }
 
 /** Los parámetros de intención de una URL. */
@@ -98,12 +102,14 @@ export function buildIntentParamsFrom(search: URLSearchParams): BuildIntentParam
     comentar: search.get("comentar"),
     duelo: search.get("duelo"),
     enfrentar: search.get("enfrentar"),
+    torneo: search.get("torneo"),
   };
 }
 
 /**
- * Intención desde los parámetros `lamina`, `discografia`, `anio`, `tier`, `comentar`, `duelo` y `enfrentar`. Si llegan varias, manda la de
- * Lámina, después la de discografía, la de año, la de tier de un artista, la de comentar, la de votar en un duelo y por último la de crearlo.
+ * Intención desde los parámetros `lamina`, `discografia`, `anio`, `tier`, `comentar`, `duelo`, `enfrentar` y `torneo`. Si llegan varias, manda
+ * la de Lámina, después la de discografía, la de año, la de tier de un artista, la de comentar, la de votar en un duelo, la de crearlo y por
+ * último la de guardar un torneo jugado sin sesión.
  */
 export function parseBuildIntent(params: BuildIntentParams): BuildIntent | null {
   const lamina = parseLaminaIntent(params.lamina);
@@ -119,7 +125,9 @@ export function parseBuildIntent(params: BuildIntentParams): BuildIntent | null 
   const duel = parseDuelIntent(params.duelo);
   if (duel) return { kind: "duel", ...duel };
   const duelCreate = parseDuelCreateIntent(params.enfrentar);
-  return duelCreate ? { kind: "duelCreate", ...duelCreate } : null;
+  if (duelCreate) return { kind: "duelCreate", ...duelCreate };
+  const tournamentId = parseLaminaIntent(params.torneo);
+  return tournamentId ? { kind: "tournament", id: tournamentId } : null;
 }
 
 /** Revalida una intención guardada (el estado del flujo de Google viaja en una cookie). */
@@ -139,6 +147,7 @@ export function normalizeBuildIntent(value: unknown): BuildIntent | null {
   if (candidate.kind === "duelCreate" && typeof candidate.entityType === "string" && typeof candidate.id === "string") {
     return parseBuildIntent({ enfrentar: `${candidate.entityType}:${candidate.id}` });
   }
+  if (candidate.kind === "tournament") return parseBuildIntent({ torneo: candidate.id });
   return null;
 }
 
@@ -191,6 +200,14 @@ export function duelVoteBuildHref(id: string, side: "a" | "b"): string {
   return `${duelHref(id)}?${DUEL_VOTE_PARAM}=${side}`;
 }
 
+/** Parámetro con el que la página de un torneo guarda, ya con sesión, el cuadro jugado sin ella. */
+export const TOURNAMENT_SAVE_PARAM = "guardar";
+
+/** Destino de la intención de guardar un torneo jugado sin sesión. */
+export function tournamentSaveBuildHref(id: string): string {
+  return `/tournaments/${id}?${TOURNAMENT_SAVE_PARAM}=1`;
+}
+
 /** Destino de una intención para el usuario autenticado. */
 export function buildIntentDestination(intent: BuildIntent, username: string): string {
   if (intent.kind === "lamina") return laminaBuildHref(intent.id);
@@ -199,6 +216,7 @@ export function buildIntentDestination(intent: BuildIntent, username: string): s
   if (intent.kind === "tier") return artistTierBuildHref(intent.artistId);
   if (intent.kind === "duel") return duelVoteBuildHref(intent.id, intent.side);
   if (intent.kind === "duelCreate") return duelCreateHref(intent.entityType, intent.id);
+  if (intent.kind === "tournament") return tournamentSaveBuildHref(intent.id);
   return yearBuildHref(username, intent.year);
 }
 
@@ -211,6 +229,7 @@ export function buildIntentQuery(intent: BuildIntent | null): string {
   if (intent.kind === "tier") return `tier=${intent.artistId}`;
   if (intent.kind === "duel") return `duelo=${intent.id}:${intent.side}`;
   if (intent.kind === "duelCreate") return `enfrentar=${intent.entityType}:${intent.id}`;
+  if (intent.kind === "tournament") return `torneo=${intent.id}`;
   return `anio=${intent.year}`;
 }
 
