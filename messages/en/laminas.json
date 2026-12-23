@@ -476,7 +476,8 @@
     "eliminated": "eliminated",
     "cta": {
       "title": "Play this same tournament",
-      "description": "Same entrants, your picks. Your hand-made picks count toward the community result."
+      "description": "Same entrants, your picks. Your hand-made picks count toward the community result.",
+      "descriptionSignedOut": "Same entrants, your picks. Play without an account; to make your hand-made picks count toward the community result, save it with an account."
     },
     "formatGroups": "Groups + knockout · {size}",
     "group": "Group {letter}",
@@ -594,6 +595,7 @@
     "official": "Official",
     "ctaTitle": "Play this tournament",
     "ctaText": "Same entrants, your picks. Your hand-made picks count toward the community bracket, without your name.",
+    "ctaTextSignedOut": "Same entrants, your picks. Play without an account; to make your hand-made picks count toward the community bracket (without your name), save it with an account.",
     "communityTitle": "Community bracket",
     "communityChampion": "Community champion",
     "communityHint": "Each match goes to whoever has more direct votes over the other. With no direct votes it's estimated from every play of the tournament; if that isn't enough, the average rating decides, then the seed.",
@@ -639,7 +641,7 @@
     "anonChampion": "Your champion: {name}",
     "anonSave": "Save your bracket",
     "anonLogin": "I have an account",
-    "anonHint": "You don't need an account to play: your picks are saved only in this browser.",
+    "anonHint": "Until you save it, your picks stay only in this browser.",
     "anonSaveHint": "It's saved only in this browser and doesn't count toward the community yet. With an account you keep it and your picks count.",
     "saveLocal": "Save what you played without an account",
     "saving": "Saving your bracket…",

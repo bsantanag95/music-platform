@@ -222,6 +222,8 @@ describe("página pública de un cuadro", () => {
       expect(mocks.preview).toHaveBeenCalledWith(tournamentPage, "Cuadro de Banda");
       expect(screen.getByText(`jugar sin cuenta:${TOURNAMENT}:${preview.items.map((item) => item.id).join(",")}`)).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Juega este mismo torneo" })).toBeInTheDocument();
+      // Sin cuenta lo jugado no suma todavía: el texto lo dice en vez de prometerlo.
+      expect(screen.getByText(/para que lo que eliges a mano sume al resultado de la comunidad, guárdalo con una cuenta/)).toBeInTheDocument();
       expect(screen.queryByText(/^arma la tuya:/)).not.toBeInTheDocument();
     });
 
