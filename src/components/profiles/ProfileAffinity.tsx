@@ -60,7 +60,7 @@ export async function ProfileAffinity({ affinity, compact = false }: ProfileAffi
                           <CoverThumb
                             cover={entity.coverThumbUrl}
                             label=""
-                            className={`size-7 border border-ink-border ${entity.type === "artist" ? "rounded-full" : ""}`}
+                            className={`size-7 border border-ink-border ${entity.type === "artist" && entity.imageKind !== "cover" ? "rounded-full" : ""}`}
                           />
                         </Link>
                       </li>

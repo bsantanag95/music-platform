@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { lockUserRow } from "./user-lock";
 import { artist, recording, releaseGroup, userPinnedItem, userShowcase } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { PRIMARY_ARTIST_SQL } from "@/services/feed/feed";
 import { PROFILE_IDENTITY_LIMITS, PROFILE_MAX_PINNED } from "@/services/social/types";
 import { pgErrorCode } from "@/db/errors";
@@ -16,6 +17,8 @@ export interface ShowcaseEntity {
   title: string;
   artistName: string | null;
   coverThumbUrl: string | null;
+  /** Solo un artista sin foto: `coverThumbUrl` es la carátula del disco que lo representa (`add-artist-portrait-fallback`) y se dibuja cuadrada, no en círculo. */
+  imageKind?: "cover";
 }
 
 export interface PinnedItem {
@@ -198,19 +201,26 @@ export const getShowcase = cache(async function getShowcase(userId: string): Pro
   const definingArtistId = showcaseRow?.definingArtistId ?? null;
   if (definingArtistId) {
     const [row] = await db
-      .select({ name: artist.name, photoUrl: artist.photoUrl })
+      .select({
+        name: artist.name,
+        // Una foto retirada a pedido no se lee.
+        photoUrl: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
+      })
       .from(artist)
       .where(eq(artist.id, definingArtistId))
       .limit(1);
     if (row) {
       // La foto del artista (Commons con licencia verificada, ADR 0021) hace de imagen del
-      // artista definitorio, igual que en "Artistas seguidos": sin ella, la tarjeta dibuja el disco.
+      // artista definitorio, igual que en "Artistas seguidos"; sin ella, la carátula del disco que lo representa
+      // (`add-artist-portrait-fallback`, marcada para dibujarla cuadrada) y, sin ninguna, la tarjeta dibuja el disco.
+      const cover = row.photoUrl ? null : ((await resolveArtistPortraitCovers([definingArtistId])).get(definingArtistId)?.thumbUrl ?? null);
       definingArtist = {
         type: "artist",
         id: definingArtistId,
         title: row.name,
         artistName: null,
-        coverThumbUrl: row.photoUrl,
+        coverThumbUrl: row.photoUrl ?? cover,
+        ...(cover ? { imageKind: "cover" as const } : {}),
       };
     }
   }

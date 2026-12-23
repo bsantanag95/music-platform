@@ -3,6 +3,7 @@ import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, artist, artistFollow, favorite, rating, recording, releaseGroup, userFollow } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
+import { withPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { PRIMARY_ARTIST_SQL } from "@/services/feed/feed";
 import { audiencesForProfile } from "@/services/social/visibility";
 import type { Audience, ProfileVisibility, UserSummary } from "@/services/social/types";
@@ -259,7 +260,12 @@ async function resolveEntities(refs: EntityRef[]): Promise<ShowcaseEntity[]> {
   const [artists, releaseGroups, recordings] = await Promise.all([
     artistIds.length
       ? db
-          .select({ id: artist.id, name: artist.name, photoUrl: artist.photoUrl })
+          // Una foto retirada a pedido no se lee: sin ella, la carátula de respaldo (`withPortraitCovers`).
+          .select({
+            id: artist.id,
+            name: artist.name,
+            photoUrl: sql<string | null>`case when ${artist.photoBlockedAt} is null then ${artist.photoUrl} end`,
+          })
           .from(artist)
           .where(inArray(artist.id, artistIds))
       : Promise.resolve([]),
@@ -289,9 +295,17 @@ async function resolveEntities(refs: EntityRef[]): Promise<ShowcaseEntity[]> {
   ]);
 
   const byId = new Map<string, ShowcaseEntity>();
-  for (const a of artists) {
-    // La foto del artista (Commons con licencia verificada) hace de miniatura, como en el resto del perfil.
-    byId.set(a.id, { type: "artist", id: a.id, title: a.name, artistName: null, coverThumbUrl: a.photoUrl ?? null });
+  // La foto del artista (Commons con licencia verificada) hace de miniatura, como en el resto del perfil; sin ella, la
+  // carátula del disco que lo representa (`add-artist-portrait-fallback`, resuelta en lote y marcada como cuadrada).
+  for (const a of await withPortraitCovers(artists)) {
+    byId.set(a.id, {
+      type: "artist",
+      id: a.id,
+      title: a.name,
+      artistName: null,
+      coverThumbUrl: a.photoUrl ?? a.coverUrl,
+      ...(!a.photoUrl && a.coverUrl ? { imageKind: "cover" as const } : {}),
+    });
   }
   for (const rg of releaseGroups) {
     byId.set(rg.id, {

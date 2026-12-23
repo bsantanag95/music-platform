@@ -104,7 +104,10 @@ otro álbum) SHALL reemplazar al anterior: a lo sumo uno por tipo. El artista, e
 himno SHALL editarse únicamente desde el editor de la Tarjeta de Identidad; ningún otro editor
 (como "Empieza por aquí") SHALL ofrecer marcarlos ni elegirlos. La Tarjeta SHALL tener
 tratamiento visual propio, SHALL componerse con lo que exista sin huecos por lo ausente y NO
-SHALL renderizarse cuando el dueño no tiene ninguno de los tres.
+SHALL renderizarse cuando el dueño no tiene ninguno de los tres. El artista definitorio SHALL mostrar
+su foto (en círculo; una foto retirada a pedido no se lee) y, sin foto, la carátula del disco que lo representa
+(`add-artist-portrait-fallback`, la misma regla que su página), cuadrada y no estirada a círculo; solo sin ninguna
+carátula, el disco de la tarjeta.
 
 #### Scenario: Elegir el artista definitorio
 

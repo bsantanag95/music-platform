@@ -54,7 +54,7 @@ export async function IdentityCard({ identityCard }: IdentityCardProps) {
                   cover={slot.entity.coverThumbUrl}
                   label=""
                   className={`z-[1] aspect-square w-full border border-ink-border shadow-[0_18px_32px_-20px_#000] transition-colors group-hover:border-amber ${
-                    slot.key === "artist" ? "rounded-full" : "rounded-md"
+                    slot.key === "artist" && slot.entity.imageKind !== "cover" ? "rounded-full" : "rounded-md"
                   }`}
                 />
               </span>
