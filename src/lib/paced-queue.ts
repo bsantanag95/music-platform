@@ -13,6 +13,8 @@ import { defineCounter, defineHistogram, registerGauge } from "./metrics";
 // - El segundo plano está acotado (`backgroundMaxQueued`) y caduca (`backgroundMaxWaitMs`): lo descartado lo vuelve a
 //   programar la próxima visita (la ingesta es idempotente, ADR 0011), así que descartar es seguro y barato.
 // - Una tarea cuya `signal` se aborta sale de la cola sin gastar turno.
+// - Quien ya tiene algo que mostrar mientras espera (la búsqueda, con lo local en pantalla) puede pedir un tope menor por
+//   llamada (`maxWaitMs`): se rechaza al momento si la espera estimada lo supera y, si sigue en cola al cumplirse, sale.
 // - Cada tarea es UN intento: los reintentos esperan fuera de la cola y vuelven a pedir turno, para no bloquearla.
 //
 // Con `reserveSlot`, además, cada turno se reserva en un reloj compartido por todas las instancias (ADR 0067): el ritmo
@@ -21,7 +23,12 @@ import { defineCounter, defineHistogram, registerGauge } from "./metrics";
 // Al apagarse la instancia (ADR 0069), el segundo plano en cola se descarta y no se acepta más: un refresco que nadie
 // espera no retiene el apagado esperando turnos de una API externa. El primer plano sigue: alguien espera esa respuesta.
 
-export type QueueRejection = "foreground_wait" | "background_full" | "background_expired" | "shutting_down";
+/**
+ * `foreground_wait`: el tope general del primer plano (la página se comporta como con la API caída). `capped_wait`: el tope
+ * menor que pidió la llamada (`maxWaitMs`), que ya tenía algo que mostrar: una degradación prevista, que no dispara la alerta
+ * de saturación.
+ */
+export type QueueRejection = "foreground_wait" | "capped_wait" | "background_full" | "background_expired" | "shutting_down";
 
 /** La cola no aceptó (o descartó) la tarea por saturación. Para quien llama equivale a la API no disponible. */
 export class QueueBusyError extends Error {
@@ -62,8 +69,18 @@ export interface PacedQueueStats {
   running: boolean;
 }
 
+export interface RunOptions {
+  signal?: AbortSignal;
+  /**
+   * Tope de espera de esta tarea de primer plano, menor que `foregroundMaxWaitMs`: se rechaza al encolar si la espera
+   * estimada lo supera y sale de la cola si sigue esperando al cumplirse, ambas con `capped_wait`. No afecta al segundo
+   * plano.
+   */
+  maxWaitMs?: number;
+}
+
 export interface PacedQueue {
-  run<T>(task: () => Promise<T>, options?: { signal?: AbortSignal }): Promise<T>;
+  run<T>(task: () => Promise<T>, options?: RunOptions): Promise<T>;
   stats(): PacedQueueStats;
 }
 
@@ -204,7 +221,7 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
     return untilNextSlot + ahead * options.intervalMs;
   }
 
-  function run<T>(task: () => Promise<T>, { signal }: { signal?: AbortSignal } = {}): Promise<T> {
+  function run<T>(task: () => Promise<T>, { signal, maxWaitMs }: RunOptions = {}): Promise<T> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const lane = currentLane();
     sweep();
@@ -220,13 +237,19 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
       noteRejection("foreground_wait");
       return Promise.reject(new QueueBusyError(options.name, "foreground_wait"));
     }
+    if (lane.priority === "foreground" && maxWaitMs !== undefined && estimatedForegroundWait() > maxWaitMs) {
+      queueRejections.inc({ service: options.name, reason: "capped_wait" });
+      return Promise.reject(new QueueBusyError(options.name, "capped_wait"));
+    }
 
     return new Promise<T>((resolve, reject) => {
       let settled = false;
+      let deadline: ReturnType<typeof setTimeout> | undefined;
       const settle = (fn: () => void) => {
         if (settled) return;
         settled = true;
         signal?.removeEventListener("abort", onAbort);
+        if (deadline !== undefined) clearTimeout(deadline);
         fn();
       };
       // Abortada en cola: sale sin gastar turno. Abortada ya en curso: quien llama deja de esperar, pero la petición
@@ -239,6 +262,8 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
         lane,
         enqueuedAt: now(),
         start: async () => {
+          // Ya tiene turno: el tope de espera deja de contar.
+          if (deadline !== undefined) clearTimeout(deadline);
           try {
             const value = await task();
             settle(() => resolve(value));
@@ -249,6 +274,15 @@ export function createPacedQueue(options: PacedQueueOptions): PacedQueue {
         reject: (reason) => settle(() => reject(reason)),
       };
       signal?.addEventListener("abort", onAbort, { once: true });
+      // La estimación no ve el turno compartido entre instancias ni lo que se adelanta: el tope se cumple igual.
+      if (maxWaitMs !== undefined && lane.priority === "foreground") {
+        deadline = setTimeout(() => {
+          if (!items.includes(item) || item.lane.priority !== "foreground") return;
+          remove(item);
+          queueRejections.inc({ service: options.name, reason: "capped_wait" });
+          settle(() => reject(new QueueBusyError(options.name, "capped_wait")));
+        }, maxWaitMs);
+      }
       items.push(item);
       // La bomba arranca en la siguiente microtarea, nunca en la misma pila: quien encola todavía puede abortar
       // (p. ej. una búsqueda cuyo único interesado ya se fue) antes de que se emita la petición.
