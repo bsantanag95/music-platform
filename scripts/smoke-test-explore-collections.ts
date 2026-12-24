@@ -21,6 +21,7 @@ export {};
 //   DELETE FROM user_list WHERE id IN (SELECT list_id FROM user_list_featured WHERE template_key LIKE 'smoke-%');
 //   DELETE FROM explore_collection_sync WHERE template_key LIKE 'smoke-%';
 //   DELETE FROM user_list WHERE title LIKE 'Smoke oficial%';
+//   DELETE FROM user_list WHERE title IN ('Smoke CHECK', 'Smoke CHECK 2', 'Smoke CHECK 3', 'Smoke manual');
 //   DELETE FROM app_user WHERE username LIKE 'smoke_feat_%';
 //   DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000009c%' OR mbid::text LIKE '5e0ce000-0000-4000-8000-0000000009e%' OR mbid::text LIKE '5e0ce000-0000-4000-8000-0000000006d%' OR mbid::text LIKE '5e0ce000-0000-4000-8000-000000009d%';
 //   DELETE FROM award WHERE slug = 'smoke-premio';
@@ -168,10 +169,14 @@ async function deleteContentOnSmokeAlbums(): Promise<void> {
   }
 }
 
+// Listas sueltas de los CHECK de la migración y del feed: se borran en el momento, y aquí por si se cortó antes (títulos exactos).
+const FIXED_LIST_TITLES = ["Smoke CHECK", "Smoke CHECK 2", "Smoke CHECK 3", "Smoke manual"];
+
 async function cleanup(): Promise<void> {
   await db.execute(
     sql`DELETE FROM user_list WHERE id IN (SELECT list_id FROM user_list_featured WHERE template_key LIKE 'smoke-%' OR (source = 'curated' AND rank = 99))`,
   );
+  await db.delete(userList).where(inArray(userList.title, FIXED_LIST_TITLES));
   await db.delete(userList).where(like(userList.title, "Smoke oficial%")); // cascada: filas destacadas y auditoría
   // La auditoría de pausar/reanudar cuelga de una lista real: se borra por actor (FK RESTRICT).
   await db.execute(
@@ -283,7 +288,7 @@ async function main() {
       /chk_user_list_featured_family/,
       "una familia fuera del vocabulario se rechaza",
     );
-    await db.delete(userList).where(inArray(userList.id, [list!.id, other!.id]));
+    await db.delete(userList).where(inArray(userList.id, [list!.id, other!.id, third!.id]));
   }
 
   console.log("Generación:");

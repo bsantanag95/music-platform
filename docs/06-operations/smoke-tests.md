@@ -415,7 +415,7 @@ mira `performance.now()`/`hrtime`):
   de plantillas `smoke-*` bajo `@exploracion` (crea la cuenta si falta y la borra solo si la creó), y los borra al terminar
   (también si falla; las plantillas reales solo se ejecutan en lectura). Si se interrumpió, limpiar con
   `DELETE FROM user_list WHERE id IN (SELECT list_id FROM user_list_featured WHERE template_key LIKE 'smoke-%');
-  DELETE FROM user_list WHERE title LIKE 'Smoke oficial%'; DELETE FROM user_list WHERE title LIKE 'Smoke CHECK%'; DELETE FROM editorial_action WHERE actor_id IN (SELECT id
+  DELETE FROM user_list WHERE title LIKE 'Smoke oficial%'; DELETE FROM user_list WHERE title IN ('Smoke CHECK', 'Smoke CHECK 2', 'Smoke CHECK 3', 'Smoke manual'); DELETE FROM editorial_action WHERE actor_id IN (SELECT id
   FROM app_user WHERE username LIKE 'smoke_feat_%'); DELETE FROM app_user WHERE username LIKE 'smoke_feat_%';
   DELETE FROM explore_collection_sync WHERE template_key LIKE 'smoke-%'; DELETE FROM release_group WHERE
   mbid::text LIKE '5e0ce000-0000-4000-8000-0000000009c%' OR mbid::text LIKE '5e0ce000-0000-4000-8000-0000000009e%';`. Necesita las migraciones `0069`, `0070` y `0071`. Verifica los `CHECK` y el
