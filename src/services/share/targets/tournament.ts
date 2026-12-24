@@ -1,4 +1,5 @@
-import { bracketRounds } from "@/lib/brackets/seed";
+import { decodeBracketPicks } from "@/lib/brackets/share-code";
+import { bracketChampion, bracketRounds, type BracketPick } from "@/lib/brackets/seed";
 import { localeHref } from "@/lib/catalog-links";
 import { participantKind } from "@/lib/musicians";
 import type { ShareFormat, ShareLocale } from "@/lib/share/kinds";
@@ -41,13 +42,41 @@ export function tournamentStages(page: TournamentPage): Array<{ participants: nu
     .reverse();
 }
 
-export async function loadTournamentTarget(id: string, locale: ShareLocale): Promise<ShareTarget | null> {
-  if (!isValidUuid(id)) return null;
+/** `<id>` o `<id>.<código>`; `null` si no es ninguna de las dos. El código se valida contra el cuadro al cargarlo. */
+export function parseTournamentRef(ref: string): { id: string; code: string | null } | null {
+  const [id, code, ...rest] = ref.split(".");
+  if (!id || rest.length > 0 || !isValidUuid(id)) return null;
+  if (code === undefined) return { id, code: null };
+  return code.length > 0 ? { id, code } : null;
+}
+
+/** Quién llegó a cada ronda de la eliminación con las elecciones de una persona, desde la final, como la Lámina del cuadro. */
+export function pickedStages(page: TournamentPage, picks: readonly BracketPick[]): Array<{ participants: number; names: Array<string | null> }> {
+  const nameOf = new Map(page.entries.map((entry) => [entry.id, entry.name]));
+  return bracketRounds(
+    page.entries.map((entry) => entry.id),
+    picks,
+    page.layout,
+  )
+    .filter((matches) => matches[0]!.round >= 1)
+    .map((matches) => ({
+      participants: matches.length * 2,
+      names: matches.flatMap((match) => [match.a, match.b]).map((id) => (id ? (nameOf.get(id) ?? null) : null)),
+    }))
+    .filter((stage) => stage.participants <= MAX_STAGE_NAMES)
+    .reverse();
+}
+
+export async function loadTournamentTarget(ref: string, locale: ShareLocale): Promise<ShareTarget | null> {
+  const parsed = parseTournamentRef(ref);
+  if (!parsed) return null;
+  const { id, code } = parsed;
   const page = await getTournamentShare(id);
   if (!page) return null;
 
   const t = shareTranslator(locale);
   const title = page.title ?? t(`share.image.tournament.generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length });
+  if (code !== null) return myBracketTarget(page, code, title, locale);
   const plays = t("share.image.tournament.plays", { count: page.plays });
   const champion = page.community?.champion.name ?? null;
   const championLabel = t("share.image.tournament.champion");
@@ -81,6 +110,57 @@ export async function loadTournamentTarget(id: string, locale: ShareLocale): Pro
       credits: [],
       bracket: {
         byline: plays,
+        champion,
+        championLabel,
+        inPlayLabel: t("share.image.bracket.inPlay"),
+        stages,
+      },
+    },
+  };
+}
+
+/**
+ * «Mi cuadro» (openspec: add-anonymous-bracket-share-image): lo que eligió quien jugó el torneo, sin cuenta o con ella, con la referencia
+ * `<id>.<código>`. No guarda nada ni dice quién jugó: como «Mi voto» en un duelo, es una frase sobre el torneo y cualquiera puede generar
+ * la de cualquier combinación. Un código que no encaja con el cuadro, o sin campeón todavía, no tiene objetivo: sale la imagen genérica.
+ */
+function myBracketTarget(page: TournamentPage, code: string, title: string, locale: ShareLocale): ShareTarget | null {
+  const ids = page.entries.map((entry) => entry.id);
+  const picks = decodeBracketPicks(ids, code, page.layout);
+  if (!picks) return null;
+  const championId = bracketChampion(bracketRounds(ids, picks, page.layout));
+  const champion = page.entries.find((entry) => entry.id === championId)?.name;
+  if (!champion) return null;
+
+  const t = shareTranslator(locale);
+  const kicker = t("share.image.tournament.myBracket");
+  const championLabel = t("share.image.tournament.myChampion");
+  const participants = t(page.instrument ? `share.image.bracket.musicians.${page.instrument}` : "share.image.bracket.participants", { count: page.entries.length });
+  const count = page.layout === "groups" ? `${participants} · ${t("share.image.bracket.groupsFormat")}` : participants;
+  const stages = pickedStages(page, picks).map((stage) => ({
+    label: t(`share.image.bracket.stages.${STAGE_KEYS[stage.participants]!}`),
+    names: stage.names,
+  }));
+  return {
+    kind: "tournament",
+    ref: `${page.id}.${code}`,
+    locale,
+    canonicalPath: localeHref(locale, `/tournaments/${page.id}`),
+    title: `${championLabel}: ${champion}`,
+    description: clipDescription(t("share.image.tournament.myDescription", { title, name: champion })),
+    imageAlt: `${title} · ${championLabel}: ${champion}`,
+    downloadName: downloadName(kicker, title),
+    formats: FORMATS,
+    card: {
+      kicker,
+      title,
+      subtitle: kicker,
+      meta: [count],
+      media: { type: "typographic" },
+      community: null,
+      credits: [],
+      bracket: {
+        byline: kicker,
         champion,
         championLabel,
         inPlayLabel: t("share.image.bracket.inPlay"),

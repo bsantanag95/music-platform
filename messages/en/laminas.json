@@ -644,6 +644,7 @@
     "anonChampion": "Your champion: {name}",
     "anonSave": "Save your bracket",
     "anonLogin": "I have an account",
+    "anonShare": "Share my bracket",
     "anonHint": "Until you save it, your picks stay only in this browser.",
     "anonSaveHint": "It's saved only in this browser and doesn't count toward the community yet. With an account you keep it and your picks count.",
     "saveLocal": "Save what you played without an account",

@@ -163,6 +163,9 @@
     },
     "tournament": {
       "champion": "Community champion",
+      "myBracket": "My bracket",
+      "myChampion": "My champion",
+      "myDescription": "My champion in {title}: {name}. Who's yours?",
       "plays": "{count, plural, one {# play} other {# plays}}",
       "generatedTitle": {
         "artist": "{count}-artist tournament",
