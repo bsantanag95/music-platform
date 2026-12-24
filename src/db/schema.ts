@@ -295,6 +295,8 @@ export const contentReport = pgTable(
     concertId: uuid("concert_id").references((): AnyPgColumn => concert.id, { onDelete: "cascade" }),
     // Enlace «Escuchar» de un torneo (migración 0121).
     listenLinkId: uuid("listen_link_id").references((): AnyPgColumn => listenLink.id, { onDelete: "cascade" }),
+    // Elemento propio de una tier list personalizada (migración 0126).
+    tierCustomItemId: uuid("tier_custom_item_id").references((): AnyPgColumn => tierCustomItem.id, { onDelete: "cascade" }),
     reasonCode: text("reason_code"), // 'did_not_happen' | 'duplicate' | 'wrong_data'
     reason: text("reason").notNull(),
     status: text("status").notNull().default("pending"),
@@ -312,7 +314,7 @@ export const contentReport = pgTable(
     check("chk_content_report_status", sql`${t.status} IN ('pending', 'resolved', 'dismissed')`),
     check(
       "chk_content_report_target",
-      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.userId}, ${t.concertId}, ${t.listenLinkId}) = 1`,
+      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.userId}, ${t.concertId}, ${t.listenLinkId}, ${t.tierCustomItemId}) = 1`,
     ),
     check(
       "chk_content_report_reason_code",
@@ -326,6 +328,10 @@ export const contentReport = pgTable(
       .on(t.reporterId, t.listenLinkId)
       .where(sql`${t.listenLinkId} IS NOT NULL AND ${t.status} = 'pending'`),
     index("idx_content_report_listen_link").on(t.listenLinkId).where(sql`${t.listenLinkId} IS NOT NULL`),
+    uniqueIndex("uq_content_report_open_tier_custom_item")
+      .on(t.reporterId, t.tierCustomItemId)
+      .where(sql`${t.tierCustomItemId} IS NOT NULL AND ${t.status} = 'pending'`),
+    index("idx_content_report_tier_custom_item").on(t.tierCustomItemId).where(sql`${t.tierCustomItemId} IS NOT NULL`),
     // Quien resolvió puede desaparecer (SET NULL): se exige la fecha si hay actor, no al revés (0109).
     check("chk_content_report_resolved", sql`${t.resolvedBy} IS NULL OR ${t.resolvedAt} IS NOT NULL`),
   ],
@@ -352,6 +358,8 @@ export const moderationAction = pgTable(
     liveTournamentId: uuid("live_tournament_id").references((): AnyPgColumn => liveTournament.id, { onDelete: "set null" }),
     // Enlace «Escuchar» moderado (migración 0121).
     listenLinkId: uuid("listen_link_id").references((): AnyPgColumn => listenLink.id, { onDelete: "set null" }),
+    // Elemento propio de una tier list moderado (migración 0126); `hide_image` / `restore_image` retiran solo su imagen.
+    tierCustomItemId: uuid("tier_custom_item_id").references((): AnyPgColumn => tierCustomItem.id, { onDelete: "set null" }),
     reason: text("reason").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -360,13 +368,14 @@ export const moderationAction = pgTable(
     index("idx_moderation_action_user").on(t.userId).where(sql`${t.userId} IS NOT NULL`),
     index("idx_moderation_action_created").on(t.createdAt),
     index("idx_moderation_action_listen_link").on(t.listenLinkId).where(sql`${t.listenLinkId} IS NOT NULL`),
+    index("idx_moderation_action_tier_custom_item").on(t.tierCustomItemId).where(sql`${t.tierCustomItemId} IS NOT NULL`),
     check(
       "chk_moderation_action_action",
-      sql`${t.action} IN ('hide', 'restore', 'report_resolve', 'report_dismiss', 'suspend_social', 'revoke_social', 'merge')`,
+      sql`${t.action} IN ('hide', 'restore', 'report_resolve', 'report_dismiss', 'suspend_social', 'revoke_social', 'merge', 'hide_image', 'restore_image')`,
     ),
     check(
       "chk_moderation_action_target",
-      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}, ${t.leagueId}, ${t.liveTournamentId}, ${t.listenLinkId}) <= 1`,
+      sql`num_nonnulls(${t.commentId}, ${t.reviewId}, ${t.listId}, ${t.restrictionId}, ${t.userId}, ${t.concertId}, ${t.leagueId}, ${t.liveTournamentId}, ${t.listenLinkId}, ${t.tierCustomItemId}) <= 1`,
     ),
   ],
 );
@@ -1359,6 +1368,8 @@ isOfficial: boolean("is_official").notNull().default(false),
     laminaShowTitles: boolean("lamina_show_titles").notNull().default(false),
     // Tier list (migraciones 0086 y 0107): `kind = 'tier'`, las siete etiquetas de S a F. El color de cada nivel no se guarda.
     tierLabels: text("tier_labels").array(),
+    // Tier list de músicos (0126, add-tier-list-kinds): el instrumento de una tier list de artistas, como tournament.instrument.
+    tierInstrument: text("tier_instrument"),
     journeyArtistId: uuid("journey_artist_id").references(() => artist.id, { onDelete: "restrict" }),
     journeyArchivedAt: timestamp("journey_archived_at", { withTimezone: true }),
     // Tema y "sobre qué" (migración 0098, openspec: add-list-themes-phase1). `theme` de LIST_THEMES
@@ -1394,7 +1405,13 @@ isOfficial: boolean("is_official").notNull().default(false),
     index("idx_user_list_journey_artist").on(t.journeyArtistId),
     check(
       "chk_user_list_entity_type",
-      sql`${t.entityType} IN ('artist', 'release-group', 'recording')`,
+      sql`${t.entityType} IN ('artist', 'release-group', 'recording', 'custom')`,
+    ),
+    // 'custom' (0126): solo una tier list personalizada, cuyos elementos están en tier_custom_item.
+    check("chk_user_list_custom_tier", sql`${t.entityType} <> 'custom' OR ${t.kind} = 'tier'`),
+    check(
+      "chk_user_list_tier_instrument",
+      sql`${t.tierInstrument} IS NULL OR (${t.tierInstrument} IN ('guitar', 'bass', 'drums', 'keyboards', 'vocals') AND ${t.kind} = 'tier' AND ${t.entityType} = 'artist')`,
     ),
     check("chk_user_list_title", sql`length(${t.title}) <= 100`),
     check("chk_user_list_description", sql`${t.description} IS NULL OR length(${t.description}) <= 500`),
@@ -1410,7 +1427,7 @@ isOfficial: boolean("is_official").notNull().default(false),
     // fn_tier_labels_valid (0086, 0107): siete etiquetas de 1 a 12 caracteres, sin espacios a los costados.
     check("chk_user_list_tier_labels", sql`${t.tierLabels} IS NULL OR fn_tier_labels_valid(${t.tierLabels})`),
     check("chk_user_list_tier_kind", sql`(${t.kind} = 'tier') = (${t.tierLabels} IS NOT NULL)`),
-    check("chk_user_list_tier_entity", sql`${t.kind} <> 'tier' OR ${t.entityType} IN ('release-group', 'recording')`),
+    check("chk_user_list_tier_entity", sql`${t.kind} <> 'tier' OR ${t.entityType} IN ('release-group', 'recording', 'artist', 'custom')`),
   ],
 );
 
@@ -1426,6 +1443,8 @@ export const userListItem = pgTable(
       onDelete: "restrict",
     }),
     recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
+    // Elemento propio de una tier list personalizada (0126): cuarto objetivo, de una sola lista; quitarlo de la lista lo borra (trigger).
+    customItemId: uuid("custom_item_id").references((): AnyPgColumn => tierCustomItem.id, { onDelete: "cascade" }),
     position: integer("position").notNull(),
     // Nivel en una tier list (0086, 0107): 0 = S … 6 = F; NULL = bandeja. Solo lo escribe el servicio de tier lists.
     tier: smallint("tier"),
@@ -1439,12 +1458,45 @@ export const userListItem = pgTable(
     check("chk_user_list_item_tier", sql`${t.tier} IS NULL OR ${t.tier} BETWEEN 0 AND 6`),
     // Destino de la FK compuesta de `bracket_pick` (0113): el ganador es de ese mismo cuadro.
     unique("uq_user_list_item_list_id").on(t.listId, t.id),
+    uniqueIndex("uq_user_list_item_custom_item").on(t.customItemId).where(sql`${t.customItemId} IS NOT NULL`),
     check(
-      "chk_user_list_item_single_target",
-      sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,
+      "chk_user_list_item_target",
+      sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}, ${t.customItemId}) = 1`,
     ),
   ],
 );
+
+// Elemento propio de una tier list personalizada (0126, openspec add-tier-list-kinds): nombre, texto opcional para la imagen
+// para compartir e imagen subida (ImageKind 'tier-item'). La moderación oculta el elemento o solo su imagen.
+export const tierCustomItem = pgTable(
+  "tier_custom_item",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // NULL = automático: la imagen usa el nombre.
+    imageTitle: text("image_title"),
+    // Imagen subida (ImageKind 'tier-item'), como `app_user.avatar_image_id`; NULL = ficha de texto.
+    imageId: uuid("image_id").references((): AnyPgColumn => image.id, { onDelete: "set null" }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    imageHiddenAt: timestamp("image_hidden_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_tier_custom_item_owner").on(t.ownerId),
+    index("idx_tier_custom_item_image").on(t.imageId).where(sql`${t.imageId} IS NOT NULL`),
+    check("chk_tier_custom_item_name", sql`char_length(btrim(${t.name})) BETWEEN 1 AND 80 AND ${t.name} = btrim(${t.name})`),
+    check(
+      "chk_tier_custom_item_image_title",
+      sql`${t.imageTitle} IS NULL OR (char_length(btrim(${t.imageTitle})) BETWEEN 1 AND 40 AND ${t.imageTitle} = btrim(${t.imageTitle}))`,
+    ),
+  ],
+);
+
+export type TierCustomItemRow = typeof tierCustomItem.$inferSelect;
 
 // Elecciones de un cuadro personal (0113, openspec add-tournaments-phase1): una por cruce. Que el ganador llegue a ese cruce
 // lo valida el servicio con la lista bloqueada; la FK compuesta garantiza que sea de ese mismo cuadro.

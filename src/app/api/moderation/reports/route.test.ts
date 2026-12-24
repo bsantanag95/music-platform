@@ -87,6 +87,21 @@ describe("POST reportes de moderación", () => {
     expect(mocks.reportContent).toHaveBeenCalledWith("reporter", { userId: USER_ID }, "Spam");
   });
 
+  it("reporta un elemento propio de una tier list (add-tier-list-kinds)", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "reporter" });
+    mocks.reportContent.mockResolvedValue({ id: "report-1" });
+
+    const response = await POST(
+      new NextRequest("http://localhost", {
+        method: "POST",
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ targetType: "tier-item", targetId: USER_ID, reason: "Imagen ajena" }),
+      }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(mocks.reportContent).toHaveBeenCalledWith("reporter", { tierCustomItemId: USER_ID }, "Imagen ajena");
+  });
+
   it("rechaza un body inválido", async () => {
     mocks.requireUser.mockResolvedValue({ id: "reporter" });
 

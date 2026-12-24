@@ -201,14 +201,18 @@ describe("la página del cuadro", () => {
     expect(mocks.createTier).toHaveBeenLastCalledWith({
       title: "Cuadro de Banda",
       entityType: "release-group",
+      instrument: null,
       source: { type: "picked", targetIds: [1, 2, 3, 4].map((n) => item(n).target.id) },
     });
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/me/cards/t1"));
   });
 
-  it("uno de artistas no ofrece la tier list", () => {
-    open({ picks: won, entityType: "artist" });
-    expect(screen.queryByRole("button", { name: "Ordénalos en una tier list" })).not.toBeInTheDocument();
+  // add-tier-list-kinds: un cuadro de artistas arma una de artistas; uno de músicos, una de músicos del mismo instrumento.
+  it("uno de músicos arma una tier list de músicos del mismo instrumento", async () => {
+    mocks.createTier.mockResolvedValue({ id: "t2" });
+    open({ picks: won, entityType: "artist", instrument: "drums" });
+    await userEvent.click(screen.getByRole("button", { name: "Ordénalos en una tier list" }));
+    expect(mocks.createTier).toHaveBeenLastCalledWith(expect.objectContaining({ entityType: "artist", instrument: "drums" }));
   });
 });
 

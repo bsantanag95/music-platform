@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -10,23 +10,27 @@ import {
   listenLink,
   liveTournament,
   review,
+  tierCustomItem,
   tournament,
   userList,
+  userListItem,
   userRestriction,
   type ListenLinkRow,
 } from "@/db/schema";
 import type { DuelEntityType } from "@/lib/duels";
 import { listenUrl } from "@/lib/listen-links";
 import { resolveSides } from "@/services/duels/duels";
+import { resolveImageUrls } from "@/services/storage/avatar-urls";
 
 export type ReportStatus = "pending" | "resolved" | "dismissed";
 
 // Alias para el usuario reportado: `appUser` ya se usa para el autor del reporte.
 const reportedUser = alias(appUser, "reported_user");
+const tierOwner = alias(appUser, "tier_owner");
 
 export async function listModerationReports(options: {
   status: ReportStatus;
-  targetType?: "comment" | "review" | "user" | "concert" | "listen-link";
+  targetType?: "comment" | "review" | "user" | "concert" | "listen-link" | "tier-item";
   page: number;
   pageSize: number;
 }) {
@@ -39,7 +43,9 @@ export async function listModerationReports(options: {
           ? sql`${contentReport.concertId} IS NOT NULL`
           : options.targetType === "listen-link"
             ? sql`${contentReport.listenLinkId} IS NOT NULL`
-            : sql`${contentReport.userId} IS NOT NULL`
+            : options.targetType === "tier-item"
+              ? sql`${contentReport.tierCustomItemId} IS NOT NULL`
+              : sql`${contentReport.userId} IS NOT NULL`
     : undefined;
   const where = and(
     eq(contentReport.status, options.status),
@@ -82,6 +88,7 @@ export async function listModerationReports(options: {
         source: concert.source,
       },
       listenLink,
+      tierItemId: contentReport.tierCustomItemId,
       tournamentTitle: sql<string | null>`COALESCE(${league.title}, ${liveTournament.title}, ${userList.title})`,
     })
     .from(contentReport)
@@ -103,12 +110,14 @@ export async function listModerationReports(options: {
   const hasNext = rows.length > options.pageSize;
   const shown = rows.slice(0, options.pageSize);
   const listenLinks = await describeListenLinks(shown.flatMap((row) => (row.listenLink ? [row.listenLink] : [])));
+  const tierItems = await describeTierItems(shown.flatMap((row) => (row.tierItemId ? [row.tierItemId] : [])));
   return {
-    reports: shown.map(({ tournamentTitle, listenLink: link, ...row }) => ({
+    reports: shown.map(({ tournamentTitle, listenLink: link, tierItemId, ...row }) => ({
       ...row,
       listenLink: link ? { ...listenLinks.get(link.id)!, tournament: { title: tournamentTitle, href: listenContainerHref(link) } } : null,
+      tierItem: tierItemId ? (tierItems.get(tierItemId) ?? null) : null,
       reasonCode: row.reasonCode as "did_not_happen" | "duplicate" | "wrong_data" | null,
-      targetType: row.comment?.id ? "comment" : row.review?.id ? "review" : row.concert?.id ? "concert" : link ? "listen-link" : "user",
+      targetType: row.comment?.id ? "comment" : row.review?.id ? "review" : row.concert?.id ? "concert" : link ? "listen-link" : tierItemId ? "tier-item" : "user",
       createdAt: row.createdAt.toISOString(),
     })),
     status: options.status,
@@ -165,4 +174,45 @@ export async function listSocialRestrictions(userId?: string) {
     revokedAt: row.revokedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
   }));
+}
+/**
+ * Lo que la moderación necesita para decidir sobre un elemento propio de una tier list (add-tier-list-kinds): nombre, texto para la imagen, la
+ * imagen (aunque esté retirada: es lo reportado) y la tier list donde está, en lote.
+ */
+async function describeTierItems(ids: string[]) {
+  const result = new Map<
+    string,
+    { id: string; name: string; imageTitle: string | null; imageUrl: string | null; hidden: boolean; imageHidden: boolean; list: { title: string; href: string } }
+  >();
+  if (ids.length === 0) return result;
+  const rows = await db
+    .select({
+      id: tierCustomItem.id,
+      name: tierCustomItem.name,
+      imageTitle: tierCustomItem.imageTitle,
+      imageId: tierCustomItem.imageId,
+      hiddenAt: tierCustomItem.hiddenAt,
+      imageHiddenAt: tierCustomItem.imageHiddenAt,
+      listId: userList.id,
+      listTitle: userList.title,
+      ownerUsername: tierOwner.username,
+    })
+    .from(tierCustomItem)
+    .innerJoin(userListItem, eq(userListItem.customItemId, tierCustomItem.id))
+    .innerJoin(userList, eq(userList.id, userListItem.listId))
+    .innerJoin(tierOwner, eq(tierOwner.id, userList.ownerId))
+    .where(inArray(tierCustomItem.id, ids));
+  const urls = await resolveImageUrls(rows.map((row) => row.imageId));
+  for (const row of rows) {
+    result.set(row.id, {
+      id: row.id,
+      name: row.name,
+      imageTitle: row.imageTitle,
+      imageUrl: row.imageId ? (urls.get(row.imageId) ?? null) : null,
+      hidden: row.hiddenAt !== null,
+      imageHidden: row.imageHiddenAt !== null,
+      list: { title: row.listTitle, href: `/users/${encodeURIComponent(row.ownerUsername)}/cards/${row.listId}` },
+    });
+  }
+  return result;
 }

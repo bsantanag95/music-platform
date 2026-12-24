@@ -9,6 +9,7 @@ export function CoverHoverLabel({ title, detail }: { title: string; detail?: str
   return (
     <span
       aria-hidden="true"
+      data-hover-label=""
       className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 hidden w-max max-w-48 -translate-x-1/2 flex-col rounded border border-ink-border bg-ink px-2 py-1 text-left shadow-lg group-hover/tile:flex group-focus-visible/tile:flex"
     >
       <span className="line-clamp-2 font-body text-xs leading-snug text-paper">{title}</span>

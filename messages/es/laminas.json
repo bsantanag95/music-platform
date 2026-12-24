@@ -166,7 +166,7 @@
   "tier": {
     "create": {
       "heading": "Nueva tier list",
-      "description": "Tus discos o canciones repartidos en niveles según tu nota; lo que no valoraste queda en la bandeja. Después los mueves a gusto.",
+      "description": "Lo que elijas repartido en niveles: lo que valoraste cae en el nivel de tu nota y el resto queda en la bandeja. Después lo mueves a gusto.",
       "suggestedTitle": "Tier list de {artist}",
       "privateNote": "Nace solo para ti. Después decides si la publicas. Moverla nunca cambia tus notas.",
       "submit": "Armar tier list",
@@ -175,29 +175,41 @@
       "type": "Qué incluye",
       "types": {
         "release-group": "Discos",
-        "recording": "Canciones"
+        "recording": "Canciones",
+        "artist": "Artistas",
+        "musician": "Músicos",
+        "custom": "Personalizada"
       },
       "source": "De dónde salen",
       "change": "Cambiar",
       "search": {
         "discography": "Artista",
-        "album": "Disco"
+        "album": "Disco",
+        "members": "Banda"
+      },
+      "instrument": "Instrumento",
+      "customHint": "Nace vacía: en el editor agregas lo que quieras, con un nombre y, si quieres, una imagen.",
+      "sourceHints": {
+        "followed": "Los artistas que sigues, hasta 50, empezando por los últimos. Todos caen en la bandeja.",
+        "instrument": "Los músicos más conocidos de ese instrumento. Todos caen en la bandeja.",
+        "empty": "Nace vacía: los agregas uno a uno en el editor."
       }
     },
     "fields": {
       "title": "Título"
     },
-    "howTo": "Arrastra los discos entre niveles, o tócalos y elige a dónde van. Moverlos no cambia tus notas.",
-    "showScoresHint": "Quien vea la tier list verá tu nota de cada disco, también en la imagen.",
+    "howTo": "Arrastra cada uno entre niveles, o tócalo y elige a dónde va. Moverlos no cambia tus notas.",
+    "showScoresHint": "Quien vea la tier list verá tu nota de cada uno, también en la imagen.",
     "showTitles": "Títulos en la imagen",
-    "showTitlesHint": "Cada carátula lleva su título en la imagen para compartir, para que se reconozca aunque no se conozca el disco.",
+    "showTitlesHint": "Cada uno lleva su título en la imagen para compartir, para que se reconozca aunque no se conozca.",
     "labelField": "Etiqueta del nivel {n}",
     "labelInvalid": "Cada nivel lleva entre 1 y {max} caracteres.",
-    "tierItems": "{group}: {count, plural, =0 {vacío} other {{kind, select, recording {{count, plural, one {# canción} other {# canciones}}} other {{count, plural, one {# disco} other {# discos}}}}}}",
+    "tierItems": "{group}: {count, plural, =0 {vacío} other {{kind, select, recording {{count, plural, one {# canción} other {# canciones}}} artist {{count, plural, one {# artista} other {# artistas}}} musician {{count, plural, one {# músico} other {# músicos}}} custom {{count, plural, one {# elemento} other {# elementos}}} other {{count, plural, one {# disco} other {# discos}}}}}}",
     "itemLabel": "{title}, en {group}. Mover a…",
     "menuLabel": "Mover {title}",
     "moveTo": "Mover a",
     "tray": "Sin escuchar / sin valorar",
+    "trayUnplaced": "Sin ubicar",
     "trayHint": "Lo que está aquí no sale en la página ni en la imagen.",
     "trayEmpty": "Vacía.",
     "left": "A la izquierda",
@@ -213,7 +225,11 @@
       "album": "Canciones de un disco",
       "ratings": "Mis valoraciones",
       "list": "Una lista",
-      "lamina": "Como la de @{username}"
+      "lamina": "Como la de @{username}",
+      "members": "Integrantes de una banda",
+      "followed": "Artistas que sigo",
+      "instrument": "Lo mejor de {instrument}",
+      "empty": "Elegidos a mano"
     },
     "titles": {
       "discography": "Tier list de {artist}",
@@ -226,18 +242,27 @@
       "decade": "{kind, select, recording {Mis canciones} other {Mis discos}} de los {decade}",
       "ratings": "{kind, select, recording {Mis canciones} other {Mis discos}}",
       "genreYear": "{kind, select, recording {Mis canciones} other {Mis discos}} de {genre} de {year}",
-      "genreDecade": "{kind, select, recording {Mis canciones} other {Mis discos}} de {genre} de los {decade}"
+      "genreDecade": "{kind, select, recording {Mis canciones} other {Mis discos}} de {genre} de los {decade}",
+      "members": "Integrantes de {band}",
+      "bandInstrument": "{instrument}: integrantes de {band}",
+      "followed": "Los artistas que sigo",
+      "instrument": "{instrument}: mis favoritos"
     },
     "addSearch": {
       "release-group": "Agregar un disco",
-      "recording": "Agregar una canción"
+      "recording": "Agregar una canción",
+      "artist": "Agregar un artista",
+      "musician": "Agregar un músico"
     },
     "added": "{title}: agregado en {group}",
     "full": "Ya tiene {max}. Quita algo para agregar otro.",
     "inspired": {
       "summary": {
         "release-group": "{count, plural, one {# disco} other {# discos}} de su tier list. Cada uno caerá en el nivel de tu nota; lo que no valoraste, en la bandeja.",
-        "recording": "{count, plural, one {# canción} other {# canciones}} de su tier list. Cada una caerá en el nivel de tu nota; lo que no valoraste, en la bandeja."
+        "recording": "{count, plural, one {# canción} other {# canciones}} de su tier list. Cada una caerá en el nivel de tu nota; lo que no valoraste, en la bandeja.",
+        "artist": "{count, plural, one {# artista} other {# artistas}} de su tier list. Cada uno caerá en el nivel de tu nota; lo que no valoraste, en la bandeja.",
+        "musician": "{count, plural, one {# músico} other {# músicos}} de su tier list, todos en la bandeja para que los ubiques.",
+        "custom": "{count, plural, one {# elemento} other {# elementos}} de su tier list, con su nombre y su texto, sin sus imágenes. Todos en la bandeja."
       },
       "copyLabels": "Usar sus etiquetas"
     },
@@ -245,10 +270,44 @@
       "title": "¿Cómo la armarías tú?",
       "description": {
         "release-group": "Los mismos discos, cada uno en el nivel de tu nota.",
-        "recording": "Las mismas canciones, cada una en el nivel de tu nota."
+        "recording": "Las mismas canciones, cada una en el nivel de tu nota.",
+        "artist": "Los mismos artistas, cada uno en el nivel de tu nota.",
+        "musician": "Los mismos músicos, para que los ubiques a tu gusto.",
+        "custom": "Los mismos elementos, para que los ubiques a tu gusto."
       }
     },
-    "fromDiscography": "Armar tier list"
+    "fromDiscography": "Armar tier list",
+    "custom": {
+      "hiddenBadge": "Oculto",
+      "hiddenNotice": "{count, plural, one {La moderación ocultó un elemento: solo tú lo ves.} other {La moderación ocultó # elementos: solo tú los ves.}}",
+      "addLabel": "Agregar un elemento",
+      "addPlaceholder": "Nombre",
+      "add": "Agregar",
+      "addHint": "Cae en la bandeja. Desde su menú le pones una imagen o un texto propio para la imagen.",
+      "edit": "Editar…",
+      "editTitle": "Editar elemento",
+      "name": "Nombre",
+      "imageTitle": "Texto en la imagen (opcional)",
+      "imageTitleHint": "Vacío, la imagen usa el nombre. Se ve solo si la tier list muestra títulos.",
+      "image": "Imagen",
+      "imageHiddenNotice": "La moderación retiró esta imagen: se muestra el nombre en su lugar.",
+      "uploading": "Subiendo…",
+      "replaceImage": "Cambiar imagen",
+      "uploadImage": "Subir imagen",
+      "removeImage": "Quitar imagen",
+      "imageRules": "JPG, PNG o WebP. Solo imágenes que puedas compartir: cualquiera puede reportarla.",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "uploadFailed": "No se pudo subir la imagen. Inténtalo de nuevo.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "imageTitleShown": "En la imagen: {title}",
+      "report": "Reportar",
+      "reportReason": "¿Qué problema tiene?",
+      "reportSubmit": "Enviar reporte",
+      "reportSent": "Gracias. La moderación lo revisará.",
+      "close": "Cerrar"
+    }
   },
   "year": {
     "kicker": "Tu año en discos",
@@ -342,7 +401,7 @@
     },
     "publish": "Publicar",
     "finish": "Terminar",
-    "emptyTier": "Ubica al menos un disco en un nivel para publicarla.",
+    "emptyTier": "Ubica al menos uno en un nivel para publicarla.",
     "emptyTop": "Agrega al menos un ítem para publicarla.",
     "done": {
       "public": "Publicada",
@@ -719,7 +778,7 @@
   "editors": {
     "tier": {
       "title": "Tier list",
-      "description": "Ordena discos o canciones en niveles, de S a F."
+      "description": "Ordena discos, canciones, artistas, músicos o lo que quieras en niveles, de S a F."
     },
     "top": {
       "title": "Top",

@@ -22,6 +22,7 @@ export const UNCOVERED_ROUTES: Readonly<Record<string, UncoveredReason>> = {
 
   "DELETE /api/me/followers/[userId]": "fetch-directo",
   "PUT /api/me/profile/avatar": "fetch-directo",
+  "PUT /api/me/cards/[id]/custom-items/[customId]/image": "fetch-directo",
 
   "PATCH /api/admin/editorial/lists/[listId]": "sin-llamador",
   "PUT /api/admin/editorial/lists/[listId]/items": "sin-llamador",

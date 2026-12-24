@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   restoreLive: vi.fn(),
   hideListenLink: vi.fn(),
   restoreListenLink: vi.fn(),
+  moderateTierItem: vi.fn(),
 }));
 
 vi.mock("@/services/concerts/community", () => ({
@@ -40,6 +41,7 @@ vi.mock("@/services/moderation", () => ({
   restoreLive: mocks.restoreLive,
   hideListenLink: mocks.hideListenLink,
   restoreListenLink: mocks.restoreListenLink,
+  moderateTierItem: mocks.moderateTierItem,
 }));
 
 const TARGET_ID = "00000000-0000-4000-8000-000000000004";
@@ -153,6 +155,21 @@ describe("PATCH acciones de moderación sobre contenido", () => {
     expect(mocks.hideListenLink).toHaveBeenCalledWith("moderator", TARGET_ID, "Es otra canción");
     expect((await patch("listen-link", TARGET_ID, { action: "restore", reason: "Revisado" })).status).toBe(200);
     expect(mocks.restoreListenLink).toHaveBeenCalledWith("moderator", TARGET_ID, "Revisado");
+  });
+
+  it("oculta un elemento de una tier list o solo su imagen (add-tier-list-kinds)", async () => {
+    mocks.requirePermission.mockResolvedValue({ id: "moderator" });
+    for (const action of ["hide", "restore", "hide_image", "restore_image"]) {
+      expect((await patch("tier-item", TARGET_ID, { action, reason: "Derechos de autor" })).status).toBe(200);
+      expect(mocks.moderateTierItem).toHaveBeenLastCalledWith("moderator", TARGET_ID, "Derechos de autor", action);
+    }
+  });
+
+  it("retirar una imagen solo vale para un elemento de una tier list", async () => {
+    mocks.requirePermission.mockResolvedValue({ id: "moderator" });
+    expect((await patch("comment", TARGET_ID, { action: "hide_image", reason: "x" })).status).toBe(400);
+    expect(mocks.hideComment).not.toHaveBeenCalled();
+    expect(mocks.restoreComment).not.toHaveBeenCalled();
   });
 
   it("propaga 404 cuando el objetivo no existe", async () => {

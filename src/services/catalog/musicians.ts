@@ -74,3 +74,17 @@ export async function musicianBands(instrument: Instrument, musicianIds: readonl
     FROM own l JOIN bands b ON b.band_id = l.band_id GROUP BY l.musician_id`);
   return new Map(Array.from(rows, (row) => [row.id, row.bands]));
 }
+
+/**
+ * Quienes tocan `instrument` en una banda (integrantes primero, después músicos de apoyo; por nombre), para una tier list de músicos desde
+ * los integrantes (add-tier-list-kinds). Solo lecturas locales: una banda sin integrantes cargados da una lista vacía.
+ */
+export async function bandMusicians(instrument: Instrument, bandId: string): Promise<string[]> {
+  const rows = await db.execute<{ id: string }>(sql`
+    WITH ${linksOf(instrument)}
+    SELECT l.musician_id AS id
+    FROM links l JOIN artist a ON a.id = l.musician_id
+    WHERE l.band_id = ${bandId}::uuid AND a.type IN ('person', 'unknown')
+    ORDER BY l.member DESC, a.name, a.id`);
+  return Array.from(rows, (row) => row.id);
+}

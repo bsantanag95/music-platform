@@ -34,9 +34,9 @@
         "id": "content",
         "title": "Your content",
         "paragraphs": [
-          "You are the author and owner of what you post: ratings, reviews, comments, lists, notes, links and your profile photo. We do not ask you to give up those rights.",
-          "To be able to provide the service you give us permission to store your content, show it according to the audience you chose (including its appearance in community activity, in averages and rankings and in the links and images you share) and adapt it technically (for example, cropping your photo or composing an image to share). It is a non-exclusive, free permission, limited to operating the service, and it ends when you delete the content or your account, except for temporary technical copies.",
-          "You are responsible for what you post: it must be yours or permitted, must not infringe third-party rights and must comply with the [Community guidelines](/guidelines). You may not post audio or files protected by copyright that do not belong to you.",
+          "You are the author and owner of what you post: ratings, reviews, comments, lists, notes, links, your profile photo and the images and texts of the items you add to a custom tier list. We do not ask you to give up those rights.",
+          "To be able to provide the service you give us permission to store your content, show it according to the audience you chose (including its appearance in community activity, in averages and rankings and in the links and images you share) and adapt it technically (for example, cropping your photo or an image you upload, or composing an image to share). It is a non-exclusive, free permission, limited to operating the service, and it ends when you delete the content or your account, except for temporary technical copies.",
+          "You are responsible for what you post: it must be yours or permitted, must not infringe third-party rights and must comply with the [Community guidelines](/guidelines). You may not post audio or files protected by copyright that do not belong to you; an image you upload to a tier list must be yours or one you have permission to use.",
           "What happens to your content when you deactivate or delete your account is in the [Privacy Policy](/privacy)."
         ]
       },
@@ -119,6 +119,7 @@
           "Governing law and jurisdiction: country or countries of operation, the law that governs these terms and the competent courts. They depend on where the service is established and where its users are.",
           "Minimum age to use the service and, where applicable, parental or guardian consent.",
           "Review of moderation decisions: how and within what time frame a suspension or hidden content can be reviewed.",
+          "Takedown time frame: within what time a tier list image or item reported for infringing third-party rights is reviewed and removed.",
           "Commercial terms: if the service ever adds payments or advertising, these terms and the privacy policy will be updated beforehand.",
           "Acceptance of the terms: with Google there is only a notice next to the button, not a checkbox; confirm whether that is enough or an explicit acceptance step is needed. Accounts created before the acceptance record existed have none stored: decide whether to ask them to accept on their next sign-in.",
           "Legal review: this text has not been reviewed by a legal professional; clauses such as the content license, the limitation of liability, acceptance by use and governing law must be validated for the relevant jurisdiction."
@@ -153,7 +154,7 @@
             ["Google account", "If you sign in with Google.", "Identifying you without a password. We receive your Google identifier, your email and the basic profile data Google shares.", "You and those who operate the service."],
             ["Optional profile data", "If you add them: bio, country, city, pronouns, time zone, links and photo.", "Showing them on your profile (see “Optional personal profile data”).", "Depending on your profile privacy."],
             ["Acceptance of the Terms", "When you create the account.", "Knowing which version of the Terms you accepted and how: with the sign-up checkbox or with the Google notice.", "You, in your data download, and those who operate the service."],
-            ["What you create", "When you log it: ratings, reviews, comments, duel votes and the duels you dismiss with “I don't know either”, listens and diary notes, favorites, lists, collection, concerts, follows, blocks, reports and the listening links you add to your tournaments.", "Giving you the library and the community.", "Depending on the audience of each item (see “Who sees your data”). Diary notes and dismissed duels are private."],
+            ["What you create", "When you log it: ratings, reviews, comments, duel votes and the duels you dismiss with “I don't know either”, listens and diary notes, favorites, lists, collection, concerts, follows, blocks, reports the listening links you add to your tournaments and the items of your custom tier lists, with the image you upload (we keep only a 256 px thumbnail, without the file's metadata).", "Giving you the library and the community.", "Depending on the audience of each item (see “Who sees your data”). Diary notes and dismissed duels are private."],
             ["Catalog data reports", "When you use “Report a data issue”, “A release is missing”, “Can't find an artist?” or “Suggest a photo”.", "Reviewing what you point out and telling you the outcome: what you reported, the details and the link you write; in a photo suggestion, the Wikimedia Commons file you propose.", "You, in your data download, and whoever curates the catalog, along with your username."],
             ["Error report", "Only if you send, from your own email, the details the error screen prepares.", "Understanding and fixing the problem: the reference code, the page, the date and time, your browser and whatever you write, plus your email address, as with any message. The application does not send or store it on its own.", "Those who operate the service."],
             ["Session data", "When you sign in.", "Keeping you signed in and showing you your active sessions: a token of which we only store the hash, dates, last activity and a device label.", "You, in Settings, and those who operate the service."],
@@ -194,7 +195,7 @@
         "items": [
           "Google, if you choose to sign in with Google: you start the sign-in and it is governed by Google's privacy policy; we receive your identifier, your email and your basic profile data.",
           "An email delivery provider (planned: Resend) for account emails and the weekly digest: it receives your email address and the content of the message.",
-          "An S3-compatible image storage provider (planned: Cloudflare R2) and its content delivery network: they store and deliver your profile photo and the low-resolution copies of cover art.",
+          "An S3-compatible image storage provider (planned: Cloudflare R2) and its content delivery network: they store and deliver your profile photo, the images you upload to your tier lists and the low-resolution copies of cover art.",
           "The hosting and database provider: not yet defined (see “To be defined”)."
         ]
       },
@@ -217,7 +218,7 @@
         "id": "retention",
         "title": "How long we keep it",
         "items": [
-          "Your account and your content: while you keep the account. When you delete it they are erased (see “Deleting your account”).",
+          "Your account and your content: while you keep the account. When you delete it they are erased (see “Deleting your account”). A tier list image is also erased when you replace it, remove the item or delete the tier list.",
           "Sessions: a remembered session expires after 30 days without activity; one that is not remembered, after 24 hours. Signing out removes it immediately.",
           "Email confirmation and password reset links: they last 24 hours and 30 minutes respectively, and can be used only once.",
           "Notifications: when you open your inbox, read ones older than 90 days and any older than 180 days are deleted.",
@@ -432,6 +433,7 @@
           "Pretending to be another person, an artist or the {appName} team.",
           "Manipulating ratings and rankings: creating fake accounts, coordinating mass voting or asking for ratings in exchange for something.",
           "Sharing or linking to illegal copies of music or other protected content.",
+          "Uploading to a tier list images you have no right to use, or sexual or violent images, or images with someone else's personal data.",
           "Getting around a suspension or a moderation measure with another account."
         ]
       },
@@ -439,14 +441,14 @@
         "id": "where",
         "title": "What they apply to",
         "paragraphs": [
-          "To everything other people can see: reviews, comments and replies, lists (titles and descriptions), bio, username and display name, links, profile photo, concerts added to the shared catalog, listening links in tournaments and the texts of the Cards you share. What you keep private is not published and is not moderated as public content."
+          "To everything other people can see: reviews, comments and replies, lists (titles and descriptions), bio, username and display name, links, profile photo, concerts added to the shared catalog, listening links in tournaments, the texts of the Cards you share and the items of your custom tier lists (their name, their text and their image) when the tier list is not private. What you keep private is not published and is not moderated as public content."
         ]
       },
       {
         "id": "report",
         "title": "How to report",
         "paragraphs": [
-          "If you see a comment, a review, a profile or a concert that breaks these guidelines, use “Report” and briefly state the reason. A listening link in a tournament is reported from “Listen” → “Report link”, while signed in. One open report per person and item is accepted. You can also block a person at any time from their profile, without needing to report them."
+          "If you see a comment, a review, a profile or a concert that breaks these guidelines, use “Report” and briefly state the reason. A listening link in a tournament is reported from “Listen” → “Report link”, while signed in, and an item of a custom tier list by tapping it on its page → “Report”. One open report per person and item is accepted. You can also block a person at any time from their profile, without needing to report them."
         ]
       },
       {

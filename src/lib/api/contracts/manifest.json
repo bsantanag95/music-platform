@@ -233,7 +233,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:161"
+        "src/lib/api/laminas.ts:215"
       ]
     },
     {
@@ -246,7 +246,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:151"
+        "src/lib/api/laminas.ts:205"
       ]
     },
     {
@@ -259,7 +259,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:156"
+        "src/lib/api/laminas.ts:210"
       ]
     },
     {
@@ -688,7 +688,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:142"
+        "src/lib/api/laminas.ts:196"
       ]
     },
     {
@@ -1642,9 +1642,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:137",
-        "src/lib/api/laminas.ts:14",
-        "src/lib/api/laminas.ts:53"
+        "src/lib/api/laminas.ts:16",
+        "src/lib/api/laminas.ts:191",
+        "src/lib/api/laminas.ts:65"
       ]
     },
     {
@@ -1657,7 +1657,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:22"
+        "src/lib/api/laminas.ts:24"
       ]
     },
     {
@@ -1670,7 +1670,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:61"
+        "src/lib/api/laminas.ts:115"
       ]
     },
     {
@@ -1691,9 +1691,48 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:146",
-        "src/lib/api/laminas.ts:18",
-        "src/lib/api/laminas.ts:65"
+        "src/lib/api/laminas.ts:119",
+        "src/lib/api/laminas.ts:20",
+        "src/lib/api/laminas.ts:200"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/api/me/cards/[id]/custom-items",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:70"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/me/cards/[id]/custom-items/[customId]",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:74"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/me/cards/[id]/custom-items/[customId]/image",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/laminas",
+          "name": "TierListMutationResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/laminas.ts:107"
       ]
     },
     {
@@ -1710,9 +1749,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:26",
-        "src/lib/api/laminas.ts:30",
-        "src/lib/api/laminas.ts:57"
+        "src/lib/api/laminas.ts:111",
+        "src/lib/api/laminas.ts:28",
+        "src/lib/api/laminas.ts:32"
       ]
     },
     {
@@ -1725,7 +1764,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:38"
+        "src/lib/api/laminas.ts:40"
       ]
     },
     {
@@ -1742,8 +1781,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:34",
-        "src/lib/api/laminas.ts:73"
+        "src/lib/api/laminas.ts:127",
+        "src/lib/api/laminas.ts:36"
       ]
     },
     {
@@ -1756,7 +1795,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:170"
+        "src/lib/api/laminas.ts:224"
       ]
     },
     {
@@ -1769,7 +1808,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:187"
+        "src/lib/api/laminas.ts:241"
       ]
     },
     {
@@ -1782,7 +1821,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:174"
+        "src/lib/api/laminas.ts:228"
       ]
     },
     {
@@ -1795,7 +1834,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:165"
+        "src/lib/api/laminas.ts:219"
       ]
     },
     {
@@ -1808,7 +1847,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:69"
+        "src/lib/api/laminas.ts:123"
       ]
     },
     {
@@ -1821,7 +1860,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:107"
+        "src/lib/api/laminas.ts:161"
       ]
     },
     {
@@ -1834,7 +1873,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:103"
+        "src/lib/api/laminas.ts:157"
       ]
     },
     {
@@ -2159,7 +2198,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:113"
+        "src/lib/api/laminas.ts:167"
       ]
     },
     {
@@ -3100,7 +3139,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:143"
+        "src/components/moderation/ModerationConsole.tsx:146"
       ]
     },
     {
@@ -3113,7 +3152,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:106"
+        "src/components/moderation/ModerationConsole.tsx:109"
       ]
     },
     {
@@ -3126,7 +3165,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:76"
+        "src/components/moderation/ModerationConsole.tsx:77"
       ]
     },
     {
@@ -3141,6 +3180,7 @@
       "callers": [
         "src/components/profiles/ProfileModerationActions.tsx:45",
         "src/components/social/ContentActions.tsx:65",
+        "src/lib/api/laminas.ts:103",
         "src/lib/api/listen-links.ts:21"
       ]
     },
@@ -3154,8 +3194,8 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:113",
-        "src/components/moderation/ModerationConsole.tsx:161"
+        "src/components/moderation/ModerationConsole.tsx:116",
+        "src/components/moderation/ModerationConsole.tsx:164"
       ]
     },
     {
@@ -3168,7 +3208,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:192"
+        "src/components/moderation/ModerationConsole.tsx:195"
       ]
     },
     {
@@ -3181,7 +3221,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:183",
+        "src/components/moderation/ModerationConsole.tsx:186",
         "src/components/profiles/ProfileModerationActions.tsx:71",
         "src/components/social/ContentActions.tsx:90"
       ]
@@ -3196,7 +3236,7 @@
         }
       ],
       "callers": [
-        "src/components/moderation/ModerationConsole.tsx:204"
+        "src/components/moderation/ModerationConsole.tsx:207"
       ]
     },
     {
@@ -3261,7 +3301,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/laminas.ts:179"
+        "src/lib/api/laminas.ts:233"
       ]
     },
     {

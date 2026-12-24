@@ -23,4 +23,11 @@ describe("suggestTierTitle", () => {
     expect(suggestTierTitle(t, { ...base, decade: "los 90" })).toBe("titles.decade(recording|los 90)");
     expect(suggestTierTitle(t, { type: "ratings", kind: "release-group" })).toBe("titles.ratings(release-group)");
   });
+
+  it("en artistas y músicos usa la banda, el instrumento o los seguidos (add-tier-list-kinds)", () => {
+    expect(suggestTierTitle(t, { type: "members", band: "Rush", instrument: null })).toBe("titles.members(Rush)");
+    expect(suggestTierTitle(t, { type: "members", band: "Rush", instrument: "Batería" })).toBe("titles.bandInstrument(Rush|Batería)");
+    expect(suggestTierTitle(t, { type: "followed" })).toBe("titles.followed()");
+    expect(suggestTierTitle(t, { type: "instrument", instrument: "Bajo" })).toBe("titles.instrument(Bajo)");
+  });
 });

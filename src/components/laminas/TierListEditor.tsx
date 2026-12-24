@@ -2,18 +2,30 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
-import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { useTargetSearch } from "@/components/quick-actions/use-target-search";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Link, useRouter } from "@/i18n/navigation";
-import { addTierListItem, arrangeTierList, deleteLamina, fetchTierList, removeTierListItem, updateTierList } from "@/lib/api/laminas";
+import {
+  addTierCustomItem,
+  addTierListItem,
+  arrangeTierList,
+  deleteLamina,
+  fetchTierList,
+  removeTierCustomItemImage,
+  removeTierListItem,
+  updateTierCustomItem,
+  updateTierList,
+  uploadTierCustomItemImage,
+} from "@/lib/api/laminas";
 import type { TierListDetail, TierListItem, UpdateTierListRequest } from "@/lib/api/schemas/laminas";
 import { TRAY_GROUP, locateItem, moveItem, removeFromArrangement, shiftItem, type TierArrangement } from "@/lib/laminas/tier-arrangement";
-import { TIER_COUNT, TIER_LABEL_MAX, TIER_LIST_MAX_ITEMS, tierBand } from "@/lib/laminas/tiers";
+import { TIER_COUNT, TIER_ITEM_NAME_MAX, TIER_LABEL_MAX, TIER_LIST_MAX_ITEMS, tierBand } from "@/lib/laminas/tiers";
 import { scaleScore } from "@/lib/share/score-scale";
 import { useDragAutoscroll } from "./use-drag-autoscroll";
 import { CoverHoverLabel, HOVER_LABEL_GROUP } from "./CoverHoverLabel";
 import { LaminaFinishPanel } from "./LaminaFinishPanel";
+import { TierCustomItemDialog } from "./TierCustomItemDialog";
+import { TierTile } from "./TierTile";
 
 // Editor de una tier list (spec tier-laminas): cada disco se mueve arrastrándolo (escritorio) o con su menú "Mover a…", que funciona con
 // teclado y con toque: es el camino accesible, no un extra. Cada movimiento se ve al instante y guarda la disposición completa, en orden.
@@ -22,13 +34,20 @@ import { LaminaFinishPanel } from "./LaminaFinishPanel";
 const MENU_WIDTH = 240;
 
 function arrangementOf(tierList: TierListDetail): TierArrangement {
-  return { tiers: tierList.tiers.map((items) => items.map((item) => item.id)), tray: tierList.tray.map((item) => item.id) };
+  return {
+    tiers: tierList.tiers.map((items) => items.map((item) => item.id)),
+    tray: tierList.tray.map((item) => item.id),
+  };
 }
 
 function withArrangement(tierList: TierListDetail, arrangement: TierArrangement): TierListDetail {
   const byId = new Map([...tierList.tiers.flat(), ...tierList.tray].map((item) => [item.id, item]));
   const pick = (ids: string[]) => ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
-  return { ...tierList, tiers: arrangement.tiers.map(pick), tray: pick(arrangement.tray) };
+  return {
+    ...tierList,
+    tiers: arrangement.tiers.map(pick),
+    tray: pick(arrangement.tray),
+  };
 }
 
 /** Tamaño de la etiqueta según su largo, como en la imagen: una letra grande, una palabra o dos más chicas. */
@@ -37,8 +56,18 @@ function labelSize(label: string): string {
   return length <= 2 ? "text-xl sm:text-2xl" : length <= 5 ? "text-sm sm:text-base" : "text-xs sm:text-sm";
 }
 
+/** Lo que acompaña al título al pasar por encima: el artista o, en músicos, sus bandas; y la nota. */
+function tileDetail(item: TierListItem, score: string | null): string | null {
+  return [item.bands.length > 0 ? item.bands.join(", ") : item.target.artistName, score].filter(Boolean).join(" · ") || null;
+}
+
 function scoreLabel(item: TierListItem): string | null {
-  return item.score ? scaleScore({ stars: Number(item.score.stars), detailedScore: item.score.detailedScore }).label : null;
+  return item.score
+    ? scaleScore({
+        stars: Number(item.score.stars),
+        detailedScore: item.score.detailedScore,
+      }).label
+    : null;
 }
 
 interface MenuState {
@@ -62,11 +91,17 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
   const autoscroll = useDragAutoscroll();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [query, setQuery] = useState("");
+  // Personalizada (add-tier-list-kinds): el nombre del elemento por agregar y el que se está editando.
+  const [newName, setNewName] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
   const focusAfter = useRef<string | null>(null);
   const seq = useRef(0);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
 
-  const groupLabel = (group: number) => (group === TRAY_GROUP ? tt("tray") : (tierList.labels[group] ?? ""));
+  // Sin nota (músicos y personalizadas), la bandeja no es «sin valorar»: solo lo que falta ubicar.
+  const unscored = tierList.entityType === "custom" || tierList.instrument !== null;
+  const trayLabel = unscored ? tt("trayUnplaced") : tt("tray");
+  const groupLabel = (group: number) => (group === TRAY_GROUP ? trayLabel : (tierList.labels[group] ?? ""));
   const itemsById = useMemo(() => new Map([...tierList.tiers.flat(), ...tierList.tray].map((item) => [item.id, item])), [tierList]);
 
   useEffect(() => {
@@ -101,7 +136,14 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
     const from = locateItem(current, itemId);
     if (!from || (from.group === group && !beforeId)) return;
     const item = itemsById.get(itemId);
-    arrange(moveItem(current, itemId, group, beforeId), itemId, tt("moved", { title: item?.target.title ?? "", group: groupLabel(group) }));
+    arrange(
+      moveItem(current, itemId, group, beforeId),
+      itemId,
+      tt("moved", {
+        title: item?.target.title ?? "",
+        group: groupLabel(group),
+      }),
+    );
   }
 
   function shift(itemId: string, delta: -1 | 1) {
@@ -109,7 +151,15 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
     const to = locateItem(next, itemId);
     if (!to) return;
     const item = itemsById.get(itemId);
-    arrange(next, itemId, tt("shifted", { title: item?.target.title ?? "", position: to.index + 1, group: groupLabel(to.group) }));
+    arrange(
+      next,
+      itemId,
+      tt("shifted", {
+        title: item?.target.title ?? "",
+        position: to.index + 1,
+        group: groupLabel(to.group),
+      }),
+    );
   }
 
   async function run(action: () => Promise<TierListDetail>): Promise<boolean> {
@@ -141,7 +191,28 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
       .then((detail) => {
         if (mine === seq.current) setTierList(detail);
         const tier = detail.tiers.findIndex((items) => items.some((item) => item.target.id === targetId));
-        setAnnouncement(tt("added", { title, group: tier >= 0 ? (detail.labels[tier] ?? "") : tt("tray") }));
+        setAnnouncement(
+          tt("added", {
+            title,
+            group: tier >= 0 ? (detail.labels[tier] ?? "") : trayLabel,
+          }),
+        );
+      })
+      .catch(() => setFailed(true));
+  }
+
+  /** Un elemento propio nuevo cae en la bandeja; también va en la cola, como agregar del catálogo. */
+  function addCustom() {
+    const name = newName.trim();
+    if (!name) return;
+    setNewName("");
+    setFailed(false);
+    const mine = ++seq.current;
+    chain.current = chain.current
+      .then(() => addTierCustomItem(tierList.id, { name }))
+      .then((detail) => {
+        if (mine === seq.current) setTierList(detail);
+        setAnnouncement(tt("added", { title: name, group: trayLabel }));
       })
       .catch(() => setFailed(true));
   }
@@ -198,7 +269,10 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
           data-tier-item={item.id}
           aria-haspopup="menu"
           aria-expanded={menu?.itemId === item.id}
-          aria-label={tt("itemLabel", { title: item.target.title, group: groupLabel(group) })}
+          aria-label={tt("itemLabel", {
+            title: item.target.title,
+            group: groupLabel(group),
+          })}
           onDragStart={(event) => {
             event.dataTransfer.setData("text/plain", item.id);
             event.dataTransfer.effectAllowed = "move";
@@ -208,11 +282,21 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
             setDragOver(null);
             autoscroll.stop();
           }}
-          onClick={(event) => setMenu({ itemId: item.id, anchor: event.currentTarget.getBoundingClientRect() })}
-          className={`${HOVER_LABEL_GROUP} block size-14 cursor-grab rounded outline-offset-2 active:cursor-grabbing`}
+          onClick={(event) =>
+            setMenu({
+              itemId: item.id,
+              anchor: event.currentTarget.getBoundingClientRect(),
+            })
+          }
+          className={`${HOVER_LABEL_GROUP} relative block size-14 cursor-grab rounded outline-offset-2 active:cursor-grabbing`}
         >
-          <CoverThumb cover={item.target.coverThumbUrl} label="" className="size-14 rounded" />
-          <CoverHoverLabel title={item.target.title} detail={[item.target.artistName, score].filter(Boolean).join(" · ") || null} />
+          <TierTile item={item} className="size-14" />
+          {item.custom?.hidden ? (
+            <span className="absolute inset-x-0 bottom-0 rounded-b bg-danger px-0.5 text-center font-data text-[0.625rem] leading-4 text-paper">
+              {tt("custom.hiddenBadge")}
+            </span>
+          ) : null}
+          <CoverHoverLabel title={item.target.title} detail={tileDetail(item, score)} />
         </button>
       </li>
     );
@@ -220,7 +304,11 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
 
   const present = new Set([...itemsById.values()].map((item) => item.target.id));
   const full = itemsById.size >= TIER_LIST_MAX_ITEMS;
-  const { candidates, searchable } = useTargetSearch(tierList.entityType === "recording" ? "song" : "album", full ? "" : query);
+  const custom = tierList.entityType === "custom";
+  const pickerType = tierList.entityType === "recording" ? "song" : tierList.entityType === "artist" ? "artist" : "album";
+  const { candidates, searchable } = useTargetSearch(pickerType, full || custom ? "" : query);
+  const editingItem = editing ? itemsById.get(editing) : undefined;
+  const hiddenCount = [...itemsById.values()].filter((item) => item.custom?.hidden).length;
 
   const menuItem = menu ? itemsById.get(menu.itemId) : undefined;
   const menuFrom = menu ? locateItem(arrangementOf(tierList), menu.itemId) : null;
@@ -251,19 +339,21 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
       </label>
 
       <div className="flex flex-wrap gap-x-8 gap-y-3">
-        <label className="flex max-w-xs items-start gap-2 font-data text-xs text-paper">
-          <input
-            type="checkbox"
-            checked={tierList.showScores}
-            disabled={busy}
-            onChange={(event) => void save({ showScores: event.target.checked })}
-            className="form-check mt-0.5"
-          />
-          <span className="flex flex-col gap-0.5">
-            {t("fields.showScores")}
-            <span className="text-paper-muted">{tt("showScoresHint")}</span>
-          </span>
-        </label>
+        {unscored ? null : (
+          <label className="flex max-w-xs items-start gap-2 font-data text-xs text-paper">
+            <input
+              type="checkbox"
+              checked={tierList.showScores}
+              disabled={busy}
+              onChange={(event) => void save({ showScores: event.target.checked })}
+              className="form-check mt-0.5"
+            />
+            <span className="flex flex-col gap-0.5">
+              {t("fields.showScores")}
+              <span className="text-paper-muted">{tt("showScoresHint")}</span>
+            </span>
+          </label>
+        )}
         <label className="flex max-w-xs items-start gap-2 font-data text-xs text-paper">
           <input
             type="checkbox"
@@ -291,7 +381,13 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
               {...dropZone(group)}
               className={`flex min-h-[4.5rem] items-stretch gap-2 rounded border bg-ink-surface p-1.5 transition-colors ${dragOver === group ? "border-amber" : "border-ink-border"}`}
             >
-              <label className="flex w-16 shrink-0 items-center justify-center rounded sm:w-20" style={{ backgroundColor: band.background, color: band.foreground }}>
+              <label
+                className="flex w-16 shrink-0 items-center justify-center rounded sm:w-20"
+                style={{
+                  backgroundColor: band.background,
+                  color: band.foreground,
+                }}
+              >
                 <span className="sr-only">{tt("labelField", { n: group + 1 })}</span>
                 {/* Dos renglones: una etiqueta de hasta 12 caracteres no entra en una sola línea de 64 px. Enter guarda, no agrega un renglón. */}
                 <textarea
@@ -309,7 +405,14 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
                   className={`w-full resize-none overflow-hidden bg-transparent px-1 text-center font-display font-bold leading-tight text-inherit outline-offset-2 ${labelSize(labels[group] ?? "")}`}
                 />
               </label>
-              <ul className="flex flex-1 flex-wrap content-start gap-1.5" aria-label={tt("tierItems", { group: groupLabel(group), count: items.length, kind: tierList.entityType })}>
+              <ul
+                className="flex flex-1 flex-wrap content-start gap-1.5"
+                aria-label={tt("tierItems", {
+                  group: groupLabel(group),
+                  count: items.length,
+                  kind: tierList.instrument ? "musician" : tierList.entityType,
+                })}
+              >
                 {items.map((item) => renderTile(item, group))}
               </ul>
             </div>
@@ -322,12 +425,48 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
         </p>
       ) : null}
 
+      {hiddenCount > 0 ? (
+        <p role="status" className="font-data text-xs text-danger">
+          {tt("custom.hiddenNotice", { count: hiddenCount })}
+        </p>
+      ) : null}
+
       {full ? (
         <p className="font-data text-xs text-paper-muted">{tt("full", { max: TIER_LIST_MAX_ITEMS })}</p>
+      ) : custom ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            addCustom();
+          }}
+          className="flex flex-col gap-1"
+        >
+          <label htmlFor="tier-custom-new" className="font-data text-xs text-paper-muted">
+            {tt("custom.addLabel")}
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <input
+              id="tier-custom-new"
+              value={newName}
+              maxLength={TIER_ITEM_NAME_MAX}
+              placeholder={tt("custom.addPlaceholder")}
+              onChange={(event) => setNewName(event.target.value)}
+              className="min-w-0 flex-1 rounded border border-ink-border bg-ink px-3 py-2 font-data text-sm text-paper"
+            />
+            <button
+              type="submit"
+              disabled={!newName.trim()}
+              className="rounded bg-amber px-4 py-2 font-display text-sm text-ink transition-colors hover:bg-amber-hover disabled:opacity-50"
+            >
+              {tt("custom.add")}
+            </button>
+          </div>
+          <p className="font-data text-xs text-paper-muted">{tt("custom.addHint")}</p>
+        </form>
       ) : (
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1 font-data text-xs text-paper-muted">
-            {tt(`addSearch.${tierList.entityType}`)}
+            {tt(tierList.instrument ? "addSearch.musician" : `addSearch.${tierList.entityType}`)}
             <input
               type="search"
               autoComplete="off"
@@ -357,15 +496,25 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
         </div>
       )}
 
-      <div {...dropZone(TRAY_GROUP)} className={`flex flex-col gap-2 rounded border border-dashed p-3 transition-colors ${dragOver === TRAY_GROUP ? "border-amber" : "border-ink-border"}`}>
+      <div
+        {...dropZone(TRAY_GROUP)}
+        className={`flex flex-col gap-2 rounded border border-dashed p-3 transition-colors ${dragOver === TRAY_GROUP ? "border-amber" : "border-ink-border"}`}
+      >
         <div className="flex flex-col gap-0.5">
-          <h2 className="font-display text-sm text-paper">{tt("tray")}</h2>
+          <h2 className="font-display text-sm text-paper">{trayLabel}</h2>
           <p className="font-data text-xs text-paper-muted">{tt("trayHint")}</p>
         </div>
         {tierList.tray.length === 0 ? (
           <p className="font-data text-xs text-paper-muted">{tt("trayEmpty")}</p>
         ) : (
-          <ul className="flex flex-wrap gap-1.5" aria-label={tt("tierItems", { group: tt("tray"), count: tierList.tray.length, kind: tierList.entityType })}>
+          <ul
+            className="flex flex-wrap gap-1.5"
+            aria-label={tt("tierItems", {
+              group: trayLabel,
+              count: tierList.tray.length,
+              kind: tierList.instrument ? "musician" : tierList.entityType,
+            })}
+          >
             {tierList.tray.map((item) => renderTile(item, TRAY_GROUP))}
           </ul>
         )}
@@ -420,6 +569,29 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
             setMenu(null);
             remove(menu.itemId);
           }}
+          onEdit={
+            menuItem.custom
+              ? () => {
+                  setMenu(null);
+                  setEditing(menu.itemId);
+                }
+              : null
+          }
+        />
+      ) : null}
+
+      {editingItem?.custom ? (
+        <TierCustomItemDialog
+          key={editingItem.id}
+          item={editingItem}
+          onClose={() => setEditing(null)}
+          onSave={(changes) => run(() => updateTierCustomItem(tierList.id, editingItem.target.id, changes))}
+          onUpload={async (file) => {
+            const detail = await uploadTierCustomItemImage(tierList.id, editingItem.target.id, file);
+            setTierList(detail);
+            return detail;
+          }}
+          onRemoveImage={() => run(() => removeTierCustomItemImage(tierList.id, editingItem.target.id))}
         />
       ) : null}
 
@@ -451,13 +623,18 @@ interface TierItemMenuProps {
   onMove: (group: number) => void;
   onShift: (delta: -1 | 1) => void;
   onRemove: () => void;
+  /** Solo un elemento propio de una personalizada se edita (nombre, texto para la imagen, imagen). */
+  onEdit: (() => void) | null;
 }
 
 /** Menú "Mover a…" de un disco: flechas, Inicio, Fin y Escape, como un menú del sistema. Se ubica junto al disco sin salir de la pantalla. */
-function TierItemMenu({ anchor, item, current, canLeft, canRight, groupLabel, onClose, onMove, onShift, onRemove }: TierItemMenuProps) {
+function TierItemMenu({ anchor, item, current, canLeft, canRight, groupLabel, onClose, onMove, onShift, onRemove, onEdit }: TierItemMenuProps) {
   const tt = useTranslations("laminas.tier");
   const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const [position, setPosition] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
   const score = scoreLabel(item);
 
   useLayoutEffect(() => {
@@ -493,7 +670,10 @@ function TierItemMenu({ anchor, item, current, canLeft, canRight, groupLabel, on
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const items = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []);
     const index = items.indexOf(document.activeElement as HTMLElement);
-    const focus = (next: number) => items[(next + items.length) % items.length]?.focus({ preventScroll: true });
+    const focus = (next: number) =>
+      items[(next + items.length) % items.length]?.focus({
+        preventScroll: true,
+      });
     if (event.key === "ArrowDown") focus(index + 1);
     else if (event.key === "ArrowUp") focus(index - 1);
     else if (event.key === "Home") focus(0);
@@ -503,34 +683,53 @@ function TierItemMenu({ anchor, item, current, canLeft, canRight, groupLabel, on
     event.preventDefault();
   }
 
-  const entry = "flex min-h-9 w-full items-center gap-2 rounded px-2 text-left font-data text-xs text-paper transition-colors hover:bg-ink-border focus:bg-ink-border disabled:opacity-40 [@media(pointer:coarse)]:min-h-11";
+  const entry =
+    "flex min-h-9 w-full items-center gap-2 rounded px-2 text-left font-data text-xs text-paper transition-colors hover:bg-ink-border focus:bg-ink-border disabled:opacity-40 [@media(pointer:coarse)]:min-h-11";
   return (
     <div
       ref={ref}
       role="menu"
       aria-label={tt("menuLabel", { title: item.target.title })}
       onKeyDown={onKeyDown}
-      style={{ left: position?.left ?? anchor.left, top: position?.top ?? anchor.bottom, width: MENU_WIDTH, visibility: position ? "visible" : "hidden" }}
+      style={{
+        left: position?.left ?? anchor.left,
+        top: position?.top ?? anchor.bottom,
+        width: MENU_WIDTH,
+        visibility: position ? "visible" : "hidden",
+      }}
       className="fixed z-50 flex flex-col gap-0.5 rounded border border-ink-border bg-ink p-1.5 shadow-lg"
     >
       <div className="flex flex-col px-2 pb-1">
         <span className="truncate font-display text-sm text-paper">{item.target.title}</span>
-        {item.target.artistName ? <span className="truncate font-data text-xs text-paper-muted">{item.target.artistName}</span> : null}
-        <span className="font-data text-xs text-paper-muted">{score ? tt("yourScore", { score }) : tt("unrated")}</span>
+        {item.bands.length > 0 || item.target.artistName ? (
+          <span className="truncate font-data text-xs text-paper-muted">{item.bands.length > 0 ? item.bands.join(", ") : item.target.artistName}</span>
+        ) : null}
+        {/* Los músicos y los elementos propios no tienen nota: no se dice «sin valorar». */}
+        {score ? (
+          <span className="font-data text-xs text-paper-muted">{tt("yourScore", { score })}</span>
+        ) : item.custom || item.bands.length > 0 ? null : (
+          <span className="font-data text-xs text-paper-muted">{tt("unrated")}</span>
+        )}
       </div>
       <span className="px-2 font-data text-[0.6875rem] uppercase tracking-wider text-paper-muted">{tt("moveTo")}</span>
       {Array.from({ length: TIER_COUNT }, (_, group) => {
         const band = tierBand(group);
         return (
           <button key={group} type="button" role="menuitem" disabled={group === current} onClick={() => onMove(group)} className={entry}>
-            <span className="grid h-5 min-w-5 place-items-center rounded px-1 font-display text-xs font-bold" style={{ backgroundColor: band.background, color: band.foreground }}>
+            <span
+              className="grid h-5 min-w-5 place-items-center rounded px-1 font-display text-xs font-bold"
+              style={{
+                backgroundColor: band.background,
+                color: band.foreground,
+              }}
+            >
               {groupLabel(group)}
             </span>
           </button>
         );
       })}
       <button type="button" role="menuitem" disabled={current === TRAY_GROUP} onClick={() => onMove(TRAY_GROUP)} className={entry}>
-        {tt("tray")}
+        {groupLabel(TRAY_GROUP)}
       </button>
       <hr className="my-1 border-ink-border" />
       <button type="button" role="menuitem" disabled={!canLeft} onClick={() => onShift(-1)} className={entry}>
@@ -540,6 +739,11 @@ function TierItemMenu({ anchor, item, current, canLeft, canRight, groupLabel, on
         {tt("right")}
       </button>
       <hr className="my-1 border-ink-border" />
+      {onEdit ? (
+        <button type="button" role="menuitem" onClick={onEdit} className={entry}>
+          {tt("custom.edit")}
+        </button>
+      ) : null}
       <button type="button" role="menuitem" onClick={onRemove} className={`${entry} text-danger`}>
         {tt("remove")}
       </button>

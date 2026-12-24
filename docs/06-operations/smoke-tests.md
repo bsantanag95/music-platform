@@ -366,6 +366,17 @@ mira `performance.now()`/`hrtime`):
   lectura bajo 150 ms con 50 discos de 15 pistas. Necesita la migración `0085`. Desde `add-discography-lamina-phase3` también verifica que la
   discografía del dueño existe sin valoraciones, con sus discos por valorar, que la Lámina de un álbum sin valorar existe solo para él y que una seguidora
   no recibe esa lista.
+- `smoke-test-tier-list-kinds.ts` (`add-tier-list-kinds`) crea una banda con dos bateristas y un guitarrista y otra banda vacía, sintéticos (MBID
+  `5e0ce000-0000-4000-8000-0000000019c*`), usuarios `smoke_tierkinds_*` e imágenes de elementos propios en el storage configurado (el driver local en
+  desarrollo y en el CI), y los borra al terminar (también si falla; limpia también antes de empezar). Si se interrumpió, volver a correrlo o limpiar con
+  `DELETE FROM moderation_action WHERE actor_id IN (SELECT id FROM app_user WHERE username LIKE 'smoke_tierkinds_%');`, las filas de `image` de sus
+  elementos (`SELECT image_id FROM tier_custom_item WHERE owner_id IN (…)`), `DELETE FROM app_user WHERE username LIKE 'smoke_tierkinds_%';` y
+  `DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000019c%';`; los archivos que queden en el storage los barre
+  `scripts/sweep-orphan-images.ts`. Necesita la migración `0126`. Verifica sus `CHECK` y triggers (instrumento solo en artistas, elemento propio solo en
+  una personalizada, tope de 50 en la base, quitar un elemento borra el elemento propio), las tier lists de artistas (integrantes, seguidos, a mano, por la
+  nota), de músicos (integrantes por instrumento, lo mejor de un instrumento, sus bandas, nunca por la nota), las personalizadas (nombre, texto para la imagen,
+  subir, reemplazar y quitar la imagen sin dejar huérfanas, tope, imagen para compartir, «Arma la tuya» sin imágenes) y la moderación (reportar solo en una
+  pública y nunca lo propio, retirar y restaurar la imagen, ocultar, auditoría, borrado en cascada con sus imágenes).
 - `smoke-test-artist-tier-lists.ts` (`add-artist-community-tiers`) crea tres artistas, discos y una canción sintéticos (MBID
   `5e0ce000-0000-4000-8000-0000a7e700*`) y usuarios `smoke_atier_*`, y los borra al terminar (también si falla; limpia también antes de empezar). Si se
   interrumpió, volver a correrlo o limpiar con `DELETE FROM app_user WHERE username LIKE 'smoke_atier_%';` y, por MBID, `release_group`, `recording` y

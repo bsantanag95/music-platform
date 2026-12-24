@@ -68,13 +68,17 @@ async function tierListPage(username: string, id: string, viewerId: string | nul
         <p className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("formats.tier")}</p>
         <h1 className="font-display text-3xl text-paper">{tierList.title}</h1>
       </header>
-      <TierListView tierList={tierList} tierItemsLabel={(label, count) => t("tier.tierItems", { group: label, count, kind: tierList.entityType })} />
+      <TierListView
+        tierList={tierList}
+        canReport={Boolean(viewerId) && !owner}
+        tierItemsLabel={(label, count) => t("tier.tierItems", { group: label, count, kind: tierList.instrument ? "musician" : tierList.entityType })}
+      />
       {owner ? null : (
         <LaminaCta
           intent={{ kind: "lamina", id: tierList.id }}
           signedInHref={viewerId ? laminaBuildHref(tierList.id) : null}
           title={t("tier.cta.title")}
-          description={t(`tier.cta.description.${tierList.entityType}`)}
+          description={t(`tier.cta.description.${tierList.instrument ? "musician" : tierList.entityType}`)}
         />
       )}
     </main>

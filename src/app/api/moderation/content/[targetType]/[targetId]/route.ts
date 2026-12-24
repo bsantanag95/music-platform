@@ -12,6 +12,7 @@ import {
   hideLive,
   restoreLeague,
   hideReview,
+  moderateTierItem,
   restoreComment,
   restoreList,
   restoreListenLink,
@@ -32,6 +33,14 @@ export const PATCH = withErrorHandling(async (
   if (!targetTypeParsed.success) throw new ApiError("INVALID_TARGET", 400, "El objetivo no es válido");
   if (!isValidUuid(targetId)) throw new ApiError("INVALID_TARGET", 400, "El objetivo no es válido");
   const actor = await requirePermission("moderation.review_content");
+  // Un elemento propio de una tier list (add-tier-list-kinds) también admite retirar o restaurar solo su imagen.
+  if (targetTypeParsed.data === "tier-item") {
+    await moderateTierItem(actor.id, targetId, parsed.data.reason, parsed.data.action);
+    return NextResponse.json({ ok: true });
+  }
+  if (parsed.data.action === "hide_image" || parsed.data.action === "restore_image") {
+    throw new ApiError("VALIDATION_ERROR", 400, "Solo un elemento de una tier list tiene imagen que retirar");
+  }
   const action = parsed.data.action === "hide" ? "hide" : "restore";
 
   if (targetTypeParsed.data === "comment") {

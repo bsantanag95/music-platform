@@ -456,14 +456,26 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Una tier list reparte discos en siete niveles fijos, S a F, que son los tramos de la escala de la casa: el color de cada nivel no cambia
   aunque su etiqueta (de 1 a 12 caracteres) sí. Lo que no se ubica queda en la bandeja "Sin escuchar / sin valorar", que solo ve su dueño: no
   sale en la página ni en la imagen. Hasta 50 discos, contando la bandeja.
-- Una tier list es de discos o de canciones, nunca de los dos. Todo lo que entra, venga de donde venga o agregado a mano, cae en el nivel de la
-  nota vigente de su dueño, y sin nota en la bandeja; el servidor lee esa nota. Puede nacer de la discografía de un artista (discos), de las
-  canciones de un disco, de tus valoraciones con filtros o de una lista propia.
+- Una tier list tiene un solo tipo: discos, canciones, artistas, músicos de un instrumento o personalizada (add-tier-list-kinds). Los discos, las
+  canciones y los artistas, vengan de donde vengan o agregados a mano, caen en el nivel de la nota vigente de su dueño, y sin nota en la bandeja; el
+  servidor lee esa nota. Puede nacer de la discografía de un artista (discos), de las canciones de un disco, de tus valoraciones con filtros o de una
+  lista propia; la de artistas, de los integrantes de una banda, de los artistas que sigues (hasta 50, los últimos primero) o vacía.
+- Un músico es un artista visto por un instrumento (guitarra, bajo, batería, teclados o voz, como en los torneos de músicos): solo entra una persona,
+  nunca una banda. Los músicos no tienen nota y van todos a la bandeja; nacen de quienes tocan ese instrumento en una banda, de los más conocidos del
+  instrumento o vacía, y muestran sus bandas. En una tier list de artistas o de músicos cada uno se ve con la carátula de su disco representativo, no
+  con su foto (la foto exige el crédito de su autor por cada una).
+- Una tier list personalizada nace vacía y lleva elementos propios: un nombre (1 a 80 caracteres), un texto opcional para la imagen (1 a 40; vacío,
+  la imagen usa el nombre) y una imagen subida opcional (una miniatura cuadrada de 256 px, sin metadatos). Cada elemento es de una sola tier list: quitarlo
+  lo borra, con su imagen; reemplazar o quitar la imagen borra la anterior. No tienen nota y caen en la bandeja. Cualquier persona con sesión puede
+  reportar un elemento de una tier list que no es privada ni está oculta (nunca uno propio); la moderación puede ocultar el elemento entero (deja de verse
+  en la página y en la imagen; su dueño lo sigue viendo, marcado) o solo su imagen (queda como ficha de texto). Cambiar la imagen o el texto no levanta
+  una ocultación. El tope de 50 lo impone también la base.
 - Una tier list puede nacer de la discografía de un artista: cada disco de la sección principal cae en el nivel de la nota del dueño y los sin
   valorar, en la bandeja.
 - "Arma la tuya" desde la tier list de otra persona toma lo que su página muestra en niveles, en su orden, y lo ubica por la nota de quien la arma;
   nunca hereda su bandeja, sus notas ni su audiencia. Copiar sus etiquetas es una elección, apagada por defecto, y lo copiado pasa a ser propio. Si
-  esa tier list no se puede ver, es propia o no es una tier list, no presta nada. Es una foto: nace privada, nunca escribe valoraciones al mover un disco y no se mueve si después cambia una nota (D8).
+  esa tier list no se puede ver, es propia o no es una tier list, no presta nada. Una de músicos solo presta a una del mismo instrumento; una
+  personalizada copia los nombres y los textos de sus elementos visibles, sin imágenes, como elementos nuevos de quien la arma, todos en la bandeja. Es una foto: nace privada, nunca escribe valoraciones al mover un disco y no se mueve si después cambia una nota (D8).
   Sus notas nacen apagadas, como las del Top N. Entra al feed con al menos un disco en un nivel.
 - El año de escucha de una fuente exige una escucha del mismo objetivo en ese año, contado en la zona horaria de la persona: una
   escucha de una canción no cuenta para su álbum.

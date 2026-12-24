@@ -6,6 +6,7 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, rating, userList, userListItem } from "@/db/schema";
+import { customItemImagesOfLists, deleteImagesQuietly } from "@/services/laminas/tier-item-images";
 import { ApiError } from "@/lib/api/errors";
 import { bracketSizeOf, type BracketFormat, type BracketSize } from "@/lib/brackets/seed";
 import { enrichLists, listItems, normalizeTitle, resolveListTarget, type UserListItemEntry } from "@/services/lists/lists";
@@ -294,7 +295,10 @@ export async function updateLamina(
 /** Borra una Lámina propia de cualquier tipo. */
 export async function deleteLamina(id: string, ownerId: string): Promise<void> {
   await ownedLaminaKind(id, ownerId);
+  // Las imágenes de los elementos propios (tier list personalizada) se leen antes: la cascada borra las filas, no el storage.
+  const images = await customItemImagesOfLists([id]);
   await db.delete(userList).where(and(eq(userList.id, id), eq(userList.ownerId, ownerId), inArray(userList.kind, [...LAMINA_KINDS])));
+  await deleteImagesQuietly(images);
 }
 
 /** Agrega al final. Idempotente: un repetido no cambia nada. */

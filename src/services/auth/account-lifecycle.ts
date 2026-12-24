@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, session, shareEvent } from "@/db/schema";
+import { customItemImagesOfOwner, deleteImagesQuietly } from "@/services/laminas/tier-item-images";
 import { ApiError } from "@/lib/api/errors";
 import { log } from "@/lib/log";
 import { requireRecentAuth } from "./recent-auth";
@@ -97,6 +98,8 @@ export async function deleteAccount(
     .where(eq(appUser.id, current.user.id))
     .limit(1);
   const avatarImageId = avatar?.avatarImageId ?? null;
+  // Las imágenes de sus tier lists personalizadas (add-tier-list-kinds): la cascada borra las filas, no el storage.
+  const tierItemImages = await customItemImagesOfOwner(current.user.id);
 
   try {
     await db.transaction(async (tx) => {
@@ -120,4 +123,5 @@ export async function deleteAccount(
       log.error("[avatar] no se pudo borrar la foto del storage: queda huérfana", { error, imageId: avatarImageId });
     });
   }
+  await deleteImagesQuietly(tierItemImages);
 }

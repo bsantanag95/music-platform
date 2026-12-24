@@ -80,7 +80,8 @@
       "list": "List",
       "user": "User",
       "concert": "Concert",
-      "listen-link": "Listening link"
+      "listen-link": "Listening link",
+      "tier-item": "Tier list item"
     },
     "suspensionTitle": "Suspend social activity",
     "identifier": "Username or email",
@@ -116,6 +117,12 @@
     "listenLink": {
       "tournament": "View the tournament",
       "replaced": "The tournament's creator already changed or removed it."
+    },
+    "tierItem": {
+      "imageTitle": "On the image: {title}",
+      "imageHidden": "Image removed",
+      "hideImage": "Remove image",
+      "restoreImage": "Restore image"
     }
   },
   "adminConsole": {

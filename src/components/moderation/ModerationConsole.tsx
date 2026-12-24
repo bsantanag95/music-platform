@@ -19,16 +19,17 @@ type ReportData = z.infer<typeof ModerationReportsResponseSchema>;
 type Restriction = z.infer<typeof SocialRestrictionsResponseSchema>["restrictions"][number];
 
 const STATUS_OPTIONS = ["pending", "resolved", "dismissed"] as const;
-const TARGET_OPTIONS = ["comment", "review", "user", "concert", "listen-link"] as const;
+const TARGET_OPTIONS = ["comment", "review", "user", "concert", "listen-link", "tier-item"] as const;
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 function targetIdOf(report: Report): string | null {
-  return report.comment?.id ?? report.review?.id ?? report.concert?.id ?? report.listenLink?.id ?? null;
+  return report.comment?.id ?? report.review?.id ?? report.concert?.id ?? report.listenLink?.id ?? report.tierItem?.id ?? null;
 }
 
 function moderationStatusOf(report: Report): string | null {
   if (report.concert?.id) return report.concert.status === "hidden" ? "hidden" : "visible";
   if (report.listenLink) return report.listenLink.hidden ? "hidden" : "visible";
+  if (report.tierItem) return report.tierItem.hidden ? "hidden" : "visible";
   return report.comment?.moderationStatus ?? report.review?.moderationStatus ?? null;
 }
 
@@ -89,17 +90,19 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
     void refresh(targetType, 1);
   };
 
-  const actOnContent = async (report: Report) => {
+  // `image`: en un elemento propio de una tier list (add-tier-list-kinds), retirar o restaurar solo su imagen.
+  const actOnContent = async (report: Report, image = false) => {
     const reason = reasons[report.id]?.trim();
     if (!reason) {
       setError(t("requiredReason"));
       return;
     }
     const targetId = targetIdOf(report);
-    const currentStatus = moderationStatusOf(report);
+    const currentStatus = image ? (report.tierItem?.imageHidden ? "hidden" : "visible") : moderationStatusOf(report);
     if (!targetId || !currentStatus) return;
-    const action = currentStatus === "hidden" ? "restore" : "hide";
-    if (!window.confirm(t(action === "hide" ? "confirmHide" : "confirmRestore"))) return;
+    const base = currentStatus === "hidden" ? "restore" : "hide";
+    if (!window.confirm(t(base === "hide" ? "confirmHide" : "confirmRestore"))) return;
+    const action = image ? (base === "hide" ? "hide_image" : "restore_image") : base;
     setPending(report.id);
     setError(null);
     try {
@@ -108,8 +111,8 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
         moderationSchemas.ModerationActionResponseSchema,
         { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, reason }) },
       );
-      // En un concierto y en un enlace «Escuchar», la acción ya resuelve sus reportes abiertos.
-      if (report.targetType !== "concert" && report.targetType !== "listen-link") {
+      // En un concierto, un enlace «Escuchar» y un elemento de una tier list, la acción ya resuelve sus reportes abiertos.
+      if (report.targetType !== "concert" && report.targetType !== "listen-link" && report.targetType !== "tier-item") {
         await apiFetch(`/api/moderation/reports/${report.id}`, moderationSchemas.ModerationActionResponseSchema, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -296,6 +299,21 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
                       </Link>
                       {report.listenLink.replaced ? <p className="font-data text-xs text-amber">{t("listenLink.replaced")}</p> : null}
                     </div>
+                  ) : report.tierItem ? (
+                    <div className="mt-3 flex flex-wrap items-start gap-3">
+                      {report.tierItem.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- imagen subida por la persona: se revisa tal cual
+                        <img src={report.tierItem.imageUrl} alt="" className={`size-24 rounded object-cover ${report.tierItem.imageHidden ? "opacity-40" : ""}`} />
+                      ) : null}
+                      <div className="flex flex-col gap-1">
+                        <p className="font-display text-lg text-paper">{report.tierItem.name}</p>
+                        {report.tierItem.imageTitle ? <p className="font-data text-xs text-paper-muted">{t("tierItem.imageTitle", { title: report.tierItem.imageTitle })}</p> : null}
+                        <Link href={report.tierItem.list.href} className="w-fit font-data text-xs text-paper-muted underline hover:text-paper">
+                          {report.tierItem.list.title}
+                        </Link>
+                        {report.tierItem.imageHidden ? <p className="font-data text-xs text-amber">{t("tierItem.imageHidden")}</p> : null}
+                      </div>
+                    </div>
                   ) : (
                     <>
                       {title ? <h2 className="mt-3 font-display text-lg text-paper">{title}</h2> : null}
@@ -335,6 +353,11 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
                         {contentStatus === "hidden" ? t("restore") : t("hide")}
                       </button>
                     )}
+                    {report.tierItem?.imageUrl ? (
+                      <button type="button" disabled={pending === report.id} onClick={() => void actOnContent(report, true)} className="rounded border border-amber px-3 py-2 font-data text-xs text-amber disabled:opacity-50">
+                        {report.tierItem.imageHidden ? t("tierItem.restoreImage") : t("tierItem.hideImage")}
+                      </button>
+                    ) : null}
                     {reportedConcert && reportedConcert.status !== "hidden" ? (
                       <button type="button" disabled={pending === report.id} onClick={() => void mergeConcert(report)} className="rounded border border-amber px-3 py-2 font-data text-xs text-amber disabled:opacity-50">
                         {t("concert.merge")}

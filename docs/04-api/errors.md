@@ -70,7 +70,7 @@ desde un proxy (si tiene forma válida: 8–128 caracteres `A-Za-z0-9._:-`) o un
 | `REVIEW_TARGET_NOT_SUPPORTED` | 400 | Escritura de reseña sobre artista o canción: en esta versión solo se aceptan reseñas de álbum. |
 | `INTERNAL_ERROR` | 500/502 | Cualquier error no controlado (ej. MusicBrainz caído durante la ingesta fría, timeout, error de base de datos) — capturado por `withErrorHandling`, que devuelve este shape en vez de un 500 sin body. La marca de memberships no se escribe ante este error. En `search` es **502** solo si MusicBrainz falla y además no hay ninguna coincidencia local para el tipo pedido (con datos locales degrada a 200 con `remoteFailed: true`). `search/suggest` nunca sale a MusicBrainz. |
 | `PROFILE_PRIVATE` | 409 | Compartir: con el perfil privado no se puede hacer pública una valoración o escucha, porque nadie sin cuenta podría abrir el enlace. |
-| `LAMINA_NOT_FOUND` | 404 | La Lámina no existe, no es propia o quien mira no puede verla. |
+| `LAMINA_NOT_FOUND` | 404 | La Lámina no existe, no es propia o quien mira no puede verla. También un elemento propio de una tier list que no es de esa tier list o de quien lo pide, o que no se puede reportar (oculto, o en una tier list privada u oculta; add-tier-list-kinds). |
 | `DISCOGRAPHY_NOT_FOUND` | 404 | La discografía no existe todavía o no es propia. |
 | `YEAR_NOT_FOUND` | 404 | Compartir lo propio: el año en discos no es propio, no es válido o no tiene escuchas. |
 | `SHARE_TARGET_NOT_FOUND` | 404 | Compartir: el objeto no existe o un anónimo no puede verlo. |

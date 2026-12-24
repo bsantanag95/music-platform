@@ -38,22 +38,26 @@ export async function loadTierTarget(id: string, locale: ShareLocale, options: {
   const handle = `@${owner.username}`;
   const name = owner.displayName?.trim();
   const byline = name ? `${name} · ${handle}` : handle;
+  // Las imágenes que sube el dueño de una personalizada (add-tier-list-kinds) no son carátulas del catálogo: no cuentan para el tope del
+  // ADR 0051 ni para su atribución. El título de cada una en la imagen es su texto propio o, si no tiene, su nombre.
+  const ownImages = tierList.entityType === "custom";
   let covered = 0;
   const tiers = tierList.tiers.map((items) =>
     items.map((item) => {
-      const withCover = covered < MAX_COVERS && item.target.coverThumbUrl !== null;
-      if (withCover) covered += 1;
-      const cover: ShareImageRef = { url: withCover ? item.target.coverThumbUrl : null, fallbackTitle: item.target.title, fallbackSubtitle: item.target.artistName };
+      const withCover = item.target.coverThumbUrl !== null && (ownImages || covered < MAX_COVERS);
+      if (withCover && !ownImages) covered += 1;
+      const itemTitle = item.custom?.imageTitle ?? item.target.title;
+      const cover: ShareImageRef = { url: withCover ? item.target.coverThumbUrl : null, fallbackTitle: itemTitle, fallbackSubtitle: item.target.artistName };
       return {
         cover,
-        title: item.target.title,
+        title: itemTitle,
         stars: tierList.showScores && item.score ? Number(item.score.stars) : null,
         detailedScore: tierList.showScores ? (item.score?.detailedScore ?? null) : null,
       };
     }),
   );
   const placed = tiers.flat();
-  const count = t(`share.image.listItems.${tierList.entityType}`, { count: placed.length });
+  const count = t(`share.image.listItems.${tierList.instrument ? "musician" : tierList.entityType}`, { count: placed.length });
   const title = t("share.image.titles.list", { title: tierList.title, author: handle });
   const description = tiers
     .flatMap((items, index) => (items.length > 0 ? [`${tierList.labels[index]}: ${items.map((item) => item.title).join(", ")}`] : []))
@@ -75,7 +79,7 @@ export async function loadTierTarget(id: string, locale: ShareLocale, options: {
       meta: [count],
       media: { type: "typographic" },
       community: null,
-      credits: mosaicCredits(t, placed.map((item) => item.cover).filter((cover) => cover.url)),
+      credits: ownImages ? [t("share.image.credits.ownImages")] : mosaicCredits(t, placed.map((item) => item.cover).filter((cover) => cover.url)),
       tier: { byline, labels: tierList.labels, showTitles: tierList.showTitles, tiers },
     },
   };

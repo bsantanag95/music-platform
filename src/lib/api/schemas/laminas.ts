@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { INSTRUMENTS } from "@/lib/musicians";
-import { TIER_COUNT } from "@/lib/laminas/tiers";
+import { TIER_COUNT, TIER_ITEM_IMAGE_TITLE_MAX, TIER_ITEM_NAME_MAX } from "@/lib/laminas/tiers";
 import { DiaryAudienceSchema } from "./common";
 import { ListenLinkSchema } from "./listen-links";
 
@@ -62,30 +62,49 @@ export const ReorderLaminaRequestSchema = z.object({ itemIds: z.array(z.uuid()).
 
 // Tier list (openspec: add-tier-list-lamina-phase1). Siete niveles de S a F (redesign-ratings-score-phase4) y la bandeja, que solo recibe el dueño.
 const TierLabelSchema = z.string().trim().min(1).max(12);
+// Artistas, músicos (artistas con instrumento) y personalizadas (add-tier-list-kinds).
+export const TierListEntityTypeSchema = z.enum(["release-group", "recording", "artist", "custom"]);
+export const TierInstrumentSchema = z.enum(INSTRUMENTS);
+// Un elemento propio: su nombre va en `target.title` y su imagen en `target.coverThumbUrl`.
+export const TierCustomItemViewSchema = z.object({
+  imageTitle: z.string().nullable(),
+  hidden: z.boolean(),
+  imageHidden: z.boolean(),
+  hasImage: z.boolean(),
+});
+export const TierListItemSchema = LaminaItemSchema.extend({
+  custom: TierCustomItemViewSchema.nullable(),
+  // En músicos, hasta dos bandas donde toca el instrumento.
+  bands: z.array(z.string()),
+});
 export const TierListDetailSchema = z.object({
   id: z.uuid(),
   kind: z.literal("tier"),
   title: z.string(),
-  entityType: LaminaEntityTypeSchema,
+  entityType: TierListEntityTypeSchema,
+  instrument: TierInstrumentSchema.nullable(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   showScores: z.boolean(),
   // Títulos en la imagen (add-tier-list-titles).
   showTitles: z.boolean(),
   labels: z.array(z.string()).length(TIER_COUNT),
-  tiers: z.array(z.array(LaminaItemSchema)).length(TIER_COUNT),
-  tray: z.array(LaminaItemSchema),
+  tiers: z.array(z.array(TierListItemSchema)).length(TIER_COUNT),
+  tray: z.array(TierListItemSchema),
 });
 export type TierListDetail = z.infer<typeof TierListDetailSchema>;
-export type TierListItem = LaminaItem;
+export type TierListItem = z.infer<typeof TierListItemSchema>;
+export type TierListEntityType = z.infer<typeof TierListEntityTypeSchema>;
 
 export const TierListMutationResponseSchema = z.object({ tierList: TierListDetailSchema });
 
 export const CreateTierListRequestSchema = z.object({
   kind: z.literal("tier"),
   title: z.string().trim().min(1).max(100),
-  // Discos o canciones (add-tier-list-lamina-phase2). El servicio rechaza una fuente que no corresponde al tipo.
-  entityType: LaminaEntityTypeSchema,
+  // Discos o canciones (add-tier-list-lamina-phase2), artistas, músicos (con instrumento) o personalizada (add-tier-list-kinds). El servicio
+  // rechaza una fuente que no corresponde al tipo.
+  entityType: TierListEntityTypeSchema,
+  instrument: TierInstrumentSchema.nullable().optional(),
   source: z.discriminatedUnion("type", [
     z.object({ type: z.literal("discography"), artistId: z.uuid() }),
     z.object({ type: z.literal("album"), releaseGroupId: z.uuid() }),
@@ -93,8 +112,26 @@ export const CreateTierListRequestSchema = z.object({
     z.object({ type: z.literal("picked"), targetIds: z.array(z.uuid()).min(1).max(50) }),
     // "Arma la tuya" desde otra tier list (add-tier-list-lamina-phase3): el servidor la lee con las reglas de su página pública.
     z.object({ type: z.literal("lamina"), id: z.uuid(), copyLabels: z.boolean().default(false) }),
+    // Artistas y músicos: los integrantes de una banda, los seguidos o las sugerencias del instrumento; vacía para elegir después.
+    z.object({ type: z.literal("members"), artistId: z.uuid() }),
+    z.object({ type: z.literal("followed") }),
+    z.object({ type: z.literal("instrument") }),
+    z.object({ type: z.literal("empty") }),
   ]),
 });
+
+// Elementos propios de una personalizada: nombre y, opcional, el texto para la imagen (null = automático, el nombre).
+export const CreateTierCustomItemRequestSchema = z.object({
+  name: z.string().trim().min(1).max(TIER_ITEM_NAME_MAX),
+  imageTitle: z.string().trim().min(1).max(TIER_ITEM_IMAGE_TITLE_MAX).nullable().optional(),
+});
+export const UpdateTierCustomItemRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(TIER_ITEM_NAME_MAX).optional(),
+    imageTitle: z.string().trim().min(1).max(TIER_ITEM_IMAGE_TITLE_MAX).nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
+export type UpdateTierCustomItemRequest = z.infer<typeof UpdateTierCustomItemRequestSchema>;
 
 export const UpdateTierListRequestSchema = z
   .object({

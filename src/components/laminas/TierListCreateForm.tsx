@@ -7,36 +7,53 @@ import { useRouter } from "@/i18n/navigation";
 import { createTierList, type TierListSourceInput } from "@/lib/api/laminas";
 import { suggestTierTitle, type TierTitleSource, type TierTitleTranslator } from "@/lib/laminas/tier-title";
 import { TIER_LIST_MAX_ITEMS } from "@/lib/laminas/tiers";
+import { INSTRUMENTS, type Instrument } from "@/lib/musicians";
 import { FIELD as field, SEGMENT_GROUP, SEGMENT_ROW, segmentOption as segment } from "./form-parts";
 import { LaminaSourcePanel } from "./LaminaSourcePanel";
 import { useLaminaSource } from "./use-lamina-source";
 
 // Alta de una tier list (spec tier-laminas): de discos o de canciones, desde la discografía de un artista, las canciones de un disco, tus
 // valoraciones con filtros o una lista propia. Cada ítem cae en el nivel de tu nota y lo que no valoraste, en la bandeja. Nace privada.
+// También de artistas, de músicos de un instrumento y personalizada (add-tier-list-kinds): primero el tipo, después solo sus fuentes.
 
-type EntityType = "release-group" | "recording";
-type TierSource = "discography" | "album" | "ratings" | "list" | "lamina";
+type EntityType = "release-group" | "recording" | "artist" | "custom";
+/** El tipo que elige la persona: un músico es un artista con instrumento. */
+type TierKind = "release-group" | "recording" | "artist" | "musician" | "custom";
+type TierSource = "discography" | "album" | "ratings" | "list" | "lamina" | "members" | "followed" | "instrument" | "empty";
 
 /** Resumen de una tier list ajena para "Arma la tuya" (add-tier-list-lamina-phase3): nunca sus ítems, notas ni bandeja. */
 export interface TierFormInspiration {
   id: string;
   title: string;
   entityType: EntityType;
+  instrument: Instrument | null;
   itemCount: number;
   labels: string[];
   customLabels: boolean;
   ownerUsername: string;
 }
 
-const SOURCES: Record<EntityType, readonly TierSource[]> = {
+const KINDS: readonly TierKind[] = ["release-group", "recording", "artist", "musician", "custom"];
+
+const SOURCES: Record<TierKind, readonly TierSource[]> = {
   "release-group": ["discography", "ratings", "list"],
   recording: ["album", "ratings", "list"],
+  artist: ["members", "followed", "empty"],
+  musician: ["members", "instrument", "empty"],
+  custom: ["empty"],
 };
+
+function kindOf(entityType: EntityType, instrument: Instrument | null): TierKind {
+  return entityType === "artist" && instrument ? "musician" : entityType;
+}
 
 export function TierListCreateForm({ inspiration = null }: { inspiration?: TierFormInspiration | null }) {
   const t = useTranslations("laminas.tier");
+  const tInstrument = useTranslations("laminas.bracket.create.musicians.instruments");
   const router = useRouter();
-  const [entityType, setEntityType] = useState<EntityType>(inspiration?.entityType ?? "release-group");
+  const [kind, setKind] = useState<TierKind>(inspiration ? kindOf(inspiration.entityType, inspiration.instrument) : "release-group");
+  const [instrument, setInstrument] = useState<Instrument>(inspiration?.instrument ?? "guitar");
+  const entityType: EntityType = kind === "musician" ? "artist" : kind;
   const [source, setSourceChoice] = useState<TierSource>(inspiration ? "lamina" : "discography");
   // Copiar las etiquetas de la otra persona es una elección, apagada por defecto.
   const [copyLabels, setCopyLabels] = useState(false);
@@ -47,9 +64,10 @@ export function TierListCreateForm({ inspiration = null }: { inspiration?: TierF
   const [editedTitle, setEditedTitle] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const preview = useLaminaSource({ entityType, slots: TIER_LIST_MAX_ITEMS, limit: TIER_LIST_MAX_ITEMS });
-  const searches = source === "discography" || source === "album";
-  const { candidates, searchable } = useTargetSearch(source === "discography" ? "artist" : "album", searches && !picked ? query : "");
+  // La vista previa de valoraciones y listas solo existe para discos y canciones.
+  const preview = useLaminaSource({ entityType: entityType === "recording" ? "recording" : "release-group", slots: TIER_LIST_MAX_ITEMS, limit: TIER_LIST_MAX_ITEMS });
+  const searches = source === "discography" || source === "album" || source === "members";
+  const { candidates, searchable } = useTargetSearch(source === "album" ? "album" : "artist", searches && !picked ? query : "");
 
   function chooseSource(next: TierSource) {
     setSourceChoice(next);
@@ -59,27 +77,40 @@ export function TierListCreateForm({ inspiration = null }: { inspiration?: TierF
     preview.setSource(next === "ratings" || next === "list" ? next : "manual");
   }
 
-  function chooseType(next: EntityType) {
-    if (next === entityType) return;
-    setEntityType(next);
+  function chooseType(next: TierKind) {
+    if (next === kind) return;
+    setKind(next);
     chooseSource(sourcesFor(next)[0]!);
   }
 
-  // "Como la de @usuario" solo existe para el tipo de esa tier list.
-  function sourcesFor(type: EntityType): readonly TierSource[] {
-    return inspiration?.entityType === type ? ["lamina", ...SOURCES[type]] : SOURCES[type];
+  function chooseInstrument(next: Instrument) {
+    setInstrument(next);
+    setEditedTitle(null);
   }
 
+  // "Como la de @usuario" solo existe para el tipo de esa tier list (y, en músicos, para su instrumento).
+  function sourcesFor(type: TierKind): readonly TierSource[] {
+    const sameKind = inspiration && kindOf(inspiration.entityType, inspiration.instrument) === type && (type !== "musician" || inspiration.instrument === instrument);
+    return sameKind ? ["lamina", ...SOURCES[type]] : SOURCES[type];
+  }
+
+  const instrumentName = tInstrument(instrument);
   const titleSource: TierTitleSource | null =
-    source === "lamina"
+    source === "lamina" || source === "empty"
       ? null
       : source === "discography"
       ? picked && { type: "discography", artist: picked.name }
       : source === "album"
         ? picked && { type: "album", album: picked.name }
-        : source === "list"
-          ? { type: "list", listTitle: preview.labels.listTitle }
-          : { type: "ratings", kind: entityType, ...preview.labels };
+        : source === "members"
+          ? picked && { type: "members", band: picked.name, instrument: kind === "musician" ? instrumentName : null }
+          : source === "followed"
+            ? { type: "followed" }
+            : source === "instrument"
+              ? { type: "instrument", instrument: instrumentName }
+              : source === "list"
+                ? { type: "list", listTitle: preview.labels.listTitle }
+                : { type: "ratings", kind: entityType === "recording" ? "recording" : "release-group", ...preview.labels };
   const suggestion =
     source === "lamina" && inspiration ? inspiration.title : titleSource ? suggestTierTitle(t as unknown as TierTitleTranslator, titleSource) : "";
   const title = editedTitle ?? suggestion;
@@ -90,9 +121,13 @@ export function TierListCreateForm({ inspiration = null }: { inspiration?: TierF
       ? picked && { type: "discography", artistId: picked.id }
       : source === "album"
         ? picked && { type: "album", releaseGroupId: picked.id }
-        : preview.selected.length > 0
-          ? { type: "picked", targetIds: preview.selected.map((candidate) => candidate.target.id) }
-          : null;
+        : source === "members"
+          ? picked && { type: "members", artistId: picked.id }
+          : source === "followed" || source === "instrument" || source === "empty"
+            ? { type: source }
+            : preview.selected.length > 0
+              ? { type: "picked", targetIds: preview.selected.map((candidate) => candidate.target.id) }
+              : null;
   const ready = Boolean(sourceInput && title.trim());
 
   const submit: SubmitEventHandler<HTMLFormElement> = async (event) => {
@@ -101,7 +136,7 @@ export function TierListCreateForm({ inspiration = null }: { inspiration?: TierF
     setPending(true);
     setFailed(false);
     try {
-      const created = await createTierList({ title: title.trim(), entityType, source: sourceInput });
+      const created = await createTierList({ title: title.trim(), entityType, instrument: kind === "musician" ? instrument : null, source: sourceInput });
       router.push(`/me/cards/${created.id}`);
     } catch {
       setFailed(true);
@@ -119,28 +154,51 @@ export function TierListCreateForm({ inspiration = null }: { inspiration?: TierF
       <fieldset className="flex flex-col gap-1">
         <legend className="font-data text-xs text-paper-muted">{t("create.type")}</legend>
         <div className={SEGMENT_ROW}>
-          {(["release-group", "recording"] as const).map((option) => (
-            <button key={option} type="button" aria-pressed={entityType === option} onClick={() => chooseType(option)} className={segment(entityType === option)}>
+          {KINDS.map((option) => (
+            <button key={option} type="button" aria-pressed={kind === option} onClick={() => chooseType(option)} className={segment(kind === option)}>
               {t(`create.types.${option}`)}
             </button>
           ))}
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-data text-xs text-paper-muted">{t("create.source")}</legend>
-        <div className={SEGMENT_GROUP}>
-          {sourcesFor(entityType).map((option) => (
-            <button key={option} type="button" aria-pressed={source === option} onClick={() => chooseSource(option)} className={segment(source === option)}>
-              {option === "lamina" && inspiration ? t("sources.lamina", { username: inspiration.ownerUsername }) : t(`sources.${option}`)}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      {kind === "musician" ? (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-data text-xs text-paper-muted">{t("create.instrument")}</legend>
+          <div className={SEGMENT_GROUP}>
+            {INSTRUMENTS.map((option) => (
+              <button key={option} type="button" aria-pressed={instrument === option} onClick={() => chooseInstrument(option)} className={segment(instrument === option)}>
+                {tInstrument(option)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
 
-      {source === "lamina" && inspiration ? (
+      {kind === "custom" ? (
+        <p className="font-body text-sm text-paper-muted">{t("create.customHint")}</p>
+      ) : (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-data text-xs text-paper-muted">{t("create.source")}</legend>
+          <div className={SEGMENT_GROUP}>
+            {sourcesFor(kind).map((option) => (
+              <button key={option} type="button" aria-pressed={source === option} onClick={() => chooseSource(option)} className={segment(source === option)}>
+                {option === "lamina" && inspiration
+                  ? t("sources.lamina", { username: inspiration.ownerUsername })
+                  : option === "instrument"
+                    ? t("sources.instrument", { instrument: instrumentName })
+                    : t(`sources.${option}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {source === "followed" || source === "instrument" || (source === "empty" && kind !== "custom") ? (
+        <p className="font-body text-sm text-paper-muted">{t(`create.sourceHints.${source}`)}</p>
+      ) : source === "empty" ? null : source === "lamina" && inspiration ? (
         <div className="flex flex-col gap-2">
-          <p className="font-body text-sm text-paper">{t(`inspired.summary.${entityType}`, { count: inspiration.itemCount })}</p>
+          <p className="font-body text-sm text-paper">{t(`inspired.summary.${kind}`, { count: inspiration.itemCount })}</p>
           {inspiration.customLabels ? (
             <label className="flex items-start gap-2 font-data text-xs text-paper">
               <input type="checkbox" checked={copyLabels} onChange={(event) => setCopyLabels(event.target.checked)} className="form-check mt-0.5" />

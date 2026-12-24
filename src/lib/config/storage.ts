@@ -8,7 +8,7 @@ export const STORAGE_LIMITS = {
   maxDimension: 8192,
 } as const;
 
-export type ImageKind = "avatar";
+export type ImageKind = "avatar" | "tier-item";
 
 export type ImagePreset = {
   width: number;
@@ -19,6 +19,8 @@ export type ImagePreset = {
 
 export const IMAGE_PRESETS: Record<ImageKind, ImagePreset> = {
   avatar: { width: 256, minWidth: 128, minHeight: 128 },
+  // Elemento propio de una tier list personalizada (add-tier-list-kinds): miniatura cuadrada, como el avatar, con un mínimo menor.
+  "tier-item": { width: 256, minWidth: 64, minHeight: 64 },
 };
 
 export const ACCEPTED_INPUT_FORMATS = ["jpeg", "png", "webp", "avif"] as const;

@@ -188,9 +188,10 @@ list con ítems en la bandeja; un Top incompleto no, porque puede quedarse así 
 ninguno válido va a Mis juegos. Las derivadas (tu año, tus discografías) están en «Para compartir», al pie de la pestaña Discografías de `/me/progress`.
 
 **Entradas que sugieren armar una tier list** (`split-play-hub-phase3`, 2026-12-13): en Inicio, el aviso de discografía casi valorada (`home.md`); y
-al completar un cuadro de discos o canciones, «Ordénalos en una tier list» crea una privada con los mismos participantes, cada uno en el nivel de **la
-nota de su dueño** (el resultado del cuadro no decide niveles; lo no valorado queda en la bandeja). No se ofrece en cuadros de artistas ni en los de 64,
-que superan el máximo de 50 de una tier list.
+al completar un cuadro, «Ordénalos en una tier list» crea una privada con los mismos participantes, cada uno en el nivel de **la
+nota de su dueño** (el resultado del cuadro no decide niveles; lo no valorado queda en la bandeja). Desde `add-tier-list-kinds` también en cuadros de
+artistas (una tier list de artistas) y de músicos (una de músicos del mismo instrumento, todos en la bandeja). No se ofrece en los de 64, que superan
+el máximo de 50 de una tier list.
 
 **Rutas** (en inglés, por `conventions.md`; la UI en inglés las llama *Cards*): `/me/cards` (armar) y `/me/cards/<id>` (editor), `/users/<usuario>/cards/<id>` (página
 pública) y `/api/me/cards/...`. Antes se llamaban `/laminas`: `next.config.mjs` redirige las tres rutas de página viejas con `308`, para que los enlaces ya
@@ -297,9 +298,22 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   con el título y el artista aparece al instante con el cursor o el foco de teclado, en lugar del tooltip del navegador. Es decorativa: el
   nombre ya está en la etiqueta accesible. En pantallas táctiles no hay cursor: tocar abre el disco.
 - **Fuentes de ítems:** discografía de un artista, las canciones de un disco, tus valoraciones (con los
-  filtros del Top N: año o década, año de escucha, género, artista), una lista propia, o a mano. Ítems: discos o
-  canciones; artistas después. De un género o una década entran tus valorados, no el catálogo: la bandeja no se
-  llena de cosas ajenas.
+  filtros del Top N: año o década, año de escucha, género, artista), una lista propia, o a mano. De un género o una década entran tus valorados,
+  no el catálogo: la bandeja no se llena de cosas ajenas.
+- **Tipos** (`add-tier-list-kinds`, migración `0126`, ADR 0094): el formulario pide primero el tipo y después muestra solo sus fuentes.
+  - **Discos** y **canciones**, como arriba.
+  - **Artistas:** integrantes de una banda, artistas que sigo (hasta 50, los últimos primero) o elegidos a mano (nace vacía y se agregan en el
+    editor). Cada uno cae en el nivel de tu nota de artista.
+  - **Músicos de un instrumento** (guitarra, bajo, batería, teclados o voz, como en los torneos de músicos): quienes tocan ese instrumento en una
+    banda, «Lo mejor de» ese instrumento (los de las bandas con más cuentas) o a mano. Sin nota: todos a la bandeja, con sus bandas en la etiqueta.
+  - **Personalizada:** nace vacía; en el editor se agregan elementos con un nombre y, desde su menú «Editar…», un texto propio para la imagen
+    (vacío = el nombre: «automático») y una imagen subida. Sin imagen, el elemento es una ficha de texto. En la página pública no lleva a ninguna
+    página: abre su ficha, con «Reportar» para quien inició sesión y no es su dueño.
+- **Imagen de artistas y músicos:** la carátula de su disco representativo, no su foto: la foto de Commons exige el crédito de su autor por cada una
+  y una imagen con 50 no tiene dónde ponerlos. Sin disco, ficha de texto.
+- **Imagen de una personalizada:** todas sus imágenes propias, sin el tope de 10 carátulas (no son del Cover Art Archive); el pie dice que las subió
+  quien la armó, sin atribución de carátulas. Con «Títulos en la imagen», cada elemento lleva su texto propio o su nombre. Lo oculto por la
+  moderación no sale; una imagen retirada sale como ficha de texto.
 - **Cierre del editor** (`add-lamina-publish-step`, Top N y tier list): arriba solo «← Láminas» y el aviso de que se guarda sola. Al final,
   un bloque «¿Lista?» con quién la ve (elegida de inicio la audiencia actual, nunca «Pública» por defecto) y «Publicar» («Terminar» si queda
   en Solo yo); publicar es guardar esa audiencia, sin campo nuevo. Recién ahí aparecen «Ver página» y «Compartir». Sin nada ubicado (tier list)
