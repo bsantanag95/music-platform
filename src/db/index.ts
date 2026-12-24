@@ -5,6 +5,7 @@ import { IDLE_IN_TRANSACTION_TIMEOUT_MS, parseLockTimeoutMs, parsePoolMax, parse
 import { guardDatabase } from "./transaction-guard";
 import { parseQueryCounterMode, queryCounterLogger } from "./query-counter";
 import { installQueryErrorRedaction } from "./errors";
+import { instrumentPool } from "./pool-metrics";
 
 // Los logs de una consulta fallida no muestran sus parámetros (`errors.ts`).
 installQueryErrorRedaction();
@@ -20,10 +21,12 @@ const globalForDb = globalThis as unknown as {
   pgClient?: ReturnType<typeof postgres>;
 };
 
+const poolMax = parsePoolMax(process.env.DATABASE_POOL_MAX);
+
 const client =
   globalForDb.pgClient ??
   postgres(process.env.DATABASE_URL, {
-    max: parsePoolMax(process.env.DATABASE_POOL_MAX),
+    max: poolMax,
     connection: {
       // Red de seguridad (ADR 0063): una transacción olvidada se aborta en vez de retener su conexión.
       idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_TIMEOUT_MS,
@@ -41,4 +44,5 @@ if (process.env.NODE_ENV !== "production") globalForDb.pgClient = client;
 // repetida (N+1); en producción, apagado salvo que `DB_QUERY_COUNTER` lo pida.
 const logger = queryCounterLogger(parseQueryCounterMode(process.env.DB_QUERY_COUNTER, process.env.NODE_ENV));
 
-export const db = guardDatabase(drizzle(client, { schema, logger }));
+// Medidores `db_pool_*` en /api/metrics (`pool-metrics.ts`): postgres.js no expone el estado de su pool.
+export const db = guardDatabase(drizzle(instrumentPool(client, poolMax), { schema, logger }));

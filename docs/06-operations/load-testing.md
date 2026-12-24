@@ -154,8 +154,14 @@ Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no
    - Hace falta una corrida `soak` para descartar una fuga lenta.
 4. **Un error repetido en el registro.** `TypeError: controller[kState].transformAlgorithm is not a function` aparece unas
    1 600 veces, sin respuestas 5xx. Sale del streaming de respuestas de Next en este runtime y queda para investigar aparte.
-5. **No hay métrica del pool de Postgres.** `/api/metrics` no expone conexiones activas ni en espera, así que esta prueba no
-   puede mostrar si el pool se agota. Habría que añadir una métrica (ADR 0071) antes de la corrida de `stress`.
+5. **El pool de Postgres hace cola desde el primer visitante.**
+   - Al medir la línea base, `/api/metrics` no exponía el estado del pool. Desde el 2026-12-24 publica los medidores `db_pool_*`
+     (`observability.md`).
+   - En un `smoke` posterior, con solo 2 usuarios virtuales, el pico de consultas en vuelo llegó a 22–32 contra un pool de 5
+     (`DATABASE_POOL_MAX` por defecto). Un solo render de página lanza unas veinte consultas en paralelo, así que ya esperan
+     conexión.
+   - Falta medir con la carga de `load` y de `stress` cuánto pesa esa espera. A partir de esa medición se decidirá si conviene
+     subir el pool o bajar las consultas por página.
 6. **La escritura más lenta es «añadir a la lista»**: 252 ms de media y picos de 1–2,6 s, frente a 118 ms al valorar.
 
 ## Umbrales (pendiente de decisión)
