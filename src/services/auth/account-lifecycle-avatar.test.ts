@@ -48,6 +48,9 @@ vi.mock("@/db/schema", () => ({
   session: { __name: "session", userId: "session.user_id" },
   shareEvent: { __name: "share_event", targetKind: "share_event.target_kind", targetRef: "share_event.target_ref" },
 }));
+// Las imágenes de las tier lists personalizadas (add-tier-list-kinds) se leen antes y se borran después, como el avatar.
+const tierImages = vi.hoisted(() => ({ ofOwner: vi.fn(async () => [] as string[]), remove: vi.fn(async () => undefined) }));
+vi.mock("@/services/laminas/tier-item-images", () => ({ customItemImagesOfOwner: tierImages.ofOwner, deleteImagesQuietly: tierImages.remove }));
 vi.mock("./recent-auth", () => ({ requireRecentAuth: h.requireRecentAuth }));
 vi.mock("@/services/storage", () => ({ imageService: h.imageService }));
 
@@ -76,6 +79,13 @@ describe("deleteAccount: limpieza de avatar", () => {
 
     expect(h.state.deletes).toEqual(["share_event", "app_user"]);
     expect(h.imageService.deleteImage).toHaveBeenCalledWith("img-avatar-123");
+  });
+
+  it("borra las imágenes de sus tier lists personalizadas después de eliminar la cuenta", async () => {
+    tierImages.ofOwner.mockResolvedValueOnce(["img-tier-1", "img-tier-2"]);
+    await deleteAccount(current, { username: "ana" });
+    expect(h.state.deletes).toEqual(["share_event", "app_user"]);
+    expect(tierImages.remove).toHaveBeenCalledWith(["img-tier-1", "img-tier-2"]);
   });
 
   it("no intenta borrar imagen si no había avatar", async () => {

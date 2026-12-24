@@ -49,7 +49,7 @@ describe("TierListCreateForm", () => {
     await userEvent.click(screen.getByRole("button", { name: /Black Sabbath/ }));
     expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Tier list de Black Sabbath");
     await userEvent.click(screen.getByRole("button", { name: "Armar tier list" }));
-    expect(mocks.create).toHaveBeenCalledWith({ title: "Tier list de Black Sabbath", entityType: "release-group", source: { type: "discography", artistId: ARTIST } });
+    expect(mocks.create).toHaveBeenCalledWith({ title: "Tier list de Black Sabbath", entityType: "release-group", instrument: null, source: { type: "discography", artistId: ARTIST } });
     expect(mocks.push).toHaveBeenCalledWith("/me/cards/t1");
   });
 
@@ -62,7 +62,7 @@ describe("TierListCreateForm", () => {
     await userEvent.click(screen.getByRole("button", { name: /Paranoid/ }));
     expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Las canciones de Paranoid");
     await userEvent.click(screen.getByRole("button", { name: "Armar tier list" }));
-    expect(mocks.create).toHaveBeenCalledWith({ title: "Las canciones de Paranoid", entityType: "recording", source: { type: "album", releaseGroupId: ALBUM } });
+    expect(mocks.create).toHaveBeenCalledWith({ title: "Las canciones de Paranoid", entityType: "recording", instrument: null, source: { type: "album", releaseGroupId: ALBUM } });
   });
 
   it("de canciones desde tus valoraciones con el filtro de un artista: manda lo elegido", async () => {
@@ -83,6 +83,7 @@ describe("TierListCreateForm", () => {
     expect(mocks.create).toHaveBeenCalledWith({
       title: "Mis canciones de Ozzy Osbourne",
       entityType: "recording",
+      instrument: null,
       source: { type: "picked", targetIds: [SONG(1), SONG(2)] },
     });
   });
@@ -105,11 +106,66 @@ describe("TierListCreateForm", () => {
     expect(screen.getByRole("button", { name: "Armar tier list" })).toBeEnabled();
   });
 
+  // add-tier-list-kinds: primero el tipo, después solo sus fuentes.
+  describe("artistas, músicos y personalizada", () => {
+    it("de artistas desde los integrantes de una banda", async () => {
+      renderWithIntl(<TierListCreateForm />);
+      await userEvent.click(screen.getByRole("button", { name: "Artistas" }));
+      expect(screen.getByRole("button", { name: "Integrantes de una banda" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByRole("button", { name: "Discografía de un artista" })).toBeNull();
+      await userEvent.type(screen.getByRole("searchbox", { name: "Banda" }), "black");
+      await userEvent.click(screen.getByRole("button", { name: /Black Sabbath/ }));
+      expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Integrantes de Black Sabbath");
+      await userEvent.click(screen.getByRole("button", { name: "Armar tier list" }));
+      expect(mocks.create).toHaveBeenCalledWith({
+        title: "Integrantes de Black Sabbath",
+        entityType: "artist",
+        instrument: null,
+        source: { type: "members", artistId: ARTIST },
+      });
+    });
+
+    it("de artistas que sigo, sin buscar nada", async () => {
+      renderWithIntl(<TierListCreateForm />);
+      await userEvent.click(screen.getByRole("button", { name: "Artistas" }));
+      await userEvent.click(screen.getByRole("button", { name: "Artistas que sigo" }));
+      expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Los artistas que sigo");
+      await userEvent.click(screen.getByRole("button", { name: "Armar tier list" }));
+      expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ entityType: "artist", instrument: null, source: { type: "followed" } }));
+    });
+
+    it("de músicos: elige el instrumento y manda artista + instrumento", async () => {
+      renderWithIntl(<TierListCreateForm />);
+      await userEvent.click(screen.getByRole("button", { name: "Músicos" }));
+      await userEvent.click(screen.getByRole("button", { name: "Batería" }));
+      await userEvent.click(screen.getByRole("button", { name: "Lo mejor de Batería" }));
+      expect(screen.getByRole("textbox", { name: "Título" })).toHaveValue("Batería: mis favoritos");
+      await userEvent.click(screen.getByRole("button", { name: "Armar tier list" }));
+      expect(mocks.create).toHaveBeenCalledWith({
+        title: "Batería: mis favoritos",
+        entityType: "artist",
+        instrument: "drums",
+        source: { type: "instrument" },
+      });
+    });
+
+    it("personalizada: nace vacía, solo pide el título", async () => {
+      renderWithIntl(<TierListCreateForm />);
+      await userEvent.click(screen.getByRole("button", { name: "Personalizada" }));
+      expect(screen.queryByRole("group", { name: "De dónde salen" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Armar tier list" })).toBeDisabled();
+      await userEvent.type(screen.getByRole("textbox", { name: "Título" }), "Comidas");
+      await userEvent.click(screen.getByRole("button", { name: "Armar tier list" }));
+      expect(mocks.create).toHaveBeenCalledWith({ title: "Comidas", entityType: "custom", instrument: null, source: { type: "empty" } });
+    });
+  });
+
   describe("Arma la tuya", () => {
     const inspiration = (over = {}) => ({
       id: "60000000-0000-4000-8000-000000000001",
       title: "Lo mejor de Sabbath",
       entityType: "release-group" as const,
+      instrument: null,
       itemCount: 12,
       labels: ["Obra maestra", "A", "B", "C", "D", "E", "F"],
       customLabels: true,
@@ -128,6 +184,7 @@ describe("TierListCreateForm", () => {
       expect(mocks.create).toHaveBeenCalledWith({
         title: "Lo mejor de Sabbath",
         entityType: "release-group",
+        instrument: null,
         source: { type: "lamina", id: inspiration().id, copyLabels: false },
       });
     });

@@ -158,7 +158,8 @@ async function checkMigration(ownerId: string, listItemOf: (listId: string) => P
   check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: ["Trece letras!", ...labels.slice(1)] }))) === "23514", "hasta 12 caracteres");
   check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: [" S", ...labels.slice(1)] }))) === "23514", "sin espacios a los costados");
   check((await codeOf(() => db.insert(userList).values({ ...base, kind: "tier", tierLabels: ["", ...labels.slice(1)] }))) === "23514", "ni vacías");
-  check((await codeOf(() => db.insert(userList).values({ ...base, entityType: "artist", kind: "tier", tierLabels: labels }))) === "23514", "una tier list no es de artistas");
+  // Desde 0126 (add-tier-list-kinds) una tier list también es de artistas o personalizada; «personalizada» solo existe como tier list.
+  check((await codeOf(() => db.insert(userList).values({ ...base, entityType: "custom" }))) === "23514", "una lista común no es personalizada");
   const [ok] = await db.insert(userList).values({ ...base, kind: "tier", tierLabels: ["Dios", ...labels.slice(1)] }).returning();
   check(ok !== undefined, "siete etiquetas válidas entran");
   const itemId = await listItemOf(ok!.id);

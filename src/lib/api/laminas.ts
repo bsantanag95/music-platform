@@ -1,10 +1,12 @@
 import { apiFetch } from "./client";
 import type { ArrangeTierListRequest, BracketDetail, BracketPick, LaminaDetail, LaminaSource, MusicianSuggestions, TierListDetail, UpdateBracketRequest, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
 import { lazySchemas } from "./lazy-schemas";
+import type { ReportContentRequest } from "./schemas/moderation";
 import type { Instrument } from "@/lib/musicians";
 
 const commonSchemas = lazySchemas(() => import("./schemas/common"));
 const laminasSchemas = lazySchemas(() => import("./schemas/laminas"));
+const moderationSchemas = lazySchemas(() => import("./schemas/moderation"));
 
 const json = { "Content-Type": "application/json" };
 const lamina = (path: string, init: RequestInit): Promise<LaminaDetail> =>
@@ -46,11 +48,63 @@ export type TierListSourceInput =
   | { type: "discography"; artistId: string }
   | { type: "album"; releaseGroupId: string }
   | { type: "picked"; targetIds: string[] }
-  | { type: "lamina"; id: string; copyLabels: boolean };
+  | { type: "lamina"; id: string; copyLabels: boolean }
+  // Artistas y músicos (add-tier-list-kinds).
+  | { type: "members"; artistId: string }
+  | { type: "followed" }
+  | { type: "instrument" }
+  | { type: "empty" };
 
-export function createTierList(input: { title: string; entityType: "release-group" | "recording"; source: TierListSourceInput }) {
+export function createTierList(input: {
+  title: string;
+  entityType: "release-group" | "recording" | "artist" | "custom";
+  instrument?: Instrument | null;
+  source: TierListSourceInput;
+}) {
   const body = { kind: "tier", ...input };
   return tierList("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
+}
+
+// Elementos propios de una tier list personalizada (add-tier-list-kinds): nombre, texto opcional para la imagen y una imagen subida.
+export function addTierCustomItem(id: string, input: { name: string; imageTitle?: string | null }) {
+  return tierList(`/api/me/cards/${id}/custom-items`, { method: "POST", headers: json, body: JSON.stringify(input) });
+}
+
+export function updateTierCustomItem(id: string, customId: string, input: { name?: string; imageTitle?: string | null }) {
+  return tierList(`/api/me/cards/${id}/custom-items/${customId}`, { method: "PATCH", headers: json, body: JSON.stringify(input) });
+}
+
+/** Error al subir una imagen: su `code` (archivo grande, formato, demasiados intentos…) elige el mensaje. */
+export class TierImageUploadError extends Error {
+  constructor(readonly code: string | null) {
+    super(code ?? "upload_failed");
+  }
+}
+
+/**
+ * Sube la imagen de un elemento. `fetch` directo y no `apiFetch`: el cuerpo es multipart, como el avatar; la respuesta se valida con el mismo
+ * esquema que las demás mutaciones de la tier list.
+ */
+export async function uploadTierCustomItemImage(id: string, customId: string, file: File): Promise<TierListDetail> {
+  const formData = new FormData();
+  formData.set("file", file);
+  const response = await fetch(`/api/me/cards/${id}/custom-items/${customId}/image`, { method: "PUT", body: formData });
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const code = body && typeof body === "object" && "code" in body && typeof body.code === "string" ? body.code : null;
+    throw new TierImageUploadError(code);
+  }
+  return (await laminasSchemas.TierListMutationResponseSchema.load()).parse(body).tierList;
+}
+
+/** Reportar un elemento propio de una tier list ajena: su imagen o su texto (add-tier-list-kinds). */
+export async function reportTierItem(customId: string, reason: string): Promise<void> {
+  const body: ReportContentRequest = { targetType: "tier-item", targetId: customId, reason };
+  await apiFetch("/api/moderation/reports", moderationSchemas.ReportContentResponseSchema, { method: "POST", headers: json, body: JSON.stringify(body) });
+}
+
+export function removeTierCustomItemImage(id: string, customId: string) {
+  return tierList(`/api/me/cards/${id}/custom-items/${customId}/image`, { method: "DELETE" });
 }
 
 export function addTierListItem(id: string, targetId: string) {

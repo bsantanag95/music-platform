@@ -166,7 +166,7 @@
   "tier": {
     "create": {
       "heading": "New tier list",
-      "description": "Your albums or songs sorted into tiers by your rating; what you haven’t rated goes to the tray. Then move them as you like.",
+      "description": "Whatever you pick, sorted into tiers: what you rated lands in the tier of your rating and the rest goes to the tray. Then move them as you like.",
       "suggestedTitle": "{artist} tier list",
       "privateNote": "Only you can see it at first. You decide later whether to publish it. Moving albums never changes your ratings.",
       "submit": "Build tier list",
@@ -175,29 +175,41 @@
       "type": "What it includes",
       "types": {
         "release-group": "Albums",
-        "recording": "Songs"
+        "recording": "Songs",
+        "artist": "Artists",
+        "musician": "Musicians",
+        "custom": "Custom"
       },
       "source": "Where they come from",
       "change": "Change",
       "search": {
         "discography": "Artist",
-        "album": "Album"
+        "album": "Album",
+        "members": "Band"
+      },
+      "instrument": "Instrument",
+      "customHint": "It starts empty: in the editor you add whatever you like, with a name and, if you want, an image.",
+      "sourceHints": {
+        "followed": "The artists you follow, up to 50, newest first. They all go to the tray.",
+        "instrument": "The best-known musicians on that instrument. They all go to the tray.",
+        "empty": "It starts empty: you add them one by one in the editor."
       }
     },
     "fields": {
       "title": "Title"
     },
-    "howTo": "Drag albums between tiers, or tap them and choose where they go. Moving them doesn’t change your ratings.",
-    "showScoresHint": "Anyone who can see the tier list will see your rating for each album, in the image too.",
+    "howTo": "Drag each one between tiers, or tap it and choose where it goes. Moving them doesn’t change your ratings.",
+    "showScoresHint": "Anyone who can see the tier list will see your rating for each one, in the image too.",
     "showTitles": "Titles in the image",
-    "showTitlesHint": "Each cover carries its title in the share image, so people can tell what it is even if they don't know it.",
+    "showTitlesHint": "Each one carries its title in the share image, so people can tell what it is even if they don't know it.",
     "labelField": "Tier {n} label",
     "labelInvalid": "Each tier label must be 1 to {max} characters.",
-    "tierItems": "{group}: {count, plural, =0 {empty} other {{kind, select, recording {{count, plural, one {# song} other {# songs}}} other {{count, plural, one {# album} other {# albums}}}}}}",
+    "tierItems": "{group}: {count, plural, =0 {empty} other {{kind, select, recording {{count, plural, one {# song} other {# songs}}} artist {{count, plural, one {# artist} other {# artists}}} musician {{count, plural, one {# musician} other {# musicians}}} custom {{count, plural, one {# item} other {# items}}} other {{count, plural, one {# album} other {# albums}}}}}}",
     "itemLabel": "{title}, in {group}. Move to…",
     "menuLabel": "Move {title}",
     "moveTo": "Move to",
     "tray": "Not heard / not rated",
+    "trayUnplaced": "Not placed yet",
     "trayHint": "Albums here don’t appear on the page or in the image.",
     "trayEmpty": "Empty.",
     "left": "Move left",
@@ -213,7 +225,11 @@
       "album": "Songs from an album",
       "ratings": "My ratings",
       "list": "A list",
-      "lamina": "Like @{username}’s"
+      "lamina": "Like @{username}’s",
+      "members": "Members of a band",
+      "followed": "Artists I follow",
+      "instrument": "Top {instrument}",
+      "empty": "Hand-picked"
     },
     "titles": {
       "discography": "{artist} tier list",
@@ -226,18 +242,27 @@
       "decade": "{kind, select, recording {My songs} other {My albums}} from the {decade}",
       "ratings": "{kind, select, recording {My songs} other {My albums}}",
       "genreYear": "{kind, select, recording {My {genre} songs} other {My {genre} albums}} from {year}",
-      "genreDecade": "{kind, select, recording {My {genre} songs} other {My {genre} albums}} from the {decade}"
+      "genreDecade": "{kind, select, recording {My {genre} songs} other {My {genre} albums}} from the {decade}",
+      "members": "Members of {band}",
+      "bandInstrument": "{instrument}: members of {band}",
+      "followed": "The artists I follow",
+      "instrument": "{instrument}: my favorites"
     },
     "addSearch": {
       "release-group": "Add an album",
-      "recording": "Add a song"
+      "recording": "Add a song",
+      "artist": "Add an artist",
+      "musician": "Add a musician"
     },
     "added": "{title}: added to {group}",
     "full": "It already has {max}. Remove one to add another.",
     "inspired": {
       "summary": {
         "release-group": "{count, plural, one {# album} other {# albums}} from their tier list. Each lands in the tier of your rating; what you haven’t rated goes to the tray.",
-        "recording": "{count, plural, one {# song} other {# songs}} from their tier list. Each lands in the tier of your rating; what you haven’t rated goes to the tray."
+        "recording": "{count, plural, one {# song} other {# songs}} from their tier list. Each lands in the tier of your rating; what you haven’t rated goes to the tray.",
+        "artist": "{count, plural, one {# artist} other {# artists}} from their tier list. Each one goes to the tier of your rating; anything you haven't rated, to the tray.",
+        "musician": "{count, plural, one {# musician} other {# musicians}} from their tier list, all in the tray for you to place.",
+        "custom": "{count, plural, one {# item} other {# items}} from their tier list, with their names and texts, without their images. All in the tray."
       },
       "copyLabels": "Use their labels"
     },
@@ -245,10 +270,44 @@
       "title": "How would you rank them?",
       "description": {
         "release-group": "The same albums, each in the tier of your rating.",
-        "recording": "The same songs, each in the tier of your rating."
+        "recording": "The same songs, each in the tier of your rating.",
+        "artist": "The same artists, each in the tier of your rating.",
+        "musician": "The same musicians, for you to place as you like.",
+        "custom": "The same items, for you to place as you like."
       }
     },
-    "fromDiscography": "Build tier list"
+    "fromDiscography": "Build tier list",
+    "custom": {
+      "hiddenBadge": "Hidden",
+      "hiddenNotice": "{count, plural, one {Moderation hid one item: only you can see it.} other {Moderation hid # items: only you can see them.}}",
+      "addLabel": "Add an item",
+      "addPlaceholder": "Name",
+      "add": "Add",
+      "addHint": "It goes to the tray. From its menu you can give it an image or its own text for the image.",
+      "edit": "Edit…",
+      "editTitle": "Edit item",
+      "name": "Name",
+      "imageTitle": "Text on the image (optional)",
+      "imageTitleHint": "Empty, the image uses the name. Shown only if the tier list shows titles.",
+      "image": "Image",
+      "imageHiddenNotice": "Moderation removed this image: its name is shown instead.",
+      "uploading": "Uploading…",
+      "replaceImage": "Change image",
+      "uploadImage": "Upload image",
+      "removeImage": "Remove image",
+      "imageRules": "JPG, PNG or WebP. Only images you can share: anyone can report it.",
+      "saveFailed": "Couldn't save. Try again.",
+      "uploadFailed": "Couldn't upload the image. Try again.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "imageTitleShown": "On the image: {title}",
+      "report": "Report",
+      "reportReason": "What's wrong with it?",
+      "reportSubmit": "Send report",
+      "reportSent": "Thanks. Moderation will review it.",
+      "close": "Close"
+    }
   },
   "year": {
     "kicker": "Your year in albums",
@@ -727,7 +786,7 @@
   "editors": {
     "tier": {
       "title": "Tier list",
-      "description": "Put albums or songs in tiers, from S to F."
+      "description": "Put albums, songs, artists, musicians or anything you like in tiers, from S to F."
     },
     "top": {
       "title": "Top",

@@ -61,7 +61,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   guidelines: {
     namespace: "legal",
     path: "/guidelines",
-    updated: "2026-12-17",
+    updated: "2026-12-24",
     pendingLegalReview: false,
   },
 };

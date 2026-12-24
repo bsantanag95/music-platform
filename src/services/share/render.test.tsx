@@ -269,6 +269,23 @@ describe("renderShareImage", () => {
       const { bytes } = await size(await renderShareImage(target(tier([...counts], undefined, true, true)), "es", { format: canvas }));
       await keep(`tier-${name.replace(/ /g, "-")}-${canvas}`, bytes);
     });
+
+    // add-tier-list-kinds: una personalizada lleva todas sus imágenes propias (sin el tope de 10) y fichas de texto para las que no tienen.
+    it("personalizada con imágenes propias y fichas de texto", async () => {
+      const own = [14, 8, 6, 0, 2, 0].map((count, level) =>
+        Array.from({ length: count }, (_, n) => ({
+          cover: { url: n % 3 === 2 ? null : `/uploads/tier-item/${level}-${n}.webp`, fallbackTitle: `Comida ${n}`, fallbackSubtitle: null },
+          title: n % 3 === 2 ? `Comida ${n}` : `Plato ${n}`,
+          stars: null,
+          detailedScore: null,
+        })),
+      );
+      const custom = { ...tier([0]), title: "Comidas", tier: { byline: "Ana · @ana", labels: ["S", "A", "B", "C", "D", "E"], showTitles: true, tiers: own } };
+      const { bytes, meta } = await size(await renderShareImage(target(custom), "es", { format: "post" }));
+      expect([meta.width, meta.height]).toEqual([1080, 1350]);
+      expect(images.cover).toHaveBeenCalledWith("/uploads/tier-item/0-10.webp");
+      await keep("tier-personalizada-post", bytes);
+    });
   });
 
   describe("cuadro", () => {

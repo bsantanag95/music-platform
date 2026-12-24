@@ -7,7 +7,7 @@ import { z } from "zod";
 import { MAX_PAGE } from "../pagination";
 
 export const ReportContentRequestSchema = z.object({
-  targetType: z.enum(["comment", "review", "user", "listen-link"]),
+  targetType: z.enum(["comment", "review", "user", "listen-link", "tier-item"]),
   targetId: z.uuid(),
   reason: z.string().trim().min(1).max(1000),
 });
@@ -18,15 +18,16 @@ export const ReportContentResponseSchema = z.object({
 });
 
 export const ModerationStatusSchema = z.enum(["pending", "resolved", "dismissed"]);
-export const ModerationTargetTypeSchema = z.enum(["comment", "review", "list", "concert", "league", "live", "listen-link"]);
+export const ModerationTargetTypeSchema = z.enum(["comment", "review", "list", "concert", "league", "live", "listen-link", "tier-item"]);
 export const ModerationReportQuerySchema = z.object({
   status: ModerationStatusSchema.default("pending"),
-  targetType: z.enum(["comment", "review", "user", "concert", "listen-link"]).optional(),
+  targetType: z.enum(["comment", "review", "user", "concert", "listen-link", "tier-item"]).optional(),
   page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 export const ModerationActionRequestSchema = z.object({
-  action: z.enum(["hide", "restore"]),
+  // hide_image / restore_image: solo para un elemento propio de una tier list (add-tier-list-kinds), que puede quedar como ficha de texto.
+  action: z.enum(["hide", "restore", "hide_image", "restore_image"]),
   reason: z.string().trim().min(1).max(1000),
 });
 export const ModerationReportStatusSchema = z.object({
@@ -49,7 +50,7 @@ export const ModerationReportSchema = z.object({
   reason: z.string(),
   status: ModerationStatusSchema,
   createdAt: z.string(),
-  targetType: z.enum(["comment", "review", "user", "concert", "listen-link"]),
+  targetType: z.enum(["comment", "review", "user", "concert", "listen-link", "tier-item"]),
   /** Motivo cerrado de un reporte de concierto (openspec: add-shared-concerts-phase2); `null` en los demás. */
   reasonCode: z.enum(["did_not_happen", "duplicate", "wrong_data"]).nullable(),
   reporter: z.object({ id: z.uuid(), username: z.string(), displayName: z.string().nullable() }),
@@ -76,6 +77,18 @@ export const ModerationReportSchema = z.object({
       targetName: z.string(),
       targetArtistName: z.string().nullable(),
       tournament: z.object({ title: z.string().nullable(), href: z.string() }),
+    })
+    .nullable(),
+  /** Elemento propio de una tier list personalizada reportado (openspec: add-tier-list-kinds), con su imagen y su tier list. */
+  tierItem: z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+      imageTitle: z.string().nullable(),
+      imageUrl: z.string().nullable(),
+      hidden: z.boolean(),
+      imageHidden: z.boolean(),
+      list: z.object({ title: z.string(), href: z.string() }),
     })
     .nullable(),
 });

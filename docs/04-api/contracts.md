@@ -2248,9 +2248,11 @@ Borra una entrada de deseo propia. **204.** **404** con `WANTED_ENTRY_NOT_FOUND`
 
 ### `POST /api/moderation/reports`
 
-Requiere sesión. Crea un reporte pendiente sobre un comentario, una reseña o el perfil de un usuario.
+Requiere sesión. Crea un reporte pendiente sobre un comentario, una reseña, el perfil de un usuario, un enlace «Escuchar» o un elemento propio de
+una tier list.
 
-**Body:** `{ targetType: "comment" | "review" | "user", targetId, reason }`.
+**Body:** `{ targetType: "comment" | "review" | "user" | "listen-link" | "tier-item", targetId, reason }`. Un `tier-item` solo se reporta si se está
+mostrando, en una tier list que no es privada ni está oculta (si no, `404 LAMINA_NOT_FOUND`), y nunca el propio (`400 VALIDATION_ERROR`).
 **201:** `{ report }` cuando se crea un reporte nuevo. **200:** `{ report: null }` cuando ya existe
 un reporte pendiente del mismo usuario sobre el mismo objetivo. **400** con `VALIDATION_ERROR` para
 un body inválido (o un auto-reporte de perfil), **404** con `COMMENT_NOT_FOUND`/`REVIEW_NOT_FOUND`/
@@ -2264,8 +2266,9 @@ exponen en las superficies protegidas descritas abajo.
 ### `GET /api/moderation/reports`
 
 Requiere `moderation.review_content`. Devuelve reportes paginados; acepta `status` (`pending` |
-`resolved` | `dismissed`, default `pending`), `targetType` (`comment` | `review` | `user`), `page`
-y `pageSize` (máx. 50). La respuesta contiene `reports`, `status`, `page`, `pageSize` y `hasNext`.
+`resolved` | `dismissed`, default `pending`), `targetType` (`comment` | `review` | `user` | `concert` | `listen-link` | `tier-item`), `page`
+y `pageSize` (máx. 50). La respuesta contiene `reports`, `status`, `page`, `pageSize` y `hasNext`. Un reporte de `tier-item` trae `tierItem`:
+`{ id, name, imageTitle, imageUrl, hidden, imageHidden, list: { title, href } }` (la imagen llega aunque esté retirada: es lo reportado).
 Un `reportId`, `targetId` o `userId` no-UUID devuelve `400 VALIDATION_ERROR` (o `INVALID_TARGET`
 en el endpoint de contenido).
 
@@ -2278,8 +2281,10 @@ registra una fila de auditoría `moderation_action` (`report_resolve` / `report_
 
 ### `PATCH /api/moderation/content/[targetType]/[targetId]`
 
-Requiere `moderation.review_content`. `targetType` es `comment`, `review` o `list`; recibe
-`{ "action": "hide" | "restore", "reason": "string" }`. El objetivo inexistente devuelve
+Requiere `moderation.review_content`. `targetType` es `comment`, `review`, `list`, `concert`, `league`, `live`, `listen-link` o `tier-item`; recibe
+`{ "action": "hide" | "restore", "reason": "string" }`. Un `tier-item` admite además `hide_image` y `restore_image` (retirar o restaurar solo su
+imagen: queda como ficha de texto); en otro objetivo son `400 VALIDATION_ERROR`. Ocultar un `tier-item` o retirar su imagen resuelve sus reportes
+abiertos. El objetivo inexistente devuelve
 `404 COMMENT_NOT_FOUND` / `REVIEW_NOT_FOUND` / `LIST_NOT_FOUND`.
 
 ### `GET|POST /api/moderation/restrictions`
@@ -2533,18 +2538,28 @@ Todas con sesión. `LAMINA_NOT_FOUND` (404) si no existe o no es propia. Hacer p
   `VALIDATION_ERROR`. Un `genre` desconocido devuelve una lista vacía.
 
 **Tier list** (`add-tier-list-lamina-phase1`): las mismas rutas, con la respuesta `{ tierList }` en lugar de `{ lamina }`. `tierList` trae
-`{ id, kind: 'tier', title, entityType, audience, updatedAt, showScores, showTitles, labels, tiers, tray }`: siete etiquetas, siete niveles de S a F (cada uno, ítems en
-orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su dueño.
+`{ id, kind: 'tier', title, entityType, instrument, audience, updatedAt, showScores, showTitles, labels, tiers, tray }`: siete etiquetas, siete niveles de S a F (cada uno, ítems en
+orden con `{ id, position, target, score, custom, bands }`) y la bandeja, que solo llega a su dueño. `instrument` es el de una tier list de músicos (nulo en
+las demás). `custom` es `{ imageTitle, hidden, imageHidden, hasImage }` en un elemento propio (nulo en los demás): su `target` es `{ id, title, artistName:
+null, coverThumbUrl }` con el id del elemento, su nombre y su imagen (nula sin imagen o con la imagen retirada). `bands`, en un músico, son hasta dos bandas
+donde toca el instrumento (vacío en los demás). Un elemento oculto por la moderación solo llega a su dueño, con `hidden: true`.
 
-- `POST /api/me/cards` con `{ kind: 'tier', title, entityType, source }` → `201 { tierList }`. `entityType`: `release-group` o `recording`. `source`:
+- `POST /api/me/cards` con `{ kind: 'tier', title, entityType, instrument?, source }` → `201 { tierList }`. `entityType`: `release-group`, `recording`,
+  `artist` o `custom` (add-tier-list-kinds); `instrument` (`guitar` | `bass` | `drums` | `keyboards` | `vocals`, solo con `artist`) hace una de músicos. `source`:
   - `{ type: 'discography', artistId }` (discos): la sección principal del artista, hasta 50, primero los valorados.
   - `{ type: 'album', releaseGroupId }` (canciones): las pistas de la edición representativa en orden, sin repetir una grabación, hasta 50.
   - `{ type: 'picked', targetIds }` (los dos tipos): de 1 a 50 objetivos elegidos en la vista previa de valoraciones o de una lista.
   - `{ type: 'lamina', id, copyLabels? }` ("Arma la tuya", `add-tier-list-lamina-phase3`): los ítems en niveles de otra tier list, en su orden, leída con
     las reglas de su página pública (nunca su bandeja ni sus notas). `copyLabels` (`false` por defecto) copia sus siete etiquetas. Propia, que no se puede
-    ver o que no es una tier list: `LAMINA_NOT_FOUND`; de otro tipo: `VALIDATION_ERROR`.
+    ver o que no es una tier list: `LAMINA_NOT_FOUND`; de otro tipo (o de músicos de otro instrumento): `VALIDATION_ERROR`. Desde una personalizada copia
+    los nombres y los textos de sus elementos visibles, sin imágenes, como elementos nuevos, todos a la bandeja.
+  - `{ type: 'members', artistId }` (artistas y músicos): los integrantes de la banda; en músicos, solo quienes tocan ese instrumento.
+  - `{ type: 'followed' }` (artistas): los artistas que sigue el dueño, hasta 50, los últimos primero.
+  - `{ type: 'instrument' }` (músicos): los más conocidos de ese instrumento.
+  - `{ type: 'empty' }` (artistas, músicos y personalizada; la única de una personalizada): nace vacía.
 
-  Cada ítem cae en el nivel del tramo de la nota del dueño, que lee el servidor; sin nota, en la bandeja. Nace `private`. `VALIDATION_ERROR` con una fuente que
+  Cada ítem cae en el nivel del tramo de la nota del dueño, que lee el servidor; sin nota, en la bandeja. Los músicos y los elementos propios no tienen
+  nota: siempre a la bandeja. Nace `private`. `VALIDATION_ERROR` con una fuente que
   no corresponde al tipo, un objetivo que no existe o de otro tipo, un artista sin discos principales o un disco sin pistas.
 - `GET /api/me/cards` lista las dos clases, con `kind` (`top` o `tier`) y `format` nulo en una tier list.
 - `GET|PATCH /api/me/cards/[id]` de una tier list: `PATCH` con `{ title?, audience?, showScores?, showTitles?, tierLabels? }` (`showTitles`: títulos sobre las carátulas en la imagen para compartir, add-tier-list-titles); `tierLabels` son siete etiquetas de 1 a
@@ -2554,7 +2569,18 @@ orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su d
   list; si no, `VALIDATION_ERROR` sin cambiar nada. Nunca toca valoraciones. En un Top N, `LAMINA_NOT_FOUND`.
 - `POST /api/me/cards/[id]/items` con `{ targetId }` en una tier list → `{ tierList }`: lo agrega al final del nivel de la nota del dueño, o de la bandeja.
   Un repetido no cambia nada; pasar de 50, un objetivo inexistente o de otro tipo, o `{ targetIds }` responden `VALIDATION_ERROR`.
-- `DELETE /api/me/cards/[id]/items/[itemId]` de una tier list → `{ tierList }`. `PUT /items` es solo del Top N (`LAMINA_NOT_FOUND`).
+- `DELETE /api/me/cards/[id]/items/[itemId]` de una tier list → `{ tierList }`. `PUT /items` es solo del Top N (`LAMINA_NOT_FOUND`). En una personalizada,
+  quitar un elemento lo borra con su imagen. En una de músicos, `targetId` debe ser una persona (una banda: `VALIDATION_ERROR`).
+- **Elementos propios** (add-tier-list-kinds), solo en una personalizada propia (en otra tier list, `VALIDATION_ERROR`; ajena o inexistente,
+  `LAMINA_NOT_FOUND`), todos → `{ tierList }`:
+  - `POST /api/me/cards/[id]/custom-items` con `{ name, imageTitle? }` → `201`: al final de la bandeja. `name` de 1 a 80 caracteres, `imageTitle` de 1 a
+    40 o nulo (nulo = la imagen usa el nombre). Pasar de 50 ítems: `VALIDATION_ERROR`.
+  - `PATCH /api/me/cards/[id]/custom-items/[customId]` con `{ name?, imageTitle? }` (al menos uno; `imageTitle: null` vuelve a automático). No levanta una
+    ocultación de la moderación.
+  - `PUT /api/me/cards/[id]/custom-items/[customId]/image`, multipart con el campo `file` (JPG, PNG o WebP, hasta 10 MB), como el avatar: se guarda una
+    miniatura cuadrada de 256 px sin metadatos y la anterior se borra. Errores del avatar: `IMAGE_UNSUPPORTED_FORMAT`, `IMAGE_TOO_LARGE` (413),
+    `IMAGE_DIMENSIONS_EXCEEDED`, `IMAGE_DIMENSIONS_INSUFFICIENT` (menos de 64 × 64); 60 subidas cada 10 minutos por persona (`429 RATE_LIMITED`). Una
+    imagen retirada por la moderación sigue retirada aunque se suba otra. `DELETE` en la misma ruta la quita.
 
 **Cuadro** (`add-tournaments-phase1`, tramo B): las mismas rutas base, con la respuesta `{ bracket }`. `bracket` trae `{ id, kind: 'bracket', title,
 entityType, size, tournamentId, audience, updatedAt, items, picks }`; cada ítem lleva `seed`, la nota del dueño (`score`, solo para él) y `face`

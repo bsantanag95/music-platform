@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { renderWithIntl } from "@/test/i18n-test-utils";
@@ -68,12 +68,15 @@ const item = (n: number, score: { stars: string; detailedScore: number | null } 
   position: n,
   target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: "Banda", coverThumbUrl: null },
   score,
+  custom: null,
+  bands: [] as string[],
 });
 const tierList = (over = {}) => ({
   id: ID,
   kind: "tier",
   title: "Tier list de Banda",
   entityType: "release-group",
+  instrument: null,
   audience: "public",
   updatedAt: "2026-11-07T00:00:00.000Z",
   showScores: false,
@@ -140,12 +143,29 @@ describe("página pública de una tier list", () => {
     expect(screen.getByRole("link", { name: "Disco 1 — Banda" })).toHaveAttribute("href", expect.stringMatching(/^\/song\//));
   });
 
+  // add-tier-list-kinds: un artista lleva a su página; un músico muestra sus bandas; un elemento propio abre su ficha, con «Reportar» para otros.
+  it("una de artistas enlaza a cada artista y una de músicos muestra sus bandas", async () => {
+    mocks.tier.mockResolvedValue(tierList({ entityType: "artist", instrument: "drums", tiers: [[{ ...item(1), bands: ["Rush"] }], [], [], [], [], []] }));
+    await render();
+    expect(screen.getByRole("link", { name: "Disco 1 — Rush" })).toHaveAttribute("href", expect.stringMatching(/^\/artist\//));
+  });
+
+  it("un elemento propio no enlaza: abre su ficha, y quien no es su dueño puede reportarlo", async () => {
+    mocks.session.mockResolvedValue({ user: { id: "u2", username: "beto" } });
+    const own = { ...item(1), target: { ...item(1).target, title: "Pizza", artistName: null }, custom: { imageTitle: null, hidden: false, imageHidden: false, hasImage: false } };
+    mocks.tier.mockResolvedValue(tierList({ entityType: "custom", tiers: [[own], [], [], [], [], []] }));
+    await render();
+    expect(screen.queryByRole("link", { name: "Pizza" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pizza" }));
+    expect(screen.getByRole("button", { name: "Reportar" })).toBeInTheDocument();
+  });
+
   // add-tier-list-titles: la etiqueta propia reemplaza al tooltip del navegador, con título y artista; es decorativa.
   it("cada disco lleva su etiqueta al pasar el cursor, con título y artista, sin el tooltip del navegador", async () => {
     await render();
     const link = screen.getByRole("link", { name: "Disco 1 — Banda" });
     expect(link).not.toHaveAttribute("title");
-    const label = link.querySelector('[aria-hidden="true"]');
+    const label = link.querySelector("[data-hover-label]");
     expect(label).toHaveTextContent("Disco 1Banda");
     expect(label).toHaveClass("hidden", "group-hover/tile:flex", "group-focus-visible/tile:flex");
   });

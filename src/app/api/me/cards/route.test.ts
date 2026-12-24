@@ -156,7 +156,8 @@ describe("tier list", () => {
   });
 
   it.each([
-    ["de artistas", { ...tierBody, entityType: "artist" }],
+    ["de un tipo desconocido", { ...tierBody, entityType: "label" }],
+    ["con un instrumento desconocido", { ...tierBody, entityType: "artist", instrument: "kazoo", source: { type: "empty" } }],
     ["con una fuente desconocida", { ...tierBody, source: { type: "genre", slug: "rock" } }],
     ["con más de 50 elegidos", { ...tierBody, source: { type: "picked", targetIds: Array(51).fill(ID) } }],
     ["sin elegidos", { ...tierBody, source: { type: "picked", targetIds: [] } }],
@@ -165,6 +166,18 @@ describe("tier list", () => {
   ])("rechaza una %s", async (_label, body) => {
     expect((await POST(req("POST", body))).status).toBe(400);
     expect(mocks.createTier).not.toHaveBeenCalled();
+  });
+
+  // add-tier-list-kinds: artistas, músicos (artista + instrumento) y personalizada, con sus fuentes propias; el servicio valida la combinación.
+  it.each([
+    ["de artistas que sigo", { ...tierBody, entityType: "artist", source: { type: "followed" } }],
+    ["de músicos de una banda", { ...tierBody, entityType: "artist", instrument: "drums", source: { type: "members", artistId: ID } }],
+    ["de músicos de un instrumento", { ...tierBody, entityType: "artist", instrument: "bass", source: { type: "instrument" } }],
+    ["personalizada vacía", { ...tierBody, entityType: "custom", source: { type: "empty" } }],
+  ])("acepta una tier list %s", async (_label, body) => {
+    const res = await POST(req("POST", body));
+    expect(res.status).toBe(201);
+    expect(mocks.createTier).toHaveBeenCalledWith("u1", expect.objectContaining({ entityType: body.entityType, source: body.source }));
   });
 
   it("el PATCH de una tier list acepta etiquetas y no el formato", async () => {

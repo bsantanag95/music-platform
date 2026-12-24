@@ -13,6 +13,10 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   add: vi.fn(),
   search: vi.fn(),
+  addCustom: vi.fn(),
+  updateCustom: vi.fn(),
+  uploadImage: vi.fn(),
+  removeImage: vi.fn(),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -26,6 +30,15 @@ vi.mock("@/lib/api/laminas", () => ({
   fetchTierList: mocks.fetch,
   deleteLamina: mocks.del,
   addTierListItem: mocks.add,
+  addTierCustomItem: mocks.addCustom,
+  updateTierCustomItem: mocks.updateCustom,
+  uploadTierCustomItemImage: mocks.uploadImage,
+  removeTierCustomItemImage: mocks.removeImage,
+  TierImageUploadError: class TierImageUploadError extends Error {
+    constructor(readonly code: string | null) {
+      super(code ?? "x");
+    }
+  },
 }));
 vi.mock("@/components/quick-actions/use-target-search", () => ({ useTargetSearch: mocks.search }));
 vi.mock("@/components/share/OwnShareSheet", () => ({ OwnShareButton: () => null }));
@@ -40,6 +53,8 @@ const item = (n: number, score: { stars: string; detailedScore: number | null } 
   position: n,
   target: { id: `10000000-0000-4000-8000-00000000000${n}`, title: `Disco ${n}`, artistName: "Banda", coverThumbUrl: null },
   score,
+  custom: null,
+  bands: [],
 });
 
 const tierList = (over: Partial<TierListDetail> = {}): TierListDetail => ({
@@ -47,6 +62,7 @@ const tierList = (over: Partial<TierListDetail> = {}): TierListDetail => ({
   kind: "tier",
   title: "Tier list de Banda",
   entityType: "release-group",
+  instrument: null,
   audience: "private",
   updatedAt: "2026-11-07T00:00:00.000Z",
   showScores: false,
@@ -100,7 +116,7 @@ describe("TierListEditor", () => {
     render();
     const tile = disc(1);
     expect(tile).not.toHaveAttribute("title");
-    expect(tile.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Disco 1Banda/);
+    expect(tile.querySelector("[data-hover-label]")).toHaveTextContent(/^Disco 1Banda/);
   });
 
   it("con todo en la bandeja no se puede publicar", () => {
@@ -257,5 +273,82 @@ describe("TierListEditor", () => {
     render(tierList({ tiers: [many, [], [], [], [], [], []], tray: [] }));
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(screen.getByText("Ya tiene 50. Quita algo para agregar otro.")).toBeInTheDocument();
+  });
+
+  // add-tier-list-kinds: artistas, músicos y elementos propios.
+  describe("tipos nuevos", () => {
+    const own = (n: number, over: { imageTitle?: string | null; hidden?: boolean; imageUrl?: string | null } = {}) => ({
+      ...item(n),
+      target: { id: `70000000-0000-4000-8000-00000000000${n}`, title: `Elemento ${n}`, artistName: null, coverThumbUrl: over.imageUrl ?? null },
+      custom: { imageTitle: over.imageTitle ?? null, hidden: over.hidden ?? false, imageHidden: false, hasImage: Boolean(over.imageUrl) },
+    });
+    const customList = (over: Partial<TierListDetail> = {}) =>
+      tierList({ entityType: "custom", tiers: [[own(1, { imageTitle: "Uno" })], [], [], [], [], [], []], tray: [own(2)], ...over });
+
+    it("en una de artistas se busca un artista", async () => {
+      render(tierList({ entityType: "artist" }));
+      await userEvent.type(screen.getByRole("searchbox", { name: "Agregar un artista" }), "ru");
+      expect(mocks.search).toHaveBeenLastCalledWith("artist", "ru");
+    });
+
+    it("en una de músicos se busca un músico y se ven sus bandas", async () => {
+      const drummer = { ...item(1), target: { ...item(1).target, title: "Neil", artistName: null }, bands: ["Rush"] };
+      render(tierList({ entityType: "artist", instrument: "drums", tiers: [[drummer], [], [], [], [], [], []], tray: [] }));
+      expect(screen.getByRole("searchbox", { name: "Agregar un músico" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Neil, en/ }).querySelector("[data-hover-label]")).toHaveTextContent("Rush");
+    });
+
+    it("una personalizada agrega por nombre, sin buscador, y cae en la bandeja", async () => {
+      mocks.addCustom.mockResolvedValue(customList({ tray: [own(2), own(3)] }));
+      render(customList());
+      expect(screen.queryByRole("searchbox")).toBeNull();
+      await userEvent.type(screen.getByRole("textbox", { name: "Agregar un elemento" }), "Pizza");
+      await userEvent.click(screen.getByRole("button", { name: "Agregar" }));
+      await waitFor(() => expect(mocks.addCustom).toHaveBeenCalledWith(ID, { name: "Pizza" }));
+      expect(screen.getByRole("textbox", { name: "Agregar un elemento" })).toHaveValue("");
+    });
+
+    it("sin imagen se ve una ficha con su texto para la imagen o su nombre", () => {
+      render(customList());
+      expect(screen.getByRole("button", { name: /^Elemento 1, en/ })).toHaveTextContent("Uno");
+      expect(screen.getByRole("button", { name: /^Elemento 2, en/ })).toHaveTextContent("Elemento 2");
+    });
+
+    it("«Editar…» abre el elemento: guarda nombre y texto, vacío vuelve a automático", async () => {
+      mocks.updateCustom.mockResolvedValue(customList());
+      render(customList());
+      await userEvent.click(screen.getByRole("button", { name: /^Elemento 1, en/ }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Editar…" }));
+      const dialog = screen.getByRole("dialog", { name: "Editar elemento" });
+      const text = within(dialog).getByRole("textbox", { name: /Texto en la imagen/ });
+      expect(text).toHaveValue("Uno");
+      await userEvent.clear(text);
+      await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+      expect(mocks.updateCustom).toHaveBeenCalledWith(ID, own(1).target.id, { name: "Elemento 1", imageTitle: null });
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("subir una imagen la manda y muestra la tier list devuelta", async () => {
+      mocks.uploadImage.mockResolvedValue(customList({ tray: [own(2, { imageUrl: "/uploads/tier-item/a.webp" })] }));
+      render(customList());
+      await userEvent.click(screen.getByRole("button", { name: /^Elemento 2, en/ }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Editar…" }));
+      const file = new File(["x"], "foto.png", { type: "image/png" });
+      await userEvent.upload(screen.getByLabelText("Subir imagen"), file);
+      expect(mocks.uploadImage).toHaveBeenCalledWith(ID, own(2).target.id, file);
+      expect(await screen.findByRole("button", { name: "Quitar imagen" })).toBeInTheDocument();
+    });
+
+    it("un elemento ocultado por la moderación se marca y se avisa", () => {
+      render(customList({ tray: [own(2, { hidden: true })] }));
+      expect(screen.getByRole("status")).toHaveTextContent("La moderación ocultó un elemento");
+      expect(screen.getByRole("button", { name: /^Elemento 2, en/ })).toHaveTextContent("Oculto");
+    });
+
+    it("un disco no tiene «Editar…»", async () => {
+      render();
+      await userEvent.click(disc(1));
+      expect(screen.queryByRole("menuitem", { name: "Editar…" })).toBeNull();
+    });
   });
 });

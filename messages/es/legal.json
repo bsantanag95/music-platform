@@ -34,9 +34,9 @@
         "id": "content",
         "title": "Tu contenido",
         "paragraphs": [
-          "Eres autor y titular de lo que publicas: valoraciones, reseñas, comentarios, listas, notas, enlaces y tu foto de perfil. No te pedimos que cedas esos derechos.",
-          "Para poder prestar el servicio nos das permiso para almacenar tu contenido, mostrarlo según la audiencia que elegiste (incluida su aparición en la actividad de la comunidad, en promedios y rankings y en los enlaces e imágenes que tú compartas) y adaptarlo técnicamente (por ejemplo, recortar tu foto o componer una imagen para compartir). Es un permiso no exclusivo y gratuito, limitado a operar el servicio, y termina cuando borras el contenido o tu cuenta, salvo copias técnicas temporales.",
-          "Eres responsable de lo que publicas: debe ser tuyo o estar permitido, no infringir derechos de terceros y cumplir las [Directrices de la comunidad](/guidelines). No puedes publicar audio ni archivos protegidos por derechos de autor que no te pertenezcan.",
+          "Eres autor y titular de lo que publicas: valoraciones, reseñas, comentarios, listas, notas, enlaces, tu foto de perfil y las imágenes y los textos de los elementos que agregas a una tier list personalizada. No te pedimos que cedas esos derechos.",
+          "Para poder prestar el servicio nos das permiso para almacenar tu contenido, mostrarlo según la audiencia que elegiste (incluida su aparición en la actividad de la comunidad, en promedios y rankings y en los enlaces e imágenes que tú compartas) y adaptarlo técnicamente (por ejemplo, recortar tu foto o una imagen que subes, o componer una imagen para compartir). Es un permiso no exclusivo y gratuito, limitado a operar el servicio, y termina cuando borras el contenido o tu cuenta, salvo copias técnicas temporales.",
+          "Eres responsable de lo que publicas: debe ser tuyo o estar permitido, no infringir derechos de terceros y cumplir las [Directrices de la comunidad](/guidelines). No puedes publicar audio ni archivos protegidos por derechos de autor que no te pertenezcan; una imagen que subes a una tier list tiene que ser tuya o tener permiso para usarla.",
           "Qué pasa con tu contenido cuando desactivas o eliminas la cuenta está en la [Política de privacidad](/privacy)."
         ]
       },
@@ -119,6 +119,7 @@
           "Ley aplicable y jurisdicción: país o países de operación, ley que rige estos términos y tribunales competentes. Dependen de dónde se constituya el servicio y dónde estén sus personas usuarias.",
           "Edad mínima para usar el servicio y, si corresponde, el consentimiento de madres, padres o tutores.",
           "Revisión de decisiones de moderación: cómo y en qué plazo se puede pedir que se revise una suspensión o un contenido oculto.",
+          "Plazo de retirada: en qué plazo se revisa y se retira una imagen o un elemento de una tier list reportado por infringir derechos de terceros.",
           "Condiciones comerciales: si el servicio incorpora algún día pagos o publicidad, estos términos y la política de privacidad se actualizarán antes.",
           "Aceptación de los términos: con Google solo hay un aviso junto al botón, no una casilla; confirmar si basta o si hace falta un paso de aceptación explícito. Las cuentas creadas antes de que existiera el registro de la aceptación no tienen ninguna guardada: decidir si se les pide aceptar en su próximo inicio de sesión.",
           "Revisión legal: este texto no ha sido revisado por una persona profesional del derecho; cláusulas como la licencia de contenido, la limitación de responsabilidad, la aceptación por uso y la ley aplicable deben validarse según la jurisdicción."
@@ -153,7 +154,7 @@
             ["Cuenta de Google", "Si inicias sesión con Google.", "Identificarte sin contraseña. Recibimos tu identificador de Google, tu email y los datos básicos de perfil que Google comparte.", "Tú y quienes operan el servicio."],
             ["Datos opcionales del perfil", "Si los agregas: bio, país, ciudad, pronombres, zona horaria, enlaces y foto.", "Mostrarlos en tu perfil (ver «Datos personales opcionales del perfil»).", "Según la privacidad de tu perfil."],
             ["Aceptación de los Términos", "Al crear la cuenta.", "Saber qué versión de los Términos aceptaste y cómo: con la casilla del registro o con el aviso de Google.", "Tú, en la descarga de tus datos, y quienes operan el servicio."],
-            ["Lo que creas", "Cuando lo registras: valoraciones, reseñas, comentarios, votos en duelos y los que descartas con «No conozco a ninguno», escuchas y notas del diario, favoritos, listas, colección, conciertos, seguimientos, bloqueos, reportes y los enlaces para escuchar que pones en tus torneos.", "Ofrecerte la biblioteca y la comunidad.", "Según la audiencia de cada cosa (ver «Quién ve tus datos»). Las notas del diario y los duelos descartados son privados."],
+            ["Lo que creas", "Cuando lo registras: valoraciones, reseñas, comentarios, votos en duelos y los que descartas con «No conozco a ninguno», escuchas y notas del diario, favoritos, listas, colección, conciertos, seguimientos, bloqueos, reportes los enlaces para escuchar que pones en tus torneos y los elementos de tus tier lists personalizadas, con la imagen que subas (guardamos solo una miniatura de 256 px, sin los metadatos del archivo).", "Ofrecerte la biblioteca y la comunidad.", "Según la audiencia de cada cosa (ver «Quién ve tus datos»). Las notas del diario y los duelos descartados son privados."],
             ["Reportes de datos del catálogo", "Cuando usas «Reportar un dato», «Falta un disco», «¿No encuentras un artista?» o «Sugerir una foto».", "Revisar lo que señalas y avisarte del resultado: qué reportaste, el detalle y el enlace que escribas; en una sugerencia de foto, el archivo de Wikimedia Commons que propones.", "Tú, en la descarga de tus datos, y quienes curan el catálogo, junto a tu usuario."],
             ["Aviso de un fallo", "Solo si tú envías, desde tu propio correo, los datos que prepara la pantalla de error.", "Entender y corregir el fallo: el código de referencia, la página, la fecha y la hora, tu navegador y lo que escribas, además de tu dirección de correo, como en cualquier mensaje. La aplicación no lo envía ni lo guarda por su cuenta.", "Quienes operan el servicio."],
             ["Datos de sesión", "Al iniciar sesión.", "Mantenerte identificado y mostrarte tus sesiones activas: un token del que solo guardamos el hash, fechas, última actividad y una etiqueta del dispositivo.", "Tú, en Ajustes, y quienes operan el servicio."],
@@ -194,7 +195,7 @@
         "items": [
           "Google, si eliges iniciar sesión con Google: el inicio de sesión lo inicias tú y se rige por la política de privacidad de Google; nosotros recibimos tu identificador, tu email y tus datos básicos de perfil.",
           "Un proveedor de envío de correo (previsto: Resend) para los correos de la cuenta y el resumen semanal: recibe tu email y el contenido del mensaje.",
-          "Un proveedor de almacenamiento de imágenes compatible con S3 (previsto: Cloudflare R2) y su red de distribución de contenidos: guardan y entregan tu foto de perfil y las copias de baja resolución de las carátulas.",
+          "Un proveedor de almacenamiento de imágenes compatible con S3 (previsto: Cloudflare R2) y su red de distribución de contenidos: guardan y entregan tu foto de perfil, las imágenes que subes a tus tier lists y las copias de baja resolución de las carátulas.",
           "El proveedor de alojamiento y de la base de datos: todavía no está definido (ver «Por definir»)."
         ]
       },
@@ -217,7 +218,7 @@
         "id": "retention",
         "title": "Cuánto tiempo los conservamos",
         "items": [
-          "Tu cuenta y tu contenido: mientras mantengas la cuenta. Al eliminarla se borran (ver «Eliminar tu cuenta»).",
+          "Tu cuenta y tu contenido: mientras mantengas la cuenta. Al eliminarla se borran (ver «Eliminar tu cuenta»). Una imagen de una tier list se borra también al reemplazarla, al quitar el elemento o al borrar la tier list.",
           "Sesiones: una sesión mantenida caduca a los 30 días sin actividad; una sin mantener, a las 24 horas. Cerrar sesión la elimina al instante.",
           "Enlaces de confirmación de email y de restablecimiento de contraseña: duran 24 horas y 30 minutos, respectivamente, y se usan una sola vez.",
           "Avisos: al abrir tu bandeja se borran los leídos de más de 90 días y cualquiera de más de 180 días.",
@@ -432,6 +433,7 @@
           "Hacerse pasar por otra persona, por un artista o por el equipo de {appName}.",
           "Manipular valoraciones y rankings: crear cuentas falsas, coordinar votaciones masivas o pedir valoraciones a cambio de algo.",
           "Compartir o enlazar copias ilegales de música u otro contenido protegido.",
+          "Subir a una tier list imágenes que no tienes derecho a usar, o imágenes sexuales, violentas o con datos personales de otra persona.",
           "Eludir una suspensión o una medida de moderación con otra cuenta."
         ]
       },
@@ -439,14 +441,14 @@
         "id": "where",
         "title": "A qué se aplican",
         "paragraphs": [
-          "A todo lo que otras personas pueden ver: reseñas, comentarios y respuestas, listas (títulos y descripciones), bio, nombre de usuario y nombre visible, enlaces, foto de perfil, conciertos aportados al catálogo compartido, enlaces para escuchar de los torneos y los textos de las Láminas que compartes. Lo que dejas como privado no se publica y no se modera como contenido público."
+          "A todo lo que otras personas pueden ver: reseñas, comentarios y respuestas, listas (títulos y descripciones), bio, nombre de usuario y nombre visible, enlaces, foto de perfil, conciertos aportados al catálogo compartido, enlaces para escuchar de los torneos, los textos de las Láminas que compartes y los elementos de tus tier lists personalizadas (su nombre, su texto y su imagen) cuando la tier list no es privada. Lo que dejas como privado no se publica y no se modera como contenido público."
         ]
       },
       {
         "id": "report",
         "title": "Cómo reportar",
         "paragraphs": [
-          "Si ves un comentario, una reseña, un perfil o un concierto que incumple estas directrices, usa «Reportar» e indica brevemente el motivo. Un enlace para escuchar de un torneo se reporta desde «Escuchar» → «Reportar enlace», con tu sesión. Se admite un reporte abierto por persona y contenido. También puedes bloquear a una persona en cualquier momento desde su perfil, sin necesidad de reportarla."
+          "Si ves un comentario, una reseña, un perfil o un concierto que incumple estas directrices, usa «Reportar» e indica brevemente el motivo. Un enlace para escuchar de un torneo se reporta desde «Escuchar» → «Reportar enlace», con tu sesión, y un elemento de una tier list personalizada, tocándolo en su página → «Reportar». Se admite un reporte abierto por persona y contenido. También puedes bloquear a una persona en cualquier momento desde su perfil, sin necesidad de reportarla."
         ]
       },
       {

@@ -102,7 +102,8 @@
     "credits": {
       "catalog": "Datos: MusicBrainz",
       "covers": "Carátulas: Cover Art Archive",
-      "photo": "Foto: {author} · {license}"
+      "photo": "Foto: {author} · {license}",
+      "ownImages": "Imágenes: subidas por quien la armó"
     },
     "descriptions": {
       "awards": "Premios musicales y sus ganadores, ceremonia por ceremonia.",
@@ -131,7 +132,9 @@
     "listItems": {
       "artist": "{count, plural, one {# artista} other {# artistas}}",
       "release-group": "{count, plural, one {# disco} other {# discos}}",
-      "recording": "{count, plural, one {# canción} other {# canciones}}"
+      "recording": "{count, plural, one {# canción} other {# canciones}}",
+      "custom": "{count, plural, one {# elemento} other {# elementos}}",
+      "musician": "{count, plural, one {# músico} other {# músicos}}"
     },
     "formats": {
       "vinyl": "{count, plural, one {# vinilo} other {# vinilos}}",

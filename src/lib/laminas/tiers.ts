@@ -13,6 +13,9 @@ export const TIER_LABEL_MAX = 12;
 
 /** Discos por tier list, contando la bandeja. */
 export const TIER_LIST_MAX_ITEMS = 50;
+/** Elementos propios de una personalizada (add-tier-list-kinds, 0126): el nombre y el texto para la imagen; la base repite los topes. */
+export const TIER_ITEM_NAME_MAX = 80;
+export const TIER_ITEM_IMAGE_TITLE_MAX = 40;
 
 /** Tramo de la escala de cada nivel: da su color. */
 export function tierBand(tier: number): ScoreBand {

@@ -8,24 +8,26 @@ import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { TIER_LIST_MAX_ITEMS } from "@/lib/laminas/tiers";
 
 // «Ordénalos en una tier list» al completar un cuadro (openspec: split-play-hub-phase3, spec bracket-laminas, design D7): los mismos
-// participantes, cada uno en el nivel de la nota de su dueño. El resultado del cuadro no decide niveles. Un cuadro de artistas no tiene
-// tier list equivalente y uno de 64 no entra en una, así que no lo ofrecen.
+// participantes, cada uno en el nivel de la nota de su dueño. El resultado del cuadro no decide niveles. Uno de 64 no entra en una, así que no
+// lo ofrece. Desde add-tier-list-kinds un cuadro de artistas arma una tier list de artistas, y uno de músicos, una de músicos del mismo
+// instrumento (sin nota: todos a la bandeja).
 
 export function TierFromBracketButton({ bracket }: { bracket: BracketDetail }) {
   const t = useTranslations("laminas.bracket");
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { entityType } = bracket;
-  if (entityType === "artist" || bracket.items.length > TIER_LIST_MAX_ITEMS) return null;
+  const { entityType, instrument } = bracket;
+  if (bracket.items.length > TIER_LIST_MAX_ITEMS) return null;
 
-  async function build(type: "release-group" | "recording") {
+  async function build(type: "release-group" | "recording" | "artist") {
     setPending(true);
     setFailed(false);
     try {
       const created = await createTierList({
         title: bracket.title,
         entityType: type,
+        instrument: type === "artist" ? instrument : null,
         source: { type: "picked", targetIds: bracket.items.map((item) => item.target.id) },
       });
       router.push(`/me/cards/${created.id}`);

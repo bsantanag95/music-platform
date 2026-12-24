@@ -6,7 +6,7 @@
 // la lee de acá) en el mismo cambio. Está aparte de `info-pages.ts` para que el servicio de cuentas no
 // arrastre la carga de mensajes.
 
-export const TERMS_VERSION = "2026-12-17";
+export const TERMS_VERSION = "2026-12-24";
 
 /**
  * `checkbox`: casilla marcada en el registro con email. `notice`: aviso junto al botón de Google, sin

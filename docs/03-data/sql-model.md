@@ -142,12 +142,14 @@ Conserva motivo, actor, fechas de inicio/expiración y revocación. No elimina c
 
 ## `content_report` y `moderation_action`
 
-`content_report` recibe reportes de comentarios, reseñas, perfiles de usuario, conciertos o enlaces «Escuchar» (`comment_id`,
+`content_report` recibe reportes de comentarios, reseñas, perfiles de usuario, conciertos, enlaces «Escuchar» o elementos propios de una tier list
+(`tier_custom_item_id`, `ON DELETE CASCADE`, con `uq_content_report_open_tier_custom_item` para uno abierto por persona y elemento; `0126`) (`comment_id`,
 `review_id` o `user_id`, exactamente uno — migración `0024`) y evita reportes pendientes duplicados
 por autor y objetivo. `moderation_action` registra ocultaciones/restauraciones, resoluciones y
 descartes de reportes y suspensiones/revocaciones sociales con su actor, objetivo (comentario,
 reseña, lista, restricción o usuario), motivo y fecha; el `CHECK` de `action` admite `hide`,
-`restore`, `report_resolve`, `report_dismiss`, `suspend_social` y `revoke_social` (migración `0023`). Los FK del objetivo son `ON DELETE SET NULL` para conservar la auditoría cuando el objetivo desaparece (p. ej. al eliminar una cuenta con restricciones), por eso el `CHECK` admite **como máximo** un objetivo (`num_nonnulls(...) <= 1`, migración `0046`); antes exigía exactamente uno y el `SET NULL` violaba `23514`.
+`restore`, `report_resolve`, `report_dismiss`, `suspend_social` y `revoke_social` (migración `0023`), y desde la `0126` `hide_image` y
+`restore_image` (retirar o restaurar solo la imagen de un elemento propio de una tier list, objetivo `tier_custom_item_id`, `ON DELETE SET NULL`). Los FK del objetivo son `ON DELETE SET NULL` para conservar la auditoría cuando el objetivo desaparece (p. ej. al eliminar una cuenta con restricciones), por eso el `CHECK` admite **como máximo** un objetivo (`num_nonnulls(...) <= 1`, migración `0046`); antes exigía exactamente uno y el `SET NULL` violaba `23514`.
 
 Lo mismo vale para el actor que cierra: `content_report.resolved_by` y `user_restriction.revoked_by` son `ON DELETE SET NULL`, y sus `CHECK` de la `0022` exigían fecha y actor a la par (`(resolved_at IS NULL) = (resolved_by IS NULL)`), así que borrar la cuenta de quien resolvió un reporte o revocó una restricción dejaba la fecha sin actor y fallaba con `23514` (un 500; además saltaba antes que el `RESTRICT` de `moderation_action.actor_id`, que debía dar el 409). La migración `0109` los reemplaza por `chk_content_report_resolved` y `chk_user_restriction_revoked`: *si hay actor, hay fecha* (`resolved_by IS NULL OR resolved_at IS NOT NULL`), y el registro se conserva sin autor, igual que en `catalog_report`. Quien además tiene filas en `moderation_action` sigue sin poder borrarse (`RESTRICT`, `409 ACCOUNT_DELETION_BLOCKED`).
 
@@ -1237,7 +1239,8 @@ usuario, foto de artista, portada de playlist) tendrán FK propias (`*_image_id 
 - `id`: UUID, clave primaria.
 - `storage_key`: texto, único. Clave del objeto en el proveedor de storage (`{kind}/{uuid}.webp`).
   La URL pública se resuelve en runtime por el servicio (`resolveUrl()`), no se persiste.
-- `kind`: texto. Identifica el preset con que se generó la imagen (ej. `avatar`). Se persiste para
+- `kind`: texto. Identifica el preset con que se generó la imagen (`avatar`, o `tier-item` para la imagen de un elemento propio de una tier list,
+  `0126`). Se persiste para
   poder identificar qué filas reprocesar si un preset cambia; sin `kind` no habría forma de saber
   con qué preset se generó una fila.
 - `mime_type`: texto. Constante (`image/webp`) mientras la normalización sea forzada; se persiste
@@ -1382,14 +1385,37 @@ entre filas: la aplica el servicio con la fila de la lista bloqueada.
 Una tier list es una fila de `user_list` con `kind = 'tier'`, con las mismas herencias y exclusiones que el Top N. Suma `tier_labels` (`text[]`, las
 siete etiquetas de S a F) y `user_list_item.tier` (`smallint`, `0` = S … `6` = F; `NULL` = bandeja). `CHECK`: `kind = 'tier'` si y solo si hay
 etiquetas; siete etiquetas de 1 a 12 caracteres sin espacios a los costados (`fn_tier_labels_valid`, inmutable, porque un `CHECK` no admite
-subconsultas); nivel entre 0 y 6; solo álbumes o canciones. `lamina_format` queda `NULL` y `lamina_show_scores` sirve igual que en el Top N. `lamina_show_titles` (`0124`, `add-tier-list-titles`, `false` por defecto) es solo de la tier list: pone el título de cada ítem
+subconsultas); nivel entre 0 y 6; álbumes, canciones, artistas o elementos propios (desde `0126`, ver abajo). `lamina_format` queda `NULL` y `lamina_show_scores` sirve igual que en el Top N. `lamina_show_titles` (`0124`, `add-tier-list-titles`, `false` por defecto) es solo de la tier list: pone el título de cada ítem
 sobre su carátula en la imagen para compartir. Que solo
 una tier list tenga niveles es una regla entre tablas: la impone el servicio, único que escribe `tier`. El orden dentro de un nivel es `position`; guardar
-la disposición reescribe las posiciones (S … F y al final la bandeja) con la fila de la lista bloqueada. Tope de 50 ítems, en el servicio.
+la disposición reescribe las posiciones (S … F y al final la bandeja) con la fila de la lista bloqueada. Tope de 50 ítems, en el servicio y, desde
+`0126`, también en la base (`trg_user_list_item_tier_cap`).
 
 `0107_tier_list_seven_levels.sql` pasó de seis niveles (S a E, E = 1–40) a siete (S a F) cuando la escala de la casa se partió 1–40 en 21–40 y
 1–20: `fn_tier_labels_valid` exige siete etiquetas, cada tier list guardada sumó la etiqueta «F» al final (F vacío: ningún ítem cambió de nivel) y
 `chk_user_list_item_tier` admite 0 a 6.
+
+### Artistas, músicos y personalizadas (migración `0126`, openspec `add-tier-list-kinds`, ADR 0094)
+
+- **Artistas:** `entity_type = 'artist'`, ítems con `user_list_item.artist_id`. `chk_user_list_tier_entity` admite `release-group`, `recording`,
+  `artist` y `custom` en una tier list.
+- **Músicos:** `entity_type = 'artist'` con `user_list.tier_instrument` (`guitar` | `bass` | `drums` | `keyboards` | `vocals`, como
+  `tournament.instrument` de la `0120`). `chk_user_list_tier_instrument`: el instrumento solo existe en una tier list de artistas. Que cada ítem sea
+  una persona (o `unknown`) lo valida el servicio al agregarlo, como en los torneos de músicos.
+- **Personalizada:** `entity_type = 'custom'` (`chk_user_list_entity_type` lo suma; `chk_user_list_custom_tier`: solo como tier list). Cada ítem
+  apunta a una fila de **`tier_custom_item`** con `user_list_item.custom_item_id` (`ON DELETE CASCADE`). `chk_user_list_item_target` reemplaza al
+  `CHECK` anónimo de objetivo: exactamente uno de `release_group_id`, `recording_id`, `artist_id` y `custom_item_id`; `uq_user_list_item_custom_item`
+  (parcial) impide que un elemento esté dos veces, y `trg_user_list_item_target_type` exige que el objetivo sea del tipo de la lista (un elemento
+  propio solo entra en una personalizada).
+- **`tier_custom_item`:** `id`, `owner_id` (FK `app_user`, `CASCADE`), `name` (1–80 caracteres, recortado: `CHECK`), `image_title` (`NULL` = el
+  nombre; si no, 1–40 recortado), `image_id` (FK `image`, `ON DELETE SET NULL`, índice), `hidden_at` e `image_hidden_at` (moderación: el elemento
+  entero o solo su imagen), `created_at`, `updated_at` (trigger `trg_tier_custom_item_updated_at`). Índice por dueño. Un elemento es de una sola
+  tier list: `trg_user_list_item_drop_custom` (`AFTER DELETE` en `user_list_item`) lo borra al quitarlo, también cuando se borra la lista o la cuenta.
+- **Imágenes:** `image.kind = 'tier-item'` (preset de 256 px). Al reemplazarla, quitarla o borrar el elemento, la fila de `image` y el archivo se
+  borran desde el servicio después de soltarla (la base no puede borrar el archivo del storage); lo que quede por un fallo lo barre
+  `scripts/sweep-orphan-images.ts` (imágenes `tier-item` sin elemento, de más de una hora).
+- **Tope de 50 en la base:** `trg_user_list_item_tier_cap` (`BEFORE INSERT`) rechaza con `check_violation` el ítem 51 de una tier list; el servicio
+  sigue contando con la lista bloqueada para dar un error de validación legible.
 
 ## `rating_share` (migración `0081`, openspec `add-share-user-actions-phase2`, ADR 0050)
 

@@ -58,6 +58,7 @@ export const CI_SMOKES: readonly string[] = [
   "collection-search",
   "collection-spines",
   "home-tier-lists",
+  "tier-list-kinds",
   "bracket-groups",
   "leagues",
   "live",

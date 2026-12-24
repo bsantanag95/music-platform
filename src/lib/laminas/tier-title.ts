@@ -7,6 +7,10 @@ export type TierTitleSource =
   | { type: "discography"; artist: string }
   | { type: "album"; album: string }
   | { type: "list"; listTitle?: string }
+  // Artistas y músicos (add-tier-list-kinds): integrantes de una banda (en músicos, los del instrumento), los seguidos, un instrumento.
+  | { type: "members"; band: string; instrument: string | null }
+  | { type: "followed" }
+  | { type: "instrument"; instrument: string }
   | {
       type: "ratings";
       kind: "release-group" | "recording";
@@ -25,6 +29,12 @@ export function suggestTierTitle(t: TierTitleTranslator, source: TierTitleSource
       return t("titles.album", { album: source.album });
     case "list":
       return source.listTitle ? t("titles.list", { list: source.listTitle }) : "";
+    case "members":
+      return source.instrument ? t("titles.bandInstrument", { band: source.band, instrument: source.instrument }) : t("titles.members", { band: source.band });
+    case "followed":
+      return t("titles.followed");
+    case "instrument":
+      return t("titles.instrument", { instrument: source.instrument });
     case "ratings": {
       const kind = source.kind;
       if (source.artist) return t("titles.artist", { kind, artist: source.artist });

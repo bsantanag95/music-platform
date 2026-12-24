@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { ApiError } from "@/lib/api/errors";
 import {
@@ -7,16 +7,18 @@ import {
   contentReport,
   league,
   listenLink,
+  tierCustomItem,
   liveTournament,
   moderationAction,
   review,
   userList,
+  userListItem,
   userRestriction,
 } from "@/db/schema";
 import { requirePermissionForUser } from "@/services/auth/authorization";
 import { emitNotifications } from "@/services/notifications/emit";
 
-type ReportTarget = { commentId: string } | { reviewId: string } | { userId: string } | { listenLinkId: string };
+type ReportTarget = { commentId: string } | { reviewId: string } | { userId: string } | { listenLinkId: string } | { tierCustomItemId: string };
 
 export async function reportContent(
   reporterId: string,
@@ -42,6 +44,24 @@ export async function reportContent(
       .from(listenLink)
       .where(and(eq(listenLink.id, target.listenLinkId), isNull(listenLink.removedAt), isNull(listenLink.hiddenAt)));
     if (!existing) throw new ApiError("LISTEN_LINK_NOT_FOUND", 404, "El enlace no existe");
+  } else if ("tierCustomItemId" in target) {
+    // Un elemento propio de una tier list (add-tier-list-kinds): solo uno que se está mostrando, en una tier list que no es privada ni está
+    // oculta, y nunca el propio. Una privada no la ve nadie más: un reporte sobre ella solo revelaría que existe.
+    const [existing] = await db
+      .select({ id: tierCustomItem.id, ownerId: tierCustomItem.ownerId })
+      .from(tierCustomItem)
+      .innerJoin(userListItem, eq(userListItem.customItemId, tierCustomItem.id))
+      .innerJoin(userList, eq(userList.id, userListItem.listId))
+      .where(
+        and(
+          eq(tierCustomItem.id, target.tierCustomItemId),
+          isNull(tierCustomItem.hiddenAt),
+          ne(userList.audience, "private"),
+          eq(userList.moderationStatus, "visible"),
+        ),
+      );
+    if (!existing) throw new ApiError("LAMINA_NOT_FOUND", 404, "El elemento no existe");
+    if (existing.ownerId === reporterId) throw new ApiError("VALIDATION_ERROR", 400, "No puedes reportar tu propio contenido");
   } else {
     if (target.userId === reporterId) {
       throw new ApiError("VALIDATION_ERROR", 400, "No podés reportarte a vos mismo");
@@ -350,6 +370,32 @@ export async function restoreListenLink(actorId: string, linkId: string, reason:
   await setListenLinkModeration(actorId, linkId, reason, "restore");
 }
 
+/**
+ * Moderar un elemento propio de una tier list personalizada (openspec: add-tier-list-kinds, D6): ocultarlo entero (deja de verse en la
+ * página pública y en la imagen) o solo su imagen (queda como ficha de texto), y restaurarlo. Sin aviso: su dueño lo ve en el editor, como un
+ * enlace «Escuchar». Ocultar o retirar la imagen resuelve los reportes abiertos del elemento.
+ */
+export type TierItemModerationAction = "hide" | "restore" | "hide_image" | "restore_image";
+
+export async function moderateTierItem(actorId: string, customId: string, reason: string, action: TierItemModerationAction): Promise<void> {
+  await requirePermissionForUser(actorId, "moderation.review_content");
+  const normalized = normalizedReason(reason);
+  const now = new Date();
+  const changes =
+    action === "hide" ? { hiddenAt: now } : action === "restore" ? { hiddenAt: null } : action === "hide_image" ? { imageHiddenAt: now } : { imageHiddenAt: null };
+  await db.transaction(async (tx) => {
+    const [target] = await tx.update(tierCustomItem).set(changes).where(eq(tierCustomItem.id, customId)).returning({ id: tierCustomItem.id });
+    if (!target) throw new ApiError("LAMINA_NOT_FOUND", 404, "El elemento no existe");
+    if (action === "hide" || action === "hide_image") {
+      await tx
+        .update(contentReport)
+        .set({ status: "resolved", resolvedBy: actorId, resolvedAt: now })
+        .where(and(eq(contentReport.tierCustomItemId, customId), eq(contentReport.status, "pending")));
+    }
+    await tx.insert(moderationAction).values({ actorId, action, tierCustomItemId: customId, reason: normalized });
+  });
+}
+
 export async function updateReportStatus(
   actorId: string,
   reportId: string,
@@ -371,6 +417,7 @@ export async function updateReportStatus(
     reviewId: report.reviewId,
     userId: report.userId,
     listenLinkId: report.listenLinkId,
+    tierCustomItemId: report.tierCustomItemId,
     reason: status === "resolved" ? "Resolución de reporte" : "Descarte de reporte",
   });
   return report;

@@ -26,7 +26,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       ? { reviewId: parsed.data.targetId }
       : parsed.data.targetType === "listen-link"
         ? { listenLinkId: parsed.data.targetId }
-        : { userId: parsed.data.targetId };
+        : parsed.data.targetType === "tier-item"
+          ? { tierCustomItemId: parsed.data.targetId }
+          : { userId: parsed.data.targetId };
   const report = await reportContent(user.id, target, parsed.data.reason);
   return NextResponse.json({ report }, { status: report ? 201 : 200 });
 });

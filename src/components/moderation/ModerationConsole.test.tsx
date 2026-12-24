@@ -47,6 +47,7 @@ const report: z.infer<typeof ModerationReportSchema> = {
   reasonCode: null,
   concert: null,
   listenLink: null,
+  tierItem: null,
 };
 
 const listenLinkReport: z.infer<typeof ModerationReportSchema> = {
@@ -63,6 +64,23 @@ const listenLinkReport: z.infer<typeof ModerationReportSchema> = {
     targetName: "Paranoid Android",
     targetArtistName: "Radiohead",
     tournament: { title: "Liga de los 90", href: "/leagues/l1" },
+  },
+};
+
+const tierItemReport: z.infer<typeof ModerationReportSchema> = {
+  ...report,
+  id: "00000000-0000-4000-8000-000000000013",
+  reason: "Imagen con derechos de autor",
+  targetType: "tier-item",
+  comment: null,
+  tierItem: {
+    id: "00000000-0000-4000-8000-0000000000f1",
+    name: "Pizza",
+    imageTitle: "La mejor",
+    imageUrl: "/uploads/tier-item/a.webp",
+    hidden: false,
+    imageHidden: false,
+    list: { title: "Comidas", href: "/users/ana/cards/c1" },
   },
 };
 
@@ -95,6 +113,22 @@ describe("ModerationConsole", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ocultar" }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
     expect(vi.mocked(apiFetch).mock.calls[0]![0]).toBe(`/api/moderation/content/listen-link/${listenLinkReport.listenLink!.id}`);
+    expect(vi.mocked(apiFetch).mock.calls[1]![0]).toContain("/api/moderation/reports?");
+  });
+
+  it("un elemento de una tier list muestra su imagen y su tier list, y se le retira solo la imagen (add-tier-list-kinds)", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(apiFetch).mockResolvedValue({ ...empty, ok: true });
+    renderWithIntl(<ModerationConsole initial={{ ...empty, reports: [tierItemReport] }} initialRestrictions={[]} />);
+    expect(screen.getByText("Pizza")).toBeInTheDocument();
+    expect(screen.getByText("En la imagen: La mejor")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Comidas" })).toHaveAttribute("href", "/users/ana/cards/c1");
+    fireEvent.change(screen.getAllByPlaceholderText("Motivo de la acción")[0]!, { target: { value: "Derechos" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retirar imagen" }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(apiFetch).mock.calls[0]![0]).toBe(`/api/moderation/content/tier-item/${tierItemReport.tierItem!.id}`);
+    expect(JSON.parse(String((vi.mocked(apiFetch).mock.calls[0]![2] as RequestInit).body))).toEqual({ action: "hide_image", reason: "Derechos" });
+    // La acción ya resuelve el reporte: lo siguiente es recargar, no resolverlo aparte.
     expect(vi.mocked(apiFetch).mock.calls[1]![0]).toContain("/api/moderation/reports?");
   });
 
