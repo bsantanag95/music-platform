@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CrownedList, CrownedPageSelector } from "@/components/play/MostCrowned";
+import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { withClientMessages } from "@/i18n/client-messages";
 import { enumParam, type RawSearchParams } from "@/lib/search-params";
 import { CROWNED_PAGE_SIZE, CROWNED_TYPES, loadMostCrowned } from "@/services/tournaments/crowned";
 
-// «Los más coronados», completo (openspec: add-most-crowned-ranking, spec play-hub): los 50 primeros del tipo elegido.
+// «Los más coronados», completo (openspec: add-most-crowned-ranking, spec play-hub): los 50 primeros del tipo elegido, con Compartir (add-most-crowned-share).
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("duels.play.crowned");
   return { title: t("title"), description: t("description") };
 }
 
-export default async function MostCrownedPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+async function MostCrownedPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const query = await searchParams;
   const [data, t, tPlay, tCommon] = await Promise.all([
     loadMostCrowned(enumParam(query.type, CROWNED_TYPES), CROWNED_PAGE_SIZE),
@@ -29,6 +31,7 @@ export default async function MostCrownedPage({ searchParams }: { searchParams: 
           { label: t("back"), href: "/tournaments/brackets" },
           { label: t("title") },
         ]}
+        action={data ? <ShareAction kind="crowned" refId={data.type} /> : undefined}
       />
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-3xl text-paper">{t("title")}</h1>
@@ -45,3 +48,5 @@ export default async function MostCrownedPage({ searchParams }: { searchParams: 
     </main>
   );
 }
+
+export default withClientMessages("tournaments/brackets/crowned/page", MostCrownedPage);

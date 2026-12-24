@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { TournamentEntityType } from "@/db/schema";
+import { ShareAction } from "@/components/share/ShareAction";
 import { Link } from "@/i18n/navigation";
 import type { MostCrownedBlock } from "@/services/tournaments/crowned";
 
@@ -76,9 +77,12 @@ export async function MostCrownedSection({ data }: { data: MostCrownedBlock }) {
           </h2>
           <p className="font-body text-sm text-paper-muted">{t("description")}</p>
         </div>
-        <Link href={`/tournaments/brackets/crowned?type=${data.type}`} className="font-data text-xs text-amber underline underline-offset-4">
-          {t("seeAll")}
-        </Link>
+        <div className="flex items-center gap-3">
+          <ShareAction kind="crowned" refId={data.type} />
+          <Link href={`/tournaments/brackets/crowned?type=${data.type}`} className="font-data text-xs text-amber underline underline-offset-4">
+            {t("seeAll")}
+          </Link>
+        </div>
       </header>
       <TypeSelector
         data={data}

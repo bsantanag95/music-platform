@@ -1673,3 +1673,7 @@ atómicas desde `src/db/shared-limits.ts`.
   y con `round >= 1`, 0..31.
 - `tournament.format TEXT NOT NULL DEFAULT 'knockout'` con `chk_tournament_format` (`knockout`/`groups`) y `chk_tournament_groups_size`
   (en grupos, `size >= 8`). Sin backfill: lo existente es eliminación directa. `result` suma los duelos de grupo con `round = 0`.
+
+## Compartir «Los más coronados» (migración `0127`, openspec `add-most-crowned-share`)
+
+- `share_event.target_kind` admite `crowned` (la referencia es el tipo de participante: `artist`, `release-group` o `recording`).

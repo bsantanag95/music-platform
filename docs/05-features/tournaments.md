@@ -574,4 +574,6 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Orden** (decisión del 2026-12-24): veces campeón, finales, porcentaje de cruces ganados, nombre; comparten puesto los mismos títulos y
   finales (`rankCrowned`, `src/lib/brackets/crowned-rank.ts`). Sin nombres de quienes jugaron.
 - **Cálculo.** `loadMostCrowned` (`src/services/tournaments/crowned.ts`): una consulta agregada por tipo cada vez, sin materializar.
+- **Compartir** (`add-most-crowned-share`): botón en el bloque y en la página completa; imagen tipográfica del tipo elegido (ver
+  `sharing.md` §4.3f).
 - **No entra:** ranking por persona, por género o por período; ligas y torneos en vivo.

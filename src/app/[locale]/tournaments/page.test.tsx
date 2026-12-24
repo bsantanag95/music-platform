@@ -20,6 +20,7 @@ vi.mock("next-intl/server", async () => {
     getFormatter: async () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10), relativeTime: () => "en 2 días" }),
   };
 });
+vi.mock("@/components/share/ShareAction", () => ({ ShareAction: ({ kind, refId }: { kind: string; refId: string }) => <span data-testid="share">{`${kind}:${refId}`}</span> }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace }),
   Link: ({ href, children, scroll: _scroll, ...rest }: { href: string; children: React.ReactNode; scroll?: boolean }) => (

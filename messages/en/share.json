@@ -80,7 +80,8 @@
       "bracket": "Bracket",
       "tournament": "Tournament",
       "league": "League",
-      "live": "Live tournament"
+      "live": "Live tournament",
+      "crowned": "Most crowned"
     },
     "category": {
       "studio": "Studio album",
@@ -218,6 +219,19 @@
     },
     "video": {
       "qualified": "Through from groups"
+    },
+    "crowned": {
+      "title": "Most crowned · {type}",
+      "types": {
+        "artist": "Artists",
+        "release-group": "Albums",
+        "recording": "Songs"
+      },
+      "titles": "titles",
+      "threshold": "In 2 or more tournaments",
+      "description": "{name}, {count, plural, one {# time champion} other {# times champion}} · {threshold}",
+      "top": "Ranking",
+      "championColumn": "Times champion"
     }
   },
   "commentTitle": "Comment by {author}",
