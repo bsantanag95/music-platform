@@ -32,6 +32,7 @@ vi.mock("@/components/ui/Breadcrumbs", () => ({ Breadcrumbs: () => null }));
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.session }));
 vi.mock("@/services/play/play", () => ({ getPlayHub: mocks.hub }));
 vi.mock("@/services/tournaments/listing", () => ({ listTournaments: mocks.list }));
+vi.mock("@/services/tournaments/crowned", () => ({ CROWNED_BLOCK_SIZE: 5, CROWNED_TYPES: ["artist", "release-group", "recording"], loadMostCrowned: async () => null }));
 vi.mock("@/components/duels/DuelCard", () => ({ DuelCard: ({ initial }: { initial: { id: string } }) => <div data-testid="duel-card">{initial.id}</div> }));
 vi.mock("@/components/laminas/PlayTournamentButton", () => ({ PlayTournamentButton: ({ label }: { label: string }) => <button type="button">{label}</button> }));
 vi.mock("@/lib/api/duels", () => ({ skipDuel: vi.fn() }));

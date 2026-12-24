@@ -1,0 +1,71 @@
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { renderWithIntl } from "@/test/i18n-test-utils";
+import type { MostCrownedBlock } from "@/services/tournaments/crowned";
+
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  const messages = { duels: (await import("../../../messages/es/duels.json")).default };
+  return {
+    getTranslations: vi.fn(async (namespace: string) => createTranslator({ locale: "es", messages, namespace: namespace as "duels" })),
+  };
+});
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, "aria-current": current }: { href: string; children: React.ReactNode; "aria-current"?: "true" }) => (
+    <a href={href} aria-current={current}>
+      {children}
+    </a>
+  ),
+}));
+
+import { MostCrownedSection } from "./MostCrowned";
+
+const side = (id: string, name: string, artistName: string | null = null) => ({
+  id,
+  name,
+  artistName,
+  href: `/album/${id}`,
+  imageUrl: null,
+  imageCredit: null,
+  imageKind: "cover" as const,
+  initials: "X",
+  color: "#000",
+});
+
+const data = (over: Partial<MostCrownedBlock> = {}): MostCrownedBlock => ({
+  types: ["artist", "release-group"],
+  type: "release-group",
+  rows: [
+    { rank: 1, champion: 7, finals: 9, won: 20, played: 25, tournaments: 3, side: side("d1", "OK Computer", "Radiohead") },
+    { rank: 2, champion: 1, finals: 1, won: 2, played: 6, tournaments: 2, side: side("d2", "Kid A", "Radiohead") },
+  ],
+  ...over,
+});
+
+async function render(block: MostCrownedBlock) {
+  return renderWithIntl(<>{await MostCrownedSection({ data: block })}</>);
+}
+
+describe("MostCrownedSection", () => {
+  it("lista el ranking del tipo elegido, con sus cifras y el enlace a la ficha", async () => {
+    await render(data());
+    const list = screen.getByRole("list", { name: "Discos" });
+    const first = within(list).getAllByRole("link")[0]!;
+    expect(first).toHaveAttribute("href", "/album/d1");
+    expect(first).toHaveTextContent("1.OK ComputerRadiohead7 veces campeón9 finales · en 3 torneos");
+    expect(within(list).getAllByRole("link")[1]).toHaveTextContent("1 vez campeón");
+  });
+
+  it("el selector marca el tipo actual y «Ver todo» lleva a la página completa de ese tipo", async () => {
+    await render(data());
+    const nav = screen.getByRole("navigation", { name: "Tipo de participante" });
+    expect(within(nav).getByRole("link", { name: "Discos" })).toHaveAttribute("aria-current", "true");
+    expect(within(nav).getByRole("link", { name: "Artistas" })).toHaveAttribute("href", "/tournaments/brackets?crowned=artist#most-crowned");
+    expect(screen.getByRole("link", { name: "Ver todo" })).toHaveAttribute("href", "/tournaments/brackets/crowned?type=release-group");
+  });
+
+  it("con un solo tipo con datos no muestra el selector", async () => {
+    await render(data({ types: ["release-group"] }));
+    expect(screen.queryByRole("navigation", { name: "Tipo de participante" })).not.toBeInTheDocument();
+  });
+});

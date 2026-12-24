@@ -36,15 +36,16 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, tournaments, recompute, duels, share, profileGames] = await Promise.all([
+  const [brackets, tournaments, recompute, duels, share, profileGames, crowned] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/tournaments/tournaments"),
     import("../src/services/tournaments/recompute"),
     import("../src/services/duels/duels"),
     import("../src/services/share/targets/tournament"),
     import("../src/services/play/profile-games"),
+    import("../src/services/tournaments/crowned"),
   ]);
-  return { brackets, tournaments, recompute, duels, share, profileGames };
+  return { brackets, tournaments, recompute, duels, share, profileGames, crowned };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_tourn_${label}_${suffix}`, email: `smoke_tourn_${label}_${suffix}@example.test` });
@@ -82,7 +83,7 @@ void runSmoke({
   name: "tournaments",
   cleanup,
   async run({ check }) {
-    const { brackets, tournaments, recompute, duels, share, profileGames } = await loadServices();
+    const { brackets, tournaments, recompute, duels, share, profileGames, crowned } = await loadServices();
     const [ana, leo, mia, zoe, eva, uma, ivy] = ["ana", "leo", "mia", "zoe", "eva", "uma", "ivy"].map(newUser) as [
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
@@ -289,6 +290,30 @@ void runSmoke({
     check((await tournaments.getEntityTournaments("artist", a4, null)).crownedBy?.visible === 1, "el cuadro público de Ana coronó al 4");
     for (const row of audiencesBefore) await db.update(userList).set({ audience: row.audience }).where(eq(userList.id, row.id));
     await recompute.recomputeTournament(tournamentId);
+
+    // «Los más coronados» (add-most-crowned-ranking): con un solo torneo nadie entra; con un segundo torneo con página y 3 jugadas, sí.
+    const rankRow = async (id: string) => (await crowned.listMostCrowned("artist", 1000)).find((row) => row.side.id === id);
+    check((await rankRow(a3)) === undefined, "con un solo torneo, ni el más coronado entra al ranking");
+    const second = await brackets.createBracket(zoe.id, { title: "Mundial smoke 2", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids } });
+    await brackets.updateBracket(second.id, zoe.id, { audience: "public" });
+    await play(second, zoe.id, [a4, a3, a3]);
+    for (const player of [ana, mia]) {
+      const own = await tournaments.playTournament(player.id, second.tournamentId, { title: "Mundial smoke 2" });
+      await play(own.bracket, player.id, [a4, a3, a3]);
+    }
+    await recompute.recomputeTournament(second.tournamentId);
+    const [top, runnerUp] = [await rankRow(a3), await rankRow(a4)];
+    check(
+      top?.champion === 6 && top.tournaments === 2 && top.finals === 7,
+      "el 3 entra con 6 títulos en 2 torneos, privados incluidos",
+    );
+    check(runnerUp !== undefined && runnerUp.champion === 1 && runnerUp.rank > top!.rank, "el 4 entra con 1 título, detrás del 3");
+    check((await rankRow(a1)) === undefined && (await rankRow(a2)) === undefined, "quien nunca fue campeón no entra");
+    const block = await crowned.loadMostCrowned("recording", 5);
+    check(
+      block !== null && block.types.includes("artist") && block.type === (block.types.includes("recording") ? "recording" : block.types[0]),
+      "el bloque usa el tipo pedido si tiene datos y, si no, el primero que tiene",
+    );
 
     // Perfil e imagen.
     const profile = await profileGames.listProfileGames(ana.username, null);

@@ -234,6 +234,23 @@
         "upcoming": "{count, plural, one {Ver # próximo} other {Ver # próximos}}",
         "finished": "{count, plural, one {Ver # terminado} other {Ver # terminados}}"
       }
+    },
+    "crowned": {
+      "title": "Los más coronados",
+      "description": "Quiénes ganaron más cuadros terminados, entre los que están en 2 torneos o más.",
+      "pageDescription": "Los participantes que más veces fueron campeones en los cuadros terminados de los torneos con página y 3 jugadas o más. Solo entran quienes están en al menos 2 de esos torneos; las cifras cuentan todos los cuadros, sin nombres.",
+      "typeLabel": "Tipo de participante",
+      "types": {
+        "artist": "Artistas",
+        "release-group": "Discos",
+        "recording": "Canciones"
+      },
+      "champion": "{count, plural, one {# vez campeón} other {# veces campeón}}",
+      "finals": "{count, plural, one {# final} other {# finales}}",
+      "tournaments": "{count, plural, one {en # torneo} other {en # torneos}}",
+      "seeAll": "Ver todo",
+      "back": "Cuadros",
+      "empty": "Todavía nadie ganó en 2 torneos o más."
     }
   },
   "league": {

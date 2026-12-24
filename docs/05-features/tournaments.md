@@ -562,3 +562,16 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Decisiones (2026-12-24).** Las cifras cuentan todos los cuadros sin nombres; los nombres, solo donde quien mira ya podía ver el cuadro.
   Privacidad y Ayuda lo dicen.
 - **No entra:** ranking global entre entidades, gráficos, estadísticas por persona, ligas y torneos en vivo.
+
+## Los más coronados (`add-most-crowned-ranking`, 2026-12-24)
+
+- **Qué.** Arriba de la vista Cuadros de Torneos (sin búsqueda ni filtros, primera página), el bloque «Los más coronados» con los 5 primeros
+  por tipo (Artistas, Discos, Canciones; el selector cambia `?crowned=`) y «Ver todo» a `/tournaments/brackets/crowned?type=…` con 50.
+  Cada fila: puesto, nombre (y artista), veces campeón, finales y en cuántos torneos, con enlace a la ficha.
+- **Qué cuenta.** Las mismas sumas de `tournament.stats` que la ficha, en torneos con página y al menos 3 jugadas. Entra quien aparece en al
+  menos **2** de esos torneos y fue campeón alguna vez (decisión del 2026-12-24: un solo torneo muy jugado no basta). Los torneos de músicos
+  cuentan en Artistas.
+- **Orden** (decisión del 2026-12-24): veces campeón, finales, porcentaje de cruces ganados, nombre; comparten puesto los mismos títulos y
+  finales (`rankCrowned`, `src/lib/brackets/crowned-rank.ts`). Sin nombres de quienes jugaron.
+- **Cálculo.** `loadMostCrowned` (`src/services/tournaments/crowned.ts`): una consulta agregada por tipo cada vez, sin materializar.
+- **No entra:** ranking por persona, por género o por período; ligas y torneos en vivo.
