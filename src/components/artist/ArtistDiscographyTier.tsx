@@ -8,6 +8,7 @@ import type { ArtistDiscographyItem } from "@/services/catalog/artist-discograph
 import { DiscCover } from "./DiscCover";
 import { UnrankedDiscs } from "./UnrankedDiscs";
 import type { ArrangedCommunityTier } from "./community-tier-items";
+import { CoverHoverLabel, HOVER_LABEL_GROUP } from "@/components/laminas/CoverHoverLabel";
 
 // Tier de la comunidad del artista (openspec: add-artist-community-tiers, redesign-artist-community-board; spec artist-community-tier),
 // en la sección Comunidad: los discos de Principal en S–F según su nota de la comunidad 1–100, a la vista sobre cada carátula. Debajo,
@@ -32,11 +33,12 @@ export function ArtistDiscographyTier({
       <li key={item.id}>
         <Link
           href={albumHref(item.primaryArtist?.name ?? (artistName || null), item.title, item.id)}
-          title={label}
           aria-label={label}
-          className="relative block size-16 rounded transition-opacity hover:opacity-80 sm:size-20"
+          className={`${HOVER_LABEL_GROUP} block size-16 rounded sm:size-20`}
         >
-          <DiscCover item={item} className="size-16 rounded sm:size-20" titleTile />
+          <DiscCover item={item} className="size-16 rounded transition-opacity group-hover/tile:opacity-80 sm:size-20" titleTile />
+          {/* Solo el título: es de un solo artista, y la nota ya está a la vista (add-tier-list-titles). */}
+          <CoverHoverLabel title={item.title} />
           {item.isEp && (
             <span className="absolute left-0.5 top-0.5 rounded bg-ink/85 px-1 font-data text-[0.625rem] text-paper">{t("ep")}</span>
           )}

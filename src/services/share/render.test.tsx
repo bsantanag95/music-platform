@@ -232,13 +232,13 @@ describe("renderShareImage", () => {
         }),
       );
     };
-    const tier = (counts: number[], labels = ["S", "A", "B", "C", "D", "E"], scores = false) => ({
+    const tier = (counts: number[], labels = ["S", "A", "B", "C", "D", "E"], scores = false, showTitles = false) => ({
       kicker: "Tier list",
       title: "Tier list de Metallica",
       subtitle: "@ana",
       meta: [],
       community: null,
-      tier: { byline: "Ana · @ana", labels, tiers: tiers(counts, scores) },
+      tier: { byline: "Ana · @ana", labels, showTitles, tiers: tiers(counts, scores) },
     });
 
     it.each([
@@ -258,6 +258,16 @@ describe("renderShareImage", () => {
       const { bytes, meta } = await size(await renderShareImage(target(tier([2, 3, 3, 2, 1, 1], labels, true)), "es", { format: "post" }));
       expect([meta.width, meta.height]).toEqual([1080, 1350]);
       await keep("tier-etiquetas-largas-post", bytes);
+    });
+
+    // add-tier-list-titles: la franja no cambia el tamaño del lienzo ni de las fichas.
+    it.each([
+      ["títulos y notas", [2, 3, 3, 2, 1, 1], "post"],
+      ["títulos 50 discos", [12, 10, 10, 8, 6, 4], "post"],
+      ["títulos Enlace", [3, 0, 4, 3, 2, 1], "link"],
+    ] as const)("con %s en %s", async (name, counts, canvas) => {
+      const { bytes } = await size(await renderShareImage(target(tier([...counts], undefined, true, true)), "es", { format: canvas }));
+      await keep(`tier-${name.replace(/ /g, "-")}-${canvas}`, bytes);
     });
   });
 

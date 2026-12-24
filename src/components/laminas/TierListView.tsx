@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import type { TierListDetail } from "@/lib/api/schemas/laminas";
 import { albumHref, songHref } from "@/lib/catalog-links";
 import { tierBand } from "@/lib/laminas/tiers";
+import { CoverHoverLabel, HOVER_LABEL_GROUP } from "./CoverHoverLabel";
 import { ScoreBadge } from "./ScoreBadge";
 
 // Vista pública de una tier list (spec tier-laminas): los siete niveles, vacíos incluidos, con el color de su tramo. Nunca la bandeja.
@@ -31,8 +32,13 @@ export function TierListView({ tierList, tierItemsLabel }: { tierList: TierListD
                 const score = tierList.showScores && item.score ? { stars: Number(item.score.stars), detailedScore: item.score.detailedScore } : null;
                 return (
                   <li key={item.id}>
-                    <Link href={hrefOf(item.target)} title={item.target.title} className="relative block size-14 rounded transition-opacity hover:opacity-80 sm:size-16">
-                      <CoverThumb cover={item.target.coverThumbUrl} label={item.target.title} className="size-14 rounded sm:size-16" />
+                    <Link
+                      href={hrefOf(item.target)}
+                      aria-label={item.target.artistName ? `${item.target.title} — ${item.target.artistName}` : item.target.title}
+                      className={`${HOVER_LABEL_GROUP} block size-14 rounded sm:size-16`}
+                    >
+                      <CoverThumb cover={item.target.coverThumbUrl} label={item.target.title} className="size-14 rounded transition-opacity group-hover/tile:opacity-80 sm:size-16" />
+                      <CoverHoverLabel title={item.target.title} detail={item.target.artistName} />
                       {score ? <ScoreBadge score={score} className="absolute right-0.5 top-0.5 px-1 py-0 text-[0.625rem]" /> : null}
                     </Link>
                   </li>

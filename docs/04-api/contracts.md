@@ -2533,7 +2533,7 @@ Todas con sesión. `LAMINA_NOT_FOUND` (404) si no existe o no es propia. Hacer p
   `VALIDATION_ERROR`. Un `genre` desconocido devuelve una lista vacía.
 
 **Tier list** (`add-tier-list-lamina-phase1`): las mismas rutas, con la respuesta `{ tierList }` en lugar de `{ lamina }`. `tierList` trae
-`{ id, kind: 'tier', title, entityType, audience, updatedAt, showScores, labels, tiers, tray }`: siete etiquetas, siete niveles de S a F (cada uno, ítems en
+`{ id, kind: 'tier', title, entityType, audience, updatedAt, showScores, showTitles, labels, tiers, tray }`: siete etiquetas, siete niveles de S a F (cada uno, ítems en
 orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su dueño.
 
 - `POST /api/me/cards` con `{ kind: 'tier', title, entityType, source }` → `201 { tierList }`. `entityType`: `release-group` o `recording`. `source`:
@@ -2547,7 +2547,7 @@ orden con `{ id, position, target, score }`) y la bandeja, que solo llega a su d
   Cada ítem cae en el nivel del tramo de la nota del dueño, que lee el servidor; sin nota, en la bandeja. Nace `private`. `VALIDATION_ERROR` con una fuente que
   no corresponde al tipo, un objetivo que no existe o de otro tipo, un artista sin discos principales o un disco sin pistas.
 - `GET /api/me/cards` lista las dos clases, con `kind` (`top` o `tier`) y `format` nulo en una tier list.
-- `GET|PATCH /api/me/cards/[id]` de una tier list: `PATCH` con `{ title?, audience?, showScores?, tierLabels? }`; `tierLabels` son siete etiquetas de 1 a
+- `GET|PATCH /api/me/cards/[id]` de una tier list: `PATCH` con `{ title?, audience?, showScores?, showTitles?, tierLabels? }` (`showTitles`: títulos sobre las carátulas en la imagen para compartir, add-tier-list-titles); `tierLabels` son siete etiquetas de 1 a
   12 caracteres (`VALIDATION_ERROR` si no). `format` no aplica. `DELETE` es el mismo para las dos clases.
 - `PUT /api/me/cards/[id]/tiers` con `{ tiers: string[][7], tray: string[] }` (ids de ítem) → `{ tierList }`. Seis niveles (un cliente anterior a `redesign-ratings-score-phase4`) →
   `VALIDATION_ERROR`, igual que seis etiquetas en el `PATCH`. Debe traer exactamente los ítems de la tier

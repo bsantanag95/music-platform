@@ -189,6 +189,8 @@
     },
     "howTo": "Drag albums between tiers, or tap them and choose where they go. Moving them doesn’t change your ratings.",
     "showScoresHint": "Anyone who can see the tier list will see your rating for each album, in the image too.",
+    "showTitles": "Titles in the image",
+    "showTitlesHint": "Each cover carries its title in the share image, so people can tell what it is even if they don't know it.",
     "labelField": "Tier {n} label",
     "labelInvalid": "Each tier label must be 1 to {max} characters.",
     "tierItems": "{group}: {count, plural, =0 {empty} other {{kind, select, recording {{count, plural, one {# song} other {# songs}}} other {{count, plural, one {# album} other {# albums}}}}}}",

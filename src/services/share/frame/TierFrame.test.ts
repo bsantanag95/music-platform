@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { tierTileSize } from "./TierFrame";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TierChart, tierTileSize, type TierRow } from "./TierFrame";
 
 const post = { height: 1000, width: 952, label: 120 };
 const story = { height: 1240, width: 952, label: 120 };
@@ -42,5 +44,44 @@ describe("tierTileSize", () => {
     }
     // Enlace muestra los tres primeros niveles con discos.
     expect(tierTileSize(counts.slice(0, 3), link)).toBeGreaterThanOrEqual(24);
+  });
+});
+
+// Títulos en la imagen (openspec: add-tier-list-titles): una franja por carátula, nunca en una ficha de texto ni en una ficha chica.
+describe("títulos sobre las carátulas", () => {
+  const tile = (n: number, src: string | null = "data:image/png;base64,x") => ({ src, title: `Disco ${n}`, stars: null, detailedScore: null });
+  const rows = (items: ReturnType<typeof tile>[], first = 0): TierRow[] =>
+    ["S", "A", "B", "C", "D", "E", "F"].map((label, tier) => ({ tier, label, items: tier === first ? items : [] }));
+  const markup = (r: TierRow[], showTitles: boolean, canvas: "post" | "link" = "post") =>
+    renderToStaticMarkup(
+      createElement(TierChart, { canvas, title: "Mi tier", byline: "@ana", credits: [], appName: "app", domain: "app.test", rows: r, showTitles }),
+    );
+  const bands = (html: string) => (html.match(/rgba\(10, 9, 8, 0.82\)/g) ?? []).length;
+
+  it("encendidos, una franja por carátula con su título", () => {
+    const html = markup(rows([tile(1), tile(2), tile(3)]), true);
+    expect(bands(html)).toBe(3);
+    expect(html).toContain("Disco 2");
+  });
+
+  it("apagados, ninguna franja", () => {
+    expect(bands(markup(rows([tile(1), tile(2)]), false))).toBe(0);
+  });
+
+  it("una ficha sin carátula ya muestra su título y no lleva franja", () => {
+    expect(bands(markup(rows([tile(1), tile(2, null)]), true))).toBe(1);
+  });
+
+  // En Publicación las fichas no bajan de 76 px con el tope de 50; solo Enlace, con tres niveles en 300 px, llega a achicarlas tanto.
+  it("con fichas de menos de 56 px no hay franja", () => {
+    const counts = [40, 5, 5];
+    expect(tierTileSize(counts, link)).toBeLessThan(56);
+    let n = 0;
+    const r: TierRow[] = ["S", "A", "B", "C", "D", "E", "F"].map((label, tier) => ({
+      tier,
+      label,
+      items: Array.from({ length: counts[tier] ?? 0 }, () => tile((n += 1))),
+    }));
+    expect(bands(markup(r, true, "link"))).toBe(0);
   });
 });

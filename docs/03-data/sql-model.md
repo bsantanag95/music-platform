@@ -1382,7 +1382,8 @@ entre filas: la aplica el servicio con la fila de la lista bloqueada.
 Una tier list es una fila de `user_list` con `kind = 'tier'`, con las mismas herencias y exclusiones que el Top N. Suma `tier_labels` (`text[]`, las
 siete etiquetas de S a F) y `user_list_item.tier` (`smallint`, `0` = S … `6` = F; `NULL` = bandeja). `CHECK`: `kind = 'tier'` si y solo si hay
 etiquetas; siete etiquetas de 1 a 12 caracteres sin espacios a los costados (`fn_tier_labels_valid`, inmutable, porque un `CHECK` no admite
-subconsultas); nivel entre 0 y 6; solo álbumes o canciones. `lamina_format` queda `NULL` y `lamina_show_scores` sirve igual que en el Top N. Que solo
+subconsultas); nivel entre 0 y 6; solo álbumes o canciones. `lamina_format` queda `NULL` y `lamina_show_scores` sirve igual que en el Top N. `lamina_show_titles` (`0124`, `add-tier-list-titles`, `false` por defecto) es solo de la tier list: pone el título de cada ítem
+sobre su carátula en la imagen para compartir. Que solo
 una tier list tenga niveles es una regla entre tablas: la impone el servicio, único que escribe `tier`. El orden dentro de un nivel es `position`; guardar
 la disposición reescribe las posiciones (S … F y al final la bandeja) con la fila de la lista bloqueada. Tope de 50 ítems, en el servicio.
 

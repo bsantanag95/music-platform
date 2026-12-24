@@ -11,6 +11,7 @@ import type { TierListDetail, TierListItem, UpdateTierListRequest } from "@/lib/
 import { TRAY_GROUP, locateItem, moveItem, removeFromArrangement, shiftItem, type TierArrangement } from "@/lib/laminas/tier-arrangement";
 import { TIER_COUNT, TIER_LABEL_MAX, TIER_LIST_MAX_ITEMS, tierBand } from "@/lib/laminas/tiers";
 import { scaleScore } from "@/lib/share/score-scale";
+import { CoverHoverLabel, HOVER_LABEL_GROUP } from "./CoverHoverLabel";
 import { LaminaFinishPanel } from "./LaminaFinishPanel";
 
 // Editor de una tier list (spec tier-laminas): cada disco se mueve arrastrándolo (escritorio) o con su menú "Mover a…", que funciona con
@@ -196,16 +197,16 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
           aria-haspopup="menu"
           aria-expanded={menu?.itemId === item.id}
           aria-label={tt("itemLabel", { title: item.target.title, group: groupLabel(group) })}
-          title={score ? `${item.target.title} · ${score}` : item.target.title}
           onDragStart={(event) => {
             event.dataTransfer.setData("text/plain", item.id);
             event.dataTransfer.effectAllowed = "move";
           }}
           onDragEnd={() => setDragOver(null)}
           onClick={(event) => setMenu({ itemId: item.id, anchor: event.currentTarget.getBoundingClientRect() })}
-          className="block size-14 cursor-grab rounded outline-offset-2 active:cursor-grabbing"
+          className={`${HOVER_LABEL_GROUP} block size-14 cursor-grab rounded outline-offset-2 active:cursor-grabbing`}
         >
           <CoverThumb cover={item.target.coverThumbUrl} label="" className="size-14 rounded" />
+          <CoverHoverLabel title={item.target.title} detail={[item.target.artistName, score].filter(Boolean).join(" · ") || null} />
         </button>
       </li>
     );
@@ -255,6 +256,19 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
           <span className="flex flex-col gap-0.5">
             {t("fields.showScores")}
             <span className="text-paper-muted">{tt("showScoresHint")}</span>
+          </span>
+        </label>
+        <label className="flex max-w-xs items-start gap-2 font-data text-xs text-paper">
+          <input
+            type="checkbox"
+            checked={tierList.showTitles}
+            disabled={busy}
+            onChange={(event) => void save({ showTitles: event.target.checked })}
+            className="form-check mt-0.5"
+          />
+          <span className="flex flex-col gap-0.5">
+            {tt("showTitles")}
+            <span className="text-paper-muted">{tt("showTitlesHint")}</span>
           </span>
         </label>
       </div>

@@ -293,7 +293,7 @@ async function renderTier(card: ShareTierCard, canvas: TopCanvas | "link", targe
     items: items.map((item, index) => ({ src: embedded[tier]![index]!.src, title: item.title, stars: item.stars, detailedScore: item.detailedScore })),
   }));
   const element = (
-    <TierChart canvas={canvas} title={target.card.title} byline={card.byline} credits={target.card.credits} appName={appName} domain={domain} rows={rows} />
+    <TierChart canvas={canvas} title={target.card.title} byline={card.byline} credits={target.card.credits} appName={appName} domain={domain} rows={rows} showTitles={card.showTitles} />
   );
   return { element, degraded: isDegraded(embedded.flat()) };
 }

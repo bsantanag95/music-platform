@@ -287,6 +287,13 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   Prellenada desde la discografía, la tier list es una foto: no se mueve si después cambia una nota.
 - **Imagen:** Publicación, Enlace (los tres primeros niveles con discos) e Historia. Carátulas para los primeros 10 discos
   desde S (ADR 0051), el resto como fichas de texto; las fichas se achican con el nivel más lleno, hasta 50 discos.
+- **Títulos en la imagen** (`add-tier-list-titles`, migración `0124`): opción guardada en la tier list, apagada al nacer, junto a «Mostrar
+  mis notas» en el editor. Encendida, cada carátula de la imagen (y de la vista previa del enlace) lleva su título en una franja oscura abajo,
+  sin achicar las fichas; con fichas de menos de 56 px (solo pasa en Enlace, con muchos discos) la franja se omite. Las fichas de texto ya
+  llevan su título. Se guarda y no se elige al compartir porque la vista previa del enlace se arma sin quien comparte.
+- **Nombre al pasar el cursor** (mismo cambio): en la página pública, el editor y el tier de la comunidad del artista, una etiqueta propia
+  con el título y el artista aparece al instante con el cursor o el foco de teclado, en lugar del tooltip del navegador. Es decorativa: el
+  nombre ya está en la etiqueta accesible. En pantallas táctiles no hay cursor: tocar abre el disco.
 - **Fuentes de ítems:** discografía de un artista, las canciones de un disco, tus valoraciones (con los
   filtros del Top N: año o década, año de escucha, género, artista), una lista propia, o a mano. Ítems: discos o
   canciones; artistas después. De un género o una década entran tus valorados, no el catálogo: la bandeja no se
