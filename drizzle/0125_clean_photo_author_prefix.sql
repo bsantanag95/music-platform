@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0124_clean_photo_author_prefix.sql
+-- 0125_clean_photo_author_prefix.sql
 -- Quita la etiqueta «Credit:» del principio del autor de las fotos de artista ya guardadas
 -- (`photoAuthorOf` en `src/services/wikimedia/mappers.ts` ya la quita al leer una foto de Commons).
 --
