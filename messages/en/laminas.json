@@ -426,7 +426,8 @@
     "official": {
       "badge": "Official tournament",
       "draft": "Not published: nobody sees it yet. Check the participants and the seeding, then publish it so anyone can play it.",
-      "published": "Published: anyone signed in plays it with “Make your own” and gets their own bracket and champion.",
+      "published": "Published: anyone plays it from the tournament page and gets their own bracket and champion. Without an account, it counts toward the community once saved.",
+      "withdrawn": "Withdrawn: it isn’t listed and its page doesn’t open. Brackets from people who already played it don’t change. You can publish it again.",
       "publish": "Publish",
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw the official tournament?",

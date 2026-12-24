@@ -447,7 +447,7 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   página, no sale en la lista, no se juega (ni desde el cuadro público de otra persona) y su enlace en el perfil de quien lo jugó
   desaparece; los cuadros de quienes lo jugaron quedan como están.
 - **Cómo se juega.** Con «Arma la tuya», como cualquier torneo: cada persona con sesión tiene su cuadro y su campeón, y el resultado de
-  la comunidad sale desde 3 jugadas. El cuadro oficial no se juega desde su página y no cuenta como jugada.
+  la comunidad sale desde 3 jugadas. El cuadro oficial no se juega desde su página, no cuenta como jugada y no sale entre los «Cuadros de quienes lo jugaron» de la página del torneo. Su página de cuadro dice en qué estado está: sin publicar, publicado o retirado.
 - **Después.** Nominados de un premio y criterios del catálogo como fuente, el destacado en Inicio, propuestas de curadores, borrar y el
   juego anónimo.
 

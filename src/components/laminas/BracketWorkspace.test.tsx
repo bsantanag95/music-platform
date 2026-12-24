@@ -61,6 +61,7 @@ const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   editsListenLinks: false,
   editsParticipants: false,
   official: false,
+  withdrawn: false,
   entityType: "release-group",
   instrument: null,
   size: 4,
@@ -228,7 +229,7 @@ describe("un torneo oficial (add-official-tournaments)", () => {
   });
 
   it("retirar pide confirmación y no toca nada hasta confirmar", async () => {
-    mocks.withdraw.mockImplementation(async () => ({ ...latest, audience: "private" }));
+    mocks.withdraw.mockImplementation(async () => ({ ...latest, audience: "private", withdrawn: true }));
     const user = userEvent.setup();
     open({ official: true, audience: "public" });
     await user.click(screen.getByRole("button", { name: "Retirar" }));
@@ -237,6 +238,9 @@ describe("un torneo oficial (add-official-tournaments)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Retirar" }));
     expect(mocks.withdraw).toHaveBeenCalledWith(ID);
     expect(await screen.findByRole("button", { name: "Publicar" })).toBeInTheDocument();
+    // Retirado no es «sin publicar»: lo dice, y que se puede volver a publicar.
+    expect(screen.getByText(/^Retirado: no se lista/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sin publicar/)).not.toBeInTheDocument();
   });
 
   it("sin publicar ofrece borrar, pide confirmación y vuelve a /admin (add-official-tournament-delete)", async () => {

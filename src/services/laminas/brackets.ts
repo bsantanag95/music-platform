@@ -23,7 +23,7 @@
 
 import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, artist, bracketPick, listenLink, rating, recording, release, releaseGroup, tournament, tournamentEntry, track, userList, userListItem } from "@/db/schema";
+import { appUser, artist, bracketPick, editorialAction, listenLink, rating, recording, release, releaseGroup, tournament, tournamentEntry, track, userList, userListItem } from "@/db/schema";
 import { isUniqueViolation } from "@/db/errors";
 import { scheduleBackground } from "@/lib/background";
 import { ApiError } from "@/lib/api/errors";
@@ -90,6 +90,8 @@ export interface BracketDetail {
   editsParticipants: boolean;
   /** Torneo oficial de la página (add-official-tournaments): su dueño es la cuenta curadora. */
   official: boolean;
+  /** Torneo oficial retirado: privado después de haberse publicado (su rastro tiene un `publish`). Siempre `false` fuera de los oficiales. */
+  withdrawn: boolean;
   audience: Audience;
   updatedAt: string;
   /** Participantes en orden de siembra. La nota del dueño solo la ve el dueño (para "Resolver por mis notas"). */
@@ -208,6 +210,16 @@ function faceOf(side: DuelSideView | undefined, target: { id: string; title: str
   return { imageUrl: side.imageUrl, imageCredit: side.imageCredit, imageKind: side.imageKind, initials: side.initials, color: side.color };
 }
 
+/** El cuadro se publicó alguna vez con la acción editorial (torneos oficiales): privado y con un `publish`, está retirado. */
+async function everPublished(listId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: editorialAction.id })
+    .from(editorialAction)
+    .where(and(eq(editorialAction.listId, listId), eq(editorialAction.action, "publish")))
+    .limit(1);
+  return Boolean(row);
+}
+
 async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: boolean }): Promise<BracketDetail> {
   const entityType = row.entityType as BracketEntityType;
   const [items, picks, [own], official] = await Promise.all([
@@ -229,6 +241,7 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
   const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
   const origin = forOwner && own?.originListId === row.id;
   const editsParticipants = origin && picks.length === 0 && !(await othersInTournament(row.tournamentId!, row.id));
+  const withdrawn = official && row.audience !== "public" && (await everPublished(row.id));
   const automatic = new Set(picks.filter((pick) => pick.automatic).map((pick) => pickKey(pick)));
   return {
     id: row.id,
@@ -242,6 +255,7 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     editsListenLinks: origin,
     editsParticipants,
     official,
+    withdrawn,
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     items: items.map((item, index) => ({

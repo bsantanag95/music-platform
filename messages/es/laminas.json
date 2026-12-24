@@ -426,7 +426,8 @@
     "official": {
       "badge": "Torneo oficial",
       "draft": "Sin publicar: nadie lo ve todavía. Revisa los participantes y la siembra, y publícalo para que cualquiera pueda jugarlo.",
-      "published": "Publicado: cualquiera con sesión lo juega con «Arma la tuya» y tiene su propio cuadro y su campeón.",
+      "published": "Publicado: cualquiera lo juega desde la página del torneo y tiene su propio cuadro y su campeón. Sin cuenta, suma a la comunidad cuando lo guarda.",
+      "withdrawn": "Retirado: no se lista y su página no se abre. Los cuadros de quienes ya lo jugaron no cambian. Puedes volver a publicarlo.",
       "publish": "Publicar",
       "withdraw": "Retirar",
       "withdrawTitle": "¿Retirar el torneo oficial?",
