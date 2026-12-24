@@ -439,7 +439,8 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   es de la cuenta curadora `@exploracion`; no hay columna ni migración (`user_list.is_official` es de las listas oficiales y no se usa).
 - **Quién y cómo.** Solo un admin (`editorial.publish`), en el mismo editor de cuadros (`/brackets/new`) con «Publicar como: yo / torneo
   oficial». Como oficial solo ofrece el buscador y la discografía de un artista, y la siembra es el orden elegido (no se leen las notas
-  del admin). Nace sin publicar.
+  del admin). Nace sin publicar: el formulario dice «Nace sin publicar» y su botón «Crear torneo oficial» (2026-12-24). En la página del
+  torneo, quien tiene `editorial.publish` ve «Gestionar el torneo oficial», que lleva a esos controles (`TournamentPage.officialBracketId`).
 - **Estados.** Sin publicar (`private`, nunca publicado), publicado (`public`) y retirado (`private`, con un `publish` en
   `editorial_action`). Se publica y se retira desde la página del cuadro (`/me/cards/<id>`), donde el admin también cambia siembra y
   participantes; `/admin` lista los oficiales con su estado. Cada acción deja su rastro (`create`, `publish`, `withdraw`).

@@ -208,6 +208,7 @@ export function BracketCreateForm({
   return (
     <GameCreateLayout
       kind="bracket"
+      copy={official ? "officialBracket" : "bracket"}
       title={title}
       onTitle={setEditedTitle}
       status={status}

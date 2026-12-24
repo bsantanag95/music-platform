@@ -674,6 +674,7 @@
     },
     "visibility": {
       "bracket": "Only you can see it",
+      "officialBracket": "Starts unpublished",
       "live": "It's public and can't be edited later",
       "league": "It's public and starts when you create it"
     },
@@ -686,6 +687,7 @@
     },
     "submit": {
       "bracket": "Create bracket",
+      "officialBracket": "Create official tournament",
       "live": "Publish tournament",
       "league": "Publish league"
     },

@@ -144,6 +144,14 @@ describe("la página del cuadro", () => {
   it("uno visible y sin terminar dice quién lo ve y deja cambiarlo", () => {
     open({ audience: "public" });
     expect(screen.getByRole("group", { name: "Quién lo ve" })).toBeInTheDocument();
+    // Lo dice una vez, en «Quién lo ve»: el resumen no lo repite.
+    expect(screen.getAllByText(/Lo puede ver cualquiera/)).toHaveLength(1);
+  });
+
+  it("uno privado sin terminar lo dice en el resumen, sin ofrecer cambiarlo", () => {
+    open();
+    expect(screen.getByText(/Solo lo ves tú\./)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Quién lo ve" })).not.toBeInTheDocument();
   });
 
   it("la siembra se cambia tocando dos participantes y se guarda de una vez", async () => {

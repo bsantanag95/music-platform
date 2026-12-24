@@ -596,6 +596,7 @@
     },
     "plays": "{count, plural, =0 {Nadie lo jugó todavía} one {# jugada} other {# jugadas}}",
     "official": "Oficial",
+    "manageOfficial": "Gestionar el torneo oficial",
     "ctaTitle": "Juega este torneo",
     "ctaText": "Mismos participantes, tus elecciones. Lo que eliges a mano suma al cuadro de la comunidad, sin tu nombre.",
     "ctaTextSignedOut": "Mismos participantes, tus elecciones. Juégalo sin cuenta; para que lo que eliges a mano sume al cuadro de la comunidad (sin tu nombre), guárdalo con una cuenta.",

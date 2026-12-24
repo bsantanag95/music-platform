@@ -121,6 +121,8 @@ export interface TournamentPage {
   entityType: TournamentEntityType;
   /** Torneo oficial de la página (add-official-tournaments). */
   official: boolean;
+  /** El cuadro oficial (origen del torneo), para que un admin llegue a sus controles; `null` si el torneo no es oficial. */
+  officialBracketId: string | null;
   /** Solo en un torneo de músicos (add-musician-tournaments). */
   instrument: Instrument | null;
   size: number;
@@ -322,6 +324,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     title: row.title,
     entityType: row.entityType,
     official: row.official,
+    officialBracketId: row.official ? row.originListId : null,
     instrument: row.instrument,
     size: row.size,
     layout: row.format,
