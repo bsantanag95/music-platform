@@ -120,20 +120,22 @@ describe("stagePortrait", () => {
     expect(stagePortrait(true, covers, "a", "Iron Maiden")).toEqual({ kind: "photo" });
   });
 
-  it("sin foto, el mejor valorado o el más reciente con año", () => {
-    expect(stagePortrait(false, covers, "a", "X")).toMatchObject({ kind: "cover", cover: { id: "a" } });
-    expect(stagePortrait(false, covers, null, "X")).toMatchObject({ kind: "cover", cover: { id: "b" } });
+  it("sin foto, el mejor valorado o el más antiguo con año", () => {
+    expect(stagePortrait(false, covers, "b", "X")).toMatchObject({ kind: "cover", cover: { id: "b" } });
+    expect(stagePortrait(false, covers, null, "X")).toMatchObject({ kind: "cover", cover: { id: "a" } });
+    // Sin ningún año, el primero en el orden de la discografía.
+    expect(stagePortrait(false, [{ ...covers[2]!, id: "x" }, { ...covers[2]!, id: "y" }], null, "X")).toMatchObject({ cover: { id: "x" } });
   });
 
   it("sin carátulas en Principal, usa las del respaldo con la misma regla (add-artist-portrait-fallback)", () => {
     const fallback = { covers: [covers[0]!, covers[1]!], bestRatedId: null };
-    expect(stagePortrait(false, [], null, "X", fallback)).toMatchObject({ kind: "cover", cover: { id: "b" } });
-    expect(stagePortrait(false, [], null, "X", { ...fallback, bestRatedId: "a" })).toMatchObject({ kind: "cover", cover: { id: "a" } });
+    expect(stagePortrait(false, [], null, "X", fallback)).toMatchObject({ kind: "cover", cover: { id: "a" } });
+    expect(stagePortrait(false, [], null, "X", { ...fallback, bestRatedId: "b" })).toMatchObject({ kind: "cover", cover: { id: "b" } });
   });
 
   it("Principal manda sobre el respaldo y la foto sobre ambos", () => {
     const fallback = { covers: [{ id: "z", title: "Z", year: 2024, thumbUrl: "/z" }], bestRatedId: "z" };
-    expect(stagePortrait(false, covers, null, "X", fallback)).toMatchObject({ cover: { id: "b" } });
+    expect(stagePortrait(false, covers, null, "X", fallback)).toMatchObject({ cover: { id: "a" } });
     expect(stagePortrait(true, [], null, "X", fallback)).toEqual({ kind: "photo" });
   });
 

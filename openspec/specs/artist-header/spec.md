@@ -8,9 +8,9 @@ Presentar en la portada del artista el fondo de carátulas, el retrato con su cr
 La cabecera SHALL mostrar la foto del artista como retrato **circular** junto al nombre, de 148 px en escritorio y 96 px en
 móvil. El crédito que exige la licencia (autor y licencia, enlazados a la página del archivo en Commons y al texto de la licencia)
 SHALL mostrarse en la portada, en la esquina inferior derecha. Sin foto, el retrato SHALL ser la carátula del disco mejor valorado
-de la discografía principal o, si no lo hay, la del disco principal más reciente con carátula, en formato cuadrado y enlazada a ese
+de la discografía principal o, si no lo hay, la del disco principal más antiguo con año y carátula (sin ninguno con año, el primero de la discografía), en formato cuadrado y enlazada a ese
 disco, sin crédito. Si la discografía principal no tiene ninguna carátula, el retrato SHALL aplicar la misma regla (mejor valorado o
-más reciente) a la primera de estas secciones que tenga alguna: Sencillos, En vivo, Recopilatorios y Otros; Apariciones SHALL NOT
+más antiguo) a la primera de estas secciones que tenga alguna: Sencillos, En vivo, Recopilatorios y Otros; Apariciones SHALL NOT
 usarse, porque ahí el artista es invitado. Sin foto ni carátulas en ninguna de ellas, el retrato SHALL mostrar las iniciales del nombre.
 
 #### Scenario: Foto con licencia CC BY-SA
@@ -96,6 +96,11 @@ SHALL NOT desbordar en horizontal en ningún caso.
 
 - **WHEN** una persona abre un artista con dos carátulas en 390 px
 - **THEN** el abanico queda junto al retrato, sin tapar el nombre ni la ficha, y la página no desborda
+
+#### Scenario: Retrato sin nota suficiente
+
+- **WHEN** un artista sin foto tiene en Principal discos de 1977, 1982 y 2001 con carátula y ninguno con 5 valoraciones
+- **THEN** el retrato es la carátula del disco de 1977, no la del más reciente
 
 #### Scenario: Retrato con carátula
 

@@ -153,15 +153,15 @@ export function initialsOf(name: string): string {
   return letters.join("") || "?";
 }
 
-/** La carátula del mejor valorado o, si no lo hay, la del más reciente con año (o la última); `null` sin carátulas. */
+/** La carátula del mejor valorado o, si no lo hay, la del más antiguo con año (o la primera); `null` sin carátulas. Las carátulas llegan en el orden de la discografía: año ascendente, sin año al final. */
 function pickPortraitCover(covers: StageCover[], bestRatedId: string | null): StageCover | null {
   const best = bestRatedId ? covers.find((cover) => cover.id === bestRatedId) : undefined;
   if (best) return best;
-  return [...covers].reverse().find((cover) => cover.year !== null) ?? covers[covers.length - 1] ?? null;
+  return covers.find((cover) => cover.year !== null) ?? covers[0] ?? null;
 }
 
 /**
- * Retrato: la foto; sin foto, la carátula del disco mejor valorado o, si no lo hay, la del disco principal más reciente
+ * Retrato: la foto; sin foto, la carátula del disco mejor valorado o, si no lo hay, la del disco principal más antiguo
  * con año; sin carátulas en Principal, la misma regla sobre la primera sección de respaldo con carátula (`fallback`,
  * add-artist-portrait-fallback); sin ninguna, las iniciales.
  */

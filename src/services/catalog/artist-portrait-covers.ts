@@ -6,7 +6,7 @@ import { COMMUNITY_MIN_COUNT, summarizeRatingsByAlbum } from "./album-community-
 import { discographySection, type DiscographySection } from "./discography-sections";
 
 // Carátula que representa a un artista sin foto en duelos, torneos y cuadros (openspec: add-artist-portrait-fallback, misma regla
-// que el retrato de su página): la del disco mejor valorado o, si no lo hay, la del más reciente con año, de la primera sección
+// que el retrato de su página): la del disco mejor valorado o, si no lo hay, la del más antiguo con año, de la primera sección
 // con carátula entre Principal, Sencillos, En vivo, Recopilatorios y Otros. Apariciones nunca cuenta: ahí el artista es invitado.
 // Solo carátulas ya guardadas y no retiradas (sin resolver ninguna al vuelo: estos lados se arman en lote para listados).
 
@@ -54,7 +54,8 @@ export function pickPortraitCover(
         bestStats = stats;
       }
     }
-    const chosen = best ?? [...inSection].reverse().find((candidate) => candidate.year !== null) ?? inSection[inSection.length - 1]!;
+    // Sin nota suficiente, el disco más antiguo con año (el orden ya es ascendente); sin ningún año, el primero de la sección.
+    const chosen = best ?? inSection.find((candidate) => candidate.year !== null) ?? inSection[0]!;
     return { id: chosen.id, title: chosen.title, thumbUrl: chosen.thumbUrl };
   }
   return null;

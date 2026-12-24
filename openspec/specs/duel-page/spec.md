@@ -31,7 +31,7 @@ Tras votar SHALL mostrarse el reparto con su barra y el lado propio marcado, y l
 
 ### Requirement: Imágenes de los lados
 Un artista SHALL mostrarse con su foto solo si tiene foto de Commons con licencia y no bloqueada; si no, con la carátula que
-representa a su retrato (la del disco mejor valorado o más reciente de Principal y, sin carátulas allí, la primera sección con carátula
+representa a su retrato (la del disco mejor valorado o, sin nota suficiente, el más antiguo con año de Principal y, sin carátulas allí, la primera sección con carátula
 entre Sencillos, En vivo, Recopilatorios y Otros; nunca Apariciones), a su tamaño de miniatura y sin ampliarla; y sin ninguna, con sus
 iniciales sobre un color estable derivado del artista. Un disco o una canción SHALL mostrar la carátula a su tamaño de
 miniatura (sin ampliarla) sobre el color de su mitad; sin carátula, la ficha tipográfica.
