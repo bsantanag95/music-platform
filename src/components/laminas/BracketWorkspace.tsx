@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { ListenLinksEditor } from "@/components/listen/ListenLinksEditor";
@@ -47,9 +47,10 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
   const championHeading = useRef<HTMLHeadingElement>(null);
 
   // Al volver del juego, el foco va a lo que sigue; y se refresca lo que el router guardó, para que otras páginas (y «Atrás») no
-  // muestren el cuadro de antes de jugar.
+  // muestren el cuadro de antes de jugar. Es de layout: la vuelta la dispara un temporizador (la revelación), y un efecto pasivo
+  // puede correr después de que la página ya se ve, con el foco perdido en `body` mientras tanto.
   const wasPlaying = useRef(playing);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (wasPlaying.current && !playing) {
       window.scrollTo(0, 0);
       (championHeading.current ?? playButton.current)?.focus({ preventScroll: true });
