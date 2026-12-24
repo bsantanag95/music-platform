@@ -227,7 +227,15 @@ export function BracketPlay({ game, attribution, onLeave }: { game: BracketGame;
         ) : (
           <div role="group" aria-label={t("views.label")} className="flex w-fit justify-self-end rounded border border-ink-border p-0.5">
             {(["duel", "board"] as const).map((option) => (
-              <button key={option} type="button" aria-pressed={view === option} onClick={() => show(option)} className={`${segmentOption(view === option)} !min-h-10 max-sm:!px-2`}>
+              // Mientras se guarda, cambiar de vista no se puede (`show` lo ignoraría): desactivado, el toque no se pierde en silencio.
+              <button
+                key={option}
+                type="button"
+                aria-pressed={view === option}
+                disabled={locked}
+                onClick={() => show(option)}
+                className={`${segmentOption(view === option)} !min-h-10 max-sm:!px-2 disabled:opacity-60`}
+              >
                 {t(`views.${option}`)}
               </button>
             ))}

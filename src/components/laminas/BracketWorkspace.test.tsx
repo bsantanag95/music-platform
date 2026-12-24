@@ -404,6 +404,21 @@ describe("jugar el cuadro", () => {
     expect(mocks.picks).toHaveBeenLastCalledWith(ID, [{ round: 1, slot: 0, winner: itemId(1), automatic: true }]);
   });
 
+  it("mientras se guarda lo resuelto por notas, Duelo y Cuadro esperan: el toque no se pierde", async () => {
+    let release: () => void = () => {};
+    const user = userEvent.setup();
+    open({}, "?view=play");
+    await user.click(screen.getByRole("button", { name: "Cuadro" }));
+    const saving = mocks.picks.getMockImplementation()!;
+    mocks.picks.mockImplementationOnce((...args: Parameters<typeof saving>) => new Promise((resolve) => (release = () => resolve(saving(...args)))));
+    await user.click(screen.getByRole("button", { name: "Resolver la ronda por mis notas" }));
+    expect(screen.getByRole("button", { name: "Duelo" })).toBeDisabled();
+    release();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Duelo" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Duelo" }));
+    expect(screen.getByRole("button", { name: "Duelo" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("cambiar un resultado avisa cuántas elecciones se borran; con el aviso abierto, Escape no sale del juego", async () => {
     const user = userEvent.setup();
     open({ picks: won });
