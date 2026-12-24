@@ -101,13 +101,13 @@ beforeEach(() => {
 window.scrollTo = () => {};
 
 describe("la página del cuadro", () => {
-  it("sin jugar: «Así quedará el cuadro», la siembra y «Empezar torneo»; ni compartir ni elegir", () => {
+  it("sin jugar: «Así quedará el cuadro», la siembra y «Empezar torneo»; quién lo ve, sin compartir", () => {
     open();
     expect(screen.getByRole("heading", { name: "Así quedará el cuadro" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Empezar torneo" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cambiar la siembra" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Compartir" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Quién lo ve" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Quién lo ve" })).toBeInTheDocument();
     expect(rounds().queryByRole("button", { name: /Disco/ })).not.toBeInTheDocument();
     expect(game()).not.toBeInTheDocument();
   });
@@ -148,10 +148,18 @@ describe("la página del cuadro", () => {
     expect(screen.getAllByText(/Lo puede ver cualquiera/)).toHaveLength(1);
   });
 
-  it("uno privado sin terminar lo dice en el resumen, sin ofrecer cambiarlo", () => {
+  it("uno privado sin terminar deja abrirlo antes de terminarlo, con «Guardar» y sin compartir (show-bracket-audience-always)", async () => {
+    mocks.update.mockImplementation(async () => bracket({ audience: "followers" }));
+    const user = userEvent.setup();
     open();
-    expect(screen.getByText(/Solo lo ves tú\./)).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Quién lo ve" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Solo yo" })).toHaveAttribute("aria-pressed", "true");
+    // Lo dice una vez, en «Quién lo ve»: el resumen no lo repite.
+    expect(screen.getAllByText(/Solo lo ves tú\./)).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Compartir" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Seguidores" }));
+    expect(mocks.update).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(mocks.update).toHaveBeenCalledWith(ID, { audience: "followers" });
   });
 
   it("la siembra se cambia tocando dos participantes y se guarda de una vez", async () => {

@@ -114,8 +114,6 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
             <h1 className="break-words font-display text-3xl font-bold text-paper sm:text-4xl">{bracket.title}</h1>
             <p className="font-body text-base text-paper-muted">
               {t(`summary.${participantKind(bracket.entityType, bracket.instrument)}`, { count: bracket.items.length })}, {t(`summary.${bracket.layout}`)}.
-              {/* Un cuadro visible para otros ya lo dice en «Quién lo ve», debajo: aquí solo el privado, que no lo muestra hasta terminarlo. */}
-              {bracket.official || bracket.audience !== "private" ? "" : ` ${t(`audience.hint.${bracket.audience}`)}`}
             </p>
             {bracket.official ? <p className="w-fit rounded border border-amber/60 px-2 py-0.5 font-data text-xs text-amber">{t("official.badge")}</p> : null}
           </div>
@@ -150,8 +148,9 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
           </div>
           {audience}
         </BracketChampion>
-      ) : bracket.audience !== "private" && !bracket.official ? (
-        // Un cuadro que ya se ve y volvió a empezar: sin esto no habría cómo dejarlo privado.
+      ) : !bracket.official ? (
+        // Quién lo ve, también a medias (openspec: show-bracket-audience-always): con la audiencia por defecto un cuadro puede nacer público, y
+        // uno privado tiene que poder abrirse antes de terminarlo. Compartir sigue solo con campeón.
         audience
       ) : null}
 
