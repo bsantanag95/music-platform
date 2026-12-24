@@ -304,6 +304,9 @@ Mockups en `mockups/bracket-play-2026-12/`; elegida la A, «Escenario». Jugar e
   siembra», que intercambia dos participantes y se guarda de una vez. A medias: «Así va el cuadro», cuántos cruces van y «Continuar torneo». Completo:
   el campeón con los rivales que venció, «Compartir», quién lo ve (solo cambia con «Guardar») y «Así terminó el cuadro», con «Cambiar un
   resultado» y «Volver a empezar». La siembra solo se cambia sin elecciones; para hacerlo después hay que volver a empezar.
+- **Quién lo ve, siempre** (`show-bracket-audience-always`, decisión del 2026-12-24): en los tres momentos, no solo completo, en todo cuadro no
+  oficial; cambia solo con «Guardar». Así un cuadro privado se puede abrir a los seguidores a medias, como uno que nace público por la audiencia
+  por defecto. «Compartir» sigue solo con campeón.
 - **El juego** (`BracketPlay`) es la misma ruta con `?view=play`, a pantalla completa y sin cabecera ni pie: «Atrás» sale y recargar vuelve a él. Un
   duelo a la vez; entre rondas se ve quiénes pasan; al decidir la final vuelve a la página. «Cruce anterior» (tecla Z) muestra el cruce con su ganador y
   no borra nada: solo elegir al otro lo cambia, con aviso si hay elecciones que dependían de él.
