@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
+import { HelpTip } from "@/components/games/HelpTip";
 import { Dialog } from "@/components/ui/Dialog";
 import { createCatalogReport, previewPhoto } from "@/lib/api/catalog-reports";
 import { ApiError } from "@/lib/api/errors";
@@ -74,9 +75,13 @@ export function PhotoSuggestionDialog({ artistId, name, onClose }: { artistId: s
             <a href={commonsSearchUrl(name)} target="_blank" rel="noopener noreferrer" className={external}>
               {t("search")}
             </a>
-            <a href={COMMONS_UPLOAD_URL} target="_blank" rel="noopener noreferrer" className={external}>
-              {t("upload")}
-            </a>
+            <span className="inline-flex items-center gap-2">
+              <a href={COMMONS_UPLOAD_URL} target="_blank" rel="noopener noreferrer" className={external}>
+                {t("upload")}
+              </a>
+              {/* La foto propia se sube a Commons, no aquí (catalog-reports.md, fase 3b): los pasos, detrás del «?». */}
+              <HelpTip field={t("upload")}>{t("uploadSteps")}</HelpTip>
+            </span>
           </p>
           <label className={labelClass}>
             {t("link")}

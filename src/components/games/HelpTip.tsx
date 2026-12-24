@@ -48,18 +48,20 @@ export function HelpTip({ field, children }: { field: string; children: string }
 
   useEffect(() => {
     if (!open) return;
+    // En captura y con `preventDefault`: dentro de un `Dialog`, Escape cierra solo la ayuda y no el diálogo con lo escrito.
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      event.preventDefault();
       setMode("closed");
       if (mode === "pinned") button.current?.focus();
     };
     const onPointer = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setMode("closed");
     };
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     document.addEventListener("pointerdown", onPointer);
     return () => {
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [open, mode]);

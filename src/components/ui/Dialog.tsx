@@ -37,7 +37,8 @@ export function Dialog({ open, title, onClose, children, size = "md" }: DialogPr
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose();
+        // Si algo de adentro ya lo usó (una ayuda «?» abierta), Escape cierra eso y no el diálogo.
+        if (!event.defaultPrevented) onClose();
         return;
       }
       if (event.key !== "Tab" || !dialogRef.current) return;

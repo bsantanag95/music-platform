@@ -115,6 +115,23 @@ describe("Sugerir una foto", () => {
     expect(screen.getByRole("button", { name: t.preview })).toBeEnabled();
   });
 
+  it("el «?» de subir una foto propia explica los pasos en Commons; Escape lo cierra sin cerrar el formulario", () => {
+    openDialog();
+    typeLink();
+    const help = screen.getByRole("button", { name: `Ayuda: ${t.upload}` });
+    fireEvent.click(help);
+    expect(screen.getByText(t.uploadSteps)).toBeInTheDocument();
+
+    fireEvent.keyDown(help, { key: "Escape" });
+    expect(screen.queryByText(t.uploadSteps)).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText(t.link)).toHaveValue(LINK);
+
+    // Sin la ayuda abierta, Escape cierra el formulario como siempre.
+    fireEvent.keyDown(screen.getByLabelText(t.link), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("desde «Reportar un dato», el campo foto lleva a sugerir otra", () => {
     renderWithIntl(<ReportDataButton type="artist" id={ARTIST} name="Banda" suggestAnotherPhoto />);
     fireEvent.click(screen.getByRole("button", { name: catalogEs.report.data.open }));
