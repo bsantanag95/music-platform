@@ -533,7 +533,7 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Cálculo.** Función pura `tournamentStats` (`src/lib/brackets/stats.ts`, con tests y propiedades) en el mismo `recomputeTournament` que el
   cuadro de la comunidad; se guarda por siembra en `tournament.stats` (migración `0123`, que marcó todos los torneos como viejos para que se
   calculen al abrir su página). `getTournamentPage` las devuelve ya ordenadas (`compareStats`); la tabla es `TournamentStatsTable`.
-- **No entra:** estadísticas entre torneos, por persona, gráficos, ligas y torneos en vivo.
+- **No entra:** estadísticas por persona, gráficos, ligas y torneos en vivo; las sumas entre torneos van en la ficha (abajo).
 
 ## Audiencia del cuadro al jugar un torneo (`add-bracket-default-audience`, 2026-12-23)
 
@@ -547,3 +547,18 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   cual); «Aplicar a lo existente» no toca cuadros; la actividad sigue anunciando un cuadro solo cuando tiene campeón; las elecciones cuentan
   en el torneo sea cual sea la audiencia. La pantalla de juego muestra la audiencia y, si el cuadro no es privado, el selector para volverlo
   privado mientras se juega.
+
+## Estadísticas en la ficha (`add-entity-tournament-stats`, 2026-12-24)
+
+- **Qué.** La sección «Torneos» de artista (bloque de Comunidad), disco y canción suma «Lo que dicen los cuadros»: veces campeón sobre cuadros
+  terminados, finales, porcentaje de cruces ganados y en cuántos torneos, sumados entre todos sus torneos con página y al menos 3 jugadas (los
+  mismos que el palmarés). Sin cuadros terminados no se muestra.
+- **Qué cuenta.** Lo guardado en `tournament.stats` de cada torneo (cualquier audiencia, sin nombres, solo elecciones a mano): no recalcula al
+  abrir la ficha, así que un torneo que cambió puede ir atrasado hasta que alguien abra su página.
+- **«Lo coronaron».** Hasta 6 cuadros, los más recientes, con «@usuario · título», cuya final terminada (elegida a mano) ganó la entidad y que
+  quien mira puede ver: los propios, los públicos de perfiles públicos y, si sigue al dueño, los públicos y de seguidores; sin moderación,
+  bloqueos ni cuentas desactivadas, nunca los de la cuenta curadora. «ves N de M», con M = veces campeón y N ≤ M. Se revisan hasta 500
+  cuadros candidatos (`getEntityTournaments` → `crownedBy`).
+- **Decisiones (2026-12-24).** Las cifras cuentan todos los cuadros sin nombres; los nombres, solo donde quien mira ya podía ver el cuadro.
+  Privacidad y Ayuda lo dicen.
+- **No entra:** ranking global entre entidades, gráficos, estadísticas por persona, ligas y torneos en vivo.

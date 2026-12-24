@@ -637,7 +637,15 @@
       "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
       "percent": "{percent}% in favour",
       "voteNow": "Vote now",
-      "blockHeading": "Duels and tournaments"
+      "blockHeading": "Duels and tournaments",
+      "players": "What the brackets say",
+      "playersChampion": "{count, plural, =0 {No titles in {finished} finished brackets} other {Champion in # of {finished} finished brackets}}",
+      "playersFinals": "{count, plural, =0 {no finals} other {finalist in #}}",
+      "playersWon": "won {percent}% of their matchups",
+      "playersTournaments": "{count, plural, one {in # tournament} other {in # tournaments}}",
+      "crownedBy": "Crowned by",
+      "crownedCount": "you see {visible} of {total}",
+      "crownedHidden": "{count, plural, one {that bracket isn't visible to you} other {none of the # brackets is visible to you}}"
     },
     "anonPlay": "Play",
     "anonContinue": "Keep playing",
