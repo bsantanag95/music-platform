@@ -37,6 +37,7 @@ export const SHARE_TARGET_KINDS = [
   "tournament",
   "league",
   "live",
+  "crowned",
 ] as const;
 export type ShareTargetKind = (typeof SHARE_TARGET_KINDS)[number];
 

@@ -9,6 +9,7 @@ import { loadDuelTarget } from "./duel";
 import { loadBracketTarget } from "./bracket";
 import { loadTournamentTarget } from "./tournament";
 import { loadLeagueTarget } from "./league";
+import { loadCrownedTarget } from "./crowned";
 import { loadLiveTarget } from "./live";
 import { loadCeremonyTarget, loadCollectionTarget, loadGenreTarget, loadIndexTarget } from "./collections";
 import { loadLaminaTarget } from "./lamina";
@@ -81,6 +82,8 @@ export const loadShareTarget = cache(async (kind: ShareTargetKind, ref: string, 
       return loadLeagueTarget(ref, locale);
     case "live":
       return loadLiveTarget(ref, locale);
+    case "crowned":
+      return loadCrownedTarget(ref, locale);
     case "awards":
     case "halls":
     case "collections":

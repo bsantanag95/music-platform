@@ -80,7 +80,8 @@
       "bracket": "Cuadro",
       "tournament": "Torneo",
       "league": "Liga",
-      "live": "Torneo en vivo"
+      "live": "Torneo en vivo",
+      "crowned": "Los más coronados"
     },
     "category": {
       "studio": "Álbum de estudio",
@@ -218,6 +219,19 @@
     },
     "video": {
       "qualified": "Pasan de grupos"
+    },
+    "crowned": {
+      "title": "Los más coronados · {type}",
+      "types": {
+        "artist": "Artistas",
+        "release-group": "Discos",
+        "recording": "Canciones"
+      },
+      "titles": "títulos",
+      "threshold": "En 2 torneos o más",
+      "description": "{name}, {count, plural, one {# vez campeón} other {# veces campeón}} · {threshold}",
+      "top": "Ranking",
+      "championColumn": "Veces campeón"
     }
   },
   "commentTitle": "Comentario de {author}",

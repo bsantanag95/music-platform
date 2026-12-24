@@ -379,6 +379,13 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 - Se graba en el navegador y en tiempo real; queda para ver, descargar (MP4 o WebM, según el navegador) o pasar al menú del sistema. No se sube
   nada. Código en `src/lib/share/video/`: guion y tiempos (puros), dibujo, soporte y grabación.
 
+### 4.3f Los más coronados (`add-most-crowned-share`)
+
+- Tipo de objetivo `crowned` con referencia = tipo de participante (`artist`, `release-group`, `recording`; migración `0127`). Compartir está en
+  el bloque de Cuadros y en la cabecera de `/tournaments/brackets/crowned`. La imagen reusa la tabla de una liga: «Los más coronados · Discos»,
+  puesto, nombre (y artista) y veces campeón de los 10 primeros (el marco recorta por formato), en Publicación, Historia, Cuadrado y Enlace.
+  Solo texto: sin fotos, sin carátulas y sin nombres de quienes jugaron. Un tipo sin nadie en el ranking no tiene objetivo (imagen genérica).
+
 ### 4.4 Otras láminas propuestas
 
 Ordenadas por valor estimado / costo. Ninguna entra en la primera ronda; quedan registradas para no

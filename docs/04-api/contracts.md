@@ -2841,6 +2841,9 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
 - `GET|POST /api/duels/{id}/comments`: mismos parámetros y respuesta que los comentarios del catálogo, sin `topic`
   (`INVALID_TOPIC` si llega). Cada comentario suma `authorDuelSide` (`"a"|"b"|null`). `404 DUEL_NOT_FOUND`.
 - `GET /api/share/image/duel/{id}`: imagen `story` o `link`, sin reparto ni votos.
+- `GET /api/share/image/crowned/{tipo}` (`artist`, `release-group` o `recording`; `add-most-crowned-share`): «Los más coronados» de ese tipo,
+  solo texto (puesto, nombre y veces campeón de los 10 primeros), en `post`, `story`, `square` y `link`. Un tipo sin nadie en el ranking no tiene
+  objetivo: imagen genérica.
 
 ## Ligas (`add-tournaments-phase5`, ADR 0085)
 

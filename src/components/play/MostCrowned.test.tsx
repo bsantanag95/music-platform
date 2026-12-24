@@ -10,6 +10,7 @@ vi.mock("next-intl/server", async () => {
     getTranslations: vi.fn(async (namespace: string) => createTranslator({ locale: "es", messages, namespace: namespace as "duels" })),
   };
 });
+vi.mock("@/components/share/ShareAction", () => ({ ShareAction: ({ kind, refId }: { kind: string; refId: string }) => <span data-testid="share">{`${kind}:${refId}`}</span> }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, "aria-current": current }: { href: string; children: React.ReactNode; "aria-current"?: "true" }) => (
     <a href={href} aria-current={current}>
@@ -62,6 +63,7 @@ describe("MostCrownedSection", () => {
     expect(within(nav).getByRole("link", { name: "Discos" })).toHaveAttribute("aria-current", "true");
     expect(within(nav).getByRole("link", { name: "Artistas" })).toHaveAttribute("href", "/tournaments/brackets?crowned=artist#most-crowned");
     expect(screen.getByRole("link", { name: "Ver todo" })).toHaveAttribute("href", "/tournaments/brackets/crowned?type=release-group");
+    expect(screen.getByTestId("share")).toHaveTextContent("crowned:release-group");
   });
 
   it("con un solo tipo con datos no muestra el selector", async () => {
