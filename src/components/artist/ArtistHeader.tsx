@@ -43,7 +43,7 @@ const portraitFrame =
 
 /**
  * Retrato de la portada (openspec: modernize-artist-page-phase1): la foto en un círculo; sin foto, la carátula del disco
- * mejor valorado (o del más reciente) en cuadrado y enlazada al disco; sin carátulas, las iniciales.
+ * mejor valorado (o del más antiguo con año) en cuadrado y enlazada al disco; sin carátulas, las iniciales.
  */
 export function ArtistPortrait({ name, photo, portrait }: { name: string; photo: ArtistProfile["photo"]; portrait: StagePortrait }) {
   const t = useTranslations("catalog.artist");

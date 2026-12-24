@@ -256,7 +256,7 @@ discografía no se exploró). Cada álbum suma `community: { average, count }` (
 valoraciones) y, con sesión, `yourStars` (`null` si no lo valoró).
 
 **Carátula de respaldo (openspec: `add-artist-portrait-fallback`).** Un artista sin foto (o con la foto retirada) suma
-`coverUrl`: la miniatura (≤250 px) del disco que lo representa (el mejor valorado o el más reciente de Principal; si no
+`coverUrl`: la miniatura (≤250 px) del disco que lo representa (el mejor valorado o el más antiguo con año de Principal; si no
 hay carátula, la primera sección con carátula entre Sencillos, En vivo, Recopilatorios y Otros; nunca Apariciones); `null`
 con foto o sin ninguna carátula. No es una foto: `photoUrl` sigue siendo solo la de Commons y se pinta como carátula,
 nunca ampliada. Lo mismo en los artistas seguidos de `/me/artists` (`FollowedArtistSchema`, sin ruta de API propia: la

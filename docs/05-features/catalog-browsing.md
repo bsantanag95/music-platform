@@ -247,7 +247,7 @@ se revisa antes de una exposición pública o cuando el catálogo tenga volumen 
 discografía principal (miniaturas de 250 px): con 8 o más, un muro atenuado; con 1 a 7, el color desenfocado del último trabajo y hasta
 5 fundas en abanico (con una sola, el disco asoma; en el teléfono el abanico sube junto al retrato); sin carátulas, un disco
 dibujado. La foto de Commons es un **retrato circular** con su crédito en la esquina de la portada; sin foto, la carátula del disco
-mejor valorado (o del más reciente) en cuadrado y enlazada al disco; si Principal no tiene ninguna carátula, la misma regla sobre la
+mejor valorado (o del más antiguo con año) en cuadrado y enlazada al disco; si Principal no tiene ninguna carátula, la misma regla sobre la
 primera sección con carátula entre Sencillos, En vivo, Recopilatorios y Otros (nunca Apariciones: ahí es invitado; `add-artist-portrait-fallback`);
 sin carátulas en ninguna, las iniciales. Nombre grande, descripción
 debajo y la ficha en dos líneas: géneros, tipo (ya no es antetítulo), los datos de abajo, alineación, premios y la **comunidad**
