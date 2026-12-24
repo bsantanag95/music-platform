@@ -126,11 +126,15 @@ repositorio.
 ### Paso 5 — Servicio web (Railway)
 
 1. Servicio desde el repositorio de GitHub, rama `main`, región US East.
-2. Node 22 (el mismo que el CI): fijarlo con `engines.node` en `package.json` o la variable `NODE_VERSION`.
+2. Node 22: lo fija `.nvmrc`, que leen tanto Railpack (el builder de Railway) como el CI (`node-version-file`). No se
+   usa `engines.node` a propósito: Railpack lo leería antes que `.nvmrc` y pnpm avisaría en cada instalación local con
+   otra versión. No definir `RAILPACK_NODE_VERSION`, que pisa a `.nvmrc`. En el primer build, confirmar en el registro
+   que instaló Node 22.
 3. Construcción `pnpm install --frozen-lockfile && pnpm run build`; arranque `pnpm start`.
 4. **Comando previo al despliegue** (pre-deploy): `pnpm exec tsx src/db/migrate.ts`. Sin `--env-file` (`db:migrate`
-   lo lleva y fallaría sin `.env`). `tsx` es dependencia de desarrollo: comprobar que el builder no la poda; si la poda,
-   moverla a `dependencies` en el mismo cambio que fije Node.
+   lo lleva y fallaría sin `.env`). `tsx` está en `dependencies` (no en `devDependencies`) porque producción lo usa
+   para las migraciones y los cron: sigue ahí aunque se active la poda de dependencias de desarrollo
+   (`RAILPACK_PRUNE_DEPS`, apagada por defecto).
 5. Healthcheck de despliegue: `/api/health/ready` (llega a la base; si falla, Railway no cambia el tráfico).
 6. `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30` y las variables de la sección 3.
 7. Dominio propio `<dominio>` y `www` (redirige). Cloudflare en modo **solo DNS** para no sumar un salto de proxy.
@@ -208,7 +212,8 @@ cambio y en ambos idiomas (`messages/{es,en}/legal.json`, fecha en `src/lib/info
 
 ## 5. Por confirmar en el primer despliegue
 
-- Que el builder de Railway conserve `tsx` (dependencia de desarrollo) para el pre-deploy y los cron.
+- Que el build use Node 22 desde `.nvmrc` (hay reportes de Railway ignorando la versión pedida; si pasa, fijarla con
+  un `mise.toml`).
 - El valor por defecto de `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` (se fija en 30 de todos modos).
 - El número de saltos de `X-Forwarded-For` que añade Railway.
 - `max_connections` de Neon con 0,25 CU frente a `DATABASE_POOL_MAX` × instancias + los cron.
@@ -221,3 +226,4 @@ cambio y en ambos idiomas (`messages/{es,en}/legal.json`, fecha en `src/lib/info
 - Supabase: <https://supabase.com/pricing>, <https://supabase.com/docs/guides/platform/billing-on-supabase>
 - Cloudflare R2: <https://developers.cloudflare.com/r2/pricing/>
 - Resend: <https://resend.com/docs/knowledge-base/what-is-resend-pricing>
+- Railpack (versión de Node y poda de dependencias): <https://railpack.com/languages/node>
