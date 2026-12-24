@@ -369,5 +369,38 @@ void runSmoke({
     check(kept !== undefined && kept.origin === null, "borrar el cuadro original deja el torneo sin origen");
     check((await tournaments.getTournamentPage(tournamentId, null)) === null, "sin cuadros públicos el torneo no tiene página");
     check((await share.loadTournamentTarget(tournamentId, "es")) === null, "sin página, imagen genérica");
+
+    // Borrar de una vez varias cuentas con cuadros cruzados (fix/deferred-origin-fk, migración 0128): cada una creó un torneo y jugó el de
+    // la otra. Antes fallaba con 23503 (la FK de origen se volvía a chequear antes de su `SET NULL`); diferida, se borran las dos.
+    const [kim, ned] = ["kim", "ned"].map(newUser) as [ReturnType<typeof newUser>, ReturnType<typeof newUser>];
+    await db.insert(appUser).values([kim, ned]);
+    const kimOwn = await brackets.createBracket(kim.id, { title: "Cruce smoke K", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids } });
+    const nedOwn = await brackets.createBracket(ned.id, { title: "Cruce smoke N", entityType: "artist", size: 4, source: { type: "picked", targetIds: ids } });
+    // Con su cuadro público cada torneo tiene página y el otro lo puede jugar.
+    await db.update(userList).set({ audience: "public" }).where(inArray(userList.id, [kimOwn.id, nedOwn.id]));
+    await tournaments.playTournament(kim.id, nedOwn.tournamentId, { title: "Cruce smoke N" });
+    await tournaments.playTournament(ned.id, kimOwn.tournamentId, { title: "Cruce smoke K" });
+    let deleted = true;
+    try {
+      // En una transacción en la que los torneos ya cambiaron (como al borrar una tercera cuenta que jugó los dos): el toque del trigger
+      // vuelve a chequear la FK, y el origen de uno ya está borrado sin su `SET NULL` todavía.
+      await db.transaction(async (tx) => {
+        await tx
+          .update(tournament)
+          .set({ changeVersion: sql`${tournament.changeVersion} + 1` })
+          .where(inArray(tournament.id, [kimOwn.tournamentId, nedOwn.tournamentId]));
+        await tx.delete(appUser).where(inArray(appUser.id, [kim.id, ned.id]));
+      });
+    } catch {
+      deleted = false;
+    }
+    const crossOrigins = await db
+      .select({ origin: tournament.originListId })
+      .from(tournament)
+      .where(inArray(tournament.id, [kimOwn.tournamentId, nedOwn.tournamentId]));
+    check(
+      deleted && crossOrigins.length === 2 && crossOrigins.every((row) => row.origin === null),
+      "borrar de una vez cuentas con cuadros cruzados funciona y deja sus torneos sin origen",
+    );
   },
 });
