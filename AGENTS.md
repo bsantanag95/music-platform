@@ -30,6 +30,10 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
 - `pnpm run test:e2e` — flujos críticos en el navegador (Playwright), contra una BD de scratch y un build de producción sin salida a
   internet; rúbrica en `docs/05-features/feature-map.md`. No forma parte de `pnpm test` ni del hook `Stop`. Si cambias un flujo, actualiza el
   feature map y su test en el mismo cambio.
+- `pnpm run load -- <escenario>` — pruebas de carga con k6 (binario aparte; `smoke`, `load`, `stress`, `spike`, `soak`, ADR 0095)
+  contra `next start` sin salida a internet, sobre una base dedicada `…loadtest…` (nunca la real ni la de scratch). La primera vez,
+  `pnpm run load -- --setup` crea, migra y siembra esa base. Solo a mano o por `workflow_dispatch`, nunca en `pnpm test` ni en el CI de
+  cada push. Resultados en `load/.results/`; la línea base y cómo leerla en `docs/06-operations/load-testing.md`.
 - `pnpm run api:contracts` — regenera `src/lib/api/contracts/manifest.json` (qué esquema zod usa el cliente para cada ruta y método, ADR 0073).
   Correrlo tras añadir o cambiar una llamada a `apiFetch`; `manifest.test.ts` falla si quedó viejo. Cada respuesta de un route handler en los tests y
   de los E2E se valida contra ese esquema: los mocks de servicios devuelven datos con la forma real (`sampleOf(Schema, overrides)` de

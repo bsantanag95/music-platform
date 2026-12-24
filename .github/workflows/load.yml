@@ -1,0 +1,73 @@
+# Pruebas de carga con k6 (change add-load-tests, ADR 0095, docs/06-operations/load-testing.md).
+# Solo a mano (Actions → «Pruebas de carga» → Run workflow): nunca en un push, un PR ni un horario. Son lentas y los tiempos de
+# un runner compartido son orientativos; la referencia es la máquina local. Un test (scripts/load/workflow.test.ts) exige que
+# no haya otro disparador.
+
+name: Pruebas de carga
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Escenario (empieza por smoke)
+        type: choice
+        default: smoke
+        options: [smoke, load, stress, spike, soak]
+      scale:
+        description: Tamaño del catálogo sintético (s rápido, m de referencia)
+        type: choice
+        default: s
+        options: [s, m]
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # La base dedicada la crea el orquestador en el mismo servidor (scripts/load/db.ts).
+      LOAD_DATABASE_URL: postgres://postgres:postgres@localhost:5432/music_platform_loadtest
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/music_platform_loadtest
+      LOAD_SCALE: ${{ inputs.scale }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - uses: grafana/setup-k6-action@v1
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run load -- --setup
+      - run: pnpm run load -- ${{ inputs.scenario }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: carga-${{ inputs.scenario }}-${{ inputs.scale }}
+          path: load/.results
+          # La carpeta empieza con punto: sin esto la acción la descarta y no sube nada.
+          include-hidden-files: true
+          retention-days: 30

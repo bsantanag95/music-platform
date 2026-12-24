@@ -24,6 +24,7 @@
     "verify": "tsx scripts/verify/run.ts",
     "verify:hooks": "git config core.hooksPath .githooks",
     "test:e2e": "playwright test",
+    "load": "tsx scripts/load/run.ts",
     "smoke:ci": "tsx scripts/smoke-lib/ci.ts"
   },
   "dependencies": {
