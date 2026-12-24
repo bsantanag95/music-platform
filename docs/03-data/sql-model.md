@@ -1677,3 +1677,10 @@ atómicas desde `src/db/shared-limits.ts`.
 ## Compartir «Los más coronados» (migración `0127`, openspec `add-most-crowned-share`)
 
 - `share_event.target_kind` admite `crowned` (la referencia es el tipo de participante: `artist`, `release-group` o `recording`).
+
+## FK de origen de un torneo diferida (migración `0128`, fix/deferred-origin-fk)
+
+- `tournament_origin_list_id_fkey` pasa a `DEFERRABLE INITIALLY DEFERRED` (sigue `ON DELETE SET NULL`). Borrar en una sola sentencia varias
+  cuentas con cuadros en los mismos torneos fallaba con 23503: el trigger `fn_tournament_touch` actualiza un torneo ya actualizado en la
+  transacción y Postgres vuelve a chequear la FK antes de que corra el `SET NULL` del cuadro de origen borrado. Diferida, se chequea al
+  confirmar. Un origen inválido sigue fallando, al confirmar. `src/db/schema.ts` no puede expresarlo en `references` y lo anota en un comentario.

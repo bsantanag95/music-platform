@@ -1541,6 +1541,7 @@ export const tournament = pgTable(
     format: text("format").$type<TournamentFormat>().notNull().default("knockout"),
     /** Solo en un torneo de músicos (0120): el instrumento con el que se enfrentan. No cambia. */
     instrument: text("instrument").$type<Instrument>(),
+    // `DEFERRABLE INITIALLY DEFERRED` desde la migración 0128 (drizzle no lo expresa en `references`): ver sql-model.md.
     originListId: uuid("origin_list_id").references((): AnyPgColumn => userList.id, { onDelete: "set null" }),
     changeVersion: bigint("change_version", { mode: "number" }).notNull().default(1),
     computedVersion: bigint("computed_version", { mode: "number" }).notNull().default(0),
