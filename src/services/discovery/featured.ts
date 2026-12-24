@@ -5,7 +5,7 @@
 
 // eslint-disable-next-line no-restricted-imports -- `runTemplateNow` es una regeneración que un admin pidió a mano: no se descarta bajo carga como un refresco automático (ADR 0065).
 import { after } from "next/server";
-import { and, asc, desc, eq, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   appUser,
@@ -358,40 +358,53 @@ function requireTemplate(key: string) {
 
 /** Estado de cada plantilla para el panel "Generadas automáticamente". */
 export async function listTemplatesAdmin(now = new Date()): Promise<TemplateAdminRow[]> {
-  const [states, inRail] = await Promise.all([
+  // Tres consultas para todas las plantillas (`DISTINCT ON`: la primera fila de cada plantilla según el orden), no tres por plantilla.
+  const keys = COLLECTION_TEMPLATES.map((template) => template.key);
+  const [states, inRail, lastRuns, lastSuccesses, currents] = await Promise.all([
     db.select().from(exploreCollectionTemplateState),
     railListIds(),
-  ]);
-  const stateByKey = new Map(states.map((row) => [row.templateKey, row]));
-
-  const rows: TemplateAdminRow[] = [];
-  for (const template of COLLECTION_TEMPLATES) {
-    const [lastRun] = await db
-      .select()
+    db
+      .selectDistinctOn([exploreCollectionSync.templateKey])
       .from(exploreCollectionSync)
-      .where(eq(exploreCollectionSync.templateKey, template.key))
-      .orderBy(desc(exploreCollectionSync.startedAt))
-      .limit(1);
-    const [lastSuccess] = await db
-      .select({ finishedAt: exploreCollectionSync.finishedAt, itemCount: exploreCollectionSync.itemCount })
+      .where(inArray(exploreCollectionSync.templateKey, keys))
+      .orderBy(exploreCollectionSync.templateKey, desc(exploreCollectionSync.startedAt)),
+    db
+      .selectDistinctOn([exploreCollectionSync.templateKey], {
+        templateKey: exploreCollectionSync.templateKey,
+        finishedAt: exploreCollectionSync.finishedAt,
+        itemCount: exploreCollectionSync.itemCount,
+      })
       .from(exploreCollectionSync)
-      .where(and(eq(exploreCollectionSync.templateKey, template.key), eq(exploreCollectionSync.status, "succeeded")))
-      .orderBy(desc(exploreCollectionSync.finishedAt))
-      .limit(1);
-    const [current] = await db
-      .select({ listId: userList.id, title: userList.title, periodKey: userListFeatured.periodKey })
+      .where(and(inArray(exploreCollectionSync.templateKey, keys), eq(exploreCollectionSync.status, "succeeded")))
+      .orderBy(exploreCollectionSync.templateKey, desc(exploreCollectionSync.finishedAt)),
+    db
+      .selectDistinctOn([userListFeatured.templateKey], {
+        templateKey: userListFeatured.templateKey,
+        listId: userList.id,
+        title: userList.title,
+        periodKey: userListFeatured.periodKey,
+      })
       .from(userListFeatured)
       .innerJoin(userList, eq(userList.id, userListFeatured.listId))
       .where(
         and(
           eq(userListFeatured.source, "template"),
-          eq(userListFeatured.templateKey, template.key),
+          inArray(userListFeatured.templateKey, keys),
           or(isNull(userListFeatured.expiresAt), sql`${userListFeatured.expiresAt} > now()`),
         ),
       )
-      .orderBy(desc(userListFeatured.startsAt))
-      .limit(1);
+      .orderBy(userListFeatured.templateKey, desc(userListFeatured.startsAt)),
+  ]);
+  const stateByKey = new Map(states.map((row) => [row.templateKey, row]));
+  const lastRunByKey = new Map(lastRuns.map((row) => [row.templateKey, row]));
+  const lastSuccessByKey = new Map(lastSuccesses.map((row) => [row.templateKey, row]));
+  const currentByKey = new Map(currents.map((row) => [row.templateKey, row]));
 
+  const rows: TemplateAdminRow[] = [];
+  for (const template of COLLECTION_TEMPLATES) {
+    const lastRun = lastRunByKey.get(template.key);
+    const lastSuccess = lastSuccessByKey.get(template.key);
+    const current = currentByKey.get(template.key);
     const state = stateByKey.get(template.key);
     const lastSuccessAt = lastSuccess?.finishedAt ?? null;
     rows.push({
