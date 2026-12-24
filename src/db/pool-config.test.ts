@@ -9,9 +9,9 @@ import {
 } from "./pool-config";
 
 describe("parsePoolMax", () => {
-  it("sin valor usa 5", () => {
+  it("sin valor usa 20", () => {
     expect(parsePoolMax(undefined)).toBe(DEFAULT_POOL_MAX);
-    expect(parsePoolMax("  ")).toBe(5);
+    expect(parsePoolMax("  ")).toBe(20);
   });
 
   it("acepta un entero positivo", () => {

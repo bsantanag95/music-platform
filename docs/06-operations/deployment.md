@@ -75,7 +75,7 @@ repositorio.
 |---|---|---|
 | `NODE_ENV` | `production` | Railway la fija al construir con Node; comprobarla. |
 | `DATABASE_URL` | Cadena **directa** (sin `-pooler`) de Neon, con `sslmode=require` | El pooler de Neon es PgBouncer en modo transacción: rompe los advisory locks (`entity-sync`, resumen semanal, calendario) y los parámetros por conexión (`statement_timeout`). |
-| `DATABASE_POOL_MAX` | `10` | Pool × instancias ≤ `max_connections` de Neon (comprobar con `SHOW max_connections`). |
+| `DATABASE_POOL_MAX` | `20` en el servicio web (el valor por defecto) | Medido en `load-testing.md` («Pool de Postgres: 5 frente a 20»): con menos, las páginas esperan conexión. Límite: pool × instancias + los cron ≤ `max_connections` de Neon (comprobar con `SHOW max_connections`). Las conexiones se abren al necesitarlas y se cierran tras 60 s ociosas, así que un cron solo ocupa las que usa a la vez. |
 | `NEXT_PUBLIC_APP_URL` | `https://<dominio>` | Se fija al construir: cambiarla exige un build nuevo. |
 | `AUTH_TRUSTED_PROXY` | `1` (el proxy de Railway) | Obligatoria: sin ella no arranca. Si se pone Cloudflare en modo proxy delante, `2`. Confirmar en el primer despliegue mirando `X-Forwarded-For` (`auth.md` sección 4). |
 | `MUSICBRAINZ_USER_AGENT`, `WIKIMEDIA_USER_AGENT`, `LISTENBRAINZ_USER_AGENT` | `<nombre>/<versión> ( <contacto> )` | Con un contacto de producción, no uno personal. |
@@ -216,7 +216,7 @@ cambio y en ambos idiomas (`messages/{es,en}/legal.json`, fecha en `src/lib/info
   un `mise.toml`).
 - El valor por defecto de `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` (se fija en 30 de todos modos).
 - El número de saltos de `X-Forwarded-For` que añade Railway.
-- `max_connections` de Neon con 0,25 CU frente a `DATABASE_POOL_MAX` × instancias + los cron.
+- `max_connections` de Neon con 0,25 CU frente a `DATABASE_POOL_MAX` (20) × instancias + los cron. Si no alcanza, bajar el pool del servicio web antes que subir el cómputo, y mirar `db_pool_queries_in_flight` en `/api/metrics`.
 - El costo del historial de restauración en Neon (la página de precios no publica una tarifa aparte).
 
 ## Fuentes de precios (consultadas el 2026-12-24)

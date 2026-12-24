@@ -1,7 +1,15 @@
 // Configuración del pool de Postgres (openspec: fix-cold-ingest-pool-exhaustion, ADR 0063).
 
-/** Por defecto: varias worktrees y `next dev` comparten el mismo Postgres local. */
-export const DEFAULT_POOL_MAX = 5;
+/**
+ * Por defecto, 20 (docs/06-operations/load-testing.md, «Pool de Postgres: 5 frente a 20»): un render de página lanza unas
+ * veinte consultas en paralelo, y con 5 la espera de conexión era la mayor parte del tiempo de cada página. Varias worktrees
+ * y `next dev` comparten el Postgres local (100 conexiones): por eso las conexiones ociosas se cierran solas
+ * (`IDLE_CONNECTION_TIMEOUT_S`) en vez de quedar retenidas tras una ráfaga.
+ */
+export const DEFAULT_POOL_MAX = 20;
+
+/** Segundos sin uso tras los que postgres.js cierra una conexión del pool (`idle_timeout`); se reabre al necesitarla. */
+export const IDLE_CONNECTION_TIMEOUT_S = 60;
 
 /**
  * Con ninguna transacción esperando la red, 60 s sin sentencias solo puede ser un error: Postgres la aborta y la
@@ -31,7 +39,7 @@ function parsePositiveInt(name: string, raw: string | undefined, fallback: numbe
   return value;
 }
 
-/** `DATABASE_POOL_MAX`: entero positivo; vacío o ausente → 5. */
+/** `DATABASE_POOL_MAX`: entero positivo; vacío o ausente → 20. */
 export function parsePoolMax(raw: string | undefined): number {
   return parsePositiveInt("DATABASE_POOL_MAX", raw, DEFAULT_POOL_MAX);
 }
