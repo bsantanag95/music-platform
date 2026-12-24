@@ -84,6 +84,10 @@ audiencia y notas. El dueño SHALL ver su nota real de cada disco, discreta; el 
 - **WHEN** el dueño arrastra un disco y lo suelta sobre otro disco de A
 - **THEN** queda en A justo antes de ese disco
 
+#### Scenario: Arrastrar hasta un nivel fuera de la pantalla
+- **WHEN** el dueño arrastra un disco de la bandeja y lo acerca al borde superior de la pantalla (bajo la cabecera fija)
+- **THEN** la página sube sola, más rápido cuanto más cerca del borde, hasta que puede soltarlo en S; lo mismo hacia abajo
+
 #### Scenario: Mover a F
 - **WHEN** el dueño abre "Mover a…" en un disco de E
 - **THEN** el menú ofrece F, y elegirlo lo pasa al final de F

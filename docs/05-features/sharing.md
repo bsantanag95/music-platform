@@ -279,6 +279,8 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 - **Se puede prellenar desde tus valoraciones** — es la innovación respecto de las tier lists genéricas:
   eliges "Discografía de Metallica" y los discos caen solos en su nivel según tu nota; los no valorados
   quedan en la bandeja **"Sin escuchar / sin valorar"**. Después se arrastra a gusto.
+  Al arrastrar cerca del borde superior (bajo la cabecera) o inferior, la página se desplaza sola
+  (`use-drag-autoscroll.ts`): el arrastre nativo apenas lo hace y la cabecera fija tapa su franja.
 - **La tier list no escribe valoraciones.** Mover un disco de A a S no cambia tu nota (es una lámina,
   no un formulario de valoración; §8 D8). Con las notas encendidas, la página muestra la nota real de cada disco
   como una insignia chica sobre la carátula (tocar el disco lleva a su página, así que no puede depender de tocarlo);
