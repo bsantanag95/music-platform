@@ -16,6 +16,7 @@ import {
   isAllowedLicense,
   photoFileOf,
   placeIdOf,
+  photoAuthorOf,
   plainText,
   summaryOf,
 } from "./mappers";
@@ -145,6 +146,30 @@ describe("foto de Commons", () => {
     });
   });
 
+  it("el autor no lleva la etiqueta «Credit:» con la que algunos archivos encabezan el campo", () => {
+    const image = {
+      query: {
+        pages: [
+          {
+            title: "File:Banda.jpg",
+            imageinfo: [
+              {
+                url: "https://upload.wikimedia.org/banda.jpg",
+                thumburl: "https://upload.wikimedia.org/thumb/banda.jpg/500px-banda.jpg",
+                descriptionurl: "https://commons.wikimedia.org/wiki/File:Banda.jpg",
+                extmetadata: {
+                  LicenseShortName: { value: "CC BY-SA 2.5" },
+                  Artist: { value: "<p>Credit:<br><b>The Howlin' Wolf<br></b></p>" },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    } as CommonsImageInfoResponse;
+    expect(decidePhoto("Banda.jpg", image)).toMatchObject({ status: "accepted", photo: { author: "The Howlin' Wolf", license: "CC BY-SA 2.5" } });
+  });
+
   it("acepta CC BY 2.0 de Flickr y limpia el HTML del autor", () => {
     const decision = decidePhoto("x.jpg", monLaferteImage as CommonsImageInfoResponse);
     expect(decision.status === "accepted" && decision.photo.author).toBe("Secretaría de Cultura Ciudad de México from México");
@@ -183,6 +208,18 @@ describe("foto de Commons", () => {
 
   it("un archivo borrado cuenta como faltante", () => {
     expect(decidePhoto("x.jpg", { query: { pages: [{ title: "File:x.jpg", missing: true }] } })).toEqual({ status: "missing" });
+  });
+
+  it("photoAuthorOf quita la etiqueta «Credit:» del principio y nada más", () => {
+    expect(photoAuthorOf("<p>Credit:<br><b>The Howlin' Wolf<br></b></p>")).toBe("The Howlin' Wolf");
+    expect(photoAuthorOf("Credit: Ana")).toBe("Ana");
+    expect(photoAuthorOf("  credits :  Ana  ")).toBe("Ana");
+    // Solo la etiqueta del principio: un nombre que la contiene queda igual.
+    expect(photoAuthorOf("Creditos Foto Studio")).toBe("Creditos Foto Studio");
+    expect(photoAuthorOf("Ana (Credit: Bruno)")).toBe("Ana (Credit: Bruno)");
+    expect(photoAuthorOf("Credit:")).toBeNull();
+    expect(photoAuthorOf("")).toBeNull();
+    expect(photoAuthorOf(undefined)).toBeNull();
   });
 
   it("plainText decodifica entidades y recorta", () => {
