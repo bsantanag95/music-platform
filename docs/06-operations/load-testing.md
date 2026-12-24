@@ -1,0 +1,172 @@
+# Pruebas de carga (k6)
+
+Fase 3 de la auditoría de testing (`testing-strategy.md`). Decisión y alternativas en el ADR 0095; change `add-load-tests`.
+
+Miden una instancia de la app (`next start`, build de producción) sobre una **base dedicada** con un catálogo sintético
+grande, sin salida a internet. Responden a tres preguntas: cuántas personas aguanta, qué se agota primero y si algo crece
+sin parar. **No corren en el CI de cada push**: se lanzan a mano o con el workflow «Pruebas de carga» (`workflow_dispatch`).
+
+## Cómo correrlas
+
+1. Instala k6 una vez. Es un binario aparte, no una dependencia npm:
+
+   ```powershell
+   winget install GrafanaLabs.k6
+   ```
+
+   En otros sistemas: <https://grafana.com/docs/k6/latest/set-up/install-k6/>. Si no queda en el `PATH`, define `K6_BIN`.
+
+2. Crea y siembra la base dedicada (una vez, o cuando cambie el esquema):
+
+   ```powershell
+   pnpm run load -- --setup --reset
+   ```
+
+   - Crea `music_platform_loadtest` en el mismo servidor que `DATABASE_URL` (u otra base con `LOAD_DATABASE_URL`). El nombre
+     **debe llevar la palabra `loadtest`**: con cualquier otro, aborta antes de tocar nada.
+   - Aplica las migraciones y siembra el tamaño `LOAD_SCALE`:
+     - `m` (por defecto, el de referencia): 3 000 artistas, 30 000 discos, 300 000 canciones, 1 000 personas, 150 000
+       valoraciones, 15 000 favoritos, 1 000 listas y 10 torneos. Tarda unos 80 s.
+     - `s`: un sexto, unos 15 s.
+   - La siembra es determinista (`LOAD_SEED`, fija por defecto).
+   - Escribe `load/.data/targets.json` con los ids que recorre k6.
+
+3. Corre un escenario, siempre empezando por `smoke`:
+
+   ```powershell
+   pnpm run load -- smoke
+   ```
+
+   - Compila; con `LOAD_SKIP_BUILD=1` reutiliza el `.next` si el código no cambió.
+   - Levanta el servidor en el puerto 3190 (`LOAD_PORT`) y corre k6.
+   - Lee `/api/metrics` cada 10 s y apaga el servidor al terminar, también si k6 falla.
+   - Sale con el código de k6.
+
+| Escenario | Perfil | Para qué |
+|---|---|---|
+| `smoke` | 2 usuarios virtuales, 1 min | Que cada paso del recorrido funcione. Va antes que cualquier otro |
+| `load` | sube a 30 en 2 min, 10 min arriba, baja en 1 min | Capacidad sostenida: la línea base |
+| `stress` | escalones de 25 cada 3 min hasta 200 | Qué se agota primero |
+| `spike` | de 5 a 150 en 10 s, 2 min arriba, vuelve a 5 | Si el backpressure aguanta un pico y se recupera |
+| `soak` | 20 durante 60 min | Si algo crece sin parar: memoria, conexiones, colas |
+
+Los perfiles se ajustan con variables de entorno:
+
+- `LOAD_VUS`, `LOAD_DURATION`;
+- en `stress`, `LOAD_STEPS`, `LOAD_STEP_VUS` y `LOAD_STEP_DURATION`;
+- en todos, `LOAD_SIGNED_IN_SHARE` (proporción con sesión, 0.2), `LOAD_THINK_MIN` y `LOAD_THINK_MAX` (pausa de lectura, 1–5 s).
+
+Para que k6 no le quite CPU al servidor, puedes correrlo desde otra máquina contra un servidor ya levantado. En ese caso
+`LOAD_BASE_URL` apunta al servidor y, si quieres las métricas, `LOAD_METRICS_TOKEN` lleva su `METRICS_TOKEN`.
+
+## Qué hace el recorrido
+
+`load/lib/journey.js`, común a los cinco escenarios:
+
+- **Sin sesión (~80 %)**:
+  - Inicio y Explorar;
+  - dos sugerencias del buscador, de artista y de álbum;
+  - la página de búsqueda;
+  - un artista, un disco y una canción;
+  - un torneo;
+  - en una de cada cuatro vueltas, la imagen para compartir del disco.
+- **Con sesión (~20 %, los usuarios virtuales 2, 7, 12…)**:
+  - entra una vez con su persona sintética (`load_0001`…);
+  - abre un disco y lo valora;
+  - añade otro disco a su lista;
+  - mira la actividad.
+
+Detalles del tráfico:
+
+- **IP propia por usuario virtual.** Cada uno manda su propio `X-Forwarded-For` y el servidor confía en un proxy
+  (`AUTH_TRUSTED_PROXY=1`). Así los límites de entrada por IP trabajan como en producción.
+- **Respuestas esperadas.**
+  - Las 429 se cuentan aparte (`rate_limited`).
+  - Las 404 y 409 (el disco ya estaba en la lista) no son errores.
+- **Redirecciones.** Las páginas siguen la redirección a su URL canónica, como un navegador.
+- **Sin internet.** El servidor corre sin user agents externos, como los E2E. Todo lo que depende de MusicBrainz, Wikimedia o
+  ListenBrainz se mide en su modo degradado.
+
+## Cuándo falla una corrida
+
+Mientras no haya umbrales de tiempo (ver «Umbrales» abajo), una corrida falla solo por:
+
+- una respuesta **5xx** o un error de red (`http_req_failed` debe quedar en 0);
+- un **check de contenido**. En `smoke` deben pasar el 100 %; en el resto, el 99 %.
+
+Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no fallan nada.
+
+## Qué guarda cada corrida
+
+`load/.results/<escenario>-<AAAAMMDD-HHMMSS>/` (fuera de git; en CI, un artefacto de 30 días):
+
+| Archivo | Contenido |
+|---|---|
+| `summary.json` | Resumen de k6: percentiles globales y por grupo (`http_req_duration{group:…}`), checks, `rate_limited` |
+| `metrics.jsonl` | Una lectura de `/api/metrics` cada 10 s, sin las cubetas de los histogramas: memoria, CPU, retraso del event loop, colas, trabajo en segundo plano, latencia media por ruta (`_sum`/`_count`) |
+| `server-stderr.log` | Registro del servidor (avisos, peticiones lentas, errores) |
+| `meta.json` | Escenario, commit, tamaño y semilla del catálogo, y la máquina (los tiempos son de esa máquina) |
+
+## Línea base (2026-12-24)
+
+- **Corrida:** `load` con el catálogo `m`, 30 usuarios virtuales durante 13 min. k6 y el servidor compartían la máquina: Intel
+  i5-8300H (8 hilos), 16 GB, Windows 11. Commit `27321467` (main antes de este cambio).
+- **Resultado:**
+  - 9 511 peticiones (12 por segundo) y 911 recorridos completos;
+  - **0 errores 5xx** y 12 976 de 12 976 checks bien;
+  - ninguna 429.
+
+| Grupo | p50 | p90 | p95 | p99 | máx |
+|---|---|---|---|---|---|
+| `search` (página `/search`) | **3,15 s** | 5,64 s | 6,32 s | 8,05 s | 9,73 s |
+| `home` | 498 ms | 832 ms | 924 ms | 1,36 s | 2,62 s |
+| `album` | 211 ms | 778 ms | 1,08 s | 1,96 s | 4,75 s |
+| `song` | 237 ms | 717 ms | 949 ms | 1,60 s | 4,52 s |
+| `tournament` | 201 ms | 692 ms | 890 ms | 2,13 s | 3,62 s |
+| `list-add` | 165 ms | 629 ms | 839 ms | 1,40 s | 2,73 s |
+| `explore` | 206 ms | 682 ms | 822 ms | 1,46 s | 3,26 s |
+| `artist` | 130 ms | 550 ms | 736 ms | 1,21 s | 2,14 s |
+| `activity` | 205 ms | 459 ms | 578 ms | 1,20 s | 2,35 s |
+| `share-image` | 211 ms | 415 ms | 506 ms | 649 ms | 869 ms |
+| `rate` | 74 ms | 349 ms | 451 ms | 711 ms | 1,45 s |
+| `suggest` | 62 ms | 240 ms | 328 ms | 548 ms | 1,16 s |
+| `login` | 82 ms | 107 ms | 111 ms | 114 ms | 115 ms |
+
+### Lo que dejó ver
+
+1. **La búsqueda está limitada por la cola de MusicBrainz, no por el servidor.**
+   - Cada búsqueda hace una petición en primer plano a MusicBrainz. La cola compartida (≥ 1,1 s entre peticiones, ADR 0067) la
+     hizo esperar **2,8 s de media**: 590 peticiones, 1 632 s de espera.
+   - Aquí la petición falla enseguida porque no hay user agent, pero la espera de turno es la misma que en producción, donde
+     además se suma la respuesta de MusicBrainz.
+   - Con 30 personas la cola ya va al límite. Con más gente que busca a la vez, la espera crece sin tope hasta que el
+     backpressure (ADR 0065) la corta.
+   - Mientras tanto el servidor estaba holgado: CPU media ≈ 0,6 núcleos y retraso del event loop p99 < 0,1 s en régimen.
+2. **El trabajo en segundo plano se satura y descarta tareas, como promete el ADR 0065.**
+   - Las páginas encolan enriquecimientos que esperan turno en la misma cola de MusicBrainz.
+   - Hubo 574 tareas descartadas por saturación y 500 en espera durante la meseta.
+   - No hubo errores visibles: es la degradación prevista, pero confirma que la cola de MusicBrainz es el recurso que se agota
+     primero.
+3. **Memoria.**
+   - El RSS subió de 460 MB a 1,5 GB en los primeros 8 minutos y se mantuvo ahí. El heap usado oscila entre 400 MB y 1,1 GB:
+     el recolector trabaja.
+   - Al bajar la carga, el RSS volvió a 760 MB.
+   - Hace falta una corrida `soak` para descartar una fuga lenta.
+4. **Un error repetido en el registro.** `TypeError: controller[kState].transformAlgorithm is not a function` aparece unas
+   1 600 veces, sin respuestas 5xx. Sale del streaming de respuestas de Next en este runtime y queda para investigar aparte.
+5. **No hay métrica del pool de Postgres.** `/api/metrics` no expone conexiones activas ni en espera, así que esta prueba no
+   puede mostrar si el pool se agota. Habría que añadir una métrica (ADR 0071) antes de la corrida de `stress`.
+6. **La escritura más lenta es «añadir a la lista»**: 252 ms de media y picos de 1–2,6 s, frente a 118 ms al valorar.
+
+## Umbrales (pendiente de decisión)
+
+Propuesta a partir de la línea base, para fijarla en un cambio posterior. El p95 medido, con margen, por grupo:
+
+- **Páginas** (`home`, `album`, `song`, `artist`, `explore`, `tournament`, `activity`): p95 < 1,5 s.
+- **API de escritura** (`rate`, `list-add`): p95 < 1 s.
+- **Sugerencias** (`suggest`): p95 < 500 ms.
+- **Imagen para compartir** (`share-image`): p95 < 1 s.
+- **Búsqueda** (`search`): sin umbral hasta resolver el hallazgo 1. Un umbral hoy fallaría siempre o mediría la cola de
+  MusicBrainz, no la app.
+
+Se miden con 30 usuarios virtuales en `load` y con el catálogo `m`, en la máquina de referencia o una equivalente.

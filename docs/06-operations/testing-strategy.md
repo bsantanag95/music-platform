@@ -13,19 +13,20 @@ El detalle de cada pieza está en `verification.md` (verify, E2E, propiedades, C
 | **E2E** | Flujos completos | ✅ 9 flujos en Playwright contra un build de producción. **Bloquea desde 2026-12-06**: llevaba 22 corridas seguidas en verde con `continue-on-error` | `pnpm run test:e2e`, job `e2e` |
 | **Contract** | Compatibilidad entre servicios | ✅ Desde 2026-12-06: cliente↔servidor (cada respuesta de los tests de rutas y de los E2E contra el esquema del cliente) y proveedores (MusicBrainz, Wikimedia, ListenBrainz) | `contract-testing.md` |
 | **Chaos** | Tolerancia a fallos | ✅ Desde 2026-12-06 (ADR 0074): `chaos-external` (MusicBrainz 503, sin red o colgado; Wikimedia caído; cola saturada) y `chaos-db` (pool agotado, `statement_timeout`, `lock_timeout`, conexiones terminadas), con los route handlers reales y Postgres real | `smoke-tests.md`, job `integration` (bloquea) |
-| **Load** | Rendimiento bajo carga | ❌ Sin pruebas | Fase 3 |
-| **Stress** | Encontrar límites | ❌ No se conoce el límite real (peticiones por segundo, pool, memoria) | Fase 3 |
-| **Spike** | Aumentos repentinos | ❌ El backpressure no se ha probado con un pico real | Fase 3 |
-| **Soak** | Degradación prolongada | ❌ No se ha medido; `/api/metrics` (ADR 0071) ya publica memoria, event loop y colas | Fase 3 |
+| **Load** | Rendimiento bajo carga | ✅ Desde 2026-12-24 (ADR 0095): k6 contra un build de producción sobre una base dedicada con catálogo sintético; línea base medida (30 usuarios, 0 errores; la búsqueda, limitada por la cola de MusicBrainz) | `load-testing.md`, `pnpm run load -- load` (a mano) |
+| **Stress** | Encontrar límites | 🟡 Escenario `stress` listo, sin corrida de referencia: antes conviene una métrica del pool de Postgres | `load-testing.md` (a mano) |
+| **Spike** | Aumentos repentinos | 🟡 Escenario `spike` listo, sin corrida de referencia | `load-testing.md` (a mano) |
+| **Soak** | Degradación prolongada | 🟡 Escenario `soak` listo; la línea base vio el RSS estabilizarse en 1,5 GB, falta la corrida de 60 min | `load-testing.md` (a mano) |
 
 ## Plan
 
 1. **Contratos y E2E bloqueante**: hecho (2026-12-06, ADR 0073). Ver `contract-testing.md`.
 2. **Tolerancia a fallos (chaos)**: hecho (2026-12-06, ADR 0074). Ver la sección siguiente.
-3. **Carga, estrés, pico y resistencia**: escenarios de **k6** (binario aparte, sin dependencias npm) contra `next start` y un
-   catálogo sintético grande en la BD de scratch, sin salida a internet, leyendo `/api/metrics` durante la prueba. Se lanzan a
-   mano o en un workflow nocturno (`workflow_dispatch`), no en cada PR: son lentos, y en un runner compartido los tiempos no son
-   fiables.
+3. **Carga, estrés, pico y resistencia**: hecho (2026-12-24, ADR 0095). Escenarios de **k6** (binario aparte, sin dependencias
+   npm) contra `next start` sin salida a internet, sobre una base dedicada `…loadtest…` (no la de scratch) con un catálogo
+   sintético grande, leyendo `/api/metrics` durante la prueba. Se lanzan a mano o con el workflow `load.yml`
+   (`workflow_dispatch`), nunca en cada PR: son lentos, y en un runner compartido los tiempos no son fiables. Primero la línea
+   base, después los umbrales. Ver `load-testing.md`.
 
 ## Tolerancia a fallos
 
@@ -59,6 +60,6 @@ Ya tenían prueba propia: el drenaje ante `SIGTERM` (`pnpm run check:shutdown`, 
 | fast-check | Propiedades de funciones puras | En uso |
 | Playwright | E2E | En uso |
 | zod (esquemas del cliente y de proveedor) | Contratos | En uso; no hace falta Pact: hay un solo consumidor (el propio cliente) y el contrato ya vive en el código |
-| k6 | Carga, estrés, pico, resistencia | Recomendada (fase 3) |
+| k6 | Carga, estrés, pico, resistencia | En uso (ADR 0095), binario aparte, a mano o por `workflow_dispatch` |
 | Inyección dentro del proceso (`scripts/smoke-lib/chaos.ts`) | Tolerancia a fallos | En uso (ADR 0074) |
 | Toxiproxy | Fallos de red reales entre procesos | Opcional, solo si la inyección dentro del proceso no alcanza |
