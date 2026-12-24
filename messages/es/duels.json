@@ -674,6 +674,7 @@
     },
     "visibility": {
       "bracket": "Solo lo ves tú",
+      "officialBracket": "Nace sin publicar",
       "live": "Es público y no se edita después",
       "league": "Es pública y empieza al crearla"
     },
@@ -686,6 +687,7 @@
     },
     "submit": {
       "bracket": "Crear cuadro",
+      "officialBracket": "Crear torneo oficial",
       "live": "Publicar torneo",
       "league": "Publicar liga"
     },

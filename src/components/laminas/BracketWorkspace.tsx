@@ -114,7 +114,8 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
             <h1 className="break-words font-display text-3xl font-bold text-paper sm:text-4xl">{bracket.title}</h1>
             <p className="font-body text-base text-paper-muted">
               {t(`summary.${participantKind(bracket.entityType, bracket.instrument)}`, { count: bracket.items.length })}, {t(`summary.${bracket.layout}`)}.
-              {bracket.official ? "" : ` ${t(`audience.hint.${bracket.audience}`)}`}
+              {/* Un cuadro visible para otros ya lo dice en «Quién lo ve», debajo: aquí solo el privado, que no lo muestra hasta terminarlo. */}
+              {bracket.official || bracket.audience !== "private" ? "" : ` ${t(`audience.hint.${bracket.audience}`)}`}
             </p>
             {bracket.official ? <p className="w-fit rounded border border-amber/60 px-2 py-0.5 font-data text-xs text-amber">{t("official.badge")}</p> : null}
           </div>

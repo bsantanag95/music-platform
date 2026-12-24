@@ -16,6 +16,7 @@ import { withClientMessages } from "@/i18n/client-messages";
 import { TOURNAMENT_SAVE_PARAM } from "@/lib/laminas/intent";
 import { participantKind } from "@/lib/musicians";
 import { isValidUuid } from "@/lib/validation";
+import { userHasPermission } from "@/services/auth/authorization";
 import { resolveSession } from "@/services/auth/sessions";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { getTournamentPage, tournamentPreviewBracket, type TournamentPage as TournamentPageData } from "@/services/tournaments/tournaments";
@@ -76,6 +77,9 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
   const invitationFrom = page.brackets[0]?.id;
   // Sin sesión se juega aquí mismo, sobre los participantes del torneo.
   const preview = viewerId ? null : await tournamentPreviewBracket(page, title);
+  // Quien publica los oficiales llega desde aquí a sus controles (publicar, retirar, borrar), que viven en la página del cuadro oficial.
+  const manageHref =
+    page.officialBracketId && viewerId && (await userHasPermission(viewerId, "editorial.publish")) ? `/me/cards/${page.officialBracketId}` : null;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:py-10">
@@ -96,6 +100,11 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{title}</h1>
         <p className="font-data text-sm text-paper-muted">{t("plays", { count: page.plays })}</p>
+        {manageHref ? (
+          <Link href={manageHref} className="w-fit font-data text-xs text-amber underline underline-offset-4">
+            {t("manageOfficial")}
+          </Link>
+        ) : null}
       </header>
 
       <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">

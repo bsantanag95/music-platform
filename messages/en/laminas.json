@@ -596,6 +596,7 @@
     },
     "plays": "{count, plural, =0 {Nobody has played it yet} one {# play} other {# plays}}",
     "official": "Official",
+    "manageOfficial": "Manage the official tournament",
     "ctaTitle": "Play this tournament",
     "ctaText": "Same entrants, your picks. Your hand-made picks count toward the community bracket, without your name.",
     "ctaTextSignedOut": "Same entrants, your picks. Play without an account; to make your hand-made picks count toward the community bracket (without your name), save it with an account.",

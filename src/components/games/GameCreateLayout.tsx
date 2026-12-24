@@ -15,6 +15,7 @@ const NEED_MS = 1_600;
 
 export function GameCreateLayout({
   kind,
+  copy = kind,
   title,
   titleMax = 100,
   onTitle,
@@ -29,6 +30,8 @@ export function GameCreateLayout({
   children,
 }: {
   kind: GameKind;
+  /** Qué textos de «quién lo ve» y del botón usar: los de `kind` salvo un torneo oficial, que nace sin publicar. */
+  copy?: GameKind | "officialBracket";
   title: string;
   titleMax?: number;
   onTitle: (title: string) => void;
@@ -108,7 +111,7 @@ export function GameCreateLayout({
                 {statusText}
               </p>
               <p className="flex items-center gap-2 font-body text-sm leading-snug text-paper-muted">
-                {t(`visibility.${kind}`)}
+                {t(`visibility.${copy}`)}
                 <HelpTip field={t("visibilityField")}>{visibilityHelp}</HelpTip>
               </p>
             </div>
@@ -120,7 +123,7 @@ export function GameCreateLayout({
                 status.ok ? "bg-amber text-ink hover:bg-amber-hover" : "bg-ink-border text-paper hover:bg-paper-muted/30"
               }`}
             >
-              {pending ? t("pending") : t(`submit.${kind}`)}
+              {pending ? t("pending") : t(`submit.${copy}`)}
             </button>
           </div>
         </div>

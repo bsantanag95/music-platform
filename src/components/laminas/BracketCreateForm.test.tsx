@@ -106,7 +106,10 @@ describe("torneo oficial (add-official-tournaments)", () => {
     await pick(user, "Ratt", "Dokken", "Warrant", "Poison");
     // Las notas del admin no siembran: queda el orden en que se eligieron.
     await waitFor(() => expect(firstRound()[0]).toMatch(/Ratt.*Poison/));
-    await user.click(submit());
+    // Nace sin publicar, no «solo lo ves tú», y el botón dice lo que crea.
+    expect(screen.getByText("Nace sin publicar")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Crear cuadro" })).not.toBeInTheDocument();
+    await user.click(press("Crear torneo oficial"));
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ official: true, source: { type: "picked", targetIds: [id(1), id(2), id(3), id(4)] } }));
     expect(mocks.push).toHaveBeenCalledWith("/me/cards/b1");
   });
@@ -127,10 +130,12 @@ describe("torneo oficial (add-official-tournaments)", () => {
   });
 
   it("un cuadro propio no manda la opción", async () => {
+    // Textos de siempre en un cuadro propio, aunque se pueda publicar como oficial.
     const user = userEvent.setup();
     renderWithIntl(<BracketCreateForm canPublishOfficial />);
     await user.click(press("Artistas"));
     await pick(user, "Ratt", "Dokken", "Warrant", "Poison");
+    expect(screen.getByText("Solo lo ves tú")).toBeInTheDocument();
     await user.click(submit());
     expect(mocks.create.mock.calls[0]![0]).not.toHaveProperty("official");
   });
@@ -230,7 +235,7 @@ describe("fuentes del catálogo (add-tournament-entrant-sources)", () => {
     await choose(user, "Edición", "2025");
     await choose(user, "Categoría", "Álbum del año (5)");
     expect(await screen.findByText(/Se cargaron 5 participantes/)).toBeInTheDocument();
-    await user.click(submit());
+    await user.click(press("Crear torneo oficial"));
     // Un torneo oficial no se siembra con las notas del admin: queda el orden de la fuente.
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ official: true, source: { type: "picked", targetIds: five.map((entry) => entry.id) } }));
   });
