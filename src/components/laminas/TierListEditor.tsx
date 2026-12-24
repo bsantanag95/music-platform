@@ -11,6 +11,7 @@ import type { TierListDetail, TierListItem, UpdateTierListRequest } from "@/lib/
 import { TRAY_GROUP, locateItem, moveItem, removeFromArrangement, shiftItem, type TierArrangement } from "@/lib/laminas/tier-arrangement";
 import { TIER_COUNT, TIER_LABEL_MAX, TIER_LIST_MAX_ITEMS, tierBand } from "@/lib/laminas/tiers";
 import { scaleScore } from "@/lib/share/score-scale";
+import { useDragAutoscroll } from "./use-drag-autoscroll";
 import { CoverHoverLabel, HOVER_LABEL_GROUP } from "./CoverHoverLabel";
 import { LaminaFinishPanel } from "./LaminaFinishPanel";
 
@@ -58,6 +59,7 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
   const [announcement, setAnnouncement] = useState("");
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  const autoscroll = useDragAutoscroll();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [query, setQuery] = useState("");
   const focusAfter = useRef<string | null>(null);
@@ -200,8 +202,12 @@ export function TierListEditor({ initial, ownerUsername }: { initial: TierListDe
           onDragStart={(event) => {
             event.dataTransfer.setData("text/plain", item.id);
             event.dataTransfer.effectAllowed = "move";
+            autoscroll.start();
           }}
-          onDragEnd={() => setDragOver(null)}
+          onDragEnd={() => {
+            setDragOver(null);
+            autoscroll.stop();
+          }}
           onClick={(event) => setMenu({ itemId: item.id, anchor: event.currentTarget.getBoundingClientRect() })}
           className={`${HOVER_LABEL_GROUP} block size-14 cursor-grab rounded outline-offset-2 active:cursor-grabbing`}
         >
