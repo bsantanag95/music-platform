@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listBlocks } from "@/services/social/blocking";
 import { UserList } from "@/components/social/UserList";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("users");
+  return { title: t("blocksTitle") };
+}
 
 async function BlocksPage() {
   const t = await getTranslations("users");

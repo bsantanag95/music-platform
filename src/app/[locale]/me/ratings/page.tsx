@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyRatings } from "@/services/ratings/my-ratings";
@@ -5,6 +6,11 @@ import { MyRatingsFiltersSchema, type MyRatingsFilters } from "@/lib/api/schemas
 import { MyRatingsList } from "@/components/ratings/MyRatingsList";
 import { RATINGS_PAGE_SIZE } from "@/components/ratings/ratings-shared";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("ratings");
+  return { title: t("title") };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

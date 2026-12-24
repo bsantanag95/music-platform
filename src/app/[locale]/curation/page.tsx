@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CorrectionsSection } from "@/components/catalog-reports/CorrectionsSection";
 import { CurationConsole } from "@/components/catalog-reports/CurationConsole";
@@ -9,6 +10,11 @@ import { requirePagePermission } from "@/services/auth/page-auth";
 import { listCorrections } from "@/services/catalog-reports/corrections";
 import { listCatalogReports } from "@/services/catalog-reports/curation";
 import { listLinkCandidates } from "@/services/catalog/manual-release-linking";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common.curationConsole");
+  return { title: t("title") };
+}
 
 // Curación de los reportes de datos (openspec: add-catalog-data-reports). Solo `catalog.curate`: quien no lo tiene
 // vuelve al inicio.

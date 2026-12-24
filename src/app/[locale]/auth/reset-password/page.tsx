@@ -7,7 +7,10 @@ import { withClientMessages } from "@/i18n/client-messages";
 
 // El token viaja en el query string: evitar que se filtre por `Referer` a
 // terceros al abrir el link desde el correo.
-export const metadata: Metadata = { referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return { title: t("resetTitle"), referrer: "no-referrer" };
+}
 
 async function ResetPasswordPage({
   searchParams,

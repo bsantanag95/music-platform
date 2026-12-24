@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requirePagePermission } from "@/services/auth/page-auth";
 import { getUserPermissions } from "@/services/auth/authorization";
@@ -12,6 +13,11 @@ import {
   TemplatesAdminResponseSchema,
 } from "@/lib/api/schemas/editorial";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common.adminConsole");
+  return { title: t("title") };
+}
 
 async function AdminPage() {
   const t = await getTranslations("common.adminConsole");

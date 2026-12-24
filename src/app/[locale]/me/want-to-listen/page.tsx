@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyWantToListen } from "@/services/want-to-listen/want-to-listen";
@@ -6,6 +7,11 @@ import { WantToListenList } from "@/components/want-to-listen/WantToListenList";
 import { parseWantToListenFilters } from "@/components/want-to-listen/want-to-listen-shared";
 import type { RawSearchParams } from "@/lib/search-params";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("wantToListen");
+  return { title: t("title") };
+}
 
 async function WantToListenPage({
   searchParams,

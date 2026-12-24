@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTimeZone, getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyDiary } from "@/services/diary/diary";
@@ -12,6 +13,11 @@ import { Link } from "@/i18n/navigation";
 import { currentYearIn, listYearsWithListens } from "@/services/laminas/year";
 import { YearInvitationCard } from "@/components/laminas/YearInvitationCard";
 import { yearInvitationForRequest } from "@/lib/year-invitation-request";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("diary");
+  return { title: t("title") };
+}
 
 const RAIL_TO_LOG = 4;
 

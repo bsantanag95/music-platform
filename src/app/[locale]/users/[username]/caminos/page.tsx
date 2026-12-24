@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { readPageParam } from "@/lib/api/pagination";
 import { notFound } from "next/navigation";
@@ -10,6 +11,12 @@ import { CaminoProfileCard } from "@/components/camino/CaminoProfileCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { redirectIfRenamed } from "@/services/profiles/renamed-redirect";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username } = await params;
+  const t = await getTranslations("users");
+  return { title: t("meta.caminos", { name: `@${username}` }) };
+}
 
 interface PageProps {
   params: Promise<{ username: string }>;

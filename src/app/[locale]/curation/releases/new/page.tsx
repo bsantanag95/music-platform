@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ManualReleaseForm } from "@/components/catalog-reports/ManualReleaseForm";
@@ -5,6 +6,11 @@ import { withClientMessages } from "@/i18n/client-messages";
 import { isValidUuid } from "@/lib/validation";
 import { requirePagePermission } from "@/services/auth/page-auth";
 import { getManualReleaseDraft } from "@/services/catalog/manual-releases";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common.curationConsole.manual");
+  return { title: t("newTitle") };
+}
 
 // Cargar un disco a mano (openspec: add-manual-releases). Desde la discografía de un artista (`?artist=`) o desde un
 // "Falta un disco" (`&report=`), con sus datos ya puestos. Solo `catalog.curate`.

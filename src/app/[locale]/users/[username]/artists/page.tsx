@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -8,6 +9,12 @@ import { listProfileFollowedArtists } from "@/services/profiles/exploration";
 import { getProfileAffinity } from "@/services/profiles/affinity";
 import { ArtistTile } from "@/components/profiles/ArtistTile";
 import { redirectIfRenamed } from "@/services/profiles/renamed-redirect";
+
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username } = await params;
+  const t = await getTranslations("users");
+  return { title: t("explorationFullTitle", { name: `@${username}` }) };
+}
 
 interface PageProps {
   params: Promise<{ username: string }>;

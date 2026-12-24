@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { getTimeZone, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { hasNewReleases, listNotificationGroups } from "@/services/notifications/read";
 import { NotificationsView } from "@/components/notifications/NotificationsView";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("notifications");
+  return { title: t("page.title") };
+}
 
 // Bandeja completa (openspec: add-notifications-core, D8;
 // add-notification-milestones-and-releases, D8). La primera página de "Para ti"

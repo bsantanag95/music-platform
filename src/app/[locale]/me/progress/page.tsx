@@ -1,4 +1,5 @@
-import { getTimeZone } from "next-intl/server";
+import type { Metadata } from "next";
+import { getTimeZone, getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyArtistJourneys } from "@/services/artist-journeys/artist-journeys";
 import { listMyCaminos } from "@/services/camino/camino";
@@ -18,6 +19,11 @@ import {
   type ProgressTab,
 } from "@/components/progress/progress-tabs";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("camino");
+  return { title: t("hub.title") };
+}
 
 type RawParams = Record<string, string | string[] | undefined>;
 

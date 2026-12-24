@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listMyFavorites } from "@/services/favorites/favorites";
 import { FavoritesFiltersSchema, type FavoritesFilters } from "@/lib/api/schemas/favorites";
 import { FavoritesWall } from "@/components/favorites/FavoritesWall";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("favorites");
+  return { title: t("title") };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

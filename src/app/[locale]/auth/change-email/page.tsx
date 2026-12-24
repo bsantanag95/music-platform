@@ -6,7 +6,10 @@ import { findValidEmailChangeToken } from "@/services/auth/email-change";
 import { withClientMessages } from "@/i18n/client-messages";
 
 // El token viaja en el query string: evitar que se filtre por `Referer`.
-export const metadata: Metadata = { referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return { title: t("changeEmailTitle"), referrer: "no-referrer" };
+}
 
 // Confirmación del cambio de email desde el enlace del correo (spec
 // account-credentials). Como verify-email: pre-valida el token sin consumirlo y

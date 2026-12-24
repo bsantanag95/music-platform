@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { BracketWorkspace } from "@/components/laminas/BracketWorkspace";
 import { LaminaEditor } from "@/components/laminas/LaminaEditor";
@@ -13,12 +15,11 @@ import { actingBracketOwner } from "@/services/laminas/official";
 import { getOwnedLamina, ownedLaminaKind } from "@/services/laminas/laminas";
 import { getOwnedTierList } from "@/services/laminas/tiers";
 
-async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+// Una Lámina propia de cualquier tipo: el Top N, la tier list y el cuadro tienen cada uno su editor. Un admin abre los torneos
+// oficiales (de la cuenta curadora) como si fueran suyos (add-official-tournaments). Una vez por petición: la usan el título y la página.
+const loadOwnedLamina = cache(async (id: string) => {
   if (!isValidUuid(id)) notFound();
   const user = await requirePageUser();
-  // Una Lámina propia de cualquier tipo: el Top N, la tier list y el cuadro tienen cada uno su editor.
-  // Un admin abre los torneos oficiales (de la cuenta curadora) como si fueran suyos (add-official-tournaments).
   const owner = await actingBracketOwner(user.id, id);
   const loaded = await ownedLaminaKind(id, owner)
     .then(async (kind) =>
@@ -33,6 +34,17 @@ async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> })
       throw error;
     });
   if (!loaded) notFound();
+  return { user, loaded };
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { loaded } = await loadOwnedLamina((await params).id);
+  const title = loaded.kind === "tier" ? loaded.tierList.title : loaded.kind === "bracket" ? loaded.bracket.title : loaded.lamina.title;
+  return { title };
+}
+
+async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> }) {
+  const { user, loaded } = await loadOwnedLamina((await params).id);
 
   // El cuadro necesita el ancho de la página: con 16 participantes tiene siete columnas.
   if (loaded.kind === "bracket") {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requirePagePermission } from "@/services/auth/page-auth";
 import { listModerationReports } from "@/services/moderation-queries";
@@ -5,6 +6,11 @@ import { listSocialRestrictions } from "@/services/moderation-queries";
 import { ModerationConsole } from "@/components/moderation/ModerationConsole";
 import { ModerationReportsResponseSchema, SocialRestrictionsResponseSchema } from "@/lib/api/schemas/moderation";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common.moderationConsole");
+  return { title: t("title") };
+}
 
 async function ModerationPage() {
   const t = await getTranslations("common.moderationConsole");
