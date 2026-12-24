@@ -82,6 +82,42 @@ describe("createPacedQueue", () => {
     await expect(Promise.all(pending)).resolves.toHaveLength(6);
   });
 
+  it("con tope por llamada rechaza al momento lo que el tope general aún admitiría", async () => {
+    const queue = createPacedQueue(BASE);
+    const pending = Array.from({ length: 3 }, () => queue.run(() => Promise.resolve("ok")));
+    // Tres por delante: 3 s de espera, dentro del tope general (5 s) pero no del de la llamada (2 s).
+    await expect(queue.run(() => Promise.resolve("búsqueda"), { maxWaitMs: 2000 })).rejects.toMatchObject({ reason: "capped_wait" });
+    await expect(
+      (async () => {
+        const admitted = queue.run(() => Promise.resolve("sin tope"));
+        await vi.advanceTimersByTimeAsync(5000);
+        return admitted;
+      })(),
+    ).resolves.toBe("sin tope");
+    await expect(Promise.all(pending)).resolves.toHaveLength(3);
+  });
+
+  it("con tope por llamada sale de la cola si al cumplirse sigue esperando, sin gastar turno", async () => {
+    // La estimación no ve el turno compartido: otra instancia tiene los próximos 5 s.
+    const reserveSlot = vi.fn().mockResolvedValueOnce(0).mockResolvedValue(5000);
+    const queue = createPacedQueue({ ...BASE, reserveSlot });
+    const { started, task } = recorder();
+    void queue.run(task("a"));
+    const capped = queue.run(task("búsqueda"), { maxWaitMs: 2000 });
+    const rejection = expect(capped).rejects.toMatchObject({ reason: "capped_wait" });
+    await vi.advanceTimersByTimeAsync(2100);
+    await rejection;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started).toEqual(["a"]);
+  });
+
+  it("con tope por llamada, una tarea que ya tiene turno termina aunque tarde más que el tope", async () => {
+    const queue = createPacedQueue(BASE);
+    const slow = queue.run(() => new Promise((resolve) => setTimeout(() => resolve("lenta"), 3000)), { maxWaitMs: 1000 });
+    await vi.advanceTimersByTimeAsync(3100);
+    await expect(slow).resolves.toBe("lenta");
+  });
+
   it("el segundo plano no cuenta para la espera del primer plano", async () => {
     const queue = createPacedQueue({ ...BASE, backgroundMaxQueued: 50 });
     runInBackground(() => {

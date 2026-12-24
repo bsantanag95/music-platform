@@ -102,7 +102,7 @@ Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no
 
 | Archivo | Contenido |
 |---|---|
-| `summary.json` | Resumen de k6: percentiles globales y por grupo (`http_req_duration{group:…}`), checks, `rate_limited` |
+| `summary.json` | Resumen de k6: percentiles globales y por grupo, hasta el último byte (`http_req_duration{group:…}`) y hasta el primero (`http_req_waiting{group:…}`, lo que ya ve la persona en una página que transmite por partes, como la búsqueda); checks, `rate_limited` |
 | `metrics.jsonl` | Una lectura de `/api/metrics` cada 10 s, sin las cubetas de los histogramas: memoria, CPU, retraso del event loop, colas, trabajo en segundo plano, latencia media por ruta (`_sum`/`_count`) |
 | `server-stderr.log` | Registro del servidor (avisos, peticiones lentas, errores) |
 | `meta.json` | Escenario, commit, tamaño y semilla del catálogo, y la máquina (los tiempos son de esa máquina) |
@@ -142,6 +142,8 @@ Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no
    - Con 30 personas la cola ya va al límite. Con más gente que busca a la vez, la espera crece sin tope hasta que el
      backpressure (ADR 0065) la corta.
    - Mientras tanto el servidor estaba holgado: CPU media ≈ 0,6 núcleos y retraso del event loop p99 < 0,1 s en régimen.
+   - Medido después (sección «Búsqueda: primer byte y tope de espera»): lo local llega en el primer trozo y lo que espera es
+     solo la parte de MusicBrainz. Desde el ADR 0096 esa parte espera como mucho 4 s.
 2. **El trabajo en segundo plano se satura y descarta tareas, como promete el ADR 0065.**
    - Las páginas encolan enriquecimientos que esperan turno en la misma cola de MusicBrainz.
    - Hubo 574 tareas descartadas por saturación y 500 en espera durante la meseta.
@@ -226,6 +228,43 @@ Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no
 - **Límite que sigue vigente:** `DATABASE_POOL_MAX` × instancias + los cron ≤ `max_connections`. Se comprueba en el primer
   despliegue.
 
+## Búsqueda: primer byte y tope de espera (2026-12-24)
+
+### Qué ve la persona
+
+Ráfagas de búsquedas de artista distintas a la vez, contra un build de producción sin internet y la base de carga:
+
+| A la vez | Primer trozo, ya con lo local (p50) | Respuesta completa (p50 / p95) |
+|---|---|---|
+| 1 | 120 ms | 1,3 s |
+| 5 | 215 ms | 2,6 s / 4,9 s |
+| 15 | 872 ms | 8,1 s / 16 s |
+| 30 | 1,1 s | 2,4 s / 15,1 s |
+
+- **El primer trozo ya trae los resultados locales:** el nombre del artista va en él.
+- **Lo que espera es la parte de MusicBrainz:** la lista completa y el salto directo cuando hay una coincidencia exacta única.
+- **Con 15 o más búsquedas a la vez**, esa parte llegaba al tope general de 15 s (ADR 0065).
+
+### Con el tope de 4 s (ADR 0096)
+
+Corrida de `load` (catálogo `m`, 30 usuarios virtuales, pool de 20). La primera desde que el resumen mide también el primer
+byte por grupo:
+
+| `search` | Antes (pool 20, sin tope) | Con el tope de 4 s |
+|---|---|---|
+| Primer byte, p50 / p95 | — (no se medía) | 35 ms / 95 ms |
+| Respuesta completa, p50 | 4,04 s | 2,27 s |
+| Respuesta completa, p95 | 6,25 s | 4,21 s |
+| Respuesta completa, máx. | 8,37 s | 5,23 s |
+
+- **61 búsquedas se cortaron en los 4 s** (`capped_wait`) y se quedaron con lo local y el aviso.
+- **Sin respuestas 5xx y con el 100 % de los checks bien.**
+- **Las demás páginas salieron más lentas que en la corrida anterior con pool 20**, por ejemplo `album` p95 766 ms frente a
+  146 ms.
+  - El cambio no toca su camino: solo afecta a las búsquedas por texto en MusicBrainz.
+  - Durante esta corrida había otros procesos de Node y de Postgres activos en la máquina: la comparación de páginas entre
+    las dos corridas no es fiable. Para fijar umbrales hace falta una línea base nueva con la máquina en reposo.
+
 ## Umbrales (pendiente de decisión)
 
 Propuesta a partir de la línea base, para fijarla en un cambio posterior. El p95 medido, con margen, por grupo:
@@ -234,7 +273,7 @@ Propuesta a partir de la línea base, para fijarla en un cambio posterior. El p9
 - **API de escritura** (`rate`, `list-add`): p95 < 1 s.
 - **Sugerencias** (`suggest`): p95 < 500 ms.
 - **Imagen para compartir** (`share-image`): p95 < 1 s.
-- **Búsqueda** (`search`): sin umbral hasta resolver el hallazgo 1. Un umbral hoy fallaría siempre o mediría la cola de
-  MusicBrainz, no la app.
+- **Búsqueda** (`search`): el umbral va sobre el primer byte (`http_req_waiting{group:search}`), que es lo que la persona
+  ve, por ejemplo p95 < 500 ms. La respuesta completa mide la cola de MusicBrainz, acotada a 4 s por el ADR 0096, no la app.
 
 Se miden con 30 usuarios virtuales en `load` y con el catálogo `m`, en la máquina de referencia o una equivalente.

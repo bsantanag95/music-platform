@@ -57,7 +57,7 @@ lee cada una.
 | `app_log_events_total` | counter | `level` (`warn`, `error`) | Ritmo de problemas, también en segundo plano |
 | `external_api_queue_tasks` | gauge | `service`, `lane` | Profundidad de las colas hacia MusicBrainz, Wikimedia, ListenBrainz |
 | `external_api_queue_wait_seconds` | histogram | `service`, `lane` | Espera hasta el turno |
-| `external_api_queue_rejections_total` | counter | `service`, `reason` | Rechazos y descartes (ADR 0065) |
+| `external_api_queue_rejections_total` | counter | `service`, `reason` | Rechazos y descartes (ADR 0065). `reason`: `foreground_wait` (una página se queda sin datos), `capped_wait` (una búsqueda superó su tope de 4 s y se queda con lo local, ADR 0096), `background_full`, `background_expired`, `shutting_down` |
 | `background_tasks` | gauge | `state` (`active`, `waiting`) | Segundo plano en curso y en espera |
 | `background_tasks_total` | counter | `result` | Tareas de segundo plano terminadas, bien o con error |
 | `background_tasks_dropped_total` | counter | `reason` | Descartes por saturación o por el apagado |

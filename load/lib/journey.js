@@ -176,9 +176,16 @@ const GROUPS = ["home", "explore", "suggest", "search", "artist", "album", "song
 /**
  * Umbrales vacíos por grupo: k6 solo resume por etiqueta las métricas que tienen un umbral, así el resumen trae los
  * percentiles de cada grupo sin fallar por ellos (`max>=0` siempre se cumple).
+ *
+ * Dos medidas por grupo: `http_req_duration` hasta el último byte y `http_req_waiting` hasta el primero. En una página que
+ * transmite por partes (la búsqueda muestra lo local y luego completa con MusicBrainz) el primer byte ya trae lo que la
+ * persona ve; el último, cuándo termina de llegar todo.
  */
 export function perGroupTrends() {
   const out = {};
-  for (const group of GROUPS) out[`http_req_duration{group:${group}}`] = ["max>=0"];
+  for (const group of GROUPS) {
+    out[`http_req_duration{group:${group}}`] = ["max>=0"];
+    out[`http_req_waiting{group:${group}}`] = ["max>=0"];
+  }
   return out;
 }

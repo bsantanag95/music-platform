@@ -44,6 +44,11 @@ export const RELEASE_GROUP_MBID_BATCH = 50;
  * pide varias en serie, así que el tope es por petición, no por página.
  */
 const FOREGROUND_MAX_WAIT_MS = 15_000;
+/**
+ * Tope de una búsqueda por texto: la página ya muestra lo local mientras espera, así que más vale avisar «faltan
+ * resultados de MusicBrainz» que retenerla hasta 15 s detrás de la cola (docs/06-operations/load-testing.md, «Búsqueda»).
+ */
+export const SEARCH_MAX_WAIT_MS = 4_000;
 /** Refrescos en segundo plano en cola como máximo (~4 min de capacidad a 1,1 s). */
 const BACKGROUND_MAX_QUEUED = 200;
 /** Un refresco que esperó más que esto ya no vale el turno: la próxima visita lo vuelve a programar. */
@@ -202,6 +207,7 @@ async function mbFetch<T>(
   path: string,
   params: Record<string, string> = {},
   signal?: AbortSignal,
+  maxWaitMs?: number,
 ): Promise<T> {
   // Nunca con una transacción abierta (ADR 0063): la cola de 1,1 s retendría una conexión del pool.
   assertNoOpenTransaction("MusicBrainz");
@@ -215,7 +221,7 @@ async function mbFetch<T>(
   // bloquea para los demás. Una búsqueda abandonada deja de reintentar.
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const outcome = await queue.run(() => attemptFetch<T>(url), { signal });
+    const outcome = await queue.run(() => attemptFetch<T>(url), { signal, maxWaitMs });
     if (outcome.ok) return outcome.value;
     lastError = outcome.error;
     if (!outcome.retryable || attempt >= MAX_ATTEMPTS) break;
@@ -262,7 +268,7 @@ export const musicbrainz = {
     const { limit, offset } = resolvePage(page);
     return cachedSearch(
       `searchArtist|${query}|${limit}|${offset}`,
-      (signal) => mbFetch<MBArtistSearchResponse>("/artist", { query, limit, offset }, signal),
+      (signal) => mbFetch<MBArtistSearchResponse>("/artist", { query, limit, offset }, signal, SEARCH_MAX_WAIT_MS),
       page.signal,
     );
   },
@@ -277,6 +283,7 @@ export const musicbrainz = {
           "/release-group",
           { query, limit, offset, inc: "artist-credits" },
           signal,
+          SEARCH_MAX_WAIT_MS,
         ),
       page.signal,
     );
@@ -307,7 +314,7 @@ export const musicbrainz = {
     return cachedSearch(
       `searchRecording|${query}|${limit}|${offset}`,
       (signal) =>
-        mbFetch<MBRecordingSearchResponse>("/recording", { query, limit, offset, inc: "artist-credits" }, signal),
+        mbFetch<MBRecordingSearchResponse>("/recording", { query, limit, offset, inc: "artist-credits" }, signal, SEARCH_MAX_WAIT_MS),
       page.signal,
     );
   },
