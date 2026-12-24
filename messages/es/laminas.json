@@ -189,6 +189,8 @@
     },
     "howTo": "Arrastra los discos entre niveles, o tócalos y elige a dónde van. Moverlos no cambia tus notas.",
     "showScoresHint": "Quien vea la tier list verá tu nota de cada disco, también en la imagen.",
+    "showTitles": "Títulos en la imagen",
+    "showTitlesHint": "Cada carátula lleva su título en la imagen para compartir, para que se reconozca aunque no se conozca el disco.",
     "labelField": "Etiqueta del nivel {n}",
     "labelInvalid": "Cada nivel lleva entre 1 y {max} caracteres.",
     "tierItems": "{group}: {count, plural, =0 {vacío} other {{kind, select, recording {{count, plural, one {# canción} other {# canciones}}} other {{count, plural, one {# disco} other {# discos}}}}}}",

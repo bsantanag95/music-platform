@@ -1355,6 +1355,8 @@ isOfficial: boolean("is_official").notNull().default(false),
     // Lámina Top N (migración 0083): `kind = 'top'` reutiliza la tabla, como Camino. Las notas nacen apagadas.
     laminaFormat: text("lamina_format"),
     laminaShowScores: boolean("lamina_show_scores").notNull().default(false),
+    // Títulos en la imagen de una tier list (0124, add-tier-list-titles): nace apagada, como las notas.
+    laminaShowTitles: boolean("lamina_show_titles").notNull().default(false),
     // Tier list (migraciones 0086 y 0107): `kind = 'tier'`, las siete etiquetas de S a F. El color de cada nivel no se guarda.
     tierLabels: text("tier_labels").array(),
     journeyArtistId: uuid("journey_artist_id").references(() => artist.id, { onDelete: "restrict" }),

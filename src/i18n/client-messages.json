@@ -5416,6 +5416,8 @@
     "laminas.tier.right",
     "laminas.tier.shifted",
     "laminas.tier.showScoresHint",
+    "laminas.tier.showTitles",
+    "laminas.tier.showTitlesHint",
     "laminas.tier.tierItems",
     "laminas.tier.tray",
     "laminas.tier.trayEmpty",

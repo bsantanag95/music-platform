@@ -37,6 +37,8 @@ export interface TierListDetail {
   audience: Audience;
   updatedAt: string;
   showScores: boolean;
+  /** Títulos en la imagen para compartir (add-tier-list-titles). */
+  showTitles: boolean;
   /** Las siete etiquetas, de S a F. */
   labels: string[];
   /** Siete niveles, de S a F, cada uno en su orden. */
@@ -94,6 +96,7 @@ async function buildTierDetail(row: LaminaRow, { forOwner }: { forOwner: boolean
     audience: row.audience as Audience,
     updatedAt: row.updatedAt.toISOString(),
     showScores: row.laminaShowScores,
+    showTitles: row.laminaShowTitles,
     labels: row.tierLabels ?? [...DEFAULT_TIER_LABELS],
     tiers,
     tray,
@@ -292,7 +295,7 @@ export async function getUserTierList(username: string, id: string, viewerId: st
 export async function updateTierList(
   id: string,
   ownerId: string,
-  changes: { title?: string; audience?: Audience; showScores?: boolean; tierLabels?: string[] },
+  changes: { title?: string; audience?: Audience; showScores?: boolean; showTitles?: boolean; tierLabels?: string[] },
 ): Promise<TierListDetail> {
   const labels = changes.tierLabels ? normalizeTierLabels(changes.tierLabels) : undefined;
   const title = changes.title !== undefined ? normalizeTitle(changes.title) : undefined;
@@ -302,6 +305,7 @@ export async function updateTierList(
       ...(title !== undefined ? { title } : {}),
       ...(changes.audience ? { audience: changes.audience } : {}),
       ...(changes.showScores !== undefined ? { laminaShowScores: changes.showScores } : {}),
+      ...(changes.showTitles !== undefined ? { laminaShowTitles: changes.showTitles } : {}),
       ...(labels ? { tierLabels: labels } : {}),
     })
     .where(and(eq(userList.id, id), eq(userList.ownerId, ownerId), eq(userList.kind, "tier")))

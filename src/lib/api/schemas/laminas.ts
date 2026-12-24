@@ -70,6 +70,8 @@ export const TierListDetailSchema = z.object({
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   showScores: z.boolean(),
+  // Títulos en la imagen (add-tier-list-titles).
+  showTitles: z.boolean(),
   labels: z.array(z.string()).length(TIER_COUNT),
   tiers: z.array(z.array(LaminaItemSchema)).length(TIER_COUNT),
   tray: z.array(LaminaItemSchema),
@@ -99,6 +101,7 @@ export const UpdateTierListRequestSchema = z
     title: z.string().trim().min(1).max(100).optional(),
     audience: DiaryAudienceSchema.optional(),
     showScores: z.boolean().optional(),
+    showTitles: z.boolean().optional(),
     tierLabels: z.array(TierLabelSchema).length(TIER_COUNT).optional(),
   })
   .refine((value) => Object.keys(value).length > 0);

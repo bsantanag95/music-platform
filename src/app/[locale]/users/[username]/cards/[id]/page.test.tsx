@@ -77,6 +77,7 @@ const tierList = (over = {}) => ({
   audience: "public",
   updatedAt: "2026-11-07T00:00:00.000Z",
   showScores: false,
+  showTitles: false,
   labels: ["Dios", "A", "B", "C", "D", "E"],
   tiers: [[item(1, { stars: "5", detailedScore: 96 })], [item(2)], [], [], [], []],
   tray: [],
@@ -136,7 +137,17 @@ describe("página pública de una tier list", () => {
   it("una de canciones enlaza a cada canción", async () => {
     mocks.tier.mockResolvedValue(tierList({ entityType: "recording" }));
     await render();
-    expect(screen.getByTitle("Disco 1")).toHaveAttribute("href", expect.stringMatching(/^\/song\//));
+    expect(screen.getByRole("link", { name: "Disco 1 — Banda" })).toHaveAttribute("href", expect.stringMatching(/^\/song\//));
+  });
+
+  // add-tier-list-titles: la etiqueta propia reemplaza al tooltip del navegador, con título y artista; es decorativa.
+  it("cada disco lleva su etiqueta al pasar el cursor, con título y artista, sin el tooltip del navegador", async () => {
+    await render();
+    const link = screen.getByRole("link", { name: "Disco 1 — Banda" });
+    expect(link).not.toHaveAttribute("title");
+    const label = link.querySelector('[aria-hidden="true"]');
+    expect(label).toHaveTextContent("Disco 1Banda");
+    expect(label).toHaveClass("hidden", "group-hover/tile:flex", "group-focus-visible/tile:flex");
   });
 
   it("el dueño llega a su editor", async () => {

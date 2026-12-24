@@ -75,11 +75,13 @@ export interface ShareDiscographyAlbumCard {
 
 /**
  * Tier list: siete niveles de S a F, vacíos incluidos, sin la bandeja. Solo los primeros 10 discos llevan carátula (ADR 0051); el resto
- * va con `cover.url` nula, como ficha de texto. Las notas, solo si la tier list las muestra.
+ * va con `cover.url` nula, como ficha de texto. Las notas, solo si la tier list las muestra; los títulos sobre las carátulas, solo si los
+ * encendió (`showTitles`, add-tier-list-titles). Entra en la versión de la imagen, así que cambiarla no sirve la vieja.
  */
 export interface ShareTierCard {
   byline: string;
   labels: string[];
+  showTitles: boolean;
   tiers: Array<Array<{ cover: ShareImageRef; title: string; stars: number | null; detailedScore: number | null }>>;
 }
 

@@ -149,7 +149,9 @@ describe("tier de la comunidad", () => {
     const link = within(document.querySelector('[data-tier="A"]') as HTMLElement).getByRole("link");
     expect(link).toHaveAttribute("href", expect.stringContaining("x"));
     expect(link).toHaveAttribute("aria-label", "Disco x: nota de la comunidad 88 de 100, 12 valoraciones");
-    expect(link).toHaveAttribute("title", link.getAttribute("aria-label"));
+    // add-tier-list-titles: sin tooltip del navegador; la etiqueta propia muestra el título.
+    expect(link).not.toHaveAttribute("title");
+    expect(link.querySelector('[aria-hidden="true"]')).toHaveTextContent("Disco x");
     expect(within(link).getByTestId("community-score-badge")).toHaveTextContent("88");
   });
 

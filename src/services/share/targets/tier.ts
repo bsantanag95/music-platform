@@ -76,7 +76,7 @@ export async function loadTierTarget(id: string, locale: ShareLocale, options: {
       media: { type: "typographic" },
       community: null,
       credits: mosaicCredits(t, placed.map((item) => item.cover).filter((cover) => cover.url)),
-      tier: { byline, labels: tierList.labels, tiers },
+      tier: { byline, labels: tierList.labels, showTitles: tierList.showTitles, tiers },
     },
   };
 }

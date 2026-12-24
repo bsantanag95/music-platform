@@ -50,6 +50,7 @@ const tierList = (over: Partial<TierListDetail> = {}): TierListDetail => ({
   audience: "private",
   updatedAt: "2026-11-07T00:00:00.000Z",
   showScores: false,
+  showTitles: false,
   labels: ["S", "A", "B", "C", "D", "E", "F"],
   tiers: [[item(1, { stars: "5", detailedScore: 96 })], [item(2), item(3)], [], [], [], [], []],
   tray: [item(4)],
@@ -84,6 +85,22 @@ describe("TierListEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
     expect(mocks.update).toHaveBeenCalledWith(ID, { audience: "public" });
     expect(await screen.findByRole("link", { name: "Ver página" })).toHaveAttribute("href", `/users/ana/cards/${ID}`);
+  });
+
+  // add-tier-list-titles: la casilla guarda la opción; cada ficha lleva su etiqueta al pasar el cursor, sin tooltip del navegador.
+  it("«Títulos en la imagen» se guarda en la tier list", async () => {
+    render();
+    const box = screen.getByRole("checkbox", { name: /Títulos en la imagen/ });
+    expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    expect(mocks.update).toHaveBeenCalledWith(ID, { showTitles: true });
+  });
+
+  it("cada ficha lleva su etiqueta con título y artista al pasar el cursor", () => {
+    render();
+    const tile = disc(1);
+    expect(tile).not.toHaveAttribute("title");
+    expect(tile.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Disco 1Banda/);
   });
 
   it("con todo en la bandeja no se puede publicar", () => {
