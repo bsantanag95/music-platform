@@ -87,12 +87,19 @@ mirar la página del archivo en Commons (enlace en la tarjeta).
 - Quien cura ve el proveedor deducido del dominio, elige el tipo de oferta y publica (`link_published`) o rechaza
   (`not_an_official_source`, con nota). El enlace publicado no guarda quién lo sugirió; quien sugirió recibe el aviso.
 
+## Foto propia: por Wikimedia Commons (fase 3b, 2026-12-24)
+
+- Una foto propia no se sube a la app: se sube a Wikimedia Commons y se sugiere su enlace, como en la 3a. Decisión del dueño (2026-12-24):
+  guardar fotos nuestras exigiría una cláusula de licencia nueva en los Términos con revisión legal, saber quién tiene los derechos de la
+  foto y de la persona retratada, y responder a pedidos de retiro; Commons ya verifica la licencia y tiene su propio proceso de retiro, y
+  la app vuelve a comprobar el archivo periódicamente (sección de arriba).
+- En «Sugerir una foto», junto a «Subir una foto propia a Commons» (el asistente oficial, `Special:UploadWizard`), un «?» explica los
+  pasos: solo fotos propias, cuenta de Wikimedia, marcarla como obra propia con una licencia libre y pegar el enlace de la página del
+  archivo. Es el `HelpTip` de los formularios de juegos; dentro de un diálogo, Escape cierra la ayuda y no el formulario.
+- No cambian los Términos ni la Privacidad: no se guardan archivos ni datos nuevos.
+
 ## Pendiente
 
 | Fase | Qué |
 |---|---|
-| 3b | Subir una foto propia (exige licencia en los Términos con revisión legal, almacenamiento y moderación) |
 | Sin fecha | Artistas que no están en MusicBrainz |
-
-Las fotos subidas por las personas (fase 3b) necesitarán una cláusula de licencia propia en los Términos (revisión legal);
-en la 3a solo se pega un enlace a Commons y en los discos manuales escribe el operador.

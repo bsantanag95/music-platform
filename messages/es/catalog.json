@@ -1956,6 +1956,7 @@
       "intro": "Pega el enlace de un archivo de Wikimedia Commons. La licencia tiene que ser libre: dominio público, CC0, CC BY o CC BY-SA. Si la foto es tuya, puedes subirla a Commons y pegar aquí su enlace. Una persona la revisa antes de publicarla.",
       "search": "Buscar en Wikimedia Commons",
       "upload": "Subir una foto propia a Commons",
+      "uploadSteps": "Solo fotos que sacaste tú. Necesitas una cuenta de Wikimedia, que es gratis. En el asistente de Commons sube la foto, indica que es obra tuya y elige una licencia libre, por ejemplo CC BY-SA 4.0. Al terminar, abre la página del archivo, copia su dirección (empieza por commons.wikimedia.org/wiki/File:) y pégala aquí abajo.",
       "link": "Enlace del archivo en Wikimedia Commons",
       "preview": "Ver la foto",
       "previewing": "Consultando Wikimedia Commons…",
