@@ -140,12 +140,22 @@ export function decidePhoto(fileName: string, response: CommonsImageInfoResponse
     photo: {
       url,
       file: fileName,
-      author: plainText(meta.Artist?.value),
+      author: photoAuthorOf(meta.Artist?.value),
       license,
       licenseUrl: meta.LicenseUrl?.value ?? null,
       sourceUrl: info.descriptionurl,
     },
   };
+}
+
+/**
+ * Autor de una foto de Commons para su crédito: texto plano sin la etiqueta «Credit:» con la que algunas páginas de archivo
+ * encabezan el campo (p. ej. «Credit: The Howlin' Wolf …»). Si sin la etiqueta no queda nada, no hay autor.
+ */
+export function photoAuthorOf(html: string | undefined): string | null {
+  const text = plainText(html);
+  if (!text) return null;
+  return text.replace(/^credits?\s*:\s*/i, "").trim() || null;
 }
 
 export type SuggestedPhotoDecision =

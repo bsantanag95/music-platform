@@ -46,7 +46,7 @@ de Wikidata o, si quien cura el catálogo publicó otra a partir de una sugerenc
 prioridad. El sistema SHALL aceptar la foto solo si los metadatos del archivo en Commons declaran una licencia libre de
 una lista permitida (dominio público, CC0, CC BY y CC BY-SA en cualquier versión) y SHALL rechazar cualquier archivo
 marcado como no libre o con licencia desconocida. Por cada foto aceptada el sistema SHALL guardar el nombre del
-archivo, el autor, el nombre corto de la licencia, el enlace a la licencia y el enlace a la página del archivo, para
+archivo, el autor (en texto plano y sin la etiqueta «Credit:» con la que algunas páginas de archivo encabezan el campo), el nombre corto de la licencia, el enlace a la licencia y el enlace a la página del archivo, para
 mostrar el crédito que exige la licencia. El sistema SHALL servir una miniatura de Commons de a lo sumo 500 px de ancho
 y SHALL NOT usar nunca la miniatura del resumen de Wikipedia.
 

@@ -411,7 +411,7 @@ Se recorren todas las páginas, sin atajo, si el total es desconocido, si hay un
 - **Wikimedia**: `wikidata_id` (`CHECK` `^Q[0-9]+$`) sale solo de la relación `wikidata` de
   MusicBrainz; `wikimedia_synced_at` (`NULL` = pendiente, vigencia de 30 días).
 - **Foto**: `photo_url` es la miniatura (≤500 px) de un archivo de Wikimedia Commons con licencia
-  libre verificada; `photo_file`, `photo_author`, `photo_license`, `photo_license_url` y
+  libre verificada; `photo_file`, `photo_author` (sin la etiqueta «Credit:» del principio: `photoAuthorOf`; la migración `0124` limpió las filas ya guardadas), `photo_license`, `photo_license_url` y
   `photo_source_url` guardan el crédito obligatorio (`CHECK chk_artist_photo_credit`: una foto
   guardada siempre tiene URL, licencia y enlace al archivo). `photo_blocked_at` es el retiro a
   pedido (`scripts/takedown-artist-photo.ts`): mientras tenga valor, no se asigna foto. `photo_origin` (migración `0106`):
