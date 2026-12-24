@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { anonymousPlayKey, writeAnonymousPlay } from "@/lib/brackets/anonymous-play";
+import { decodeBracketPicks } from "@/lib/brackets/share-code";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 
-// Jugar un torneo sin sesión y guardarlo al volver con ella (openspec: add-anonymous-tournament-play).
+// Jugar un torneo sin sesión y guardarlo al volver con ella (openspec: add-anonymous-tournament-play); compartir la imagen «Mi cuadro»
+// (add-anonymous-bracket-share-image).
 
 const mocks = vi.hoisted(() => ({ play: vi.fn(), replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 
@@ -19,6 +21,10 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, push: mocks.push, refresh: mocks.refresh }),
 }));
 vi.mock("@/lib/api/laminas", () => ({ playTournament: mocks.play }));
+vi.mock("@/components/share/LazyShareSheet", () => ({
+  LazyShareSheet: ({ open, kind, refId }: { open: boolean; kind: string; refId: string }) =>
+    open ? <div role="dialog" aria-label="Compartir" data-kind={kind} data-ref={refId} /> : null,
+}));
 
 import { AnonymousTournamentPlay } from "./AnonymousTournamentPlay";
 import { SaveAnonymousPlay } from "./SaveAnonymousPlay";
@@ -106,6 +112,26 @@ describe("jugar sin sesión", () => {
     expect(screen.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", `/auth/login?torneo=${TOURNAMENT}`);
     expect(screen.getByRole("button", { name: "Ver tu cuadro" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Jugar" })).not.toBeInTheDocument();
+  });
+
+  it("con campeón, «Compartir mi cuadro» abre la imagen del torneo con lo elegido en la referencia", async () => {
+    const user = userEvent.setup();
+    writeAnonymousPlay(window.localStorage, TOURNAMENT, won);
+    renderWithIntl(<AnonymousTournamentPlay preview={preview} attribution={<p>Datos</p>} />);
+    await user.click(await screen.findByRole("button", { name: "Compartir mi cuadro" }));
+    const sheet = screen.getByRole("dialog", { name: "Compartir" });
+    expect(sheet).toHaveAttribute("data-kind", "tournament");
+    const [id, code] = sheet.getAttribute("data-ref")!.split(".");
+    expect(id).toBe(TOURNAMENT);
+    expect(decodeBracketPicks(participants, code!)).toEqual(won.map(({ round, slot, winner }) => ({ round, slot, winner })));
+    expect(mocks.play).not.toHaveBeenCalled();
+  });
+
+  it("sin campeón todavía no ofrece compartir", async () => {
+    writeAnonymousPlay(window.localStorage, TOURNAMENT, won.slice(0, 1));
+    renderWithIntl(<AnonymousTournamentPlay preview={preview} attribution={<p>Datos</p>} />);
+    expect(await screen.findByRole("button", { name: "Seguir jugando" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Compartir mi cuadro" })).not.toBeInTheDocument();
   });
 
   it("una copia que no encaja con los participantes se descarta y se empieza de cero", async () => {

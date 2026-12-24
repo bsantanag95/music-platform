@@ -8,7 +8,8 @@ import { testUuid } from "@/test/contract-fixtures";
 const mocks = vi.hoisted(() => ({ page: vi.fn() }));
 vi.mock("@/services/tournaments/tournaments", () => ({ getTournamentShare: mocks.page }));
 
-import { loadTournamentTarget } from "./tournament";
+import { encodeBracketPicks } from "@/lib/brackets/share-code";
+import { loadTournamentTarget, parseTournamentRef } from "./tournament";
 
 const ID = testUuid(1);
 const side = (n: number) => ({
@@ -76,5 +77,56 @@ describe("loadTournamentTarget", () => {
   it("sin página no hay objetivo (imagen genérica)", async () => {
     mocks.page.mockResolvedValue(null);
     expect(await loadTournamentTarget(ID, "es")).toBeNull();
+  });
+
+  describe("«Mi cuadro» (<id>.<código>)", () => {
+    const ids = entries.map((entry) => entry.id);
+    // Semifinales: Disco 1 contra Disco 4 y Disco 2 contra Disco 3; gana Disco 4, después Disco 2, y la final, Disco 4.
+    const picks = [
+      { round: 1, slot: 0, winner: ids[3]! },
+      { round: 1, slot: 1, winner: ids[1]! },
+      { round: 2, slot: 0, winner: ids[3]! },
+    ];
+    const code = encodeBracketPicks(ids, picks);
+
+    it("lo elegido, con «Mi campeón» y sin quién jugó ni las jugadas", async () => {
+      mocks.page.mockResolvedValue(page(true));
+      const target = await loadTournamentTarget(`${ID}.${code}`, "es");
+      expect(target?.ref).toBe(`${ID}.${code}`);
+      expect(target?.canonicalPath).toBe(`/es/tournaments/${ID}`);
+      expect(target?.card.kicker).toBe("Mi cuadro");
+      expect(target?.card.title).toBe("Mundial de discos");
+      expect(target?.card.bracket?.champion).toBe("Disco 4");
+      expect(target?.card.bracket?.championLabel).toBe("Mi campeón");
+      expect(target?.card.bracket?.stages[0]?.names).toEqual(["Disco 4", "Disco 2"]);
+      expect(target?.description).toBe("Mi campeón en Mundial de discos: Disco 4. ¿Y el tuyo?");
+      // Ni las jugadas ni el campeón de la comunidad (Disco 3): la imagen es de quien jugó.
+      expect(JSON.stringify(target)).not.toContain("jugadas");
+      expect(JSON.stringify(target)).not.toContain("Campeón de la comunidad");
+    });
+
+    it("en inglés", async () => {
+      mocks.page.mockResolvedValue(page(false));
+      const target = await loadTournamentTarget(`${ID}.${code}`, "en");
+      expect(target?.card.kicker).toBe("My bracket");
+      expect(target?.title).toBe("My champion: Disco 4");
+    });
+
+    it("sin campeón o con un código que no encaja, no hay objetivo", async () => {
+      mocks.page.mockResolvedValue(page(true));
+      expect(await loadTournamentTarget(`${ID}.${encodeBracketPicks(ids, picks.slice(0, 2))}`, "es")).toBeNull();
+      expect(await loadTournamentTarget(`${ID}.zz`, "es")).toBeNull();
+      expect(await loadTournamentTarget(`${ID}.1`, "es")).toBeNull();
+    });
+  });
+});
+
+describe("parseTournamentRef", () => {
+  it("acepta <id> y <id>.<código>; nada más", () => {
+    expect(parseTournamentRef(ID)).toEqual({ id: ID, code: null });
+    expect(parseTournamentRef(`${ID}.m`)).toEqual({ id: ID, code: "m" });
+    expect(parseTournamentRef(`${ID}.`)).toBeNull();
+    expect(parseTournamentRef(`${ID}.m.x`)).toBeNull();
+    expect(parseTournamentRef("no-uuid.m")).toBeNull();
   });
 });

@@ -645,6 +645,7 @@
     "anonChampion": "Tu campeón: {name}",
     "anonSave": "Guarda tu cuadro",
     "anonLogin": "Ya tengo cuenta",
+    "anonShare": "Compartir mi cuadro",
     "anonHint": "Mientras no lo guardes, lo que elijas queda solo en este navegador.",
     "anonSaveHint": "Está guardado solo en este navegador y todavía no suma a la comunidad. Con una cuenta lo conservas y tus elecciones cuentan.",
     "saveLocal": "Guardar lo que jugaste sin cuenta",

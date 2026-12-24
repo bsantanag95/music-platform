@@ -338,6 +338,13 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   Existe mientras alguno de sus cuadros es público y visible.
 - Tipo de objetivo `tournament` (Publicación, Historia, Enlace): el mismo marco del cuadro, **solo texto**, con el campeón de la comunidad (o «En
   juego» antes de 3 jugadas), las jugadas y las rondas desde la final. Sin página, imagen genérica. No es de autor: no tiene variante privada.
+- **Mi cuadro** (`add-anonymous-bracket-share-image`, 2026-12-24): quien juega el torneo sin cuenta comparte lo que eligió con el mismo objetivo
+  `tournament` y la referencia `<id>.<código>` (no hay un tipo nuevo en `share_event`). El código lleva cada cruce, en el orden de las rondas,
+  como 0 (sin ganador o pase directo), 1 o 2 según quién gana, de a tres por carácter (`src/lib/brackets/share-code.ts`; 64 en grupos son 43
+  caracteres). El servidor lo vuelve a jugar sobre los participantes del torneo y lo rechaza si no encaja; sin campeón no hay objetivo. La
+  imagen es el marco del cuadro con «Mi cuadro», «Mi campeón» y las rondas elegidas, sin las jugadas ni el campeón de la comunidad. Como «Mi
+  voto», no dice quién jugó y cualquiera puede generar cualquier combinación; el Enlace lleva a la página del torneo. Usa la caché corta del
+  torneo.
 
 ### 4.3d Mi voto (`add-tournaments-phase3`)
 

@@ -509,7 +509,10 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   no encajan (el torneo cambió), el cuadro se crea sin ellas y se avisa. Sin `?guardar=1`, una copia pendiente se ofrece con un botón.
 - **Votos.** Lo jugado sin cuenta no cuenta hasta guardarse; al guardarse cuenta como cualquier cuadro (lo hecho a mano sí, lo automático no). No
   hay escrituras sin cuenta, así que no hace falta un límite propio.
-- **No entra:** ligas, torneos en vivo, compartir la imagen de un cuadro sin guardar y sincronizar entre dispositivos.
+- **No entra:** ligas, torneos en vivo y sincronizar entre dispositivos.
+- **Compartir sin guardar** (`add-anonymous-bracket-share-image`, 2026-12-24). Con campeón, el bloque suma «Compartir mi cuadro»: la imagen «Mi
+  cuadro» del torneo (`sharing.md` §4.3c), con lo elegido como código en la referencia (`src/lib/brackets/share-code.ts`), así que no hace
+  falta guardarlo ni tener cuenta. No suma a la comunidad: eso sigue siendo guardar el cuadro.
 - **Desde el cuadro compartido** (`add-anonymous-play-from-shared-bracket`, 2026-12-23). En `/users/<u>/cards/<id>`, sin sesión y si el torneo
   tiene página, el mismo bloque «Jugar» sustituye a la invitación al registro. Se juega con la siembra del torneo (`getTournamentPage` +
   `tournamentPreviewBracket`), no con la de ese cuadro, que su dueño puede haber cambiado: es la misma partida que en la página del torneo, con
