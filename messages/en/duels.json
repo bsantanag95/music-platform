@@ -234,6 +234,23 @@
         "upcoming": "See {count} upcoming",
         "finished": "See {count} finished"
       }
+    },
+    "crowned": {
+      "title": "Most crowned",
+      "description": "Who won the most finished brackets, among those in 2 or more tournaments.",
+      "pageDescription": "The entrants picked as champion most often in the finished brackets of tournaments with a page and 3 or more plays. Only those in at least 2 of those tournaments make it; the figures count every bracket, without names.",
+      "typeLabel": "Type of entrant",
+      "types": {
+        "artist": "Artists",
+        "release-group": "Albums",
+        "recording": "Songs"
+      },
+      "champion": "{count, plural, one {# time champion} other {# times champion}}",
+      "finals": "{count, plural, one {# final} other {# finals}}",
+      "tournaments": "{count, plural, one {in # tournament} other {in # tournaments}}",
+      "seeAll": "See all",
+      "back": "Brackets",
+      "empty": "Nobody has won in 2 or more tournaments yet."
     }
   },
   "league": {

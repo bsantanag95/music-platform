@@ -1,0 +1,82 @@
+// «Los más coronados» (openspec: add-most-crowned-ranking, spec play-hub): los participantes que más veces fueron campeones en los cuadros
+// terminados de los torneos con página y al menos 3 jugadas, entre todos los torneos. Suma `tournament.stats`, como la ficha
+// (add-entity-tournament-stats): todos los cuadros, sin nombres. Solo entra quien está en al menos 2 de esos torneos y ganó alguna vez.
+
+import { and, eq, gte, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { tournament, tournamentEntry, type TournamentEntityType } from "@/db/schema";
+import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
+import { resolveSides, type DuelSideView } from "@/services/duels/duels";
+import { rankCrowned, type CrownedTotals } from "@/lib/brackets/crowned-rank";
+import { hasPage } from "./tournaments";
+
+/** Torneos con página en los que debe aparecer un participante para entrar al ranking. */
+export const CROWNED_MIN_TOURNAMENTS = 2;
+export const CROWNED_BLOCK_SIZE = 5;
+export const CROWNED_PAGE_SIZE = 50;
+export const CROWNED_TYPES = ["artist", "release-group", "recording"] as const satisfies readonly TournamentEntityType[];
+
+export interface CrownedRow extends Omit<CrownedTotals, "ref"> {
+  /** Puesto, compartido con el mismo número de títulos y de finales. */
+  rank: number;
+  side: DuelSideView;
+}
+
+/** Totales por participante de un tipo, ya con el umbral (D1). Una consulta. */
+async function crownedTotals(type: TournamentEntityType): Promise<CrownedTotals[]> {
+  const rows = await db
+    .select({
+      ref: sql<string>`${tournamentEntry.ref}`,
+      champion: sql<number>`sum(COALESCE((s.value->>'champion')::int, 0))::int`,
+      finals: sql<number>`sum(COALESCE((s.value->>'finals')::int, 0))::int`,
+      won: sql<number>`sum(COALESCE((s.value->>'won')::int, 0))::int`,
+      played: sql<number>`sum(COALESCE((s.value->>'played')::int, 0))::int`,
+      tournaments: sql<number>`count(DISTINCT ${tournament.id})::int`,
+    })
+    .from(tournamentEntry)
+    .innerJoin(tournament, eq(tournament.id, tournamentEntry.tournamentId))
+    .innerJoin(
+      sql`LATERAL jsonb_array_elements(COALESCE(${tournament.stats}->'entries', '[]'::jsonb)) AS s(value)`,
+      sql`(s.value->>'seed')::int = ${tournamentEntry.seed}`,
+    )
+    .where(and(eq(tournament.entityType, type), hasPage(), gte(tournament.plays, COMMUNITY_MIN_PLAYS)))
+    .groupBy(tournamentEntry.ref)
+    .having(sql`count(DISTINCT ${tournament.id}) >= ${CROWNED_MIN_TOURNAMENTS} AND sum(COALESCE((s.value->>'champion')::int, 0)) > 0`);
+  return rows.map((row) => ({ ...row, ref: String(row.ref) }));
+}
+
+/** El ranking de un tipo, hasta `limit` filas, con cada participante resuelto (nombre, enlace a su ficha). */
+export async function listMostCrowned(type: TournamentEntityType, limit: number): Promise<CrownedRow[]> {
+  return rankAndResolve(type, await crownedTotals(type), limit);
+}
+
+async function rankAndResolve(type: TournamentEntityType, totals: CrownedTotals[], limit: number): Promise<CrownedRow[]> {
+  if (totals.length === 0) return [];
+  const sides = await resolveSides(type, totals.map((row) => row.ref));
+  const resolved = totals.flatMap((row) => {
+    const side = sides.get(row.ref);
+    return side ? [{ ...row, side }] : [];
+  });
+  return rankCrowned(resolved, (row) => row.side.name)
+    .slice(0, limit)
+    .map(({ rank, champion, finals, won, played, tournaments, side }) => ({ rank, champion, finals, won, played, tournaments, side }));
+}
+
+export interface MostCrownedBlock {
+  /** Tipos con alguien que pasa el umbral, en el orden de `CROWNED_TYPES`. */
+  types: TournamentEntityType[];
+  type: TournamentEntityType;
+  rows: CrownedRow[];
+}
+
+/**
+ * El bloque de Cuadros y la página completa: los tipos con datos y el ranking del pedido (o del primero con datos). `null` si nadie pasa
+ * el umbral en ningún tipo. Una consulta por tipo y la resolución de las filas mostradas.
+ */
+export async function loadMostCrowned(requested: TournamentEntityType | undefined, limit: number): Promise<MostCrownedBlock | null> {
+  const totals = await Promise.all(CROWNED_TYPES.map(async (type) => [type, await crownedTotals(type)] as const));
+  const types = totals.filter(([, rows]) => rows.length > 0).map(([type]) => type);
+  if (types.length === 0) return null;
+  const type = requested && types.includes(requested) ? requested : types[0]!;
+  return { types, type, rows: await rankAndResolve(type, totals.find(([key]) => key === type)![1], limit) };
+}
