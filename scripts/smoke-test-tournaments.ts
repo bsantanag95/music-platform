@@ -18,7 +18,7 @@ import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
-import { appUser, artist, duel, tournament, tournamentEntry, userList } from "../src/db/schema";
+import { appUser, artist, duel, tournament, tournamentEntry, userBlock, userFollow, userList } from "../src/db/schema";
 
 assertSmokeAllowed();
 
@@ -253,6 +253,42 @@ void runSmoke({
     check(voter.duels[0]?.percent === 100, "quien votó ve el reparto");
     const loser = await tournaments.getEntityTournaments("artist", a2, null);
     check(loser.palmares.length === 0 && loser.tournamentCount >= 1, "quien no llegó a la final aparece en el torneo pero no en el palmarés");
+
+    // Ficha (add-entity-tournament-stats): cifras de todos los cuadros, sin nombres; «Lo coronaron» según quién mira.
+    // El 3 lo coronaron Leo (seguidores), Mia (público) y Zoe (privado); Ana coronó al 4.
+    const audiencesBefore = await db
+      .select({ id: userList.id, audience: userList.audience })
+      .from(userList)
+      .where(inArray(userList.id, [leoPlay.bracket.id, miaPlay.bracket.id, zoePlay.bracket.id]));
+    await db.update(userList).set({ audience: "followers" }).where(eq(userList.id, leoPlay.bracket.id));
+    await db.update(userList).set({ audience: "public" }).where(eq(userList.id, miaPlay.bracket.id));
+    await db.update(userList).set({ audience: "private" }).where(eq(userList.id, zoePlay.bracket.id));
+    await recompute.recomputeTournament(tournamentId);
+    check(
+      champion.players?.champion === 3 && champion.players.finished === 4 && champion.players.tournaments === 1 && champion.players.finals === 4,
+      "la ficha suma las estadísticas guardadas: campeón en 3 de 4 cuadros terminados, privados incluidos",
+    );
+    const crownedFor = async (viewer: string | null) => (await tournaments.getEntityTournaments("artist", a3, viewer)).crownedBy;
+    const anonymous = await crownedFor(null);
+    check(
+      anonymous?.visible === 1 && anonymous.brackets.map((bracket) => bracket.username).join() === mia.username,
+      "sin sesión, «Lo coronaron» muestra solo el cuadro público: 1 de 3",
+    );
+    await db.insert(userFollow).values({ followerId: eva.id, followedId: leo.id, status: "accepted" });
+    const follower = await crownedFor(eva.id);
+    check(
+      follower?.visible === 2 && follower.brackets.map((bracket) => bracket.username).sort().join() === [leo.username, mia.username].sort().join(),
+      "quien sigue a Leo ve también su cuadro para seguidores, nunca el privado de Zoe",
+    );
+    check((await crownedFor(zoe.id))?.brackets.some((bracket) => bracket.username === zoe.username) === true, "su dueña ve su propio cuadro privado");
+    await db.insert(userBlock).values({ blockerId: mia.id, blockedId: eva.id });
+    check((await crownedFor(eva.id))?.brackets.map((bracket) => bracket.username).join() === leo.username, "un bloqueo oculta el cuadro en cualquier sentido");
+    await db.delete(userBlock).where(eq(userBlock.blockerId, mia.id));
+    await db.delete(userFollow).where(eq(userFollow.followerId, eva.id));
+    check((await tournaments.getEntityTournaments("artist", a3, null)).players?.champion === 3, "la cifra es la misma para todos");
+    check((await tournaments.getEntityTournaments("artist", a4, null)).crownedBy?.visible === 1, "el cuadro público de Ana coronó al 4");
+    for (const row of audiencesBefore) await db.update(userList).set({ audience: row.audience }).where(eq(userList.id, row.id));
+    await recompute.recomputeTournament(tournamentId);
 
     // Perfil e imagen.
     const profile = await profileGames.listProfileGames(ana.username, null);

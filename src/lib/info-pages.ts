@@ -47,7 +47,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-22 cubre además que un torneo «Oficial» se destaque en Inicio y en Torneos durante 30 días (add-official-tournament-highlight).
   // 2026-12-22 cubre además cargar participantes de un premio o de una lista oficial al armar un cuadro (add-tournament-entrant-sources).
   // 2026-12-23 cubre las estadísticas del torneo (add-tournament-stats) y que el cuadro de un torneo que juegas nazca con tu audiencia por defecto (add-bracket-default-audience).
-  help: { namespace: "info", path: "/help", updated: "2026-12-23", pendingLegalReview: false },
+  help: { namespace: "info", path: "/help", updated: "2026-12-24", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",
@@ -56,7 +56,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   },
   // La fecha de los Términos es también la versión que se guarda al aceptarlos (`src/lib/terms.ts`).
   terms: { namespace: "legal", path: "/terms", updated: TERMS_VERSION, pendingLegalReview: true },
-  privacy: { namespace: "legal", path: "/privacy", updated: "2026-12-22", pendingLegalReview: true },
+  privacy: { namespace: "legal", path: "/privacy", updated: "2026-12-24", pendingLegalReview: true },
   cookies: { namespace: "legal", path: "/cookies", updated: "2026-12-22", pendingLegalReview: true },
   guidelines: {
     namespace: "legal",

@@ -637,7 +637,15 @@
       "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
       "percent": "{percent} % a favor",
       "voteNow": "Vota ahora",
-      "blockHeading": "Duelos y torneos"
+      "blockHeading": "Duelos y torneos",
+      "players": "Lo que dicen los cuadros",
+      "playersChampion": "{count, plural, =0 {Sin títulos en {finished} cuadros terminados} other {Campeón en # de {finished} cuadros terminados}}",
+      "playersFinals": "{count, plural, =0 {sin finales} other {finalista en #}}",
+      "playersWon": "ganó el {percent} % de sus cruces",
+      "playersTournaments": "{count, plural, one {en # torneo} other {en # torneos}}",
+      "crownedBy": "Lo coronaron",
+      "crownedCount": "ves {visible} de {total}",
+      "crownedHidden": "{count, plural, one {su cuadro no es visible para ti} other {ninguno de los # cuadros es visible para ti}}"
     },
     "anonPlay": "Jugar",
     "anonContinue": "Seguir jugando",

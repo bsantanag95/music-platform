@@ -11,6 +11,7 @@ import {
   appUser,
   bracketPick,
   tournament,
+  userFollow,
   tournamentEntry,
   userBlock,
   userList,
@@ -366,12 +367,45 @@ export interface PalmaresEntry {
   place: "champion" | "finalist";
 }
 
+/** Lo que dicen los cuadros de quienes jugaron (add-entity-tournament-stats): sumas de `tournament.stats`, todos los cuadros, sin nombres. */
+export interface EntityPlayerStats {
+  /** Torneos con página y al menos `COMMUNITY_MIN_PLAYS` jugadas en los que aparece. */
+  tournaments: number;
+  /** Cuadros terminados de esos torneos. */
+  finished: number;
+  champion: number;
+  finals: number;
+  won: number;
+  played: number;
+}
+
+export interface CrownedBracket {
+  id: string;
+  title: string;
+  username: string;
+  displayName: string | null;
+}
+
+/** Cuadros que coronaron a la entidad y que quien mira puede ver; `visible` ≤ veces campeón. */
+export interface EntityCrownedBy {
+  brackets: CrownedBracket[];
+  visible: number;
+}
+
 export interface EntityTournaments {
   palmares: PalmaresEntry[];
   /** Torneos con página en los que aparece la entidad. */
   tournamentCount: number;
   duels: EntityDuel[];
+  /** `null` sin cuadros terminados. */
+  players: EntityPlayerStats | null;
+  /** `null` si nunca fue campeón en un cuadro terminado. */
+  crownedBy: EntityCrownedBy | null;
 }
+
+const CROWNED_SHOWN = 6;
+/** Tope de cuadros candidatos que se revisan para «Lo coronaron», los más recientes. */
+const CROWNED_CANDIDATES = 500;
 
 const PALMARES_SHOWN = 10;
 
@@ -413,6 +447,8 @@ export async function getEntityTournaments(
       .where(presence),
     listEntityDuels(entityType, entityId, viewerId),
   ]);
+  const { players, tournamentIds } = await entityPlayerStats(entityType, entityId);
+  const crownedBy = players && players.champion > 0 ? await entityCrownedBy(entityId, tournamentIds, viewerId, players.champion) : null;
   return {
     palmares: rows.map((row) => ({
       tournamentId: row.tournamentId,
@@ -424,6 +460,149 @@ export async function getEntityTournaments(
     })),
     tournamentCount: count?.total ?? 0,
     duels,
+    players,
+    crownedBy,
+  };
+}
+
+/** Sumas de las estadísticas guardadas de cada torneo (D2): una fila por torneo, la de la siembra de la entidad. */
+async function entityPlayerStats(
+  entityType: TournamentEntityType,
+  entityId: string,
+): Promise<{ players: EntityPlayerStats | null; tournamentIds: string[] }> {
+  const rows = await db
+    .select({
+      tournamentId: tournament.id,
+      finished: sql<number>`COALESCE((${tournament.stats}->>'finished')::int, 0)`,
+      champion: sql<number>`COALESCE((s.value->>'champion')::int, 0)`,
+      finals: sql<number>`COALESCE((s.value->>'finals')::int, 0)`,
+      won: sql<number>`COALESCE((s.value->>'won')::int, 0)`,
+      played: sql<number>`COALESCE((s.value->>'played')::int, 0)`,
+    })
+    .from(tournamentEntry)
+    .innerJoin(tournament, eq(tournament.id, tournamentEntry.tournamentId))
+    .innerJoin(
+      sql`LATERAL jsonb_array_elements(COALESCE(${tournament.stats}->'entries', '[]'::jsonb)) AS s(value)`,
+      sql`(s.value->>'seed')::int = ${tournamentEntry.seed}`,
+    )
+    .where(
+      and(eq(tournamentEntry.ref, entityId), eq(tournament.entityType, entityType), hasPage(), gte(tournament.plays, COMMUNITY_MIN_PLAYS)),
+    );
+  const sum = (key: "finished" | "champion" | "finals" | "won" | "played") => rows.reduce((total, row) => total + Number(row[key]), 0);
+  const finished = sum("finished");
+  if (finished === 0) return { players: null, tournamentIds: [] };
+  return {
+    players: { tournaments: rows.length, finished, champion: sum("champion"), finals: sum("finals"), won: sum("won"), played: sum("played") },
+    tournamentIds: rows.map((row) => row.tournamentId),
+  };
+}
+
+/**
+ * «Lo coronaron» (D4): cuadros de esos torneos que quien mira puede ver (los propios; públicos de perfiles públicos; públicos y de
+ * seguidores si sigue a su dueño), sin moderación, bloqueos ni cuentas desactivadas, nunca los de la cuenta curadora, cuya final
+ * terminada ganó la entidad elegida a mano (el mismo criterio que las estadísticas).
+ */
+async function entityCrownedBy(entityId: string, tournamentIds: string[], viewerId: string | null, champion: number): Promise<EntityCrownedBy> {
+  const follows = viewerId
+    ? exists(
+        db
+          .select({ one: sql`1` })
+          .from(userFollow)
+          .where(and(eq(userFollow.followerId, viewerId), eq(userFollow.followedId, userList.ownerId), eq(userFollow.status, "accepted"))),
+      )
+    : sql`false`;
+  const blocked = viewerId
+    ? exists(
+        db
+          .select({ one: sql`1` })
+          .from(userBlock)
+          .where(
+            or(
+              and(eq(userBlock.blockerId, viewerId), eq(userBlock.blockedId, userList.ownerId)),
+              and(eq(userBlock.blockedId, viewerId), eq(userBlock.blockerId, userList.ownerId)),
+            ),
+          ),
+      )
+    : sql`false`;
+  const candidates = await db
+    .select({
+      id: userList.id,
+      title: userList.title,
+      format: userList.laminaFormat,
+      username: appUser.username,
+      displayName: appUser.displayName,
+    })
+    .from(userList)
+    .innerJoin(appUser, eq(appUser.id, userList.ownerId))
+    .where(
+      and(
+        inArray(userList.tournamentId, tournamentIds),
+        eq(userList.kind, "bracket"),
+        eq(userList.moderationStatus, "visible"),
+        isNull(appUser.deactivatedAt),
+        not(eq(appUser.username, CURATOR_USERNAME)),
+        or(
+          viewerId ? eq(userList.ownerId, viewerId) : sql`false`,
+          and(eq(userList.audience, "public"), eq(appUser.profileVisibility, "public")),
+          and(inArray(userList.audience, ["public", "followers"]), follows),
+        ),
+        not(blocked),
+        // Filtro barato: alguna elección a mano ganada por la entidad. La final se confirma abajo.
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(bracketPick)
+            .innerJoin(userListItem, eq(userListItem.id, bracketPick.winnerItemId))
+            .where(
+              and(
+                eq(bracketPick.listId, userList.id),
+                eq(bracketPick.automatic, false),
+                sql`COALESCE(${userListItem.artistId}, ${userListItem.releaseGroupId}, ${userListItem.recordingId}) = ${entityId}`,
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(desc(userList.createdAt), desc(userList.id))
+    .limit(CROWNED_CANDIDATES);
+  if (candidates.length === 0) return { brackets: [], visible: 0 };
+
+  const ids = candidates.map((row) => row.id);
+  const [items, picks] = await Promise.all([
+    db
+      .select({
+        listId: userListItem.listId,
+        id: userListItem.id,
+        ref: sql<string>`COALESCE(${userListItem.artistId}, ${userListItem.releaseGroupId}, ${userListItem.recordingId})`,
+      })
+      .from(userListItem)
+      .where(inArray(userListItem.listId, ids))
+      .orderBy(userListItem.listId, userListItem.position, userListItem.id),
+    db
+      .select({ listId: bracketPick.listId, round: bracketPick.round, slot: bracketPick.slot, winner: bracketPick.winnerItemId, automatic: bracketPick.automatic })
+      .from(bracketPick)
+      .where(inArray(bracketPick.listId, ids)),
+  ]);
+  const itemsOf = groupByList(items);
+  const picksOf = groupByList(picks);
+  const crowned = candidates.filter((row) => {
+    const own = itemsOf.get(row.id) ?? [];
+    const ownPicks = picksOf.get(row.id) ?? [];
+    const rounds = bracketRounds(
+      own.map((item) => item.id),
+      ownPicks,
+      bracketLayoutOf(row.format as BracketFormat),
+    );
+    const final = rounds.at(-1)?.[0];
+    if (!final || final.winner === null || final.a === null || final.b === null) return false;
+    const finalPick = ownPicks.find((pick) => pick.round === final.round && pick.slot === final.slot);
+    if (!finalPick || finalPick.automatic) return false;
+    return own.find((item) => item.id === final.winner)?.ref === entityId;
+  });
+  return {
+    brackets: crowned.slice(0, CROWNED_SHOWN).map(({ id, title, username, displayName }) => ({ id, title, username, displayName })),
+    // Las cifras guardadas pueden ir atrasadas: nunca más visibles que veces campeón.
+    visible: Math.min(crowned.length, champion),
   };
 }
 

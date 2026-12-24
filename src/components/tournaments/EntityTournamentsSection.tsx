@@ -7,7 +7,8 @@ import { getEntityTournaments, type EntityTournaments } from "@/services/tournam
 // Sección «Torneos» de artista, disco y canción (openspec: add-tournaments-phase2, spec entity-tournaments-section): palmarés de la
 // comunidad (campeón o finalista en torneos con página y 3 jugadas o más), en cuántos torneos aparece y sus duelos con «Vota ahora».
 // En el artista va como un bloque de la sección Comunidad (openspec: redesign-artist-community-board): mismo contenido, otro marco.
-// El reparto de un duelo solo para quien votó. Sin nada que mostrar no se renderiza. Lee lo guardado: no pide nada a MusicBrainz.
+// Suma lo que dicen los cuadros de quienes jugaron, todos y sin nombres, y «Lo coronaron» solo con los cuadros que quien mira puede ver
+// (openspec: add-entity-tournament-stats). El reparto de un duelo solo para quien votó. Sin nada que mostrar no se renderiza. Lee lo guardado: no pide nada a MusicBrainz.
 
 interface EntityRef {
   entityType: TournamentEntityType;
@@ -15,7 +16,8 @@ interface EntityRef {
   viewerId: string | null;
 }
 
-const isEmpty = (data: EntityTournaments) => data.palmares.length === 0 && data.tournamentCount === 0 && data.duels.length === 0;
+const isEmpty = (data: EntityTournaments) =>
+  data.palmares.length === 0 && data.tournamentCount === 0 && data.duels.length === 0 && data.players === null;
 
 /** Sección propia, en disco y canción. */
 export async function EntityTournamentsSection({ entityType, entityId, viewerId }: EntityRef) {
@@ -99,6 +101,8 @@ async function TournamentsContent({
         </ul>
       ) : null}
 
+      {data.players ? <PlayersBlock data={data} SubHeading={SubHeading} /> : null}
+
       {data.duels.length > 0 ? (
         <div className="flex flex-col gap-2">
           <SubHeading className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("duels")}</SubHeading>
@@ -123,5 +127,47 @@ async function TournamentsContent({
         </div>
       ) : null}
     </>
+  );
+}
+
+/** «Lo que dicen los cuadros» y «Lo coronaron». Exportado para los tests. */
+export async function PlayersBlock({ data, SubHeading }: { data: EntityTournaments; SubHeading: "h3" | "h4" }) {
+  const players = data.players!;
+  const t = await getTranslations("laminas.tournament.section");
+  const parts = [
+    t("playersChampion", { count: players.champion, finished: players.finished }),
+    t("playersFinals", { count: players.finals }),
+    ...(players.played > 0 ? [t("playersWon", { percent: Math.round((players.won / players.played) * 100) })] : []),
+    t("playersTournaments", { count: players.tournaments }),
+  ];
+  const crowned = data.crownedBy;
+  return (
+    <div className="flex flex-col gap-2">
+      <SubHeading className="font-data text-xs uppercase tracking-wider text-paper-muted">{t("players")}</SubHeading>
+      <p className="font-body text-sm text-paper">{parts.join(" · ")}</p>
+      {crowned ? (
+        <div className="flex flex-col gap-2">
+          <p className="flex flex-wrap items-baseline gap-x-2 font-data text-xs text-paper-muted">
+            <span className="uppercase tracking-wider">{t("crownedBy")}</span>
+            <span>{crowned.visible > 0 ? t("crownedCount", { visible: crowned.visible, total: players.champion }) : t("crownedHidden", { count: players.champion })}</span>
+          </p>
+          {crowned.brackets.length > 0 ? (
+            <ul className="flex flex-col gap-1.5" aria-label={t("crownedBy")}>
+              {crowned.brackets.map((bracket) => (
+                <li key={bracket.id}>
+                  <Link
+                    href={`/users/${bracket.username}/cards/${bracket.id}`}
+                    className="flex flex-wrap items-baseline gap-x-3 rounded border border-ink-border bg-ink-surface px-3 py-1.5 transition-colors hover:border-amber"
+                  >
+                    <span className="font-data text-xs text-amber">@{bracket.username}</span>
+                    <span className="min-w-0 flex-1 truncate font-display text-sm text-paper">{bracket.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
