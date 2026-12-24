@@ -14,7 +14,8 @@ function triggerBlock(yaml: string): string {
 }
 
 describe("workflow de carga", () => {
-  const yaml = readFileSync(join(workflows, "load.yml"), "utf8");
+  // Sin `\r`: en un checkout de Windows el YAML llega con CRLF.
+  const yaml = readFileSync(join(workflows, "load.yml"), "utf8").replace(/\r\n/g, "\n");
 
   it("solo se dispara con workflow_dispatch", () => {
     const triggers = triggerBlock(yaml)

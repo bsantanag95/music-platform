@@ -14,7 +14,7 @@ El detalle de cada pieza está en `verification.md` (verify, E2E, propiedades, C
 | **Contract** | Compatibilidad entre servicios | ✅ Desde 2026-12-06: cliente↔servidor (cada respuesta de los tests de rutas y de los E2E contra el esquema del cliente) y proveedores (MusicBrainz, Wikimedia, ListenBrainz) | `contract-testing.md` |
 | **Chaos** | Tolerancia a fallos | ✅ Desde 2026-12-06 (ADR 0074): `chaos-external` (MusicBrainz 503, sin red o colgado; Wikimedia caído; cola saturada) y `chaos-db` (pool agotado, `statement_timeout`, `lock_timeout`, conexiones terminadas), con los route handlers reales y Postgres real | `smoke-tests.md`, job `integration` (bloquea) |
 | **Load** | Rendimiento bajo carga | ✅ Desde 2026-12-24 (ADR 0095): k6 contra un build de producción sobre una base dedicada con catálogo sintético; línea base medida (30 usuarios, 0 errores; la búsqueda, limitada por la cola de MusicBrainz) | `load-testing.md`, `pnpm run load -- load` (a mano) |
-| **Stress** | Encontrar límites | 🟡 Escenario `stress` listo, sin corrida de referencia: antes conviene una métrica del pool de Postgres | `load-testing.md` (a mano) |
+| **Stress** | Encontrar límites | 🟡 Escenario `stress` listo, sin corrida de referencia; `/api/metrics` ya publica el pool de Postgres (`db_pool_*`) | `load-testing.md` (a mano) |
 | **Spike** | Aumentos repentinos | 🟡 Escenario `spike` listo, sin corrida de referencia | `load-testing.md` (a mano) |
 | **Soak** | Degradación prolongada | 🟡 Escenario `soak` listo; la línea base vio el RSS estabilizarse en 1,5 GB, falta la corrida de 60 min | `load-testing.md` (a mano) |
 

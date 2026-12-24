@@ -61,6 +61,9 @@ lee cada una.
 | `background_tasks` | gauge | `state` (`active`, `waiting`) | Segundo plano en curso y en espera |
 | `background_tasks_total` | counter | `result` | Tareas de segundo plano terminadas, bien o con error |
 | `background_tasks_dropped_total` | counter | `reason` | Descartes por saturación o por el apagado |
+| `db_pool_size` | gauge | — | Conexiones máximas del pool de Postgres de la instancia (`DATABASE_POOL_MAX`) |
+| `db_pool_queries_in_flight`, `db_pool_queries_in_flight_peak` | gauge | — | Consultas mandadas y sin terminar (incluida la espera de conexión), y su máximo desde la lectura anterior: por encima de `db_pool_size` hay cola. El pico se reinicia al leerlo, así que con dos recolectores cada uno ve solo su tramo |
+| `db_pool_connections_held` | gauge | `by` (`transaction`, `reserve`) | Conexiones retenidas por una transacción abierta o una reserva |
 | `process_resident_memory_bytes`, `nodejs_heap_size_*_bytes` | gauge | — | Memoria |
 | `process_cpu_seconds_total` | counter | — | CPU (`rate()` = núcleos en uso) |
 | `nodejs_eventloop_delay_seconds` | gauge | `quantile` | Retraso del event loop del último minuto |
