@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ManualReleaseForm } from "@/components/catalog-reports/ManualReleaseForm";
@@ -17,13 +19,24 @@ interface PageProps {
   searchParams: Promise<{ source?: string | string[] }>;
 }
 
-async function ManualReleasePage({ params, searchParams }: PageProps) {
-  const t = await getTranslations("common.curationConsole");
+// Una vez por petición: la usan el título y la página.
+const loadRelease = cache(async (releaseGroupId: string) => {
   const user = await requirePagePermission("catalog.curate");
-  const { releaseGroupId } = await params;
   if (!isValidUuid(releaseGroupId)) notFound();
   const release = await getManualRelease(user.id, releaseGroupId);
   if (!release) notFound();
+  return release;
+});
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const release = await loadRelease((await params).releaseGroupId);
+  return { title: `${release.title} · ${release.artist.name}` };
+}
+
+async function ManualReleasePage({ params, searchParams }: PageProps) {
+  const t = await getTranslations("common.curationConsole");
+  const { releaseGroupId } = await params;
+  const release = await loadRelease(releaseGroupId);
   const { source } = await searchParams;
   const ref = { releaseGroupId, title: release.title, artist: release.artist };
 

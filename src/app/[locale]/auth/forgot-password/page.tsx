@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return { title: t("forgotTitle") };
+}
 
 async function ForgotPasswordPage() {
   const t = await getTranslations("auth");

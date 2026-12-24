@@ -88,6 +88,12 @@ la arquitectura. Resumen normativo para uso diario:
 - **Datos del catálogo musical** (nombre de artista, título de álbum/canción, biografía) nunca
   se traducen — se muestran tal cual llegan de MusicBrainz. i18n aplica solo al _chrome_ de la
   interfaz.
+- **Título de la pestaña**: toda página de `src/app/[locale]` declara su título (`generateMetadata`, o
+  `metadata` con `title`, en la página o en un layout de su ruta); sin él la pestaña solo dice el nombre de la
+  aplicación. Sale del mismo texto que el encabezado. Si la página carga datos propios para el título (una
+  lista, un cuadro), los carga una sola vez por petición con `cache()` de React, compartido entre
+  `generateMetadata` y la página. Las que solo redirigen o responden 404 van en la lista de excepciones de
+  `src/app/[locale]/page-titles.test.ts`, con su motivo; ese test lo exige.
 
 ## Tailwind — nombres de clases canónicos (v4)
 

@@ -1,5 +1,6 @@
+import type { Metadata } from "next";
 import { redirect } from "@/i18n/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { countMyListsByType, listMyLists, type ListTypeCounts } from "@/services/lists/lists";
 import { countSavedListsByType, listSavedLists } from "@/services/lists/saved-lists";
@@ -9,6 +10,11 @@ import { MyListsTab } from "@/components/lists/MyListsTab";
 import { SavedListsTab } from "@/components/lists/SavedListsTab";
 import { parseMyListFilters, parseSavedListFilters } from "@/components/lists/list-url-filters";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("lists");
+  return { title: t("title") };
+}
 
 const sum = (counts: ListTypeCounts) => counts.artist + counts["release-group"] + counts.recording;
 

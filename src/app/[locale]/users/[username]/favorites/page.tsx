@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { rethrowUnexpected } from "@/lib/api/expected-error";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -8,6 +9,12 @@ import { listUserFavorites } from "@/services/favorites/favorites";
 import { FavoritesWall } from "@/components/favorites/FavoritesWall";
 import { redirectIfRenamed } from "@/services/profiles/renamed-redirect";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username } = await params;
+  const t = await getTranslations("users");
+  return { title: t("meta.favorites", { name: `@${username}` }) };
+}
 
 interface PageProps {
   params: Promise<{ username: string }>;

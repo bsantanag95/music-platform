@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { listOwnCollection } from "@/services/collection/collection";
@@ -8,6 +9,11 @@ import { readCollectionUrlFilters } from "@/components/collection/collection-url
 import { AddCopyButton } from "@/components/collection/AddCopyButton";
 import { ShareAction } from "@/components/share/ShareAction";
 import { withClientMessages } from "@/i18n/client-messages";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("collection");
+  return { title: t("title") };
+}
 
 async function CollectionPage({
   searchParams,

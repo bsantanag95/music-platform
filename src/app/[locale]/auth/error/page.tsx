@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return { title: t("oauthErrorTitle") };
+}
 
 const OAUTH_ERROR_CODES = new Set([
   "OAUTH_CANCELLED",

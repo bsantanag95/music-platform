@@ -9,7 +9,10 @@ import { withClientMessages } from "@/i18n/client-messages";
 // add-notification-digest-and-awards, D5 y D8). Sin sesión: el enlace tiene que
 // funcionar aunque la persona no haya iniciado sesión en ese navegador. El token
 // viaja en el query string: evitar que se filtre por `Referer`.
-export const metadata: Metadata = { referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("notifications");
+  return { title: t("unsubscribePage.title"), referrer: "no-referrer" };
+}
 
 async function UnsubscribePage({
   searchParams,

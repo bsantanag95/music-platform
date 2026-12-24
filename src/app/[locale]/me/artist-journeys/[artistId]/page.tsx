@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requirePageUser } from "@/services/auth/page-auth";
@@ -19,19 +21,28 @@ interface ArtistJourneyManagePageProps {
 // página del artista) y donde viven archivar/desarchivar/borrar. Requiere un
 // recorrido ya activo — 404 si el usuario nunca activó uno sobre este
 // artista (activar sigue ocurriendo desde la página del artista).
+// Una vez por petición: la usan el título y la página.
+const loadJourney = cache(async (artistId: string) => {
+  if (!isValidUuid(artistId)) notFound();
+  const user = await requirePageUser();
+  const [artistRow, journey] = await Promise.all([getArtistById(artistId), getArtistJourneyDetail(user.id, artistId)]);
+  if (!artistRow || !journey) notFound();
+  return { artistRow, journey };
+});
+
+export async function generateMetadata({ params }: ArtistJourneyManagePageProps): Promise<Metadata> {
+  const [{ artistRow }, t] = await Promise.all([loadJourney((await params).artistId), getTranslations("artistJourney")]);
+  return { title: `${artistRow.name} · ${t("myJourneysTitle")}` };
+}
+
 async function ArtistJourneyManagePage({ params }: ArtistJourneyManagePageProps) {
   const { artistId } = await params;
-  if (!isValidUuid(artistId)) notFound();
-
-  const user = await requirePageUser();
-  const [t, tCommon, tCatalog, artistRow, journey] = await Promise.all([
+  const [t, tCommon, tCatalog, { artistRow, journey }] = await Promise.all([
     getTranslations("artistJourney"),
     getTranslations("common"),
     getTranslations("catalog"),
-    getArtistById(artistId),
-    getArtistJourneyDetail(user.id, artistId),
+    loadJourney(artistId),
   ]);
-  if (!artistRow || !journey) notFound();
   // La foto retirada a pedido no se muestra (ADR 0021); sin foto, la carátula que representa al artista.
   const photoUrl = artistRow.photoBlockedAt ? null : artistRow.photoUrl;
   const coverUrl = photoUrl ? null : ((await resolveArtistPortraitCovers([artistId])).get(artistId)?.thumbUrl ?? null);

@@ -1,6 +1,12 @@
 {
   "communityEyebrow": "Community",
   "searchTitle": "Users",
+  "meta": {
+    "diary": "{name}'s diary",
+    "favorites": "{name}'s favorites",
+    "lists": "{name}'s lists",
+    "caminos": "{name}'s lists to complete"
+  },
   "searchDescription": "Discover who is part of the community.",
   "searchFieldLabel": "Search users",
   "searchPlaceholder": "Search by username",

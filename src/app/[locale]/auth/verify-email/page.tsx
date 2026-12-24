@@ -6,7 +6,10 @@ import { findValidVerificationToken } from "@/services/auth/email-verification";
 import { withClientMessages } from "@/i18n/client-messages";
 
 // El token viaja en el query string: evitar que se filtre por `Referer`.
-export const metadata: Metadata = { referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return { title: t("verifyEmailTitle"), referrer: "no-referrer" };
+}
 
 async function VerifyEmailPage({
   searchParams,

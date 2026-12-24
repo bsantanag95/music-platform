@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CorrectionEditor, type HandledReport } from "@/components/catalog-reports/CorrectionEditor";
@@ -10,6 +11,11 @@ import { albumHref, artistHref, songHref } from "@/lib/catalog-links";
 import { isValidUuid } from "@/lib/validation";
 import { requirePagePermission } from "@/services/auth/page-auth";
 import { getCorrectionTarget, reportForCorrection } from "@/services/catalog-reports/corrections";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common.curationConsole.editor");
+  return { title: t("title") };
+}
 
 // Corregir los datos de una ficha (openspec: add-protected-catalog-corrections). Solo `catalog.curate`.
 
