@@ -160,9 +160,71 @@ Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no
    - En un `smoke` posterior, con solo 2 usuarios virtuales, el pico de consultas en vuelo llegó a 22–32 contra un pool de 5
      (`DATABASE_POOL_MAX` por defecto). Un solo render de página lanza unas veinte consultas en paralelo, así que ya esperan
      conexión.
-   - Falta medir con la carga de `load` y de `stress` cuánto pesa esa espera. A partir de esa medición se decidirá si conviene
-     subir el pool o bajar las consultas por página.
-6. **La escritura más lenta es «añadir a la lista»**: 252 ms de media y picos de 1–2,6 s, frente a 118 ms al valorar.
+   - Medido con `load` en la sección siguiente: con 5 conexiones, el pool explica la mayor parte del tiempo de cada página.
+6. **La escritura más lenta es «añadir a la lista»**: 252 ms de media y picos de 1–2,6 s, frente a 118 ms al valorar. Con un
+   pool de 20 baja a 36 ms de p50 (sección siguiente): era espera de conexión.
+
+## Pool de Postgres: 5 frente a 20 conexiones (2026-12-24)
+
+### Cómo se midió
+
+- Dos corridas de `load` (catálogo `m`, 30 usuarios virtuales, 13 min) sobre main `8c53f4a3`, ya con los medidores `db_pool_*`.
+- La misma máquina que la línea base. La base se volvió a sembrar desde cero antes de cada corrida.
+- Solo cambia `DATABASE_POOL_MAX`: 5, el valor por defecto, frente a 20.
+- Ambas sin errores 5xx y con el 100 % de los checks bien.
+
+### Latencia por grupo
+
+| Grupo | p50 (pool 5) | p95 (pool 5) | p50 (pool 20) | p95 (pool 20) |
+|---|---|---|---|---|
+| `home` | 524 ms | 966 ms | 159 ms | 251 ms |
+| `album` | 265 ms | 1,04 s | 54 ms | 146 ms |
+| `song` | 256 ms | 973 ms | 52 ms | 152 ms |
+| `artist` | 156 ms | 750 ms | 43 ms | 126 ms |
+| `explore` | 273 ms | 828 ms | 112 ms | 220 ms |
+| `tournament` | 233 ms | 808 ms | 47 ms | 134 ms |
+| `activity` | 209 ms | 547 ms | 62 ms | 117 ms |
+| `list-add` | 201 ms | 931 ms | 36 ms | 136 ms |
+| `rate` | 89 ms | 416 ms | 18 ms | 67 ms |
+| `suggest` | 78 ms | 361 ms | 16 ms | 47 ms |
+| `share-image` | 231 ms | 530 ms | 90 ms | 136 ms |
+| `search` | 3,24 s | 6,09 s | 4,04 s | 6,25 s |
+
+### Estado de la instancia durante la meseta
+
+| Medida | Pool 5 | Pool 20 |
+|---|---|---|
+| Consultas en vuelo, media | 12,6 | 2,1 |
+| Pico de consultas en vuelo (p50 / p90 / máx. por lectura de 10 s) | 53 / 70 / 99 | 35 / 44 / 58 |
+| Retraso del event loop, p99 máximo | 0,17 s | 0,08 s |
+| CPU | 0,73 núcleos | 0,48 núcleos |
+| RSS máximo | 1,55 GB | 1,56 GB |
+| Peticiones totales | 9 539 | 10 331 |
+
+### Lectura
+
+- **Con 5 conexiones, el pool es el cuello de botella de todas las páginas.**
+  - En promedio hay 12,6 consultas en vuelo para 5 conexiones: siempre hay cola.
+  - La mayor parte del tiempo de una página es esperar conexión, no ejecutar consultas.
+- **Con 20 conexiones, las páginas bajan su p95 entre 4 y 8 veces.**
+  - La cola casi desaparece: hay 2,1 consultas en vuelo de media. Los picos siguen, porque un render lanza unas veinte consultas a
+    la vez, pero se drenan enseguida.
+  - El proceso además trabaja menos: menos CPU y la mitad de retraso del event loop.
+  - Con la misma pausa de lectura, cada usuario virtual completa más recorridos.
+- **La búsqueda no cambia.** Está limitada por la cola de MusicBrainz (hallazgo 1 de la línea base), no por el pool. Con 20 su
+  p50 incluso sube, porque llegan más búsquedas por minuto a la misma cola de una petición por segundo.
+- **En producción la ganancia debería ser mayor.** Aquí Postgres está en la misma máquina. Con Neon cada consulta suma la latencia
+  de red, así que cada conexión queda ocupada más tiempo.
+
+### Decisión (2026-12-24)
+
+- **El pool por defecto pasa de 5 a 20** (`src/db/pool-config.ts`), y el plan de despliegue usa 20 en el servicio web
+  (`deployment.md`).
+- **Las conexiones ociosas se cierran a los 60 s** (`idle_timeout` de postgres.js). Hasta ahora una conexión abierta no se
+  cerraba nunca. Con un pool de 20, un proceso que tuvo una ráfaga retendría 20 conexiones. Varias worktrees y `next dev`
+  comparten el Postgres local (100 conexiones), igual que el servicio web y los cron comparten Neon.
+- **Límite que sigue vigente:** `DATABASE_POOL_MAX` × instancias + los cron ≤ `max_connections`. Se comprueba en el primer
+  despliegue.
 
 ## Umbrales (pendiente de decisión)
 

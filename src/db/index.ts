@@ -1,7 +1,7 @@
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "./schema";
-import { IDLE_IN_TRANSACTION_TIMEOUT_MS, parseLockTimeoutMs, parsePoolMax, parseStatementTimeoutMs } from "./pool-config";
+import { IDLE_CONNECTION_TIMEOUT_S, IDLE_IN_TRANSACTION_TIMEOUT_MS, parseLockTimeoutMs, parsePoolMax, parseStatementTimeoutMs } from "./pool-config";
 import { guardDatabase } from "./transaction-guard";
 import { parseQueryCounterMode, queryCounterLogger } from "./query-counter";
 import { installQueryErrorRedaction } from "./errors";
@@ -27,6 +27,8 @@ const client =
   globalForDb.pgClient ??
   postgres(process.env.DATABASE_URL, {
     max: poolMax,
+    // Una conexión ociosa se devuelve a Postgres: tras una ráfaga el proceso no retiene el pool entero (`pool-config.ts`).
+    idle_timeout: IDLE_CONNECTION_TIMEOUT_S,
     connection: {
       // Red de seguridad (ADR 0063): una transacción olvidada se aborta en vez de retener su conexión.
       idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_TIMEOUT_MS,

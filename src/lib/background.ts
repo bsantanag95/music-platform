@@ -11,7 +11,7 @@ import { defineCounter, registerGauge } from "./metrics";
 // - Carril: corre en el carril de segundo plano (`@/lib/work-lane`), así que en las colas hacia APIs externas cede el
 //   turno a lo que una persona espera y es lo primero que se descarta bajo carga.
 // - Concurrencia: como mucho `BACKGROUND_CONCURRENCY` tareas a la vez y `BACKGROUND_MAX_WAITING` esperando. Sin tope,
-//   una ráfaga de visitas lanzaba un refresco por entidad y todos competían por el pool de Postgres (5 conexiones) y
+//   una ráfaga de visitas lanzaba un refresco por entidad y todos competían por el pool de Postgres (entonces de 5 conexiones) y
 //   por la CPU (`sharp`) con las peticiones. Lo que no cabe se descarta: la próxima visita lo vuelve a programar (la
 //   ingesta es idempotente, ADR 0011).
 // - Apagado: al drenar (ADR 0069) se descarta lo que espera turno y no se acepta trabajo nuevo; lo que ya corre termina.
