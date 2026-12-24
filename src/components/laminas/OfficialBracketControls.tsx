@@ -35,7 +35,7 @@ export function OfficialBracketControls({
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="font-body text-sm text-paper-muted">{published ? t("published") : t("draft")}</p>
+      <p className="font-body text-sm text-paper-muted">{published ? t("published") : bracket.withdrawn ? t("withdrawn") : t("draft")}</p>
       <div className="flex flex-wrap items-center gap-3">
         {published ? (
           <>

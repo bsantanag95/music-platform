@@ -151,6 +151,8 @@ export const BracketDetailSchema = z.object({
   editsParticipants: z.boolean(),
   // Torneo oficial de la página: su dueño es la cuenta curadora (add-official-tournaments).
   official: z.boolean(),
+  // Torneo oficial retirado: privado después de haberse publicado. Siempre `false` fuera de los oficiales.
+  withdrawn: z.boolean(),
   audience: DiaryAudienceSchema,
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),

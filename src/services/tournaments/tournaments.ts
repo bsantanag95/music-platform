@@ -261,6 +261,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
       finalistSeed: tournament.finalistSeed,
       title: originTitle,
       official: officialOrigin,
+      originListId: tournament.originListId,
     })
     .from(tournament)
     .where(eq(tournament.id, id))
@@ -273,7 +274,8 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     .where(eq(tournamentEntry.tournamentId, id))
     .orderBy(tournamentEntry.seed);
   const blocked = await blockedOwners(viewerId, [...new Set(visible.map((bracket) => bracket.ownerId))]);
-  const shown = visible.filter((bracket) => !blocked.has(bracket.ownerId));
+  // El cuadro de origen de un torneo oficial es de la cuenta curadora y no es una jugada: no va entre los cuadros de quienes lo jugaron.
+  const shown = visible.filter((bracket) => !blocked.has(bracket.ownerId) && !(row.official && bracket.id === row.originListId));
   const refs = entryRows.map((entry) => entry.ref!);
   const [sides, bands, champions, viewerBracketId] = await Promise.all([
     resolveSides(row.entityType, refs),
@@ -462,6 +464,7 @@ export async function tournamentPreviewBracket(page: TournamentPage, title: stri
     editsListenLinks: false,
     editsParticipants: false,
     official: page.official,
+    withdrawn: false,
     audience: "private",
     updatedAt: new Date(0).toISOString(),
     items: page.entries.map((entry, index) => ({

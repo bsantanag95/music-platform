@@ -5254,6 +5254,7 @@
     "laminas.bracket.official.withdraw",
     "laminas.bracket.official.withdrawMessage",
     "laminas.bracket.official.withdrawTitle",
+    "laminas.bracket.official.withdrawn",
     "laminas.bracket.participants.add",
     "laminas.bracket.participants.edit",
     "laminas.bracket.participants.hint",

@@ -47,6 +47,7 @@ const preview: BracketDetail = {
   editsListenLinks: false,
   editsParticipants: false,
   official: false,
+  withdrawn: false,
   audience: "private",
   updatedAt: new Date(0).toISOString(),
   items: [item(1), item(2), item(3), item(4)],

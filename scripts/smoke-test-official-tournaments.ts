@@ -107,6 +107,7 @@ void runSmoke({
     check((await errorCode(() => official.createOfficialBracket(plain.id, params))) === "ROLE_REQUIRED", "sin editorial.publish no se arma un torneo oficial");
     const created = await official.createOfficialBracket(admin.id, params);
     check(created.official && created.audience === "private" && created.items.length === 4, "el admin lo arma: es oficial, nace privado y trae sus participantes");
+    check(!created.withdrawn, "recién armado no está retirado: nunca se publicó");
     const tournamentId = created.tournamentId;
     const [owner] = await db.execute<{ owner_id: string }>(sql`SELECT owner_id FROM user_list WHERE id = ${created.id}`);
     check(owner?.owner_id === curatorId, "el dueño del cuadro es la cuenta curadora, no el admin");
@@ -136,6 +137,8 @@ void runSmoke({
     check(await tournaments.tournamentHasPage(tournamentId), "publicado tiene página");
     const page = await tournaments.getTournamentPage(tournamentId, null);
     check(page?.official === true && page.entries.length === 4, "la página lo marca como oficial");
+    check(page?.brackets.every((bracket) => bracket.id !== created.id) === true, "el cuadro oficial no sale entre los cuadros de quienes lo jugaron");
+    check(!published.withdrawn, "publicado no está retirado");
     const filters = { ...DEFAULT_TOURNAMENT_FILTERS, q: suffix };
     const row = (await listing.listTournaments({ filters, view: "brackets", page: 1, viewerId: null })).items.find((item) => item.id === tournamentId);
     check(row?.official === true, "sale en la lista con la marca de oficial");
@@ -174,7 +177,8 @@ void runSmoke({
 
     // Retirar: se cierra aunque otros tengan su cuadro público.
     await brackets.updateBracket(leoPlay.bracket.id, leo.id, { audience: "public" });
-    await official.withdrawOfficialBracket(admin.id, created.id);
+    const withdrawn = await official.withdrawOfficialBracket(admin.id, created.id);
+    check(withdrawn.withdrawn && withdrawn.audience === "private", "retirado, el cuadro lo dice: privado después de haberse publicado");
     check((await official.listOfficialBrackets()).find((entry) => entry.id === created.id)?.state === "withdrawn", "en /admin aparece retirado");
     check(!(await tournaments.tournamentHasPage(tournamentId)), "retirado, el torneo no tiene página aunque Leo haya publicado su cuadro");
     check((await tournaments.getTournamentPage(tournamentId, null)) === null, "la página de un torneo retirado no abre");
