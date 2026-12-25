@@ -154,8 +154,16 @@ Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no
      el recolector trabaja.
    - Al bajar la carga, el RSS volvió a 760 MB.
    - Hace falta una corrida `soak` para descartar una fuga lenta.
-4. **Un error repetido en el registro.** `TypeError: controller[kState].transformAlgorithm is not a function` aparece unas
-   1 600 veces, sin respuestas 5xx. Sale del streaming de respuestas de Next en este runtime y queda para investigar aparte.
+4. **Un error repetido en el registro.** `TypeError: controller[kState].transformAlgorithm is not a function` aparecía unas
+   1 600 veces, sin respuestas 5xx.
+   - Investigado el 2026-12-24: sale cuando el cliente deja de leer una página que todavía se transmite por partes (búsqueda,
+     artista, disco, canción). Con la respuesta leída entera no aparece. Reproducido con Next 15.5.29 y 15.5.31, en Node 24
+     y 25.
+   - Next solo reconoce como aborto los `AbortError`, así que este llegaba a `onRequestError` como error del render y
+     sumaba en `app_server_errors_total`. En producción habría disparado la alerta `ServerRenderErrors` con cada persona que
+     se va antes de que termine de cargar una página.
+   - Desde entonces se cuenta en `app_aborted_stream_renders_total`, sin línea de error (`observability.md`). La línea `⨯`
+     que imprime el propio Next sigue saliendo por stderr.
 5. **El pool de Postgres hace cola desde el primer visitante.**
    - Al medir la línea base, `/api/metrics` no exponía el estado del pool. Desde el 2026-12-24 publica los medidores `db_pool_*`
      (`observability.md`).

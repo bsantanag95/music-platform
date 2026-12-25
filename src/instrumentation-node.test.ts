@@ -26,4 +26,30 @@ describe("reportRequestError", () => {
     expect(JSON.stringify(line)).not.toContain("secreto");
     expect(renderMetrics()).toContain('app_server_errors_total{route_type="render"} 1');
   });
+
+  it("una página abandonada a mitad de la transmisión se cuenta aparte, sin línea de error ni error del servidor", () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = Object.assign(new TypeError("controller[kState].transformAlgorithm is not a function"), { digest: "182429163" });
+
+    reportRequestError(
+      error,
+      { path: "/es/artist/x", method: "GET", headers: {} },
+      { routerKind: "App Router", routePath: "/[locale]/artist/[id]", routeType: "render", renderSource: "server-rendering", revalidateReason: undefined },
+    );
+
+    expect(errorLog).not.toHaveBeenCalled();
+    expect(renderMetrics()).toContain('app_aborted_stream_renders_total{route_type="render"} 1');
+    expect(renderMetrics()).not.toContain("app_server_errors_total{");
+  });
+
+  it("otro TypeError sigue siendo un error del servidor", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    reportRequestError(
+      new TypeError("Cannot read properties of undefined (reading 'id')"),
+      { path: "/es/album/x", method: "GET", headers: {} },
+      { routerKind: "App Router", routePath: "/[locale]/album/[id]", routeType: "render", renderSource: "server-rendering", revalidateReason: undefined },
+    );
+    expect(renderMetrics()).toContain('app_server_errors_total{route_type="render"} 1');
+    expect(renderMetrics()).not.toContain("app_aborted_stream_renders_total{");
+  });
 });
