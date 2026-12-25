@@ -54,7 +54,8 @@ Los perfiles se ajustan con variables de entorno:
 
 - `LOAD_VUS`, `LOAD_DURATION`;
 - en `stress`, `LOAD_STEPS`, `LOAD_STEP_VUS` y `LOAD_STEP_DURATION`;
-- en todos, `LOAD_SIGNED_IN_SHARE` (proporción con sesión, 0.2), `LOAD_THINK_MIN` y `LOAD_THINK_MAX` (pausa de lectura, 1–5 s).
+- en todos, `LOAD_SIGNED_IN_SHARE` (proporción con sesión, 0.2), `LOAD_THINK_MIN` y `LOAD_THINK_MAX` (pausa de lectura, 1–5 s);
+- en `load` y `soak`, `LOAD_TIME_THRESHOLDS=off` para no fallar por tiempos (ver «Cuándo falla una corrida»).
 
 Para que k6 no le quite CPU al servidor, puedes correrlo desde otra máquina contra un servidor ya levantado. En ese caso
 `LOAD_BASE_URL` apunta al servidor y, si quieres las métricas, `LOAD_METRICS_TOKEN` lleva su `METRICS_TOKEN`.
@@ -89,12 +90,17 @@ Detalles del tráfico:
 
 ## Cuándo falla una corrida
 
-Mientras no haya umbrales de tiempo (ver «Umbrales» abajo), una corrida falla solo por:
+Cualquier escenario falla por:
 
 - una respuesta **5xx** o un error de red (`http_req_failed` debe quedar en 0);
 - un **check de contenido**. En `smoke` deben pasar el 100 %; en el resto, el 99 %.
 
-Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no fallan nada.
+`load` y `soak` fallan además si un grupo de rutas pasa su **umbral de tiempo** (ver «Umbrales» abajo). En `smoke`,
+`stress` y `spike` los percentiles (p50, p90, p95, p99) de cada grupo se registran pero no fallan nada: `smoke` mide el
+arranque en frío, y los otros dos saturan a propósito.
+
+Con `LOAD_TIME_THRESHOLDS=off` los umbrales de tiempo tampoco fallan en `load` ni en `soak`. Sirve para calibrar otra
+máquina. El workflow lo usa, porque su runner aún no está calibrado.
 
 ## Qué guarda cada corrida
 
@@ -153,7 +159,7 @@ Los percentiles (p50, p90, p95, p99) de cada grupo de rutas se registran pero no
    - El RSS subió de 460 MB a 1,5 GB en los primeros 8 minutos y se mantuvo ahí. El heap usado oscila entre 400 MB y 1,1 GB:
      el recolector trabaja.
    - Al bajar la carga, el RSS volvió a 760 MB.
-   - Hace falta una corrida `soak` para descartar una fuga lenta.
+   - Descartada una fuga lenta con `soak` (sección «Línea base con pool 20 y resistencia»).
 4. **Un error repetido en el registro.** `TypeError: controller[kState].transformAlgorithm is not a function` aparecía unas
    1 600 veces, sin respuestas 5xx.
    - Investigado el 2026-12-24: sale cuando el cliente deja de leer una página que todavía se transmite por partes (búsqueda,
@@ -271,17 +277,88 @@ byte por grupo:
   146 ms.
   - El cambio no toca su camino: solo afecta a las búsquedas por texto en MusicBrainz.
   - Durante esta corrida había otros procesos de Node y de Postgres activos en la máquina: la comparación de páginas entre
-    las dos corridas no es fiable. Para fijar umbrales hace falta una línea base nueva con la máquina en reposo.
+    las dos corridas no es fiable. La línea base nueva, con la máquina en reposo, está en la sección siguiente.
 
-## Umbrales (pendiente de decisión)
+## Línea base con pool 20 y resistencia (2026-12-24)
 
-Propuesta a partir de la línea base, para fijarla en un cambio posterior. El p95 medido, con margen, por grupo:
+Corrida para fijar umbrales, con la máquina en reposo: un muestreo cada 30 s no encontró ningún proceso de Node ajeno a la
+prueba durante las dos corridas (152 muestras). Commit `332089ec`, catálogo `m` sembrado de nuevo antes de cada corrida,
+`DATABASE_POOL_MAX` por defecto (20). Resultados en `load-20261225-010923` y `soak-20261225-012742`.
 
-- **Páginas** (`home`, `album`, `song`, `artist`, `explore`, `tournament`, `activity`): p95 < 1,5 s.
-- **API de escritura** (`rate`, `list-add`): p95 < 1 s.
-- **Sugerencias** (`suggest`): p95 < 500 ms.
-- **Imagen para compartir** (`share-image`): p95 < 1 s.
-- **Búsqueda** (`search`): el umbral va sobre el primer byte (`http_req_waiting{group:search}`), que es lo que la persona
-  ve, por ejemplo p95 < 500 ms. La respuesta completa mide la cola de MusicBrainz, acotada a 4 s por el ADR 0096, no la app.
+- `load`: 30 usuarios virtuales, 13 min, 1 042 recorridos y 10 975 peticiones.
+- `soak`: 20 usuarios virtuales constantes, 60 min, 3 627 recorridos y 38 356 peticiones.
+- En las dos: 0 respuestas fallidas, 100 % de los checks bien, 0 en `app_server_errors_total`.
 
-Se miden con 30 usuarios virtuales en `load` y con el catálogo `m`, en la máquina de referencia o una equivalente.
+### Latencia por grupo (p95)
+
+| Grupo | `load` | `soak` | Máx. en `soak` |
+| --- | --- | --- | --- |
+| `home` | 285 ms | 411 ms | 1,98 s |
+| `explore` | 233 ms | 309 ms | 1,28 s |
+| `activity` | 140 ms | 200 ms | 474 ms |
+| `album` | 174 ms | 200 ms | 930 ms |
+| `song` | 169 ms | 195 ms | 973 ms |
+| `artist` | 143 ms | 180 ms | 969 ms |
+| `tournament` | 143 ms | 198 ms | 789 ms |
+| `share-image` | 154 ms | 201 ms | 445 ms |
+| `list-add` | 161 ms | 188 ms | 1,13 s |
+| `rate` | 71 ms | 97 ms | 552 ms |
+| `suggest` | 64 ms | 71 ms | 513 ms |
+| `search`, primer byte | 31 ms | 41 ms | — |
+| `search`, completa | 3,96 s | 3,45 s | 4,48 s |
+| `login` | 75 ms | 1,64 s | 1,64 s |
+
+- **`soak` sale entre un 15 y un 45 % más lento que `load`, con menos usuarios.** El tiempo medio de los route handlers
+  pasa de 18–24 ms en los primeros 30 min a 31–37 ms en los últimos 30, sin crecer de forma sostenida. Una explicación
+  posible, no comprobada, es que la base crece durante la hora con las valoraciones y los añadidos a listas del recorrido.
+- **`login` en `soak` no mide la app en régimen**: los 20 usuarios inician sesión a la vez en el primer segundo y el hash de
+  contraseñas se hace cola. En `load`, con subida gradual, queda en 75 ms.
+- **La búsqueda completa queda acotada por el tope de 4 s** (ADR 0096): el máximo, 4,48 s, es el tope más el render.
+
+### Estado de la instancia en `soak`
+
+| Tramo | RSS mín. | Heap usado mín. | Heap usado mediana | Event loop p99 (mediana) |
+| --- | --- | --- | --- | --- |
+| 0–10 min | 476 MB | 300 MB | 638 MB | 54 ms |
+| 10–20 min | 1 520 MB | 361 MB | 777 MB | 52 ms |
+| 20–30 min | 1 589 MB | 356 MB | 753 MB | 50 ms |
+| 30–40 min | 1 618 MB | 323 MB | 868 MB | 75 ms |
+| 40–50 min | 1 630 MB | 368 MB | 890 MB | 72 ms |
+| 50–60 min | 1 684 MB | 392 MB | 925 MB | 67 ms |
+
+- **Sin fuga.** El suelo del heap tras cada recolección se queda entre 300 y 390 MB durante toda la hora. El RSS sube a
+  1,5 GB en los primeros 10 min y luego solo 160 MB en 50 min: es la reserva de V8, no memoria retenida. Cierra el punto
+  pendiente del hallazgo 3.
+- CPU estable entre 0,38 y 0,44 núcleos. Pool: 1,9 consultas en vuelo de media, pico máximo 62.
+- El event loop tiene un pico de 4,4 s en el arranque (compilación en frío, también en `load`) y después se queda por debajo
+  de 135 ms.
+- **Se descartan unas 530 tareas en segundo plano cada 10 min** («segundo plano saturado»). Son las búsquedas de videos del
+  artista, que sin salida a internet esperan su turno en la cola de MusicBrainz: el descarte bajo carga del ADR 0065
+  funciona como se diseñó.
+- **Las líneas `[TypeError: controller[kState].transformAlgorithm is not a function]` siguen en stderr** (2 520 en `load`,
+  8 493 en `soak`, unas 2,3 por recorrido), sin fecha y sin pasar por `log`. No llegan a `onRequestError`:
+  `app_aborted_stream_renders_total` y `app_server_errors_total` se quedan en 0, así que no disparan alertas. Son la línea
+  que imprime el propio Next (hallazgo 4).
+
+## Umbrales (2026-12-25)
+
+Fijados por el dueño el 2026-12-25 a partir de la línea base con pool 20 y de `soak` (sección anterior). Están en
+`load/lib/journey.js` (`timedGroupThresholds`) y los aplican `load` y `soak`. Cada umbral es el p95 más alto de las dos corridas, con margen de un poco menos del doble: entre `load` y `soak` ya hay hasta un
+45 % de diferencia.
+
+| Grupo | Métrica | Umbral propuesto | Medido (peor) |
+| --- | --- | --- | --- |
+| `home`, `explore` | `http_req_duration` | p95 < 800 ms | 411 ms |
+| `album`, `song`, `artist`, `tournament`, `activity` | `http_req_duration` | p95 < 400 ms | 200 ms |
+| `share-image` | `http_req_duration` | p95 < 400 ms | 201 ms |
+| `rate`, `list-add` | `http_req_duration` | p95 < 400 ms | 188 ms |
+| `suggest` | `http_req_duration` | p95 < 200 ms | 71 ms |
+| `search` | `http_req_waiting` (primer byte) | p95 < 300 ms | 41 ms |
+| `search` | `http_req_duration` | p99 < 6 s | máx. 4,48 s |
+
+- **La búsqueda completa** mide la cola de MusicBrainz, no la app. Su umbral solo vigila que el tope de 4 s del ADR 0096 siga
+  funcionando.
+- **`login` queda sin umbral**: mide una ráfaga de inicios de sesión simultáneos al arrancar, no el régimen.
+- **Los valores valen para la máquina de referencia** (i5-8300H, 8 hilos, 16 GB) o una equivalente, con 30 usuarios
+  virtuales en `load` y el catálogo `m`. El runner del workflow `workflow_dispatch` es otra máquina: antes de usarlos ahí
+  hace falta una corrida de calibración en él.

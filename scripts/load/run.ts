@@ -138,7 +138,7 @@ async function runScenario(scenario: Scenario): Promise<number> {
           "-e",
           `LOAD_TARGETS=${TARGETS_FILE}`,
           ...Object.entries(process.env)
-            .filter(([key]) => /^LOAD_(VUS|DURATION|STEPS|STEP_VUS|STEP_DURATION|SIGNED_IN_SHARE|THINK_MIN|THINK_MAX)$/.test(key))
+            .filter(([key]) => /^LOAD_(VUS|DURATION|STEPS|STEP_VUS|STEP_DURATION|SIGNED_IN_SHARE|THINK_MIN|THINK_MAX|TIME_THRESHOLDS)$/.test(key))
             .flatMap(([key, value]) => ["-e", `${key}=${value}`]),
           resolve("load", `${scenario}.js`),
         ],

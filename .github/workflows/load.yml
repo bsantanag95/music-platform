@@ -45,6 +45,8 @@ jobs:
       LOAD_DATABASE_URL: postgres://postgres:postgres@localhost:5432/music_platform_loadtest
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/music_platform_loadtest
       LOAD_SCALE: ${{ inputs.scale }}
+      # Los umbrales de tiempo se fijaron en la máquina de referencia: el runner aún no está calibrado (load-testing.md).
+      LOAD_TIME_THRESHOLDS: "off"
     steps:
       - uses: actions/checkout@v4
 
