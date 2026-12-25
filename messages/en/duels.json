@@ -250,7 +250,10 @@
       "tournaments": "{count, plural, one {in # tournament} other {in # tournaments}}",
       "seeAll": "See all",
       "back": "Brackets",
-      "empty": "Nobody has won in 2 or more tournaments yet."
+      "empty": "Nobody has won in 2 or more tournaments yet.",
+      "genreLabel": "Genre",
+      "genreAll": "All",
+      "emptyGenre": "Nobody in this genre meets the threshold yet."
     }
   },
   "league": {

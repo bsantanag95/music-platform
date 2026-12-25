@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import manifest from "@/lib/api/contracts/manifest.json";
 import { sampleOf, testUuid } from "./contract-fixtures";
 import { z } from "zod";
@@ -9,25 +9,34 @@ import { z } from "zod";
 const modules = import.meta.glob<Record<string, unknown>>("../lib/api/**/*.ts");
 
 describe("sampleOf", () => {
-  it("arma un valor válido para cada esquema de respuesta del manifiesto", async () => {
-    const failures: string[] = [];
+  // Cargar los módulos de esquemas es transformarlos e importarlos (decenas de archivos): con toda la suite en paralelo tardaba más que los
+  // 5 s de un test y fallaba de vez en cuando. Se cargan antes, con su propio plazo; el test mide solo el generador.
+  const loaded: Array<{ module: string; name: string; schema: unknown; missing: boolean }> = [];
+  beforeAll(async () => {
     const schemas = new Map<string, { module: string; name: string }>();
     for (const contract of manifest.contracts) {
       for (const schema of contract.schemas) if (schema.module !== "zod") schemas.set(`${schema.module}#${schema.name}`, schema);
     }
     for (const { module, name } of schemas.values()) {
-      const key = `../lib/api/${module.replace("@/lib/api/", "")}.ts`;
-      const loader = modules[key];
-      if (!loader) {
+      const loader = modules[`../lib/api/${module.replace("@/lib/api/", "")}.ts`];
+      loaded.push({ module, name, schema: loader ? (await loader())[name] : undefined, missing: !loader });
+    }
+  }, 60_000);
+
+  it("arma un valor válido para cada esquema de respuesta del manifiesto", () => {
+    const failures: string[] = [];
+    for (const { module, name, schema, missing } of loaded) {
+      if (missing) {
         failures.push(`${module}: no está bajo src/lib/api`);
         continue;
       }
       try {
-        sampleOf((await loader())[name] as z.ZodType);
+        sampleOf(schema as z.ZodType);
       } catch (error) {
         failures.push(`${name}: ${(error as Error).message}`);
       }
     }
+    expect(loaded.length).toBeGreaterThan(0);
     expect(failures).toEqual([]);
   });
 

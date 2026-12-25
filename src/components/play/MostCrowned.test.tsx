@@ -5,7 +5,7 @@ import type { MostCrownedBlock } from "@/services/tournaments/crowned";
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
-  const messages = { duels: (await import("../../../messages/es/duels.json")).default };
+  const messages = { duels: (await import("../../../messages/es/duels.json")).default, catalog: (await import("../../../messages/es/catalog.json")).default };
   return {
     getTranslations: vi.fn(async (namespace: string) => createTranslator({ locale: "es", messages, namespace: namespace as "duels" })),
   };
@@ -19,7 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-import { MostCrownedSection } from "./MostCrowned";
+import { CrownedPageSelector, crownedShareRef, MostCrownedSection } from "./MostCrowned";
 
 const side = (id: string, name: string, artistName: string | null = null) => ({
   id,
@@ -36,6 +36,8 @@ const side = (id: string, name: string, artistName: string | null = null) => ({
 const data = (over: Partial<MostCrownedBlock> = {}): MostCrownedBlock => ({
   types: ["artist", "release-group"],
   type: "release-group",
+  genres: [],
+  genre: null,
   rows: [
     { rank: 1, champion: 7, finals: 9, won: 20, played: 25, tournaments: 3, side: side("d1", "OK Computer", "Radiohead") },
     { rank: 2, champion: 1, finals: 1, won: 2, played: 6, tournaments: 2, side: side("d2", "Kid A", "Radiohead") },
@@ -69,5 +71,21 @@ describe("MostCrownedSection", () => {
   it("con un solo tipo con datos no muestra el selector", async () => {
     await render(data({ types: ["release-group"] }));
     expect(screen.queryByRole("navigation", { name: "Tipo de participante" })).not.toBeInTheDocument();
+  });
+
+  it("la página completa ofrece «Todos» y las familias con alguien, y marca la elegida (add-crowned-by-genre)", async () => {
+    renderWithIntl(await CrownedPageSelector({ data: data({ genres: ["rock", "metal"], genre: "metal" }) }));
+    const nav = screen.getByRole("navigation", { name: "Género" });
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Todos", "Rock", "Metal"]);
+    expect(within(nav).getByRole("link", { name: "Metal" })).toHaveAttribute("aria-current", "true");
+    expect(within(nav).getByRole("link", { name: "Todos" })).toHaveAttribute("href", "/tournaments/brackets/crowned?type=release-group");
+    expect(within(nav).getByRole("link", { name: "Rock" })).toHaveAttribute("href", "/tournaments/brackets/crowned?type=release-group&genre=rock");
+    expect(crownedShareRef({ type: "release-group", genre: "metal" })).toBe("release-group.metal");
+    expect(crownedShareRef({ type: "artist", genre: null })).toBe("artist");
+  });
+
+  it("sin familias con alguien, no hay fila de géneros", async () => {
+    renderWithIntl(await CrownedPageSelector({ data: data() }));
+    expect(screen.queryByRole("navigation", { name: "Género" })).not.toBeInTheDocument();
   });
 });
