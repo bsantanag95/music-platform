@@ -14,6 +14,7 @@ import { createTtlCache } from "@/lib/ttl-cache";
 import { tournamentsFiltered, type TournamentFilters, type TournamentFormatKey, type TournamentState } from "@/lib/tournaments/listing";
 import { tokenize } from "@/services/catalog/search/normalize";
 import { POPULAR_DUEL_WINDOW_DAYS, resolveSides, type DuelSideView } from "@/services/duels/duels";
+import { refFamiliesCtes } from "@/services/genres/entity-families";
 import { GENRE_FAMILIES, type FamilyKey } from "@/services/genres/families";
 import { closeDueMatches } from "@/services/leagues/close";
 import { listSeasonWinners } from "@/services/leagues/leagues";
@@ -77,8 +78,6 @@ export interface TournamentListingQuery {
 }
 
 const PAGE_SIZE = 24;
-/** Géneros de un participante que cuentan para su familia. */
-const GENRES_PER_ENTRY = 3;
 
 const zeroCounts = (): TournamentCounts => ({ live: 0, brackets: 0, duels: 0, leagues: 0 });
 
@@ -178,26 +177,7 @@ async function queryFamilies(): Promise<ReadonlyMap<string, readonly FamilyKey[]
   const rows = await db.execute<{ id: string; families: FamilyKey[] }>(sql`WITH ${ITEMS()},
   genre_entries AS MATERIALIZED ${entriesOf(sql`items`)},
   genre_refs AS MATERIALIZED (SELECT DISTINCT entity_type, ref FROM genre_entries),
-  ref_artists AS MATERIALIZED (
-    SELECT r.ref, r.ref AS artist_id FROM genre_refs r WHERE r.entity_type = 'artist'
-    UNION ALL
-    SELECT r.ref, (SELECT c.artist_id FROM credit c WHERE c.recording_id = r.ref AND c.role = 'primary' ORDER BY c.position LIMIT 1)
-    FROM genre_refs r WHERE r.entity_type = 'recording'
-  ),
-  ref_genres AS (
-    SELECT r.ref, s.genre_id, row_number() OVER (PARTITION BY r.ref ORDER BY s.position) AS n
-    FROM ref_artists r JOIN artist_genre_seed s ON s.artist_id = r.artist_id JOIN genre g ON g.id = s.genre_id AND g.kind = 'style'
-    UNION ALL
-    -- Disco a disco: unida entera, la vista calcularía los géneros de todo el catálogo.
-    SELECT r.ref, s.genre_id, s.n FROM genre_refs r JOIN LATERAL (
-      SELECT s.genre_id, row_number() OVER (ORDER BY s.position) AS n
-      FROM release_group_effective_genre s JOIN genre g ON g.id = s.genre_id AND g.kind = 'style' WHERE s.release_group_id = r.ref
-    ) s ON true
-    WHERE r.entity_type = 'release-group'
-  ),
-  ref_families AS MATERIALIZED (
-    SELECT DISTINCT x.ref, m.family_key FROM ref_genres x JOIN genre_family_member m ON m.genre_id = x.genre_id WHERE x.n <= ${GENRES_PER_ENTRY}
-  ),
+  ${refFamiliesCtes(sql`genre_refs`)},
   item_families AS (
     SELECT e.id, f.family_key FROM genre_entries e JOIN ref_families f ON f.ref = e.ref JOIN items i ON i.id = e.id
     GROUP BY e.id, f.family_key, i.size HAVING count(*) * 2 >= i.size

@@ -18,7 +18,7 @@ import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
-import { appUser, artist, duel, tournament, tournamentEntry, userBlock, userFollow, userList } from "../src/db/schema";
+import { appUser, artist, artistGenreSeed, duel, genre, genreFamilyMember, tournament, tournamentEntry, userBlock, userFollow, userList } from "../src/db/schema";
 
 assertSmokeAllowed();
 
@@ -36,7 +36,7 @@ async function loadServices() {
     }
     return originalLoad.call(this, request, parent, isMain);
   };
-  const [brackets, tournaments, recompute, duels, share, profileGames, crowned] = await Promise.all([
+  const [brackets, tournaments, recompute, duels, share, profileGames, crowned, shareCrowned] = await Promise.all([
     import("../src/services/laminas/brackets"),
     import("../src/services/tournaments/tournaments"),
     import("../src/services/tournaments/recompute"),
@@ -44,8 +44,9 @@ async function loadServices() {
     import("../src/services/share/targets/tournament"),
     import("../src/services/play/profile-games"),
     import("../src/services/tournaments/crowned"),
+    import("../src/services/share/targets/crowned"),
   ]);
-  return { brackets, tournaments, recompute, duels, share, profileGames, crowned };
+  return { brackets, tournaments, recompute, duels, share, profileGames, crowned, shareCrowned };
 }
 
 const newUser = (label: string) => ({ id: randomUUID(), username: `smoke_tourn_${label}_${suffix}`, email: `smoke_tourn_${label}_${suffix}@example.test` });
@@ -77,13 +78,15 @@ async function cleanup() {
     inArray(tournament.id, db.select({ id: tournamentEntry.tournamentId }).from(tournamentEntry).where(inArray(tournamentEntry.artistId, smokeArtists))),
   );
   await db.delete(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+  // El género de prueba de «Los más coronados» por género, después de los artistas (sus etiquetas lo referencian con RESTRICT).
+  await db.delete(genre).where(sql`${genre.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
 }
 
 void runSmoke({
   name: "tournaments",
   cleanup,
   async run({ check }) {
-    const { brackets, tournaments, recompute, duels, share, profileGames, crowned } = await loadServices();
+    const { brackets, tournaments, recompute, duels, share, profileGames, crowned, shareCrowned } = await loadServices();
     const [ana, leo, mia, zoe, eva, uma, ivy] = ["ana", "leo", "mia", "zoe", "eva", "uma", "ivy"].map(newUser) as [
       ReturnType<typeof newUser>,
       ReturnType<typeof newUser>,
@@ -314,6 +317,22 @@ void runSmoke({
       block !== null && block.types.includes("artist") && block.type === (block.types.includes("recording") ? "recording" : block.types[0]),
       "el bloque usa el tipo pedido si tiene datos y, si no, el primero que tiene",
     );
+
+    // Por género (add-crowned-by-genre): el 3 es de metal (su primera etiqueta); el 4, sin etiquetas, solo está en «Todos».
+    const [metal] = await db.insert(genre).values({ mbid: `${MBID_PREFIX}f`, slug: `smoke-tourn-metal-${suffix}`, name: "smoke tourn metal", kind: "style" }).returning({ id: genre.id });
+    await db.insert(genreFamilyMember).values({ genreId: metal!.id, familyKey: "metal" });
+    await db.insert(artistGenreSeed).values({ artistId: a3, genreId: metal!.id, position: 0 });
+    const metalRows = await crowned.listMostCrowned("artist", 1000, "metal");
+    check(
+      metalRows.some((row) => row.side.id === a3) && !metalRows.some((row) => row.side.id === a4),
+      "con un género, entra quien tiene esa familia y no quien no tiene etiquetas",
+    );
+    const withGenres = await crowned.loadMostCrowned("artist", 50, { withGenres: true });
+    check(withGenres?.genres.includes("metal") === true && withGenres.genre === null, "la página ofrece las familias con alguien en el ranking");
+    const emptyGenre = await crowned.loadMostCrowned("artist", 50, { withGenres: true, genre: "spoken" });
+    check(emptyGenre?.genre === "spoken" && emptyGenre.rows.every((row) => row.side.id !== a3 && row.side.id !== a4), "un género sin los del smoke no los muestra ni cae en otro");
+    const metalShare = await shareCrowned.loadCrownedTarget("artist.metal", "es");
+    check(metalShare?.title === "Los más coronados · Artistas · Metal" && metalShare.canonicalPath.endsWith("type=artist&genre=metal"), "la imagen con género lo nombra y lo enlaza");
 
     // Perfil e imagen.
     const profile = await profileGames.listProfileGames(ana.username, null);

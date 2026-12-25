@@ -250,7 +250,10 @@
       "tournaments": "{count, plural, one {en # torneo} other {en # torneos}}",
       "seeAll": "Ver todo",
       "back": "Cuadros",
-      "empty": "Todavía nadie ganó en 2 torneos o más."
+      "empty": "Todavía nadie ganó en 2 torneos o más.",
+      "genreLabel": "Género",
+      "genreAll": "Todos",
+      "emptyGenre": "Nadie de este género pasa el umbral todavía."
     }
   },
   "league": {

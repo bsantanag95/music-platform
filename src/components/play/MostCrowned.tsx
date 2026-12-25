@@ -95,15 +95,42 @@ export async function MostCrownedSection({ data }: { data: MostCrownedBlock }) {
   );
 }
 
-/** El selector de la página completa. */
+/** Los selectores de la página completa: tipo y, debajo, género (add-crowned-by-genre). Cambiar de tipo vuelve a «Todos». */
 export async function CrownedPageSelector({ data }: { data: MostCrownedBlock }) {
-  const t = await getTranslations("duels.play.crowned");
+  const [t, tGenres] = await Promise.all([getTranslations("duels.play.crowned"), getTranslations("catalog.genres")]);
+  const genreHref = (genre: string | null) => `/tournaments/brackets/crowned?type=${data.type}${genre ? `&genre=${genre}` : ""}`;
+  const offered = data.genre && !data.genres.includes(data.genre) ? [data.genre, ...data.genres] : data.genres;
   return (
-    <TypeSelector
-      data={data}
-      label={t("typeLabel")}
-      labelOf={(type) => t(`types.${type}`)}
-      hrefOf={(type) => `/tournaments/brackets/crowned?type=${type}`}
-    />
+    <div className="flex flex-col gap-3">
+      <TypeSelector
+        data={data}
+        label={t("typeLabel")}
+        labelOf={(type) => t(`types.${type}`)}
+        hrefOf={(type) => `/tournaments/brackets/crowned?type=${type}`}
+      />
+      {offered.length > 0 ? (
+        <nav aria-label={t("genreLabel")} className="flex flex-wrap gap-2">
+          {[null, ...offered].map((genre) => {
+            const current = genre === data.genre;
+            return (
+              <Link
+                key={genre ?? "all"}
+                href={genreHref(genre)}
+                scroll={false}
+                aria-current={current ? "true" : undefined}
+                className={`rounded-full border px-3 py-1 font-data text-xs transition-colors ${current ? "border-amber text-amber" : "border-ink-border text-paper-muted hover:border-amber hover:text-paper"}`}
+              >
+                {genre ? tGenres(`families.${genre}`) : t("genreAll")}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+    </div>
   );
+}
+
+/** Referencia de Compartir: el tipo y, si hay, el género (`<tipo>.<familia>`). */
+export function crownedShareRef(data: Pick<MostCrownedBlock, "type" | "genre">): string {
+  return data.genre ? `${data.type}.${data.genre}` : data.type;
 }

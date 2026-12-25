@@ -579,4 +579,8 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **Cálculo.** `loadMostCrowned` (`src/services/tournaments/crowned.ts`): una consulta agregada por tipo cada vez, sin materializar.
 - **Compartir** (`add-most-crowned-share`): botón en el bloque y en la página completa; imagen tipográfica del tipo elegido (ver
   `sharing.md` §4.3f).
-- **No entra:** ranking por persona, por género o por período; ligas y torneos en vivo.
+- **Por género** (`add-crowned-by-genre`, decisiones del 2026-12-24): la página completa filtra con `?genre=<familia>`. El género es del
+  participante (sus 3 primeras etiquetas de estilo, la misma regla que la lista de Torneos, `src/services/genres/entity-families.ts`); el
+  puesto se cuenta dentro del género y solo se ofrecen las familias con alguien. El bloque de Cuadros no lo muestra.
+- **No entra:** ranking por persona o por período (el año quedó fuera: con pocos torneos los rankings serían casi vacíos); ligas y torneos
+  en vivo.

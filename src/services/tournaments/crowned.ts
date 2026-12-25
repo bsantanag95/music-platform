@@ -8,6 +8,8 @@ import { tournament, tournamentEntry, type TournamentEntityType } from "@/db/sch
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
 import { resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { rankCrowned, type CrownedTotals } from "@/lib/brackets/crowned-rank";
+import { entityFamilies } from "@/services/genres/entity-families";
+import { GENRE_FAMILIES, type FamilyKey } from "@/services/genres/families";
 import { hasPage } from "./tournaments";
 
 /** Torneos con página en los que debe aparecer un participante para entrar al ranking. */
@@ -45,9 +47,27 @@ async function crownedTotals(type: TournamentEntityType): Promise<CrownedTotals[
   return rows.map((row) => ({ ...row, ref: String(row.ref) }));
 }
 
-/** El ranking de un tipo, hasta `limit` filas, con cada participante resuelto (nombre, enlace a su ficha). */
-export async function listMostCrowned(type: TournamentEntityType, limit: number): Promise<CrownedRow[]> {
-  return rankAndResolve(type, await crownedTotals(type), limit);
+/** El ranking de un tipo, hasta `limit` filas, con cada participante resuelto (nombre, enlace a su ficha); con `genre`, solo esa familia. */
+export async function listMostCrowned(type: TournamentEntityType, limit: number, genre?: FamilyKey): Promise<CrownedRow[]> {
+  const totals = await crownedTotals(type);
+  if (!genre) return rankAndResolve(type, totals, limit);
+  const families = await entityFamilies(type, totals.map((row) => row.ref));
+  return rankAndResolve(type, totals.filter((row) => families.get(row.ref)?.includes(genre)), limit);
+}
+
+/**
+ * Familias con alguien en el ranking, en el orden de `GENRE_FAMILIES`, y el ranking del género pedido (add-crowned-by-genre, design D2). El
+ * puesto se calcula dentro del género; uno pedido sin nadie queda vacío, no cae en otro.
+ */
+async function byGenre(
+  type: TournamentEntityType,
+  totals: CrownedTotals[],
+  genre: FamilyKey | undefined,
+): Promise<{ genres: FamilyKey[]; totals: CrownedTotals[] }> {
+  const families = await entityFamilies(type, totals.map((row) => row.ref));
+  const present = new Set(Array.from(families.values()).flat());
+  const genres = GENRE_FAMILIES.map((family) => family.key).filter((key) => present.has(key));
+  return { genres, totals: genre ? totals.filter((row) => families.get(row.ref)?.includes(genre)) : totals };
 }
 
 async function rankAndResolve(type: TournamentEntityType, totals: CrownedTotals[], limit: number): Promise<CrownedRow[]> {
@@ -66,17 +86,29 @@ export interface MostCrownedBlock {
   /** Tipos con alguien que pasa el umbral, en el orden de `CROWNED_TYPES`. */
   types: TournamentEntityType[];
   type: TournamentEntityType;
+  /** Solo con `withGenres`: familias con alguien en el ranking del tipo, y la elegida (`null`, todas). */
+  genres: FamilyKey[];
+  genre: FamilyKey | null;
   rows: CrownedRow[];
 }
 
 /**
  * El bloque de Cuadros y la página completa: los tipos con datos y el ranking del pedido (o del primero con datos). `null` si nadie pasa
- * el umbral en ningún tipo. Una consulta por tipo y la resolución de las filas mostradas.
+ * el umbral en ningún tipo. Una consulta por tipo y la resolución de las filas mostradas; con `withGenres` (la página completa), además
+ * las familias de los participantes del tipo elegido.
  */
-export async function loadMostCrowned(requested: TournamentEntityType | undefined, limit: number): Promise<MostCrownedBlock | null> {
+export async function loadMostCrowned(
+  requested: TournamentEntityType | undefined,
+  limit: number,
+  options: { withGenres?: boolean; genre?: FamilyKey } = {},
+): Promise<MostCrownedBlock | null> {
   const totals = await Promise.all(CROWNED_TYPES.map(async (type) => [type, await crownedTotals(type)] as const));
   const types = totals.filter(([, rows]) => rows.length > 0).map(([type]) => type);
   if (types.length === 0) return null;
   const type = requested && types.includes(requested) ? requested : types[0]!;
-  return { types, type, rows: await rankAndResolve(type, totals.find(([key]) => key === type)![1], limit) };
+  const ofType = totals.find(([key]) => key === type)![1];
+  if (!options.withGenres) return { types, type, genres: [], genre: null, rows: await rankAndResolve(type, ofType, limit) };
+  const genre = options.genre ?? null;
+  const filtered = await byGenre(type, ofType, genre ?? undefined);
+  return { types, type, genres: filtered.genres, genre, rows: await rankAndResolve(type, filtered.totals, limit) };
 }

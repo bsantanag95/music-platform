@@ -385,6 +385,8 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   el bloque de Cuadros y en la cabecera de `/tournaments/brackets/crowned`. La imagen reusa la tabla de una liga: «Los más coronados · Discos»,
   puesto, nombre (y artista) y veces campeón de los 10 primeros (el marco recorta por formato), en Publicación, Historia, Cuadrado y Enlace.
   Solo texto: sin fotos, sin carátulas y sin nombres de quienes jugaron. Un tipo sin nadie en el ranking no tiene objetivo (imagen genérica).
+- Con género (`add-crowned-by-genre`): referencia `<tipo>.<familia>` (por ejemplo `release-group.metal`), título «Los más coronados · Discos ·
+  Metal» y enlace a la página filtrada.
 
 ### 4.4 Otras láminas propuestas
 
