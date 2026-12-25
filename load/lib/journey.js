@@ -161,7 +161,7 @@ export function journey() {
   else browseAnonymous();
 }
 
-/** Umbrales de línea base (D7): fallan errores, no tiempos. `checkRate` es la proporción mínima de checks bien. */
+/** Umbrales de errores (D7), comunes a todos los escenarios; los de tiempo están en `timedGroupThresholds`. `checkRate` es la proporción mínima de checks bien. */
 export function baselineThresholds(checkRate) {
   return {
     http_req_failed: ["rate==0"],
@@ -188,4 +188,38 @@ export function perGroupTrends() {
     out[`http_req_waiting{group:${group}}`] = ["max>=0"];
   }
   return out;
+}
+
+/**
+ * Umbrales de tiempo por grupo, fijados por el dueño el 2026-12-25 con la línea base de pool 20 y `soak`
+ * (docs/06-operations/load-testing.md, «Umbrales»). Cada uno es el peor p95 medido con casi el doble de margen. Solo los usan
+ * `load` y `soak`, los perfiles en que se midieron: `stress` y `spike` saturan a propósito y `smoke` mide el arranque en frío.
+ * `login` no tiene: con todos los usuarios virtuales entrando a la vez mide una ráfaga de hashes, no el régimen.
+ *
+ * Valen para la máquina de referencia. En otra (el runner del workflow) se calibra primero con `LOAD_TIME_THRESHOLDS=off`,
+ * que deja solo los percentiles registrados.
+ */
+const TIME_THRESHOLDS = {
+  "http_req_duration{group:home}": ["p(95)<800"],
+  "http_req_duration{group:explore}": ["p(95)<800"],
+  "http_req_duration{group:album}": ["p(95)<400"],
+  "http_req_duration{group:song}": ["p(95)<400"],
+  "http_req_duration{group:artist}": ["p(95)<400"],
+  "http_req_duration{group:tournament}": ["p(95)<400"],
+  "http_req_duration{group:activity}": ["p(95)<400"],
+  "http_req_duration{group:share-image}": ["p(95)<400"],
+  "http_req_duration{group:rate}": ["p(95)<400"],
+  "http_req_duration{group:list-add}": ["p(95)<400"],
+  "http_req_duration{group:suggest}": ["p(95)<200"],
+  // La búsqueda se mide por el primer byte, que ya trae lo local (lo que la persona ve). La respuesta completa espera la cola
+  // de MusicBrainz: su umbral solo vigila que el tope de 4 s del ADR 0096 siga funcionando.
+  "http_req_waiting{group:search}": ["p(95)<300"],
+  "http_req_duration{group:search}": ["p(99)<6000"],
+};
+
+/** Percentiles por grupo más los umbrales de tiempo, salvo con `LOAD_TIME_THRESHOLDS=off`. */
+export function timedGroupThresholds() {
+  const out = perGroupTrends();
+  if (__ENV.LOAD_TIME_THRESHOLDS === "off") return out;
+  return Object.assign(out, TIME_THRESHOLDS);
 }
