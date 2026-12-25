@@ -54,6 +54,7 @@ lee cada una.
 | `http_server_requests_total` | counter | `method`, `route`, `status` | Tráfico y tasa de errores 5xx de la API |
 | `http_server_request_duration_seconds` | histogram | `method`, `route` | p50/p95/p99 por ruta (incluido el frío del catálogo) |
 | `app_server_errors_total` | counter | `route_type` | Errores de render, server components y server actions |
+| `app_aborted_stream_renders_total` | counter | `route_type` | Páginas que el cliente dejó de leer mientras se transmitían por partes (búsqueda, artista, disco, canción). Next las informa a `onRequestError` como `TypeError: controller[kState].transformAlgorithm is not a function`; no son errores del servidor, no dejan línea `error` y no cuentan para `ServerRenderErrors`. Next sigue imprimiendo su propia línea `⨯` en stderr |
 | `app_log_events_total` | counter | `level` (`warn`, `error`) | Ritmo de problemas, también en segundo plano |
 | `external_api_queue_tasks` | gauge | `service`, `lane` | Profundidad de las colas hacia MusicBrainz, Wikimedia, ListenBrainz |
 | `external_api_queue_wait_seconds` | histogram | `service`, `lane` | Espera hasta el turno |

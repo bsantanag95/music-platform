@@ -3,7 +3,7 @@ import { trustedProxyHops } from "@/services/auth/client-ip";
 import { installProcessMetrics } from "@/lib/process-metrics";
 import { installGracefulShutdown, shutdownConfigFromEnv } from "@/lib/graceful-shutdown";
 import { log } from "@/lib/log";
-import { recordServerError } from "@/lib/server-errors";
+import { isAbortedStreamError, recordAbortedStreamRender, recordServerError } from "@/lib/server-errors";
 
 // La parte de `instrumentation.ts` que solo corre en el runtime de Node. Vive aparte porque Next también compila
 // `instrumentation.ts` para el runtime edge, que no tiene `node:perf_hooks` ni `node:async_hooks`: `instrumentation.ts`
@@ -23,6 +23,12 @@ export function registerNode(): void {
 }
 
 export function reportRequestError(...[error, request, context]: Parameters<Instrumentation.onRequestError>): void {
+  // Una página abandonada a mitad de la transmisión: se cuenta aparte y sin línea de error, o cada persona que se va antes
+  // de que termine de cargar dispararía la alerta de errores de render (`ServerRenderErrors`).
+  if (isAbortedStreamError(error)) {
+    recordAbortedStreamRender(context.routeType);
+    return;
+  }
   recordServerError(context.routeType);
   log.error("error del servidor", {
     error,
