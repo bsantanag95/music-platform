@@ -12,4 +12,4 @@
 ## 3. Docs y verificación
 
 - [x] 3.1 `tournaments.md`, `sharing.md`, `contracts.md`, Ayuda es/en + `info-pages.ts`
-- [ ] 3.2 `pnpm run verify` con smoke `tournaments`, `npx vitest run src/test src/i18n scripts`, imagen
+- [x] 3.2 `pnpm run verify` con smoke `tournaments`, `npx vitest run src/test src/i18n scripts`, imagen
