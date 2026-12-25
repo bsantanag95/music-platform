@@ -143,6 +143,23 @@ const eslintConfig = [
     rules: { "no-console": "error" },
   },
   {
+    // Las dependencias de desarrollo (`fast-check`, `vitest`, Testing Library…) no llegan al código de la aplicación: un import desde `src/`
+    // fuera de los tests y de `src/test/` las metería en el build de producción. Antes lo comprobaba `property.meta.test.ts` leyendo todo
+    // `src/` en cada corrida (solo para `fast-check`); la regla lo dice al escribir y cubre todas. Excepciones: los helpers de tests y los dos
+    // analizadores estáticos que usa `typescript` y solo corren desde sus scripts generadores (`api:contracts`, `i18n:client-messages`).
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: [
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx",
+      "src/**/*test-utils.ts",
+      "src/**/*test-utils.tsx",
+      "src/test/**",
+      "src/i18n/client-messages-analysis.ts",
+      "src/lib/api/contracts/analysis.ts",
+    ],
+    rules: { "import/no-extraneous-dependencies": ["error", { devDependencies: false, optionalDependencies: false, peerDependencies: false }] },
+  },
+  {
     // Los códigos de Postgres se leen con `pgErrorCode` (`src/db/errors.ts`): desde drizzle-orm 0.44 el error llega
     // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],

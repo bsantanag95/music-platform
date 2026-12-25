@@ -1,32 +1,23 @@
 // @vitest-environment node
 // `fast-check` es solo de desarrollo (change strengthen-verification-loop, fase 4): ningún archivo de la aplicación puede importarlo, así
-// no puede llegar al build de producción. Solo lo importan los tests (`*.test.ts[x]`) y la ayuda `src/test/property.ts`.
+// no puede llegar al build de producción. Lo exige ESLint (`import/no-extraneous-dependencies` sobre `src/` sin los tests ni `src/test/`,
+// para todas las dependencias de desarrollo); antes lo hacía este test leyendo todo `src/`, lento y con timeouts bajo la suite en paralelo.
+// Aquí solo se comprueba que la regla siga configurada y que el paquete esté en devDependencies.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const SRC = join(import.meta.dirname, "..");
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
-    return /\.(ts|tsx)$/.test(entry.name) ? [path] : [];
-  });
-}
+const ROOT = join(import.meta.dirname, "..", "..");
 
 describe("fast-check solo en desarrollo", () => {
-  it("solo los tests y src/test/property.ts lo importan", () => {
-    const offenders = sourceFiles(SRC)
-      .filter((file) => /from\s+["']fast-check["']|require\(["']fast-check["']\)/.test(readFileSync(file, "utf8")))
-      .map((file) => relative(SRC, file).replace(/\\/g, "/"))
-      .filter((file) => !/\.test\.tsx?$/.test(file) && file !== "test/property.ts");
-    expect(offenders).toEqual([]);
+  it("ESLint prohíbe las dependencias de desarrollo en el código de la aplicación", () => {
+    const config = readFileSync(join(ROOT, "eslint.config.mjs"), "utf8");
+    expect(config).toMatch(/"import\/no-extraneous-dependencies": \["error", \{ devDependencies: false/);
   });
 
   it("está declarado únicamente en devDependencies", () => {
-    const pkg = JSON.parse(readFileSync(join(SRC, "..", "package.json"), "utf8")) as {
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };

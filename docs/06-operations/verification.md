@@ -98,7 +98,7 @@ nadie imaginó al escribir el código. Viven junto al código como `*.property.t
   `fast-check` imprime la semilla y el contraejemplo ya reducido; se reproduce con `FC_SEED=<semilla> pnpm exec vitest run <archivo>`.
 - **Explorar:** `FC_RUNS=5000 FC_SEED=<otra> pnpm exec vitest run <archivo>` busca más a fondo sin tocar el código (ver en la tabla de abajo lo que se encontró).
 - **Solo sobre funciones puras**, sin red, BD ni UI. La normalización SQL (`search_key`) y los backfills que escriben en la BD se cubren con los smoke tests.
-- **Solo de desarrollo:** `fast-check` está en `devDependencies` y `src/test/property.meta.test.ts` falla si algún archivo que no sea un test lo importa; `next build` no lo incluye.
+- **Solo de desarrollo:** `fast-check` está en `devDependencies` y ESLint (`import/no-extraneous-dependencies` sobre `src/`, sin los tests, sus helpers ni `src/test/`) rechaza importarlo, a él o a cualquier dependencia de desarrollo, desde el código de la aplicación; `src/test/property.meta.test.ts` comprueba que la regla siga configurada. `next build` no lo incluye.
 - **Cómo se sabe que las propiedades detectan algo:** se rompió a propósito cada una de cuatro funciones y la propiedad correspondiente falló (2026-11-18): quitar `toLowerCase`
   de `normalizeSearchText`, quitar el desempate por mbid de `pickRepresentativeRelease`, agrupar personas distintas en `groupFeedRuns` y proponer cambios innecesarios en
   `planCategoryUpdates`. Una propiedad nueva debería pasar por la misma prueba antes de fiarse de ella.
