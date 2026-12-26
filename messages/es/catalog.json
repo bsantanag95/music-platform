@@ -38,7 +38,7 @@
     "notFoundTitle": "Filtro de descubrimiento no encontrado",
     "notFoundDescription": "Ese filtro de descubrimiento no es válido.",
     "familyResultsHeading": "Álbumes · {family}",
-    "genresDescription": "Las seis grandes familias al frente; el resto, en el índice.",
+    "genresDescription": "Busca por cómo suena la música o por el lugar de donde viene.",
     "upcomingHeading": "Próximos lanzamientos",
     "seeAll": "Ver todo",
     "releasesNavLabel": "Lanzamientos",
@@ -137,7 +137,14 @@
       "popularMonthNote": "{count, plural, one {# persona} other {# personas}}"
     },
     "albumCount": "{formatted} {count, plural, one {álbum} other {álbumes}}",
-    "genresIndexLabel": "Más familias",
+    "genreBlocks": {
+      "sounds": "Por sonido",
+      "moreSounds": "Más sonidos",
+      "scenes": "Por escena",
+      "scenesDescription": "Un país, una región o una cultura, con varios sonidos dentro.",
+      "moreScenes": "Más escenas",
+      "other": "Otras formas"
+    },
     "beforeDecade": "Antes de {year}",
     "releasesHeading": "Lanzamientos",
     "releasesDescription": "Lo que salió en los últimos {recent} días y lo que sale en los próximos {upcoming} días.",

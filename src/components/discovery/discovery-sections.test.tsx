@@ -48,56 +48,114 @@ const categoryLabels = {
 };
 
 describe("splitFamilies", () => {
-  const fam = (key: string, axis: "sound" | "scene" | "other" = "sound") => ({ key, axis });
+  const fam = (key: string, axis: "sound" | "scene" | "other" = "sound", sceneArtists: number | null = null) => ({ key, axis, sceneArtists });
+  const keys = (list: { key: string }[]) => list.map((f) => f.key);
 
-  it("seis sonidos en grande y el resto en el índice: sonidos, escenas y otras formas", () => {
-    const families = [..."abcdefghij".split("").map((k) => fam(k)), fam("x", "scene"), fam("y", "other")];
-    const { big, index } = splitFamilies(families);
-    expect(big.map((f) => f.key)).toEqual(["a", "b", "c", "d", "e", "f"]);
-    expect(index.map((f) => f.key)).toEqual(["g", "h", "i", "j", "x", "y"]);
+  it("reparte por eje: seis sonidos en grande, los demás en su índice, las escenas y las otras formas aparte", () => {
+    const blocks = splitFamilies([..."abcdefgh".split("").map((k) => fam(k)), fam("x", "scene", 5), fam("y", "other")]);
+    expect(keys(blocks.big)).toEqual(["a", "b", "c", "d", "e", "f"]);
+    expect(keys(blocks.sounds)).toEqual(["g", "h"]);
+    expect(keys(blocks.scenes)).toEqual(["x"]);
+    expect(blocks.moreScenes).toEqual([]);
+    expect(keys(blocks.other)).toEqual(["y"]);
   });
 
-  it("con pocos sonidos, las escenas completan las tarjetas y no queda índice", () => {
-    const { big, index } = splitFamilies([fam("a"), fam("b"), fam("c"), fam("x", "scene")]);
-    expect(big.map((f) => f.key)).toEqual(["a", "b", "c", "x"]);
-    expect(index).toEqual([]);
+  it("con pocos sonidos, una escena no completa las tarjetas", () => {
+    const { big, scenes } = splitFamilies([fam("a"), fam("b"), fam("x", "scene", 9)]);
+    expect(keys(big)).toEqual(["a", "b"]);
+    expect(keys(scenes)).toEqual(["x"]);
+  });
+
+  it("con detalle van las cuatro escenas de más artistas, en el orden de la taxonomía; a igual número, la primera", () => {
+    const { scenes, moreScenes } = splitFamilies([
+      fam("s1", "scene", 5),
+      fam("s2", "scene", 9),
+      fam("s3", "scene", 5),
+      fam("s4", "scene", 7),
+      fam("s5", "scene", 5),
+      fam("s6", "scene", 100),
+    ]);
+    expect(keys(scenes)).toEqual(["s1", "s2", "s4", "s6"]);
+    expect(keys(moreScenes)).toEqual(["s3", "s5"]);
   });
 });
 
 describe("GenreFamilies", () => {
   const cover = (n: number) => `https://coverartarchive.org/release-group/${n}/front-250`;
-  const family = (key: string, covers: string[] = []) => ({ key, label: key, href: `/explore?familia=${key}`, covers });
-  const big = [family("rock", [1, 2, 3, 4, 5].map(cover)), family("jazz", [1, 2, 3].map(cover)), family("latin")];
-  const index = [family("blues"), family("religious")];
+  const link = (key: string) => ({ key, label: key, href: `/explore?familia=${key}` });
+  const family = (key: string, covers: string[] = []) => ({ ...link(key), covers });
+  const labels = {
+    sounds: "Por sonido",
+    moreSounds: "Más sonidos",
+    scenes: "Por escena",
+    scenesDescription: "Con varios sonidos dentro.",
+    moreScenes: "Más escenas",
+    other: "Otras formas",
+  };
+  const props = {
+    heading: "Géneros",
+    labels,
+    big: [family("rock", [1, 2, 3, 4, 5].map(cover)), family("jazz", [1, 2, 3].map(cover)), family("pop")],
+    sounds: [link("blues"), link("reggae")],
+    scenes: [
+      { ...link("korean"), artists: ["BTS", "JENNIE"], genres: [] },
+      { ...link("latin"), artists: ["Santana"], genres: ["Reguetón", "salsa"] },
+    ],
+    moreScenes: [link("african")],
+    other: [link("religious")],
+  };
+  const hrefs = (name: string) =>
+    within(screen.getByRole("list", { name }))
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"));
 
-  it("tarjetas grandes con hasta cuatro carátulas y un índice de nombres, en el ancla de géneros", () => {
-    const { container } = renderWithIntl(<GenreFamilies heading="Géneros" indexLabel="Más familias" big={big} index={index} />);
+  it("dos bloques con título y las otras formas al final, en el ancla de géneros", () => {
+    const { container } = renderWithIntl(<GenreFamilies {...props} />);
 
     expect(container.querySelector("section#generos")).toHaveAttribute("aria-labelledby", "explore-genres-heading");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Por sonido", "Por escena", "Otras formas"]);
+    expect(hrefs("Por sonido")).toEqual(["/es/explore?familia=rock", "/es/explore?familia=jazz", "/es/explore?familia=pop"]);
+    expect(hrefs("Más sonidos")).toEqual(["/es/explore?familia=blues", "/es/explore?familia=reggae"]);
+    expect(hrefs("Por escena")).toEqual(["/es/explore?familia=korean", "/es/explore?familia=latin"]);
+    expect(hrefs("Más escenas")).toEqual(["/es/explore?familia=african"]);
+    expect(hrefs("Otras formas")).toEqual(["/es/explore?familia=religious"]);
+  });
+
+  it("tarjetas con hasta cuatro carátulas, y plana si no hay ninguna", () => {
+    renderWithIntl(<GenreFamilies {...props} />);
+
     expect(screen.getByRole("link", { name: "rock" }).querySelectorAll("img")).toHaveLength(4);
     expect(screen.getByRole("link", { name: "jazz" }).querySelectorAll("img")).toHaveLength(3);
-    const list = screen.getByRole("list", { name: "Más familias" });
-    expect(within(list).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
-      "/es/explore?familia=blues",
-      "/es/explore?familia=religious",
-    ]);
-    expect(within(list).queryAllByRole("img")).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "pop" }).querySelectorAll("img")).toHaveLength(0);
   });
 
-  it("una familia sin carátulas es una tarjeta plana que sigue enlazando", () => {
-    renderWithIntl(<GenreFamilies heading="Géneros" indexLabel="Más familias" big={big} index={index} />);
+  it("la escena dice sus artistas y géneros fuera del nombre del enlace", () => {
+    renderWithIntl(<GenreFamilies {...props} />);
 
-    const link = screen.getByRole("link", { name: "latin" });
-    expect(link.querySelectorAll("img")).toHaveLength(0);
-    expect(link).toHaveAttribute("href", "/es/explore?familia=latin");
+    expect(screen.getByRole("link", { name: "latin" })).toHaveTextContent(/^latin$/);
+    expect(screen.getByText("Santana")).toBeInTheDocument();
+    expect(screen.getByText("Reguetón, salsa")).toBeInTheDocument();
+    expect(screen.getByText("BTS, JENNIE")).toBeInTheDocument();
   });
 
-  it("no muestra cifras ni desplegable, y sin resto no hay índice", () => {
-    renderWithIntl(<GenreFamilies heading="Géneros" indexLabel="Más familias" big={big} index={[]} />);
+  it("sin artistas ni géneros, la escena es solo su nombre", () => {
+    renderWithIntl(<GenreFamilies {...props} scenes={[{ ...link("korean"), artists: [], genres: [] }]} />);
 
+    expect(screen.getByRole("list", { name: "Por escena" })).toHaveTextContent(/^korean$/);
+  });
+
+  it("omite los bloques vacíos con su título, sin cifras ni desplegables", () => {
+    renderWithIntl(<GenreFamilies {...props} sounds={[]} scenes={[]} moreScenes={[]} other={[]} />);
+
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Por sonido"]);
+    expect(screen.getAllByRole("list")).toHaveLength(1);
     expect(screen.queryByText(/\d/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Más familias" })).not.toBeInTheDocument();
+  });
+
+  it("sin familias no hay sección", () => {
+    const { container } = renderWithIntl(<GenreFamilies {...props} big={[]} sounds={[]} scenes={[]} moreScenes={[]} other={[]} />);
+    expect(container.querySelector("#generos")).toBeNull();
   });
 });
 

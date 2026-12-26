@@ -8,7 +8,7 @@ import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { ReleaseTimetable } from "@/components/discovery/ReleaseTimetable";
 import type { HomeRelease } from "@/services/home/home";
 import { DecadeTimeline, type DecadeEntry } from "@/components/discovery/DecadeTimeline";
-import { GenreFamilies, splitFamilies, type FamilyEntry } from "@/components/discovery/GenreFamilies";
+import { GenreFamilies, splitFamilies, type FamilyEntry, type FamilyLink, type SceneEntry } from "@/components/discovery/GenreFamilies";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { daysUntilRelease, releaseDateLabel } from "@/components/discovery/release-date-label";
 import { AwardsExploreSection } from "@/components/awards/AwardsExploreSection";
@@ -58,6 +58,11 @@ import { withClientMessages } from "@/i18n/client-messages";
 interface ExplorePageProps {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ proximos?: string; novedades?: string; decada?: string; anio?: string; familia?: string; genero?: string; tipo?: string; orden?: string; page?: string }>;
+}
+
+/** Primera letra en mayúscula según el idioma: los nombres de género van en minúscula en MusicBrainz. */
+function capitalize(text: string, locale: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
 export async function generateMetadata({ params }: ExplorePageProps): Promise<Metadata> {
@@ -155,16 +160,15 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     const baseHref = cutHref({ year, genre: currentGenre });
 
     // Con mayúscula inicial, como las familias de la portada ("Rock", no "rock"): la taxonomía guarda los nombres en minúscula.
-    const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
     const genreLinks = decadeGenres.map((item) => ({
       key: item.slug,
-      label: capitalize(genreDisplayName(item, genreLocaleOf(locale))),
+      label: capitalize(genreDisplayName(item, genreLocaleOf(locale)), locale),
       href: chipHref({ year, genre: item.slug }),
       current: item.slug === currentGenre,
     }));
     // Un género de la URL que no está entre los de la fila se agrega al final, marcado.
     if (genre && !genreLinks.some((link) => link.key === genre.slug)) {
-      genreLinks.push({ key: genre.slug, label: capitalize(genreName), href: chipHref({ year, genre: genre.slug }), current: true });
+      genreLinks.push({ key: genre.slug, label: capitalize(genreName, locale), href: chipHref({ year, genre: genre.slug }), current: true });
     }
 
     // Datos de la portada: cuántos álbumes tiene la década en el catálogo y qué años abarca.
@@ -376,13 +380,19 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
   // Cifra que ubica a cada disco en su riel, sobre la carátula: el promedio en "Mejor valorados" (estrellas o 1–100 a elección).
   const topRatedCommunity = await topRatedRail(explore.topRated);
   const hasPopular = Boolean(explore.popular.albums || explore.popular.artists || explore.popular.songs);
-  // Géneros: las seis primeras familias principales en grande y el resto (las secundarias al final) en el índice.
-  const familyEntry = (bucket: FamilyBucket): FamilyEntry => ({
+  // Géneros en dos bloques, sonido y escena (openspec: split-genres-sound-and-scenes-phase2).
+  const familyLink = (bucket: FamilyBucket): FamilyLink => ({
     key: bucket.key,
     label: tGenres(`families.${bucket.key}`),
     href: `/explore?familia=${bucket.key}`,
-    covers: bucket.covers,
   });
+  const familyEntry = (bucket: FamilyBucket): FamilyEntry => ({ ...familyLink(bucket), covers: bucket.covers });
+  const sceneEntry = (bucket: FamilyBucket): SceneEntry => {
+    const { artists = [], genres = [] } = explore.sceneHighlights.get(bucket.key) ?? {};
+    const names = genres.map((item) => genreDisplayName(item, genreLocaleOf(locale)));
+    // Un único género repite el nombre de la escena («K-pop y Corea · k-pop»): no se muestra.
+    return { ...familyLink(bucket), artists, genres: names.length > 1 ? names.map((name, i) => (i === 0 ? capitalize(name, locale) : name)) : [] };
+  };
   const families = splitFamilies(explore.families);
   // Décadas: de la más reciente a la más antigua; desde 1950 tienen entrada propia y las anteriores van juntas en "Antes de 1950".
   const decadeEntry = (bucket: (typeof explore.decades)[number]): DecadeEntry => ({
@@ -495,9 +505,19 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
       <GenreFamilies
         heading={t("genresHeading")}
         description={t("genresDescription")}
-        indexLabel={t("genresIndexLabel")}
+        labels={{
+          sounds: t("genreBlocks.sounds"),
+          moreSounds: t("genreBlocks.moreSounds"),
+          scenes: t("genreBlocks.scenes"),
+          scenesDescription: t("genreBlocks.scenesDescription"),
+          moreScenes: t("genreBlocks.moreScenes"),
+          other: t("genreBlocks.other"),
+        }}
         big={families.big.map(familyEntry)}
-        index={families.index.map(familyEntry)}
+        sounds={families.sounds.map(familyLink)}
+        scenes={families.scenes.map(sceneEntry)}
+        moreScenes={families.moreScenes.map(familyLink)}
+        other={families.other.map(familyLink)}
       />
 
       {/* Décadas (openspec: redesign-explore-decades, redesign-explore-phase2): justo después de los géneros, los dos ejes del
