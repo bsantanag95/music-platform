@@ -187,18 +187,22 @@ NOT indicar si la colección se armó a mano o por plantilla.
 La vista `/explore` SHALL ofrecer navegación por **década** (derivada de
 `release_group.first_release_year`), por **familia** de géneros y por **género** (derivados de
 los géneros efectivos de cada álbum, ver capability `genre-seeds`). La sección de géneros (ancla
-`generos`) SHALL mostrar las familias con álbumes en el orden de la taxonomía, en dos niveles: las **seis
-primeras familias de sonido** con álbumes como tarjetas grandes y **todas las demás** —el resto de las de
-sonido, luego las escenas y, al final, las otras formas— en un **índice tipográfico**: una lista de enlaces de texto con el
-nombre de cada familia, en columnas (dos en el teléfono, hasta cuatro en escritorio), sin carátulas, sin
-desplegable y siempre visible. Una familia sin álbumes SHALL NOT aparecer en ningún nivel. Una **escena** SHALL aparecer
+`generos`) SHALL mostrar las familias con álbumes en dos bloques, cada uno con su título. El bloque **Por sonido** SHALL mostrar las **seis
+primeras familias de sonido** con álbumes, en el orden de la taxonomía, como tarjetas grandes, y las demás de sonido en un **índice
+tipográfico**: una lista de enlaces de texto con el nombre de cada familia, en columnas (dos en el teléfono, tres en escritorio), sin
+carátulas, sin desplegable y siempre visible. El bloque **Por escena** SHALL mostrar con detalle hasta **cuatro escenas**, las de más
+artistas, en el orden de la taxonomía: su nombre en grande, hasta tres artistas y hasta tres géneros de la escena; las escenas restantes
+SHALL ir en un índice tipográfico debajo. Las **otras formas** SHALL ir al final, en una línea aparte. Un bloque sin familias SHALL omitirse con su
+título, y una escena SHALL NOT aparecer en el bloque de sonido.
+Los artistas de una escena SHALL ser de los que cuentan para ella, primero los que la tienen en su primer género de estilo; la línea de géneros
+SHALL omitirse si la escena tiene uno solo entre sus artistas. Una familia sin álbumes SHALL NOT aparecer en ningún bloque. Una **escena** SHALL aparecer
 solo si al menos 5 artistas tienen un género suyo entre sus 3 primeros géneros de estilo; su listado SHALL poder abrirse por su
 dirección aunque no aparezca. Cada tarjeta grande
 SHALL ser visual: un mosaico de hasta cuatro carátulas de discos de estudio de la familia con el nombre de la
 familia encima. Una familia de las seis sin carátulas disponibles SHALL mostrarse como tarjeta plana con su
-nombre. Ni las tarjetas ni el índice SHALL mostrar número de álbumes ni barra de tamaño: el conteo dice qué se
-ha explorado, no cuánto pesa la familia. Con seis o menos familias con álbumes, el índice SHALL omitirse. Cada
-familia, en los dos niveles, SHALL enlazar a `/{locale}/explore?familia=<clave>`. Las décadas se describen en
+nombre. Ningún bloque SHALL mostrar número de álbumes ni de artistas, ni barra de tamaño: el conteo dice qué se
+ha explorado, no cuánto pesa la familia. Con seis o menos familias de sonido con álbumes, su índice SHALL omitirse. Cada
+familia, en cualquier bloque, SHALL enlazar a `/{locale}/explore?familia=<clave>`. Las décadas se describen en
 "Sección Explorar por década". Al elegir una década,
 una familia o un género, el sistema SHALL mostrar
 un listado paginado de álbumes de ese corte en `/{locale}/explore` acotado por un parámetro de
@@ -305,13 +309,14 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 #### Scenario: Seis familias en grande
 
 - **WHEN** las 15 familias de sonido, las 13 escenas y las 2 de otras formas tienen álbumes, y cada escena llega a 5 artistas
-- **THEN** la sección de géneros muestra en grande Rock, Metal, Punk y hardcore, Pop, Electrónica y Hip hop, en ese orden, y las
-  otras 24 en el índice: las 9 de sonido restantes, luego las escenas y, al final, Religiosa y Palabra y escena
+- **THEN** el bloque Por sonido muestra en grande Rock, Metal, Punk y hardcore, Pop, Electrónica y Hip hop, en ese orden, y los otros 9
+  sonidos en su índice; el bloque Por escena muestra 4 escenas con detalle y 9 en su índice; y Religiosa y Palabra y escena van en la
+  línea de otras formas
 
 #### Scenario: Índice sin cifras
 
 - **WHEN** se abre la sección de géneros
-- **THEN** cada entrada del índice es un enlace con solo el nombre de la familia hacia `/explore?familia=<clave>`, sin número de
+- **THEN** cada entrada de un índice es un enlace con solo el nombre de la familia hacia `/explore?familia=<clave>`, sin número de
   álbumes ni carátula, y el índice se ve sin pulsar nada, también sin JavaScript
 
 #### Scenario: Escena con pocos artistas
@@ -336,8 +341,33 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 
 #### Scenario: Pocas familias
 
-- **WHEN** solo cuatro familias tienen álbumes
-- **THEN** las cuatro se muestran en grande y no hay índice
+- **WHEN** solo cuatro familias de sonido y una escena tienen álbumes que mostrar
+- **THEN** las cuatro se muestran en grande sin índice, y la escena va en su bloque, no entre las tarjetas
+
+#### Scenario: Escena con detalle
+
+- **WHEN** Latina es una de las cuatro escenas con más artistas
+- **THEN** muestra su nombre, tres artistas y sus géneros principales, y toda la tarjeta lleva a `/explore?familia=latin`
+
+#### Scenario: Género secundario no encabeza la escena
+
+- **WHEN** un artista con muchos discos tiene un género de la escena solo en tercer lugar, y otros tres la tienen en el primero
+- **THEN** la escena nombra a esos otros tres
+
+#### Scenario: Escena con un solo género
+
+- **WHEN** todos los artistas de K-pop y Corea que cuentan tienen solo "k-pop" de esa escena
+- **THEN** la escena muestra sus artistas y no la línea de géneros
+
+#### Scenario: Sin escenas que mostrar
+
+- **WHEN** ninguna escena llega a 5 artistas
+- **THEN** la sección no muestra el bloque Por escena ni su título
+
+#### Scenario: Destacados no disponibles
+
+- **WHEN** falla la lectura de los artistas y géneros de las escenas
+- **THEN** cada escena se muestra solo con su nombre y sigue llevando a su listado
 
 #### Scenario: Estudio antes que sencillos en el orden por defecto
 
