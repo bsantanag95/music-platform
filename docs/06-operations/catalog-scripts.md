@@ -235,6 +235,31 @@ request por cada disco `studio` que ningún artista cubrió (stubs de aparicione
 `category` en las filas que cambian y lista cada cambio. Las ingestas nuevas ya aplican la
 regla (`mapReleaseGroupCategory`); el script se corre una vez por base.
 
+## `scripts/backfill-cover-mirror.ts`: carátulas sin archivo
+
+El uso general del espejo (backfill, `--rewrite-urls`, `--revert`) está en el ADR 0018. Dos modos tratan las filas cuya
+`cover_storage_key` anuncia un objeto que no está en el storage: la app sirve la URL, recibe 404 y pinta un disco vacío.
+
+```bash
+npx tsx --env-file=.env scripts/backfill-cover-mirror.ts --check-files              # solo lecturas: cuenta y lista
+npx tsx --env-file=.env scripts/backfill-cover-mirror.ts --repair-files --limit=50  # vuelve a espejar hasta 50
+```
+
+Los dos imprimen primero el nombre de la base: conviene leerlo antes de reparar. `--check-files` no escribe ni sale a
+internet (con `s3` hace un `HEAD` por carátula a nuestro bucket). `--repair-files` descarga de Cover Art Archive de a dos, solo la
+miniatura de 250 px, y hasta `--limit` (100 por defecto); se repite en tandas hasta que no quede ninguna. Por cada una:
+
+- la descarga funciona → sube el objeto y actualiza la fila; si el storage falla, queda la URL de CAA, que sí se ve;
+- `404` en la fuente → anula la URL y la clave, y la interfaz muestra su marcador de siempre;
+- error transitorio → no toca nada y se reintenta en la próxima corrida.
+
+Las carátulas retiradas (`cover_blocked_at`) no se tocan. Con el driver `local`, desde un worktree sin `pnpm run uploads:link` el script
+se niega a correr: miraría una carpeta vacía y daría todo por ausente. Los demás scripts no reparan esto: el backfill solo
+toma filas sin clave, y `revalidate-cover-mirror.ts`, si el hash no cambió, solo actualiza la fecha.
+
+Causa del caso de 2026-12-26 (632 filas en scratch, ninguna en la base real): `docs/06-operations/dev-server.md`, "Carátulas del
+espejo con 404 según el checkout".
+
 ## `scripts/backfill-cover-color.ts`
 
 Calcula el color de las carátulas de los álbumes que están en alguna colección física (`release_group.cover_color`, migración `0118`,

@@ -2,6 +2,8 @@ import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  HeadObjectCommand,
+  NotFound,
 } from "@aws-sdk/client-s3";
 import type { StorageProvider } from "./types";
 
@@ -41,6 +43,16 @@ export function createS3Driver(
 
     async delete(key: string): Promise<void> {
       await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    },
+
+    async exists(key: string): Promise<boolean> {
+      try {
+        await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+        return true;
+      } catch (err) {
+        if (err instanceof NotFound) return false;
+        throw err;
+      }
     },
 
     publicUrl(key: string): string {

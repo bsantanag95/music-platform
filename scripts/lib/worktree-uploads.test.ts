@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { linkUploadsDir } from "./worktree-uploads";
+import { linkUploadsDir, unlinkedUploadsReason } from "./worktree-uploads";
 
 let base: string;
 let target: string;
@@ -20,6 +20,17 @@ beforeEach(() => {
 });
 
 afterEach(() => rmSync(base, { recursive: true, force: true }));
+
+describe("unlinkedUploadsReason", () => {
+  it("rechaza un worktree sin enlazar y acepta el enlazado y el checkout principal", () => {
+    put(join(link, "covers", "a", "1.webp"), "A");
+    expect(unlinkedUploadsReason(join(base, "wt"), join(base, "main"))).toContain("uploads:link");
+
+    linkUploadsDir(link, target);
+    expect(unlinkedUploadsReason(join(base, "wt"), join(base, "main"))).toBeNull();
+    expect(unlinkedUploadsReason(join(base, "main"), join(base, "main"))).toBeNull();
+  });
+});
 
 describe("linkUploadsDir", () => {
   it("mueve lo que falta, descarta duplicados idénticos y deja un enlace", () => {

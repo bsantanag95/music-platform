@@ -1,37 +1,48 @@
-import { and, eq, isNotNull, isNull, like } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { releaseGroup } from "@/db/schema";
 import { COVER_MIRROR } from "@/lib/config/cover-mirror";
 import { coverThumbUrl, fetchCoverThumb } from "@/services/cover-art";
 import { getStorageProvider } from "@/services/storage";
-import { isCoverMirrorEnabled, mirrorCover } from "@/services/catalog/cover-mirror";
+import { isCoverMirrorEnabled, mirrorCover, repairMissingCover } from "@/services/catalog/cover-mirror";
+import { unlinkedUploadsReason } from "./lib/worktree-uploads";
+import { repoRoots } from "./verify/lib/git";
 
 /**
  * Backfill del espejo de carátulas (openspec: mirror-cover-art, ADR 0018).
  *
  * Uso:
  *   npx tsx --env-file=.env scripts/backfill-cover-mirror.ts [--limit=N] [--rewrite-urls] [--revert]
+ *                                                                     [--check-files | --repair-files]
  *
  * Por defecto espeja las filas cuya `cover_thumb_url` apunta a Cover Art
  * Archive (sin retiro), con la concurrencia configurada. `--rewrite-urls`
  * recalcula `cover_thumb_url` desde `cover_storage_key` (por ejemplo si cambió
  * el dominio público). `--revert` vuelve cada fila espejada a la URL de CAA
- * sin borrar los objetos. Aborta si el espejo no está habilitado, salvo en
+ * sin borrar los objetos. `--check-files` cuenta, solo con lecturas, las filas
+ * cuya clave anuncia un objeto que no está en el storage; `--repair-files`
+ * vuelve a espejar hasta `--limit` de ellas. Aborta si el espejo no está habilitado, salvo en
  * `--revert`.
  */
 const DEFAULT_LIMIT = 100;
+/** Comprobaciones de existencia simultáneas: son lecturas locales o `HEAD` al bucket propio, no a archive.org. */
+const CHECK_CONCURRENCY = 16;
 
 interface Options {
   limit: number;
   rewriteUrls: boolean;
   revert: boolean;
+  checkFiles: boolean;
+  repairFiles: boolean;
 }
 
 function parseArgs(argv: string[]): Options {
-  const options: Options = { limit: DEFAULT_LIMIT, rewriteUrls: false, revert: false };
+  const options: Options = { limit: DEFAULT_LIMIT, rewriteUrls: false, revert: false, checkFiles: false, repairFiles: false };
   for (const arg of argv) {
     if (arg === "--rewrite-urls") options.rewriteUrls = true;
     else if (arg === "--revert") options.revert = true;
+    else if (arg === "--check-files") options.checkFiles = true;
+    else if (arg === "--repair-files") options.repairFiles = true;
     else if (arg.startsWith("--limit=")) {
       const value = Number.parseInt(arg.slice("--limit=".length), 10);
       if (Number.isFinite(value) && value > 0) options.limit = value;
@@ -39,6 +50,10 @@ function parseArgs(argv: string[]): Options {
       console.error(`Argumento desconocido: ${arg}`);
       process.exit(1);
     }
+  }
+  if ([options.rewriteUrls, options.revert, options.checkFiles, options.repairFiles].filter(Boolean).length > 1) {
+    console.error("--rewrite-urls, --revert, --check-files y --repair-files no se combinan.");
+    process.exit(1);
   }
   return options;
 }
@@ -146,6 +161,48 @@ async function runMirror(limit: number): Promise<void> {
   );
 }
 
+async function runMissingFiles(limit: number, repair: boolean): Promise<void> {
+  const [target] = await db.execute<{ name: string }>(sql`select current_database() as name`);
+  const rows = await db
+    .select()
+    .from(releaseGroup)
+    .where(and(isNotNull(releaseGroup.coverStorageKey), isNull(releaseGroup.coverBlockedAt)))
+    .orderBy(releaseGroup.id);
+
+  const provider = getStorageProvider();
+  const missing: typeof rows = [];
+  await mapWithConcurrency(rows, CHECK_CONCURRENCY, async (rg) => {
+    if (rg.coverStorageKey && !(await provider.exists(rg.coverStorageKey))) missing.push(rg);
+  });
+  console.log(`Base ${target?.name}: ${rows.length} carátulas espejadas, ${missing.length} sin archivo.`);
+
+  if (!repair) {
+    for (const rg of missing.slice(0, limit)) console.log(`  ${rg.id}  ${rg.title}`);
+    if (missing.length > limit) console.log(`  … y ${missing.length - limit} más (--limit=N para ver más).`);
+    return;
+  }
+
+  const summary = { present: 0, repaired: 0, hotlink: 0, missing: 0, transient: 0 };
+  await mapWithConcurrency(missing.slice(0, limit), COVER_MIRROR.backfillConcurrency, async (rg) => {
+    summary[await repairMissingCover(rg)] += 1;
+  });
+  console.log(
+    `Reparación: ${summary.repaired} recuperadas, ${summary.hotlink} con la URL de CAA (falló el storage), ` +
+      `${summary.missing} ya no están en la fuente, ${summary.present} ya estaban, ${summary.transient} errores transitorios. ` +
+      `Quedan ${missing.length - summary.repaired - summary.hotlink - summary.missing - summary.present} sin archivo.`,
+  );
+}
+
+/** Con el driver `local`, los archivos son los del checkout: desde un worktree sin enlazar se miraría la carpeta equivocada. */
+function assertSharedUploads(): void {
+  if (process.env.STORAGE_DRIVER === "s3") return;
+  const roots = repoRoots(process.cwd());
+  const reason = unlinkedUploadsReason(roots.toplevel, roots.mainRoot);
+  if (!reason) return;
+  console.error(reason);
+  process.exit(1);
+}
+
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
 
@@ -163,6 +220,13 @@ async function main(): Promise<void> {
 
   if (options.rewriteUrls) {
     await runRewriteUrls(options.limit);
+    return;
+  }
+
+  assertSharedUploads();
+
+  if (options.checkFiles || options.repairFiles) {
+    await runMissingFiles(options.limit, options.repairFiles);
     return;
   }
 

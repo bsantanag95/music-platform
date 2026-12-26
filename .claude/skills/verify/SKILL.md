@@ -65,7 +65,7 @@ Corre los 5 flujos de `docs/05-features/feature-map.md` (login, buscar y abrir �
 
 Solo si el cambio se ve en la app. **Nunca uses `preview_start` para esto en un worktree**: sirve la raíz, no tu código.
 
-1. Levanta el servidor **desde el worktree** en un puerto libre: `pnpm exec next dev -p 3101` (en segundo plano) y espera "Ready".
+1. Levanta el servidor **desde el worktree** en un puerto libre: `pnpm run dev -p 3101` (en segundo plano) y espera "Ready". No uses `next dev` directo: se salta el enlace de `public/uploads` al checkout principal, y sin él no se guardan carátulas ni avatares.
 2. Abre `http://localhost:3101` en el navegador integrado y recorre lo que tocaste: usa los flujos de `docs/05-features/feature-map.md` como rúbrica y, además, las páginas y estados afectados (vacío, con datos, error, responsive, es/en).
 3. Revisa consola y red (`read_console_messages`, `read_network_requests`) y toma captura como evidencia.
 4. Para sesiones iniciadas hace falta un usuario de prueba de la BD de scratch; no uses cuentas reales.

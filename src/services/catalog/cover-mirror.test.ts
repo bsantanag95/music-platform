@@ -23,6 +23,7 @@ const {
   IMMUTABLE_CACHE_CONTROL,
   isCoverMirrorEnabled,
   mirrorCover,
+  repairMissingCover,
   revalidateCover,
   scheduleCoverMirrors,
   scheduleCoverMirrorsForUrls,
@@ -35,7 +36,7 @@ const COVER_URL = `https://coverartarchive.org/release-group/${MBID}/front-250`;
 
 type PutCall = { key: string; body: Buffer; contentType: string; options?: { cacheControl?: string } };
 
-function makeProvider(overrides: { put?: () => Promise<void>; delete?: () => Promise<void> } = {}) {
+function makeProvider(overrides: { put?: () => Promise<void>; delete?: () => Promise<void>; exists?: () => Promise<boolean> } = {}) {
   const putCalls: PutCall[] = [];
   const deleteCalls: string[] = [];
   const provider = {
@@ -49,6 +50,7 @@ function makeProvider(overrides: { put?: () => Promise<void>; delete?: () => Pro
       deleteCalls.push(key);
       if (overrides.delete) await overrides.delete();
     }),
+    exists: vi.fn(overrides.exists ?? (async () => true)),
     publicUrl: vi.fn((key: string) => `https://cdn.example.com/${key}`),
   };
   vi.mocked(getStorageProvider).mockReturnValue(provider);
@@ -253,6 +255,79 @@ describe("revalidateCover", () => {
       coverColor: expect.stringMatching(/^#[0-9a-f]{6}$/),
     });
     vi.unstubAllGlobals();
+  });
+});
+
+describe("repairMissingCover", () => {
+  const broken = { id: "rg-1", mbid: MBID, coverStorageKey: `covers/${MBID}/viejo.webp`, coverBlockedAt: null as Date | null };
+  const absent = { exists: async () => false };
+
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubImage(bytes: Buffer) {
+    const fetchMock = vi.fn(async () => new Response(new Uint8Array(bytes), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("con el objeto presente no descarga ni escribe", async () => {
+    makeProvider();
+    const fetchMock = stubImage(await solidPng(300, 300, 150));
+
+    expect(await repairMissingCover(broken)).toBe("present");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it("vuelve a subir el objeto aunque el hash sea el mismo", async () => {
+    const bytes = await solidPng(300, 300, 150);
+    makeUpdateChain();
+    const first = makeProvider();
+    await mirrorCover(rg, bytes);
+    const key = first.putCalls[0]!.key;
+
+    const provider = makeProvider(absent);
+    const chain = makeUpdateChain();
+    stubImage(bytes);
+
+    expect(await repairMissingCover({ ...broken, coverStorageKey: key })).toBe("repaired");
+    expect(provider.putCalls.map((call) => call.key)).toEqual([key]);
+    expect((await sharp(provider.putCalls[0]!.body).metadata()).width).toBe(250);
+    expect(chain.setValues[0]).toMatchObject({ coverStorageKey: key, coverThumbUrl: `https://cdn.example.com/${key}` });
+  });
+
+  it("si el put falla deja la URL de CAA, que sí se ve", async () => {
+    makeProvider({ ...absent, put: async () => { throw new Error("storage down"); } });
+    const chain = makeUpdateChain();
+    stubImage(await solidPng(300, 300, 150));
+
+    expect(await repairMissingCover(broken)).toBe("hotlink");
+    expect(chain.setValues[0]).toMatchObject({ coverStorageKey: null, coverThumbUrl: COVER_URL });
+  });
+
+  it("con 404 en la fuente anula la URL y la clave", async () => {
+    makeProvider(absent);
+    const chain = makeUpdateChain();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
+
+    expect(await repairMissingCover(broken)).toBe("missing");
+    expect(chain.setValues[0]).toMatchObject({ coverStorageKey: null, coverThumbUrl: null });
+  });
+
+  it("no escribe ante un error transitorio, un storage caído ni una carátula retirada", async () => {
+    makeProvider(absent);
+    const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await repairMissingCover(broken)).toBe("transient");
+
+    fetchMock.mockClear();
+    expect(await repairMissingCover({ ...broken, coverBlockedAt: new Date() })).toBe("transient");
+    makeProvider({ exists: async () => { throw new Error("storage down"); } });
+    await expect(repairMissingCover(broken)).rejects.toThrow("storage down");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(db.update).not.toHaveBeenCalled();
   });
 });
 

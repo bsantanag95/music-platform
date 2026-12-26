@@ -215,6 +215,43 @@ export async function takedownCover(
   return { hadObject, objectDeleted };
 }
 
+export type RepairResult = "present" | "repaired" | "hotlink" | "missing" | "transient";
+
+/**
+ * Recupera una carátula cuya fila anuncia un objeto que ya no está en el storage. `revalidateCover` no sirve para esto: con el
+ * mismo hash solo actualiza la fecha. Vuelve a comprobar la ausencia y descarga la miniatura:
+ * - el objeto está → `present`, sin red ni escritura;
+ * - descarga correcta → la espeja de nuevo (`repaired`), o deja la URL de CAA si el `put` falla (`hotlink`);
+ * - `404` → anula la URL y la clave: no hay nada que servir;
+ * - error transitorio → no toca nada, así una corrida posterior reintenta.
+ */
+export async function repairMissingCover(
+  rg: Pick<ReleaseGroupRow, "id" | "mbid" | "coverStorageKey" | "coverBlockedAt">,
+): Promise<RepairResult> {
+  if (!rg.mbid || !rg.coverStorageKey || rg.coverBlockedAt) return "transient";
+  if (await getStorageProvider().exists(rg.coverStorageKey)) return "present";
+
+  const fetched = await fetchCoverThumb(rg.mbid);
+  if (fetched.status === "transient") return "transient";
+
+  if (fetched.status === "missing") {
+    await db
+      .update(releaseGroup)
+      .set({
+        coverThumbUrl: null,
+        coverStorageKey: null,
+        coverCheckedAt: new Date(),
+        coverColor: null,
+        coverColorSource: null,
+      })
+      .where(eq(releaseGroup.id, rg.id));
+    return "missing";
+  }
+
+  const url = await mirrorCover(rg, fetched.bytes);
+  return url === coverThumbUrl(rg.mbid) ? "hotlink" : "repaired";
+}
+
 export type RevalidateResult = "missing" | "updated" | "unchanged" | "transient";
 
 /**

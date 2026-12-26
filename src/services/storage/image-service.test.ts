@@ -63,6 +63,9 @@ function createMockProvider(): StorageProvider & {
     async delete(key: string) {
       deleteCalls.push(key);
     },
+    async exists(): Promise<boolean> {
+      return true;
+    },
     publicUrl(key: string) {
       return `https://cdn.example.com/${key}`;
     },

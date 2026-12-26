@@ -104,6 +104,12 @@ sesión (test en `layout.test.tsx`). Ahora esas rutas responden 404 con la pági
   recursivo y `Remove-Item -Recurse` de PowerShell 5.1 borran el enlace sin entrar en él; `git worktree remove` deja
   atrás la carpeta del worktree con el enlace dentro, que se puede borrar a mano. En producción no aplica: el driver es
   S3/R2, un solo bucket.
+  **Actualización (2026-12-26):** quedaban 632 carátulas de scratch sin archivo (ninguna en la base real): 528 espejadas antes del
+  enlace, en worktrees ya borrados, y 104 después. Estas últimas salieron de servidores lanzados con `pnpm exec next dev -p …`, que
+  **no** ejecuta el enlace. En un worktree hay que usar `pnpm run dev -p <puerto>`, o correr antes `pnpm run uploads:link`.
+  El driver `local` ya no guarda en un worktree sin enlazar: avisa en el log, la carátula se sigue viendo desde Cover Art Archive y
+  la subida de un avatar o una imagen propia falla hasta enlazar. Para detectar y
+  recuperar carátulas sin archivo: `backfill-cover-mirror.ts --check-files` y `--repair-files` (`catalog-scripts.md`).
 
 ### Aviso de hidratación en la primera carga de Inicio (2026-12-18)
 
