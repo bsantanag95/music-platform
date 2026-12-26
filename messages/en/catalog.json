@@ -139,7 +139,6 @@
     "albumCount": "{formatted} {count, plural, one {album} other {albums}}",
     "genreBlocks": {
       "sounds": "By sound",
-      "moreSounds": "More sounds",
       "scenes": "By scene",
       "scenesDescription": "A country, a region or a culture, with many sounds within it.",
       "moreScenes": "More scenes",

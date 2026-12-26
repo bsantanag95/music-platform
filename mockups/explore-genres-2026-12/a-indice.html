@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A · Índice con escenario</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css">
+<style>.split { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 clamp(32px, 4vw, 64px); align-items: start; }
+.names { columns: 2; column-gap: 40px; margin-top: 10px; }
+.names li { break-inside: avoid; }
+.row { display: flex; align-items: center; min-height: 50px; padding: 7px 0; font: 700 clamp(21px, 1.95vw, 28px)/1.12 var(--display); letter-spacing: -.02em; color: var(--paper); transition: color .15s; }
+.row .th { display: none; }
+.names:hover .row, .names:focus-within .row { color: var(--muted); }
+.names .row.on, .names .row:hover, .names .row:focus-visible { color: var(--amber); }
+.sc { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--border-2); }
+.stage { position: sticky; top: 88px; }
+.stage .pic { position: relative; aspect-ratio: 5/4; border-radius: 10px; overflow: hidden; background: var(--surface); }
+.stage .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; animation: in .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes in { from { clip-path: inset(0 0 0 14%); opacity: .4; } }
+.stage h3 { margin-top: 16px; font: 700 clamp(28px, 2.6vw, 38px)/1.05 var(--display); letter-spacing: -.025em; }
+.stage .who { margin-top: 8px; font-size: 17px; }
+.stage .gen { color: var(--muted); font-size: 15px; }
+.stage .cvs { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.stage .cvs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+@media (max-width: 1023px) {
+  .split { grid-template-columns: 1fr; } .stage { display: none; } .names { column-gap: 24px; }
+  .row { gap: 12px; min-height: 64px; font-size: 18px; letter-spacing: -.01em; }
+  .row .th { display: block; flex: none; width: 52px; height: 52px; border-radius: 6px; object-fit: cover; object-position: 50% 20%; }
+}
+@media (max-width: 560px) { .names { column-gap: 14px; } .row { font-size: 16px; gap: 10px; } .row .th { width: 48px; height: 48px; } .sc .names { columns: 1; } .sc .row { font-size: 18px; } }</style></head>
+<body data-page="a-indice"><main class="wrap">
+<h2 class="page-h">Explorar por género</h2><p class="lead">Busca por cómo suena la música o por el lugar de donde viene.</p>
+<div class="split"><div>
+<h3 class="blk-h">Por sonido</h3><ul class="names" id="s"></ul>
+<div class="sc"><h3 class="blk-h">Por escena</h3><p class="lead" style="margin-top:4px;font-size:15px">Un país, una región o una cultura, con varios sonidos dentro.</p><ul class="names" id="e"></ul></div>
+</div><aside class="stage" id="st" aria-hidden="true"></aside></div>
+<div id="other"></div><div id="credits"></div></main>
+<script src="data.js"></script><script src="shared.js"></script><script>const li = (g) => `<li><a class="row" href="#" data-k="${g.k}">${img(g.ar[0].f, "th")}<span>${esc(g.n)}</span></a></li>`;
+document.getElementById("s").innerHTML = SOUNDS.map(li).join(""); document.getElementById("e").innerHTML = SCENES.map(li).join("");
+const show = (k) => { const g = DATA.find((x) => x.k === k); document.querySelectorAll(".row").forEach((r) => r.classList.toggle("on", r.dataset.k === k));
+  document.getElementById("st").innerHTML = `<div class="pic">${img(g.ar[0].f)}</div><h3>${esc(g.n)}</h3><p class="who">${esc(names(g))}</p><p class="gen">${esc(g.g)}</p>${g.cv.length > 1 ? `<div class="cvs">${g.cv.map((c) => img(c.f)).join("")}</div>` : ""}`; };
+let cur; const go = (e) => { const r = e.target.closest(".row"); if (r && r.dataset.k !== cur) show(cur = r.dataset.k); };
+document.addEventListener("mouseover", go); document.addEventListener("focusin", go);
+show(cur = new URLSearchParams(location.search).get("g") || "rock"); credits(DATA.map((g) => g.ar[0]));</script></body></html>

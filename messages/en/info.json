@@ -210,7 +210,7 @@
             ["Cover Art Archive", "Record cover art, at low resolution.", "Owned by their rights holders; shown to identify the record."],
             ["Wikidata", "Short description and place of the artist, genres of artists and records, genre names.", "CC0."],
             ["Wikipedia", "Artist summary and introductory text for each genre.", "CC BY-SA 4.0, with attribution next to the text."],
-            ["Wikimedia Commons", "Artist photo, including one suggested by the community and published by the team.", "Free license of each file; author and license shown under the photo."],
+            ["Wikimedia Commons", "Artist photo, including one suggested by the community and published by the team.", "Free license of each file; author and license shown next to the photo or in “Photo credits”."],
             ["ListenBrainz", "Release calendar on Home and artist popularity.", "CC0."],
             ["setlist.fm", "Only links to an artist's concerts.", "We do not use its data or its API."],
             ["Awards and halls of fame", "Nominees, winners and inductions, loaded by hand.", "Public information from each organization, compiled by the team."],
@@ -249,7 +249,7 @@
         "items": [
           "Wikidata (CC0): short description, place of birth or formation, genres of artists and records, and genre names in Spanish.",
           "Wikipedia (CC BY-SA 4.0): an artist's summary and the “About the genre” text. They are shown unmodified and untranslated, with “Source: Wikipedia” and links to the article and the license.",
-          "Wikimedia Commons: the artist photo, only if its file has a verified free license (public domain, CC0, CC BY or CC BY-SA). The author and license are shown under the photo. We never use the thumbnail from a Wikipedia summary, which could be a non-free image. The photo is the one Wikidata points to or, if the team published a community suggestion, another Commons file under the same conditions; we check it again from time to time and remove it if it stops existing or being free."
+          "Wikimedia Commons: the artist photo, only if its file has a verified free license (public domain, CC0, CC BY or CC BY-SA). The author and license are shown next to the photo or, where several are shown, in a “Photo credits” dropdown. We never use the thumbnail from a Wikipedia summary, which could be a non-free image. The photo is the one Wikidata points to or, if the team published a community suggestion, another Commons file under the same conditions; we check it again from time to time and remove it if it stops existing or being free."
         ]
       },
       {

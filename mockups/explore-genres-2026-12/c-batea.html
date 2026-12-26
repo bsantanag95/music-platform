@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C · Batea</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css">
+<style>.blk-h { margin-top: 34px; }
+.crate { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px 22px; margin-top: 8px; }
+.crate.e { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bin { position: relative; display: block; height: 220px; overflow: hidden; border-bottom: 3px solid #3a2b1d; }
+.bin .rec { position: absolute; left: 50%; width: var(--s); aspect-ratio: 1; top: var(--t); transform: translateX(-50%); border-radius: 3px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--ink); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+.bin .rec img { width: 100%; height: 100%; object-fit: cover; }
+.bin .rec:nth-child(n+2):not(:last-of-type) { filter: brightness(.8); } .bin .rec:first-child { filter: brightness(.62); }
+.bin:hover .rec:last-of-type, .bin:focus-visible .rec:last-of-type { transform: translate(-50%, -14px); }
+.card { position: absolute; inset: auto 0 0; height: 82px; background: #e4dccd; color: #1d1505; border-radius: 6px 6px 0 0; padding: 12px 14px; transition: background .15s; }
+.card b { display: block; font: 700 21px/1.08 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.card span { display: block; margin-top: 5px; font-size: 14px; line-height: 1.25; color: #574b3a; text-wrap: balance; }
+.bin:hover .card, .bin:focus-visible .card { background: var(--amber); }
+.bin.none .card { height: 150px; }
+.e .bin { height: 244px; } .e .card { background: #38605f; color: var(--paper); height: 102px; } .e .card span { color: #d3ddd6; white-space: normal; } .e .card b { font-size: 23px; } .e .bin:hover .card span, .e .bin:focus-visible .card span { color: #3d2f10; } .e .bin:hover .card { color: #1d1505; }
+@media (max-width: 1023px) { .crate { grid-template-columns: repeat(3, minmax(0, 1fr)); } .crate.e { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .crate, .crate.e { grid-template-columns: 1fr 1fr; gap: 14px 12px; } .bin, .e .bin { height: 130px; } .card { height: 42px; padding: 10px 11px; } .card b, .e .card b { font-size: 17px; } .card span, .e .card span { display: none; } .e .card { height: 60px; } }</style></head>
+<body data-page="c-batea"><main class="wrap">
+<h2 class="page-h">Explorar por género</h2><p class="lead">Busca por cómo suena la música o por el lugar de donde viene.</p>
+<h3 class="blk-h">Por sonido</h3><ul class="crate" id="s"></ul>
+<h3 class="blk-h" style="margin-top:48px">Por escena</h3><p class="lead" style="margin-top:4px;font-size:15px">Un país, una región o una cultura, con varios sonidos dentro.</p><ul class="crate e" id="e"></ul>
+<div id="other"></div><div id="credits"></div></main>
+<script src="data.js"></script><script src="shared.js"></script><script>const bin = (g) => { const c = g.cv.slice(0, 3).reverse(), n = c.length; return `<li><a class="bin${n ? "" : " none"}" href="#">${c.map((x, i) => `<div class="rec" style="--s:${92 - (n - 1 - i) * 7}%;--t:${18 + (i - (n - 1)) * 0 + (i + 3 - n) * 17}px">${img(x.f)}</div>`).join("")}<div class="card"><b>${esc(g.n)}</b><span>${esc(g.scene ? names(g) : g.g)}</span></div></a></li>`; };
+document.getElementById("s").innerHTML = SOUNDS.map(bin).join(""); document.getElementById("e").innerHTML = SCENES.map(bin).join("");</script></body></html>
