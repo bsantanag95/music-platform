@@ -21,12 +21,12 @@ El resultado SHALL coincidir con la lista de escenas aprobada. Los nombres de la
 idioma. La música de España (flamenco, copla, pasodoble) SHALL pertenecer a Folk y cantautor y a la escena Flamenco, España y Portugal, no a
 Latina.
 
-#### Scenario: Género con sonido y escena
+#### Scenario: Género en dos familias
 
 - **WHEN** se carga la taxonomía
 - **THEN** "trap latino" pertenece a Hip hop y a Latina, y "k-pop" a Pop y a K-pop y Corea
 
-#### Scenario: Raíz regional en una escena
+#### Scenario: Raíz regional en una familia cultural
 
 - **WHEN** se carga la taxonomía
 - **THEN** "cumbia" y "regional mexicano" pertenecen a Latina, "reggaeton" a Hip hop y a Latina, y "bossa nova" a Jazz y a Brasileña

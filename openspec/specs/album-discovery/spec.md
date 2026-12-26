@@ -188,10 +188,12 @@ La vista `/explore` SHALL ofrecer navegación por **década** (derivada de
 `release_group.first_release_year`), por **familia** de géneros y por **género** (derivados de
 los géneros efectivos de cada álbum, ver capability `genre-seeds`). La sección de géneros (ancla
 `generos`) SHALL mostrar las familias con álbumes en el orden de la taxonomía, en dos niveles: las **seis
-primeras familias principales** con álbumes como tarjetas grandes y **todas las demás** —el resto de las
-principales y, al final, las secundarias— en un **índice tipográfico**: una lista de enlaces de texto con el
+primeras familias de sonido** con álbumes como tarjetas grandes y **todas las demás** —el resto de las de
+sonido, luego las escenas y, al final, las otras formas— en un **índice tipográfico**: una lista de enlaces de texto con el
 nombre de cada familia, en columnas (dos en el teléfono, hasta cuatro en escritorio), sin carátulas, sin
-desplegable y siempre visible. Una familia sin álbumes SHALL NOT aparecer en ningún nivel. Cada tarjeta grande
+desplegable y siempre visible. Una familia sin álbumes SHALL NOT aparecer en ningún nivel. Una **escena** SHALL aparecer
+solo si al menos 5 artistas tienen un género suyo entre sus 3 primeros géneros de estilo; su listado SHALL poder abrirse por su
+dirección aunque no aparezca. Cada tarjeta grande
 SHALL ser visual: un mosaico de hasta cuatro carátulas de discos de estudio de la familia con el nombre de la
 familia encima. Una familia de las seis sin carátulas disponibles SHALL mostrarse como tarjeta plana con su
 nombre. Ni las tarjetas ni el índice SHALL mostrar número de álbumes ni barra de tamaño: el conteo dice qué se
@@ -280,13 +282,13 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 
 #### Scenario: Tarjeta de familia con carátulas
 
-- **WHEN** una de las seis primeras familias principales tiene discos de estudio con carátula
+- **WHEN** una de las seis primeras familias de sonido tiene discos de estudio con carátula
 - **THEN** su tarjeta grande muestra un mosaico de hasta cuatro de esas carátulas con el nombre de la familia, sin número de
   álbumes ni barra
 
 #### Scenario: Familia sin carátulas
 
-- **WHEN** una de las seis primeras familias principales tiene álbumes pero ninguno de estudio con carátula
+- **WHEN** una de las seis primeras familias de sonido tiene álbumes pero ninguno de estudio con carátula
 - **THEN** su tarjeta grande se muestra plana con el nombre de la familia y sigue llevando a su listado
 
 #### Scenario: Sin repetir discos entre familias
@@ -302,9 +304,9 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 
 #### Scenario: Seis familias en grande
 
-- **WHEN** las 17 familias principales y las 3 secundarias tienen álbumes
+- **WHEN** las 15 familias de sonido, las 13 escenas y las 2 de otras formas tienen álbumes, y cada escena llega a 5 artistas
 - **THEN** la sección de géneros muestra en grande Rock, Metal, Punk y hardcore, Pop, Electrónica y Hip hop, en ese orden, y las
-  otras 14 en el índice, con las 3 secundarias al final
+  otras 24 en el índice: las 9 de sonido restantes, luego las escenas y, al final, Religiosa y Palabra y escena
 
 #### Scenario: Índice sin cifras
 
@@ -312,10 +314,25 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 - **THEN** cada entrada del índice es un enlace con solo el nombre de la familia hacia `/explore?familia=<clave>`, sin número de
   álbumes ni carátula, y el índice se ve sin pulsar nada, también sin JavaScript
 
-#### Scenario: Familia principal sin álbumes
+#### Scenario: Escena con pocos artistas
+
+- **WHEN** la escena África tiene álbumes, pero solo 2 artistas la tienen entre sus 3 primeros géneros
+- **THEN** no aparece en la sección de géneros, y `/explore?familia=african` muestra sus álbumes
+
+#### Scenario: Género secundario no cuenta para la escena
+
+- **WHEN** un artista tiene un género de una escena en el quinto lugar de sus géneros
+- **THEN** ese artista no cuenta para el mínimo de la escena
+
+#### Scenario: Familia retirada
+
+- **WHEN** la URL es `/explore?familia=world`
+- **THEN** la vista muestra el estado vacío del listado
+
+#### Scenario: Familia de sonido sin álbumes
 
 - **WHEN** la familia Punk y hardcore no tiene álbumes
-- **THEN** no aparece, y la séptima familia principal con álbumes (R&B, soul y funk) ocupa la sexta tarjeta grande
+- **THEN** no aparece, y la séptima familia de sonido con álbumes (R&B, soul y funk) ocupa la sexta tarjeta grande
 
 #### Scenario: Pocas familias
 
@@ -668,8 +685,9 @@ El listado de una familia (`/{locale}/explore?familia=<clave>`) SHALL mostrar, e
 de tipo de corte encima, una fila de **géneros de la familia**, un selector de **otras familias** plegado y los filtros de tipo y orden
 sobre la rejilla. La fila de géneros SHALL ofrecer hasta 12 chips con los géneros de estilo más grandes de la familia (por número de
 álbumes con ese género efectivo), cada uno enlazado a la página del género (`/{locale}/genre/<slug>`), con el nombre en el idioma activo
-y sin mostrar ninguna cifra. El selector de otras familias SHALL ser un desplegable cerrado por defecto que lista las demás familias con
-álbumes y marca la actual. Ningún listado de década, familia, género, novedades o próximos SHALL mostrar un rótulo de tipo de corte sobre
+y sin mostrar ninguna cifra. El selector de otras familias SHALL ser un desplegable cerrado por defecto que lista las familias que
+muestra la portada (con álbumes y, si son escenas, con el mínimo de artistas) y marca la actual. Una escena abierta por su dirección que no
+llega al mínimo SHALL mostrar su listado y SHALL NOT sumarse al selector. Ningún listado de década, familia, género, novedades o próximos SHALL mostrar un rótulo de tipo de corte sobre
 su título.
 
 #### Scenario: Géneros de la familia
@@ -686,6 +704,11 @@ su título.
 
 - **WHEN** la vista de familia se abre por primera vez
 - **THEN** el selector de otras familias está cerrado y el primer disco queda a la vista sin una fila de veinte chips antes
+
+#### Scenario: Escena bajo el mínimo abierta por su dirección
+
+- **WHEN** se abre `/explore?familia=african` y la escena tiene menos de 5 artistas
+- **THEN** se ve su listado y sus géneros, y el selector de otras familias no la incluye
 
 #### Scenario: Cambio de familia
 

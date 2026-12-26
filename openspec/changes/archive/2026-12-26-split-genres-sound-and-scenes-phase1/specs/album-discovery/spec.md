@@ -147,7 +147,7 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 - **WHEN** la URL es `/explore?familia=world`
 - **THEN** la vista muestra el estado vacío del listado
 
-#### Scenario: Familia de sonido sin álbumes
+#### Scenario: Familia principal sin álbumes
 
 - **WHEN** la familia Punk y hardcore no tiene álbumes
 - **THEN** no aparece, y la séptima familia de sonido con álbumes (R&B, soul y funk) ocupa la sexta tarjeta grande
