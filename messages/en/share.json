@@ -78,6 +78,7 @@
       "year": "Your year in albums",
       "duel": "Duel",
       "bracket": "Bracket",
+      "winnerStays": "Winner stays on",
       "tournament": "Tournament",
       "league": "League",
       "live": "Live tournament",
@@ -232,6 +233,16 @@
       "description": "{name}, {count, plural, one {# time champion} other {# times champion}} · {threshold}",
       "top": "Ranking",
       "championColumn": "Times champion"
+    },
+    "winnerStays": {
+      "champion": "Last one standing",
+      "inPlay": "In play",
+      "myGame": "My game",
+      "last": "Came in last and won the final duel.",
+      "run": "{count, plural, =0 {Nobody could take the spot.} one {Won the last duel.} other {Won # in a row and nobody could take the spot.}}",
+      "best": "The longest streak was {name}, with {count}.",
+      "ends": "Who else people end up with",
+      "myDescription": "In “{title}”, {name} was left standing. How about you?"
     }
   },
   "commentTitle": "Comment by {author}",
@@ -251,7 +262,8 @@
       "discography": "This discography isn't public. If you make it public, your ratings for this artist will be visible, including future ones, and so will your progress. You can stop sharing it at any time.",
       "tier": "This tier list isn’t public. To make the link work, make it public: its tiers will be visible, not the tray. Your ratings only if you show them.",
       "year": "This year isn’t shared. If you share it, the albums from all your listens this year will be visible, including private ones, along with your figures. Your listens keep their audience in your diary, and you can stop sharing it at any time.",
-      "bracket": "This bracket is not public. For the link to show, make it public: its rounds and champion will be visible, with no images."
+      "bracket": "This bracket is not public. For the link to show, make it public: its rounds and champion will be visible, with no images.",
+      "winnerStays": "This game is not public. For the link to work, make it public: its champion and all its duels will be visible."
     },
     "unavailable": "This content can no longer be shared."
   },

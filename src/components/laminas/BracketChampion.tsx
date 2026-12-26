@@ -70,6 +70,7 @@ export function BracketChampion({
 
 export function ChampionView({
   title,
+  label,
   entityType,
   champion,
   rivals,
@@ -78,6 +79,8 @@ export function ChampionView({
 }: {
   /** Nombre del cuadro o del torneo. */
   title: string;
+  /** Sobre el nombre; sin él, «Campeón de …». */
+  label?: string;
   entityType: DuelEntityType;
   champion: ChampionEntry;
   rivals: readonly ChampionRival[];
@@ -108,7 +111,7 @@ export function ChampionView({
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <p className="font-display text-base font-medium text-amber">{t("championOf", { title })}</p>
+          <p className="font-display text-base font-medium text-amber">{label ?? t("championOf", { title })}</p>
           <h2
             id="bracket-champion"
             ref={headingRef}
@@ -128,20 +131,22 @@ export function ChampionView({
           {artistName ? <p className="font-data text-sm text-paper-muted">{artistName}</p> : null}
           {bands.length > 0 ? <p className="font-data text-sm text-paper-muted">{bands.join(" · ")}</p> : null}
         </div>
-        <ul aria-label={t("beat")} className="flex flex-wrap gap-x-6 gap-y-3">
-          {rivals.map(({ round, participants, name: rival, face: rivalFace, note }) => (
-            <li key={round} className="flex min-w-0 items-center gap-2.5">
-              <BracketFace face={rivalFace} className="size-11 text-base" />
-              <span className="min-w-0">
-                <span className="block truncate font-display text-sm text-paper">{rival}</span>
-                <span className="block font-data text-xs text-paper-muted">
-                  {t(`stages.${stageKey(participants)}`)}
-                  {note ? ` · ${note}` : null}
+        {rivals.length > 0 ? (
+          <ul aria-label={t("beat")} className="flex flex-wrap gap-x-6 gap-y-3">
+            {rivals.map(({ round, participants, name: rival, face: rivalFace, note }) => (
+              <li key={round} className="flex min-w-0 items-center gap-2.5">
+                <BracketFace face={rivalFace} className="size-11 text-base" />
+                <span className="min-w-0">
+                  <span className="block truncate font-display text-sm text-paper">{rival}</span>
+                  <span className="block font-data text-xs text-paper-muted">
+                    {t(`stages.${stageKey(participants)}`)}
+                    {note ? ` · ${note}` : null}
+                  </span>
                 </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {children}
       </div>
     </section>

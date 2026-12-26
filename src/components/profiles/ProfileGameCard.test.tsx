@@ -38,6 +38,7 @@ const side = (name: string, credit = false): DuelSideView => ({
 const faces = ["Dokken", "Ratt", "Poison", "Warrant"].map((name) => side(name));
 const bracket = (over: Partial<Extract<MyGame, { kind: "bracket" }>> = {}): MyGame => ({
   kind: "bracket",
+  layout: "knockout",
   id: "b1",
   title: "Glam Metal Bands",
   entityType: "artist",

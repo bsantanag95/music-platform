@@ -49,6 +49,7 @@ const preview: BracketDetail = {
   instrument: null,
   size: 4,
   layout: "knockout",
+    entryOrder: null,
   tournamentId: TOURNAMENT,
   editsListenLinks: false,
   editsParticipants: false,
@@ -184,7 +185,7 @@ describe("guardar al volver con sesión", () => {
   it("si ya tenía cuadro en el torneo, se queda el suyo y la copia se borra sin llamar al servidor", async () => {
     writeAnonymousPlay(window.localStorage, TOURNAMENT, won);
     save({ ownBracketId: "mio" });
-    expect(await screen.findByText(/se quedó el tuyo/)).toBeInTheDocument();
+    expect(await screen.findByText(/se quedó lo tuyo/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tu cuadro en este torneo" })).toHaveAttribute("href", "/me/cards/mio");
     expect(mocks.play).not.toHaveBeenCalled();
     expect(stored()).toBeNull();
@@ -203,7 +204,7 @@ describe("guardar al volver con sesión", () => {
     writeAnonymousPlay(window.localStorage, TOURNAMENT, won);
     mocks.play.mockRejectedValue(new Error("red"));
     save();
-    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar tu cuadro");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar tu partida");
     expect(screen.getByRole("button", { name: "Guardar lo que jugaste sin cuenta" })).toBeEnabled();
     expect(stored()?.picks).toHaveLength(3);
   });

@@ -66,8 +66,11 @@ beforeEach(() => {
 
 describe("MyGamesPage", () => {
   it("lo que falta terminar lleva a su editor", async () => {
-    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), instrument: null, size: 8, remaining: 6, champion: null });
+    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), layout: "knockout", instrument: null, size: 8, remaining: 6, champion: null });
     expect(bracket).toEqual({ text: "CuadroSolo yoMi cuadroFaltan 6 crucesSeguir armando", href: "/me/cards/b1" });
+    const chain = await card({ kind: "bracket", ...lamina("w1", "Divas"), layout: "winner_stays", instrument: null, size: 12, remaining: 5, champion: null });
+    expect(chain.text).toContain("El que gana sigue");
+    expect(chain.href).toBe("/me/cards/w1");
     const tier = await card({ kind: "tier", ...lamina("t1", "Mi tier"), audience: "public", placed: 4, tray: 2 });
     expect(tier).toEqual({ text: "Tier listPúblicaMi tier4 ubicados, 2 en la bandejaSeguir ordenando", href: "/me/cards/t1" });
     const top = await card({ kind: "top", ...lamina("p1", "Mi top"), format: "top5", filled: 3, capacity: 5 });
@@ -75,7 +78,7 @@ describe("MyGamesPage", () => {
   });
 
   it("lo terminado lleva a donde se comparte", async () => {
-    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), instrument: null, size: 8, remaining: 0, champion: side("Robyn") });
+    const bracket = await card({ kind: "bracket", ...lamina("b1", "Mi cuadro"), layout: "knockout", instrument: null, size: 8, remaining: 0, champion: side("Robyn") });
     expect(bracket.text).toContain("Campeón: Robyn");
     expect(bracket.href).toBe("/users/ana/cards/b1");
     expect((await card({ kind: "tier", ...lamina("t1", "Mi tier"), placed: 4, tray: 0 })).href).toBe("/users/ana/cards/t1");
@@ -109,13 +112,17 @@ describe("MyGamesPage", () => {
   });
 
   it("el aviso dice dónde quedó lo último a medias, solo al principio de Todo", async () => {
-    mocks.list.mockResolvedValue([{ kind: "bracket", ...lamina("b1", "Mi cuadro"), instrument: null, size: 8, remaining: 6, champion: null }]);
-    mocks.pending.mockResolvedValue({ kind: "bracket", id: "b1", title: "Mi cuadro", remaining: 6, next: { participants: 8, a: "Björk", b: "Robyn" } });
+    mocks.list.mockResolvedValue([{ kind: "bracket", ...lamina("b1", "Mi cuadro"), layout: "knockout", instrument: null, size: 8, remaining: 6, champion: null }]);
+    mocks.pending.mockResolvedValue({ kind: "bracket", layout: "knockout", id: "b1", title: "Mi cuadro", remaining: 6, next: { stage: 8, a: "Björk", b: "Robyn" } });
     const { unmount } = await render();
     const banner = screen.getByRole("region", { name: "Te quedan 6 cruces en Mi cuadro" });
     expect(within(banner).getByText("Cuartos de final: sigue Björk contra Robyn.")).toBeInTheDocument();
     expect(within(banner).getByRole("link", { name: "Seguir" })).toHaveAttribute("href", "/me/cards/b1");
     unmount();
+    mocks.pending.mockResolvedValue({ kind: "bracket", layout: "winner_stays", id: "w1", title: "Divas", remaining: 5, next: { stage: { duel: 7, total: 11 }, a: "Björk", b: "Robyn" } });
+    const chain = await render();
+    expect(within(screen.getByRole("region", { name: "Te quedan 5 duelos en Divas" })).getByText("Duelo 7 de 11: sigue Björk contra Robyn.")).toBeInTheDocument();
+    chain.unmount();
     mocks.pending.mockClear();
     await render({ tab: "brackets" });
     expect(mocks.pending).not.toHaveBeenCalled();
@@ -134,12 +141,12 @@ describe("MyGamesPage", () => {
     expect(screen.getByRole("link", { name: "Todo" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("sin nada creado ofrece las seis formas de empezar; una pestaña vacía, la suya", async () => {
+  it("sin nada creado ofrece las siete formas de empezar; una pestaña vacía, la suya", async () => {
     mocks.count.mockResolvedValue(NONE);
     const { unmount } = await render();
     expect(screen.getByText(/Todavía no armaste nada/)).toBeInTheDocument();
     const starts = within(screen.getByRole("main")).getAllByRole("listitem").map((item) => within(item).getByRole("link").getAttribute("href"));
-    expect(starts).toEqual(["/brackets/new", "/tier-lists/new", "/tops/new", "/live/new", "/leagues/new", "/duels/new"]);
+    expect(starts).toEqual(["/brackets/new", "/winner-stays/new", "/tier-lists/new", "/tops/new", "/live/new", "/leagues/new", "/duels/new"]);
     expect(mocks.list).not.toHaveBeenCalled();
     unmount();
     mocks.count.mockResolvedValue({ ...NONE, brackets: 1 });

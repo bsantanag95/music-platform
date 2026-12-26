@@ -193,6 +193,9 @@
     },
     "bracket": {
       "completed": "Coronó a {champion} campeón de un cuadro"
+    },
+    "winnerStays": {
+      "completed": "Dejó en pie a {champion} en «El que gana sigue»"
     }
   },
   "laminaOwn": {
@@ -206,6 +209,9 @@
     },
     "bracket": {
       "completed": "Coronó a {champion} campeón de un cuadro"
+    },
+    "winnerStays": {
+      "completed": "Dejó en pie a {champion} en «El que gana sigue»"
     }
   },
   "game": {

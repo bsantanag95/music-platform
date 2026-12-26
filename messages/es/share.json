@@ -78,6 +78,7 @@
       "year": "Tu año en discos",
       "duel": "Duelo",
       "bracket": "Cuadro",
+      "winnerStays": "El que gana sigue",
       "tournament": "Torneo",
       "league": "Liga",
       "live": "Torneo en vivo",
@@ -232,6 +233,16 @@
       "description": "{name}, {count, plural, one {# vez campeón} other {# veces campeón}} · {threshold}",
       "top": "Ranking",
       "championColumn": "Veces campeón"
+    },
+    "winnerStays": {
+      "champion": "Quedó en pie",
+      "inPlay": "En juego",
+      "myGame": "Mi partida",
+      "last": "Entró al final y ganó el último duelo.",
+      "run": "{count, plural, =0 {Nadie pudo sacarle el puesto.} one {Ganó el último duelo.} other {Ganó # seguidos y nadie pudo sacarle el puesto.}}",
+      "best": "La mejor racha fue de {name}, con {count}.",
+      "ends": "Con quién más termina la gente",
+      "myDescription": "En «{title}» quedó en pie {name}. ¿Y contigo?"
     }
   },
   "commentTitle": "Comentario de {author}",
@@ -251,7 +262,8 @@
       "discography": "Esta discografía no es pública. Si la haces pública se verán tus notas de este artista, también las que pongas después, y tu avance. Puedes dejar de compartirla cuando quieras.",
       "tier": "Esta tier list no es pública. Para que el enlace se vea, hazla pública: se verán sus niveles, no la bandeja. Tus notas solo si las muestras.",
       "year": "Este año no está compartido. Si lo compartes se verán los discos de todas tus escuchas de este año, también las privadas, y tus cifras. Tus escuchas siguen con su audiencia en el diario, y puedes dejar de compartirlo cuando quieras.",
-      "bracket": "Este cuadro no es público. Para que el enlace se vea, hazlo público: se verán sus rondas y su campeón, sin imágenes."
+      "bracket": "Este cuadro no es público. Para que el enlace se vea, hazlo público: se verán sus rondas y su campeón, sin imágenes.",
+      "winnerStays": "Esta partida no es pública. Para que el enlace se vea, hazla pública: se verán su campeón y todos sus duelos."
     },
     "unavailable": "Este contenido ya no se puede compartir."
   },

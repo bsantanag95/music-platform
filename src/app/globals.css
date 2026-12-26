@@ -98,6 +98,13 @@
   }
 }
 
+/* «El que gana sigue»: el rival nuevo entra por su lado (en pantallas angostas, desde su borde). Solo con `motion-safe:`. */
+@keyframes challenger-in {
+  from {
+    transform: translate(var(--enter-x, 0), var(--enter-y, 0));
+  }
+}
+
 @keyframes notice-check {
   from {
     stroke-dashoffset: 1;

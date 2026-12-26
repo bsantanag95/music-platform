@@ -45,6 +45,7 @@ export default async function MyGamesPage({ searchParams }: { searchParams: Prom
 
   const options: CreateOption[] = [
     { key: "bracket", href: "/brackets/new", title: tPlay("create.bracket.title"), text: tPlay("create.bracket.text") },
+    { key: "winnerStays", href: "/winner-stays/new", title: tPlay("create.winnerStays.title"), text: tPlay("create.winnerStays.text") },
     { key: "tier", href: "/tier-lists/new", title: t("create.tier.title"), text: t("create.tier.text") },
     { key: "top", href: "/tops/new", title: t("create.top.title"), text: t("create.top.text") },
     { key: "live", href: "/live/new", title: tPlay("create.live.title"), text: tPlay("create.live.text") },
@@ -53,11 +54,12 @@ export default async function MyGamesPage({ searchParams }: { searchParams: Prom
     { key: "duel", href: "/duels/new", title: tPlay("create.duel.title"), text: tPlay("create.duel.text") },
   ];
   const missing = (game: PendingGame) =>
-    game.kind === "tier" ? t("pending.tier", { count: game.tray, title: game.title }) : t("pending.bracket", { count: game.remaining, title: game.title });
+    game.kind === "tier" ? t("pending.tier", { count: game.tray, title: game.title }) : t(typeof game.next?.stage === "object" ? "pending.winnerStays" : "pending.bracket", { count: game.remaining, title: game.title });
   const where = (game: PendingGame) => {
     if (game.kind === "tier" || !game.next) return null;
-    const stage = game.next.participants === "groups" ? "groups" : stageKey(game.next.participants);
-    return t("pending.next", { stage: tLamina(`bracket.stages.${stage}`), a: game.next.a, b: game.next.b });
+    const { stage, a, b } = game.next;
+    if (typeof stage === "object") return t("pending.duel", { current: stage.duel, total: stage.total, a, b });
+    return t("pending.next", { stage: tLamina(`bracket.stages.${stage === "groups" ? stage : stageKey(stage)}`), a, b });
   };
   const pendingWhere = pending ? where(pending) : null;
 

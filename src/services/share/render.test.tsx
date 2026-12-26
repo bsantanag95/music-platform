@@ -332,6 +332,42 @@ describe("renderShareImage", () => {
     });
   });
 
+  describe("«El que gana sigue» (add-winner-stays-format)", () => {
+    const card = (imageKind: "photo" | "cover", url: string | null) => ({
+      kicker: "El que gana sigue",
+      title: "Divas del pop",
+      subtitle: "@ana",
+      meta: ["12 participantes"],
+      media: { type: "typographic" as const },
+      community: null,
+      credits: ["Foto: Lía Foto · CC BY 4.0"],
+      winnerStays: {
+        byline: "Ana · @ana",
+        label: "Quedó en pie",
+        name: "Sabrina Carpenter",
+        side: { image: { url, fallbackTitle: "Sabrina Carpenter", fallbackSubtitle: null }, imageKind, initials: "SC", color: "hsl(200 55% 42%)" },
+        lines: ["Entró al final y ganó el último duelo.", "La mejor racha fue de Lana Del Rey, con 4."],
+      },
+    });
+
+    it.each([
+      ["post", 1080, 1350],
+      ["story", 1080, 1920],
+      ["link", 1200, 630],
+    ] as const)("sin imagen, con sus iniciales, en %s", async (canvas, width, height) => {
+      images.cover.mockClear();
+      const { bytes, meta } = await size(await renderShareImage(target(card("photo", null)), "es", { format: canvas }));
+      expect([meta.width, meta.height]).toEqual([width, height]);
+      await keep(`winner-stays-${canvas}`, bytes);
+    });
+
+    it("con carátula pide una sola imagen", async () => {
+      images.cover.mockClear();
+      await renderShareImage(target(card("cover", "https://covers/x-250.jpg")), "es", { format: "post" });
+      expect(images.cover).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("Mi voto (add-tournaments-phase3)", () => {
     const side = (title: string, color: string) => ({
       title,

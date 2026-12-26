@@ -4,6 +4,8 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { BRACKET_LAYOUTS } from "@/lib/brackets/seed";
+import { ENTRY_ORDERS } from "@/lib/brackets/winner-stays";
 import { INSTRUMENTS } from "@/lib/musicians";
 import { TIER_COUNT, TIER_ITEM_IMAGE_TITLE_MAX, TIER_ITEM_NAME_MAX } from "@/lib/laminas/tiers";
 import { DiaryAudienceSchema } from "./common";
@@ -153,10 +155,12 @@ export type ArrangeTierListRequest = z.infer<typeof ArrangeTierListRequestSchema
 // Cuadro personal (openspec: add-tournaments-phase1, tramo B). La nota del dueño solo llega al dueño.
 export const BracketEntityTypeSchema = z.enum(["artist", "release-group", "recording"]);
 export const BracketSizeSchema = z.union([z.literal(4), z.literal(8), z.literal(16), z.literal(32), z.literal(64)]);
+// «El que gana sigue» (add-winner-stays-format): cualquier tamaño de 4 a 64, y cada duelo es una ronda, hasta 63.
 // Fase 4 (add-tournaments-phase4): grupos + eliminación. La ronda 0 es la fase de grupos, con hasta 96 duelos (slot = grupo·6 + duelo).
-export const BracketLayoutSchema = z.enum(["knockout", "groups"]);
+export const BracketLayoutSchema = z.enum(BRACKET_LAYOUTS);
+export const EntryOrderSchema = z.enum(ENTRY_ORDERS);
 export const BracketPickSchema = z.object({
-  round: z.number().int().min(0).max(6),
+  round: z.number().int().min(0).max(63),
   slot: z.number().int().min(0).max(95),
   winner: z.uuid(),
   // Fase 2 (add-tournaments-phase2): "Resolver por mis notas" y "No conozco a ninguno" mandan `true`; no cuentan como voto.
@@ -182,8 +186,10 @@ export const BracketDetailSchema = z.object({
   title: z.string(),
   entityType: BracketEntityTypeSchema,
   instrument: InstrumentSchema.nullable(),
-  size: BracketSizeSchema,
+  size: z.number().int().min(4).max(64),
   layout: BracketLayoutSchema,
+  // Solo en «El que gana sigue»: cómo entran los participantes. Nulo en los demás.
+  entryOrder: EntryOrderSchema.nullable(),
   tournamentId: z.uuid(),
   // El dueño del cuadro creó su torneo: puede poner los enlaces «Escuchar» (add-tournament-listen-links). «Arma la tuya» no.
   editsListenLinks: z.boolean(),
@@ -231,6 +237,8 @@ export const CreateBracketRequestSchema = z.object({
   size: BracketSizeSchema.optional(),
   // Sin él, eliminación directa (los clientes de la fase 1).
   layout: BracketLayoutSchema.optional(),
+  // Solo en «El que gana sigue»; sin él, al azar.
+  entryOrder: EntryOrderSchema.optional(),
   // Armarlo como torneo oficial de la página: solo con `editorial.publish` (add-official-tournaments).
   official: z.boolean().optional(),
   source: z.discriminatedUnion("type", [

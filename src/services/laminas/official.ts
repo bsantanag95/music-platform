@@ -35,6 +35,7 @@ export async function actingBracketOwner(actorId: string, id: string): Promise<s
  */
 export async function createOfficialBracket(actorId: string, params: CreateParams): Promise<BracketDetail> {
   await requirePermissionForUser(actorId, "editorial.publish");
+  if (params.layout === "winner_stays") throw new ApiError("VALIDATION_ERROR", 400, "«El que gana sigue» no se publica como torneo oficial");
   const created = await createBracket(await requireCuratorAccountId(), params);
   await recordEditorialAction(created.id, actorId, "create");
   return created;

@@ -45,7 +45,7 @@ import TournamentsPage from "./page";
 const side = (id: string, name: string) => ({ id, name, artistName: null, href: `/artist/${id}`, imageUrl: null, imageCredit: null, initials: name.slice(0, 2), color: "hsl(1 50% 40%)" });
 const duel = (id: string) => ({ id, entityType: "artist", a: side("x", "Chappell Roan"), b: side("y", "Sabrina Carpenter"), totalVotes: 3, viewerSide: null });
 const EMPTY = { live: null, batch: [], bracket: null };
-const NONE = { live: 0, brackets: 0, duels: 0, leagues: 0 };
+const NONE = { live: 0, brackets: 0, winnerStays: 0, duels: 0, leagues: 0 };
 const listing = (overrides: object = {}) => ({
   items: [],
   total: 0,
@@ -137,7 +137,7 @@ describe("Portada de Torneos", () => {
       batch: [duel("d1"), duel("d2")],
     });
     mocks.list.mockResolvedValue(
-      listing({ items: [item("duels", "d3"), item("leagues", "lg1", { title: "Liga Pop" })], total: 2, everything: 5, counts: { live: 1, brackets: 0, duels: 3, leagues: 1 }, current: { live: 1, brackets: 0, duels: 3, leagues: 1 } }),
+      listing({ items: [item("duels", "d3"), item("leagues", "lg1", { title: "Liga Pop" })], total: 2, everything: 5, counts: { live: 1, brackets: 0, winnerStays: 2, duels: 3, leagues: 1 }, current: { live: 1, brackets: 0, winnerStays: 2, duels: 3, leagues: 1 } }),
     );
     await renderPage(TournamentsPage(search()));
     const live = screen.getByRole("region", { name: "Mundial del pop" });
@@ -161,8 +161,8 @@ describe("Portada de Torneos", () => {
     // Con torneo en vivo y liga no falta ningún formato.
     expect(document.querySelector("[data-play-formats]")).toBeNull();
     const tabs = within(screen.getByRole("navigation", { name: "Secciones de Torneos" })).getAllByRole("link");
-    expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual(["/tournaments", "/live", "/tournaments/brackets", "/duels", "/leagues"]);
-    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Todo, 5", "En vivo, 1", "Cuadros, 0", "Enfrentamientos, 3", "Ligas, 1"]);
+    expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual(["/tournaments", "/live", "/tournaments/brackets", "/tournaments/winner-stays", "/duels", "/leagues"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Todo, 7", "En vivo, 1", "Cuadros, 0", "El que gana sigue, 2", "Enfrentamientos, 3", "Ligas, 1"]);
     expect(tabs[0]).toHaveAttribute("aria-current", "page");
   });
 
@@ -181,7 +181,7 @@ describe("Portada de Torneos", () => {
     expect(screen.queryByText("1 de 1")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Explorar torneos" })).not.toBeInTheDocument();
     const formats = screen.getByRole("region", { name: "Todavía no hay torneos en vivo ni ligas. Crea uno." });
-    expect(within(formats).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/auth/login", "/auth/login", "/auth/login", "/auth/login"]);
+    expect(within(formats).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(Array(5).fill("/auth/login"));
   });
 
   it("con sesión, jugar crea el cuadro; si ya lo jugó, enlaza al torneo", async () => {
@@ -233,7 +233,7 @@ describe("Portada de Torneos", () => {
     await renderPage(TournamentsPage(search()));
     expect(screen.getByText(/Todavía no hay nada para votar/)).toBeInTheDocument();
     const hrefs = [...document.querySelectorAll("[data-create-menu] a")].map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/auth/login", "/auth/login", "/auth/login", "/auth/login"]);
+    expect(hrefs).toEqual(Array(5).fill("/auth/login"));
   });
 
   it("con sesión, crear lleva a cada alta", async () => {
@@ -242,13 +242,13 @@ describe("Portada de Torneos", () => {
     await renderPage(TournamentsPage(search()));
     expect(mocks.hub).toHaveBeenCalledWith("u1");
     const hrefs = [...document.querySelectorAll("[data-create-menu] a")].map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/brackets/new", "/live/new", "/leagues/new", "/duels/new"]);
+    expect(hrefs).toEqual(["/brackets/new", "/winner-stays/new", "/live/new", "/leagues/new", "/duels/new"]);
     expect(open).not.toThrow();
   });
 });
 
 describe("Lista de torneos", () => {
-  const many = { total: 50, pages: 3, everything: 80, counts: { live: 0, brackets: 4, duels: 50, leagues: 0 } };
+  const many = { total: 50, pages: 3, everything: 80, counts: { live: 0, brackets: 4, winnerStays: 0, duels: 50, leagues: 0 } };
 
   it("conserva los filtros en las pestañas, los géneros y las páginas", async () => {
     mocks.list.mockResolvedValue(listing({ ...many, items: [item("duels", "d30")], page: 2, genres: ["metal", "pop"] }));

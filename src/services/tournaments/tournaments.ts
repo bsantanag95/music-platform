@@ -29,6 +29,7 @@ import type { Instrument } from "@/lib/musicians";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail, type BracketPickInput } from "@/services/laminas/brackets";
 import { listenLinksOf } from "@/services/listen-links/read";
 import { compareStats } from "@/lib/brackets/stats";
+import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import { ensureTournamentFresh, type StoredCommunityMatch, type StoredTournamentStats } from "./recompute";
 
 /** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
@@ -127,8 +128,10 @@ export interface TournamentPage {
   /** Solo en un torneo de músicos (add-musician-tournaments). */
   instrument: Instrument | null;
   size: number;
-  /** Eliminación directa o grupos + eliminación (add-tournaments-phase4). */
+  /** Eliminación directa, grupos + eliminación (add-tournaments-phase4) o «El que gana sigue» (add-winner-stays-format). */
   layout: TournamentFormat;
+  /** Solo en «El que gana sigue». */
+  entryOrder: EntryOrder | null;
   plays: number;
   minPlays: number;
   /**
@@ -141,6 +144,11 @@ export interface TournamentPage {
    * cuadros con la final elegida a mano; `typicalRound` va de 0 (fase de grupos) a `finalRound + 1` (campeón).
    */
   stats: { finished: number; finalRound: number; rows: TournamentStatsRow[] } | null;
+  /**
+   * «El que gana sigue», desde `minPlays` jugadas: con quién terminaron las partidas y la racha más larga de cada uno, de mayor a menor. Cuenta
+   * las de cualquier audiencia, sin decir de quién son.
+   */
+  winnerStays: { finished: number; champions: { side: DuelSideView; count: number }[]; runs: { side: DuelSideView; run: number }[] } | null;
   /** Participantes en orden de siembra de origen. */
   entries: DuelSideView[];
   /** En un torneo de músicos, hasta dos bandas de cada participante, por su id. */
@@ -151,6 +159,8 @@ export interface TournamentPage {
 }
 
 const BRACKETS_SHOWN = 60;
+/** Rachas que muestra la página de «El que gana sigue». */
+const RUNS_SHOWN = 6;
 
 /** Dueños bloqueados por quien mira o que bloquearon a quien mira, entre `ownerIds`. */
 async function blockedOwners(viewerId: string | null, ownerIds: string[]): Promise<Set<string>> {
@@ -182,9 +192,12 @@ export interface BracketProgress {
   /** Cruces sin ganador, también los que aún no tienen participantes. */
   remaining: number;
   champion: string | null;
-  /** El primer cruce por elegir: cuántos quedan en su ronda (o la fase de grupos) y quiénes son. */
-  next: { participants: number | "groups"; a: string; b: string } | null;
+  /** El primer cruce por elegir y quiénes son. */
+  next: { stage: BracketStage; a: string; b: string } | null;
 }
+
+/** Dónde está un cruce: cuántos quedan en su ronda, la fase de grupos o, en «El que gana sigue», qué duelo es. */
+export type BracketStage = number | "groups" | { duel: number; total: number };
 
 /** Campeón (ref del catálogo) de cada cuadro que lo tiene, en lote. */
 export async function bracketChampions(listIds: string[]): Promise<Map<string, string>> {
@@ -228,7 +241,16 @@ export async function bracketProgress(listIds: string[]): Promise<Map<string, Br
       remaining: rounds.flat().filter((match) => match.winner === null).length,
       champion: refOf.get(bracketChampion(rounds) ?? "") ?? null,
       next: open
-        ? { participants: open.round === 0 ? "groups" : roundMatches(rounds, open.round).length * 2, a: refOf.get(open.a!)!, b: refOf.get(open.b!)! }
+        ? {
+            stage:
+              layoutOf.get(listId) === "winner_stays"
+                ? { duel: open.round, total: rounds.length }
+                : open.round === 0
+                  ? "groups"
+                  : roundMatches(rounds, open.round).length * 2,
+            a: refOf.get(open.a!)!,
+            b: refOf.get(open.b!)!,
+          }
         : null,
     });
   }
@@ -257,6 +279,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
       instrument: tournament.instrument,
       size: tournament.size,
       format: tournament.format,
+      entryOrder: tournament.entryOrder,
       plays: tournament.plays,
       result: tournament.result,
       stats: tournament.stats,
@@ -309,7 +332,25 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
 
   let stats: TournamentPage["stats"] = null;
   const storedStats = (row.stats as StoredTournamentStats | null) ?? null;
-  if (row.plays >= COMMUNITY_MIN_PLAYS && storedStats) {
+  let winnerStays: TournamentPage["winnerStays"] = null;
+  if (row.format === "winner_stays") {
+    if (row.plays >= COMMUNITY_MIN_PLAYS && storedStats) {
+      const rows = storedStats.entries.flatMap((entry) => (bySeed.get(entry.seed) ? [{ ...entry, side: bySeed.get(entry.seed)! }] : []));
+      winnerStays = {
+        finished: storedStats.finished,
+        champions: rows
+          .filter((entry) => entry.champion > 0)
+          .sort((x, y) => y.champion - x.champion || y.won - x.won)
+          .map(({ side, champion }) => ({ side, count: champion })),
+        // Un solo duelo ganado no es una racha.
+        runs: rows
+          .filter((entry) => (entry.bestRun ?? 0) > 1)
+          .sort((x, y) => y.bestRun! - x.bestRun! || y.won - x.won)
+          .slice(0, RUNS_SHOWN)
+          .map(({ side, bestRun }) => ({ side, run: bestRun! })),
+      };
+    }
+  } else if (row.plays >= COMMUNITY_MIN_PLAYS && storedStats) {
     const rows = storedStats.entries
       .flatMap((entry) => {
         const side = bySeed.get(entry.seed);
@@ -329,10 +370,12 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     instrument: row.instrument,
     size: row.size,
     layout: row.format,
+    entryOrder: row.entryOrder,
     plays: row.plays,
     minPlays: COMMUNITY_MIN_PLAYS,
     community,
     stats,
+    winnerStays,
     entries: entryRows.flatMap((entry) => (bySeed.get(entry.seed) ? [bySeed.get(entry.seed)!] : [])),
     bands: Object.fromEntries(bands),
     brackets: shown.map((bracket) => ({
@@ -364,6 +407,7 @@ export interface PalmaresEntry {
   /** Solo en un torneo de músicos. */
   instrument: Instrument | null;
   plays: number;
+  layout: TournamentFormat;
   place: "champion" | "finalist";
 }
 
@@ -424,6 +468,7 @@ export async function getEntityTournaments(
         size: sql<number>`(SELECT count(*)::int FROM tournament_entry e WHERE e.tournament_id = ${tournament.id})`,
         instrument: tournament.instrument,
         plays: tournament.plays,
+        layout: tournament.format,
         seed: tournamentEntry.seed,
         championSeed: tournament.championSeed,
         finalistSeed: tournament.finalistSeed,
@@ -456,6 +501,7 @@ export async function getEntityTournaments(
       size: row.size,
       instrument: row.instrument,
       plays: row.plays,
+      layout: row.layout,
       place: row.championSeed === row.seed ? "champion" : "finalist",
     })),
     tournamentCount: count?.total ?? 0,
@@ -486,7 +532,14 @@ async function entityPlayerStats(
       sql`(s.value->>'seed')::int = ${tournamentEntry.seed}`,
     )
     .where(
-      and(eq(tournamentEntry.ref, entityId), eq(tournament.entityType, entityType), hasPage(), gte(tournament.plays, COMMUNITY_MIN_PLAYS)),
+      and(
+        eq(tournamentEntry.ref, entityId),
+        eq(tournament.entityType, entityType),
+        // «El que gana sigue» no se suma: su campeón puede haber ganado un solo duelo (ADR 0097).
+        not(eq(tournament.format, "winner_stays")),
+        hasPage(),
+        gte(tournament.plays, COMMUNITY_MIN_PLAYS),
+      ),
     );
   const sum = (key: "finished" | "champion" | "finals" | "won" | "played") => rows.reduce((total, row) => total + Number(row[key]), 0);
   const finished = sum("finished");
@@ -640,8 +693,9 @@ export async function tournamentPreviewBracket(page: TournamentPage, title: stri
     title,
     entityType: page.entityType,
     instrument: page.instrument,
-    size: page.size as BracketDetail["size"],
+    size: page.size,
     layout: page.layout,
+    entryOrder: page.entryOrder,
     tournamentId: page.id,
     editsListenLinks: false,
     editsParticipants: false,

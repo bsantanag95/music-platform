@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { OwnShareButton } from "@/components/share/OwnShareSheet";
 import { ListenLinksEditor } from "@/components/listen/ListenLinksEditor";
@@ -18,7 +18,7 @@ import { BracketPlay } from "./BracketPlay";
 import { OfficialBracketControls } from "./OfficialBracketControls";
 import { TierFromBracketButton } from "./TierFromBracketButton";
 import { useBracketGame } from "./use-bracket-game";
-import { usePlayView } from "./use-play-view";
+import { usePlayView, useReturnFromPlay } from "./use-play-view";
 
 // La página de un cuadro propio (spec bracket-laminas, openspec: redesign-bracket-play; mockups/bracket-play-2026-12, propuesta A). Tres
 // momentos, sin pestañas: «Así quedará el cuadro» con la siembra, «Así va el cuadro» y «Así terminó el cuadro» con el campeón, compartir y
@@ -46,18 +46,7 @@ export function BracketWorkspace({ initial, ownerUsername, attribution }: { init
   const playButton = useRef<HTMLButtonElement>(null);
   const championHeading = useRef<HTMLHeadingElement>(null);
 
-  // Al volver del juego, el foco va a lo que sigue; y se refresca lo que el router guardó, para que otras páginas (y «Atrás») no
-  // muestren el cuadro de antes de jugar. Es de layout: la vuelta la dispara un temporizador (la revelación), y un efecto pasivo
-  // puede correr después de que la página ya se ve, con el foco perdido en `body` mientras tanto.
-  const wasPlaying = useRef(playing);
-  useLayoutEffect(() => {
-    if (wasPlaying.current && !playing) {
-      window.scrollTo(0, 0);
-      (championHeading.current ?? playButton.current)?.focus({ preventScroll: true });
-      router.refresh();
-    }
-    wasPlaying.current = playing;
-  }, [playing, router]);
+  useReturnFromPlay(playing, () => championHeading.current ?? playButton.current);
 
   if (playing) return <BracketPlay game={game} attribution={attribution} onLeave={leave} />;
 

@@ -8,6 +8,7 @@ import { getTournamentShare, type TournamentPage } from "@/services/tournaments/
 import { shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
 import { clipDescription, downloadName } from "./shared";
+import { winnerStaysCard } from "./winner-stays";
 
 // Objetivo de un torneo (openspec: add-tournaments-phase2, spec tournament-page): el cuadro de la comunidad, solo con texto, con el
 // marco del cuadro. Sin página (ningún cuadro público y visible) no hay objetivo: la ruta de la imagen sirve la genérica.
@@ -78,6 +79,7 @@ export async function loadTournamentTarget(ref: string, locale: ShareLocale): Pr
   const title = page.title ?? t(`share.image.tournament.generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length });
   if (code !== null) return myBracketTarget(page, code, title, locale);
   const plays = t("share.image.tournament.plays", { count: page.plays });
+  if (page.layout === "winner_stays") return winnerStaysTarget(page, title, plays, locale);
   const champion = page.community?.champion.name ?? null;
   const championLabel = t("share.image.tournament.champion");
   const stages = tournamentStages(page).map((stage) => ({
@@ -132,6 +134,8 @@ function myBracketTarget(page: TournamentPage, code: string, title: string, loca
   const champion = page.entries.find((entry) => entry.id === championId)?.name;
   if (!champion) return null;
 
+  if (page.layout === "winner_stays") return myWinnerStaysTarget(page, code, picks, title, locale);
+
   const t = shareTranslator(locale);
   const kicker = t("share.image.tournament.myBracket");
   const championLabel = t("share.image.tournament.myChampion");
@@ -166,6 +170,71 @@ function myBracketTarget(page: TournamentPage, code: string, title: string, loca
         inPlayLabel: t("share.image.bracket.inPlay"),
         stages,
       },
+    },
+  };
+}
+
+/** Un torneo de «El que gana sigue» (add-winner-stays-format, D7): con quién más termina la gente, solo con texto. */
+function winnerStaysTarget(page: TournamentPage, title: string, plays: string, locale: ShareLocale): ShareTarget {
+  const t = shareTranslator(locale);
+  const top = page.winnerStays?.champions[0]?.side.name ?? null;
+  const run = page.winnerStays?.runs[0];
+  const kicker = t("share.image.kicker.winnerStays");
+  const label = t(top ? "share.image.winnerStays.ends" : "share.image.winnerStays.inPlay");
+  return {
+    kind: "tournament",
+    ref: page.id,
+    locale,
+    canonicalPath: localeHref(locale, `/tournaments/${page.id}`),
+    title,
+    description: clipDescription(`${kicker} · ${top ? `${label}: ${top}` : label} · ${plays}`),
+    imageAlt: title,
+    downloadName: downloadName("torneo", title),
+    formats: FORMATS,
+    card: {
+      kicker,
+      title,
+      subtitle: plays,
+      meta: [t("share.image.bracket.participants", { count: page.entries.length })],
+      media: { type: "typographic" },
+      community: null,
+      credits: [],
+      winnerStays: { byline: plays, label, name: top, side: null, lines: run ? [t("share.image.winnerStays.best", { name: run.side.name, count: run.run })] : [] },
+    },
+  };
+}
+
+/** «Mi partida»: lo que eligió quien la jugó, con su campeón. Como `myBracketTarget`, no guarda nada ni dice quién jugó. */
+function myWinnerStaysTarget(page: TournamentPage, code: string, picks: readonly BracketPick[], title: string, locale: ShareLocale): ShareTarget | null {
+  const t = shareTranslator(locale);
+  const kicker = t("share.image.winnerStays.myGame");
+  const { card, credits } = winnerStaysCard(
+    page.entries.map((entry) => ({ id: entry.id, name: entry.name, face: entry })),
+    picks,
+    locale,
+    kicker,
+    { runs: false },
+  );
+  if (!card.name) return null;
+  return {
+    kind: "tournament",
+    ref: `${page.id}.${code}`,
+    locale,
+    canonicalPath: localeHref(locale, `/tournaments/${page.id}`),
+    title: `${card.label}: ${card.name}`,
+    description: clipDescription(t("share.image.winnerStays.myDescription", { title, name: card.name })),
+    imageAlt: `${title} · ${card.label}: ${card.name}`,
+    downloadName: downloadName(kicker, title),
+    formats: FORMATS,
+    card: {
+      kicker,
+      title,
+      subtitle: kicker,
+      meta: [t("share.image.bracket.participants", { count: page.entries.length })],
+      media: { type: "typographic" },
+      community: null,
+      credits,
+      winnerStays: card,
     },
   };
 }

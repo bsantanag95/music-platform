@@ -112,7 +112,7 @@ void runSmoke({
     check(own?.kind === "bracket" && own.size === 4 && own.remaining === 3 && own.champion === null && own.audience === "private", "un cuadro recién armado tiene 3 cruces por elegir");
     let pending = await games.getPendingGame(ana.id);
     check(
-      pending?.kind === "bracket" && pending.remaining === 3 && pending.next?.participants === 4 && [pending.next.a, pending.next.b].every((name) => name.startsWith("Smoke Games")),
+      pending?.kind === "bracket" && pending.remaining === 3 && pending.next?.stage === 4 && [pending.next.a, pending.next.b].every((name) => name.startsWith("Smoke Games")),
       "lo pendiente dice cuántos cruces faltan, la ronda y quiénes siguen",
     );
     const items = await db.select({ id: userListItem.id }).from(userListItem).where(eq(userListItem.listId, bracket.id)).orderBy(userListItem.position);
@@ -137,7 +137,7 @@ void runSmoke({
       source: { type: "picked", targetIds: ids },
     });
     pending = await games.getPendingGame(ana.id);
-    check(pending?.kind === "bracket" && pending.id === groups.id && pending.remaining === 15 && pending.next?.participants === "groups", "un cuadro de grupos cuenta sus 12 cruces de grupo y 3 de eliminación");
+    check(pending?.kind === "bracket" && pending.id === groups.id && pending.remaining === 15 && pending.next?.stage === "groups", "un cuadro de grupos cuenta sus 12 cruces de grupo y 3 de eliminación");
 
     // Tier list con bandeja y Top incompleto.
     const [tier] = await db

@@ -10,8 +10,9 @@ import { db } from "@/db";
 import { appUser, bracketPick, rating, tournament, tournamentEntry, userList, userListItem } from "@/db/schema";
 import type { TournamentEntityType } from "@/db/schema";
 import { bracketPreferences, resolveCommunityBracket, type CommunityBasis, type Preference } from "@/lib/brackets/community";
-import { bracketFinalRound, bracketFormat, type BracketSize } from "@/lib/brackets/seed";
+import { bracketFinalRound, bracketFormat } from "@/lib/brackets/seed";
 import { tournamentStats, type StatsBracket } from "@/lib/brackets/stats";
+import { winnerStaysStats } from "@/lib/brackets/winner-stays";
 
 /** Un cruce del cuadro de la comunidad, guardado con siembras de origen. */
 export interface StoredCommunityMatch {
@@ -28,7 +29,7 @@ export interface StoredCommunityMatch {
 export interface StoredTournamentStats {
   finished: number;
   finalRound: number;
-  entries: Array<{ seed: number; champion: number; finals: number; won: number; played: number; typicalRound: number | null }>;
+  entries: Array<{ seed: number; champion: number; finals: number; won: number; played: number; typicalRound: number | null; /** Solo en «El que gana sigue»: su racha más larga. */ bestRun?: number }>;
 }
 
 const RATING_COLUMN = {
@@ -133,7 +134,21 @@ export async function recomputeTournament(id: string): Promise<void> {
         }),
       });
     }
-    const computed = tournamentStats(refs, statsBrackets, row.format, bracketFinalRound(bracketFormat(row.size as BracketSize, row.format)));
+    if (row.format === "winner_stays") {
+      // Sin cuadro de la comunidad (ADR 0097): una partida simulada dependería sobre todo del orden. El campeón es el que más partidas ganó.
+      const { finished, byParticipant, champion } = winnerStaysStats(refs, statsBrackets);
+      const stats: StoredTournamentStats = {
+        finished,
+        finalRound: refs.length - 1,
+        entries: [...byParticipant].map(([ref, entry]) => ({ seed: seedOf.get(ref)!, ...entry, finals: 0, typicalRound: null })),
+      };
+      await tx
+        .update(tournament)
+        .set({ computedVersion: version, computedAt: new Date(), plays, championSeed: champion ? seedOf.get(champion)! : null, finalistSeed: null, result: null, stats })
+        .where(eq(tournament.id, id));
+      return;
+    }
+    const computed = tournamentStats(refs, statsBrackets, row.format, bracketFinalRound(bracketFormat(row.size, row.format)));
     const stats: StoredTournamentStats = {
       finished: computed.finished,
       finalRound: computed.finalRound,

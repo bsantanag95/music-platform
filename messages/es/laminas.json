@@ -430,6 +430,7 @@
       },
       "count": "{count, plural, one {# elegido} other {# elegidos}} · cuadro de {size}",
       "countByes": "{count, plural, one {# elegido} other {# elegidos}} · cuadro de {size} con {byes, plural, one {# pase directo} other {# pases directos}}",
+      "countDuels": "{count} participantes, {duels} duelos.",
       "countGroups": "{count, plural, one {# elegido} other {# elegidos}} · entran {size} y {out, plural, one {queda fuera #} other {quedan fuera #}}",
       "missing": "{missing, plural, one {Falta # participante} other {Faltan # participantes}} para el mínimo de {min}.",
       "full": "Llegaste al máximo de {max}.",
@@ -568,6 +569,7 @@
       "recording": "{count} canciones",
       "knockout": "eliminación directa",
       "groups": "grupos y después eliminación",
+      "winner_stays": "el que gana sigue",
       "guitar": "{count} guitarristas",
       "bass": "{count} bajistas",
       "drums": "{count} bateristas",
@@ -637,12 +639,12 @@
   },
   "tournament": {
     "play": "Arma la tuya",
-    "playing": "Preparando tu cuadro…",
-    "playFailed": "No se pudo crear tu cuadro. Inténtalo de nuevo.",
+    "playing": "Preparando tu partida…",
+    "playFailed": "No se pudo crear tu partida. Inténtalo de nuevo.",
     "viewTournament": "Ver el torneo",
     "yourBracket": "Tu cuadro en este torneo",
     "invitationTitle": "Juega «{title}»",
-    "invitationText": "Los mismos participantes que el cuadro de @{username}, decididos por ti. Lo que eliges a mano suma al resultado de la comunidad.",
+    "invitationText": "Los mismos participantes que jugó @{username}, decididos por ti. Lo que eliges a mano suma al resultado de la comunidad.",
     "generatedTitle": {
       "artist": "Torneo de {count} artistas",
       "release-group": "Torneo de {count} discos",
@@ -716,10 +718,10 @@
     "anonHint": "Mientras no lo guardes, lo que elijas queda solo en este navegador.",
     "anonSaveHint": "Está guardado solo en este navegador y todavía no suma a la comunidad. Con una cuenta lo conservas y tus elecciones cuentan.",
     "saveLocal": "Guardar lo que jugaste sin cuenta",
-    "saving": "Guardando tu cuadro…",
-    "saveFailed": "No se pudo guardar tu cuadro. Inténtalo de nuevo.",
-    "saveKept": "Ya tenías un cuadro en este torneo: se quedó el tuyo y lo que jugaste sin cuenta se descartó.",
-    "saveDropped": "El torneo cambió desde que lo jugaste: tu cuadro se guardó, pero sin tus elecciones."
+    "saving": "Guardando tu partida…",
+    "saveFailed": "No se pudo guardar tu partida. Inténtalo de nuevo.",
+    "saveKept": "Ya habías jugado este torneo: se quedó lo tuyo y lo que jugaste sin cuenta se descartó.",
+    "saveDropped": "El torneo cambió desde que lo jugaste: tu partida se guardó, pero sin tus elecciones."
   },
   "community": {
     "tabsLabel": "Secciones de Listas",
@@ -791,6 +793,90 @@
     "top": {
       "title": "Top",
       "description": "Tus 5, 9 o 10 favoritos, en orden, listos para compartir."
+    }
+  },
+  "winnerStays": {
+    "name": "El que gana sigue",
+    "summary": "El que gana sigue, con {entrants}.",
+    "order": {
+      "random": "El orden se sorteó al crearlo: nadie sabe quién viene.",
+      "strong_last": "Los favoritos de quien lo creó entran al final.",
+      "manual": "El orden lo eligió quien lo creó."
+    },
+    "entrants": "Quiénes participan",
+    "editHintOrder": {
+      "random": "Quita, reemplaza o agrega participantes antes de empezar. Al guardar, el orden se vuelve a sortear.",
+      "strong_last": "Quita, reemplaza o agrega participantes antes de empezar. Al guardar, se ordenan de nuevo con tus notas.",
+      "manual": "Quita, reemplaza o agrega participantes antes de empezar. Lo que agregues entra al final."
+    },
+    "start": "Empezar",
+    "continue": "Seguir jugando",
+    "progress": "Duelo {current} de {total}",
+    "last": "Último duelo",
+    "resolved": "{resolved} de {total} duelos",
+    "run": "{count, plural, one {<b>#</b> ganado} other {<b>#</b> seguidos}}",
+    "standing": "Sigue en pie",
+    "challenger": "Entra a retar",
+    "best": "Mejor racha",
+    "bestValue": "{name}, {count}",
+    "or": "o",
+    "choose": "Elige a {name}",
+    "chooseKing": "{count, plural, =0 {Elige a {name}, que sigue en pie} one {Elige a {name}, que lleva # ganado} other {Elige a {name}, que lleva # seguidos}}",
+    "previous": "Duelo anterior",
+    "dontKnow": "No conozco a {name}",
+    "dontKnowHint": "Si no conoces a quien entra, sigue quien venía ganando: no cuenta como voto ni suma a su racha. En el primer duelo pasa tu mejor nota y, sin notas, quien entró antes.",
+    "announce": "Gana {name}.",
+    "announceNext": "Gana {name}. Entra {rival}.",
+    "changeMessage": "{count, plural, one {Se borra # duelo que vino después.} other {Se borran # duelos que vinieron después.}}",
+    "tower": {
+      "label": "Participantes",
+      "next": "El siguiente",
+      "waiting": "{count, plural, =0 {No queda nadie más} other {<b>#</b> por entrar}}",
+      "fallen": "{count, plural, =0 {Todavía no cayó nadie} one {Cayó #} other {Cayeron #}}",
+      "seeAll": "Ver a todos",
+      "open": "Ver a los que cayeron: {count}",
+      "close": "Cerrar"
+    },
+    "champion": {
+      "label": "Quedó en pie en {title}",
+      "last": "Entró al final y ganó el último duelo.",
+      "run": "{count, plural, =0 {Quedó en pie sin que eligieras sus últimos duelos.} one {Ganó el último duelo.} other {Ganó # duelos seguidos.}}",
+      "bestOther": "La mejor racha fue de",
+      "bestOwn": "También tiene la mejor racha",
+      "bestCount": "{count, plural, one {# duelo} other {# duelos seguidos}}"
+    },
+    "chain": {
+      "done": "Así fue la cadena",
+      "playing": "Así va la cadena",
+      "won": "{count, plural, one {# duelo ganado} other {# duelos ganados}}",
+      "standing": "sigue en pie",
+      "beat": "Le ganó a"
+    },
+    "change": "Cambiar un duelo",
+    "resetTitle": "¿Volver a empezar?",
+    "resetMessage": "Se borran todas tus elecciones y la partida vuelve al primer duelo. El orden no cambia.",
+    "delete": "Eliminar partida",
+    "deleteTitle": "¿Eliminar esta partida?",
+    "yourGame": "Tu partida en este torneo",
+    "play": "Jugarlo",
+    "ctaText": "Mismos participantes en el mismo orden, tus elecciones. Lo que eliges a mano suma al resultado del torneo, sin tu nombre.",
+    "ctaTextSignedOut": "Mismos participantes en el mismo orden, tus elecciones. Juégalo sin cuenta; para que sume al resultado del torneo (sin tu nombre), guárdalo con una cuenta.",
+    "save": "Guarda tu partida",
+    "review": "Ver tu último duelo",
+    "share": "Compartir mi partida",
+    "gamesTitle": "Partidas de quienes lo jugaron",
+    "community": {
+      "ends": "Con quién termina la gente",
+      "count": "{count} de {total}",
+      "runs": "Las rachas más largas",
+      "run": "{count} seguidos",
+      "missing": "{count, plural, one {Falta # jugada para ver con quién termina la gente.} other {Faltan # jugadas para ver con quién termina la gente.}}",
+      "none": "Todavía no hay partidas terminadas.",
+      "hint": "Cuenta solo lo elegido a mano. Quien entra al final necesita ganar menos duelos: por eso las rachas van aparte."
+    },
+    "suggestedTitle": {
+      "discography": "{artist}: el que gana sigue",
+      "generic": "El que gana sigue: {kind}"
     }
   }
 }

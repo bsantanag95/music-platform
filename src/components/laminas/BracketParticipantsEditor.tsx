@@ -10,7 +10,8 @@ import { useBracketCount } from "./use-bracket-count";
 
 // Editar los participantes de un cuadro antes de jugarlo (openspec: add-bracket-byes, spec bracket-laminas, design D4): quitar, reemplazar
 // y agregar con el buscador de las Láminas. El reemplazo toma la siembra del que sale; lo agregado va al final. El tamaño y los pases
-// directos se recalculan con lo que quede. En grupos solo se reemplaza: quitar o agregar cambiaría los grupos.
+// directos se recalculan con lo que quede. En grupos solo se reemplaza: quitar o agregar cambiaría los grupos. En «El que gana sigue» van por
+// nombre y sin número, salvo el orden a mano: el de entrada se decide de nuevo al guardar y no se adelanta.
 
 const PICKER = { artist: "artist", "release-group": "album", recording: "song" } as const;
 
@@ -34,10 +35,15 @@ export function BracketParticipantsEditor({
   const t = useTranslations("laminas.bracket.participants");
   const tCreate = useTranslations("laminas.bracket.create");
   const tLaminas = useTranslations("laminas");
+  const tChain = useTranslations("laminas.winnerStays");
   const groups = bracket.layout === "groups";
-  const [entries, setEntries] = useState<Entry[]>(() =>
-    bracket.items.map((item) => ({ id: item.target.id, title: item.target.title, subtitle: item.target.artistName ?? (item.bands.join(" · ") || null) })),
-  );
+  const chain = bracket.layout === "winner_stays";
+  const numbered = !chain || bracket.entryOrder === "manual";
+  const [initial] = useState<Entry[]>(() => {
+    const own = bracket.items.map((item) => ({ id: item.target.id, title: item.target.title, subtitle: item.target.artistName ?? (item.bands.join(" · ") || null) }));
+    return numbered ? own : own.sort((a, b) => a.title.localeCompare(b.title));
+  });
+  const [entries, setEntries] = useState(initial);
   // Índice del participante que se reemplaza; `null` agrega al final.
   const [replacing, setReplacing] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -49,8 +55,8 @@ export function BracketParticipantsEditor({
     (candidate) => !entries.some((entry) => entry.id === candidate.id) && (!musicians || (candidate.artistType !== "group" && candidate.artistType !== "various")),
   );
   const count = useBracketCount(entries.length, bracket.layout);
-  const changed = entries.length !== bracket.items.length || entries.some((entry, index) => entry.id !== bracket.items[index]!.target.id);
-  const valid = groups ? entries.length === bracket.items.length : fittingBracketSize(entries.length) !== null;
+  const changed = entries.length !== initial.length || entries.some((entry, index) => entry.id !== initial[index]!.id);
+  const valid = groups ? entries.length === bracket.items.length : fittingBracketSize(entries.length, bracket.layout) !== null;
 
   function choose(candidate: { id: string; title: string; subtitle?: string | null }) {
     const entry = { id: candidate.id, title: candidate.title, subtitle: candidate.subtitle ?? null };
@@ -61,14 +67,14 @@ export function BracketParticipantsEditor({
 
   return (
     <div className="flex flex-col gap-4 rounded border border-ink-border bg-ink-surface p-4">
-      <p className="font-body text-sm text-paper-muted">{groups ? t("hintGroups") : t("hint")}</p>
+      <p className="font-body text-sm text-paper-muted">{bracket.entryOrder ? tChain(`editHintOrder.${bracket.entryOrder}`) : groups ? t("hintGroups") : t("hint")}</p>
       <p role="status" className={`font-data text-xs ${count.missing > 0 ? "text-danger" : "text-paper-muted"}`}>
         {count.text}
       </p>
       <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry, index) => (
           <li key={entry.id} className={`flex min-h-11 items-center gap-2 rounded border px-2 ${replacing === index ? "border-amber" : "border-ink-border"}`}>
-            <span className="w-6 shrink-0 font-data text-[11px] text-paper-muted">{index + 1}</span>
+            {numbered ? <span className="w-6 shrink-0 font-data text-[11px] text-paper-muted">{index + 1}</span> : null}
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-display text-sm text-paper">{entry.title}</span>
               {entry.subtitle ? <span className="truncate font-data text-[11px] text-paper-muted">{entry.subtitle}</span> : null}

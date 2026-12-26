@@ -6,13 +6,14 @@ import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { duel, league, leagueEntry, leagueSeason, liveEntry, liveMatch, liveTournament, userList, userListItem } from "@/db/schema";
 import type { Instrument } from "@/lib/musicians";
-import { BRACKET_FORMATS, bracketLayoutOf, bracketSizeOf, roundCount } from "@/lib/brackets/seed";
+import { bracketLayoutOf, roundCount, type BracketFormat, type BracketLayout } from "@/lib/brackets/seed";
 import type { DuelEntityType } from "@/lib/duels";
 import { LISTING_PAGE_SIZE } from "@/lib/listing";
 import { liveCalendar, type LiveCalendar } from "@/lib/live/rules";
 import { LAMINA_CAPACITY, type LaminaFormat } from "@/services/laminas/laminas";
 import { resolveSides, type DuelSideView } from "@/services/duels/duels";
-import { bracketProgress } from "@/services/tournaments/tournaments";
+import { BRACKET_FINAL_ROUND_SQL } from "@/services/laminas/final-round";
+import { bracketProgress, type BracketStage } from "@/services/tournaments/tournaments";
 import type { Audience } from "@/services/social/types";
 
 export const GAME_TABS = ["brackets", "rankings", "leagues", "live", "duels"] as const;
@@ -37,6 +38,8 @@ export type MyGame =
       kind: "bracket";
       /** Solo en un cuadro de músicos. */
       instrument: Instrument | null;
+      /** «El que gana sigue» se nombra aparte: no es un cuadro para quien lo ve. */
+      layout: BracketLayout;
       size: number;
       /** Cruces sin ganador; 0 con el cuadro completo. */
       remaining: number;
@@ -65,8 +68,8 @@ export type PendingGame =
       id: string;
       title: string;
       remaining: number;
-      /** Dónde quedó: la ronda (participantes que quedan, o la fase de grupos) y el cruce. */
-      next: { participants: number | "groups"; a: string; b: string } | null;
+      /** Dónde quedó: la ronda (participantes que quedan, la fase de grupos o el duelo) y el cruce. */
+      next: { stage: BracketStage; a: string; b: string } | null;
     }
   | { kind: "tier"; id: string; title: string; entityType: DuelEntityType; tray: number };
 
@@ -228,6 +231,7 @@ async function laminaGames(ids: string[]): Promise<MyGame[]> {
       kind: "bracket",
       ...base,
       instrument: row.instrument,
+      layout: bracketLayoutOf(row.format as BracketFormat),
       // Participantes, no lugares: un cuadro con pases directos tiene menos (add-bracket-byes).
       size: row.items,
       remaining: own?.remaining ?? 0,
@@ -322,15 +326,6 @@ async function duelGames(ids: string[]): Promise<MyGame[]> {
   });
 }
 
-/** Ronda de la final de cada formato, para buscar cuadros sin campeón sin leer todas sus elecciones. */
-const FINAL_ROUND = sql.join(
-  BRACKET_FORMATS.map((format) => {
-    const size = bracketSizeOf(format);
-    return sql`WHEN ${sql.raw(`'${format}'`)} THEN ${sql.raw(String(roundCount(bracketLayoutOf(format) === "groups" ? size / 2 : size)))}`;
-  }),
-  sql` `,
-);
-
 /** El cuadro sin campeón o la tier list con ítems en la bandeja que se tocó último. `null` si no hay ninguno. Un Top no cuenta. */
 export async function getPendingGame(ownerId: string): Promise<PendingGame | null> {
   const [row] = await db
@@ -340,7 +335,7 @@ export async function getPendingGame(ownerId: string): Promise<PendingGame | nul
       and(
         eq(userList.ownerId, ownerId),
         sql`((${userList.kind} = 'bracket' AND NOT EXISTS (
-              SELECT 1 FROM bracket_pick p WHERE p.list_id = "user_list"."id" AND p.round = CASE ${userList.laminaFormat} ${FINAL_ROUND} END))
+              SELECT 1 FROM bracket_pick p WHERE p.list_id = "user_list"."id" AND p.round = ${BRACKET_FINAL_ROUND_SQL}))
           OR (${userList.kind} = 'tier' AND EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id" AND i.tier IS NULL)))`,
       ),
     )
@@ -362,6 +357,6 @@ export async function getPendingGame(ownerId: string): Promise<PendingGame | nul
     id: row.id,
     title: row.title,
     remaining: own.remaining,
-    next: own.next && a && b ? { participants: own.next.participants, a: a.name, b: b.name } : null,
+    next: own.next && a && b ? { stage: own.next.stage, a: a.name, b: b.name } : null,
   };
 }

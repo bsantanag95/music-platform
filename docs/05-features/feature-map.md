@@ -150,6 +150,14 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Desde el cuadro compartido** (`add-anonymous-play-from-shared-bracket`): en el cuadro público de `e2e_vecina`, sin sesión, «Jugar» abre la
   misma partida con la siembra del torneo; lo jugado ahí se ve al abrir la página del torneo («Ver tu cuadro», «Tu campeón: …»).
 
+### F15 — Crear y jugar «El que gana sigue»
+
+- **Entrada:** `/es/winner-stays/new`, con sesión. **E2E:** `e2e/winner-stays.e2e.ts` (cambio `add-winner-stays-format`).
+- **Pasos:** «Canciones» → «Los elijo yo» → elegir cuatro → «A mano» → «Crear partida» → «Empezar» → elegir en los tres duelos → «Cambiar un duelo» →
+  «Duelo anterior» dos veces → elegir a la otra → confirmar el aviso → terminar; publicar; en el torneo, sin sesión, «Jugar» hasta el final.
+- **Esperado:** la página no dice el orden de entrada; quien gana sigue en el duelo siguiente contra quien entra; cambiar el primero avisa que se
+  borran 2 duelos y sigue desde el segundo; al terminar, quién quedó en pie y la cadena. Sin cuenta se juega lo mismo y el torneo sigue con sus jugadas.
+
 ## Flujos solo manuales (aún sin E2E)
 
 Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya motivo (un incidente o un cambio frecuente).

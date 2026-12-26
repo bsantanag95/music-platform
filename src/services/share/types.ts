@@ -130,6 +130,18 @@ export interface ShareBracketCard {
   stages: Array<{ label: string; names: Array<string | null> }>;
 }
 
+/**
+ * «El que gana sigue» (add-winner-stays-format, D11): quién quedó en pie, con una sola foto o carátula (la del torneo va sin ninguna), y hasta
+ * dos frases sobre su racha y la mejor. `name` nulo: la partida sigue en juego.
+ */
+export interface ShareWinnerStaysCard {
+  byline: string;
+  label: string;
+  name: string | null;
+  side: { image: ShareImageRef; imageKind: "photo" | "cover"; initials: string; color: string } | null;
+  lines: string[];
+}
+
 /** Tabla de una liga (add-tournaments-phase5): solo texto. */
 export interface ShareLeagueCard {
   byline: string;
@@ -162,6 +174,7 @@ export interface ShareCard {
   year?: ShareYearCard;
   duel?: ShareDuelCard;
   bracket?: ShareBracketCard;
+  winnerStays?: ShareWinnerStaysCard;
   league?: ShareLeagueCard;
 }
 

@@ -627,6 +627,21 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Palmarés: campeón o finalista de la comunidad en torneos con página y 3 jugadas o más. La ficha del catálogo no muestra «% de duelos
   ganados» (T10).
 
+### «El que gana sigue» (`add-winner-stays-format`, ADR 0097)
+
+- Dos participantes; quien gana se queda y el siguiente lo reta, hasta que no queda nadie. De 4 a 64 artistas, discos o canciones, cualquier
+  número: con N son N − 1 duelos. No admite músicos por instrumento ni torneos oficiales.
+- El orden de entrada lo elige quien crea: al azar (lo sortea el servidor), los que valoró mejor al final (quien no tiene nota entra primero)
+  o a mano. Es del torneo: «Arma la tuya» lo hereda y no se cambia después. Con el orden al azar, cambiar participantes antes de jugar lo
+  vuelve a sortear. Ninguna página dice quién falta por entrar; las listas de participantes van por nombre.
+- Elegir otro ganador en un duelo ya jugado borra todos los que vinieron después, con aviso.
+- «No conozco a…» deja a quien venía ganando. Es automática: no cuenta como voto ni para la racha. En el primer duelo pasa quien tiene mejor
+  nota propia y, sin notas, quien entró antes. No hay «Resolver por mis notas».
+- La racha son los duelos ganados seguidos a mano. La mejor de la partida es la más larga; si empatan, la primera.
+- En el torneo, desde 3 jugadas: con quién terminan las partidas y las rachas más largas, sin decir de quién son. No hay cuadro de la
+  comunidad. El campeón del palmarés es quien más partidas ganó.
+- No suma en «Los más coronados», en «Lo que dicen los cuadros» ni puede ser el cuadro destacado de la portada.
+
 ## Ligas (`add-tournaments-phase5`, ADR 0085)
 
 - Una liga es pública y comunitaria. La crea cualquier cuenta con la actividad social permitida; una cuenta tiene a lo sumo 3 ligas con

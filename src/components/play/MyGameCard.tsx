@@ -29,11 +29,14 @@ function actionOf(game: MyGame, username: string): { href: string; key: ActionKe
   return game.hidden ? { href: editor, key: "edit" } : { href: `/users/${encodeURIComponent(username)}/cards/${game.id}`, key: "share" };
 }
 
+/** Cómo se llama el juego: «El que gana sigue» es un cuadro por dentro, no para quien lo lee. */
+export const kindKey = (game: MyGame) => (game.kind === "bracket" && game.layout === "winner_stays" ? "winnerStays" : game.kind);
+
 export function statusOf(game: MyGame, { t, tLamina, format }: MyGameTexts): string {
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
   switch (game.kind) {
     case "bracket":
-      return game.remaining > 0 ? t("status.remaining", { count: game.remaining }) : t("status.champion", { name: game.champion?.name ?? "—" });
+      return game.remaining > 0 ? t(game.layout === "winner_stays" ? "status.duelsLeft" : "status.remaining", { count: game.remaining }) : t("status.champion", { name: game.champion?.name ?? "—" });
     case "tier":
       return game.tray > 0 ? t("status.tierTray", { placed: game.placed, tray: game.tray }) : t("status.tier", { placed: game.placed });
     case "top":
@@ -62,7 +65,7 @@ export function MyGameCard({ game, username, texts }: { game: MyGame; username: 
   const body = (
     <>
       <span className="flex items-baseline justify-between gap-2 font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">
-        <span>{game.kind === "top" ? tLamina(`formats.${game.format}`) : t(`kinds.${game.kind}`)}
+        <span>{game.kind === "top" ? tLamina(`formats.${game.format}`) : t(`kinds.${kindKey(game)}`)}
           {game.kind === "bracket" && game.instrument ? ` · ${tLamina(`bracket.summary.${game.instrument}`, { count: game.size })}` : null}
         </span>
         {/* Ligas, en vivo y duelos son siempre públicos; una Lámina tiene la audiencia que eligió su dueño. Oculta, no la ve nadie más. */}

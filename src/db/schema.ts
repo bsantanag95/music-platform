@@ -33,6 +33,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ShareChannel, ShareEventFormat, ShareTargetKind } from "../lib/share/kinds";
 import type { DuelEntityType, DuelKind, DuelSide } from "../lib/duels";
+import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import type { Instrument } from "../lib/musicians";
 import type { LeagueCadence, LeagueSeasonStatus } from "../lib/leagues/rules";
 import type { LiveDecidedBy, LiveRoundLength, LiveStatus } from "../lib/live/rules";
@@ -1417,10 +1418,10 @@ isOfficial: boolean("is_official").notNull().default(false),
     check("chk_user_list_description", sql`${t.description} IS NULL OR length(${t.description}) <= 500`),
     check("chk_user_list_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
     check("chk_user_list_kind", sql`${t.kind} IN ('standard', 'artist_journey', 'custom_journey', 'top', 'tier', 'bracket')`),
-    // Cuadro (0113): `kind = 'bracket'` guarda su tamaño en `lamina_format` (b4 … b64); grupos + eliminación, g8 … g64 (0115).
+    // Cuadro (0113): `kind = 'bracket'` guarda su tamaño en `lamina_format` (b4 … b64); grupos + eliminación, g8 … g64 (0115); «El que gana sigue», w4 … w64 (0129).
     check(
       "chk_user_list_lamina_format",
-      sql`${t.laminaFormat} IS NULL OR (${t.kind} = 'top' AND ${t.laminaFormat} IN ('top5', 'top10', 'grid9')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} IN ('b4', 'b8', 'b16', 'b32', 'b64', 'g8', 'g16', 'g32', 'g64'))`,
+      sql`${t.laminaFormat} IS NULL OR (${t.kind} = 'top' AND ${t.laminaFormat} IN ('top5', 'top10', 'grid9')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} IN ('b4', 'b8', 'b16', 'b32', 'b64', 'g8', 'g16', 'g32', 'g64')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} ~ '^w([4-9]|[1-5][0-9]|6[0-4])$')`,
     ),
     check("chk_user_list_lamina_kind", sql`(${t.kind} IN ('top', 'bracket')) = (${t.laminaFormat} IS NOT NULL)`),
     check("chk_user_list_lamina_entity", sql`${t.kind} <> 'top' OR ${t.entityType} IN ('release-group', 'recording')`),
@@ -1517,9 +1518,9 @@ export const bracketPick = pgTable(
     primaryKey({ columns: [t.listId, t.round, t.slot] }),
     foreignKey({ name: "fk_bracket_pick_winner", columns: [t.listId, t.winnerItemId], foreignColumns: [userListItem.listId, userListItem.id] }).onDelete("cascade"),
     index("idx_bracket_pick_winner").on(t.listId, t.winnerItemId),
-    // Ronda 0 = fase de grupos (0115), con slot = grupo·6 + duelo.
-    check("chk_bracket_pick_round", sql`${t.round} BETWEEN 0 AND 6`),
-    check("chk_bracket_pick_slot", sql`(${t.round} = 0 AND ${t.slot} BETWEEN 0 AND 95) OR (${t.round} >= 1 AND ${t.slot} BETWEEN 0 AND 31)`),
+    // Ronda 0 = fase de grupos (0115), con slot = grupo·6 + duelo. En «El que gana sigue» (0129) cada duelo es una ronda, hasta 63.
+    check("chk_bracket_pick_round", sql`${t.round} BETWEEN 0 AND 63`),
+    check("chk_bracket_pick_slot", sql`(${t.round} = 0 AND ${t.slot} BETWEEN 0 AND 95) OR (${t.round} BETWEEN 1 AND 6 AND ${t.slot} BETWEEN 0 AND 31) OR (${t.round} >= 7 AND ${t.slot} = 0)`),
   ],
 );
 
@@ -1529,8 +1530,8 @@ export type BracketPickRow = typeof bracketPick.$inferSelect;
 // guarda aquí; `change_version` lo suben triggers en la misma transacción que cambia lo que cuenta, y el resultado está
 // viejo mientras `change_version > computed_version`.
 export type TournamentEntityType = "artist" | "release-group" | "recording";
-/** Eliminación directa o grupos de 4 + eliminación (0115). */
-export type TournamentFormat = "knockout" | "groups";
+/** Eliminación directa, grupos de 4 + eliminación (0115) o «El que gana sigue» (0129). */
+export type TournamentFormat = "knockout" | "groups" | "winner_stays";
 
 export const tournament = pgTable(
   "tournament",
@@ -1539,6 +1540,8 @@ export const tournament = pgTable(
     entityType: text("entity_type").$type<TournamentEntityType>().notNull(),
     size: smallint("size").notNull(),
     format: text("format").$type<TournamentFormat>().notNull().default("knockout"),
+    /** Cómo entran los participantes en «El que gana sigue» (0129): es la siembra del torneo. Nulo en los demás formatos. */
+    entryOrder: text("entry_order").$type<EntryOrder>(),
     /** Solo en un torneo de músicos (0120): el instrumento con el que se enfrentan. No cambia. */
     instrument: text("instrument").$type<Instrument>(),
     // `DEFERRABLE INITIALLY DEFERRED` desde la migración 0128 (drizzle no lo expresa en `references`): ver sql-model.md.
@@ -1559,10 +1562,15 @@ export const tournament = pgTable(
     check("chk_tournament_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
     check("chk_tournament_instrument", sql`${t.instrument} IS NULL OR ${t.instrument} IN ('guitar', 'bass', 'drums', 'keyboards', 'vocals')`),
     check("chk_tournament_instrument_artist", sql`${t.instrument} IS NULL OR ${t.entityType} = 'artist'`),
-    check("chk_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64)`),
+    check("chk_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64) OR (${t.format} = 'winner_stays' AND ${t.size} BETWEEN 4 AND 64)`),
     check("chk_tournament_plays", sql`${t.plays} >= 0`),
-    check("chk_tournament_format", sql`${t.format} IN ('knockout', 'groups')`),
-    check("chk_tournament_groups_size", sql`${t.format} = 'knockout' OR ${t.size} >= 8`),
+    check("chk_tournament_format", sql`${t.format} IN ('knockout', 'groups', 'winner_stays')`),
+    check("chk_tournament_groups_size", sql`${t.format} <> 'groups' OR ${t.size} >= 8`),
+    check(
+      "chk_tournament_entry_order",
+      sql`(${t.format} = 'winner_stays') = (${t.entryOrder} IS NOT NULL) AND (${t.entryOrder} IS NULL OR ${t.entryOrder} IN ('random', 'strong_last', 'manual'))`,
+    ),
+    check("chk_tournament_winner_stays_instrument", sql`${t.format} <> 'winner_stays' OR ${t.instrument} IS NULL`),
     check("chk_tournament_champion", sql`${t.championSeed} IS NULL OR ${t.championSeed} BETWEEN 1 AND ${t.size}`),
     check("chk_tournament_finalist", sql`${t.finalistSeed} IS NULL OR ${t.finalistSeed} BETWEEN 1 AND ${t.size}`),
   ],

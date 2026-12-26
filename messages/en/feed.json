@@ -193,6 +193,9 @@
     },
     "bracket": {
       "completed": "Crowned {champion} champion of a bracket"
+    },
+    "winnerStays": {
+      "completed": "Left {champion} standing in “Winner stays on”"
     }
   },
   "laminaOwn": {
@@ -206,6 +209,9 @@
     },
     "bracket": {
       "completed": "Crowned {champion} champion of a bracket"
+    },
+    "winnerStays": {
+      "completed": "Left {champion} standing in “Winner stays on”"
     }
   },
   "game": {

@@ -9,8 +9,12 @@
 // Pases directos (add-bracket-byes): en eliminación directa el tamaño es la menor potencia de 2 que contiene a los participantes. Las
 // siembras que faltan no existen, y el que les toca en primera ronda pasa sin jugar: ese cruce lleva `bye`, un solo participante y el
 // ganador ya puesto. No se guarda ni se elige, y no cuenta como cruce resuelto ni como voto.
+//
+// «El que gana sigue» (add-winner-stays-format, ADR 0097): cada duelo es una ronda con un solo cruce (`./winner-stays.ts`) y el orden de los
+// participantes es el de entrada. Admite cualquier número de 4 a 64.
 
 import { groupQualifiers, groupStageMatches } from "./groups";
+import { WINNER_STAYS_MAX, WINNER_STAYS_MIN, winnerStaysRounds } from "./winner-stays";
 
 export const BRACKET_SIZES = [4, 8, 16, 32, 64] as const;
 export type BracketSize = (typeof BRACKET_SIZES)[number];
@@ -18,11 +22,16 @@ export type BracketSize = (typeof BRACKET_SIZES)[number];
 /** Tamaños del formato de grupos: grupos de 4, al menos dos. */
 export const GROUP_BRACKET_SIZES = [8, 16, 32, 64] as const;
 
-/** Eliminación directa o grupos de 4 + eliminación (`tournament.format`). */
-export type BracketLayout = "knockout" | "groups";
+/** Tamaños de «El que gana sigue»: cualquiera, sin potencias de 2. */
+export const WINNER_STAYS_SIZES: readonly number[] = Array.from({ length: WINNER_STAYS_MAX - WINNER_STAYS_MIN + 1 }, (_, index) => WINNER_STAYS_MIN + index);
 
-export const BRACKET_FORMATS = ["b4", "b8", "b16", "b32", "b64", "g8", "g16", "g32", "g64"] as const;
-export type BracketFormat = (typeof BRACKET_FORMATS)[number];
+/** Eliminación directa, grupos de 4 + eliminación o «El que gana sigue» (`tournament.format`). */
+export const BRACKET_LAYOUTS = ["knockout", "groups", "winner_stays"] as const;
+export type BracketLayout = (typeof BRACKET_LAYOUTS)[number];
+
+const POWER_FORMATS = ["b4", "b8", "b16", "b32", "b64", "g8", "g16", "g32", "g64"] as const;
+export type BracketFormat = (typeof POWER_FORMATS)[number] | `w${number}`;
+export const BRACKET_FORMATS: readonly BracketFormat[] = [...POWER_FORMATS, ...WINNER_STAYS_SIZES.map((size) => `w${size}` as const)];
 
 export const BRACKET_MIN_SIZE: BracketSize = 4;
 export const BRACKET_MAX_SIZE: BracketSize = 64;
@@ -31,29 +40,32 @@ export function isBracketSize(value: number): value is BracketSize {
   return (BRACKET_SIZES as readonly number[]).includes(value);
 }
 
-export function bracketFormat(size: BracketSize, layout: BracketLayout = "knockout"): BracketFormat {
-  return `${layout === "groups" ? "g" : "b"}${size}` as BracketFormat;
+const FORMAT_PREFIX = { knockout: "b", groups: "g", winner_stays: "w" } as const satisfies Record<BracketLayout, string>;
+
+export function bracketFormat(size: number, layout: BracketLayout = "knockout"): BracketFormat {
+  return `${FORMAT_PREFIX[layout]}${size}` as BracketFormat;
 }
 
 export function bracketLayoutOf(format: BracketFormat): BracketLayout {
-  return format.startsWith("g") ? "groups" : "knockout";
+  return format.startsWith("w") ? "winner_stays" : format.startsWith("g") ? "groups" : "knockout";
 }
 
 /** Tamaños válidos de un formato. */
-export function layoutSizes(layout: BracketLayout): readonly BracketSize[] {
-  return layout === "groups" ? GROUP_BRACKET_SIZES : BRACKET_SIZES;
+export function layoutSizes(layout: BracketLayout): readonly number[] {
+  return layout === "winner_stays" ? WINNER_STAYS_SIZES : layout === "groups" ? GROUP_BRACKET_SIZES : BRACKET_SIZES;
 }
 
-export function bracketSizeOf(format: BracketFormat): BracketSize {
-  return Number(format.slice(1)) as BracketSize;
+/** Lugares del formato; en «El que gana sigue», sus participantes. */
+export function bracketSizeOf(format: BracketFormat): number {
+  return Number(format.slice(1));
 }
 
 /**
  * El tamaño que se juega con `count` participantes: en eliminación directa, la menor potencia de 2 que los contiene (hasta 64, con pases
- * directos en los lugares que sobran); en grupos, el mayor cuadro que cabe (quedan fuera los últimos). `null` con menos del mínimo del
- * formato (4, u 8 en grupos).
+ * directos en los lugares que sobran); en grupos, el mayor cuadro que cabe (quedan fuera los últimos); en «El que gana sigue», los que
+ * haya. `null` con menos del mínimo del formato (4, u 8 en grupos).
  */
-export function fittingBracketSize(count: number, layout: BracketLayout = "knockout"): BracketSize | null {
+export function fittingBracketSize(count: number, layout: BracketLayout = "knockout"): number | null {
   const sizes = layoutSizes(layout);
   if (count < sizes[0]!) return null;
   if (layout === "groups") return [...sizes].reverse().find((size) => size <= count)!;
@@ -77,7 +89,10 @@ export function roundCount(size: number): number {
  */
 export function bracketFinalRound(format: BracketFormat): number {
   const size = bracketSizeOf(format);
-  return roundCount(bracketLayoutOf(format) === "groups" ? size / 2 : size);
+  const layout = bracketLayoutOf(format);
+  // Un duelo menos que participantes, y cada duelo es una ronda.
+  if (layout === "winner_stays") return size - 1;
+  return roundCount(layout === "groups" ? size / 2 : size);
 }
 
 /**
@@ -120,6 +135,7 @@ const key = (round: number, slot: number) => `${round}:${slot}`;
  * eliminación sigue entre sus clasificados; mientras algún grupo no está decidido, sus cruces quedan por definir.
  */
 export function bracketRounds(items: readonly string[], picks: readonly BracketPick[], layout: BracketLayout = "knockout"): BracketMatch[][] {
+  if (layout === "winner_stays") return winnerStaysRounds(items, picks);
   if (layout === "knockout") return knockoutRounds(items, picks);
   const knockout = picks.filter((pick) => pick.round >= 1);
   const qualifiers = groupQualifiers(items, picks);
@@ -209,8 +225,11 @@ export function applyPick(
 ): PickResult | null {
   const current = livePicks(items, picks, layout);
   if (!isValidPick(items, current, pick, layout)) return null;
+  const before = current.find((p) => p.round === pick.round && p.slot === pick.slot);
   const next = [...current.filter((p) => !(p.round === pick.round && p.slot === pick.slot)), pick];
-  const kept = livePicks(items, next, layout);
+  // En «El que gana sigue», otro ganador cambia todos los duelos que siguen, aunque los suyos todavía puedan llegar a ellos.
+  const restart = layout === "winner_stays" && before !== undefined && before.winner !== pick.winner;
+  const kept = livePicks(items, restart ? next.filter((p) => p.round <= pick.round) : next, layout);
   const keptKeys = new Set(kept.map((p) => key(p.round, p.slot)));
   return { picks: kept, removed: next.filter((p) => !keptKeys.has(key(p.round, p.slot))) };
 }

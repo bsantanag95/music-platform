@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { BracketWorkspace } from "@/components/laminas/BracketWorkspace";
+import { WinnerStaysWorkspace } from "@/components/laminas/WinnerStaysWorkspace";
 import { LaminaEditor } from "@/components/laminas/LaminaEditor";
 import { TierListEditor } from "@/components/laminas/TierListEditor";
 import { SourceAttribution } from "@/components/layout/SourceAttribution";
@@ -48,9 +49,10 @@ async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> })
 
   // El cuadro necesita el ancho de la página: con 16 participantes tiene siete columnas.
   if (loaded.kind === "bracket") {
+    const Workspace = loaded.bracket.layout === "winner_stays" ? WinnerStaysWorkspace : BracketWorkspace;
     return (
       <main className="mx-auto min-h-screen w-full max-w-[84rem] px-4 py-8 sm:py-10">
-        <BracketWorkspace
+        <Workspace
           initial={loaded.bracket}
           ownerUsername={loaded.bracket.official ? CURATOR_USERNAME : user.username}
           attribution={<SourceAttribution />}

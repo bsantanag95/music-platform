@@ -584,3 +584,23 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
   puesto se cuenta dentro del género y solo se ofrecen las familias con alguien. El bloque de Cuadros no lo muestra.
 - **No entra:** ranking por persona o por período (el año quedó fuera: con pocos torneos los rankings serían casi vacíos); ligas y torneos
   en vivo.
+
+## «El que gana sigue» (`add-winner-stays-format`, 2026-12-26, ADR 0097)
+
+El juego de «¿X o Y?» de las redes: quien gana se queda y entra el siguiente a retarlo, hasta que no queda nadie. Reglas en
+`business-rules.md`; maquetas en `mockups/winner-stays-2026-12` (elegida la B, «Torre»).
+
+- **Dónde.** Pestaña «El que gana sigue» en Torneos (`/tournaments/winner-stays`), alta en `/winner-stays/new` y, en Mis juegos, dentro de
+  «Cuadros» con el nombre del formato. La partida vive en `/me/cards/<id>`, su página pública en `/users/<u>/cards/<id>` y el torneo en
+  `/tournaments/<id>`.
+- **Alta.** El formulario del cuadro con «Orden de entrada» en vez de «Formato». La vista previa va tapada si el orden es al azar.
+- **Jugar** (`WinnerStaysPlay`). Un duelo a la vez; el ganador conserva su lado y el rival entra por el otro (sin animación con movimiento
+  reducido). La racha va sobre el nombre de quien viene ganando y la mejor de la partida, arriba. Comparte con el cuadro el medio lado, los
+  créditos, «Escuchar», el teclado y el foco (`play-parts.tsx`).
+- **La torre** (`WinnerStaysTower`). En escritorio, hasta 14 participantes, una fila por cada uno, de abajo hacia arriba y con los que faltan
+  tapados. Desde 15 se resume: cuántos faltan, el duelo y los últimos cinco que cayeron (tres si la pantalla es baja), con «Ver a todos».
+  En el teléfono es una línea que abre esa lista. Los créditos de fotos son solo de quienes ya aparecieron.
+- **Al terminar.** Quién quedó en pie, su racha, la mejor racha de la partida y la cadena: quién fue ganando y a quiénes venció cada uno.
+- **El torneo.** «Con quién termina la gente» y «Las rachas más largas», desde 3 jugadas. Sin tabla de estadísticas ni cuadro de la comunidad.
+- **Compartir.** Imagen con una sola foto o carátula, la del campeón (`sharing.md` §4.3b). Sin video.
+- **Fuera de esta versión:** en vivo, músicos por instrumento, torneos oficiales y video.

@@ -64,6 +64,54 @@ export function BracketPreview({ rounds, roster, closes }: { rounds: readonly Pr
   );
 }
 
+/** «El que gana sigue»: el primer duelo y quiénes van entrando. Sin `sequence` (al azar) nadie sabe el orden: lugares tapados. */
+export function EntryPreview({ sequence, roster }: { sequence: readonly string[] | null; roster: Roster }) {
+  const t = useTranslations("duels.gameForm.preview");
+  const side = (index: number) => {
+    const entrant = roster.get(sequence?.[index] ?? "");
+    return (
+      <div className="flex min-w-0 flex-col items-center gap-2 text-center font-display text-[15px] font-semibold leading-tight text-paper">
+        {entrant ? (
+          <BracketFace face={entrant.face} className="size-28 text-4xl sm:size-32" />
+        ) : (
+          <span aria-hidden="true" className="flex size-28 items-center justify-center rounded border border-dashed border-paper-muted/50 text-4xl text-paper-muted sm:size-32">
+            ?
+          </span>
+        )}
+        <span className={`line-clamp-2 max-w-full break-words ${entrant ? "" : "text-paper-muted"}`}>{entrant ? entrant.title : t(sequence ? "free" : "surprise")}</span>
+      </div>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-4" data-entry-preview>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
+        {side(0)}
+        <span aria-hidden="true" className="mt-12 font-display text-lg font-bold text-amber">
+          {t("or")}
+        </span>
+        {side(1)}
+      </div>
+      {!sequence ? (
+        <p className="font-body text-[15px] text-paper-muted">{t("shuffled")}</p>
+      ) : sequence.length > 2 ? (
+        <div className="flex flex-col gap-2">
+          <p className="font-data text-[13px] text-paper-muted">{t("then")}</p>
+          <ol start={3} className="flex flex-col gap-0.5">
+            {sequence.slice(2).map((id, index) => (
+              <li key={id} className="flex items-center gap-2">
+                <span className="w-5 shrink-0 text-right font-data text-xs text-paper-muted">{index + 3}</span>
+                <span className="min-w-0 flex-1">
+                  <Slot entrant={roster.get(id)} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function GroupsPreview({ groups, roster }: { groups: ReadonlyArray<ReadonlyArray<string | null>>; roster: Roster }) {
   const t = useTranslations("duels.gameForm");
   return (

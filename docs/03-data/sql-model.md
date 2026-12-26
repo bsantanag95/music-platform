@@ -1674,6 +1674,16 @@ atómicas desde `src/db/shared-limits.ts`.
 - `tournament.format TEXT NOT NULL DEFAULT 'knockout'` con `chk_tournament_format` (`knockout`/`groups`) y `chk_tournament_groups_size`
   (en grupos, `size >= 8`). Sin backfill: lo existente es eliminación directa. `result` suma los duelos de grupo con `round = 0`.
 
+## «El que gana sigue» (migración `0129`, openspec `add-winner-stays-format`, ADR 0097)
+
+- `chk_user_list_lamina_format`: `bracket` admite además `w4` … `w64` (número de participantes, cualquiera).
+- `chk_bracket_pick_round` 0..63 y `chk_bracket_pick_slot`: desde la ronda 7, solo `slot = 0` (cada duelo es una ronda con un cruce).
+- `chk_tournament_format` suma `winner_stays`; `chk_tournament_size` admite ahí cualquier número de 4 a 64; `chk_tournament_groups_size` pasa a
+  aplicar solo a grupos.
+- `tournament.entry_order`: `random`, `strong_last` o `manual`; obligatorio en este formato y nulo en los demás (`chk_tournament_entry_order`).
+- `chk_tournament_winner_stays_instrument`: este formato no lleva instrumento.
+- En `tournament.stats`, cada participante suma `bestRun` (su racha más larga entre las partidas); `result` y `finalist_seed` quedan nulos.
+
 ## Compartir «Los más coronados» (migración `0127`, openspec `add-most-crowned-share`)
 
 - `share_event.target_kind` admite `crowned` (la referencia es el tipo de participante: `artist`, `release-group` o `recording`).

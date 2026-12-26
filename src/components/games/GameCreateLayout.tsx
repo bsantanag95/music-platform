@@ -9,7 +9,7 @@ import { HelpTip } from "./HelpTip";
 // queda, qué falta, quién lo verá y el botón. En pantallas angostas la vista previa va después de los campos y el cierre queda pegado abajo:
 // es el mismo botón, movido con CSS.
 
-export type GameKind = "bracket" | "live" | "league";
+export type GameKind = "bracket" | "winnerStays" | "live" | "league";
 
 const NEED_MS = 1_600;
 

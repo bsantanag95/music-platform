@@ -1,6 +1,6 @@
 import type { getFormatter, getTranslations } from "next-intl/server";
 import { SideImage } from "@/components/duels/SideImage";
-import { statusOf } from "@/components/play/MyGameCard";
+import { kindKey, statusOf } from "@/components/play/MyGameCard";
 import { Link } from "@/i18n/navigation";
 import type { DuelSideView } from "@/services/duels/duels";
 import type { MyGame } from "@/services/play/my-games";
@@ -49,7 +49,7 @@ export function shownFaces(game: MyGame): DuelSideView[] {
 function chipOf(game: MyGame, { t }: ProfileGameTexts): { text: string; tone: "champion" | "live" | "plain" } | null {
   const champion = championOf(game);
   if (champion) return { text: t("status.champion", { name: champion.name }), tone: "champion" };
-  if (game.kind === "bracket" && game.remaining > 0) return { text: t("status.remaining", { count: game.remaining }), tone: "plain" };
+  if (game.kind === "bracket" && game.remaining > 0) return { text: t(game.layout === "winner_stays" ? "status.duelsLeft" : "status.remaining", { count: game.remaining }), tone: "plain" };
   if (game.kind === "live" && game.calendar.state === "open") return { text: t("profile.votingNow"), tone: "live" };
   if (game.kind === "live" && game.calendar.state === "upcoming") return { text: t("profile.upcoming"), tone: "plain" };
   if (game.kind === "league" && game.matchday) return { text: t("profile.votingNow"), tone: "live" };
@@ -75,7 +75,7 @@ export function ProfileGameCard({ game, username, own, texts }: { game: MyGame; 
   const meta =
     game.kind === "bracket" ? (game.instrument ? null : t(`profile.entrants.${game.entityType}`, { count: game.size })) : statusOf(game, texts);
   const kind =
-    game.kind === "bracket" && game.instrument ? tLamina(`bracket.summary.${game.instrument}`, { count: game.size }) : t(`kinds.${game.kind}`);
+    game.kind === "bracket" && game.instrument ? tLamina(`bracket.summary.${game.instrument}`, { count: game.size }) : t(`kinds.${kindKey(game)}`);
 
   const body = (
     <>

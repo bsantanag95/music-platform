@@ -7,6 +7,7 @@ import { LaminaCta } from "@/components/laminas/LaminaCta";
 import { SourceAttribution } from "@/components/layout/SourceAttribution";
 import { BoardCredits, BracketBoard } from "@/components/laminas/BracketBoard";
 import { BracketChampion } from "@/components/laminas/BracketChampion";
+import { WinnerStaysChain, WinnerStaysChampion, WinnerStaysEntrants } from "@/components/laminas/WinnerStaysResult";
 import { TierListView } from "@/components/laminas/TierListView";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Link } from "@/i18n/navigation";
@@ -94,6 +95,8 @@ async function bracketPage(username: string, id: string, viewerId: string | null
   if (!bracket) notFound();
   const t = await getTranslations("laminas");
   const owner = viewerUsername === username;
+  const chain = bracket.layout === "winner_stays";
+  const cta = { title: t("bracket.cta.title"), signedIn: chain ? t("winnerStays.ctaText") : t("bracket.cta.description"), signedOut: chain ? t("winnerStays.ctaTextSignedOut") : t("bracket.cta.descriptionSignedOut") };
   // Torneo (add-tournaments-phase2): enlace a su página si la tiene, y "Arma la tuya" en el mismo torneo para quien no es el dueño.
   const [hasPage, ownInTournament] = await Promise.all([
     tournamentHasPage(bracket.tournamentId),
@@ -131,7 +134,7 @@ async function bracketPage(username: string, id: string, viewerId: string | null
           {/* Con instrumento, «Torneo de 8 guitarristas» ya dice el tamaño. */}
           {bracket.instrument ? t(`tournament.generatedTitle.${bracket.instrument}`, { count: bracket.items.length }) : null}
           {bracket.instrument && bracket.layout === "groups" ? " · " : null}
-          {bracket.layout === "groups" ? t("bracket.formatGroups", { size: bracket.size }) : bracket.instrument ? null : t("bracket.format", { size: bracket.size })}
+          {chain ? t("winnerStays.name") : bracket.layout === "groups" ? t("bracket.formatGroups", { size: bracket.size }) : bracket.instrument ? null : t("bracket.format", { size: bracket.size })}
         </p>
         <h1 className="font-display text-3xl text-paper">{bracket.title}</h1>
         {hasPage ? (
@@ -140,36 +143,42 @@ async function bracketPage(username: string, id: string, viewerId: string | null
           </Link>
         ) : null}
       </header>
-      <BracketChampion bracket={bracket} />
+      {chain ? <WinnerStaysChampion bracket={bracket} /> : <BracketChampion bracket={bracket} />}
       <section aria-labelledby="bracket-board-heading" className="flex flex-col gap-4">
         <h2 id="bracket-board-heading" className="font-display text-xl font-semibold text-paper">
-          {t(`bracket.moment.${moment}`)}
+          {!chain ? t(`bracket.moment.${moment}`) : moment === "ready" ? t("winnerStays.entrants") : t(`winnerStays.chain.${moment}`)}
         </h2>
-        <BracketBoard items={items} picks={bracket.picks} layout={bracket.layout} />
-        <BoardCredits items={items} />
+        {!chain ? (
+          <BracketBoard items={items} picks={bracket.picks} layout={bracket.layout} />
+        ) : moment === "ready" ? (
+          <WinnerStaysEntrants items={bracket.items} />
+        ) : (
+          <WinnerStaysChain bracket={bracket} />
+        )}
+        <BoardCredits items={chain ? [...items].sort((a, b) => a.title.localeCompare(b.title)) : items} />
       </section>
       {owner ? null : viewerId ? (
         <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 className="font-display text-base text-paper">{t("bracket.cta.title")}</h2>
-            <p className="font-body text-sm text-paper-muted">{t("bracket.cta.description")}</p>
+            <h2 className="font-display text-base text-paper">{cta.title}</h2>
+            <p className="font-body text-sm text-paper-muted">{cta.signedIn}</p>
           </div>
           {ownInTournament ? (
             <Link
               href={`/me/cards/${ownInTournament}`}
               className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
             >
-              {t("tournament.yourBracket")}
+              {chain ? t("winnerStays.yourGame") : t("tournament.yourBracket")}
             </Link>
           ) : (
-            <PlayTournamentButton tournamentId={bracket.tournamentId} title={bracket.title} fromBracketId={bracket.id} />
+            <PlayTournamentButton tournamentId={bracket.tournamentId} title={bracket.title} fromBracketId={bracket.id} label={chain ? t("winnerStays.play") : undefined} />
           )}
         </aside>
       ) : preview ? (
         <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 className="font-display text-base text-paper">{t("bracket.cta.title")}</h2>
-            <p className="font-body text-sm text-paper-muted">{t("bracket.cta.descriptionSignedOut")}</p>
+            <h2 className="font-display text-base text-paper">{cta.title}</h2>
+            <p className="font-body text-sm text-paper-muted">{cta.signedOut}</p>
           </div>
           <AnonymousTournamentPlay preview={preview} attribution={<SourceAttribution />} />
         </aside>
@@ -178,8 +187,8 @@ async function bracketPage(username: string, id: string, viewerId: string | null
         <LaminaCta
           intent={{ kind: "lamina", id: bracket.id }}
           signedInHref={null}
-          title={t("bracket.cta.title")}
-          description={t("bracket.cta.description")}
+          title={cta.title}
+          description={cta.signedIn}
         />
       )}
     </main>
