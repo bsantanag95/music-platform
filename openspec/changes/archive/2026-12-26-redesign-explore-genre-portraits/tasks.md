@@ -28,4 +28,4 @@
 
 - [x] 5.1 Navegador: `/explore` a 1440, 820 y 390 px, en español e inglés, revisando el encuadre de cada foto
 - [x] 5.2 `pnpm run verify` con el smoke `explore-collections` en la base de prueba, `build`, `src/test` y `src/i18n`
-- [ ] 5.3 Con confirmación: correr el script en la base real y comprobar la sección
+- [ ] 5.3 Aplazado por la persona responsable: correr el script en la base real y comprobar la sección. Hasta entonces, el respaldo automático

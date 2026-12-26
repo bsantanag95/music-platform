@@ -1,6 +1,15 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Exploración por década y por género
+
+**Reason**: las tarjetas de género dejan de llevar un mosaico de carátulas y el índice de sonidos desaparece, con lo que varios de sus
+escenarios ya no aplican.
+
+**Migration**: lo reemplaza «Exploración por década y por género con retratos», que conserva todo lo demás.
+
+## ADDED Requirements
+
+### Requirement: Exploración por década y por género con retratos
 
 La vista `/explore` SHALL ofrecer navegación por **década** (derivada de
 `release_group.first_release_year`), por **familia** de géneros y por **género** (derivados de
