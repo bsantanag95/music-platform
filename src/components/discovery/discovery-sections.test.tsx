@@ -48,17 +48,17 @@ const categoryLabels = {
 };
 
 describe("splitFamilies", () => {
-  const fam = (key: string, tier: "main" | "more" = "main") => ({ key, tier });
+  const fam = (key: string, axis: "sound" | "scene" | "other" = "sound") => ({ key, axis });
 
-  it("seis principales en grande y el resto, con las secundarias al final, en el índice", () => {
-    const families = [..."abcdefghij".split("").map((k) => fam(k)), fam("x", "more"), fam("y", "more")];
+  it("seis sonidos en grande y el resto en el índice: sonidos, escenas y otras formas", () => {
+    const families = [..."abcdefghij".split("").map((k) => fam(k)), fam("x", "scene"), fam("y", "other")];
     const { big, index } = splitFamilies(families);
     expect(big.map((f) => f.key)).toEqual(["a", "b", "c", "d", "e", "f"]);
     expect(index.map((f) => f.key)).toEqual(["g", "h", "i", "j", "x", "y"]);
   });
 
-  it("con pocas principales, las secundarias completan las tarjetas y no queda índice", () => {
-    const { big, index } = splitFamilies([fam("a"), fam("b"), fam("c"), fam("x", "more")]);
+  it("con pocos sonidos, las escenas completan las tarjetas y no queda índice", () => {
+    const { big, index } = splitFamilies([fam("a"), fam("b"), fam("c"), fam("x", "scene")]);
     expect(big.map((f) => f.key)).toEqual(["a", "b", "c", "x"]);
     expect(index).toEqual([]);
   });

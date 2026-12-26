@@ -40,7 +40,7 @@ import {
   listDecadeYears,
   listNewAlbums,
   listUpcomingAlbums,
-  listGenreFamilies,
+  listExploreFamilies,
   type AlbumPage,
   type FamilyBucket,
 } from "@/services/discovery/discovery";
@@ -254,7 +254,7 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
   if (familia !== undefined) {
     const [result, families, familyGenres] = await Promise.all([
       listAlbumsByFamily(familia, listParams.page, listOptions),
-      listGenreFamilies(),
+      listExploreFamilies(),
       listFamilyGenres(familia.trim()),
     ]);
     const family = result.family ? tGenres(`families.${result.family}`) : familia.trim();
@@ -277,7 +277,7 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
         }}
         siblings={{
           label: t("otherFamilies"),
-          // Veinte chips de familia empujaban el primer disco bajo el pliegue: van en un desplegable cerrado.
+          // Una fila de chips con todas las familias empujaba el primer disco bajo el pliegue: van en un desplegable cerrado.
           collapsed: true,
           links: families.map((bucket) => ({
             key: bucket.key,

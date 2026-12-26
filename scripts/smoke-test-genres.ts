@@ -76,7 +76,7 @@ const FIXTURE_GENRES = [
   fixtureGenre(G.shoegaze, "smoke-shoegaze", QID.shoegaze, ["rock"], "style", { subgenreOf: [G.rock] }),
   fixtureGenre(G.trap, "smoke-trap", QID.trap, ["hip-hop"]),
   fixtureGenre(G.trapLatino, "smoke-trap-latino", QID.trapLatino, ["hip-hop", "latin"], "style", { subgenreOf: [G.trap] }),
-  fixtureGenre(G.folk, "smoke-folk", QID.folk, ["folk"]),
+  fixtureGenre(G.folk, "smoke-folk", QID.folk, ["folk", "japanese"]),
   fixtureGenre(G.hidden, "smoke-hidden", QID.hidden, [], "hidden"),
 ];
 
@@ -160,7 +160,12 @@ async function main() {
   const { searchGenres } = await import("../src/services/genres/search");
   const { updateMusicIdentity } = await import("../src/services/profiles/music-identity");
   const { registerUser } = await import("../src/services/auth/users");
-  const { listAlbumsByFamily, listAlbumsByGenre } = await import("../src/services/discovery/discovery");
+  const { listAlbumsByFamily, listAlbumsByGenre, listGenreFamilies, resetGenreFamiliesCache } = await import("../src/services/discovery/discovery");
+  /** Artistas que cuentan para una escena, sin la caché (openspec: split-genres-sound-and-scenes-phase1). */
+  const sceneArtists = async (key: string) => {
+    resetGenreFamiliesCache();
+    return (await listGenreFamilies()).find((f) => f.key === key)?.sceneArtists ?? 0;
+  };
   type TaxonomyFile = import("../src/services/genres/taxonomy-build").TaxonomyFile;
 
   process.env.WIKIMEDIA_USER_AGENT ??= "music-platform-smoke (smoke@example.com)";
@@ -233,6 +238,7 @@ Segundo párrafo de ${title}.`,
     console.log("1) Carga de la taxonomía (real + sintética) idempotente");
     const first = await loadTaxonomy(withFixtures(FIXTURE_GENRES));
     check(first.inserted >= FIXTURE_GENRES.length, `géneros sintéticos insertados (${first.inserted} nuevos)`);
+    const scenesBefore = { latin: await sceneArtists("latin"), japanese: await sceneArtists("japanese") };
     const second = await loadTaxonomy(withFixtures(FIXTURE_GENRES));
     check(
       Object.values(second).every((n) => n === 0),
@@ -313,6 +319,10 @@ Segundo párrafo de ${title}.`,
     check(smokeIds(folk).length === 0, "el 4.º género del artista no se hereda");
     const unknown = await listAlbumsByFamily("inexistente");
     check(unknown.albums.length === 0 && unknown.family === null, "una familia desconocida da la página vacía");
+    const retiredFamily = await listAlbumsByFamily("world");
+    check(retiredFamily.albums.length === 0 && retiredFamily.family === null, "la familia retirada «Del mundo» también");
+    check((await sceneArtists("latin")) === scenesBefore.latin + 1, "el artista cuenta para Latina: es su 3.er género");
+    check((await sceneArtists("japanese")) === scenesBefore.japanese, "y no para la escena de su 4.º género");
 
     console.log("6b) Géneros de las cabeceras, página de género y búsqueda");
     const artistGenres = await getArtistGenres(band.id);

@@ -731,8 +731,9 @@ Nunca se guardan votos ni etiquetas de MusicBrainz (CC BY-NC-SA).
   `fusion_of` | `influenced_by`, siempre "`genre_id` es subgénero de / fusión de / influido por
   `related_genre_id`"; `CHECK genre_id <> related_genre_id`; índice por `(related_genre_id, kind)`
   para bajar a los subgéneros. `ON DELETE CASCADE` en ambos lados.
-- **`genre_family`**: las 20 familias (`key` PK, `tier` `main` | `more`, `position` única),
-  insertadas por la migración; sus nombres viven en `messages/*/catalog.json` (`genres.families`).
+- **`genre_family`**: las 30 familias (`key` PK, `axis` `sound` | `scene` | `other`, `position` única: sonidos 1–15, escenas 16–28,
+  otras 29–30). Las inserta la migración `0056` y la `0130` les pone el eje, que reemplaza a `tier`, y retira `world` (ADR 0097); tras
+  `0130` hay que correr `scripts/load-genre-taxonomy.ts`. Coinciden con `GENRE_FAMILIES` (`src/db/genre-family.test.ts`); sus nombres viven en `messages/*/catalog.json` (`genres.families`).
 - **`genre_family_member`**: `(genre_id, family_key)` PK, N:M, calculada por el script de
   generación (`data/genres/curation.ts`); índice por familia.
 - **`artist_genre_seed`** / **`release_group_genre_seed`**: `(artist_id | release_group_id,

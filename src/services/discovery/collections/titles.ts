@@ -40,12 +40,22 @@ export const FAMILY_NAMES: Record<TitleLocale, Record<string, string>> = {
     classical: "Clásica",
     experimental: "Experimental",
     ambient: "Ambient y new age",
-    caribbean: "Reggae y Caribe",
+    reggae: "Reggae, ska y dub",
+    korean: "K-pop y Corea",
+    japanese: "J-pop y Japón",
+    chinese: "C-pop y mundo chino",
     latin: "Latina",
     brazilian: "Brasileña",
-    spoken: "Palabra y escena",
+    caribbean: "Caribe",
+    african: "África",
+    "middle-eastern": "Medio Oriente y norte de África",
+    "south-asian": "India y sur de Asia",
+    "southeast-asian": "Sudeste asiático",
+    iberian: "Flamenco, España y Portugal",
+    european: "Canción y folclore de Europa",
+    pacific: "Pacífico y pueblos originarios",
     religious: "Religiosa",
-    world: "Del mundo",
+    spoken: "Palabra y escena",
   },
   en: {
     rock: "Rock",
@@ -62,14 +72,27 @@ export const FAMILY_NAMES: Record<TitleLocale, Record<string, string>> = {
     classical: "Classical",
     experimental: "Experimental",
     ambient: "Ambient & new age",
-    caribbean: "Reggae & Caribbean",
+    reggae: "Reggae, ska & dub",
+    korean: "K-pop & Korea",
+    japanese: "J-pop & Japan",
+    chinese: "C-pop & the Chinese-speaking world",
     latin: "Latin",
     brazilian: "Brazilian",
-    spoken: "Spoken word & stage",
+    caribbean: "Caribbean",
+    african: "Africa",
+    "middle-eastern": "Middle East & North Africa",
+    "south-asian": "India & South Asia",
+    "southeast-asian": "Southeast Asia",
+    iberian: "Flamenco, Spain & Portugal",
+    european: "European song & folklore",
+    pacific: "Pacific & Indigenous peoples",
     religious: "Religious",
-    world: "World",
+    spoken: "Spoken word & stage",
   },
 };
+
+/** Familias que ya no existen (ADR 0097) y que nombran colecciones archivadas: solo para sus títulos. */
+const RETIRED_FAMILY_NAMES: Record<TitleLocale, Record<string, string>> = { es: { world: "Del mundo" }, en: { world: "World" } };
 
 type Fill = (values: Record<string, string>) => string;
 const fill =
@@ -136,7 +159,8 @@ function valuesFor(templateKey: string, periodKey: string, locale: TitleLocale):
     case "genre-spotlight": {
       const match = /^\d{4}-W\d{2}-([a-z-]+)$/.exec(periodKey);
       if (!match) return null;
-      return { family: FAMILY_NAMES[locale][match[1]!] ?? match[1]! };
+      const key = match[1]!;
+      return { family: FAMILY_NAMES[locale][key] ?? RETIRED_FAMILY_NAMES[locale][key] ?? key };
     }
     default:
       return null;
