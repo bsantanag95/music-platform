@@ -9,7 +9,7 @@ import { SideThumb } from "./SideThumb";
 // Una fila de la lista de torneos (openspec: redesign-tournaments-home-phase2): dos participantes, título, formato, fecha y participación.
 // Toda la fila es el enlace. Las traducciones llegan cargadas: son 24 filas.
 
-const HREF: Record<TournamentFormatKey, string> = { live: "/live", brackets: "/tournaments", duels: "/duels", leagues: "/leagues" };
+const HREF: Record<TournamentFormatKey, string> = { live: "/live", brackets: "/tournaments", winnerStays: "/tournaments", duels: "/duels", leagues: "/leagues" };
 
 export interface TournamentRowTexts {
   t: Awaited<ReturnType<typeof getTranslations<"duels.play">>>;
@@ -26,6 +26,7 @@ export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now 
     (item.format === "duels" ? t("versus", { a: item.a.name, b: item.b.name }) : tTitle(`generatedTitle.${participantKind(item.entityType, item.instrument)}`, { count: item.size }));
   const when = (iso: string) => format.relativeTime(new Date(iso), now);
   const open = item.state === "open";
+  const played = item.format === "brackets" || item.format === "winnerStays";
   const details = [
     item.format === "duels" ? t(`duelKind.${item.entityType}`) : t(`tournamentKind.${participantKind(item.entityType, item.instrument)}`, { count: item.size }),
     item.round === null ? null : item.format === "live" ? tBracket(`stages.${stageKey(item.size / 2 ** (item.round - 1))}`) : t("list.matchday", { number: item.round }),
@@ -33,9 +34,9 @@ export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now 
     item.state === "upcoming" && item.startsAt ? t("list.starts", { when: when(item.startsAt) }) : null,
     open && item.closesAt ? t("list.closes", { when: when(item.closesAt) }) : null,
     item.state === "finished" && item.closesAt ? t("list.ended", { when: when(item.closesAt) }) : null,
-    item.total === 0 ? null : t(item.format === "brackets" ? "plays" : "votes", { count: item.total }),
+    item.total === 0 ? null : t(played ? "plays" : "votes", { count: item.total }),
   ].filter(Boolean);
-  const action = !open ? "see" : item.voted ? "voted" : item.format === "brackets" ? "play" : "vote";
+  const action = !open ? "see" : item.voted ? "voted" : played ? "play" : "vote";
   return (
     <Link
       href={`${HREF[item.format]}/${item.id}`}

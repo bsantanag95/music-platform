@@ -2,7 +2,7 @@
 // su vista de cuadros y las secciones de Inicio. Todo se lee en el servidor con las mismas reglas de visibilidad que el resto: un torneo
 // aparece si tiene página (un cuadro público y visible, ADR 0083). Las tier lists y los Tops viven en Listas (`laminas/community.ts`).
 
-import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { appUser, tournament, tournamentEntry, userFollow, userList, type TournamentEntityType } from "@/db/schema";
 import type { Instrument } from "@/lib/musicians";
@@ -92,6 +92,9 @@ async function readPlayTournaments(where: SQL | undefined, limit: number): Promi
   }));
 }
 
+/** El destacado dibuja sus primeros cruces: «El que gana sigue» no los tiene (add-winner-stays-format). */
+const BRACKETS_ONLY = ne(tournament.format, "winner_stays");
+
 /** Quien mira no tiene un cuadro en ese torneo. */
 const notPlayedBy = (viewerId: string) => sql`NOT EXISTS (SELECT 1 FROM user_list m WHERE m.owner_id = ${viewerId} AND m.tournament_id = "tournament"."id")`;
 
@@ -109,6 +112,7 @@ async function findBusiestBracket(where: SQL | undefined): Promise<{ id: string;
     .where(
       and(
         hasPage(),
+        BRACKETS_ONLY,
         where,
         sql`${userList.createdAt} > now() - make_interval(days => ${FEATURED_WINDOW_DAYS})`,
         eq(userList.moderationStatus, "visible"),
@@ -146,7 +150,7 @@ async function findFeaturedBracket(where: SQL | undefined, now: Date): Promise<{
     const [entry] = await readPlayTournaments(eq(tournament.id, busiest.id), 1);
     if (entry) return { tournament: entry, recentPlays: busiest.recent };
   }
-  const entry = pickOfTheDay(await readPlayTournaments(where, FEATURED_ROTATION), now);
+  const entry = pickOfTheDay(await readPlayTournaments(and(BRACKETS_ONLY, where), FEATURED_ROTATION), now);
   return entry ? { tournament: entry, recentPlays: null } : null;
 }
 

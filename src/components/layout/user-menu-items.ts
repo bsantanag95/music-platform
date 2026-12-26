@@ -259,7 +259,7 @@ export const USER_MENU_GROUP_ORDER: readonly UserMenuGroup[] = [
 ];
 
 /** Altas de los juegos que pertenecen a Mis juegos (openspec: separate-game-editors). */
-const GAME_EDITOR_PATHS = ["/brackets/new", "/tier-lists/new", "/tops/new"];
+const GAME_EDITOR_PATHS = ["/brackets/new", "/winner-stays/new", "/tier-lists/new", "/tops/new"];
 
 /**
  * Si `href` es la página en la que está el usuario: igualdad exacta o prefijo de segmento

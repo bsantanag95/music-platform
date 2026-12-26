@@ -11,7 +11,18 @@ import type { Entrant } from "./entrants";
 const ICON =
   "grid h-10 w-8 shrink-0 place-items-center rounded text-paper-muted transition-colors hover:bg-ink-border hover:text-paper aria-disabled:opacity-25 aria-disabled:hover:bg-transparent [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-10";
 
-export function PickedEntrants({ entrants, ordered = false, onChange }: { entrants: readonly Entrant[]; ordered?: boolean; onChange: (entrants: Entrant[]) => void }) {
+export function PickedEntrants({
+  entrants,
+  ordered = false,
+  removable = true,
+  onChange,
+}: {
+  entrants: readonly Entrant[];
+  ordered?: boolean;
+  /** `false` donde solo se ordenan: se quitan de donde se eligieron. */
+  removable?: boolean;
+  onChange: (entrants: Entrant[]) => void;
+}) {
   const t = useTranslations("duels.gameForm");
   const [announced, setAnnounced] = useState("");
   const [dragging, setDragging] = useState<string | null>(null);
@@ -97,9 +108,11 @@ export function PickedEntrants({ entrants, ordered = false, onChange }: { entran
                     </button>
                   </>
                 ) : null}
-                <button type="button" data-remove aria-label={t("remove", { name: entrant.title })} onClick={() => remove(index)} className={ICON}>
-                  <span aria-hidden="true">×</span>
-                </button>
+                {removable ? (
+                  <button type="button" data-remove aria-label={t("remove", { name: entrant.title })} onClick={() => remove(index)} className={ICON}>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ) : null}
               </span>
             </li>
           ))}

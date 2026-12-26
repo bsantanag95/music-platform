@@ -8,6 +8,7 @@ import { HelpTip } from "./HelpTip";
 
 const SECTION = {
   bracket: { tab: "brackets", href: "/tournaments/brackets" },
+  winnerStays: { tab: "winnerStays", href: "/tournaments/winner-stays" },
   live: { tab: "live", href: "/live" },
   league: { tab: "leagues", href: "/leagues" },
 } as const;

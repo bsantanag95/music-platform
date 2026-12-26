@@ -60,6 +60,7 @@ export const CI_SMOKES: readonly string[] = [
   "home-tier-lists",
   "tier-list-kinds",
   "bracket-groups",
+  "winner-stays",
   "leagues",
   "live",
   "listen-links",

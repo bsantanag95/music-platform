@@ -10,12 +10,13 @@ import { TierChart } from "./frame/TierFrame";
 import { YearChart } from "./frame/YearFrame";
 import { DUEL_PHOTO_SIDE, DuelChart } from "./frame/DuelFrame";
 import { BracketChart } from "./frame/BracketFrame";
+import { WINNER_STAYS_PHOTO_SIDE, WinnerStaysChart } from "./frame/WinnerStaysFrame";
 import { LeagueChart } from "./frame/LeagueFrame";
 import { POST_FORMAT, SQUARE_FORMAT, TopFive, TopGrid, TopTen, type TopCanvas } from "./frame/TopFrame";
 import { loadShareFonts } from "./fonts";
 import { shareAppName, shareTranslator } from "./i18n";
 import { MAX_COVER_SIDE, loadEmbeddedCover, loadEmbeddedImage } from "./images";
-import type { ShareBracketCard, ShareLeagueCard, ShareDiscographyAlbumCard, ShareDiscographyCard, ShareDuelCard, ShareImageRef, ShareMedia, ShareTarget, ShareTierCard, ShareTopCard, ShareYearCard } from "./types";
+import type { ShareBracketCard, ShareLeagueCard, ShareDiscographyAlbumCard, ShareDiscographyCard, ShareDuelCard, ShareImageRef, ShareMedia, ShareTarget, ShareTierCard, ShareTopCard, ShareWinnerStaysCard, ShareYearCard } from "./types";
 
 // Renderizador único de las imágenes de compartir (spec share-images; design D1). Resuelve las imágenes del
 // medio (en paralelo, cada una con su recuadro tipográfico si falla), arma el marco y devuelve el PNG. Sin
@@ -353,6 +354,13 @@ async function renderDuel(card: ShareDuelCard, format: ShareFormat, target: Shar
 }
 
 /** Cuadro: solo texto en todos sus formatos (ninguna imagen que cargar). */
+async function renderWinnerStays(card: ShareWinnerStaysCard, canvas: TopCanvas | "link", target: ShareTarget, appName: string, domain: string) {
+  const { side } = card;
+  const image = side ? await (side.imageKind === "photo" ? embed(side.image, WINNER_STAYS_PHOTO_SIDE[canvas]) : embed(side.image)) : null;
+  const element = <WinnerStaysChart canvas={canvas} title={target.card.title} credits={target.card.credits} appName={appName} domain={domain} card={card} src={image?.src ?? null} />;
+  return { element, degraded: image ? isDegraded([image]) : false };
+}
+
 function renderBracket(card: ShareBracketCard, canvas: TopCanvas | "link", target: ShareTarget, appName: string, domain: string) {
   const element = (
     <BracketChart
@@ -422,6 +430,7 @@ async function buildElement(
   if (card.discography) return renderDiscography(card.discography, format, target, appName, domain);
   if (card.discographyAlbum) return renderDiscographyAlbum(card.discographyAlbum, format, target, appName, domain);
   if (card.tier) return renderTier(card.tier, format, target, appName, domain);
+  if (card.winnerStays) return renderWinnerStays(card.winnerStays, format, target, appName, domain);
   if (card.bracket) return renderBracket(card.bracket, format, target, appName, domain);
   if (card.league) return renderLeague(card.league, format, target, appName, domain);
   // Enlace sigue en el marco común; Publicación e Historia dibujan el año completo.

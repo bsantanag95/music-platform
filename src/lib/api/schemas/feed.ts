@@ -48,7 +48,7 @@ export const FeedListEventSchema = z.object({
     // Una Lámina va en la misma fuente que una lista, con su verbo y su destino.
     lamina: z.boolean().optional(),
     // Qué Lámina es, para nombrarla en el texto (add-games-to-activity).
-    laminaKind: z.enum(["top", "tier", "bracket"]).optional(),
+    laminaKind: z.enum(["top", "tier", "bracket", "winnerStays"]).optional(),
     // Quién ganó el cuadro: solo con `event: "completed"` (add-bracket-champion-activity).
     champion: z.string().optional(),
   }),

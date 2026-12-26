@@ -1299,7 +1299,7 @@ review · collection · wanted · camino · game` (`follow` y `follow-artist` no
 el artista acreditado; para listas y Caminos, sobre su título).
 
 **Listas, Láminas y juegos** (`add-games-to-activity`): una entrada `kind: "list"` de una Lámina trae `list.lamina: true` y
-`list.laminaKind` (`top · tier · bracket`). Un cuadro entra solo cuando tiene campeón (elección en su final): `event: "completed"` y `list.champion`
+`list.laminaKind` (`top · tier · bracket · winnerStays`; el último es un cuadro de «El que gana sigue»). Un cuadro entra solo cuando tiene campeón (elección en su final): `event: "completed"` y `list.champion`
 (título del disco o la canción, o nombre del artista que ganó); los Tops y las tier lists siguen con `created · updated` (`add-bracket-champion-activity`).
 Un torneo en vivo o una liga es `{ kind: "game", id, createdAt, game: { type: "live" |
 "league", title, entityType }, author }`, sin `audience` (son siempre públicos), una sola vez y con la fecha de creación.
@@ -2627,6 +2627,10 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
 - `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.
 - `GET|PATCH|DELETE /api/me/cards/[id]` de un cuadro: `PATCH` con `{ title?, audience? }`; abrir la audiencia respeta la suspensión social.
 - `PUT /api/me/cards/[id]/seeds` con `{ itemIds }` (de 4 a 64): la nueva siembra; debe traer exactamente los ítems del cuadro (`VALIDATION_ERROR` si no).
+- `layout: 'winner_stays'` («El que gana sigue», `add-winner-stays-format`, ADR 0097): admite de 4 a 64 participantes sin completar un tamaño (`size` es su número) y
+  `entryOrder?` (`random` por defecto, `strong_last` o `manual`). Con `instrument` u `official` → `VALIDATION_ERROR`. `BracketDetail.layout` y
+  `BracketDetail.entryOrder` (nulo en los demás formatos) lo dicen; `items` va en el orden de entrada. El duelo *i* es `{ round: i, slot: 0 }`; cambiar uno borra
+  todos los posteriores. `PUT …/seeds` → `VALIDATION_ERROR`; `PUT …/participants` vuelve a ordenar según `entryOrder`.
 - `PUT /api/me/cards/[id]/participants` con `{ targetIds }` (de 4 a 64, ids del catálogo en orden de siembra) → `200 { bracket }` (`add-bracket-byes`):
   cambia los participantes antes de jugar y recalcula el tamaño. `VALIDATION_ERROR` si el cuadro tiene elecciones, si no es el de origen de su
   torneo, si otro cuadro juega ese torneo, si hay repetidos o de otro tipo (o grupos en un cuadro de músicos) o, en grupos, si cambia el número;

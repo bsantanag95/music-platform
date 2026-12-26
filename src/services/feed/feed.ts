@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { BRACKET_FORMATS, bracketFinalRound } from "@/lib/brackets/seed";
+import { BRACKET_FINAL_ROUND_SQL } from "@/services/laminas/final-round";
 import { db } from "@/db";
 import {
   appUser,
@@ -98,7 +98,7 @@ export interface FeedListEvent {
     title: string;
     entityType: "artist" | "release-group" | "recording";
     lamina?: boolean;
-    laminaKind?: "top" | "tier" | "bracket";
+    laminaKind?: "top" | "tier" | "bracket" | "winnerStays";
     /** Quién ganó el cuadro (con `event: "completed"`). */
     champion?: string;
   };
@@ -577,11 +577,6 @@ export function caminoCompletedFeedQuery(where: SQL | undefined, limit: number, 
 // `listCommunityActivity` y `listMyRecentActivity`: cada caller pasa su `where`.
 // ---------------------------------------------------------------------------
 
-/** Ronda de la final de cada formato de cuadro, de `BRACKET_FORMATS` (add-bracket-champion-activity). */
-const BRACKET_FINAL_ROUND_SQL = sql.raw(
-  `CASE "user_list"."lamina_format" ${BRACKET_FORMATS.map((format) => `WHEN '${format}' THEN ${bracketFinalRound(format)}`).join(" ")} END`,
-);
-
 /** El cuadro tiene campeón: hay elección en su final. */
 const BRACKET_HAS_CHAMPION = sql`EXISTS (
   SELECT 1 FROM bracket_pick p WHERE p.list_id = "user_list"."id" AND p.slot = 0 AND p.round = ${BRACKET_FINAL_ROUND_SQL}
@@ -621,6 +616,7 @@ export function listEventFeedQuery(where: SQL | undefined, limit: number, cursor
       entityType: userList.entityType,
       title: userList.title,
       kind: userList.kind,
+      laminaFormat: userList.laminaFormat,
       audience: userList.audience,
       createdAt: userList.createdAt,
       updatedAt: userList.updatedAt,
@@ -641,6 +637,8 @@ type ListEventRow = Awaited<ReturnType<typeof listEventFeedQuery>>[number];
 
 export function listEventFeedEntry(row: ListEventRow): FeedListEvent {
   const laminaKind = row.kind === "top" || row.kind === "tier" || row.kind === "bracket" ? row.kind : undefined;
+  // «El que gana sigue» es un cuadro con formato `w4`…`w64` y se anuncia con su nombre.
+  const announced = laminaKind === "bracket" && row.laminaFormat?.startsWith("w") ? "winnerStays" : laminaKind;
   return {
     kind: "list",
     id: row.id,
@@ -652,7 +650,7 @@ export function listEventFeedEntry(row: ListEventRow): FeedListEvent {
       id: row.id,
       title: row.title,
       entityType: row.entityType as "artist" | "release-group" | "recording",
-      ...(laminaKind ? { lamina: true, laminaKind } : {}),
+      ...(laminaKind ? { lamina: true, laminaKind: announced } : {}),
       ...(row.championTitle ? { champion: row.championTitle } : {}),
     },
     author: { id: row.authorId ?? "", username: row.authorUsername ?? "", displayName: row.authorDisplayName },

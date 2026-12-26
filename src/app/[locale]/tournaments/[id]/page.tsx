@@ -8,6 +8,7 @@ import { LaminaCtaActions } from "@/components/laminas/LaminaCta";
 import { PlayTournamentButton } from "@/components/laminas/PlayTournamentButton";
 import { SaveAnonymousPlay } from "@/components/laminas/SaveAnonymousPlay";
 import { SourceAttribution } from "@/components/layout/SourceAttribution";
+import { WinnerStaysCommunity } from "@/components/tournaments/WinnerStaysCommunity";
 import { TournamentStatsTable } from "@/components/tournaments/TournamentStatsTable";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -56,7 +57,9 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
   const page = await getTournamentPage(id, viewerId);
   if (!page) notFound();
 
-  const [t, tBracket, tCommon, title, tPlay] = await Promise.all([
+  const chain = page.layout === "winner_stays";
+  const [tChain, t, tBracket, tCommon, title, tPlay] = await Promise.all([
+    getTranslations("laminas.winnerStays"),
     getTranslations("laminas.tournament"),
     getTranslations("laminas.bracket"),
     getTranslations("common"),
@@ -87,7 +90,7 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
         items={[
           { label: tCommon("home"), href: "/" },
           { label: tPlay("pageTitle"), href: "/tournaments" },
-          { label: tPlay("tabs.brackets"), href: "/tournaments/brackets" },
+          chain ? { label: tPlay("tabs.winnerStays"), href: "/tournaments/winner-stays" } : { label: tPlay("tabs.brackets"), href: "/tournaments/brackets" },
           { label: title },
         ]}
         action={<ShareAction kind="tournament" refId={page.id} />}
@@ -97,9 +100,11 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
           {page.official ? <span className="text-amber">{t("official")} · </span> : null}
           {t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length })}
           {page.layout === "groups" ? ` · ${tBracket("create.layouts.groups")}` : null}
+          {chain ? ` · ${tChain("name")}` : null}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{title}</h1>
         <p className="font-data text-sm text-paper-muted">{t("plays", { count: page.plays })}</p>
+        {page.entryOrder ? <p className="font-body text-sm text-paper-muted">{tChain(`order.${page.entryOrder}`)}</p> : null}
         {manageHref ? (
           <Link href={manageHref} className="w-fit font-data text-xs text-amber underline underline-offset-4">
             {t("manageOfficial")}
@@ -111,7 +116,7 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="font-display text-base text-paper">{t("ctaTitle")}</h2>
           {/* Sin sesión lo jugado queda en el navegador y no suma hasta guardarlo con una cuenta. */}
-          <p className="font-body text-sm text-paper-muted">{t(viewerId ? "ctaText" : "ctaTextSignedOut")}</p>
+          <p className="font-body text-sm text-paper-muted">{chain ? tChain(viewerId ? "ctaText" : "ctaTextSignedOut") : t(viewerId ? "ctaText" : "ctaTextSignedOut")}</p>
         </div>
         {viewerId ? (
           <SaveAnonymousPlay
@@ -126,10 +131,10 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
                   href={`/me/cards/${page.viewerBracketId}`}
                   className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
                 >
-                  {t("yourBracket")}
+                  {chain ? tChain("yourGame") : t("yourBracket")}
                 </Link>
               ) : (
-                <PlayTournamentButton tournamentId={page.id} title={title} />
+                <PlayTournamentButton tournamentId={page.id} title={title} label={chain ? tChain("play") : undefined} />
               )
             }
           />
@@ -140,38 +145,42 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
         ) : null}
       </aside>
 
-      <section className="flex flex-col gap-3" aria-labelledby="comunidad">
-        <h2 id="comunidad" className="font-display text-xl text-paper">
-          {t("communityTitle")}
-        </h2>
-        {page.community ? (
-          <>
-            <BracketRoundsView
-              items={page.entries.map((entry, index) => ({ id: entry.id, seed: index + 1, title: entry.name, artistName: subtitleOf(entry) }))}
-              picks={communityMatches.map((match) => ({ round: match.round, slot: match.slot, winner: match.winner.id }))}
-              layout={page.layout}
-              matchNote={(match) => notes.get(`${match.round}:${match.slot}`) ?? null}
-              championLabel={t("communityChampion")}
-            />
-            <p className="font-data text-xs text-paper-muted">{t(page.instrument ? "communityHintMusicians" : "communityHint")}</p>
-          </>
-        ) : (
-          <>
-            <p className="font-body text-sm text-paper-muted">{t("missingPlays", { count: missing })}</p>
-            <ol className="grid gap-1 sm:grid-cols-2">
-              {page.entries.map((entry, index) => (
-                <li key={entry.id} className="flex items-baseline gap-2 font-display text-sm text-paper">
-                  <span className="w-6 shrink-0 font-data text-[11px] text-paper-muted">{index + 1}</span>
-                  <Link href={entry.href} className="min-w-0 truncate hover:text-amber">
-                    {entry.name}
-                  </Link>
-                  {subtitleOf(entry) ? <span className="truncate font-data text-xs text-paper-muted">{subtitleOf(entry)}</span> : null}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-      </section>
+      {chain ? (
+        <WinnerStaysCommunity page={page} />
+      ) : (
+        <section className="flex flex-col gap-3" aria-labelledby="comunidad">
+          <h2 id="comunidad" className="font-display text-xl text-paper">
+            {t("communityTitle")}
+          </h2>
+          {page.community ? (
+            <>
+              <BracketRoundsView
+                items={page.entries.map((entry, index) => ({ id: entry.id, seed: index + 1, title: entry.name, artistName: subtitleOf(entry) }))}
+                picks={communityMatches.map((match) => ({ round: match.round, slot: match.slot, winner: match.winner.id }))}
+                layout={page.layout}
+                matchNote={(match) => notes.get(`${match.round}:${match.slot}`) ?? null}
+                championLabel={t("communityChampion")}
+              />
+              <p className="font-data text-xs text-paper-muted">{t(page.instrument ? "communityHintMusicians" : "communityHint")}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-body text-sm text-paper-muted">{t("missingPlays", { count: missing })}</p>
+              <ol className="grid gap-1 sm:grid-cols-2">
+                {page.entries.map((entry, index) => (
+                  <li key={entry.id} className="flex items-baseline gap-2 font-display text-sm text-paper">
+                    <span className="w-6 shrink-0 font-data text-[11px] text-paper-muted">{index + 1}</span>
+                    <Link href={entry.href} className="min-w-0 truncate hover:text-amber">
+                      {entry.name}
+                    </Link>
+                    {subtitleOf(entry) ? <span className="truncate font-data text-xs text-paper-muted">{subtitleOf(entry)}</span> : null}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </section>
+      )}
 
       {page.stats ? (
         // Desde las jugadas mínimas, como el cuadro de la comunidad (add-tournament-stats).
@@ -186,7 +195,7 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
       {page.brackets.length > 0 ? (
         <section className="flex flex-col gap-3" aria-labelledby="cuadros">
           <h2 id="cuadros" className="font-display text-xl text-paper">
-            {t("bracketsTitle")}
+            {chain ? tChain("gamesTitle") : t("bracketsTitle")}
           </h2>
           <ul className="grid gap-2 sm:grid-cols-2">
             {page.brackets.map((bracket) => (

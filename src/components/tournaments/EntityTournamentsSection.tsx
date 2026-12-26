@@ -73,6 +73,7 @@ async function TournamentsContent({
 }) {
   const t = await getTranslations("laminas.tournament.section");
   const tTournament = await getTranslations("laminas.tournament");
+  const tChain = await getTranslations("laminas.winnerStays");
   const SubHeading = nested ? "h4" : "h3";
   return (
     <>
@@ -91,6 +92,7 @@ async function TournamentsContent({
                   {entry.title ?? tTournament(`generatedTitle.${participantKind(entityType, entry.instrument)}`, { count: entry.size })}
                 </span>
                 <span className="font-data text-xs text-paper-muted">{tTournament("plays", { count: entry.plays })}</span>
+                {entry.layout === "winner_stays" ? <span className="basis-full font-data text-xs text-paper-muted">{tChain("name")}</span> : null}
                 {/* El título propio puede no decir el instrumento; el generado ya lo dice. En su propia línea: la columna es angosta. */}
                 {entry.instrument && entry.title ? (
                   <span className="basis-full font-data text-xs text-paper-muted">{tTournament(`generatedTitle.${entry.instrument}`, { count: entry.size })}</span>

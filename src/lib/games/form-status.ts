@@ -17,6 +17,7 @@ export type GameStatus =
   | { ok: true; message: "bracketByes"; values: { size: number; byes: number } }
   | { ok: true; message: "groups"; values: { groups: number } }
   | { ok: true; message: "groupsOut"; values: { groups: number; out: number } }
+  | { ok: true; message: "winnerStays"; values: { duels: number } }
   | { ok: true; message: "live"; values: { rounds: number } }
   | { ok: true; message: "league"; values: { matchdays: number } };
 
@@ -38,6 +39,7 @@ export function bracketStatus({ count, layout, title, needsInstrument = false, s
   const size = fittingBracketSize(count, layout);
   if (!size) return { ok: false, field: "entrants", message: "missing", values: { count: layoutSizes(layout)[0]! - count } };
   if (!title.trim()) return NO_NAME;
+  if (layout === "winner_stays") return { ok: true, message: "winnerStays", values: { duels: count - 1 } };
   if (layout === "groups") {
     const groups = size / GROUP_SIZE;
     return count > size ? { ok: true, message: "groupsOut", values: { groups, out: count - size } } : { ok: true, message: "groups", values: { groups } };

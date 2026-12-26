@@ -101,6 +101,7 @@
       "all": "Todo",
       "live": "En vivo",
       "brackets": "Cuadros",
+      "winnerStays": "El que gana sigue",
       "duels": "Enfrentamientos",
       "leagues": "Ligas"
     },
@@ -108,6 +109,10 @@
       "bracket": {
         "title": "Cuadro",
         "text": "Eliminatorias o grupos: tú decides quién gana cada cruce."
+      },
+      "winnerStays": {
+        "title": "El que gana sigue",
+        "text": "Eliges entre dos: quien gana se queda y entra el siguiente."
       },
       "live": {
         "title": "Torneo en vivo",
@@ -130,6 +135,10 @@
       "brackets": {
         "description": "Entra, mira el cuadro de la comunidad y arma el tuyo.",
         "empty": "Todavía no hay cuadros públicos. Puedes armar el primero."
+      },
+      "winnerStays": {
+        "description": "Quien gana se queda y entra el siguiente a retarlo, hasta que no queda nadie.",
+        "empty": "Todavía no hay ninguno público. Puedes crear el primero."
       },
       "duels": {
         "description": "Los más votados de la semana, primero. El reparto se ve después de votar.",
@@ -214,6 +223,7 @@
       "format": {
         "live": "En vivo",
         "brackets": "Cuadro",
+        "winnerStays": "El que gana sigue",
         "duels": "Enfrentamiento",
         "leagues": "Liga"
       },
@@ -406,6 +416,7 @@
     },
     "kinds": {
       "bracket": "Cuadro",
+      "winnerStays": "El que gana sigue",
       "tier": "Tier list",
       "league": "Liga",
       "live": "En vivo",
@@ -415,6 +426,7 @@
     "hidden": "Oculta por moderación",
     "status": {
       "remaining": "{count, plural, one {Falta # cruce} other {Faltan # cruces}}",
+      "duelsLeft": "{count, plural, one {Falta # duelo} other {Faltan # duelos}}",
       "champion": "Campeón: {name}",
       "tier": "{placed, plural, =0 {Sin nada ubicado} one {# ubicado} other {# ubicados}}",
       "tierTray": "{placed, plural, =0 {Sin nada ubicado} one {# ubicado} other {# ubicados}}, {tray} en la bandeja",
@@ -439,8 +451,10 @@
     },
     "pending": {
       "bracket": "{count, plural, one {Te queda # cruce} other {Te quedan # cruces}} en {title}",
+      "winnerStays": "{count, plural, one {Te queda # duelo} other {Te quedan # duelos}} en {title}",
       "tier": "{count, plural, one {Te queda # ítem} other {Te quedan # ítems}} por ubicar en {title}",
       "next": "{stage}: sigue {a} contra {b}.",
+      "duel": "Duelo {current} de {total}: sigue {a} contra {b}.",
       "action": "Seguir"
     },
     "create": {
@@ -540,17 +554,20 @@
     "titles": {
       "bracket": "Crea un cuadro",
       "live": "Crea un torneo en vivo",
-      "league": "Crea una liga"
+      "league": "Crea una liga",
+      "winnerStays": "Crea un «El que gana sigue»"
     },
     "leads": {
       "bracket": "Tú eliges quién gana cada cruce.",
       "live": "Todos votan los mismos cruces a la vez.",
-      "league": "Todos contra todos, y vota la comunidad."
+      "league": "Todos contra todos, y vota la comunidad.",
+      "winnerStays": "Quien gana se queda y entra el siguiente."
     },
     "how": {
       "bracket": "Eliges los participantes, se arma el cuadro y decides el ganador cruce a cruce hasta el campeón.",
       "live": "Cada ronda queda abierta el tiempo que elijas. Al cerrar, avanzan los más votados, hasta el campeón.",
-      "league": "Cada jornada abre sola, con un duelo por participante. Los votos arman la tabla de la temporada."
+      "league": "Cada jornada abre sola, con un duelo por participante. Los votos arman la tabla de la temporada.",
+      "winnerStays": "Eliges entre dos. Quien pierde se va y entra otro a retar a quien ganó, hasta que no queda nadie. Con 12 participantes son 11 duelos."
     },
     "type": "¿Qué se enfrenta?",
     "types": {
@@ -608,7 +625,8 @@
       "musician": "Entre {min} y {max}. El orden cuenta: el primero es el favorito y, si no llenan el cuadro, los primeros pasan directo a la segunda ronda.",
       "musicianGroups": "Entre {min} y {max}. El orden cuenta: el primero es el favorito. Entran 8, 16, 32 o 64; si sobran, quedan fuera los últimos.",
       "live": "Deben ser 4, 8, 16, 32 o 64. El orden cuenta: los primeros son los favoritos y se cruzan lo más tarde posible.",
-      "league": "Entre {min} y {max} por división."
+      "league": "Entre {min} y {max} por división.",
+      "winnerStays": "Entre {min} y {max}, los que quieras: no hay cuadro que llenar."
     },
     "search": {
       "artist": "Buscar un artista",
@@ -672,7 +690,11 @@
       "matchdays": "{count, plural, one {# jornada} other {# jornadas}} {cadence, select, daily {diarias} other {semanales}}",
       "up": "sube",
       "down": "baja",
-      "points": "0 pts"
+      "points": "0 pts",
+      "surprise": "Sorpresa",
+      "or": "o",
+      "shuffled": "El orden se sortea al crearlo. Nadie sabe quién viene, tampoco tú.",
+      "then": "Después van entrando:"
     },
     "status": {
       "artist": "Elige un artista",
@@ -690,31 +712,42 @@
       "groups": "{groups} grupos de 4",
       "groupsOut": "{groups} grupos de 4; {out, plural, one {# queda fuera} other {# quedan fuera}}",
       "live": "{rounds} rondas, termina {date}",
-      "league": "{matchdays} jornadas, lista para empezar"
+      "league": "{matchdays} jornadas, lista para empezar",
+      "winnerStays": "{duels} duelos, un campeón"
     },
     "visibility": {
       "bracket": "Solo lo ves tú",
       "officialBracket": "Nace sin publicar",
       "live": "Es público y no se edita después",
-      "league": "Es pública y empieza al crearla"
+      "league": "Es pública y empieza al crearla",
+      "winnerStays": "Solo lo ves tú"
     },
     "visibilityField": "quién lo ve",
     "visibilityHelp": {
       "officialBracket": "Nace sin publicar: lo ves, lo ajustas y lo publicas desde su página. Una vez publicado, cualquiera lo juega, con cuenta o sin ella.",
       "bracket": "Nadie más lo ve hasta que lo publiques. Elegir ganadores no cambia tus notas ni vota en enfrentamientos.",
       "live": "Cualquiera puede verlo y votar. Solo puedes tener un torneo en vivo en curso.",
-      "league": "Cualquiera puede verla y votar. Puedes tener hasta {max} ligas en curso."
+      "league": "Cualquiera puede verla y votar. Puedes tener hasta {max} ligas en curso.",
+      "winnerStays": "Nadie más lo ve hasta que lo publiques. Elegir ganadores no cambia tus notas ni vota en enfrentamientos."
     },
     "submit": {
       "bracket": "Crear cuadro",
       "officialBracket": "Crear torneo oficial",
       "live": "Publicar torneo",
-      "league": "Publicar liga"
+      "league": "Publicar liga",
+      "winnerStays": "Crear partida"
     },
     "pending": "Creando…",
     "failed": "No se pudo crear. Inténtalo de nuevo.",
     "searching": "Buscando…",
     "searchFailed": "La búsqueda falló. Inténtalo de nuevo.",
-    "noResults": "Sin resultados para «{query}»."
+    "noResults": "Sin resultados para «{query}».",
+    "order": "En qué orden entran",
+    "orderHelp": "Quien entra al final necesita ganar menos duelos. El orden es el mismo para todos los que jueguen este torneo. «Los fuertes al final» usa tus notas: primero quienes no tienen y después de menor a mayor.",
+    "orders": {
+      "random": "Al azar",
+      "strong_last": "Los fuertes al final",
+      "manual": "A mano"
+    }
   }
 }

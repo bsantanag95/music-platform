@@ -6,11 +6,11 @@ import { listingHref, parseListingPage } from "@/lib/listing";
 import { enumParam, singleParam, type RawSearchParams } from "@/lib/search-params";
 import { FAMILY_KEYS, type FamilyKey } from "@/services/genres/families";
 
-export const TOURNAMENT_FORMATS = ["live", "brackets", "duels", "leagues"] as const;
+export const TOURNAMENT_FORMATS = ["live", "brackets", "winnerStays", "duels", "leagues"] as const;
 export type TournamentFormatKey = (typeof TOURNAMENT_FORMATS)[number];
 
 /** Cada vista vive donde viven sus fichas; los cuadros, aparte, porque `/tournaments` es la portada. */
-export const TOURNAMENT_VIEW_HREF = { live: "/live", brackets: "/tournaments/brackets", duels: "/duels", leagues: "/leagues" } as const;
+export const TOURNAMENT_VIEW_HREF = { live: "/live", brackets: "/tournaments/brackets", winnerStays: "/tournaments/winner-stays", duels: "/duels", leagues: "/leagues" } as const;
 
 export const tournamentBase = (view: TournamentFormatKey | null): string => (view ? TOURNAMENT_VIEW_HREF[view] : "/tournaments");
 

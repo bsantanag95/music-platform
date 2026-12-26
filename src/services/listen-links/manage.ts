@@ -108,10 +108,13 @@ async function readItems(container: Container, ids: string[]): Promise<ListenLin
   });
 }
 
-/** Los participantes con su enlace, para el editor. */
+/** Los participantes con su enlace, para el editor. En «El que gana sigue», por nombre: el orden de entrada es sorpresa también para quien lo creó. */
 export async function listListenLinks(userId: string, type: ListenContainer, id: string): Promise<{ entityType: DuelEntityType; items: ListenLinkItem[] }> {
   const container = await requireOwnContainer(userId, type, id);
-  return { entityType: container.entityType, items: await readItems(container, await participants(container)) };
+  const items = await readItems(container, await participants(container));
+  const [own] = type === "tournament" ? await db.select({ format: tournament.format }).from(tournament).where(eq(tournament.id, container.id)).limit(1) : [];
+  if (own?.format === "winner_stays") items.sort((a, b) => a.name.localeCompare(b.name));
+  return { entityType: container.entityType, items };
 }
 
 /** Pone, cambia o quita (`url: null`) el enlace de un participante. El llamador verificó sesión y suspensión social. */

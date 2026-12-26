@@ -27,7 +27,8 @@ describe("ronda de la final", () => {
 describe("un cuadro con campeón", () => {
   it("la condición pide la elección de la final de cada formato", () => {
     const { sql } = dialect.sqlToQuery(LAMINA_HAS_CONTENT);
-    for (const format of BRACKET_FORMATS) expect(sql).toContain(`WHEN '${format}' THEN ${bracketFinalRound(format)}`);
+    for (const format of BRACKET_FORMATS.filter((format) => !format.startsWith("w"))) expect(sql).toContain(`WHEN '${format}' THEN ${bracketFinalRound(format)}`);
+    expect(sql).toContain("LIKE 'w%' THEN substr(");
     expect(sql).toContain("bracket_pick");
   });
 
@@ -37,6 +38,7 @@ describe("un cuadro con campeón", () => {
     entityType: "release-group",
     title: "Mis discos",
     kind: "bracket",
+    laminaFormat: "b8" as string | null,
     audience: "public",
     createdAt: new Date("2026-12-20T10:00:00Z"),
     updatedAt: new Date("2026-12-22T10:00:00Z"),
@@ -50,6 +52,10 @@ describe("un cuadro con campeón", () => {
     const entry = listEventFeedEntry(row);
     expect(entry.event).toBe("completed");
     expect(entry.list).toMatchObject({ lamina: true, laminaKind: "bracket", champion: "The Wall" });
+  });
+
+  it("«El que gana sigue» se anuncia con su nombre, no como un cuadro", () => {
+    expect(listEventFeedEntry({ ...row, laminaFormat: "w12" }).list).toMatchObject({ laminaKind: "winnerStays", champion: "The Wall" });
   });
 
   it("lo que no tiene campeón conserva «created» y «updated» y no trae campeón", () => {

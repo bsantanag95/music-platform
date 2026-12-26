@@ -12,6 +12,7 @@ import { getOwnedBracket, getUserBracket, type BracketDetail } from "@/services/
 import { shareAppName, shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
 import { clipDescription, downloadName, ifVisible } from "./shared";
+import { winnerStaysCard } from "./winner-stays";
 
 // Objetivo de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B). Como las demás Láminas: como anónimo solo si un
 // anónimo puede verlo; con `owner`, la imagen privada de su dueño. Solo texto: ninguna carátula ni foto (T11), así un cuadro de 64 no
@@ -54,6 +55,8 @@ export async function loadBracketTarget(id: string, locale: ShareLocale, options
   if (options.owner && owner.id !== options.owner) return null;
   const bracket = options.owner ? await ifVisible(getOwnedBracket(id, options.owner)) : await ifVisible(getUserBracket(owner.username, id, null));
   if (!bracket) return null;
+
+  if (bracket.layout === "winner_stays") return winnerStaysTarget(bracket, owner, locale);
 
   const t = shareTranslator(locale);
   const handle = `@${owner.username}`;
@@ -116,5 +119,41 @@ export async function loadBracketTarget(id: string, locale: ShareLocale, options
           },
         }
       : {}),
+  };
+}
+
+/** «El que gana sigue» (add-winner-stays-format, D11): el campeón con su foto o carátula y las rachas. Sin rondas que mostrar ni video. */
+function winnerStaysTarget(bracket: BracketDetail, owner: { username: string; displayName: string | null }, locale: ShareLocale): ShareTarget {
+  const t = shareTranslator(locale);
+  const handle = `@${owner.username}`;
+  const name = owner.displayName?.trim();
+  const { card, credits } = winnerStaysCard(
+    bracket.items.map((item) => ({ id: item.id, name: item.target.title, face: item.face })),
+    bracket.picks,
+    locale,
+    name ? `${name} · ${handle}` : handle,
+  );
+  const title = t("share.image.titles.list", { title: bracket.title, author: handle });
+  const kicker = t("share.image.kicker.winnerStays");
+  return {
+    kind: "bracket",
+    ref: bracket.id,
+    locale,
+    canonicalPath: localeHref(locale, `/users/${encodeURIComponent(owner.username)}/cards/${bracket.id}`),
+    title,
+    description: clipDescription(`${kicker} · ${card.name ? `${card.label}: ${card.name}` : card.label}`),
+    imageAlt: title,
+    downloadName: downloadName(owner.username, bracket.title),
+    formats: FORMATS,
+    card: {
+      kicker,
+      title: bracket.title,
+      subtitle: handle,
+      meta: [t("share.image.bracket.participants", { count: bracket.items.length })],
+      media: { type: "typographic" },
+      community: null,
+      credits,
+      winnerStays: card,
+    },
   };
 }

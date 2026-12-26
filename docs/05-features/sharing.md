@@ -348,6 +348,10 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
   tope de imágenes (ADR 0051). Muestra el campeón y las rondas desde la final hacia atrás; un cruce sin ganador va como «?». Privado: imagen
   genérica para el resto y la privada para su dueño, como las demás Láminas.
 
+- **«El que gana sigue»** (`add-winner-stays-format`, ADR 0097): el mismo objetivo `bracket`, pero con **una** foto o carátula, la del campeón, y su
+  crédito; sin imagen, sus iniciales. Dice su racha y la mejor si es de otro. La del torneo (`tournament`) es solo texto: con quién más termina
+  la gente. «Mi partida», sin cuenta, lleva la foto y no habla de rachas: el código no dice qué se eligió a mano. No ofrece video.
+
 ### 4.3c Torneo — *de la comunidad* (`add-tournaments-phase2`)
 
 - Página `/tournaments/<id>` (ADR 0083): el cuadro de la comunidad, sus jugadas, «Arma la tuya» y los cuadros públicos de quienes lo jugaron.

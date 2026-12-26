@@ -426,3 +426,45 @@ describe("cuadro de músicos", () => {
     expect(screen.queryByRole("button", { name: "Ver más" })).not.toBeInTheDocument();
   });
 });
+
+describe("«El que gana sigue» (add-winner-stays-format)", () => {
+  const entries = () => document.querySelector("[data-entry-preview]")!.textContent!;
+  const four = [entrant(1, "Ratt", "5.0"), entrant(2, "Dokken"), entrant(3, "Warrant", "2.0"), entrant(4, "Poison")];
+  const start = async () => {
+    mocks.resolve.mockResolvedValue(four);
+    const user = userEvent.setup();
+    renderWithIntl(<BracketCreateForm game="winnerStays" />);
+    await user.click(press("Artistas"));
+    await pick(user, "Ratt", "Dokken", "Warrant", "Poison");
+    return user;
+  };
+  const sent = () => mocks.create.mock.calls[0]![0] as Record<string, unknown>;
+
+  it("no ofrece músicos ni el formato del cuadro, y al azar la vista previa no dice quién empieza", async () => {
+    const user = await start();
+    expect(screen.queryByRole("button", { name: "Músicos" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Formato")).not.toBeInTheDocument();
+    expect(entries()).toContain("Sorpresa");
+    expect(entries()).not.toContain("Ratt");
+    expect(status()).toHaveTextContent("3 duelos, un campeón");
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("El que gana sigue: artistas");
+    await user.click(press("Crear partida"));
+    expect(sent()).toMatchObject({ layout: "winner_stays", entryOrder: "random", source: { type: "picked", targetIds: [id(1), id(2), id(3), id(4)] } });
+  });
+
+  it("los fuertes al final: primero quienes no tienen nota y después de menor a mayor", async () => {
+    const user = await start();
+    await user.click(press("Los fuertes al final"));
+    await waitFor(() => expect(entries()).toMatch(/Dokken.*Poison.*Warrant.*Ratt/));
+    await user.click(press("Crear partida"));
+    expect(sent()).toMatchObject({ entryOrder: "strong_last" });
+  });
+
+  it("a mano: el orden elegido, a la vista y tal cual se manda", async () => {
+    const user = await start();
+    await user.click(press("A mano"));
+    expect(entries()).toMatch(/Ratt.*Dokken.*Warrant.*Poison/);
+    await user.click(press("Crear partida"));
+    expect(sent()).toMatchObject({ entryOrder: "manual", source: { type: "picked", targetIds: [id(1), id(2), id(3), id(4)] } });
+  });
+});

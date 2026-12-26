@@ -11,6 +11,7 @@ import { LazyShareSheet } from "@/components/share/LazyShareSheet";
 import { BracketPlay } from "./BracketPlay";
 import { useBracketGame } from "./use-bracket-game";
 import { usePlayView } from "./use-play-view";
+import { WinnerStaysPlay } from "./WinnerStaysPlay";
 
 // Jugar un torneo sin sesión (openspec: add-anonymous-tournament-play, design D1 y D5): la misma pantalla de juego que con cuenta, sobre
 // el cuadro de vista previa del torneo. Nada va al servidor: cada elección se guarda en este navegador, y «Guarda tu cuadro» lleva al
@@ -53,7 +54,10 @@ function LoadedPlay({ preview, attribution }: { preview: BracketDetail; attribut
   const game = useBracketGame(preview, store);
   const { playing, enter, leave } = usePlayView();
   const [sharing, setSharing] = useState(false);
-  if (playing) return <BracketPlay game={game} attribution={attribution} onLeave={leave} />;
+  const tChain = useTranslations("laminas.winnerStays");
+  const chain = preview.layout === "winner_stays";
+  const Play = chain ? WinnerStaysPlay : BracketPlay;
+  if (playing) return <Play game={game} attribution={attribution} onLeave={leave} />;
 
   const intent = { kind: "tournament" as const, id: preview.tournamentId };
   const started = game.bracket.picks.length > 0;
@@ -66,17 +70,17 @@ function LoadedPlay({ preview, attribution }: { preview: BracketDetail; attribut
         {started ? (
           <>
             <Link href={buildIntentAuthHref("/auth/register", intent)} className={PRIMARY}>
-              {t("anonSave")}
+              {chain ? tChain("save") : t("anonSave")}
             </Link>
             <Link href={buildIntentAuthHref("/auth/login", intent)} className={QUIET}>
               {t("anonLogin")}
             </Link>
             <button type="button" onClick={enter} className={QUIET}>
-              {game.champion ? t("anonReview") : t("anonContinue")}
+              {!game.champion ? t("anonContinue") : chain ? tChain("review") : t("anonReview")}
             </button>
             {game.champion ? (
               <button type="button" onClick={() => setSharing(true)} className={QUIET}>
-                {t("anonShare")}
+                {chain ? tChain("share") : t("anonShare")}
               </button>
             ) : null}
           </>

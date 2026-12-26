@@ -2,6 +2,8 @@ import { apiFetch } from "./client";
 import type { ArrangeTierListRequest, BracketDetail, BracketPick, LaminaDetail, LaminaSource, MusicianSuggestions, TierListDetail, UpdateBracketRequest, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
 import { lazySchemas } from "./lazy-schemas";
 import type { ReportContentRequest } from "./schemas/moderation";
+import type { BracketLayout } from "@/lib/brackets/seed";
+import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import type { Instrument } from "@/lib/musicians";
 
 const commonSchemas = lazySchemas(() => import("./schemas/common"));
@@ -182,7 +184,9 @@ export function createBracket(input: {
   entityType: "artist" | "release-group" | "recording";
   /** Solo con `artist`: un cuadro de músicos. */
   instrument?: Instrument;
-  layout?: "knockout" | "groups";
+  layout?: BracketLayout;
+  /** Solo en «El que gana sigue». */
+  entryOrder?: EntryOrder;
   source: BracketSourceInput;
   /** Armarlo como torneo oficial de la página: solo con `editorial.publish` (add-official-tournaments). */
   official?: boolean;

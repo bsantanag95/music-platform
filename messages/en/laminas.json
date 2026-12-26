@@ -430,6 +430,7 @@
       },
       "count": "{count} picked · bracket of {size}",
       "countByes": "{count} picked · bracket of {size} with {byes, plural, one {# bye} other {# byes}}",
+      "countDuels": "{count} entrants, {duels} duels.",
       "countGroups": "{count} picked · {size} get in and {out} {out, plural, one {is} other {are}} left out",
       "missing": "{missing, plural, one {# more entrant} other {# more entrants}} needed to reach the minimum of {min}.",
       "full": "You've reached the maximum of {max}.",
@@ -568,6 +569,7 @@
       "recording": "{count} songs",
       "knockout": "single elimination",
       "groups": "groups, then elimination",
+      "winner_stays": "winner stays on",
       "guitar": "{count} guitarists",
       "bass": "{count} bassists",
       "drums": "{count} drummers",
@@ -637,12 +639,12 @@
   },
   "tournament": {
     "play": "Make your own",
-    "playing": "Setting up your bracket…",
-    "playFailed": "Your bracket couldn't be created. Try again.",
+    "playing": "Setting up your game…",
+    "playFailed": "Your game couldn't be created. Try again.",
     "viewTournament": "See the tournament",
     "yourBracket": "Your bracket in this tournament",
     "invitationTitle": "Play “{title}”",
-    "invitationText": "The same entrants as @{username}'s bracket, decided by you. Your hand-made picks count toward the community result.",
+    "invitationText": "The same entrants @{username} played, decided by you. Your hand-made picks count toward the community result.",
     "generatedTitle": {
       "artist": "{count}-artist tournament",
       "release-group": "{count}-album tournament",
@@ -716,10 +718,10 @@
     "anonHint": "Until you save it, your picks stay only in this browser.",
     "anonSaveHint": "It's saved only in this browser and doesn't count toward the community yet. With an account you keep it and your picks count.",
     "saveLocal": "Save what you played without an account",
-    "saving": "Saving your bracket…",
-    "saveFailed": "Your bracket couldn't be saved. Try again.",
-    "saveKept": "You already had a bracket in this tournament: yours was kept and what you played without an account was discarded.",
-    "saveDropped": "The tournament changed since you played it: your bracket was saved, but without your picks."
+    "saving": "Saving your game…",
+    "saveFailed": "Your game couldn't be saved. Try again.",
+    "saveKept": "You had already played this tournament: yours was kept and what you played without an account was discarded.",
+    "saveDropped": "The tournament changed since you played it: your game was saved, but without your picks."
   },
   "community": {
     "tabsLabel": "Lists sections",
@@ -791,6 +793,90 @@
     "top": {
       "title": "Top",
       "description": "Your 5, 9 or 10 favorites, in order, ready to share."
+    }
+  },
+  "winnerStays": {
+    "name": "Winner stays on",
+    "summary": "Winner stays on, with {entrants}.",
+    "order": {
+      "random": "The order was drawn at creation: nobody knows who is next.",
+      "strong_last": "The creator’s favorites come in last.",
+      "manual": "The creator chose the order."
+    },
+    "entrants": "Who is in",
+    "editHintOrder": {
+      "random": "Remove, replace or add entrants before you start. Saving draws the order again.",
+      "strong_last": "Remove, replace or add entrants before you start. Saving sorts them again by your ratings.",
+      "manual": "Remove, replace or add entrants before you start. Anyone you add comes in last."
+    },
+    "start": "Start",
+    "continue": "Keep playing",
+    "progress": "Duel {current} of {total}",
+    "last": "Last duel",
+    "resolved": "{resolved} of {total} duels",
+    "run": "{count, plural, one {<b>#</b> win} other {<b>#</b> in a row}}",
+    "standing": "Still standing",
+    "challenger": "Steps in to challenge",
+    "best": "Longest streak",
+    "bestValue": "{name}, {count}",
+    "or": "or",
+    "choose": "Choose {name}",
+    "chooseKing": "{count, plural, =0 {Choose {name}, still standing} one {Choose {name}, with # win} other {Choose {name}, with # in a row}}",
+    "previous": "Previous duel",
+    "dontKnow": "I don’t know {name}",
+    "dontKnowHint": "If you don’t know the one stepping in, whoever was winning stays: it does not count as a vote or add to the streak. In the first duel your best rating goes through and, without ratings, whoever came in first.",
+    "announce": "{name} wins.",
+    "announceNext": "{name} wins. {rival} steps in.",
+    "changeMessage": "{count, plural, one {# duel that came after will be erased.} other {# duels that came after will be erased.}}",
+    "tower": {
+      "label": "Entrants",
+      "next": "The next one",
+      "waiting": "{count, plural, =0 {Nobody left} other {<b>#</b> to come}}",
+      "fallen": "{count, plural, =0 {Nobody is out yet} other {# out}}",
+      "seeAll": "See them all",
+      "open": "See who is out: {count}",
+      "close": "Close"
+    },
+    "champion": {
+      "label": "Last one standing in {title}",
+      "last": "Came in last and won the final duel.",
+      "run": "{count, plural, =0 {Left standing without you choosing the last duels.} one {Won the last duel.} other {Won # duels in a row.}}",
+      "bestOther": "The longest streak was",
+      "bestOwn": "Also has the longest streak",
+      "bestCount": "{count, plural, one {# duel} other {# duels in a row}}"
+    },
+    "chain": {
+      "done": "How the chain went",
+      "playing": "The chain so far",
+      "won": "{count, plural, one {# duel won} other {# duels won}}",
+      "standing": "still standing",
+      "beat": "Beat"
+    },
+    "change": "Change a duel",
+    "resetTitle": "Start over?",
+    "resetMessage": "All your choices are erased and the game goes back to the first duel. The order does not change.",
+    "delete": "Delete game",
+    "deleteTitle": "Delete this game?",
+    "yourGame": "Your game in this tournament",
+    "play": "Play it",
+    "ctaText": "Same entrants in the same order, your choices. What you choose by hand adds to the tournament’s result, without your name.",
+    "ctaTextSignedOut": "Same entrants in the same order, your choices. Play without an account; to add to the tournament’s result (without your name), save it with an account.",
+    "save": "Save your game",
+    "review": "See your last duel",
+    "share": "Share my game",
+    "gamesTitle": "Games from people who played it",
+    "community": {
+      "ends": "Who people end up with",
+      "count": "{count} of {total}",
+      "runs": "The longest streaks",
+      "run": "{count} in a row",
+      "missing": "{count, plural, one {# more play needed to see who people end up with.} other {# more plays needed to see who people end up with.}}",
+      "none": "No finished games yet.",
+      "hint": "Only choices made by hand count. Whoever comes in last needs fewer wins: that is why streaks are listed separately."
+    },
+    "suggestedTitle": {
+      "discography": "{artist}: winner stays on",
+      "generic": "Winner stays on: {kind}"
     }
   }
 }

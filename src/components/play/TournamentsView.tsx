@@ -7,7 +7,7 @@ import { CROWNED_PARAM, MostCrownedSection } from "./MostCrowned";
 import { TournamentsList } from "./TournamentsList";
 import { TournamentsShell } from "./TournamentsShell";
 
-/** La vista completa de un formato: En vivo, Cuadros, Enfrentamientos o Ligas. */
+/** La vista completa de un formato: En vivo, Cuadros, El que gana sigue, Enfrentamientos o Ligas. */
 export async function TournamentsView({ view, searchParams }: { view: TournamentFormatKey; searchParams: Promise<RawSearchParams> }) {
   const [query, session] = await Promise.all([searchParams, resolveSession()]);
   const { page, ...filters } = parseTournamentFilters(query);

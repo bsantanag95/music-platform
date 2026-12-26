@@ -20,12 +20,15 @@ export function OwnShareSheet({
   open,
   onClose,
   kind,
+  notice,
   refId,
   onChanged,
 }: {
   open: boolean;
   onClose: () => void;
   kind: OwnKind;
+  /** Otro aviso que el de su tipo: «El que gana sigue» es un cuadro, pero no se llama así. */
+  notice?: "winnerStays";
   refId: string;
   /** El gesto cambió algo: quien lista esa fila debe refrescarla. */
   onChanged?: () => void;
@@ -95,7 +98,7 @@ export function OwnShareSheet({
   }
 
   const noticeKey =
-    data?.state === "private_profile" ? "privateProfile" : kind === "listen" ? (data?.hasNote ? "listenNote" : "listen") : kind;
+    data?.state === "private_profile" ? "privateProfile" : kind === "listen" ? (data?.hasNote ? "listenNote" : "listen") : (notice ?? kind);
 
   return (
     <Dialog open title={t("title")} onClose={onClose} size="bottom">
@@ -143,11 +146,13 @@ export function OwnShareSheet({
 /** Compartir una valoración o escucha propia desde una fila. */
 export function OwnShareButton({
   kind,
+  notice,
   refId,
   prominent = false,
   onChanged,
 }: {
   kind: OwnKind;
+  notice?: "winnerStays";
   refId: string;
   /** Acción principal de la página en vez de un enlace compacto. */
   prominent?: boolean;
@@ -158,7 +163,7 @@ export function OwnShareButton({
   return (
     <>
       <ShareTrigger compact={!prominent} prominent={prominent} onClick={() => setOpen(true)} />
-      <OwnShareSheet open={open} onClose={close} kind={kind} refId={refId} onChanged={onChanged} />
+      <OwnShareSheet open={open} onClose={close} kind={kind} notice={notice} refId={refId} onChanged={onChanged} />
     </>
   );
 }

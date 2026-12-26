@@ -66,6 +66,7 @@ const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   instrument: null,
   size: 4,
   layout: "knockout",
+    entryOrder: null,
   audience: "private",
   updatedAt: "2026-12-10T00:00:00.000Z",
   // Cruces: 1 contra 4 y 2 contra 3. Solo 3 tiene nota.

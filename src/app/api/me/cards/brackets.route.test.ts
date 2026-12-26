@@ -163,7 +163,7 @@ describe("cuadro", () => {
 
   it("una elección fuera de rango o sin elecciones se rechaza", async () => {
     expect((await putPicks(req("PUT", { picks: [] }), context)).status).toBe(400);
-    expect((await putPicks(req("PUT", { picks: [{ round: 7, slot: 0, winner: ITEMS[0] }] }), context)).status).toBe(400);
+    expect((await putPicks(req("PUT", { picks: [{ round: 64, slot: 0, winner: ITEMS[0] }] }), context)).status).toBe(400);
     expect((await putSeeds(req("PUT", { itemIds: ITEMS.slice(0, 3) }), context)).status).toBe(400);
     expect(mocks.picks).not.toHaveBeenCalled();
     expect(mocks.seeds).not.toHaveBeenCalled();

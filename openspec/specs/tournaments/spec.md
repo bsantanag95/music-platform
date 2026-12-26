@@ -96,7 +96,7 @@ desactiva o elimina.
 - **THEN** sus elecciones cuentan en el resultado de la comunidad sin revelar quién las hizo
 
 ### Requirement: Cuadro de la comunidad
-El torneo SHALL tener un cuadro de la comunidad con la siembra del cuadro original, resuelto ronda por ronda. Cada cruce
+Un torneo de eliminación directa o de grupos SHALL tener un cuadro de la comunidad con la siembra del cuadro original, resuelto ronda por ronda. Cada cruce
 SHALL ganarlo, en este orden: quien tiene más votos directos contra el otro en ese torneo; si no hay votos directos o hay
 empate, quien tiene mayor fuerza en un modelo de comparación por pares (Bradley-Terry) ajustado con todas las preferencias
 del torneo; si ninguno de los dos tiene preferencias, quien tiene mayor nota media de la casa; y si persiste el empate, la
@@ -119,6 +119,10 @@ comunidad SHALL mostrarse solo desde 3 jugadas; antes, SHALL decirse cuántas fa
 - **WHEN** en un torneo de guitarristas nadie resolvió a mano un cruce y uno de los dos tiene mejor nota media como artista
 - **THEN** pasa el de mejor siembra
 
+#### Scenario: Torneo sin cuadro
+- **WHEN** un torneo «El que gana sigue» tiene 10 jugadas
+- **THEN** su página muestra con quién termina la gente y no un cuadro de la comunidad
+
 ### Requirement: Resultado recalculado y guardado
 El resultado de la comunidad SHALL recalcularse cuando cambian las elecciones que cuentan en un torneo (en segundo plano,
 sin demorar a quien elige) y SHALL guardarse por torneo: campeón, finalista, posición alcanzada por cada participante,
@@ -130,12 +134,16 @@ El cálculo SHALL ser determinista: con las mismas preferencias, el mismo result
 - **THEN** poco después la página del torneo muestra 5 jugadas y el resultado recalculado
 
 ### Requirement: Formato del torneo
-El torneo SHALL guardar el formato del cuadro que lo creó (eliminación directa o grupos más eliminación). "Arma la tuya" SHALL crear el
-cuadro con ese formato.
+El torneo SHALL guardar el formato del cuadro que lo creó (eliminación directa, grupos más eliminación o «El que gana sigue»). "Arma la tuya" SHALL crear el
+cuadro con ese formato y, en «El que gana sigue», con el mismo orden de entrada.
 
 #### Scenario: Arma la tuya en un torneo de grupos
 - **WHEN** alguien toca "Arma la tuya" en un torneo de grupos de 16
 - **THEN** su cuadro es de grupos de 16, con los mismos grupos
+
+#### Scenario: Arma la tuya en El que gana sigue
+- **WHEN** alguien toca "Arma la tuya" en un torneo «El que gana sigue» de 13 participantes
+- **THEN** su partida es de ese formato, con los mismos 13 en el mismo orden
 
 ### Requirement: Fase de grupos de la comunidad
 En un torneo de grupos, cada duelo de grupo elegido a mano SHALL contar como preferencia por pares, como un cruce. El cuadro de la

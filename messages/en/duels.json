@@ -101,6 +101,7 @@
       "all": "All",
       "live": "Live",
       "brackets": "Brackets",
+      "winnerStays": "Winner stays on",
       "duels": "Head-to-heads",
       "leagues": "Leagues"
     },
@@ -108,6 +109,10 @@
       "bracket": {
         "title": "Bracket",
         "text": "Knockout or groups: you decide who wins each match."
+      },
+      "winnerStays": {
+        "title": "Winner stays on",
+        "text": "Choose between two: the winner stays and the next one steps in."
       },
       "live": {
         "title": "Live tournament",
@@ -130,6 +135,10 @@
       "brackets": {
         "description": "Open one, see the community bracket and build your own.",
         "empty": "No public brackets yet. You can make the first one."
+      },
+      "winnerStays": {
+        "description": "The winner stays and the next one steps in to challenge, until nobody is left.",
+        "empty": "There are no public ones yet. You can create the first."
       },
       "duels": {
         "description": "This week's most voted first. The split shows after you vote.",
@@ -214,6 +223,7 @@
       "format": {
         "live": "Live",
         "brackets": "Bracket",
+        "winnerStays": "Winner stays on",
         "duels": "Head-to-head",
         "leagues": "League"
       },
@@ -406,6 +416,7 @@
     },
     "kinds": {
       "bracket": "Bracket",
+      "winnerStays": "Winner stays on",
       "tier": "Tier list",
       "league": "League",
       "live": "Live",
@@ -415,6 +426,7 @@
     "hidden": "Hidden by moderation",
     "status": {
       "remaining": "{count, plural, one {# match left} other {# matches left}}",
+      "duelsLeft": "{count, plural, one {# duel left} other {# duels left}}",
       "champion": "Champion: {name}",
       "tier": "{placed, plural, =0 {Nothing placed} other {# placed}}",
       "tierTray": "{placed, plural, =0 {Nothing placed} other {# placed}}, {tray} in the tray",
@@ -439,8 +451,10 @@
     },
     "pending": {
       "bracket": "{count, plural, one {# match left} other {# matches left}} in {title}",
+      "winnerStays": "{count, plural, one {# duel left} other {# duels left}} in {title}",
       "tier": "{count, plural, one {# item left} other {# items left}} to place in {title}",
       "next": "{stage}: next up, {a} against {b}.",
+      "duel": "Duel {current} of {total}: next up, {a} against {b}.",
       "action": "Continue"
     },
     "create": {
@@ -540,17 +554,20 @@
     "titles": {
       "bracket": "Create a bracket",
       "live": "Create a live tournament",
-      "league": "Create a league"
+      "league": "Create a league",
+      "winnerStays": "Create a “Winner stays on”"
     },
     "leads": {
       "bracket": "You choose who wins each match.",
       "live": "Everyone votes on the same matches at once.",
-      "league": "Everyone plays everyone, and the community votes."
+      "league": "Everyone plays everyone, and the community votes.",
+      "winnerStays": "The winner stays and the next one steps in."
     },
     "how": {
       "bracket": "You pick the entrants, the bracket is drawn and you choose the winner match by match until the champion.",
       "live": "Each round stays open for as long as you choose. When it closes, the most voted go through, all the way to the champion.",
-      "league": "Each matchday opens on its own, with one duel per entrant. The votes build the season table."
+      "league": "Each matchday opens on its own, with one duel per entrant. The votes build the season table.",
+      "winnerStays": "You choose between two. The loser leaves and someone new challenges the winner, until nobody is left. With 12 entrants that is 11 duels."
     },
     "type": "What faces off?",
     "types": {
@@ -608,7 +625,8 @@
       "musician": "From {min} to {max}. Order matters: the first one is the favorite and, if they don't fill the bracket, the first ones go straight to the second round.",
       "musicianGroups": "From {min} to {max}. Order matters: the first one is the favorite. 8, 16, 32 or 64 get in; the last ones are left out if there are extras.",
       "live": "There must be 4, 8, 16, 32 or 64. Order matters: the first ones are the favorites and meet as late as possible.",
-      "league": "From {min} to {max} per division."
+      "league": "From {min} to {max} per division.",
+      "winnerStays": "Between {min} and {max}, any number: there is no bracket to fill."
     },
     "search": {
       "artist": "Search for an artist",
@@ -672,7 +690,11 @@
       "matchdays": "{count} {cadence, select, daily {daily} other {weekly}} {count, plural, one {matchday} other {matchdays}}",
       "up": "goes up",
       "down": "goes down",
-      "points": "0 pts"
+      "points": "0 pts",
+      "surprise": "Surprise",
+      "or": "or",
+      "shuffled": "The order is drawn when you create it. Nobody knows who is next, not even you.",
+      "then": "Then they come in:"
     },
     "status": {
       "artist": "Choose an artist",
@@ -690,31 +712,42 @@
       "groups": "{groups} groups of 4",
       "groupsOut": "{groups} groups of 4; {out, plural, one {# is} other {# are}} left out",
       "live": "{rounds} rounds, ends {date}",
-      "league": "{matchdays} matchdays, ready to start"
+      "league": "{matchdays} matchdays, ready to start",
+      "winnerStays": "{duels} duels, one champion"
     },
     "visibility": {
       "bracket": "Only you can see it",
       "officialBracket": "Starts unpublished",
       "live": "It's public and can't be edited later",
-      "league": "It's public and starts when you create it"
+      "league": "It's public and starts when you create it",
+      "winnerStays": "Only you can see it"
     },
     "visibilityField": "who can see it",
     "visibilityHelp": {
       "officialBracket": "It starts unpublished: you see it, adjust it and publish it from its page. Once published, anyone plays it, with or without an account.",
       "bracket": "Nobody else sees it until you publish it. Picking winners doesn't change your ratings or vote in head-to-heads.",
       "live": "Anyone can see it and vote. You can only have one live tournament running.",
-      "league": "Anyone can see it and vote. You can have up to {max} leagues running."
+      "league": "Anyone can see it and vote. You can have up to {max} leagues running.",
+      "winnerStays": "Nobody else sees it until you publish it. Choosing winners does not change your ratings or vote in head-to-heads."
     },
     "submit": {
       "bracket": "Create bracket",
       "officialBracket": "Create official tournament",
       "live": "Publish tournament",
-      "league": "Publish league"
+      "league": "Publish league",
+      "winnerStays": "Create game"
     },
     "pending": "Creating…",
     "failed": "It could not be created. Try again.",
     "searching": "Searching…",
     "searchFailed": "The search failed. Try again.",
-    "noResults": "No results for “{query}”."
+    "noResults": "No results for “{query}”.",
+    "order": "Order of entry",
+    "orderHelp": "Whoever comes in last needs to win fewer duels. The order is the same for everyone who plays this tournament. “Strongest last” uses your ratings: unrated first, then from lowest to highest.",
+    "orders": {
+      "random": "Random",
+      "strong_last": "Strongest last",
+      "manual": "By hand"
+    }
   }
 }

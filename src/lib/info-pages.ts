@@ -48,7 +48,8 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-22 cubre además cargar participantes de un premio o de una lista oficial al armar un cuadro (add-tournament-entrant-sources).
   // 2026-12-23 cubre las estadísticas del torneo (add-tournament-stats) y que el cuadro de un torneo que juegas nazca con tu audiencia por defecto (add-bracket-default-audience).
   // 2026-12-24 cubre las estadísticas y «Lo coronaron» en la ficha (add-entity-tournament-stats) y «Los más coronados» en Cuadros (add-most-crowned-ranking), y que quién ve un cuadro se cambie también a medias (show-bracket-audience-always), y «Los más coronados» por género (add-crowned-by-genre).
-  help: { namespace: "info", path: "/help", updated: "2026-12-24", pendingLegalReview: false },
+  // 2026-12-26 cubre «El que gana sigue» (add-winner-stays-format), también en Privacidad y Cookies.
+  help: { namespace: "info", path: "/help", updated: "2026-12-26", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",
@@ -57,8 +58,8 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   },
   // La fecha de los Términos es también la versión que se guarda al aceptarlos (`src/lib/terms.ts`).
   terms: { namespace: "legal", path: "/terms", updated: TERMS_VERSION, pendingLegalReview: true },
-  privacy: { namespace: "legal", path: "/privacy", updated: "2026-12-24", pendingLegalReview: true },
-  cookies: { namespace: "legal", path: "/cookies", updated: "2026-12-22", pendingLegalReview: true },
+  privacy: { namespace: "legal", path: "/privacy", updated: "2026-12-26", pendingLegalReview: true },
+  cookies: { namespace: "legal", path: "/cookies", updated: "2026-12-26", pendingLegalReview: true },
   guidelines: {
     namespace: "legal",
     path: "/guidelines",

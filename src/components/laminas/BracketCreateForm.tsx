@@ -8,14 +8,15 @@ import { fromDetails, plainFace, type Entrant } from "@/components/games/entrant
 import { Choice, GameField } from "@/components/games/fields";
 import { GameCreateLayout } from "@/components/games/GameCreateLayout";
 import { PickedEntrants } from "@/components/games/PickedEntrants";
-import { BracketPreview, GroupsPreview } from "@/components/games/previews";
+import { BracketPreview, EntryPreview, GroupsPreview } from "@/components/games/previews";
 import { useCreateError } from "@/components/games/use-create-error";
 import { useDiscography, useEntrantDetails } from "@/components/games/use-entrants";
 import { useRouter } from "@/i18n/navigation";
 import { createBracket } from "@/lib/api/laminas";
 import type { LaminaCandidate } from "@/lib/api/schemas/laminas";
 import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
-import { BRACKET_MAX_SIZE, layoutSizes, type BracketLayout } from "@/lib/brackets/seed";
+import { BRACKET_MAX_SIZE, layoutSizes, ratingKey, type BracketLayout } from "@/lib/brackets/seed";
+import { ENTRY_ORDERS, entrySequence, type EntryOrder } from "@/lib/brackets/winner-stays";
 import { bracketStatus } from "@/lib/games/form-status";
 import { previewGroups, previewRounds } from "@/lib/games/preview";
 import { INSTRUMENTS, participantKind, type Instrument } from "@/lib/musicians";
@@ -28,6 +29,9 @@ import { useLaminaSource } from "./use-lamina-source";
 // armándose al lado. Los participantes salen de la discografía de un artista, de tus valoraciones, favoritos o una lista, o se eligen uno
 // por uno; siempre se crea con los elegidos, así lo que se ve es lo que queda. La siembra sale de tus notas, con la misma función que usa
 // el servidor; en un cuadro de músicos (artistas con un instrumento, obligatorio) es el orden en que se eligieron.
+//
+// «El que gana sigue» (add-winner-stays-format) se arma con las mismas fuentes: en vez del formato se elige en qué orden entran, y no admite
+// músicos ni torneos oficiales.
 
 type EntityType = "artist" | "release-group" | "recording";
 /** Lo que se elige en el formulario: los músicos son artistas con instrumento. */
@@ -58,9 +62,11 @@ const fromLamina = ({ target, score }: LaminaCandidate): Entrant => ({
 });
 
 export function BracketCreateForm({
+  game = "bracket",
   canPublishOfficial = false,
   awardNames = {},
 }: {
+  game?: "bracket" | "winnerStays";
   /** Un admin (`editorial.publish`) puede armarlo como torneo oficial de la página. */
   canPublishOfficial?: boolean;
   /** Nombre de cada premio por su identificador, en el idioma de quien mira (si falta uno, se muestra el identificador). */
@@ -68,6 +74,7 @@ export function BracketCreateForm({
 }) {
   const t = useTranslations("duels.gameForm");
   const tCreate = useTranslations("laminas.bracket.create");
+  const tChain = useTranslations("laminas.winnerStays");
   const router = useRouter();
   const [kind, setKind] = useState<Kind>("release-group");
   const [instrument, setInstrument] = useState<Instrument | null>(null);
@@ -76,7 +83,12 @@ export function BracketCreateForm({
   const [catalogTitle, setCatalogTitle] = useState<string | null>(null);
   // Cambia cuando la persona cambia el tipo: el selector de premios empieza de cero (cargar una categoría de artistas también cambia el tipo, y no).
   const [sourceKey, setSourceKey] = useState(0);
-  const [layout, setLayout] = useState<BracketLayout>("knockout");
+  const [knockoutLayout, setLayout] = useState<BracketLayout>("knockout");
+  const chain = game === "winnerStays";
+  const layout: BracketLayout = chain ? "winner_stays" : knockoutLayout;
+  const [order, setOrder] = useState<EntryOrder>("random");
+  // El orden puesto a mano cuando los elegidos salen de una fuente; los elegidos uno por uno se ordenan en su propia lista.
+  const [arranged, setArranged] = useState<readonly string[]>([]);
   const [official, setOfficial] = useState(false);
   const [artist, setArtist] = useState<Entrant | null>(null);
   const [manual, setManual] = useState<Entrant[]>([]);
@@ -127,9 +139,15 @@ export function BracketCreateForm({
     fromCatalog && catalogTitle
       ? catalogTitle
       : fromDiscography && artist
-        ? tCreate("suggestedTitle.discography", { artist: artist.title })
-        : tCreate("suggestedTitle.generic", { kind: tCreate(`kinds.${participantKind(entityType, instrument)}`) });
+        ? (chain ? tChain : tCreate)("suggestedTitle.discography", { artist: artist.title })
+        : (chain ? tChain : tCreate)("suggestedTitle.generic", { kind: tCreate(`kinds.${participantKind(entityType, instrument)}`) });
   const title = editedTitle ?? suggestion;
+  const byHand = chain && order === "manual";
+  const listed = !fromPanel && !fromDiscography;
+  const sequence =
+    byHand && !listed
+      ? [...arranged.filter((id) => roster.has(id)), ...ids.filter((id) => !arranged.includes(id))]
+      : entrySequence(ids, order === "random" ? "manual" : order, (id) => ratingKey(roster.get(id)?.score ?? null));
   const status = bracketStatus({
     count: ids.length,
     layout,
@@ -188,7 +206,7 @@ export function BracketCreateForm({
     setPending(true);
     setError(null);
     try {
-      const created = await createBracket({ title: title.trim(), entityType, ...(musicians && instrument ? { instrument } : {}), layout, source: { type: "picked", targetIds: ids }, ...(official ? { official: true } : {}) });
+      const created = await createBracket({ title: title.trim(), entityType, ...(musicians && instrument ? { instrument } : {}), layout, ...(chain ? { entryOrder: order } : {}), source: { type: "picked", targetIds: byHand ? sequence : ids }, ...(official ? { official: true } : {}) });
       router.push(`/me/cards/${created.id}`);
     } catch (reason) {
       setError(reason);
@@ -197,7 +215,7 @@ export function BracketCreateForm({
   }
 
   const limits = { min: minSize, max: BRACKET_MAX_SIZE };
-  const entrantsHelp = musicians ? (layout === "groups" ? "musicianGroups" : "musician") : layout === "groups" ? "groups" : "bracket";
+  const entrantsHelp = chain ? "winnerStays" : musicians ? (layout === "groups" ? "musicianGroups" : "musician") : layout === "groups" ? "groups" : "bracket";
   const entrantsField = {
     label: t("entrants"),
     help: t(`entrantsHelp.${entrantsHelp}`, limits),
@@ -207,17 +225,25 @@ export function BracketCreateForm({
 
   return (
     <GameCreateLayout
-      kind="bracket"
-      copy={official ? "officialBracket" : "bracket"}
+      kind={game}
+      copy={official ? "officialBracket" : game}
       title={title}
       onTitle={setEditedTitle}
       status={status}
       statusText={t(`status.${status.message}`, status.values ?? {})}
-      visibilityHelp={t(official ? "visibilityHelp.officialBracket" : "visibilityHelp.bracket")}
+      visibilityHelp={t(`visibilityHelp.${official ? "officialBracket" : game}`)}
       pending={pending}
       error={error}
       onSubmit={submit}
-      preview={layout === "groups" ? <GroupsPreview groups={previewGroups(seeds)} roster={roster} /> : <BracketPreview rounds={previewRounds(seeds)} roster={roster} />}
+      preview={
+        chain ? (
+          <EntryPreview sequence={order === "random" ? null : sequence} roster={roster} />
+        ) : layout === "groups" ? (
+          <GroupsPreview groups={previewGroups(seeds)} roster={roster} />
+        ) : (
+          <BracketPreview rounds={previewRounds(seeds)} roster={roster} />
+        )
+      }
     >
       {canPublishOfficial ? (
         <GameField label={t("publishAs")} help={t("publishAsHelp")}>
@@ -226,7 +252,7 @@ export function BracketCreateForm({
       ) : null}
 
       <GameField label={t("type")}>
-        <Choice options={KINDS.map((value) => ({ value, label: t(`types.${value}`) }))} value={kind} onChange={chooseKind} />
+        <Choice options={KINDS.filter((value) => !chain || value !== "musician").map((value) => ({ value, label: t(`types.${value}`) }))} value={kind} onChange={chooseKind} />
       </GameField>
 
       {musicians ? (
@@ -290,7 +316,7 @@ export function BracketCreateForm({
             suggestions={!musicians}
             onPick={(entrant) => setManual([...manual, entrant])}
           >
-            <PickedEntrants entrants={picks} ordered={musicians} onChange={setManual} />
+            <PickedEntrants entrants={picks} ordered={musicians || byHand} onChange={setManual} />
           </EntrantPicker>
           {instrument ? (
             <MusicianSuggestions
@@ -306,9 +332,18 @@ export function BracketCreateForm({
         </GameField>
       ) : null}
 
-      <GameField label={t("layout")} help={t("layoutHelp")}>
-        <Choice options={(["knockout", "groups"] as const).map((value) => ({ value, label: t(`layouts.${value}`) }))} value={layout} onChange={setLayout} />
-      </GameField>
+      {chain ? (
+        <GameField label={t("order")} help={t("orderHelp")}>
+          <Choice options={ENTRY_ORDERS.map((value) => ({ value, label: t(`orders.${value}`) }))} value={order} onChange={setOrder} />
+          {byHand && !listed ? (
+            <PickedEntrants entrants={sequence.map((id) => roster.get(id)!)} ordered removable={false} onChange={(next) => setArranged(next.map((entrant) => entrant.id))} />
+          ) : null}
+        </GameField>
+      ) : (
+        <GameField label={t("layout")} help={t("layoutHelp")}>
+          <Choice options={(["knockout", "groups"] as const).map((value) => ({ value, label: t(`layouts.${value}`) }))} value={knockoutLayout} onChange={setLayout} />
+        </GameField>
+      )}
     </GameCreateLayout>
   );
 }

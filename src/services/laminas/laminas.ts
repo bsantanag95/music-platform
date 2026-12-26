@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { appUser, rating, userList, userListItem } from "@/db/schema";
 import { customItemImagesOfLists, deleteImagesQuietly } from "@/services/laminas/tier-item-images";
 import { ApiError } from "@/lib/api/errors";
-import { bracketSizeOf, type BracketFormat, type BracketSize } from "@/lib/brackets/seed";
+import { bracketSizeOf, type BracketFormat } from "@/lib/brackets/seed";
 import { enrichLists, listItems, normalizeTitle, resolveListTarget, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
@@ -45,7 +45,7 @@ export interface LaminaSummary {
   /** Formato del Top N; `null` en una tier list, que tiene uno solo, y en un cuadro, que tiene tamaño. */
   format: LaminaFormat | null;
   /** Tamaño del cuadro; `null` en las demás. */
-  size: BracketSize | null;
+  size: number | null;
   /** El cuadro también admite artistas. */
   entityType: LaminaEntityType | "artist";
   audience: Audience;
