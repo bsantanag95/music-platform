@@ -159,7 +159,7 @@ describe("/explore: una sola sección de colecciones", () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", tier: "main", count: 3 }],
+      families: [{ key: "rock", axis: "sound", count: 3 }],
     });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
@@ -178,7 +178,7 @@ describe("/explore: una sola sección de colecciones", () => {
       ...empty,
       popular,
       collections: [collection("a1")],
-      families: [{ key: "rock", tier: "main", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
     });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
@@ -192,7 +192,7 @@ describe("/explore: una sola sección de colecciones", () => {
   });
 
   it("sin colecciones vigentes, el riel no se enlaza", async () => {
-    mocks.getExplorePage.mockResolvedValue({ ...empty, families: [{ key: "rock", tier: "main", count: 3 }] });
+    mocks.getExplorePage.mockResolvedValue({ ...empty, families: [{ key: "rock", axis: "sound", count: 3 }] });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
     const nav = findAll(element, ExploreJumpNav)[0]?.props as { items: { id: string }[] } | undefined;
@@ -207,7 +207,7 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
   it("pinta las décadas en la línea de tiempo, de la más reciente a la más antigua, y las anteriores a 1950 van juntas", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
-      families: [{ key: "rock", tier: "main", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
       decades: [card(2020, ["a", "b"]), card(1990), card(1950), card(1940), card(1890)],
     });
 
@@ -226,11 +226,11 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
     expect(timeline.earlierLabel).toBe("beforeDecade");
   });
 
-  it("géneros: las seis primeras principales en grande y el resto en el índice, con las secundarias al final", async () => {
-    const fam = (key: string, tier: "main" | "more" = "main") => ({ key, tier, count: 3, covers: [] });
+  it("géneros: los seis primeros sonidos en grande y el resto en el índice, con las escenas y las otras formas al final", async () => {
+    const fam = (key: string, axis: "sound" | "scene" | "other" = "sound") => ({ key, axis, count: 3, covers: [] });
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
-      families: [fam("rock"), fam("metal"), fam("punk"), fam("pop"), fam("electronic"), fam("hip-hop"), fam("rnb"), fam("jazz"), fam("world", "more")],
+      families: [fam("rock"), fam("metal"), fam("punk"), fam("pop"), fam("electronic"), fam("hip-hop"), fam("rnb"), fam("jazz"), fam("korean", "scene"), fam("religious", "other")],
     });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
@@ -238,14 +238,14 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
 
     expect(section.big.map((f) => f.key)).toEqual(["rock", "metal", "punk", "pop", "electronic", "hip-hop"]);
     expect(section.big[0]!.href).toBe("/explore?familia=rock");
-    expect(section.index.map((f) => f.key)).toEqual(["rnb", "jazz", "world"]);
+    expect(section.index.map((f) => f.key)).toEqual(["rnb", "jazz", "korean", "religious"]);
   });
 
   it("la navegación rápida enlaza Décadas justo después de Géneros", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", tier: "main", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
       newReleases: [{ id: "n1", title: "Nuevo", coverThumbUrl: null, firstReleaseDate: "2026-11-10" }],
       decades: [card(2020)],
     });
@@ -604,7 +604,7 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", tier: "main", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
       newReleases: [album("n1", "2026-11-10")],
       upcoming: [album("u1", soon)],
     });
@@ -633,7 +633,7 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", tier: "main", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
       decades: [{ decade: 2020, count: 1, covers: [] }],
       topRated: [{ id: "t1", title: "Top", coverThumbUrl: null, avgStars: 4.5 }],
     });

@@ -535,7 +535,7 @@ async function entityPlayerStats(
       and(
         eq(tournamentEntry.ref, entityId),
         eq(tournament.entityType, entityType),
-        // «El que gana sigue» no se suma: su campeón puede haber ganado un solo duelo (ADR 0097).
+        // «El que gana sigue» no se suma: su campeón puede haber ganado un solo duelo (ADR 0098).
         not(eq(tournament.format, "winner_stays")),
         hasPage(),
         gte(tournament.plays, COMMUNITY_MIN_PLAYS),

@@ -135,7 +135,7 @@ export async function recomputeTournament(id: string): Promise<void> {
       });
     }
     if (row.format === "winner_stays") {
-      // Sin cuadro de la comunidad (ADR 0097): una partida simulada dependería sobre todo del orden. El campeón es el que más partidas ganó.
+      // Sin cuadro de la comunidad (ADR 0098): una partida simulada dependería sobre todo del orden. El campeón es el que más partidas ganó.
       const { finished, byParticipant, champion } = winnerStaysStats(refs, statsBrackets);
       const stats: StoredTournamentStats = {
         finished,

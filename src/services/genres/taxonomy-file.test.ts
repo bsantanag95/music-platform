@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import taxonomyJson from "../../../data/genres/taxonomy.json";
 import { GENRES } from "@/lib/music-identity";
+import { curation } from "../../../data/genres/curation";
+import approved from "./approved-scenes.json";
 import { FAMILY_KEYS, GENRE_FAMILIES } from "./families";
 import { GENRE_SLUG_PATTERN } from "./slug";
-import type { TaxonomyFile } from "./taxonomy-build";
+import { recomputeFamilies, type TaxonomyFile } from "./taxonomy-build";
 
 // Contrato del archivo versionado `data/genres/taxonomy.json` (openspec: add-genre-taxonomy):
 // cada regeneración tiene que seguir cumpliendo estas decisiones de producto.
@@ -30,15 +32,41 @@ describe("data/genres/taxonomy.json", () => {
     }
   });
 
-  it("todo estilo tiene familia; descriptores y ocultos no", () => {
-    for (const g of taxonomy.genres) {
-      if (g.kind === "style") expect(g.families.length, g.name).toBeGreaterThan(0);
-      else expect(g.families, g.name).toEqual([]);
-    }
+  it("descriptores y ocultos no tienen familia, y los únicos estilos sin ella son los revisados", () => {
+    for (const g of taxonomy.genres) if (g.kind !== "style") expect(g.families, g.name).toEqual([]);
+    const orphans = taxonomy.genres.filter((g) => g.kind === "style" && g.families.length === 0).map((g) => g.name);
+    // Un género nuevo sin familia no es un error, pero hay que mirarlo antes de sumarlo a esta lista (ADR 0097).
+    expect(orphans.sort()).toEqual([
+      "demostyle",
+      "folkhop",
+      "football chant",
+      "hopepunk",
+      "mataali",
+      "pala",
+      "puxa",
+      "rhumba",
+      "shanto",
+      "west coast swing",
+      "whistling",
+    ]);
   });
 
-  it("ninguna familia principal queda vacía", () => {
-    for (const family of GENRE_FAMILIES.filter((f) => f.tier === "main")) {
+  it("está al día con la curaduría (si falla: scripts/build-genre-taxonomy.ts --families-only)", () => {
+    const { file, errors } = recomputeFamilies(taxonomy, curation);
+    expect(errors).toEqual([]);
+    expect(file.genres.filter((g, i) => g.families.join() !== taxonomy.genres[i]!.families.join()).map((g) => g.name)).toEqual([]);
+  });
+
+  it.each([["reggae", approved.sound.reggae] as const, ...Object.entries(approved.scenes)])(
+    "%s coincide con la lista aprobada",
+    (key, names) => {
+      const inFamily = taxonomy.genres.filter((g) => (g.families as string[]).includes(key)).map((g) => g.name);
+      expect(inFamily.sort()).toEqual([...names].sort());
+    },
+  );
+
+  it("ninguna familia queda vacía", () => {
+    for (const family of GENRE_FAMILIES) {
       expect(taxonomy.genres.some((g) => g.families.includes(family.key)), family.key).toBe(true);
     }
   });
@@ -46,11 +74,15 @@ describe("data/genres/taxonomy.json", () => {
   it.each([
     ["trap latino", ["hip-hop", "latin"]],
     ["cumbia", ["latin"]],
-    ["reggaeton", ["latin"]],
-    ["bossa nova", ["brazilian"]],
-    ["mpb", ["brazilian"]],
-    ["flamenco", ["folk"]],
-    ["nueva canción española", ["folk"]],
+    ["reggaeton", ["hip-hop", "latin"]],
+    ["bossa nova", ["jazz", "brazilian"]],
+    ["mpb", ["pop", "brazilian"]],
+    ["flamenco", ["folk", "iberian"]],
+    ["nueva canción española", ["folk", "iberian"]],
+    ["k-pop", ["pop", "electronic", "hip-hop", "rnb", "korean"]],
+    ["reggae", ["reggae"]],
+    ["soca", ["caribbean"]],
+    ["afrobeats", ["pop", "rnb", "african"]],
     ["blackgaze", ["rock", "metal"]],
     ["shoegaze", ["rock"]],
   ])("%s pertenece a %j", (name, families) => {

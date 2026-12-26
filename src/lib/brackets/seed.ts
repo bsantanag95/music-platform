@@ -10,7 +10,7 @@
 // siembras que faltan no existen, y el que les toca en primera ronda pasa sin jugar: ese cruce lleva `bye`, un solo participante y el
 // ganador ya puesto. No se guarda ni se elige, y no cuenta como cruce resuelto ni como voto.
 //
-// «El que gana sigue» (add-winner-stays-format, ADR 0097): cada duelo es una ronda con un solo cruce (`./winner-stays.ts`) y el orden de los
+// «El que gana sigue» (add-winner-stays-format, ADR 0098): cada duelo es una ronda con un solo cruce (`./winner-stays.ts`) y el orden de los
 // participantes es el de entrada. Admite cualquier número de 4 a 64.
 
 import { groupQualifiers, groupStageMatches } from "./groups";

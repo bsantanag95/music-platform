@@ -585,7 +585,7 @@ Auditoría y mockups en `mockups/profile-tournaments-2026-12/`; elegida la **A �
 - **No entra:** ranking por persona o por período (el año quedó fuera: con pocos torneos los rankings serían casi vacíos); ligas y torneos
   en vivo.
 
-## «El que gana sigue» (`add-winner-stays-format`, 2026-12-26, ADR 0097)
+## «El que gana sigue» (`add-winner-stays-format`, 2026-12-26, ADR 0098)
 
 El juego de «¿X o Y?» de las redes: quien gana se queda y entra el siguiente a retarlo, hasta que no queda nadie. Reglas en
 `business-rules.md`; maquetas en `mockups/winner-stays-2026-12` (elegida la B, «Torre»).

@@ -1,8 +1,9 @@
-# ADR 0097 — «El que gana sigue» es un tercer formato del cuadro
+# ADR 0098 — «El que gana sigue» es un tercer formato del cuadro
 
 ## Estado
 
 Aceptado (2026-12-26). Amplía los ADR 0083 (torneo como conjunto fijo de participantes) y 0084 (grupos + eliminación) sin cambiar sus reglas.
+El comentario de la migración `0129` lo cita como «ADR 0097»: se renumeró al integrarse, y una migración aplicada no se edita.
 
 ## Contexto
 

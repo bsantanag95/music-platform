@@ -2627,7 +2627,7 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
 - `GET /api/me/cards` lista los cuadros con `kind: 'bracket'`, `format` nulo y `size`.
 - `GET|PATCH|DELETE /api/me/cards/[id]` de un cuadro: `PATCH` con `{ title?, audience? }`; abrir la audiencia respeta la suspensión social.
 - `PUT /api/me/cards/[id]/seeds` con `{ itemIds }` (de 4 a 64): la nueva siembra; debe traer exactamente los ítems del cuadro (`VALIDATION_ERROR` si no).
-- `layout: 'winner_stays'` («El que gana sigue», `add-winner-stays-format`, ADR 0097): admite de 4 a 64 participantes sin completar un tamaño (`size` es su número) y
+- `layout: 'winner_stays'` («El que gana sigue», `add-winner-stays-format`, ADR 0098): admite de 4 a 64 participantes sin completar un tamaño (`size` es su número) y
   `entryOrder?` (`random` por defecto, `strong_last` o `manual`). Con `instrument` u `official` → `VALIDATION_ERROR`. `BracketDetail.layout` y
   `BracketDetail.entryOrder` (nulo en los demás formatos) lo dicen; `items` va en el orden de entrada. El duelo *i* es `{ round: i, slot: 0 }`; cambiar uno borra
   todos los posteriores. `PUT …/seeds` → `VALIDATION_ERROR`; `PUT …/participants` vuelve a ordenar según `entryOrder`.

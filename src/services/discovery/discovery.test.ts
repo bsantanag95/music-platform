@@ -13,6 +13,7 @@ import {
   featuredActiveCondition,
   listFeaturedCollections,
   FAMILY_COUNTS_TTL_MS,
+  listExploreFamilies,
   listGenreFamilies,
   resetGenreFamiliesCache,
   listNewAlbums,
@@ -366,18 +367,20 @@ describe("listGenreFamilies", () => {
     mocks.db.execute.mockReset();
   });
 
-  it("ordena las familias como la interfaz, con su tier y sus carátulas, y omite las que no tienen álbumes", async () => {
+  it("ordena las familias como la interfaz, con su eje y sus carátulas, y omite las que no tienen álbumes", async () => {
     mocks.familyCovers.mockResolvedValue(new Map([["rock", ["r1", "r2"]], ["jazz", ["j1"]]]));
-    mocks.db.execute.mockResolvedValue([
-      { key: "latin", count: 4 },
-      { key: "rock", count: 12 },
-      { key: "world", count: 1 },
-      { key: "jazz", count: 0 },
-    ]);
+    mocks.db.execute
+      .mockResolvedValueOnce([
+        { key: "latin", count: 4 },
+        { key: "rock", count: 12 },
+        { key: "religious", count: 1 },
+        { key: "jazz", count: 0 },
+      ])
+      .mockResolvedValueOnce([{ key: "latin", artists: 2 }]);
     await expect(listGenreFamilies()).resolves.toEqual([
-      { key: "rock", tier: "main", count: 12, covers: ["r1", "r2"] },
-      { key: "latin", tier: "main", count: 4, covers: [] },
-      { key: "world", tier: "more", count: 1, covers: [] },
+      { key: "rock", axis: "sound", count: 12, sceneArtists: null, covers: ["r1", "r2"] },
+      { key: "latin", axis: "scene", count: 4, sceneArtists: 2, covers: [] },
+      { key: "religious", axis: "other", count: 1, sceneArtists: null, covers: [] },
     ]);
   });
 
@@ -385,7 +388,7 @@ describe("listGenreFamilies", () => {
     mocks.familyCovers.mockResolvedValue(new Map());
     mocks.db.execute.mockResolvedValue([{ key: "rock", count: 12 }]);
 
-    await expect(listGenreFamilies()).resolves.toEqual([{ key: "rock", tier: "main", count: 12, covers: [] }]);
+    await expect(listGenreFamilies()).resolves.toEqual([{ key: "rock", axis: "sound", count: 12, sceneArtists: null, covers: [] }]);
   });
 
   it("cuenta una vez y sirve el conteo desde la caché hasta que vence (fix-db-high-priority, D2)", async () => {
@@ -395,10 +398,10 @@ describe("listGenreFamilies", () => {
 
     await listGenreFamilies(start);
     await listGenreFamilies(start + FAMILY_COUNTS_TTL_MS * (1 - DEFAULT_TTL_JITTER) - 1);
-    expect(mocks.db.execute).toHaveBeenCalledTimes(1);
+    expect(mocks.db.execute).toHaveBeenCalledTimes(2);
 
     await listGenreFamilies(start + FAMILY_COUNTS_TTL_MS);
-    expect(mocks.db.execute).toHaveBeenCalledTimes(2);
+    expect(mocks.db.execute).toHaveBeenCalledTimes(4);
   });
 
   it("deduplica por hash, sin count(DISTINCT ...)", async () => {
@@ -416,8 +419,31 @@ describe("listGenreFamilies", () => {
     mocks.db.execute.mockRejectedValueOnce(new Error("caída")).mockResolvedValue([{ key: "rock", count: 3 }]);
 
     await expect(listGenreFamilies(5)).resolves.toEqual([]);
-    await expect(listGenreFamilies(6)).resolves.toEqual([{ key: "rock", tier: "main", count: 3, covers: [] }]);
+    await expect(listGenreFamilies(6)).resolves.toEqual([{ key: "rock", axis: "sound", count: 3, sceneArtists: null, covers: [] }]);
     spy.mockRestore();
+  });
+
+  it("`/explore` ofrece una escena solo desde cinco artistas; los sonidos y las otras formas, siempre", async () => {
+    mocks.familyCovers.mockResolvedValue(new Map());
+    mocks.db.execute
+      .mockResolvedValueOnce(["blues", "korean", "african", "brazilian", "spoken"].map((key) => ({ key, count: 40 })))
+      .mockResolvedValueOnce([
+        { key: "korean", artists: 5 },
+        { key: "african", artists: 4 },
+      ]);
+    expect((await listExploreFamilies()).map((f) => f.key)).toEqual(["blues", "korean", "spoken"]);
+    // Las demás pantallas reciben todas las que tienen álbumes.
+    expect((await listGenreFamilies()).map((f) => f.key)).toEqual(["blues", "korean", "brazilian", "african", "spoken"]);
+  });
+
+  it("para la escena de un artista cuentan sus tres primeros géneros de estilo", async () => {
+    mocks.familyCovers.mockResolvedValue(new Map());
+    mocks.db.execute.mockResolvedValue([]);
+    await listGenreFamilies();
+    const query = new PgDialect().sqlToQuery(mocks.db.execute.mock.calls[1]![0] as SQL);
+    expect(query.sql).toMatch(/PARTITION BY s\.artist_id ORDER BY s\.position/);
+    expect(query.sql).toMatch(/top\.rn <= \$1/);
+    expect(query.params).toEqual([3]);
   });
 });
 
