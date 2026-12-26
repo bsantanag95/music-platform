@@ -105,8 +105,11 @@ async function railListIds(): Promise<Set<string>> {
   return new Set(rows.map((row) => row.id));
 }
 
-/** Todas las filas de `user_list_featured`, con su estado frente al riel. */
-export async function listFeaturedAdmin(now = new Date()): Promise<FeaturedAdminRow[]> {
+/**
+ * Todas las filas de `user_list_featured`, con su estado frente al riel. Si venció o aún no empieza lo decide la base, como en el riel:
+ * con la hora de Node, un desfase de milisegundos entre los dos relojes mostraba vigente la colección que se acababa de quitar.
+ */
+export async function listFeaturedAdmin(): Promise<FeaturedAdminRow[]> {
   const [rows, inRail] = await Promise.all([
     db
       .select({
@@ -124,6 +127,8 @@ export async function listFeaturedAdmin(now = new Date()): Promise<FeaturedAdmin
         weight: userListFeatured.weight,
         startsAt: userListFeatured.startsAt,
         expiresAt: userListFeatured.expiresAt,
+        expired: sql<boolean>`coalesce(${userListFeatured.expiresAt} <= now(), false)`,
+        scheduled: sql<boolean>`${userListFeatured.startsAt} > now()`,
         itemCount: sql<number>`(select count(*)::int from ${userListItem} where ${userListItem.listId} = ${userList.id})`,
       })
       .from(userListFeatured)
@@ -133,10 +138,9 @@ export async function listFeaturedAdmin(now = new Date()): Promise<FeaturedAdmin
   ]);
 
   const result = rows.map<FeaturedAdminRow>((row) => {
-    const expired = row.expiresAt !== null && row.expiresAt.getTime() <= now.getTime();
     let status: FeaturedStatus;
-    if (expired) status = "expired";
-    else if (row.startsAt.getTime() > now.getTime()) status = "scheduled";
+    if (row.expired) status = "expired";
+    else if (row.scheduled) status = "scheduled";
     else if (row.moderationStatus !== "visible") status = "hidden";
     else if (row.audience !== "public") status = "not_public";
     else if (row.source === "curated" && (!row.isOfficial || row.officialWithdrawnAt)) status = "withdrawn";
@@ -156,7 +160,7 @@ export async function listFeaturedAdmin(now = new Date()): Promise<FeaturedAdmin
       expiresAt: row.expiresAt?.toISOString() ?? null,
       itemCount: Number(row.itemCount),
       status,
-      orderable: !expired,
+      orderable: !row.expired,
     };
   });
   // Las vencidas al final; el resto conserva el orden del riel.
@@ -246,9 +250,8 @@ export async function featureList(actorId: string, listId: string, options: Feat
     throw new ApiError("VALIDATION_ERROR", 400, "La familia de la colección no es válida");
   }
 
-  const startsAt = options.startsAt ?? new Date();
   const expiresAt = options.expiresAt ?? null;
-  assertSchedule(startsAt, expiresAt);
+  assertSchedule(options.startsAt ?? new Date(), expiresAt);
   const [last] = await db
     .select({ next: sql<number>`coalesce(max(${userListFeatured.rank}), 0) + 1` })
     .from(userListFeatured);
@@ -258,7 +261,8 @@ export async function featureList(actorId: string, listId: string, options: Feat
     weight: options.weight ?? 0,
     source: "curated",
     family: options.family,
-    startsAt,
+    // Sin fecha, empieza ahora según la base (`DEFAULT now()`): el riel compara con ese mismo reloj.
+    ...(options.startsAt ? { startsAt: options.startsAt } : {}),
     expiresAt,
   });
   await recordEditorialAction(listId, actorId, "feature");

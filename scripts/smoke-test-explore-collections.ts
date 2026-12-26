@@ -634,7 +634,10 @@ async function main() {
       !(await listCollectionArchive({ family: "awards" })).collections.some((c) => c.id === octoberId),
       "el filtro por familia excluye las de otra familia",
     );
-    check(archive.collections.every((c) => c.endedAt <= new Date().toISOString()), "todo lo archivado ya venció");
+    // Con la hora de la base, que es la que vence las colecciones: la de Node puede ir unos milisegundos atrás.
+    const [clock] = await db.execute<{ now: string }>(sql`select now()::text as now`);
+    const dbNow = new Date(clock!.now).toISOString();
+    check(archive.collections.every((c) => c.endedAt <= dbNow), "todo lo archivado ya venció");
     await db.update(userList).set({ audience: "private" }).where(eq(userList.id, octoberId));
     check(
       !(await listCollectionArchive({ family: "discovery" })).collections.some((c) => c.id === octoberId),

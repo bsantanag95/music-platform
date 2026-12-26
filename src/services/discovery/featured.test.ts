@@ -13,6 +13,7 @@ vi.mock("@/services/lists/editorial", () => ({ recordEditorialAction: vi.fn() })
 
 import {
   featureList,
+  listFeaturedAdmin,
   pauseTemplate,
   reorderFeatured,
   resumeTemplate,
@@ -46,6 +47,56 @@ describe("escrituras de destacadas: permisos", () => {
 
     expect(mocks.requirePermissionForUser).toHaveBeenCalledWith("u", "editorial.publish");
     for (const method of Object.values(mocks.db)) expect(method).not.toHaveBeenCalled();
+  });
+});
+
+describe("listFeaturedAdmin: vigencia según la base", () => {
+  const row = (listId: string, patch: Record<string, unknown>) => ({
+    listId,
+    id: listId, // lo lee la consulta del riel
+    title: listId,
+    audience: "public",
+    moderationStatus: "visible",
+    isOfficial: false,
+    officialWithdrawnAt: null,
+    source: "template",
+    templateKey: "new-releases",
+    periodKey: "2026",
+    family: "releases",
+    rank: 1,
+    weight: 0,
+    startsAt: new Date(Date.now() - 60_000),
+    expiresAt: null,
+    expired: false,
+    scheduled: false,
+    itemCount: 6,
+    ...patch,
+  });
+
+  function selectReturns(rows: unknown[]) {
+    const query: Record<string, unknown> = {};
+    for (const method of ["from", "innerJoin", "where", "orderBy", "limit"]) query[method] = () => query;
+    query.then = (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve);
+    mocks.db.select.mockReturnValue(query);
+  }
+
+  it("no compara con la hora de Node: un reloj desfasado no cambia el estado", async () => {
+    const ahead = new Date(Date.now() + 60_000);
+    selectReturns([
+      // Vencida para la base, cuyo reloj va adelantado: con la hora de Node seguiría vigente.
+      row("vencida", { expiresAt: ahead, expired: true }),
+      // Ya empezada para la base: con la hora de Node saldría programada.
+      row("vigente", { startsAt: ahead }),
+      row("programada", { scheduled: true }),
+    ]);
+
+    const rows = await listFeaturedAdmin();
+
+    expect(rows.map((item) => [item.listId, item.status, item.orderable])).toEqual([
+      ["vigente", "in_rail", true],
+      ["programada", "scheduled", true],
+      ["vencida", "expired", false],
+    ]);
   });
 });
 
