@@ -2164,17 +2164,17 @@ export const genreRelation = pgTable(
   ],
 );
 
-/** Las 20 familias curadas, insertadas por la migración 0056; sus nombres viven en `messages/*`. */
+/** Las 30 familias curadas con su eje (migraciones 0056 y 0130, ADR 0097); sus nombres viven en `messages/*`. */
 export const genreFamily = pgTable(
   "genre_family",
   {
     key: text("key").primaryKey(),
-    tier: text("tier").$type<"main" | "more">().notNull(),
+    axis: text("axis").$type<"sound" | "scene" | "other">().notNull(),
     position: smallint("position").notNull().unique(),
   },
   (t) => [
     check("chk_genre_family_key", sql`${t.key} ~ '^[a-z]+(-[a-z]+)*$'`),
-    check("chk_genre_family_tier", sql`${t.tier} IN ('main','more')`),
+    check("chk_genre_family_axis", sql`${t.axis} IN ('sound','scene','other')`),
     check("chk_genre_family_position", sql`${t.position} > 0`),
   ],
 );

@@ -58,6 +58,11 @@ describe("collectionTitle", () => {
     expect(collectionTitle("genre-spotlight", "2026-W07-hip-hop", "en", FALLBACK)).toBe("Getting into Hip hop");
   });
 
+  it("una familia retirada conserva su nombre en las colecciones archivadas", () => {
+    expect(collectionTitle("genre-spotlight", "2026-W43-world", "es", FALLBACK)).toBe("Para entrar a Del mundo");
+    expect(collectionTitle("genre-spotlight", "2026-W43-world", "en", FALLBACK)).toBe("Getting into World");
+  });
+
   it("una familia desconocida usa su clave", () => {
     expect(collectionTitle("genre-spotlight", "2026-W43-nueva", "es", FALLBACK)).toBe("Para entrar a nueva");
   });

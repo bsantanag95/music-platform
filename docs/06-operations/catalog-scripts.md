@@ -127,7 +127,7 @@ regenerarla para tomar géneros nuevos de MusicBrainz (propuesta: trimestral o a
 ### `scripts/build-genre-taxonomy.ts` (offline, solo al actualizar la taxonomía)
 
 Genera `data/genres/taxonomy.json` desde el **dump core** de MusicBrainz (CC0) y las etiquetas en
-español de Wikidata (P8052), aplicando la curaduría de `data/genres/curation.ts` (familias,
+español de Wikidata (P8052), aplicando la curaduría de `data/genres/curation.ts` (familias, escenas,
 huérfanos, descriptores, ocultos y nombres corregidos). No toca la base y no necesita
 `DATABASE_URL`; requiere `WIKIMEDIA_USER_AGENT`.
 
@@ -146,15 +146,24 @@ tsx --env-file=.env scripts/build-genre-taxonomy.ts --dump <carpeta>
 ```
 
 Falla sin escribir si la curaduría nombra un género que ya no existe (MusicBrainz lo renombró o
-borró), si una familia principal queda vacía o si cambió la forma del dump. Conserva el slug de
-cada MBID del archivo anterior. El reporte lista las raíces nuevas sin mapear (caen en "Del
-mundo"). Revisar el diff de `taxonomy.json` (un género por línea), commitear y cargar.
+borró), si un sonido o una escena queda vacío o si cambió la forma del dump. Conserva el slug de
+cada MBID del archivo anterior. El reporte lista los géneros sin familia (ADR 0097): conviene mirarlos,
+pero no es un error. Revisar el diff de `taxonomy.json` (un género por línea), commitear y cargar.
+
+**Cambiar solo familias o escenas no necesita el dump ni red**: tras editar `roots`, `overrides` o `scenes`, este modo recalcula las
+familias del `taxonomy.json` versionado sin tocar nombres, slugs ni relaciones. Si el cambio mete o saca un género de una escena, hay que
+actualizar también `src/services/genres/approved-scenes.json`: un test compara los dos.
+
+```bash
+tsx --env-file=.env scripts/build-genre-taxonomy.ts --families-only --dry-run
+tsx --env-file=.env scripts/build-genre-taxonomy.ts --families-only
+```
 
 ### `scripts/load-genre-taxonomy.ts`
 
 Aplica `data/genres/taxonomy.json` a la base: upsert por MBID solo de lo que cambió, relaciones
 y pertenencias a familias por diferencia, y los géneros que ya no vienen en el archivo quedan
-ocultos (no se borran). Idempotente. Correr después de `pnpm run db:migrate` (migración `0056`)
+ocultos (no se borran). Idempotente. Correr después de `pnpm run db:migrate` (migraciones `0056` y `0130`)
 y cada vez que se regenera la taxonomía.
 
 ```bash

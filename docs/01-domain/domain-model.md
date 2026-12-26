@@ -62,8 +62,9 @@ Las versiones de una misma canción se conectan por su **Obra** (la composición
 Un **Género** es un estilo de la lista oficial de MusicBrainz ("shoegaze", "rock progresivo",
 "cumbia"), con su jerarquía: puede ser subgénero de otro (shoegaze de rock), fusión de varios
 (blackgaze de black metal y shoegaze) o estar influido por otros. Una **Familia** agrupa géneros
-para el usuario común (Rock, Electrónica, Latina…): son 20, curadas, y un género puede pertenecer
-a varias (trap latino es Hip hop y Latina). Así el detalle queda para el especialista y la
+para el usuario común: son 30, curadas, y cada una es un **sonido** (Rock, Electrónica), una **escena** —la música de un lugar o
+una cultura (Latina, K-pop y Corea)— u **otra forma** (Religiosa, Palabra y escena). Un género puede pertenecer a varias (trap
+latino es Hip hop y Latina) o a ninguna (ADR 0097). Así el detalle queda para el especialista y la
 familia para la navegación general.
 
 Algunas etiquetas no son estilos sino **descriptores** de un álbum (Instrumental, Navideña,

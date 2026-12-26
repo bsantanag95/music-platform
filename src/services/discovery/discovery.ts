@@ -18,7 +18,7 @@ import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
 import { COLLECTION_FAMILIES, type CollectionFamily } from "./collections/families";
 import { escapeLike } from "@/services/catalog/search/normalize";
-import { GENRE_FAMILIES, type FamilyKey, type FamilyTier } from "@/services/genres/families";
+import { GENRE_FAMILIES, type FamilyAxis, type FamilyKey } from "@/services/genres/families";
 import { albumInFamily, albumInGenreTree, findStyleGenreBySlug, parseFamilyKey } from "@/services/genres/read";
 import { enrichLists } from "@/services/lists/lists";
 import { listDecadeCovers } from "./decade-covers";
@@ -88,8 +88,10 @@ export interface DecadeCard extends DecadeBucket {
 
 export interface FamilyBucket {
   key: FamilyKey;
-  tier: FamilyTier;
+  axis: FamilyAxis;
   count: number; // álbumes con algún género efectivo de la familia (solo para omitir las vacías: no se muestra)
+  /** Escenas: artistas que la tienen entre sus primeros géneros (solo decide si aparece en `/explore`: no se muestra). `null` en el resto. */
+  sceneArtists: number | null;
   /** Hasta 4 carátulas de discos de estudio de la familia para su tarjeta; vacío si no hay ninguna. */
   covers: string[];
 }
@@ -563,12 +565,43 @@ async function queryFamilyCounts(): Promise<Map<string, number>> {
   return new Map(rows.map((row) => [row.key, Number(row.count)]));
 }
 
-// El número solo ordena y oculta familias vacías: unas horas de retraso no se notan (como los géneros y las carátulas de
-// familia, `family-genres.ts` y `family-covers.ts`).
-const familyCountsCache = createTtlCache<Map<string, number>>({
+/** Cuántos géneros de un artista cuentan para su escena: los mismos tres que heredan sus álbumes (migración 0060). */
+const SCENE_GENRES_PER_ARTIST = 3;
+
+/** Artistas que hacen falta para que una escena aparezca en `/explore`: con menos, la sección es un listado de uno o dos nombres. */
+export const MIN_ARTISTS_FOR_SCENE = 5;
+
+/** Artistas por escena, según sus primeros géneros de estilo: un género secundario (reggae en Sting, quinto) no define su escena. */
+async function querySceneArtists(): Promise<Map<string, number>> {
+  const rows = await db.execute<{ key: string; artists: number }>(sql`
+    SELECT m.family_key AS key, count(DISTINCT top.artist_id)::int AS artists
+    FROM (
+      SELECT s.artist_id, s.genre_id, row_number() OVER (PARTITION BY s.artist_id ORDER BY s.position) AS rn
+      FROM artist_genre_seed s
+      JOIN genre g ON g.id = s.genre_id AND g.kind = 'style'
+    ) top
+    JOIN genre_family_member m ON m.genre_id = top.genre_id
+    JOIN genre_family f ON f.key = m.family_key AND f.axis = 'scene'
+    WHERE top.rn <= ${SCENE_GENRES_PER_ARTIST}
+    GROUP BY m.family_key
+  `);
+  return new Map(rows.map((row) => [row.key, Number(row.artists)]));
+}
+
+interface FamilyCounts {
+  albums: Map<string, number>;
+  sceneArtists: Map<string, number>;
+}
+
+// Los números solo ocultan familias: unas horas de retraso no se notan (como los géneros y las carátulas de familia,
+// `family-genres.ts` y `family-covers.ts`).
+const familyCountsCache = createTtlCache<FamilyCounts>({
   ttlMs: FAMILY_COUNTS_TTL_MS,
-  load: queryFamilyCounts,
-  onError: () => new Map(),
+  load: async () => {
+    const [albums, sceneArtists] = await Promise.all([queryFamilyCounts(), querySceneArtists()]);
+    return { albums, sceneArtists };
+  },
+  onError: () => ({ albums: new Map(), sceneArtists: new Map() }),
   errorLabel: "No se pudo contar los álbumes de las familias de géneros",
 });
 
@@ -583,9 +616,19 @@ export function resetGenreFamiliesCache(): void {
  */
 export async function listGenreFamilies(now: number = Date.now()): Promise<FamilyBucket[]> {
   const [counts, covers] = await Promise.all([familyCountsCache.get(now), listFamilyCovers()]);
-  return GENRE_FAMILIES.map((f) => ({ key: f.key, tier: f.tier, count: counts.get(f.key) ?? 0, covers: covers.get(f.key) ?? [] })).filter(
-    (f) => f.count > 0,
-  );
+  return GENRE_FAMILIES.map((f) => ({
+    key: f.key,
+    axis: f.axis,
+    count: counts.albums.get(f.key) ?? 0,
+    sceneArtists: f.axis === "scene" ? (counts.sceneArtists.get(f.key) ?? 0) : null,
+    covers: covers.get(f.key) ?? [],
+  })).filter((f) => f.count > 0);
+}
+
+/** Las que ofrece `/explore`, en la portada y en «Otras familias»: una escena, solo con `MIN_ARTISTS_FOR_SCENE` artistas o más. */
+export async function listExploreFamilies(now: number = Date.now()): Promise<FamilyBucket[]> {
+  const families = await listGenreFamilies(now);
+  return families.filter((f) => f.sceneArtists === null || f.sceneArtists >= MIN_ARTISTS_FOR_SCENE);
 }
 
 /**
@@ -719,7 +762,7 @@ export async function getExplorePage(): Promise<ExplorePage> {
     listNewReleases(),
     listUpcomingReleases(),
     listDecadeCards(),
-    listGenreFamilies(),
+    listExploreFamilies(),
     listTopRated(),
     listPopularSection(),
   ]);

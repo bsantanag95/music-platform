@@ -36,9 +36,13 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
 - Los géneros son los de la lista oficial de MusicBrainz (taxonomía CC0), con su jerarquía
   ("subgénero de", "fusión de", "influido por"). Nunca se usan los votos ni las etiquetas de
   MusicBrainz por artista o álbum (CC BY-NC-SA).
-- Cada género pertenece a una o más de 20 **familias** curadas (17 principales y 3 secundarias).
-  Latina agrupa Latinoamérica y el Caribe hispano; la música de España va a Folk y cantautor; la
-  brasileña es familia propia. Un género sin familia asignable cae en "Del mundo".
+- Los géneros se agrupan en 30 **familias** curadas, cada una con un solo **eje** (ADR 0097): **sonido** (15, cómo suena la música),
+  **escena** (13, la música de un lugar o una cultura) y **otras formas** (2, Religiosa y Palabra y escena). Si algo se hace en todo el
+  mundo y sigue siendo lo mismo es un sonido (reggae); si nombra la música de un lugar es una escena (samba).
+- Un género puede tener varias familias, también de ejes distintos (k-pop es Pop y K-pop y Corea), o **ninguna**: no hay una familia que
+  haga de cajón. Sin familia conserva su página y se encuentra por búsqueda.
+- La escena es del género, nunca del país del artista. Latina agrupa Latinoamérica y el Caribe hispano; España y Portugal tienen la suya.
+- `/explore` ofrece una escena solo si al menos 5 artistas tienen un género suyo entre sus 3 primeros; su dirección abre siempre.
 - Los **descriptores** (Instrumental, Navideña, Orquestal, Banda sonora) no son estilos: nunca
   cuentan como géneros de un álbum. Los géneros **ocultos** no se muestran ni cuentan.
 - Los géneros de artistas y álbumes son **semillas** de Wikidata (P136), a las que se llega solo

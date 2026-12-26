@@ -6,7 +6,9 @@ import { GENRE_FAMILIES } from "@/services/genres/families";
 import {
   DUMP_TABLES,
   buildTaxonomy,
+  recomputeFamilies,
   serializeTaxonomy,
+  type BuildResult,
   type DumpTable,
   type TaxonomyFile,
   type WikidataGenreLabel,
@@ -25,10 +27,14 @@ import { wikimedia } from "@/services/wikimedia/client";
  *
  * Uso:
  *   tsx --env-file=.env scripts/build-genre-taxonomy.ts --dump <carpeta extraída> [--dry-run]
+ *   tsx --env-file=.env scripts/build-genre-taxonomy.ts --families-only [--dry-run]
+ *
+ * `--families-only` recalcula las familias del `taxonomy.json` versionado con la curaduría actual, sin dump ni red: es lo que hace
+ * falta tras tocar `roots`, `overrides` o `scenes`. El dump solo se necesita para traer géneros o relaciones nuevos de MusicBrainz.
  *
  * `--dry-run` imprime el reporte sin escribir el archivo. Falla (sin escribir) si la curaduría
- * nombra un género que ya no existe, si una familia principal queda vacía o si cambió la forma
- * del dump. Requiere WIKIMEDIA_USER_AGENT (no requiere DATABASE_URL).
+ * nombra un género que ya no existe, si un sonido o una escena queda vacío o si cambió la forma
+ * del dump. `--dump` requiere WIKIMEDIA_USER_AGENT; ninguno de los dos modos usa la base.
  */
 
 const OUTPUT = fileURLToPath(new URL("../data/genres/taxonomy.json", import.meta.url));
@@ -92,26 +98,33 @@ async function fetchLabels(): Promise<{ labels: Map<string, WikidataGenreLabel>;
   return { labels, conflicts };
 }
 
+async function buildFromDump(dumpDir: string, previous: TaxonomyFile | null): Promise<BuildResult> {
+  const tables = readTables(dumpDir);
+  const { labels, conflicts } = await fetchLabels();
+  console.log(`Wikidata: ${conflicts} géneros con más de un ítem`);
+  return buildTaxonomy({ tables, labels, curation, previous, mbDump: readDumpTimestamp(dumpDir) });
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const dumpDir = parseOption(args, "--dump");
   const dryRun = args.includes("--dry-run");
-  if (!dumpDir) {
-    console.error("Uso: tsx --env-file=.env scripts/build-genre-taxonomy.ts --dump <carpeta> [--dry-run]");
+  const familiesOnly = args.includes("--families-only");
+  if (familiesOnly === Boolean(dumpDir)) {
+    console.error("Uso: tsx --env-file=.env scripts/build-genre-taxonomy.ts (--dump <carpeta> | --families-only) [--dry-run]");
     process.exit(1);
   }
 
-  const tables = readTables(dumpDir);
-  const { labels, conflicts } = await fetchLabels();
   const previous: TaxonomyFile | null = existsSync(OUTPUT) ? JSON.parse(readFileSync(OUTPUT, "utf8")) : null;
 
-  const { file, errors, unmappedRoots, ruleCounts } = buildTaxonomy({
-    tables,
-    labels,
-    curation,
-    previous,
-    mbDump: readDumpTimestamp(dumpDir),
-  });
+  if (familiesOnly && !previous) {
+    console.error(`Falta ${OUTPUT}: --families-only parte del archivo versionado`);
+    process.exit(1);
+  }
+
+  const { file, errors, withoutFamily, ruleCounts } = dumpDir
+    ? await buildFromDump(dumpDir, previous)
+    : recomputeFamilies(previous!, curation);
 
   const genres = file.genres;
   const byKind = (kind: string) => genres.filter((g) => g.kind === kind).length;
@@ -122,15 +135,15 @@ async function main() {
       `${genres.reduce((n, g) => n + g.influencedBy.length, 0)} influido por`,
   );
   console.log(
-    `Wikidata: ${genres.filter((g) => g.wikidataId).length} con entidad, ${genres.filter((g) => g.nameEs).length} con nombre en español distinto; ${conflicts} géneros con más de un ítem`,
+    `Wikidata: ${genres.filter((g) => g.wikidataId).length} con entidad, ${genres.filter((g) => g.nameEs).length} con nombre en español distinto`,
   );
   console.log("Reglas:", JSON.stringify(ruleCounts));
   console.log("Por familia:");
   for (const family of GENRE_FAMILIES) {
     const n = genres.filter((g) => g.families.includes(family.key)).length;
-    console.log(`  ${family.key.padEnd(13)} ${String(n).padStart(4)}`);
+    console.log(`  ${family.key.padEnd(15)} ${String(n).padStart(4)}`);
   }
-  if (unmappedRoots.length > 0) console.log(`Raíces sin mapear (caen en world): ${unmappedRoots.join(", ")}`);
+  if (withoutFamily.length > 0) console.log(`Sin familia (${withoutFamily.length}): ${withoutFamily.join(", ")}`);
   if (previous) {
     const before = new Map(previous.genres.map((g) => [g.mbid, JSON.stringify(g)]));
     const changed = genres.filter((g) => before.get(g.mbid) !== JSON.stringify(g)).length;

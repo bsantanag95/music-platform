@@ -3,11 +3,12 @@
 // Todos los nombres son los de MusicBrainz: si MusicBrainz renombra o borra uno, el build
 // falla y hay que actualizar este archivo.
 //
-// Criterio general (exploración 2026-10-01):
-// - Las familias son de estilo, salvo Latina y Brasileña, que son culturales y cruzan ramas.
-// - Latina = Latinoamérica y el Caribe hispano. La música de España (flamenco, copla, pasodoble)
-//   va a Folk y cantautor.
-// - Las raíces regionales con poco uso y los huérfanos sin regla caen en "Del mundo" (`world`).
+// Criterio general (exploración 2026-10-01, revisado el 2026-12-26, ADR 0097):
+// - Si se hace en todo el mundo y sigue siendo lo mismo, es un sonido (reggae). Si nombra la música de un lugar o una cultura, es una
+//   escena (samba). Un género puede tener las dos cosas (k-pop).
+// - La escena es del género, no del país del artista.
+// - Latina = Latinoamérica y el Caribe hispano. La música de España y Portugal tiene su propia escena.
+// - Un género sin regla queda sin familia: se busca y tiene su página. El build los lista.
 
 import type { GenreCuration } from "../../src/services/genres/families";
 
@@ -28,7 +29,7 @@ export const curation: GenreCuration = {
     grindcore: ["metal", "punk"],
     punk: ["punk"],
     "garage punk": ["punk"],
-    "ska punk": ["punk", "caribbean"],
+    "ska punk": ["punk", "reggae"],
     pop: ["pop"],
     ballad: ["pop"],
     "folk pop": ["pop", "folk"],
@@ -69,36 +70,12 @@ export const curation: GenreCuration = {
     ambient: ["ambient"],
     "dark ambient": ["ambient"],
     "new age": ["ambient"],
-    reggae: ["caribbean"],
-    ska: ["caribbean"],
-    calypso: ["caribbean"],
-    soca: ["caribbean"],
-    zouk: ["caribbean"],
-    // Raíces latinoamericanas y del Caribe hispano.
-    latin: ["latin"],
-    salsa: ["latin"],
-    cumbia: ["latin"],
-    reggaeton: ["latin"],
-    "regional mexicano": ["latin"],
-    bolero: ["latin"],
-    tango: ["latin"],
-    merengue: ["latin"],
-    "son cubano": ["latin"],
-    "rumba cubana": ["latin"],
-    trova: ["latin"],
-    chamamé: ["latin"],
-    huayno: ["latin"],
-    cueca: ["latin"],
-    // Raíces brasileñas.
-    samba: ["brazilian"],
-    "funk brasileiro": ["brazilian"],
-    sertanejo: ["brazilian"],
-    forró: ["brazilian"],
-    brega: ["brazilian"],
-    "brega funk": ["brazilian"],
-    lambada: ["brazilian"],
-    coco: ["brazilian"],
-    cantoria: ["brazilian"],
+    reggae: ["reggae"],
+    ska: ["reggae"],
+    // Géneros de una escena que la gente también busca por cómo suenan.
+    reggaeton: ["hip-hop"],
+    bolero: ["pop"],
+    afrobeats: ["pop", "rnb"],
     // Palabra y escena.
     "spoken word": ["spoken"],
     poetry: ["spoken"],
@@ -114,54 +91,167 @@ export const curation: GenreCuration = {
     maddahi: ["religious"],
     kirtan: ["religious"],
     mantra: ["religious"],
-    // Del mundo: raíces regionales de África, Asia, Medio Oriente, el Índico y Europa del norte.
-    // Explícitas para que el reporte del build solo avise de raíces nuevas de MusicBrainz.
-    afrobeats: ["world"],
-    highlife: ["world"],
-    soukous: ["world"],
-    ngoma: ["world"],
-    kizomba: ["world"],
-    raï: ["world"],
-    shaabi: ["world"],
-    "muzika mizrahit": ["world"],
-    dangdut: ["world"],
-    keroncong: ["world"],
-    "mor lam": ["world"],
-    trot: ["world"],
-    "sizhu music": ["world"],
-    "central asian throat singing": ["world"],
-    séga: ["world"],
-    maloya: ["world"],
-    "runo song": ["world"],
   },
 
-  // Subárboles latinos y brasileños que MusicBrainz cuelga de otras ramas.
-  cultural: {
-    latin: [
-      "latin pop",
-      "latin rock",
-      "trap latino",
-      "latin jazz",
-      "latin ballad",
-      "latin soul",
-      "latin funk",
-      "latin disco",
-      "latin house",
-      "electro latino",
-      "nortec",
-      "nueva canción",
-      "rock andino",
-      "rock urbano",
-      "rock urbano mexicano",
-      "tex-mex",
-      "canción melódica",
-      "murga uruguaya",
-    ],
-    brazilian: ["sambass", "samba rap"],
+  // Escenas (ADR 0097): se suman al sonido y las heredan los subgéneros, así que solo se nombra el género más alto de cada rama. El
+  // resultado completo está en `src/services/genres/approved-scenes.json` y un test los compara: un género que entre o salga de una
+  // escena hay que cambiarlo en los dos sitios.
+  scenes: {
+    // K-pop y Corea.
+    korean: {
+      include: [
+        "beompae", "changjak gugak", "fusion gugak", "k-pop", "korean ballad", "korean classical", "korean revolutionary opera", "muak",
+        "pansori", "pungmul", "sanjo", "sinawi", "trot",
+      ],
+      except: ["oriental ballad"],
+    },
+    // J-pop y Japón.
+    japanese: {
+      include: [
+        "burning spirits", "city pop", "denpa", "eleki", "enka", "group sounds", "j-core", "j-euro", "j-pop", "j-rock",
+        "japanese classical", "kagura", "kankyō ongaku", "kawaii future bass", "kawaii metal", "kayōkyoku", "kouta", "kumi-daiko", "min'yō",
+        "nyū myūjikku", "ondō", "onkyo", "rōkyoku", "ryūkōka", "seishun punk", "shibuya-kei", "shima-uta", "shinkyoku", "tsugaru-jamisen",
+        "upopo", "visual kei", "yukar",
+      ],
+      except: ["hard renaissance"],
+    },
+    // C-pop y mundo chino.
+    chinese: {
+      include: [
+        "c-pop", "campus folk", "chaozhou xianshi", "chinese classical", "chinese literati music", "dongzu dage", "guangdong yinyue",
+        "guoyue", "hanmai", "haozi", "manyao", "quyi", "red song", "shan'ge", "shidaiqu", "sizhu music", "taoist ritual music",
+        "xian psych",
+      ],
+      except: ["korean revolutionary opera"],
+    },
+    // Latina: Latinoamérica y el Caribe hispano.
+    latin: {
+      include: [
+        "andean new age", "avanzada", "baguala", "bambuco", "bolero", "bolero son", "bomba", "bomba del chota", "bullerengue",
+        "calipso venezolano", "canción melódica", "candombe", "candombe beat", "canto a lo poeta", "caporal", "carnavalito", "carranga",
+        "chacarera", "chachachá", "chamamé", "chamarrita rioplatense", "champeta", "changa tuki", "changüí", "charanga", "conga",
+        "copla cajamarquina", "cuarteto", "cueca", "cumbia", "currulao", "danzón", "dembow", "descarga", "digital cumbia", "electro latino",
+        "electrotango", "gaita zuliana", "guajira", "guaracha", "guaracha edm", "guaracha santiagueña", "guarania", "habanera", "harawi",
+        "huapango", "huaylarsh", "huayno", "jazz guachaca", "joropo", "latin", "latin ballad", "latin disco", "latin funk", "latin house",
+        "latin jazz", "latin pop", "latin rock", "latin soul", "malagueña venezolana", "mambo", "mambo chileno", "merecumbé", "merengue",
+        "merequetengue", "milonga", "morenada", "muliza", "murga uruguaya", "música criolla", "música llanera", "música típica chilena",
+        "new mexico music", "nortec", "nueva canción", "onda nueva", "pachanga", "palo de mayo", "pandilla", "pasillo", "payada", "pilón",
+        "pirekua", "plena", "polka paraguaya", "porro", "punta", "punto", "reggae panameño", "reggaeton", "regional mexicano",
+        "rock andino", "rock urbano mexicano", "rumba", "rumba cubana", "salsa", "sanjuanito", "saya afroboliviana", "sikuri", "son cubano",
+        "son de pascua", "son nica", "songo", "tamborera", "tamborito", "tango", "taquirari", "tex-mex", "tonada potosina", "tondero",
+        "trap latino", "tribal guarachero", "trova", "tumba francesa", "vallenato", "vals venezolano", "villancico", "xuc", "yaraví",
+        "zamacueca", "zamba",
+      ],
+      except: ["rhumba", "finnish tango", "nueva canción española"],
+    },
+    // Brasileña.
+    brazilian: {
+      include: [
+        "aboio", "afoxê", "arrocha", "arrocha sertanejo", "arrochadeira", "axé", "baião", "bandinha", "batucada", "brazilian bass", "brega",
+        "brega funk", "cantoria", "carimbó", "choro", "ciranda", "coco", "cururu", "dobrado", "fandango caiçara", "forró", "frevo",
+        "funk brasileiro", "jongo", "jovem guarda", "lambada", "lundu", "mangue beat", "maracatu", "marchinha", "maxixe", "modinha", "mpb",
+        "noiadance", "rasqueado cuiabano", "rock rural", "samba", "samba rap", "samba-choro", "samba-jazz", "samba-reggae", "sambass",
+        "seresta", "sertanejo", "tecnofunk", "toada de boi", "tropicália", "tropicanibalismo", "udigrudi", "valsa brasileira", "vanera",
+        "xaxado", "xote",
+      ],
+    },
+    // Caribe anglo, francófono y neerlandés (el reggae es un sonido).
+    caribbean: {
+      include: [
+        "aleke", "bélé", "benna", "biguine", "bouyon", "cadence lypso", "cadence rampa", "calypso", "chutney", "chutney soca", "compas",
+        "fungi", "gommance", "goombay", "gwo ka", "haitian vodou drumming", "junkanoo", "kaseko", "kasékò", "kréyol djaz", "mento",
+        "méringue", "paramaribop", "parang", "rapso", "rara", "rasin", "ripsaw", "soca", "spouge", "steel band", "tassa", "tumba",
+        "twoubadou", "zess", "zouk",
+      ],
+    },
+    // África.
+    african: {
+      include: [
+        "acholitronix", "african blues", "afro house", "afro rock", "afro-funk", "afro-jazz", "afrobeat", "afrobeats", "agbadza", "agbekor",
+        "alloukou", "amapiano", "ambasse bey", "apala", "assiko", "balani show", "batuque", "bend-skin", "benga", "beni", "bikutsi",
+        "bongo flava", "cabo zouk", "cape jazz", "chimurenga", "coladeira", "congolese rumba", "coupé-décalé", "cruise", "desert blues",
+        "dhaanto", "ethio-jazz", "famo", "fuji", "funaná", "genge", "gqom", "griot", "guayla", "gumbe", "highlife", "hipco", "hiplife",
+        "isicathamiya", "jit", "jùjú", "kadodi", "kadongo kamu", "kalindula", "kalon'ny fahiny", "kapuka", "kete", "kidandali", "kidumbak",
+        "kilapanga", "kizomba", "kuduro", "kwaito", "kwela", "makossa", "maloya", "mangambeu", "marabi", "marrabenta", "maskanda", "mbalax",
+        "mbolé", "mbube", "mchiriku", "menzuma", "mgodro", "morna", "moutya", "mugithi", "muziki wa dansi", "ngoma", "njuup", "ogene music",
+        "omutibo", "palm-wine", "qaraami", "salegy", "santé engagé", "séga", "seggae", "semba", "shangaan electro", "singeli", "soukous",
+        "sungura", "taarab", "takamba", "tassu", "tchinkoumé", "timbila", "tizita", "township bubblegum", "township jive",
+        "tradi-moderne congolais", "tradi-moderne ivoirien", "tsapiky", "tsonga disco", "tumbélé", "waka", "wassoulou", "zamrock", "zema",
+        "ziglibithy", "zinli", "zoblazo", "zouglou",
+      ],
+    },
+    // Medio Oriente, norte de África y Asia central.
+    "middle-eastern": {
+      include: [
+        "ahwash", "aita", "al jeel", "algerian chaabi", "anatolian rock", "andalusian classical", "arabesk", "arabesk rap", "bandari",
+        "banga", "baqashot", "bedoui wahrani", "bogino duu", "central asian throat singing", "dabke", "falak", "fantezi", "fijiri", "gnawa",
+        "islamic modal music", "izlan", "jazz mugham", "kanto", "liwa", "maddahi", "maftirim", "malhun", "meyxana", "moroccan chaabi",
+        "mūsīqā lubnāniyya", "muzika mizrahit", "muzika yehudit mekorit", "nasheed", "oriental ballad", "özgün müzik", "persian classical",
+        "persian pop", "q-pop", "rabiz", "raï", "raqs baladi", "sa'idi", "samri", "shaabi", "shashmaqam", "staïfi", "symphonic mugham",
+        "trap shaabi", "turkish folk", "turkish pop", "urtiin duu", "uzun hava", "zohioliin duu",
+      ],
+    },
+    // India y sur de Asia.
+    "south-asian": {
+      include: [
+        "adhunik geet", "baila", "baithak gana", "baul gaan", "bhajan", "bhangra", "bhavageethe", "biraha", "boduberu", "boedra",
+        "burrakatha", "dhol tasha", "dohori", "filmi", "gaana", "garba", "ghazal", "ginan", "indian classical", "indian pop", "indo jazz",
+        "jhumar", "jibonmukhi gaan", "kafi", "kirtan", "lavani", "mappila", "nagara naam", "nepali lok geet", "pop ghazal", "powada",
+        "qawwali", "rigsar", "sarala gee", "sufi rock", "sufiana kalam", "urumi melam", "vedic chant",
+      ],
+      except: ["klasik"],
+    },
+    // Sudeste asiático.
+    "southeast-asian": {
+      include: [
+        "balitaw", "bantengan", "budots", "burmese mono", "burmese stereo", "cải lương", "campursari", "chèo", "cilokaq", "dangdut",
+        "dikir barat", "dondang sayang", "filipino rondalla", "funkot", "gambang kromong", "gondang", "harana", "jaipongan", "jungle dutch",
+        "kakawin", "kantruem", "kecak", "keroncong", "ketuk tilu", "klasik", "kliningan", "kuda lumping", "kundiman", "luk krung",
+        "luk thung", "manila sound", "mor lam", "ngâm thơ", "nhạc đỏ", "nhạc tiền chiến", "nhạc vàng", "opm", "orkes gambus",
+        "phleng phuea chiwit", "pop kreatif", "pop minang", "pop yeh-yeh", "qasidah modern", "quan họ", "rock kapak", "rom kbach",
+        "southeast asian classical", "sundanese pop", "t-pop", "tân cổ giao duyên", "tanjidor", "tarawangsa", "v-pop", "vietnamese bolero",
+        "vietnamese classical", "vinahouse", "wong shadow", "xẩm",
+      ],
+    },
+    // Flamenco, España y Portugal.
+    iberian: {
+      include: [
+        "bolero español", "cante alentejano", "chamarrita açoriana", "chotis madrileño", "copla", "cuplé", "desgarrada", "donosti sound",
+        "euskal kantagintza berria", "fado", "fandango", "flamenco", "flamenco jazz", "flamenco pop", "isa", "jácara", "jota", "makina",
+        "muiñeira", "música de intervenção", "música festera", "nova cançó", "nueva canción española", "pasodoble", "pimba", "rock andaluz",
+        "rock urbano", "rumba catalana", "saeta", "sardana", "seguidilla", "sevillanas", "tajaraste", "tecnorumba", "tiento",
+        "tonada asturiana", "tonadilla", "trikitixa", "villancico", "zarzuela",
+      ],
+      except: ["fandango caiçara"],
+    },
+    // Canción y folclore de Europa.
+    european: {
+      include: [
+        "alpenrock", "avtorskaya pesnya", "bagad", "bocet", "čalgija", "canto degli alpini", "cantu a chiterra", "cantu a tenore",
+        "canzone d'autore", "canzone napoletana", "canzone neomelodica", "celtic", "chalga", "chanson française", "colindă",
+        "country and irish", "dansband", "dansktop", "dechovka", "dimotiko", "disco polo", "doina", "duma", "éntekhno", "estrada",
+        "fahrtenlied", "finnish tango", "gaelic psalm singing", "għana", "gstanzl", "hambo", "hornpipe", "humppa", "hungarian folk",
+        "izvorna bosanska muzika", "joik", "kan ha diskan", "klapa", "kleinkunst", "klezmer", "krakowiak", "kujawiak", "laiko",
+        "ländlermusik", "lauda", "levenslied", "liedermacher", "liscio", "manele", "mazurka", "miejski folk", "mulatós", "musette",
+        "narodnozabavna glasba", "nederpop", "nigun", "oberek", "orthodox pop", "paghjella", "palingsound", "piosenka aktorska",
+        "pipe band music", "polifonia occitana", "polka", "polonaise", "puirt à beul", "rautalanka", "rebetiko", "rizitika",
+        "romanian popcorn", "runo song", "russian chanson", "russian romance", "schlager", "scottish country dance music", "sevdalinka",
+        "stornello", "sutartinės", "tallava", "tarantella", "trallalero", "trampská hudba", "turbo-folk", "verbunkos", "visa",
+        "waulking song", "white voice", "yé-yé", "yodeling", "yu-mex",
+      ],
+      except: ["chanson québécoise", "cape breton fiddling", "eastern-style polka", "chicago polka"],
+    },
+    // Pacífico y pueblos originarios.
+    pacific: {
+      include: [
+        "djanba", "fakaseasea", "hapa haole", "himene tarava", "ʻōteʻa", "james bay fiddling", "kalattut", "kaneka", "kantan chamorrita",
+        "métis fiddling", "native american new age", "pacific reggae", "sigidrigi", "slack-key guitar", "tivaner inngernerlu", "uaajeerneq",
+        "unakesa", "vaigat", "vude", "waila", "wangga",
+      ],
+    },
   },
 
-  // Huérfanos con uso real (los 48 que cubren el 95% del uso de huérfanos y los latinos y
-  // brasileños sin padre) y excepciones a las reglas del árbol.
+  // Sonido de los huérfanos con uso real y excepciones a las reglas del árbol.
   overrides: {
     drone: ["experimental", "ambient"],
     "avant-garde": ["experimental"],
@@ -171,7 +261,7 @@ export const curation: GenreCuration = {
     glam: ["rock"],
     gothic: ["rock"],
     "dark cabaret": ["rock"],
-    afrobeat: ["world", "rnb"],
+    afrobeat: ["rnb"],
     deathcore: ["metal"],
     "acid jazz": ["jazz", "rnb"],
     psychobilly: ["punk", "rock"],
@@ -179,14 +269,12 @@ export const curation: GenreCuration = {
     "glitch hop": ["electronic", "hip-hop"],
     blackgaze: ["metal", "rock"],
     "funk metal": ["metal", "rnb"],
-    "ragga hip-hop": ["hip-hop", "caribbean"],
+    "ragga hip-hop": ["hip-hop", "reggae"],
     deathgrind: ["metal"],
     "rap rock": ["rock", "hip-hop"],
     "funk rock": ["rock", "rnb"],
     "emo rap": ["hip-hop"],
-    filmi: ["world"],
-    klezmer: ["world", "folk"],
-    bhangra: ["world"],
+    klezmer: ["folk"],
     "country folk": ["country", "folk"],
     contra: ["folk"],
     cajun: ["folk", "country"],
@@ -194,23 +282,24 @@ export const curation: GenreCuration = {
     "emo pop": ["punk", "pop"],
     "audio drama": ["spoken"],
     kabarett: ["spoken"],
-    chalga: ["world"],
     "electro swing": ["electronic", "jazz"],
-    enka: ["world"],
     wonky: ["electronic"],
     hauntology: ["electronic"],
     rebetiko: ["folk"],
     rapcore: ["hip-hop", "punk"],
     "disco polo": ["pop"],
     bitpop: ["pop", "electronic"],
-    "ambient dub": ["ambient", "caribbean"],
+    "ambient dub": ["ambient", "reggae"],
     "canzone napoletana": ["folk"],
     crossbreed: ["electronic"],
     "trap soul": ["rnb", "hip-hop"],
-    // Caribe anglo y francófono sin padre.
-    rocksteady: ["caribbean"],
-    mento: ["caribbean"],
-    compas: ["caribbean"],
+    rocksteady: ["reggae"],
+    "dub poetry": ["spoken", "reggae"],
+    // Solo escena, aunque MusicBrainz los derive del reggae o del ska: se tratan como música de su lugar.
+    axé: [],
+    gommance: [],
+    spouge: [],
+    zess: [],
     // Música de España y Portugal: Folk, no Latina (aunque cuelgue de un subárbol latino).
     copla: ["folk"],
     pasodoble: ["folk"],
@@ -219,43 +308,31 @@ export const curation: GenreCuration = {
     "flamenco jazz": ["folk", "jazz"],
     "cante alentejano": ["folk"],
     "nueva canción española": ["folk"],
-    // Latinoamérica y el Caribe hispano sin padre.
-    rumba: ["latin"],
-    mambo: ["latin"],
-    vallenato: ["latin"],
-    guaracha: ["latin"],
-    descarga: ["latin"],
-    dembow: ["latin"],
-    champeta: ["latin"],
-    plena: ["latin"],
-    bomba: ["latin"],
-    danzón: ["latin"],
-    candombe: ["latin"],
-    chacarera: ["latin"],
-    zamba: ["latin"],
-    porro: ["latin"],
-    joropo: ["latin"],
-    guajira: ["latin"],
-    huapango: ["latin"],
-    currulao: ["latin"],
-    pachanga: ["latin"],
-    charanga: ["latin"],
-    milonga: ["latin"],
-    "digital cumbia": ["latin", "electronic"],
-    electrotango: ["latin", "electronic"],
-    // Brasil sin padre.
-    mpb: ["brazilian"],
-    axé: ["brazilian"],
-    choro: ["brazilian"],
-    baião: ["brazilian"],
-    tropicália: ["brazilian"],
-    "samba-jazz": ["brazilian", "jazz"],
-    frevo: ["brazilian"],
-    maracatu: ["brazilian"],
-    xote: ["brazilian"],
-    arrocha: ["brazilian"],
-    batucada: ["brazilian"],
-    "samba-reggae": ["brazilian", "caribbean"],
+    // Géneros de una escena que la gente también busca por cómo suenan.
+    "k-pop": ["pop", "hip-hop", "rnb", "electronic"],
+    dembow: ["hip-hop"],
+    "digital cumbia": ["electronic"],
+    electrotango: ["electronic"],
+    "funk carioca": ["hip-hop"],
+    "bossa nova": ["jazz"],
+    mpb: ["pop"],
+    "samba-jazz": ["jazz"],
+    "samba-reggae": ["reggae"],
+    // Sin padre y de ninguna escena.
+    "gospel hymn": ["religious"],
+    "sacred harp": ["religious"],
+    "ring shout": ["religious"],
+    chöd: ["religious"],
+    "audio documentary": ["spoken"],
+    "coon song": ["spoken"],
+    worldbeat: ["pop"],
+    toypop: ["pop"],
+    "parlour music": ["pop"],
+    cakewalk: ["jazz"],
+    beatboxing: ["hip-hop"],
+    "slowed & reverb": ["electronic"],
+    "change ringing": ["classical"],
+    "contenance angloise": ["classical"],
   },
 
   // Etiquetas que no son estilo: se muestran aparte ("Banda sonora" sale del tipo de álbum).
