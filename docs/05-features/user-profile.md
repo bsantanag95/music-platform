@@ -815,9 +815,13 @@ profundidades distintas:
     actividad visible. Degrada a vacío si no hay fechas.
   - **Cresta de géneros** — híbrida (cambio `add-genre-taxonomy`): hasta 8 **familias** por
     número de álbumes visibles (géneros efectivos, con herencia del artista; un álbum suma una
-    vez a cada familia), cada una con sus 2–3 géneros de estilo más presentes debajo ("Rock —
+    vez a cada familia; las escenas van en la suya, ver abajo), cada una con sus 2–3 géneros de estilo más presentes debajo ("Rock —
     shoegaze, post-punk"). La frase del resumen combina ambos niveles ("Su familia más presente
     es Rock, sobre todo shoegaze"). Sin datos de género muestra "sin datos de género todavía".
+  - **Cresta de escenas** (`split-genres-sound-and-scenes-phase3`) — hasta 4 escenas (K-pop y
+    Corea, Latina…), en la misma escala que la de géneros; sin ninguna no se muestra. Un género de
+    escena suma solo a su **primer** sonido (`tasteFamilies`): quien solo valora k-pop ve Pop y K-pop
+    y Corea, no cinco barras iguales. Sin ningún sonido, la frase nombra la escena.
   - **Reparto** — conteos por tipo: artistas/álbumes/canciones valorados, colección física,
     listas visibles.
   - La huella expone un equivalente textual (`<table>`/`<ul>` `sr-only`) — su información no

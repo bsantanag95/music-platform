@@ -26,10 +26,14 @@ guardado de la taxonomía, ADR 0023). Es la puerta de entrada al género: qué e
 qué hace la comunidad con él. Slug desconocido, descriptor u oculto: 404; mayúsculas: 308 al canónico.
 
 **Cabecera fija** (siempre): migas Inicio › Explorar › {primera familia, la de sonido si tiene; sin familia se omite} › género; nombre localizado
-(`genreDisplayName`: en español la etiqueta de Wikidata o la corrección curada; si no, el de MusicBrainz); familias,
-que enlazan a `/explore?familia=`; y la línea de cifras. Con sesión, el botón **"Me mueve"**. Un género **sin música**
+(`genreDisplayName`: en español la etiqueta de Wikidata o la corrección curada; si no, el de MusicBrainz); familias por eje
+(«Suena a», «Escena», «Otras formas»), que enlazan a `/explore?familia=`; y la línea de cifras. Con sesión, el botón **"Me mueve"**. Un género **sin música**
 (ningún álbum ni artista) muestra solo la cabecera, el árbol y "Todavía no hay música de este género en el catálogo",
 sin pestañas.
+
+**Sonido y escena** (`split-genres-sound-and-scenes-phase3`): k-pop «suena a» Pop, Electrónica, Hip hop y R&B, y su escena es K-pop y Corea.
+«Suena a» se omite si solo repetiría el nombre del género (Pop). Un género sin escena propia muestra **«Escenas donde suena»**
+(`src/services/genres/scenes.ts`): las de sus subgéneros con algún artista, y solo las que Explorar muestra (5 artistas o más).
 
 ### Pestañas y contrato de URL
 
@@ -225,7 +229,7 @@ guardado.
 ## Declarado frente a real
 
 Si el perfil es accesible y el dueño declaró géneros, la cresta de la huella marca (★ con texto accesible) las
-familias que contienen alguno de ellos y nombra aparte las declaradas que no aparecen en lo que valora. Sin géneros
+familias que contienen alguno de ellos (también en la cresta de escenas) y nombra aparte las declaradas que no aparecen en lo que valora. Sin géneros
 declarados no hay marcas.
 
 ## Votos de la comunidad sobre los géneros del álbum

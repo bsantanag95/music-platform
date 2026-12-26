@@ -43,6 +43,8 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
   haga de cajón. Sin familia conserva su página y se encuentra por búsqueda.
 - La escena es del género, nunca del país del artista. Latina agrupa Latinoamérica y el Caribe hispano; España y Portugal tienen la suya.
 - `/explore` ofrece una escena solo si al menos 5 artistas tienen un género suyo entre sus 3 primeros; su dirección abre siempre.
+- En la huella de gusto las escenas van aparte de los sonidos, y un género de escena suma solo a su **primer** sonido (un disco de k-pop cuenta
+  en Pop y en K-pop y Corea, no en sus cuatro sonidos).
 - Los **descriptores** (Instrumental, Navideña, Orquestal, Banda sonora) no son estilos: nunca
   cuentan como géneros de un álbum. Los géneros **ocultos** no se muestran ni cuentan.
 - Los géneros de artistas y álbumes son **semillas** de Wikidata (P136), a las que se llega solo

@@ -84,6 +84,14 @@ describe("MostCrownedSection", () => {
     expect(crownedShareRef({ type: "artist", genre: null })).toBe("artist");
   });
 
+  it("las escenas van en su propia fila (split-genres-sound-and-scenes-phase3)", async () => {
+    renderWithIntl(await CrownedPageSelector({ data: data({ genres: ["pop", "korean"], genre: "korean" }) }));
+    const names = (label: string) => within(screen.getByRole("navigation", { name: label })).getAllByRole("link").map((link) => link.textContent);
+    expect(names("Género")).toEqual(["Todos", "Pop"]);
+    expect(names("Escena")).toEqual(["K-pop y Corea"]);
+    expect(screen.getByRole("link", { name: "K-pop y Corea" })).toHaveAttribute("aria-current", "true");
+  });
+
   it("sin familias con alguien, no hay fila de géneros", async () => {
     renderWithIntl(await CrownedPageSelector({ data: data() }));
     expect(screen.queryByRole("navigation", { name: "Género" })).not.toBeInTheDocument();

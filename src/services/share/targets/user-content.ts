@@ -249,11 +249,13 @@ export async function loadFingerprintTarget(userId: string, locale: ShareLocale)
   const t = shareTranslator(locale);
   const decade = [...fingerprint.decades].sort((a, b) => b.count - a.count)[0];
   const family = fingerprint.genres[0];
-  if (!decade && !family) return null;
+  const scene = family ? undefined : fingerprint.scenes[0];
+  if (!decade && !family && !scene) return null;
   // Frases propias: el resumen de la huella (`summary`) está escrito solo en español.
   const facts = [
     decade ? t("share.image.fingerprint.decade", { decade: decade.label }) : null,
     family ? t("share.image.fingerprint.family", { family: shareFamilyName(locale, family.family) }) : null,
+    scene ? t("share.image.fingerprint.scene", { scene: shareFamilyName(locale, scene.family) }) : null,
   ].filter((fact): fact is string => fact !== null);
   const title = t("share.image.titles.fingerprint", { name: profile.card.title });
   return {

@@ -377,7 +377,7 @@ JavaScript. Páginas de 24.
 - **Búsqueda:** por participante y por título visible, sin tildes ni mayúsculas. Un título que no es público no se muestra ni se encuentra.
 - **Controles:** solo con más de 12 torneos o si la dirección ya trae filtros.
 - **Portada:** sin filtros no repite lo destacado; si no queda nada más, no hay lista. La tanda de duelos conserva los suyos al filtrar.
-- **Géneros:** regla en `business-rules.md`. Deducirlos cuesta unos 100 ms con 2.000 torneos, así que se guardan 10 minutos en memoria: un torneo nuevo
+- **Géneros:** regla en `business-rules.md`. Las escenas van en su propia fila, «Escena», con el mismo parámetro (`split-genres-sound-and-scenes-phase3`), también en «Los más coronados». Deducirlos cuesta unos 100 ms con 2.000 torneos, así que se guardan 10 minutos en memoria: un torneo nuevo
   sale en la lista al momento, pero en los filtros de género puede tardar eso. Medido en scratch con 2.012 torneos: 49–105 ms y 7 consultas por página.
 
 ## Escuchar antes de votar (`add-tournament-listen-links`, 2026-12-17)

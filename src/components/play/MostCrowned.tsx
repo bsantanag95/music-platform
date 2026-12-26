@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { TournamentEntityType } from "@/db/schema";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Link } from "@/i18n/navigation";
+import { isSceneKey } from "@/services/genres/families";
 import type { MostCrownedBlock } from "@/services/tournaments/crowned";
 
 // «Los más coronados» (openspec: add-most-crowned-ranking, spec play-hub): bloque de la vista Cuadros y página completa. Las cifras son de
@@ -100,6 +101,12 @@ export async function CrownedPageSelector({ data }: { data: MostCrownedBlock }) 
   const [t, tGenres] = await Promise.all([getTranslations("duels.play.crowned"), getTranslations("catalog.genres")]);
   const genreHref = (genre: string | null) => `/tournaments/brackets/crowned?type=${data.type}${genre ? `&genre=${genre}` : ""}`;
   const offered = data.genre && !data.genres.includes(data.genre) ? [data.genre, ...data.genres] : data.genres;
+  const scenes = offered.filter(isSceneKey);
+  // Las escenas, en su propia fila y con el mismo parámetro (split-genres-sound-and-scenes-phase3, D4).
+  const rows = [
+    { label: t("genreLabel"), options: [null, ...offered.filter((genre) => !isSceneKey(genre))] },
+    { label: t("sceneLabel"), options: scenes },
+  ].filter((row) => row.options.length > 0);
   return (
     <div className="flex flex-col gap-3">
       <TypeSelector
@@ -108,9 +115,14 @@ export async function CrownedPageSelector({ data }: { data: MostCrownedBlock }) 
         labelOf={(type) => t(`types.${type}`)}
         hrefOf={(type) => `/tournaments/brackets/crowned?type=${type}`}
       />
-      {offered.length > 0 ? (
-        <nav aria-label={t("genreLabel")} className="flex flex-wrap gap-2">
-          {[null, ...offered].map((genre) => {
+      {(offered.length > 0 ? rows : []).map((row) => (
+        <nav key={row.label} aria-label={row.label} className="flex flex-wrap items-baseline gap-2">
+          {scenes.length > 0 ? (
+            <span aria-hidden="true" className="w-14 shrink-0 font-data text-xs text-paper-muted">
+              {row.label}
+            </span>
+          ) : null}
+          {row.options.map((genre) => {
             const current = genre === data.genre;
             return (
               <Link
@@ -125,7 +137,7 @@ export async function CrownedPageSelector({ data }: { data: MostCrownedBlock }) 
             );
           })}
         </nav>
-      ) : null}
+      ))}
     </div>
   );
 }

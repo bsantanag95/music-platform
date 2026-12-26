@@ -220,6 +220,7 @@ describe("huella", () => {
   const fingerprint = {
     decades: [{ label: "1980s", count: 2 }, { label: "1990s", count: 9 }],
     genres: [{ family: "rock", count: 5, topGenres: [] }],
+    scenes: [],
     summary: ["Escucha sobre todo música de los 1990s"],
   };
 
@@ -229,6 +230,11 @@ describe("huella", () => {
     expect(mocks.fingerprint).toHaveBeenCalledWith("ana", null);
     expect(target?.card.meta[0]).toBe("Mostly music from the 1990s");
     expect(target?.card.meta[1]).toContain("Rock");
+  });
+
+  it("sin ningún sonido, nombra la escena", async () => {
+    mocks.fingerprint.mockResolvedValue({ ...fingerprint, genres: [], scenes: [{ family: "brazilian", count: 3, topGenres: [] }] });
+    expect((await loadFingerprintTarget(ID, "es"))?.card.meta[1]).toBe("Su escena más presente: Brasileña");
   });
 
   it("privada o sin datos: sin objetivo", async () => {

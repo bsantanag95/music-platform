@@ -146,7 +146,8 @@
     },
     "fingerprint": {
       "decade": "Mostly music from the {decade}",
-      "family": "Most present family: {family}"
+      "family": "Most present family: {family}",
+      "scene": "Most present scene: {scene}"
     },
     "discographyRated": "{count, plural, one {# album rated} other {# albums rated}}",
     "discographySongsRated": "{count, plural, one {# song rated} other {# songs rated}}",

@@ -1,9 +1,10 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { genre, genreFamilyMember, genreRelation, type GenreRelationKind, type GenreRow } from "@/db/schema";
-import type { FamilyKey } from "./families";
+import type { FamilyKey, SceneKey } from "./families";
 import { genreDisplayName, type GenreLocale } from "./names";
 import { findStyleGenreBySlug } from "./read";
+import { listScenesOfGenre } from "./scenes";
 
 // Identidad y árbol de la página de género (openspec: show-genres y redesign-genre-page,
 // capabilities `genre-pages` y `genre-page-overview`). Las relaciones salen de `genre_relation` y solo
@@ -26,6 +27,8 @@ export interface TreeGenre extends RelatedGenre {
 export interface GenrePageData {
   genre: GenreRow;
   families: FamilyKey[];
+  /** «Escenas donde suena»: vacío si el género ya es de una escena. */
+  scenes: SceneKey[];
   parents: RelatedGenre[];
   /** Subgéneros directos, del más grande al más pequeño (desempate por nombre). */
   children: TreeGenre[];
@@ -102,8 +105,13 @@ export async function getGenrePage(slug: string, locale: GenreLocale = "es"): Pr
   const found = await findStyleGenreBySlug(slug);
   if (!found) return null;
 
-  const [families, parents, children, fusionOf, influencedBy, counts] = await Promise.all([
-    db.select({ key: genreFamilyMember.familyKey }).from(genreFamilyMember).where(eq(genreFamilyMember.genreId, found.id)),
+  const familiesAndScenes = async () => {
+    const rows = await db.select({ key: genreFamilyMember.familyKey }).from(genreFamilyMember).where(eq(genreFamilyMember.genreId, found.id));
+    const families = rows.map((row) => row.key as FamilyKey);
+    return { families, scenes: await listScenesOfGenre(found.id, families) };
+  };
+  const [{ families, scenes }, parents, children, fusionOf, influencedBy, counts] = await Promise.all([
+    familiesAndScenes(),
     outgoing(found.id, "subgenre_of"),
     childrenOf(found.id),
     outgoing(found.id, "fusion_of"),
@@ -122,7 +130,8 @@ export async function getGenrePage(slug: string, locale: GenreLocale = "es"): Pr
 
   return {
     genre: found,
-    families: families.map((f) => f.key as FamilyKey),
+    families,
+    scenes,
     parents: parents.map(toRelated),
     children: sortTreeChildren(
       children.map((g) => ({ ...toRelated(g), albumCount: counts.get(g.id) ?? 0 })),

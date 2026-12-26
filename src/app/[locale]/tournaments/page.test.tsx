@@ -264,6 +264,16 @@ describe("Lista de torneos", () => {
     expect(genres.getByRole("link", { name: "Todos los géneros" })).toHaveAttribute("href", "/duels?q=radiohead&type=recording");
     expect(screen.getByRole("link", { name: "Quitar filtros" })).toHaveAttribute("href", "/duels");
     expect(screen.getByRole("status")).toHaveTextContent("50 torneos");
+    expect(screen.queryByRole("navigation", { name: "Escena" })).toBeNull();
+  });
+
+  it("las escenas van en su fila, con el mismo parámetro (split-genres-sound-and-scenes-phase3)", async () => {
+    mocks.list.mockResolvedValue(listing({ ...many, items: [item("duels", "d30")], genres: ["pop", "korean"] }));
+    await renderPage(DuelsPage(search({ genre: "pop" })));
+    const names = (label: string) => within(screen.getByRole("navigation", { name: label })).getAllByRole("link").map((link) => link.textContent);
+    expect(names("Género")).toEqual(["Todos los géneros", "Pop"]);
+    expect(names("Escena")).toEqual(["K-pop y Corea"]);
+    expect(screen.getByRole("link", { name: "K-pop y Corea" })).toHaveAttribute("href", "/duels?genre=korean");
   });
 
   it("los parámetros inválidos son la primera página sin filtro", async () => {

@@ -112,6 +112,7 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
         name={name}
         share={<ShareAction kind="genre" refId={slug} />}
         families={data.families}
+        scenes={data.scenes}
         stats={<GenreStatsLine stats={stats} movedBy={movedBy} />}
         actions={authenticated ? <GenreMoveButton slug={data.genre.slug} initialDeclared={declared} /> : undefined}
       />

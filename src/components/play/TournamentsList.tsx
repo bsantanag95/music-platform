@@ -12,6 +12,7 @@ import {
   type TournamentFilters as Filters,
   type TournamentFormatKey,
 } from "@/lib/tournaments/listing";
+import { isSceneKey, type FamilyKey } from "@/services/genres/families";
 import type { TournamentListItem, TournamentListing } from "@/services/tournaments/listing";
 import { TournamentFilters } from "./TournamentFilters";
 import { TournamentRow, type TournamentRowTexts } from "./TournamentRow";
@@ -52,6 +53,13 @@ export async function TournamentsList({ view, filters, listing }: { view: Tourna
   const texts: TournamentRowTexts = { t, tBracket, tTitle, format, now: new Date() };
   const controls = listing.everything > TOURNAMENT_CONTROLS_MIN || filtered || filters.sort !== "date";
   const offered = filters.genre && !genres.includes(filters.genre) ? [filters.genre, ...genres] : genres;
+  // Las escenas, en su propia fila: es el mismo filtro, así que elegir una reemplaza al género (split-genres-sound-and-scenes-phase3, D4).
+  const scenes = offered.filter(isSceneKey);
+  const familyLink = (key: FamilyKey) => ({
+    href: tournamentsHref(view, { ...filters, genre: key }),
+    label: tGenres(`families.${key}`),
+    current: filters.genre === key,
+  });
   const dated = items.filter((item) => item.closesAt !== null);
   const split = !view && filters.sort === "date" && state === "open" && dated.length > 0 && dated.length < items.length;
 
@@ -72,12 +80,16 @@ export async function TournamentsList({ view, filters, listing }: { view: Tourna
           {offered.length > 1 || filters.genre ? (
             <FilterLinks
               scrollable
+              showLabel={scenes.length > 0}
               label={t("list.genreLabel")}
               options={[
                 { href: tournamentsHref(view, { ...filters, genre: undefined }), label: t("list.genreAll"), current: !filters.genre },
-                ...offered.map((key) => ({ href: tournamentsHref(view, { ...filters, genre: key }), label: tGenres(`families.${key}`), current: filters.genre === key })),
+                ...offered.filter((key) => !isSceneKey(key)).map(familyLink),
               ]}
             />
+          ) : null}
+          {scenes.length > 0 && (offered.length > 1 || filters.genre) ? (
+            <FilterLinks scrollable showLabel label={t("list.sceneLabel")} options={scenes.map(familyLink)} />
           ) : null}
           <div className="flex items-baseline gap-4">
             <p role="status" className="font-data text-xs text-paper-muted">
