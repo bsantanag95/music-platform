@@ -1,7 +1,7 @@
 # Géneros
 
 Cambios `add-genre-taxonomy` (datos), `show-genres` (superficie) y `redesign-genre-page` (la página de género). El
-modelo de datos vive en `03-data/sql-model.md` (sección "Géneros") y las decisiones en los ADR 0023, 0024 y 0027.
+modelo de datos vive en `03-data/sql-model.md` (sección "Géneros") y las decisiones en los ADR 0023, 0024, 0027 y 0097.
 
 ## Dónde se ven
 
@@ -11,7 +11,7 @@ modelo de datos vive en `03-data/sql-model.md` (sección "Géneros") y las decis
 | Identidad del **álbum** | hasta 5 chips de géneros efectivos (principal destacado, secundarios y el resto en "+N") y, en una fila aparte sin enlace, los descriptores (Instrumental, Navideña, Orquestal, Banda sonora) | vista `release_group_effective_genre` (semillas + votos) + tipo `Soundtrack` |
 | Identidad de la **canción** | los géneros del disco principal, atenuados ("Del álbum") | idem, vía el disco principal |
 | `/genre/<slug>` | cabecera + pestañas Resumen, Álbumes, Artistas y Listas (ver "Página de género") | `genre_relation`, semillas, valoraciones, listas, reseñas, `genre_localized_text` |
-| `/explore` | chips por familia (`?familia=`) y listado por género con subgéneros | ver `explore.md` |
+| `/explore` | familias de sonido, escenas y otras formas (`?familia=`, ADR 0097) y listado por género con subgéneros | ver `explore.md` |
 | Perfil | "Géneros que me mueven" (ficha de la Placa) y la cresta de la huella con la marca de declarado | `app_user.genres`, ver `user-profile.md` |
 
 Los chips son un único componente (`src/components/genres/GenreChips.tsx`): cada chip enlaza a
@@ -25,7 +25,7 @@ Cambios `show-genres` y `redesign-genre-page`. `/{locale}/genre/<slug>` (segment
 guardado de la taxonomía, ADR 0023). Es la puerta de entrada al género: qué es y dónde encaja, qué escuchar primero y
 qué hace la comunidad con él. Slug desconocido, descriptor u oculto: 404; mayúsculas: 308 al canónico.
 
-**Cabecera fija** (siempre): migas Inicio › Explorar › {primera familia} › género; nombre localizado
+**Cabecera fija** (siempre): migas Inicio › Explorar › {primera familia, la de sonido si tiene; sin familia se omite} › género; nombre localizado
 (`genreDisplayName`: en español la etiqueta de Wikidata o la corrección curada; si no, el de MusicBrainz); familias,
 que enlazan a `/explore?familia=`; y la línea de cifras. Con sesión, el botón **"Me mueve"**. Un género **sin música**
 (ningún álbum ni artista) muestra solo la cabecera, el árbol y "Todavía no hay música de este género en el catálogo",

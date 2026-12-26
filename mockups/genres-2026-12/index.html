@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Géneros: sonido y escenas (boceto)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+  main.wrap { padding-top: 28px; padding-bottom: 96px; }
+  [hidden] { display: none !important; }
+  .site-header .bar { grid-template-columns: auto auto 1fr; }
+  .site-header .acct { justify-self: end; }
+  .page-h { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 2.8vw, 40px); line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; }
+  .lead { margin-top: 8px; color: var(--muted); max-width: 60ch; }
+  .block { margin-top: 40px; }
+  .block > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 16px; }
+  .block h3 { font-family: var(--display); font-weight: 700; font-size: 24px; letter-spacing: -.015em; line-height: 1.15; }
+  .block header p { color: var(--muted); font-size: 15px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .tile { position: relative; display: block; aspect-ratio: 4/3; overflow: hidden; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); transition: border-color .15s; }
+  .tile:hover, .tile:focus-visible { border-color: var(--amber); }
+  .tile .mos { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+  .tile::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(to top, var(--ink), rgba(20,18,15,.7), transparent); }
+  .tile b { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 12px; font: 700 20px/1.15 var(--display); }
+
+  .index { margin-top: 18px; columns: 4; column-gap: 32px; }
+  [data-view="propuesta"] .index { columns: 3; }
+  .index li { break-inside: avoid; }
+  .index a { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--border); font: 500 17px/1.3 var(--display); }
+  .index a:hover, .index a:focus-visible, .scene:hover b, .scene:focus-visible b { color: var(--amber); }
+
+  .scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 32px; }
+  .scene { display: block; padding: 16px 0 20px; border-top: 1px solid var(--border-2); }
+  .scene b { display: block; font: 700 clamp(26px, 2.5vw, 34px)/1.1 var(--display); letter-spacing: -.02em; transition: color .15s; }
+  .scene span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+  .scene .who { margin-top: 10px; color: var(--paper); }
+
+  .other { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: center; color: var(--muted); font-size: 15px; }
+  .other a, .links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 4px; }
+  .other a:hover, .links a:hover { color: var(--amber); }
+
+  .note { margin-bottom: 28px; padding: 12px 16px; border: 1px dashed var(--border-2); border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font: 14px/1.45 system-ui, sans-serif; color: var(--muted); }
+  .note p { flex: 1 1 320px; }
+  .note .tabs button { min-height: 36px; }
+
+  .facts { margin-top: 24px; display: grid; grid-template-columns: max-content 1fr; gap: 0 24px; align-items: center; }
+  .facts dt { color: var(--muted); font-size: 15px; }
+  .facts dd { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  .artists { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0 32px; }
+  .artists a { display: flex; align-items: center; gap: 12px; min-height: 64px; border-bottom: 1px solid var(--border); font: 500 17px var(--display); }
+  .artists a:hover { color: var(--amber); }
+  .artists i { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); font: 500 14px var(--data); }
+  .mock-bar button { padding: 6px 12px; border-radius: 999px; min-height: 36px; }
+  .mock-bar button[aria-current] { background: #14120f; color: #f2ede4; }
+
+  @media (max-width: 1023px) { .tiles { grid-template-columns: repeat(3, minmax(0,1fr)); } .index { columns: 3; } .scenes, .artists { grid-template-columns: 1fr 1fr; } .site-header .bar { grid-template-columns: 1fr; } }
+  @media (max-width: 639px) { [data-view="propuesta"] .index { columns: 2; } .tiles { grid-template-columns: 1fr 1fr; } .index { columns: 2; column-gap: 24px; } .scenes, .artists { grid-template-columns: 1fr; } .facts { grid-template-columns: 1fr; } .facts dt { margin-top: 10px; } .tile b { font-size: 18px; } }
+</style>
+</head>
+<body>
+<header class="site-header"><div class="bar">
+  <span class="brand"><i aria-hidden="true">♪</i>Music Platform</span>
+  <nav class="site-nav" aria-label="Principal"><a href="#propuesta" aria-current="page">Explorar</a><a href="#propuesta">Listas</a><a href="#propuesta">Actividad</a></nav>
+  <span class="acct">Entrar</span>
+</div></header>
+
+<main class="wrap">
+
+<section data-view="propuesta">
+  <div class="note">
+    <p id="state-note"></p>
+    <div class="tabs" role="group" aria-label="Estado del catálogo">
+      <button type="button" data-state="hoy" aria-selected="true">Catálogo de hoy</button>
+      <button type="button" data-state="luego" aria-selected="false">Con más música</button>
+    </div>
+  </div>
+  <h2 class="page-h">Explorar por género</h2>
+  <p class="lead">Busca por cómo suena la música o por la escena donde nace.</p>
+
+  <div class="block">
+    <header><h3>Por sonido</h3></header>
+    <ul class="tiles" data-tiles></ul>
+    <ul class="index" data-index="R&B, soul y funk|Jazz|Blues|Reggae, ska y dub|Folk y cantautor|Country|Clásica|Experimental|Ambient y new age"></ul>
+  </div>
+
+  <div class="block">
+    <header><h3>Por escena</h3><p>Un país, una región o un público propio, con varios sonidos dentro.</p></header>
+    <ul class="scenes">
+      <li><a class="scene" href="#kpop"><b>K-pop</b><span class="who">FIFTY FIFTY, JENNIE, j-hope</span><span>Pop, hip hop, R&amp;B, electrónica</span></a></li>
+      <li><a class="scene" href="#propuesta"><b>J-pop</b><span class="who">Pink Lady, back number, =LOVE</span><span>Pop, rock, city pop</span></a></li>
+      <li><a class="scene" href="#propuesta"><b>Latina</b><span class="who">Santana, Bad Bunny, Farruko</span><span>Reguetón, merengue, rock latino</span></a></li>
+      <li><a class="scene" href="#propuesta"><b>Canción y folclore de Europa</b><span class="who">Celtic Woman, Gilbert Bécaud, Christy Moore</span><span>Chanson, música celta, laiko</span></a></li>
+    </ul>
+    <ul class="index" id="later" hidden data-index="Brasileña|Caribe|África|C-pop y mundo chino|Medio Oriente y norte de África|India y sur de Asia|Sudeste asiático|Flamenco, España y Portugal|Pacífico y pueblos originarios"></ul>
+  </div>
+
+  <p class="other">Otras formas <a href="#propuesta">Religiosa</a> <a href="#propuesta">Palabra y escena</a></p>
+</section>
+
+<section data-view="kpop" hidden>
+  <p class="crumbs">Inicio › Explorar › Escenas › <b>K-pop</b></p>
+  <h1 class="page-h" style="margin-top:18px;font-size:clamp(40px,6vw,72px)">K-pop</h1>
+  <dl class="facts">
+    <dt>Escena</dt><dd class="links"><a href="#propuesta">Corea del Sur</a></dd>
+    <dt>Suena a</dt><dd class="links"><a href="#pop">Pop</a><a href="#propuesta">Hip hop</a><a href="#propuesta">R&amp;B, soul y funk</a><a href="#propuesta">Electrónica</a></dd>
+    <dt>Géneros cercanos</dt><dd class="links"><a href="#kpop">Balada coreana</a><a href="#kpop">Trot</a><a href="#propuesta">J-pop</a></dd>
+  </dl>
+  <div class="block"><header><h3>Artistas</h3></header><ul class="artists" data-artists="Jessi|FIFTY FIFTY|KISS OF LIFE|JENNIE|GSoul|j-hope"></ul></div>
+</section>
+
+<section data-view="pop" hidden>
+  <p class="crumbs">Inicio › Explorar › Sonidos › <b>Pop</b></p>
+  <h1 class="page-h" style="margin-top:18px;font-size:clamp(40px,6vw,72px)">Pop</h1>
+  <dl class="facts">
+    <dt>Subgéneros</dt><dd class="links"><a href="#pop">Pop rock</a><a href="#pop">Synth-pop</a><a href="#pop">Dance pop</a><a href="#pop">Electropop</a><a href="#pop">Indie pop</a></dd>
+    <dt>Escenas donde suena</dt><dd class="links"><a href="#kpop">K-pop</a><a href="#propuesta">J-pop</a><a href="#propuesta">Latina</a></dd>
+  </dl>
+  <div class="block"><header><h3>Artistas</h3></header><ul class="artists" data-artists="Elvis Presley|Ella Fitzgerald|Karel Gott|The Beatles|Taylor Swift|David Bowie"></ul></div>
+</section>
+
+<section data-view="hoy" hidden>
+  <div class="note"><p>Así está ahora: seis tarjetas y un índice donde Jazz, Latina, Religiosa y Del mundo aparecen como si fueran lo mismo. K-pop no se ve.</p></div>
+  <h2 class="page-h">Explorar por género</h2>
+  <p class="lead">Las seis grandes familias al frente; el resto, en el índice.</p>
+  <div class="block" style="margin-top:20px"><ul class="tiles" data-tiles></ul>
+  <p class="stamp" style="margin-top:32px;color:var(--muted)">Más familias</p>
+  <ul class="index" style="margin-top:8px" data-index="R&B, soul y funk|Jazz|Blues|Folk y cantautor|Country|Clásica|Experimental|Ambient y new age|Reggae y Caribe|Latina|Brasileña|Palabra y escena|Religiosa|Del mundo"></ul></div>
+</section>
+</main>
+
+<nav class="mock-bar" aria-label="Vistas del boceto">
+  <button type="button" data-go="hoy">Hoy</button><button type="button" data-go="propuesta">Propuesta</button><button type="button" data-go="kpop">K-pop</button><button type="button" data-go="pop">Pop</button>
+</nav>
+<script>
+  const esc = (s) => s.replace(/&/g, "&amp;");
+  const big = [["rock","Rock"],["metal","Metal"],["punk","Punk y hardcore"],["pop","Pop"],["electronic","Electrónica"],["hiphop","Hip hop"]];
+  document.querySelectorAll("[data-tiles]").forEach((ul) => { ul.innerHTML = big.map(([k, n]) => `<li><a class="tile" href="#${k === "pop" ? "pop" : "propuesta"}"><span class="mos">${[1,2,3,4].map((i) => `<img src="covers/${k}-${i}.webp" alt="">`).join("")}</span><b>${n}</b></a></li>`).join(""); });
+  document.querySelectorAll("[data-index]").forEach((ul) => { ul.innerHTML = ul.dataset.index.split("|").map((n) => `<li><a href="${location.pathname}#propuesta">${esc(n)}</a></li>`).join(""); });
+  document.querySelectorAll("[data-artists]").forEach((ul) => { ul.innerHTML = ul.dataset.artists.split("|").map((n) => `<li><a href="#"><i aria-hidden="true">${n[0].toUpperCase()}</i>${n}</a></li>`).join(""); });
+  document.querySelectorAll('a[href$="#propuesta"], .artists a').forEach((a) => a.addEventListener("click", (e) => { if (!a.closest(".crumbs")) e.preventDefault(); }));
+  const notes = { hoy: "Solo aparecen las escenas con 5 artistas o más en tu base. Brasileña, Caribe y África todavía no llegan.", luego: "Cuando una región junta suficiente música, entra sola en el índice. «Del mundo» ya no existe como categoría." };
+  const setState = (s) => { document.getElementById("later").hidden = s !== "luego"; document.getElementById("state-note").textContent = notes[s]; document.querySelectorAll("[data-state]").forEach((b) => b.setAttribute("aria-selected", b.dataset.state === s)); };
+  document.querySelectorAll("[data-state]").forEach((b) => b.addEventListener("click", () => setState(b.dataset.state)));
+  setState("hoy");
+  const views = ["hoy", "propuesta", "kpop", "pop"];
+  const show = () => { const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "propuesta"; document.querySelectorAll("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== v; }); document.querySelectorAll("[data-go]").forEach((b) => b.dataset.go === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); scrollTo(0, 0); };
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { location.hash = b.dataset.go; }));
+  addEventListener("hashchange", show); show();
+</script>
+</body>
+</html>

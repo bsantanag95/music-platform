@@ -18,7 +18,7 @@
 // que sobran son pases directos, que se deducen y no se guardan. Antes de jugar, el dueño del torneo puede cambiar sus participantes
 // (`setBracketParticipants`) si nadie más lo jugó.
 //
-// «El que gana sigue» (add-winner-stays-format, ADR 0097): el mismo cuadro con formato `w4`…`w64`. La posición es el orden de entrada, que se
+// «El que gana sigue» (add-winner-stays-format, ADR 0098): el mismo cuadro con formato `w4`…`w64`. La posición es el orden de entrada, que se
 // decide al crear (`entry_order`) y es igual para todo el torneo: no hay siembra que reordenar.
 //
 // Músicos (add-musician-tournaments, ADR 0090): un cuadro de artistas cuyo torneo tiene instrumento. Solo personas; la nota de artista no

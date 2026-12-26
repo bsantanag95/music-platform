@@ -731,8 +731,9 @@ Nunca se guardan votos ni etiquetas de MusicBrainz (CC BY-NC-SA).
   `fusion_of` | `influenced_by`, siempre "`genre_id` es subgénero de / fusión de / influido por
   `related_genre_id`"; `CHECK genre_id <> related_genre_id`; índice por `(related_genre_id, kind)`
   para bajar a los subgéneros. `ON DELETE CASCADE` en ambos lados.
-- **`genre_family`**: las 20 familias (`key` PK, `tier` `main` | `more`, `position` única),
-  insertadas por la migración; sus nombres viven en `messages/*/catalog.json` (`genres.families`).
+- **`genre_family`**: las 30 familias (`key` PK, `axis` `sound` | `scene` | `other`, `position` única: sonidos 1–15, escenas 16–28,
+  otras 29–30). Las inserta la migración `0056` y la `0130` les pone el eje, que reemplaza a `tier`, y retira `world` (ADR 0097); tras
+  `0130` hay que correr `scripts/load-genre-taxonomy.ts`. Coinciden con `GENRE_FAMILIES` (`src/db/genre-family.test.ts`); sus nombres viven en `messages/*/catalog.json` (`genres.families`).
 - **`genre_family_member`**: `(genre_id, family_key)` PK, N:M, calculada por el script de
   generación (`data/genres/curation.ts`); índice por familia.
 - **`artist_genre_seed`** / **`release_group_genre_seed`**: `(artist_id | release_group_id,
@@ -1674,7 +1675,7 @@ atómicas desde `src/db/shared-limits.ts`.
 - `tournament.format TEXT NOT NULL DEFAULT 'knockout'` con `chk_tournament_format` (`knockout`/`groups`) y `chk_tournament_groups_size`
   (en grupos, `size >= 8`). Sin backfill: lo existente es eliminación directa. `result` suma los duelos de grupo con `round = 0`.
 
-## «El que gana sigue» (migración `0129`, openspec `add-winner-stays-format`, ADR 0097)
+## «El que gana sigue» (migración `0129`, openspec `add-winner-stays-format`, ADR 0098)
 
 - `chk_user_list_lamina_format`: `bracket` admite además `w4` … `w64` (número de participantes, cualquiera).
 - `chk_bracket_pick_round` 0..63 y `chk_bracket_pick_slot`: desde la ronda 7, solo `slot = 0` (cada duelo es una ronda con un cruce).

@@ -5,6 +5,7 @@ import {
   buildTaxonomy,
   normalizeSpanishLabel,
   parseCopyLine,
+  recomputeFamilies,
   serializeTaxonomy,
   type TaxonomyFile,
 } from "./taxonomy-build";
@@ -49,7 +50,7 @@ const tables = {
 
 const curation: GenreCuration = {
   roots: { rock: ["rock"], jazz: ["jazz"], funk: ["rnb"] },
-  cultural: {},
+  scenes: {},
   overrides: {},
   descriptors: [],
   hidden: ["asmr"],
@@ -159,17 +160,37 @@ describe("buildTaxonomy", () => {
     expect(build(previous).file.genres.find((g) => g.mbid === previous.genres[0]!.mbid)!.slug).toBe("prog-rock");
   });
 
-  it("reporta curaduría rota, familias principales vacías y direcciones inesperadas", () => {
+  it("reporta curaduría rota, familias vacías y direcciones inesperadas", () => {
     const { errors } = buildTaxonomy({
       tables: { ...tables, l_genre_genre: [] },
       labels,
-      curation: { ...curation, overrides: { "no existe": ["latin"] } },
+      curation: { ...curation, overrides: { "no existe": ["pop"] } },
       previous: null,
       mbDump: null,
     });
     expect(errors).toContain('overrides: "no existe" no existe en MusicBrainz');
-    expect(errors).toContain('la familia principal "metal" quedó vacía');
+    expect(errors).toContain('la familia "metal" quedó vacía');
     expect(errors.some((e) => e.startsWith("dirección inesperada"))).toBe(true);
+  });
+});
+
+describe("recomputeFamilies", () => {
+  const file: TaxonomyFile = { mbDump: "x", genres: buildTaxonomy({ tables, labels: new Map(), curation, previous: null, mbDump: "x" }).file.genres };
+
+  it("aplica la curaduría nueva al archivo y solo cambia las familias", () => {
+    const next: GenreCuration = { ...curation, roots: { ...curation.roots, rock: ["rock", "pop"] }, scenes: { korean: { include: ["progressive rock"] } } };
+    const result = recomputeFamilies(file, next);
+    expect(result.file.genres.find((g) => g.mbid === MBID.prog)!.families).toEqual(["rock", "pop", "korean"]);
+    const rest = (f: TaxonomyFile) => ({ ...f, genres: f.genres.map((g) => ({ ...g, families: [] })) });
+    expect(rest(result.file)).toEqual(rest(file));
+  });
+
+  it("nombra los estilos sin familia y no cambia de clase un género sin el dump", () => {
+    const roots: GenreCuration["roots"] = { rock: ["rock"], funk: ["rnb"] };
+    expect(recomputeFamilies(file, { ...curation, roots }).withoutFamily).toContain("jazz");
+    expect(recomputeFamilies(file, { ...curation, hidden: [...curation.hidden, "jazz"] }).errors).toContain(
+      '"jazz" pasa de style a hidden: hay que regenerar con --dump',
+    );
   });
 });
 

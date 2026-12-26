@@ -4,10 +4,12 @@
 
 import {
   assignFamilies,
-  emptyMainFamilies,
+  emptyRequiredFamilies,
   validateCuration,
   type FamilyKey,
+  type FamilyAssignment,
   type GenreCuration,
+  type GenreNode,
   type TaxonomyKind,
 } from "./families";
 import { assignGenreSlugs } from "./slug";
@@ -136,9 +138,37 @@ const DIRECTION_PROBES: { genre: string; related: string; kind: "subgenreOf" | "
 export interface BuildResult {
   file: TaxonomyFile;
   errors: string[];
-  /** Raíces con descendientes que la curaduría no mapea (caen en "Del mundo"). */
-  unmappedRoots: string[];
+  /** Géneros de estilo que ninguna regla alcanza: conservan su página, pero no salen en ninguna familia (ADR 0097). */
+  withoutFamily: string[];
   ruleCounts: Record<string, number>;
+}
+
+/** Familias de todos los géneros, con los errores de la curaduría y lo que informa el build. */
+function computeFamilies(nodes: GenreNode[], curation: GenreCuration) {
+  const assignments = assignFamilies(nodes, curation);
+  const errors = validateCuration(nodes, curation);
+  for (const family of emptyRequiredFamilies(assignments)) errors.push(`la familia "${family}" quedó vacía`);
+  const isOrphan = (a: FamilyAssignment) => a.kind === "style" && a.families.length === 0;
+  const withoutFamily = [...assignments].filter(([, a]) => isOrphan(a)).map(([name]) => name).sort();
+  const ruleCounts: Record<string, number> = {};
+  for (const a of assignments.values()) ruleCounts[a.rule] = (ruleCounts[a.rule] ?? 0) + 1;
+  return { assignments, errors, withoutFamily, ruleCounts };
+}
+
+/**
+ * Vuelve a calcular solo las familias de un archivo ya generado, con las relaciones que guarda: sin el dump (~7 GB) y sin red.
+ * No toca nombres, slugs, clases ni relaciones; si la curaduría cambió la clase de un género hace falta el dump y es un error.
+ */
+export function recomputeFamilies(file: TaxonomyFile, curation: GenreCuration): BuildResult {
+  const nameByMbid = new Map(file.genres.map((g) => [g.mbid, g.name]));
+  const names = (mbids: string[]) => mbids.map((mbid) => nameByMbid.get(mbid)!);
+  const nodes = file.genres.map((g) => ({ name: g.name, parents: names(g.subgenreOf), fusionOf: names(g.fusionOf) }));
+  const { assignments, ...report } = computeFamilies(nodes, curation);
+  for (const g of file.genres) {
+    const kind = assignments.get(g.name)!.kind;
+    if (kind !== g.kind) report.errors.push(`"${g.name}" pasa de ${g.kind} a ${kind}: hay que regenerar con --dump`);
+  }
+  return { file: { ...file, genres: file.genres.map((g) => ({ ...g, families: assignments.get(g.name)!.families })) }, ...report };
 }
 
 /** Más largo que esto la etiqueta es una frase de artículo, no el nombre de un género. */
@@ -181,9 +211,8 @@ export function buildTaxonomy(input: BuildInput): BuildResult {
     parents: names(graph.subgenreOf.get(mbid)),
     fusionOf: names(graph.fusionOf.get(mbid)),
   }));
-  errors.push(...validateCuration(nodes, input.curation));
-  const assignments = assignFamilies(nodes, input.curation);
-  for (const family of emptyMainFamilies(assignments)) errors.push(`la familia principal "${family}" quedó vacía`);
+  const { assignments, errors: familyErrors, withoutFamily, ruleCounts } = computeFamilies(nodes, input.curation);
+  errors.push(...familyErrors);
 
   const previousSlugs = new Map((input.previous?.genres ?? []).map((g) => [g.mbid, g.slug]));
   const slugs = assignGenreSlugs(
@@ -214,18 +243,7 @@ export function buildTaxonomy(input: BuildInput): BuildResult {
     })
     .sort((x, y) => x.mbid.localeCompare(y.mbid));
 
-  const hasChildren = new Set<string>();
-  for (const parents of graph.subgenreOf.values()) for (const p of parents) hasChildren.add(p);
-  const unmappedRoots = [...hasChildren]
-    .filter((mbid) => !graph.subgenreOf.get(mbid)?.size)
-    .map((mbid) => graph.genres.get(mbid)!)
-    .filter((name) => !(name in input.curation.roots) && !(name in input.curation.overrides))
-    .sort();
-
-  const ruleCounts: Record<string, number> = {};
-  for (const a of assignments.values()) ruleCounts[a.rule] = (ruleCounts[a.rule] ?? 0) + 1;
-
-  return { file: { mbDump: input.mbDump, genres }, errors, unmappedRoots, ruleCounts };
+  return { file: { mbDump: input.mbDump, genres }, errors, withoutFamily, ruleCounts };
 }
 
 /**

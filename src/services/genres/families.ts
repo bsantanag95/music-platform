@@ -1,41 +1,65 @@
-// Familias de géneros (openspec: add-genre-taxonomy, design D5). Módulo puro: lo usan el script
-// que genera la taxonomía (`scripts/build-genre-taxonomy.ts`), las lecturas y los tests. Las
-// familias son vocabulario del producto; la migración 0056 inserta las mismas 20 filas y sus
-// nombres viven en `messages/*/genres.json`.
+// Familias de géneros (openspec: add-genre-taxonomy, design D5; split-genres-sound-and-scenes-phase1, ADR 0097). Módulo puro: lo
+// usan el script que genera la taxonomía (`scripts/build-genre-taxonomy.ts`), las lecturas y los tests. Las familias son vocabulario
+// del producto; la migración 0130 deja las mismas 30 filas en `genre_family` y sus nombres viven en `messages/*/catalog.json`.
+//
+// Cada familia responde a una sola pregunta, su eje: cómo suena la música (`sound`), de qué lugar o cultura es (`scene`) u otra
+// forma que no es ni lo uno ni lo otro (`other`). El orden importa: al ir primero el sonido, la primera familia de un género lo es.
 
 export const GENRE_FAMILIES = [
-  { key: "rock", tier: "main" },
-  { key: "metal", tier: "main" },
-  { key: "punk", tier: "main" },
-  { key: "pop", tier: "main" },
-  { key: "electronic", tier: "main" },
-  { key: "hip-hop", tier: "main" },
-  { key: "rnb", tier: "main" },
-  { key: "jazz", tier: "main" },
-  { key: "blues", tier: "main" },
-  { key: "folk", tier: "main" },
-  { key: "country", tier: "main" },
-  { key: "classical", tier: "main" },
-  { key: "experimental", tier: "main" },
-  { key: "ambient", tier: "main" },
-  { key: "caribbean", tier: "main" },
-  { key: "latin", tier: "main" },
-  { key: "brazilian", tier: "main" },
-  { key: "spoken", tier: "more" },
-  { key: "religious", tier: "more" },
-  { key: "world", tier: "more" },
+  { key: "rock", axis: "sound" },
+  { key: "metal", axis: "sound" },
+  { key: "punk", axis: "sound" },
+  { key: "pop", axis: "sound" },
+  { key: "electronic", axis: "sound" },
+  { key: "hip-hop", axis: "sound" },
+  { key: "rnb", axis: "sound" },
+  { key: "jazz", axis: "sound" },
+  { key: "blues", axis: "sound" },
+  { key: "folk", axis: "sound" },
+  { key: "country", axis: "sound" },
+  { key: "classical", axis: "sound" },
+  { key: "experimental", axis: "sound" },
+  { key: "ambient", axis: "sound" },
+  { key: "reggae", axis: "sound" },
+  { key: "korean", axis: "scene" },
+  { key: "japanese", axis: "scene" },
+  { key: "chinese", axis: "scene" },
+  { key: "latin", axis: "scene" },
+  { key: "brazilian", axis: "scene" },
+  { key: "caribbean", axis: "scene" },
+  { key: "african", axis: "scene" },
+  { key: "middle-eastern", axis: "scene" },
+  { key: "south-asian", axis: "scene" },
+  { key: "southeast-asian", axis: "scene" },
+  { key: "iberian", axis: "scene" },
+  { key: "european", axis: "scene" },
+  { key: "pacific", axis: "scene" },
+  { key: "religious", axis: "other" },
+  { key: "spoken", axis: "other" },
 ] as const;
 
 export type FamilyKey = (typeof GENRE_FAMILIES)[number]["key"];
-export type FamilyTier = (typeof GENRE_FAMILIES)[number]["tier"];
+export type FamilyAxis = (typeof GENRE_FAMILIES)[number]["axis"];
+export type SceneKey = Extract<(typeof GENRE_FAMILIES)[number], { axis: "scene" }>["key"];
+/** Familias que decide la regla del sonido (raíces, asignaciones y fusión): todas menos las escenas. */
+export type NonSceneKey = Exclude<FamilyKey, SceneKey>;
 
 export const FAMILY_KEYS: readonly FamilyKey[] = GENRE_FAMILIES.map((f) => f.key);
 
-/** Familia de los géneros que ninguna regla asigna. */
-export const DEFAULT_FAMILY: FamilyKey = "world";
-
 export function isFamilyKey(value: string): value is FamilyKey {
   return (FAMILY_KEYS as readonly string[]).includes(value);
+}
+
+export function isSceneKey(value: string): value is SceneKey {
+  return GENRE_FAMILIES.some((f) => f.axis === "scene" && f.key === value);
+}
+
+/** Géneros de una escena, por nombre de MusicBrainz. */
+export interface SceneCuration {
+  /** El género y todos sus subgéneros son de la escena. */
+  include: string[];
+  /** Ni el género ni lo que solo cuelga de él son de la escena, aunque un ancestro lo sea. */
+  except?: string[];
 }
 
 /**
@@ -44,14 +68,14 @@ export function isFamilyKey(value: string): value is FamilyKey {
  */
 export interface GenreCuration {
   /** Raíz del árbol "subgénero de" → familias de todo su subárbol. */
-  roots: Record<string, FamilyKey[]>;
+  roots: Record<string, NonSceneKey[]>;
   /**
-   * Familias culturales que cruzan ramas: un género suma la familia si él o un ancestro está en
-   * la lista (p. ej. "trap latino", bajo hip hop, también es Latina).
+   * Escenas: se suman después del sonido, sea cual sea la regla que lo decidió (p. ej. "trap latino", bajo hip hop, también es
+   * Latina). Un género puede estar en varias.
    */
-  cultural: Partial<Record<FamilyKey, string[]>>;
-  /** Asignación explícita: gana sobre todas las reglas del árbol (huérfanos y excepciones). */
-  overrides: Record<string, FamilyKey[]>;
+  scenes: Partial<Record<SceneKey, SceneCuration>>;
+  /** Asignación explícita: gana sobre las reglas del árbol y la fusión (huérfanos y excepciones). No quita escenas. */
+  overrides: Record<string, NonSceneKey[]>;
   /** Descriptores: no son estilos ni tienen familia (Instrumental, Navideña, Orquestal). */
   descriptors: string[];
   /** Ocultos: nunca se muestran ni cuentan. */
@@ -76,10 +100,10 @@ export interface GenreNode {
 
 export interface FamilyAssignment {
   kind: TaxonomyKind;
-  /** Familias en el orden de `GENRE_FAMILIES`; vacío para descriptores y ocultos. */
+  /** Familias en el orden de `GENRE_FAMILIES`; vacío para descriptores, ocultos y estilos que ninguna regla alcanza. */
   families: FamilyKey[];
-  /** Regla que decidió la pertenencia (para el reporte del build y los tests). */
-  rule: "hidden" | "descriptor" | "override" | "tree" | "fusion" | "default";
+  /** Regla que decidió el sonido (para el reporte del build y los tests): `scene` = solo tiene escena; `none` = sin familia. */
+  rule: "hidden" | "descriptor" | "override" | "tree" | "fusion" | "scene" | "none";
 }
 
 function sortFamilies(families: Iterable<FamilyKey>): FamilyKey[] {
@@ -88,17 +112,40 @@ function sortFamilies(families: Iterable<FamilyKey>): FamilyKey[] {
 }
 
 /**
- * Calcula clase y familias de cada género (design D5), en este orden: oculto/descriptor →
- * asignación curada → raíces por "subgénero de" (unión) + familias culturales del subárbol →
- * familias de los géneros de los que es "fusión de" → `world`.
+ * Calcula clase y familias de cada género, en este orden: oculto/descriptor → asignación curada → raíces por "subgénero de"
+ * (unión) → familias de los géneros de los que es "fusión de". A lo que resulte, que puede ser nada, se le suman las escenas. Un
+ * género sin sonido ni escena queda sin familia: no hay una que haga de cajón (ADR 0097).
  */
 export function assignFamilies(nodes: GenreNode[], curation: GenreCuration): Map<string, FamilyAssignment> {
   const byName = new Map(nodes.map((n) => [n.name, n]));
   const hidden = new Set(curation.hidden);
   const descriptors = new Set(curation.descriptors);
-  const culturalByGenre = new Map<string, FamilyKey[]>();
-  for (const [family, names] of Object.entries(curation.cultural) as [FamilyKey, string[]][]) {
-    for (const name of names) culturalByGenre.set(name, [...(culturalByGenre.get(name) ?? []), family]);
+  const sceneRules = (Object.entries(curation.scenes) as [SceneKey, SceneCuration][]).map(([key, rule]) => ({
+    key,
+    include: new Set(rule.include),
+    except: new Set(rule.except),
+  }));
+
+  /** Escenas del género: sube por "subgénero de" hasta un incluido, sin atravesar los excluidos (tolera ciclos). */
+  function scenesOf(name: string): SceneKey[] {
+    return sceneRules
+      .filter(({ include, except }) => {
+        const seen = new Set<string>([name]);
+        const stack = [name];
+        while (stack.length > 0) {
+          const current = stack.pop()!;
+          if (include.has(current)) return true;
+          if (except.has(current)) continue;
+          for (const parent of byName.get(current)?.parents ?? []) {
+            if (!seen.has(parent)) {
+              seen.add(parent);
+              stack.push(parent);
+            }
+          }
+        }
+        return false;
+      })
+      .map(({ key }) => key);
   }
 
   /** El propio género y todos sus ancestros por "subgénero de" (tolera ciclos). */
@@ -117,14 +164,13 @@ export function assignFamilies(nodes: GenreNode[], curation: GenreCuration): Map
     return seen;
   }
 
-  /** Familias por árbol: raíces mapeadas + familias culturales de la línea. */
+  /** Familias por árbol: las de las raíces mapeadas de la línea. */
   function treeFamilies(name: string): FamilyKey[] {
     const families: FamilyKey[] = [];
     for (const ancestor of lineage(name)) {
       const node = byName.get(ancestor);
       const isRoot = !node || node.parents.length === 0;
       if (isRoot) families.push(...(curation.roots[ancestor] ?? []));
-      families.push(...(culturalByGenre.get(ancestor) ?? []));
     }
     return sortFamilies(families);
   }
@@ -146,22 +192,22 @@ export function assignFamilies(nodes: GenreNode[], curation: GenreCuration): Map
       result.set(name, { kind: "descriptor", families: [], rule: "descriptor" });
       continue;
     }
+    const scenes = scenesOf(name);
+    const style = (families: FamilyKey[], rule: FamilyAssignment["rule"]) =>
+      result.set(name, { kind: "style", families: sortFamilies([...families, ...scenes]), rule });
     const override = curation.overrides[name];
     if (override) {
-      result.set(name, { kind: "style", families: sortFamilies(override), rule: "override" });
+      style(override, "override");
       continue;
     }
     const tree = treeFamilies(name);
     if (tree.length > 0) {
-      result.set(name, { kind: "style", families: tree, rule: "tree" });
+      style(tree, "tree");
       continue;
     }
-    const fusion = sortFamilies(node.fusionOf.flatMap(componentFamilies));
-    if (fusion.length > 0) {
-      result.set(name, { kind: "style", families: fusion, rule: "fusion" });
-      continue;
-    }
-    result.set(name, { kind: "style", families: [DEFAULT_FAMILY], rule: "default" });
+    const fusion = node.fusionOf.flatMap(componentFamilies);
+    if (fusion.length > 0) style(fusion, "fusion");
+    else style([], scenes.length > 0 ? "scene" : "none");
   }
   return result;
 }
@@ -181,9 +227,13 @@ export function validateCuration(nodes: GenreNode[], curation: GenreCuration): s
     const node = byName.get(name);
     if (node && node.parents.length > 0) errors.push(`roots: "${name}" ya no es raíz (subgénero de ${node.parents.join(", ")})`);
   }
-  for (const [family, names] of Object.entries(curation.cultural)) {
-    if (!isFamilyKey(family)) errors.push(`cultural: familia desconocida "${family}"`);
-    for (const name of names ?? []) check(`cultural.${family}`, name);
+  for (const [scene, rule] of Object.entries(curation.scenes)) {
+    if (!isSceneKey(scene)) errors.push(`scenes: "${scene}" no es una escena`);
+    for (const name of rule.include) check(`scenes.${scene}`, name);
+    for (const name of rule.except ?? []) {
+      check(`scenes.${scene}.except`, name);
+      if (rule.include.includes(name)) errors.push(`scenes.${scene}: "${name}" está incluido y excluido a la vez`);
+    }
   }
   for (const name of Object.keys(curation.overrides)) check("overrides", name);
   for (const [name, label] of Object.entries(curation.namesEs)) {
@@ -200,14 +250,17 @@ export function validateCuration(nodes: GenreNode[], curation: GenreCuration): s
     ...Object.values(curation.overrides),
   ];
   for (const list of familyLists) {
-    for (const family of list) if (!isFamilyKey(family)) errors.push(`familia desconocida "${family}"`);
+    for (const family of list) {
+      if (!isFamilyKey(family)) errors.push(`familia desconocida "${family}"`);
+      else if (isSceneKey(family)) errors.push(`la escena "${family}" va en scenes, no en roots ni overrides`);
+    }
   }
   return errors;
 }
 
-/** Familias principales sin ningún género asignado (el build falla si hay alguna). */
-export function emptyMainFamilies(assignments: Map<string, FamilyAssignment>): FamilyKey[] {
+/** Sonidos y escenas sin ningún género asignado (el build falla si hay alguno). */
+export function emptyRequiredFamilies(assignments: Map<string, FamilyAssignment>): FamilyKey[] {
   const used = new Set<FamilyKey>();
   for (const a of assignments.values()) for (const f of a.families) used.add(f);
-  return GENRE_FAMILIES.filter((f) => f.tier === "main" && !used.has(f.key)).map((f) => f.key);
+  return GENRE_FAMILIES.filter((f) => f.axis !== "other" && !used.has(f.key)).map((f) => f.key);
 }

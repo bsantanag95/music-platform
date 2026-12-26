@@ -1,4 +1,4 @@
-// «El que gana sigue» (openspec: add-winner-stays-format, spec winner-stays; ADR 0097): dos participantes, uno gana y se queda, y el siguiente
+// «El que gana sigue» (openspec: add-winner-stays-format, spec winner-stays; ADR 0098): dos participantes, uno gana y se queda, y el siguiente
 // entra a retarlo hasta que no queda nadie. Funciones puras, compartidas por el juego, la imagen y el recálculo.
 //
 // Se guarda como un cuadro: el duelo i (desde 1) es la ronda i con un solo cruce (`slot` 0), entre quien ganó el anterior y el participante

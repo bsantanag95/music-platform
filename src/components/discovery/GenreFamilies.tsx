@@ -14,16 +14,14 @@ export interface FamilyEntry {
 export const BIG_FAMILIES = 6;
 
 /**
- * Reparte las familias en los dos niveles de la sección: las seis primeras principales en grande y todas las demás —el resto de
- * las principales y, al final, las secundarias— en el índice. Las familias llegan en el orden de la taxonomía y solo las que
- * tienen álbumes.
+ * Reparte las familias en los dos niveles de la sección: las seis primeras de sonido en grande y todas las demás —el resto de los
+ * sonidos, las escenas y, al final, las otras formas— en el índice. Las familias llegan en el orden de la taxonomía, que ya pone
+ * los ejes en ese orden, y solo las que se muestran.
  */
-export function splitFamilies<T extends { tier: "main" | "more" }>(families: T[]): { big: T[]; index: T[] } {
-  const main = families.filter((family) => family.tier === "main");
-  const more = families.filter((family) => family.tier === "more");
-  const big = main.slice(0, BIG_FAMILIES);
-  // Sin principales suficientes, las secundarias completan las tarjetas antes que dejar un índice de una o dos entradas.
-  const rest = [...main.slice(BIG_FAMILIES), ...more];
+export function splitFamilies<T extends { axis: "sound" | "scene" | "other" }>(families: T[]): { big: T[]; index: T[] } {
+  const big = families.filter((family) => family.axis === "sound").slice(0, BIG_FAMILIES);
+  const rest = families.filter((family) => !big.includes(family));
+  // Sin sonidos suficientes, las siguientes completan las tarjetas antes que dejar un índice de una o dos entradas.
   const fill = rest.splice(0, Math.max(0, BIG_FAMILIES - big.length));
   return { big: [...big, ...fill], index: rest };
 }
@@ -66,7 +64,7 @@ function BigTile({ family }: { family: FamilyEntry }) {
 }
 
 /**
- * Sección Géneros de `/explore` (openspec: redesign-explore-phase2): las seis primeras familias principales como tarjetas grandes con
+ * Sección Géneros de `/explore` (openspec: redesign-explore-phase2): las seis primeras familias de sonido como tarjetas grandes con
  * sus carátulas y todas las demás en un índice tipográfico —solo el nombre, en columnas, siempre visible—. Sin cifras en ningún nivel
  * (visual-genre-families: el conteo dice qué se ha explorado, no cuánto pesa la familia). Servidor: no hay nada que desplegar.
  */

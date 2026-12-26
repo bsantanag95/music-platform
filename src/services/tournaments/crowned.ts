@@ -1,7 +1,7 @@
 // «Los más coronados» (openspec: add-most-crowned-ranking, spec play-hub): los participantes que más veces fueron campeones en los cuadros
 // terminados de los torneos con página y al menos 3 jugadas, entre todos los torneos. Suma `tournament.stats`, como la ficha
 // (add-entity-tournament-stats): todos los cuadros, sin nombres. Solo entra quien está en al menos 2 de esos torneos y ganó alguna vez.
-// «El que gana sigue» no cuenta (ADR 0097): quien entra al final se corona con un solo duelo.
+// «El que gana sigue» no cuenta (ADR 0098): quien entra al final se corona con un solo duelo.
 
 import { and, eq, gte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
