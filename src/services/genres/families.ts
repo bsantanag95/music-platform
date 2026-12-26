@@ -54,6 +54,31 @@ export function isSceneKey(value: string): value is SceneKey {
   return GENRE_FAMILIES.some((f) => f.axis === "scene" && f.key === value);
 }
 
+/** Título de cada grupo en `catalog.explore.genreBlocks`. */
+export const AXIS_LABEL_KEY = { sound: "sounds", scene: "scenes", other: "other" } as const satisfies Record<FamilyAxis, string>;
+
+/**
+ * Reparte por eje cualquier lista de familias (openspec: split-genres-sound-and-scenes-phase3, D1): sonidos, escenas y otras formas, en
+ * ese orden, sin grupos vacíos y conservando el orden recibido dentro de cada uno.
+ */
+export function groupFamiliesByAxis<T>(items: readonly T[], keyOf: (item: T) => FamilyKey): { axis: FamilyAxis; items: T[] }[] {
+  const axisOf = new Map<FamilyKey, FamilyAxis>(GENRE_FAMILIES.map((f) => [f.key, f.axis]));
+  return (["sound", "scene", "other"] as const)
+    .map((axis) => ({ axis, items: items.filter((item) => axisOf.get(keyOf(item)) === axis) }))
+    .filter((group) => group.items.length > 0);
+}
+
+/**
+ * Familias a las que suma un género en un retrato de gusto (D3): todas, salvo que sea de una escena; entonces, de sus sonidos, solo el
+ * primero. K-pop está en cuatro sonidos para que se encuentre por cualquiera, pero en una cresta serían cuatro barras diciendo lo mismo.
+ */
+export function tasteFamilies(families: readonly FamilyKey[]): FamilyKey[] {
+  const ordered = GENRE_FAMILIES.filter((f) => families.includes(f.key));
+  if (!ordered.some((f) => f.axis === "scene")) return ordered.map((f) => f.key);
+  const mainSound = ordered.find((f) => f.axis === "sound");
+  return ordered.filter((f) => f.axis !== "sound" || f === mainSound).map((f) => f.key);
+}
+
 /** Géneros de una escena, por nombre de MusicBrainz. */
 export interface SceneCuration {
   /** El género y todos sus subgéneros son de la escena. */

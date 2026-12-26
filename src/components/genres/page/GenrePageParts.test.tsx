@@ -54,7 +54,21 @@ describe("GenreHeader", () => {
     renderWithIntl(<GenreHeader name="raro" families={[]} />);
     const crumbs = within(screen.getByRole("navigation", { name: "breadcrumb" }));
     expect(crumbs.getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.queryByText("Familias")).toBeNull();
+    expect(screen.queryByRole("definition")).toBeNull();
+  });
+
+  it("un género de escena separa a qué suena de su escena (split-genres-sound-and-scenes-phase3)", () => {
+    renderWithIntl(<GenreHeader name="k-pop" families={["korean", "rnb", "pop"]} />);
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Suena a", "Escena"]);
+    const [sounds, scene] = screen.getAllByRole("definition");
+    expect(within(sounds!).getAllByRole("link").map((link) => link.textContent)).toEqual(["Pop", "R&B, soul y funk"]);
+    expect(within(scene!).getByRole("link", { name: "K-pop y Corea" })).toHaveAttribute("href", "/es/explore?familia=korean");
+  });
+
+  it("las escenas donde suena van en su fila, y un género no «suena a» sí mismo", () => {
+    renderWithIntl(<GenreHeader name="pop" families={["pop"]} scenes={["korean", "latin"]} />);
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Escenas donde suena"]);
+    expect(within(screen.getByRole("definition")).getAllByRole("link")).toHaveLength(2);
   });
 
   it("primaryFamily respeta el orden de la interfaz", () => {

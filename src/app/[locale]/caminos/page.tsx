@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { CaminoDiscoveryGrid } from "@/components/camino/CaminoDiscoveryGrid";
 import { discoverCaminos } from "@/services/camino/discovery";
 import { listGenreFamilies } from "@/services/discovery/discovery";
+import { AXIS_LABEL_KEY, groupFamiliesByAxis } from "@/services/genres/families";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("camino");
@@ -27,6 +28,7 @@ export default async function CaminosDiscoveryPage({ searchParams }: CaminosDisc
   const t = await getTranslations("camino");
   const tCommon = await getTranslations("common");
   const tGenres = await getTranslations("catalog.genres");
+  const tBlocks = await getTranslations("catalog.explore.genreBlocks");
 
   const [result, families] = await Promise.all([
     discoverCaminos({ family, genre, artistQuery: artist }, 1, 20),
@@ -51,10 +53,14 @@ export default async function CaminosDiscoveryPage({ searchParams }: CaminosDisc
             className="rounded border border-ink-border bg-ink px-3 py-2 font-data text-sm text-paper"
           >
             <option value="">{t("filterAll")}</option>
-            {families.map((bucket) => (
-              <option key={bucket.key} value={bucket.key}>
-                {tGenres(`families.${bucket.key}`)}
-              </option>
+            {groupFamiliesByAxis(families, (bucket) => bucket.key).map(({ axis, items }) => (
+              <optgroup key={axis} label={tBlocks(AXIS_LABEL_KEY[axis])}>
+                {items.map((bucket) => (
+                  <option key={bucket.key} value={bucket.key}>
+                    {tGenres(`families.${bucket.key}`)}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
           {/* Un enlace por género (?genre=<slug>) se conserva al volver a filtrar. */}

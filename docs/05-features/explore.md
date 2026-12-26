@@ -176,7 +176,7 @@ de diseño no admite un eyebrow sobre el encabezado). Y:
   género raíz (`rock` dentro de Rock). La consulta tarda ~0,4 s en frío y se guarda 6 horas en memoria por familia
   (`src/lib/ttl-cache.ts`, el mismo helper de las carátulas de las tarjetas de familia).
 - **Cortes hermanos**: las otras familias que muestra la portada, para saltar sin volver a la portada (conservan tipo y orden), en un desplegable cerrado
-  («Otras familias»; `<details>`, sin JavaScript): una fila con todas empujaba el primer disco bajo el pliegue. Las otras décadas son el menú de
+  («Otras familias»; `<details>`, sin JavaScript), agrupadas por sonido, escena y otras formas: una fila con todas empujaba el primer disco bajo el pliegue. Las otras décadas son el menú de
   la fila "Año" de la vista de década. El listado por género enlaza en su lugar a la página del género. Los chips de género de la vista
   de familia siguen enlazando a la página del género (queda pendiente unificarlos con los de la década).
 - **Tipo y orden** (`ExploreFilterBar`): el tipo es una fila de enlaces (`?tipo=studio|single_ep|

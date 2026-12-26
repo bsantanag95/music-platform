@@ -8,9 +8,17 @@ export interface FilterLink {
   current: boolean;
 }
 
-/** `scrollable`: en el teléfono, una sola fila que se desplaza; para muchas opciones. */
-export function FilterLinks({ label, options, scrollable = false }: { label: string; options: FilterLink[]; scrollable?: boolean }) {
-  return (
+interface FilterLinksProps {
+  label: string;
+  options: FilterLink[];
+  /** En el teléfono, una sola fila que se desplaza; para muchas opciones. */
+  scrollable?: boolean;
+  /** Muestra el rótulo junto a la fila, para distinguir dos filas seguidas (género y escena). */
+  showLabel?: boolean;
+}
+
+export function FilterLinks({ label, options, scrollable = false, showLabel = false }: FilterLinksProps) {
+  const links = (
     <nav aria-label={label} className={`flex flex-wrap gap-1.5 ${
         scrollable ? "max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-0.5 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden" : ""
       }`}>
@@ -28,5 +36,14 @@ export function FilterLinks({ label, options, scrollable = false }: { label: str
         </Link>
       ))}
     </nav>
+  );
+  if (!showLabel) return links;
+  return (
+    <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-3">
+      <span aria-hidden="true" className="shrink-0 font-data text-xs text-paper-muted sm:w-14 sm:leading-9">
+        {label}
+      </span>
+      <div className="min-w-0 sm:flex-1">{links}</div>
+    </div>
   );
 }

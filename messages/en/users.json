@@ -345,6 +345,7 @@
     "ratingCurveEmpty": "The fingerprint is still forming.",
     "decadesLabel": "Decades",
     "genresLabel": "Genres",
+    "scenesLabel": "Scenes",
     "genresEmpty": "No genre data yet.",
     "splitLabel": "By the numbers",
     "splitArtists": "{count, plural, one {# artist} other {# artists}}",

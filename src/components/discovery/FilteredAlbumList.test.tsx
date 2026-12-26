@@ -250,6 +250,21 @@ describe("FilteredAlbumList", () => {
       expect(within(details).getByRole("link", { name: "ROCK" })).toHaveAttribute("aria-current", "page");
     });
 
+    it("con grupos, cada título lleva sus familias (split-genres-sound-and-scenes-phase3)", () => {
+      const link = (key: string, group: string) => ({ key, label: key, href: `/explore?familia=${key}`, current: false, group });
+      const { container } = renderWithIntl(
+        <FilteredAlbumList
+          {...baseProps}
+          siblings={{ label: "Otras familias", links: [link("rock", "Por sonido"), link("pop", "Por sonido"), link("korean", "Por escena")], collapsed: true }}
+        />,
+      );
+
+      const details = container.querySelector("details")!;
+      const names = (group: string) => [...details.querySelectorAll(`ul[aria-label="${group}"] a`)].map((a) => a.textContent);
+      expect(names("Por sonido")).toEqual(["rock", "pop"]);
+      expect(names("Por escena")).toEqual(["korean"]);
+    });
+
     it("sin `collapsed` (décadas) los chips quedan a la vista, sin desplegable", () => {
       const { container } = renderWithIntl(<FilteredAlbumList {...baseProps} siblings={{ label: "Otras décadas", links: families }} />);
 

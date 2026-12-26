@@ -23,6 +23,7 @@ vi.mock("@/db", () => {
   };
   return { db: { select: chain, execute: async () => state.counts } };
 });
+vi.mock("./scenes", () => ({ listScenesOfGenre: async () => ["korean"] }));
 vi.mock("./read", () => ({
   findStyleGenreBySlug: async () => state.found,
   genreWithDescendants: () => ({}),
@@ -52,6 +53,7 @@ describe("getGenrePage", () => {
     const page = await getGenrePage("shoegaze");
 
     expect(page?.families).toEqual(["rock"]);
+    expect(page?.scenes).toEqual(["korean"]);
     expect(page?.parents).toEqual([{ slug: "alternative-rock", name: "alternative-rock", nameEs: null }]);
     expect(page?.children).toEqual([{ slug: "blackgaze", name: "blackgaze", nameEs: null, albumCount: 7 }]);
   });

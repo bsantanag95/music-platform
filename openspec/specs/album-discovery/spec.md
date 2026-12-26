@@ -716,7 +716,8 @@ de tipo de corte encima, una fila de **géneros de la familia**, un selector de 
 sobre la rejilla. La fila de géneros SHALL ofrecer hasta 12 chips con los géneros de estilo más grandes de la familia (por número de
 álbumes con ese género efectivo), cada uno enlazado a la página del género (`/{locale}/genre/<slug>`), con el nombre en el idioma activo
 y sin mostrar ninguna cifra. El selector de otras familias SHALL ser un desplegable cerrado por defecto que lista las familias que
-muestra la portada (con álbumes y, si son escenas, con el mínimo de artistas) y marca la actual. Una escena abierta por su dirección que no
+muestra la portada (con álbumes y, si son escenas, con el mínimo de artistas) y marca la actual, agrupadas bajo «Por sonido»,
+«Por escena» y «Otras formas», sin títulos de grupos vacíos. Una escena abierta por su dirección que no
 llega al mínimo SHALL mostrar su listado y SHALL NOT sumarse al selector. Ningún listado de década, familia, género, novedades o próximos SHALL mostrar un rótulo de tipo de corte sobre
 su título.
 
@@ -733,7 +734,7 @@ su título.
 #### Scenario: Selector de familias plegado
 
 - **WHEN** la vista de familia se abre por primera vez
-- **THEN** el selector de otras familias está cerrado y el primer disco queda a la vista sin una fila de veinte chips antes
+- **THEN** el selector de otras familias, agrupado por sonido y por escena, está cerrado y el primer disco queda a la vista sin una fila de veinte chips antes
 
 #### Scenario: Escena bajo el mínimo abierta por su dirección
 

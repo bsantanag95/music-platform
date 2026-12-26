@@ -146,7 +146,8 @@
     },
     "fingerprint": {
       "decade": "Sobre todo, música de los {decade}",
-      "family": "Su familia más presente: {family}"
+      "family": "Su familia más presente: {family}",
+      "scene": "Su escena más presente: {scene}"
     },
     "discographyRated": "{count, plural, one {# disco valorado} other {# discos valorados}}",
     "discographySongsRated": "{count, plural, one {# canción valorada} other {# canciones valoradas}}",

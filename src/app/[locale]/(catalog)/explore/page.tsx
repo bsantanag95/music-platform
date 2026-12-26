@@ -50,6 +50,7 @@ import { listDecadeCovers } from "@/services/discovery/decade-covers";
 import { listDecadeGenres } from "@/services/discovery/decade-genres";
 import { listFamilyGenres } from "@/services/discovery/family-genres";
 import { exploreListHref, parseExploreListParams } from "@/services/discovery/explore-params";
+import { AXIS_LABEL_KEY, groupFamiliesByAxis } from "@/services/genres/families";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 import type { GenreRow } from "@/db/schema";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
@@ -283,12 +284,15 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
           label: t("otherFamilies"),
           // Una fila de chips con todas las familias empujaba el primer disco bajo el pliegue: van en un desplegable cerrado.
           collapsed: true,
-          links: families.map((bucket) => ({
-            key: bucket.key,
-            label: tGenres(`families.${bucket.key}`),
-            href: exploreListHref(`/explore?familia=${bucket.key}`, listParams, { page: 1 }),
-            current: bucket.key === result.family,
-          })),
+          links: groupFamiliesByAxis(families, (bucket) => bucket.key).flatMap(({ axis, items }) =>
+            items.map((bucket) => ({
+              key: bucket.key,
+              label: tGenres(`families.${bucket.key}`),
+              href: exploreListHref(`/explore?familia=${bucket.key}`, listParams, { page: 1 }),
+              current: bucket.key === result.family,
+              group: t(`genreBlocks.${AXIS_LABEL_KEY[axis]}`),
+            })),
+          ),
         }}
       />
     );

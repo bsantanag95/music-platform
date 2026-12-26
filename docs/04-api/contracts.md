@@ -1024,11 +1024,13 @@ Huella de gusto del perfil, filtrada por lo que el visitante puede ver. La curva
 valoraciones solo se calcula para el dueño y seguidores aprobados; escuchas, favoritos,
 listas y colección se filtran por audiencia.
 
-**200 OK:** `{ fingerprint: { ratingsVisible, ratingCurve: [{ stars, count }] | null, totalRatings, decades: [{ label, count }], genres: [{ family, count, topGenres: [{ slug, name, nameEs }] }], genreDataAvailable, split: { ratedArtists, ratedAlbums, ratedSongs, collection, lists } } | null }`.
+**200 OK:** `{ fingerprint: { ratingsVisible, ratingCurve: [{ stars, count }] | null, totalRatings, decades: [{ label, count }], genres: [{ family, count, topGenres: [{ slug, name, nameEs }], declared? }], scenes: [/* igual que genres */], declaredMissing: [family], genreDataAvailable, split: { ratedArtists, ratedAlbums, ratedSongs, collection, lists } } | null }`.
 `fingerprint` es `null` cuando el visitante no tiene acceso al contenido del perfil. **BREAKING**
 (`add-genre-taxonomy`; `show-genres` suma `declared` por familia y `declaredMissing`): `genres` es la cresta híbrida — hasta 8 familias (`family` es la clave; el nombre
 se traduce en la interfaz) por número de álbumes visibles, cada una con hasta 3 géneros de estilo
-(`name` de MusicBrainz, `nameEs` de Wikidata o `null`); antes eran tags sembrados `{ label, count }`.
+(`name` de MusicBrainz, `nameEs` de Wikidata o `null`); antes eran tags sembrados `{ label, count }`. **BREAKING**
+(`split-genres-sound-and-scenes-phase3`): `genres` trae solo sonidos y otras formas; las escenas (hasta 4) van en `scenes`. Un género de
+escena suma solo a su primer sonido, además de a sus escenas.
 
 ### `GET /api/users/[username]/in-rotation`
 

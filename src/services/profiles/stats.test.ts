@@ -166,7 +166,7 @@ describe("getTasteFingerprint", () => {
 });
 
 describe("cresta de géneros híbrida (openspec: add-genre-taxonomy)", () => {
-  const row = (rg: string, familyKey: "rock" | "hip-hop" | "latin" | "pop", slug: string, nameEs: string | null = null) => ({
+  const row = (rg: string, familyKey: "rock" | "hip-hop" | "latin" | "pop" | "electronic" | "rnb" | "korean", slug: string, nameEs: string | null = null) => ({
     releaseGroupId: rg,
     familyKey,
     slug,
@@ -175,7 +175,7 @@ describe("cresta de géneros híbrida (openspec: add-genre-taxonomy)", () => {
   });
 
   it("cuenta álbumes por familia (uno por álbum) y nombra sus géneros más presentes", () => {
-    const ridge = rankGenreFamilies([
+    const { genres: ridge, scenes } = rankGenreFamilies([
       row("a", "rock", "shoegaze"),
       row("b", "rock", "shoegaze"),
       row("c", "rock", "shoegaze"),
@@ -187,30 +187,46 @@ describe("cresta de géneros híbrida (openspec: add-genre-taxonomy)", () => {
     expect(ridge.map((p) => [p.family, p.count])).toEqual([
       ["rock", 4],
       ["hip-hop", 1],
-      ["latin", 1],
     ]);
+    expect(scenes.map((p) => [p.family, p.count])).toEqual([["latin", 1]]);
     expect(ridge[0]!.topGenres.map((g) => g.slug)).toEqual(["shoegaze", "dream-pop", "post-punk"]);
   });
 
+  it("un género de escena suma solo a su primer sonido: quien solo valora k-pop no tiene cinco barras (split-genres-sound-and-scenes-phase3)", () => {
+    const kpop = (rg: string) => (["korean", "rnb", "hip-hop", "electronic", "pop"] as const).map((family) => row(rg, family, "k-pop"));
+    const { genres, scenes } = rankGenreFamilies([...kpop("a"), ...kpop("b"), row("c", "electronic", "electropop"), row("c", "pop", "electropop")]);
+    expect(genres.map((p) => [p.family, p.count])).toEqual([
+      ["pop", 3],
+      ["electronic", 1],
+    ]);
+    expect(scenes.map((p) => [p.family, p.count])).toEqual([["korean", 2]]);
+  });
+
   it("muestra hasta 3 géneros por familia", () => {
-    const keys = ["rock", "hip-hop", "latin", "pop"] as const;
+    const keys = ["rock", "hip-hop", "electronic", "pop"] as const;
     const rows = Array.from({ length: 16 }, (_, i) => row(`rg${i}`, keys[i % 4]!, `g-${i}`));
-    const ridge = rankGenreFamilies(rows);
+    const { genres: ridge } = rankGenreFamilies(rows);
     expect(ridge).toHaveLength(4);
     expect(ridge.every((p) => p.topGenres.length === 3)).toBe(true);
   });
 
   it("la frase de resumen combina familia y género, en español", () => {
     expect(
-      genreSummaryPhrase([{ family: "rock", count: 4, topGenres: [{ slug: "shoegaze", name: "shoegaze", nameEs: "shoegazing" }] }]),
+      genreSummaryPhrase({ genres: [{ family: "rock", count: 4, topGenres: [{ slug: "shoegaze", name: "shoegaze", nameEs: "shoegazing" }] }], scenes: [] }),
     ).toBe("Su familia más presente es Rock, sobre todo shoegazing");
   });
 
   it("omite el género si se llama igual que la familia y no hay otro", () => {
-    expect(genreSummaryPhrase([{ family: "rock", count: 2, topGenres: [{ slug: "rock", name: "rock", nameEs: null }] }])).toBe(
+    expect(genreSummaryPhrase({ genres: [{ family: "rock", count: 2, topGenres: [{ slug: "rock", name: "rock", nameEs: null }] }], scenes: [] })).toBe(
       "Su familia más presente es Rock",
     );
-    expect(genreSummaryPhrase([])).toBeNull();
+    expect(genreSummaryPhrase({ genres: [], scenes: [] })).toBeNull();
+  });
+
+  it("sin ningún sonido, la frase nombra la escena", () => {
+    expect(genreSummaryPhrase({ genres: [], scenes: [{ family: "brazilian", count: 2, topGenres: [{ slug: "samba", name: "samba", nameEs: null }] }] })).toBe(
+      "Su escena más presente es Brasileña, sobre todo samba",
+    );
   });
 });
 
@@ -219,21 +235,23 @@ describe("declarado frente a real (openspec: show-genres)", () => {
     { family: "rock" as const, count: 4, topGenres: [] },
     { family: "pop" as const, count: 2, topGenres: [] },
   ];
+  const scenes = [{ family: "latin" as const, count: 1, topGenres: [] }];
 
   it("marca las familias declaradas presentes y lista las ausentes", () => {
-    const result = markDeclaredFamilies(ridge, ["rock", "jazz"]);
+    const result = markDeclaredFamilies({ genres: ridge, scenes }, ["rock", "jazz", "latin"]);
     expect(result.genres.map((g) => [g.family, g.declared])).toEqual([
       ["rock", true],
       ["pop", undefined],
     ]);
+    expect(result.scenes[0]?.declared).toBe(true);
     expect(result.declaredMissing).toEqual(["jazz"]);
   });
 
   it("sin géneros declarados no marca nada", () => {
-    expect(markDeclaredFamilies(ridge, [])).toEqual({ genres: ridge, declaredMissing: [] });
+    expect(markDeclaredFamilies({ genres: ridge, scenes }, [])).toEqual({ genres: ridge, scenes, declaredMissing: [] });
   });
 
   it("las ausentes salen en el orden de la interfaz", () => {
-    expect(markDeclaredFamilies([], ["latin", "jazz", "rock"]).declaredMissing).toEqual(["rock", "jazz", "latin"]);
+    expect(markDeclaredFamilies({ genres: [], scenes: [] }, ["latin", "jazz", "rock"]).declaredMissing).toEqual(["rock", "jazz", "latin"]);
   });
 });

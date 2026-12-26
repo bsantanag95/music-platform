@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignFamilies, emptyRequiredFamilies, validateCuration, type GenreCuration, type GenreNode } from "./families";
+import { assignFamilies, emptyRequiredFamilies, groupFamiliesByAxis, tasteFamilies, validateCuration, type GenreCuration, type GenreNode } from "./families";
 
 // Grafo chico con la forma real de MusicBrainz: rock → shoegaze → blackgaze (fusión), hip hop →
 // trap → trap latino, raíces regionales, un huérfano y un descriptor.
@@ -125,6 +125,22 @@ describe("validateCuration", () => {
     expect(errors).toContain('"instrumental" es descriptor y oculto a la vez');
     expect(errors).toContain('namesEs: "no está" no existe en MusicBrainz');
     expect(errors).toContain('namesEs: "cumbia" tiene un nombre vacío');
+  });
+});
+
+describe("reparto por eje (split-genres-sound-and-scenes-phase3)", () => {
+  it("groupFamiliesByAxis conserva el orden recibido y omite los grupos vacíos", () => {
+    expect(groupFamiliesByAxis(["latin", "pop", "korean", "metal"] as const, (key) => key)).toEqual([
+      { axis: "sound", items: ["pop", "metal"] },
+      { axis: "scene", items: ["latin", "korean"] },
+    ]);
+  });
+
+  it("tasteFamilies deja un solo sonido a los géneros de escena y no toca a los demás", () => {
+    expect(tasteFamilies(["korean", "rnb", "electronic", "pop"])).toEqual(["pop", "korean"]);
+    expect(tasteFamilies(["metal", "rock"])).toEqual(["rock", "metal"]);
+    expect(tasteFamilies(["brazilian"])).toEqual(["brazilian"]);
+    expect(tasteFamilies([])).toEqual([]);
   });
 });
 

@@ -38,7 +38,7 @@ interface FilteredAlbumListProps {
    * Cortes hermanos (las otras décadas o familias), para saltar sin volver a la portada. Con `collapsed` van en un
    * desplegable cerrado (veinte chips de familia empujaban el primer disco bajo el pliegue).
    */
-  siblings?: { label: string; links: SliceLink[]; collapsed?: boolean };
+  siblings?: { label: string; links: GroupedSliceLink[]; collapsed?: boolean };
   /**
    * Filas de filtros rotuladas del corte (openspec: redesign-decade-view): en la vista de década, "Año" y "Género", con chips que
    * filtran esta misma lista. Van encima de los temas. Una fila sin chips no se pinta.
@@ -76,8 +76,46 @@ interface FilteredAlbumListProps {
   typeAsSelect?: boolean;
 }
 
-/** Los cortes hermanos como chips; en móvil, una fila que se desplaza. */
-function SliceNav({ siblings, className = "" }: { siblings: { label: string; links: SliceLink[] }; className?: string }) {
+/** Un corte hermano; con `group`, bajo ese título (sonidos y escenas, openspec: split-genres-sound-and-scenes-phase3). */
+export type GroupedSliceLink = SliceLink & { group?: string };
+
+function SliceChip({ link }: { link: SliceLink }) {
+  return (
+    <Link
+      href={link.href}
+      aria-current={link.current ? "page" : undefined}
+      className={`inline-flex rounded-md px-2.5 py-1 font-data text-xs transition-colors ${
+        link.current ? "bg-ink-surface text-paper ring-1 ring-inset ring-amber" : "text-paper-muted hover:bg-ink-surface hover:text-paper"
+      }`}
+    >
+      {link.label}
+    </Link>
+  );
+}
+
+/** Los cortes hermanos como chips; en móvil, una fila que se desplaza. Con grupos, una lista por título. */
+function SliceNav({ siblings, className = "" }: { siblings: { label: string; links: GroupedSliceLink[] }; className?: string }) {
+  const groups = [...new Set(siblings.links.map((link) => link.group).filter((group) => group !== undefined))];
+  if (groups.length > 0) {
+    return (
+      <nav aria-label={siblings.label} className={`flex w-full flex-col gap-3 ${className}`}>
+        {groups.map((group) => (
+          <div key={group} className="flex flex-col gap-1">
+            <p className="font-data text-xs text-paper-muted/80">{group}</p>
+            <ul aria-label={group} className="-mx-2.5 flex flex-wrap gap-1.5">
+              {siblings.links
+                .filter((link) => link.group === group)
+                .map((link) => (
+                  <li key={link.key}>
+                    <SliceChip link={link} />
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    );
+  }
   return (
     <nav
       aria-label={siblings.label}
@@ -86,17 +124,7 @@ function SliceNav({ siblings, className = "" }: { siblings: { label: string; lin
       <ul className="flex w-max gap-1.5 md:w-auto md:flex-wrap">
         {siblings.links.map((link) => (
           <li key={link.key}>
-            <Link
-              href={link.href}
-              aria-current={link.current ? "page" : undefined}
-              className={`inline-flex rounded-md px-2.5 py-1 font-data text-xs transition-colors ${
-                link.current
-                  ? "bg-ink-surface text-paper ring-1 ring-inset ring-amber"
-                  : "text-paper-muted hover:bg-ink-surface hover:text-paper"
-              }`}
-            >
-              {link.label}
-            </Link>
+            <SliceChip link={link} />
           </li>
         ))}
       </ul>

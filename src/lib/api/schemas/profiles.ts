@@ -376,12 +376,22 @@ export const RatingCurvePointSchema = z.object({
   count: z.number().int().nonnegative(),
 });
 
+export const GenreRidgePointSchema = z.object({
+  family: z.string(),
+  count: z.number().int().nonnegative(),
+  topGenres: z.array(z.object({ slug: z.string(), name: z.string(), nameEs: z.string().nullable() })),
+  declared: z.boolean().optional(),
+});
+
 export const TasteFingerprintSchema = z.object({
   ratingsVisible: z.boolean(),
   ratingCurve: z.array(RatingCurvePointSchema).nullable(),
   totalRatings: z.number().int().nonnegative(),
   decades: z.array(TasteRidgePointSchema),
-  genres: z.array(TasteRidgePointSchema),
+  /** Sonidos y otras formas; las escenas van aparte (split-genres-sound-and-scenes-phase3). */
+  genres: z.array(GenreRidgePointSchema),
+  scenes: z.array(GenreRidgePointSchema),
+  declaredMissing: z.array(z.string()),
   genreDataAvailable: z.boolean(),
   split: z.object({
     ratedArtists: z.number().int().nonnegative(),
@@ -390,6 +400,7 @@ export const TasteFingerprintSchema = z.object({
     collection: z.number().int().nonnegative(),
     lists: z.number().int().nonnegative(),
   }),
+  summary: z.array(z.string()),
 });
 export type TasteFingerprintDto = z.infer<typeof TasteFingerprintSchema>;
 

@@ -244,7 +244,8 @@ por un título que no es público.
 La lista SHALL filtrar por estado con `?state=`: abiertos, próximos, terminados o todos; por defecto, abiertos. Un cuadro y un enfrentamiento directo
 siempre están abiertos; un torneo en vivo y una liga, según su calendario. SHALL filtrar por artistas, músicos, discos o canciones con
 `?type=`, y por familia de género con `?genre=`. «Músicos» son los torneos con instrumento y «Artistas», los de artistas sin él. Un torneo pertenece a una familia si al menos la mitad de sus participantes la tiene, según el artista, el disco o el
-artista principal de la canción. MUST ofrecer solo las familias con resultados en los demás filtros, y ninguna si son menos de dos. Los filtros
+artista principal de la canción. MUST ofrecer solo las familias con resultados en los demás filtros, y ninguna si son menos de dos. Las escenas ofrecidas MUST ir en su propia fila,
+«Escena», aparte de la fila «Género», con el mismo parámetro: elegir una reemplaza a la otra. Los filtros
 MUST combinarse, MUST vivir en la dirección, MUST poder quitarse juntos y MUST funcionar sin JavaScript. Cambiar uno MUST volver a la primera
 página. Con 12 torneos o menos en total y sin filtros en la dirección, los controles MUST omitirse.
 
@@ -267,6 +268,10 @@ página. Con 12 torneos o menos en total y sin filtros en la dirección, los con
 #### Scenario: Músicos
 - **WHEN** hay un cuadro de guitarristas y uno de artistas y se elige «Músicos»
 - **THEN** aparece solo el de guitarristas, con su instrumento a la vista
+
+#### Scenario: Escenas en su fila
+- **WHEN** hay torneos de la familia pop y de la escena K-pop y Corea
+- **THEN** la fila «Género» ofrece Pop y la fila «Escena», K-pop y Corea
 
 ### Requirement: Ordenar la lista
 
@@ -332,7 +337,8 @@ primeros del tipo elegido. Sin nadie que pase el umbral, el bloque SHALL NOT mos
 ### Requirement: Los más coronados por género
 La página completa de «Los más coronados» SHALL permitir filtrar el ranking de un tipo por familia de género. Un participante SHALL entrar en
 una familia si una de sus 3 primeras etiquetas de estilo pertenece a ella, con el mismo umbral y el mismo orden que el ranking completo, y el
-puesto SHALL calcularse dentro del género. Solo SHALL ofrecerse las familias con alguien en el ranking de ese tipo.
+puesto SHALL calcularse dentro del género. Solo SHALL ofrecerse las familias con alguien en el ranking de ese tipo, y las escenas SHALL ir
+en una fila aparte de los demás géneros.
 
 #### Scenario: Discos de metal
 - **WHEN** alguien abre los más coronados de Discos y elige Metal

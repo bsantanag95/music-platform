@@ -214,6 +214,7 @@
         "new": "Más nuevos"
       },
       "genreLabel": "Género",
+      "sceneLabel": "Escena",
       "genreAll": "Todos los géneros",
       "count": "{count, plural, one {# torneo} other {# torneos}}",
       "clear": "Quitar filtros",
@@ -262,6 +263,7 @@
       "back": "Cuadros",
       "empty": "Todavía nadie ganó en 2 torneos o más.",
       "genreLabel": "Género",
+      "sceneLabel": "Escena",
       "genreAll": "Todos",
       "emptyGenre": "Nadie de este género pasa el umbral todavía."
     }

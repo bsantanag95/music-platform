@@ -214,6 +214,7 @@
         "new": "Newest"
       },
       "genreLabel": "Genre",
+      "sceneLabel": "Scene",
       "genreAll": "All genres",
       "count": "{count, plural, one {# tournament} other {# tournaments}}",
       "clear": "Clear filters",
@@ -262,6 +263,7 @@
       "back": "Brackets",
       "empty": "Nobody has won in 2 or more tournaments yet.",
       "genreLabel": "Genre",
+      "sceneLabel": "Scene",
       "genreAll": "All",
       "emptyGenre": "Nobody in this genre meets the threshold yet."
     }

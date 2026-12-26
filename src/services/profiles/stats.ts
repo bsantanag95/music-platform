@@ -13,7 +13,7 @@ import {
   releaseGroupEffectiveGenre,
   userList,
 } from "@/db/schema";
-import { FAMILY_KEYS, type FamilyKey } from "@/services/genres/families";
+import { FAMILY_KEYS, isSceneKey, tasteFamilies, type FamilyKey } from "@/services/genres/families";
 import { genreDisplayName } from "@/services/genres/names";
 import { audiencesForProfile } from "@/services/social/visibility";
 import type { Audience } from "@/services/social/types";
@@ -22,8 +22,9 @@ import catalogEs from "../../../messages/es/catalog.json";
 // Estrellas posibles: 0,5 a 5 en pasos de media (paso enforced en el CHECK de
 // la migración 0000). La curva siempre tiene los 10 cubos, con 0 donde no hay.
 const STAR_BUCKETS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const;
-/** Familias en la cresta de géneros y géneros nombrados por familia. */
+/** Familias en la cresta de géneros, escenas en la suya y géneros nombrados por familia. */
 const TOP_GENRE_FAMILIES = 8;
+const TOP_SCENES = 4;
 const TOP_GENRES_PER_FAMILY = 3;
 /** Nombres de familia en español para el resumen (que se arma en español en el servidor). */
 const FAMILY_NAMES_ES: Record<FamilyKey, string> = catalogEs.genres.families;
@@ -57,7 +58,13 @@ export interface GenreRidgePoint {
   declared?: boolean;
 }
 
-export interface TasteFingerprint {
+/** Las dos crestas (openspec: split-genres-sound-and-scenes-phase3, D3): sonidos y otras formas, y las escenas aparte. */
+export interface GenreRidges {
+  genres: GenreRidgePoint[];
+  scenes: GenreRidgePoint[];
+}
+
+export interface TasteFingerprint extends GenreRidges {
   /** El visitante tiene permitido ver las valoraciones (dueño o seguidor aprobado). */
   ratingsVisible: boolean;
   /** null cuando no hay curva para mostrar (no visible, o sin valoraciones). */
@@ -65,9 +72,7 @@ export interface TasteFingerprint {
   totalRatings: number;
   /** Décadas presentes, orden ascendente. Puede estar vacío. */
   decades: RidgePoint[];
-  /** Familias de géneros más presentes, con sus géneros. Vacío cuando no hay datos de género. */
-  genres: GenreRidgePoint[];
-  /** Familias declaradas por el dueño que no figuran en la cresta (declarado frente a real). */
+  /** Familias declaradas por el dueño que no figuran en ninguna de las dos crestas (declarado frente a real). */
   declaredMissing: FamilyKey[];
   genreDataAvailable: boolean;
   split: {
@@ -191,11 +196,15 @@ export interface AlbumGenreFamilyRow extends FingerprintGenre {
 }
 
 /**
- * Agrupa por familia: un álbum suma una vez a cada familia de sus géneros efectivos. Familias por
- * álbumes desc (empate: orden de la taxonomía), hasta 8; en cada una, hasta 3 géneros por álbumes
- * desc (empate: slug).
+ * Agrupa por familia: un álbum suma una vez a cada familia de sus géneros efectivos (un género de escena, solo a su primer sonido:
+ * `tasteFamilies`). Familias por álbumes desc (empate: orden de la taxonomía), hasta 8 y 4 escenas; en cada una, hasta 3 géneros por
+ * álbumes desc (empate: slug).
  */
-export function rankGenreFamilies(rows: readonly AlbumGenreFamilyRow[]): GenreRidgePoint[] {
+export function rankGenreFamilies(allRows: readonly AlbumGenreFamilyRow[]): GenreRidges {
+  const familiesOf = new Map<string, FamilyKey[]>();
+  for (const row of allRows) familiesOf.set(row.slug, [...(familiesOf.get(row.slug) ?? []), row.familyKey]);
+  const counted = new Map([...familiesOf].map(([slug, families]) => [slug, new Set(tasteFamilies(families))]));
+  const rows = allRows.filter((row) => counted.get(row.slug)?.has(row.familyKey));
   const albumsByFamily = new Map<FamilyKey, Set<string>>();
   const albumsByGenre = new Map<FamilyKey, Map<string, { genre: FingerprintGenre; albums: Set<string> }>>();
   for (const row of rows) {
@@ -207,9 +216,8 @@ export function rankGenreFamilies(rows: readonly AlbumGenreFamilyRow[]): GenreRi
     albumsByGenre.set(row.familyKey, genres);
   }
   const order = (key: FamilyKey) => FAMILY_KEYS.indexOf(key);
-  return [...albumsByFamily.entries()]
+  const ranked = [...albumsByFamily.entries()]
     .sort(([a, x], [b, y]) => y.size - x.size || order(a) - order(b))
-    .slice(0, TOP_GENRE_FAMILIES)
     .map(([family, albums]) => ({
       family,
       count: albums.size,
@@ -218,10 +226,14 @@ export function rankGenreFamilies(rows: readonly AlbumGenreFamilyRow[]): GenreRi
         .slice(0, TOP_GENRES_PER_FAMILY)
         .map((entry) => entry.genre),
     }));
+  return {
+    genres: ranked.filter((point) => !isSceneKey(point.family)).slice(0, TOP_GENRE_FAMILIES),
+    scenes: ranked.filter((point) => isSceneKey(point.family)).slice(0, TOP_SCENES),
+  };
 }
 
-async function computeGenres(albumIds: string[]): Promise<GenreRidgePoint[]> {
-  if (albumIds.length === 0) return [];
+async function computeGenres(albumIds: string[]): Promise<GenreRidges> {
+  if (albumIds.length === 0) return { genres: [], scenes: [] };
   const rows = await db
     .selectDistinct({
       releaseGroupId: releaseGroupEffectiveGenre.releaseGroupId,
@@ -238,33 +250,37 @@ async function computeGenres(albumIds: string[]): Promise<GenreRidgePoint[]> {
 }
 
 /**
- * Marca las familias de la cresta que contienen algún género declarado y lista las declaradas
- * ausentes de ella (openspec: show-genres, capability `taste-fingerprint`, D7). Sin géneros
+ * Marca las familias de las crestas que contienen algún género declarado y lista las declaradas
+ * ausentes de ambas (openspec: show-genres, capability `taste-fingerprint`, D7). Sin géneros
  * declarados no marca nada.
  */
 export function markDeclaredFamilies(
-  ridge: readonly GenreRidgePoint[],
+  { genres, scenes }: GenreRidges,
   declared: readonly FamilyKey[],
-): { genres: GenreRidgePoint[]; declaredMissing: FamilyKey[] } {
-  if (declared.length === 0) return { genres: [...ridge], declaredMissing: [] };
+): GenreRidges & { declaredMissing: FamilyKey[] } {
+  if (declared.length === 0) return { genres, scenes, declaredMissing: [] };
   const wanted = new Set(declared);
-  const shown = new Set(ridge.map((point) => point.family));
+  const shown = new Set([...genres, ...scenes].map((point) => point.family));
+  const mark = (point: GenreRidgePoint) => (wanted.has(point.family) ? { ...point, declared: true } : point);
   return {
-    genres: ridge.map((point) => (wanted.has(point.family) ? { ...point, declared: true } : point)),
+    genres: genres.map(mark),
+    scenes: scenes.map(mark),
     declaredMissing: FAMILY_KEYS.filter((key) => wanted.has(key) && !shown.has(key)),
   };
 }
 
-/** Familias de los géneros de estilo que el usuario declara (los retirados u ocultos no cuentan). */
+/** Familias de los géneros de estilo que el usuario declara (los retirados u ocultos no cuentan), con la regla de las crestas. */
 async function declaredFamilies(userId: string): Promise<FamilyKey[]> {
   const [row] = await db.select({ genres: appUser.genres }).from(appUser).where(eq(appUser.id, userId)).limit(1);
   if (!row || row.genres.length === 0) return [];
   const rows = await db
-    .selectDistinct({ family: genreFamilyMember.familyKey })
+    .select({ genreId: genre.id, family: genreFamilyMember.familyKey })
     .from(genre)
     .innerJoin(genreFamilyMember, eq(genreFamilyMember.genreId, genre.id))
     .where(and(inArray(genre.slug, row.genres), eq(genre.kind, "style")));
-  return rows.map((r) => r.family as FamilyKey);
+  const byGenre = new Map<string, FamilyKey[]>();
+  for (const r of rows) byGenre.set(r.genreId, [...(byGenre.get(r.genreId) ?? []), r.family as FamilyKey]);
+  return [...new Set([...byGenre.values()].flatMap(tasteFamilies))];
 }
 
 async function countByAudience(
@@ -295,23 +311,24 @@ function averageStars(curve: RatingCurvePoint[]): number | null {
 }
 
 /**
- * Frase de géneros del resumen: la familia más presente y, si lo hay, su género más presente con
+ * Frase de géneros del resumen: la familia más presente (sin ninguna, la escena) y, si lo hay, su género más presente con
  * un nombre distinto al de la familia ("Rock, sobre todo shoegaze"). El resumen se arma en español
  * (como el resto de sus frases), así que usa los nombres en español.
  */
-export function genreSummaryPhrase(genres: readonly GenreRidgePoint[]): string | null {
-  const top = genres[0];
+export function genreSummaryPhrase({ genres, scenes }: GenreRidges): string | null {
+  const top = genres[0] ?? scenes[0];
   if (!top) return null;
+  const subject = genres[0] ? "Su familia" : "Su escena";
   const family = FAMILY_NAMES_ES[top.family];
   const detail = top.topGenres
     .map((g) => genreDisplayName(g, "es"))
     .find((name) => name.toLowerCase() !== family.toLowerCase());
-  return detail ? `Su familia más presente es ${family}, sobre todo ${detail}` : `Su familia más presente es ${family}`;
+  return detail ? `${subject} más presente es ${family}, sobre todo ${detail}` : `${subject} más presente es ${family}`;
 }
 
 function deriveSummary(params: {
   decades: RidgePoint[];
-  genres: GenreRidgePoint[];
+  ridges: GenreRidges;
   ratingCurve: RatingCurvePoint[] | null;
 }): string[] {
   const phrases: string[] = [];
@@ -319,7 +336,7 @@ function deriveSummary(params: {
   const topDecade = [...params.decades].sort((a, b) => b.count - a.count)[0];
   if (topDecade) phrases.push(`Escucha sobre todo música de los ${topDecade.label}`);
 
-  const genrePhrase = genreSummaryPhrase(params.genres);
+  const genrePhrase = genreSummaryPhrase(params.ridges);
   if (genrePhrase) phrases.push(genrePhrase);
 
   const avg = params.ratingCurve ? averageStars(params.ratingCurve) : null;
@@ -369,12 +386,12 @@ export const getTasteFingerprint = cache(
       ),
     ]);
 
-    const [decades, ridge, declared] = await Promise.all([
+    const [decades, ridges, declared] = await Promise.all([
       computeDecades(albumIds),
       computeGenres(albumIds),
       declaredFamilies(profile.id),
     ]);
-    const { genres, declaredMissing } = markDeclaredFamilies(ridge, declared);
+    const { genres, scenes, declaredMissing } = markDeclaredFamilies(ridges, declared);
 
     const hasCurve = ratingStats !== null && ratingStats.total > 0;
     const ratingCurve = hasCurve ? ratingStats.curve : null;
@@ -385,8 +402,9 @@ export const getTasteFingerprint = cache(
       totalRatings: ratingStats?.total ?? 0,
       decades,
       genres,
+      scenes,
       declaredMissing,
-      genreDataAvailable: genres.length > 0,
+      genreDataAvailable: genres.length > 0 || scenes.length > 0,
       split: {
         ratedArtists: ratingStats?.ratedArtists ?? 0,
         ratedAlbums: ratingStats?.ratedAlbums ?? 0,
@@ -394,7 +412,7 @@ export const getTasteFingerprint = cache(
         collection: collectionCount,
         lists: listCount,
       },
-      summary: deriveSummary({ decades, genres, ratingCurve }),
+      summary: deriveSummary({ decades, ridges, ratingCurve }),
     };
   },
 );
