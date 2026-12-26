@@ -44,4 +44,4 @@
 - [x] 6.3 Revisar si Ayuda o Acerca de nombran familias de géneros; si lo hacen, actualizar los dos idiomas y la fecha. Resultado: ninguna las nombra
 - [x] 6.4 Verificación: `pnpm run verify` (review, tipos, lint y los 708 archivos de test relacionados), `pnpm run build` aparte y `npx vitest run src/test src/i18n`
 - [x] 6.5 Verificación en el navegador a 1440 y 390 px: `/explore`, `?familia=korean`, `?familia=reggae`, `?familia=african`, `/genre/k-pop` y `/genre/reggae`
-- [ ] 6.6 Migrar y cargar en la BD real, con la confirmación del usuario (pendiente al archivar: se hace después de publicar en `main`)
+- [x] 6.6 Migrar y cargar en la BD real, con la confirmación del usuario (hecho el 2026-12-26, después de publicar en `main`)

@@ -42,10 +42,6 @@ vi.mock("@/services/awards/read", () => ({
 vi.mock("@/services/discovery/collections/sync", () => ({ ensureCollectionsFresh: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/services/discovery/decade-genres", () => ({ listDecadeGenres: mocks.listDecadeGenres }));
 vi.mock("@/services/discovery/decade-covers", () => ({ listDecadeCovers: mocks.listDecadeCovers }));
-vi.mock("@/services/genres/names", () => ({
-  genreDisplayName: (item: { name: string }) => item.name,
-  genreLocaleOf: vi.fn(),
-}));
 vi.mock("@/services/discovery/discovery", async () => {
   const actual = await vi.importActual<typeof import("@/services/discovery/discovery")>("@/services/discovery/discovery");
   return {
@@ -112,6 +108,7 @@ const empty = {
   upcoming: [],
   decades: [],
   families: [],
+  sceneHighlights: new Map(),
   topRated: [],
   popular: { albums: null, artists: null, songs: null },
 };
@@ -226,19 +223,38 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
     expect(timeline.earlierLabel).toBe("beforeDecade");
   });
 
-  it("géneros: los seis primeros sonidos en grande y el resto en el índice, con las escenas y las otras formas al final", async () => {
-    const fam = (key: string, axis: "sound" | "scene" | "other" = "sound") => ({ key, axis, count: 3, covers: [] });
+  it("géneros: los sonidos y las escenas en bloques distintos, con los artistas y géneros de cada escena", async () => {
+    const fam = (key: string, axis: "sound" | "scene" | "other" = "sound", sceneArtists: number | null = null) => ({ key, axis, count: 3, sceneArtists, covers: [] });
+    const genre = (slug: string, nameEs: string | null = null) => ({ slug, name: slug, nameEs });
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
-      families: [fam("rock"), fam("metal"), fam("punk"), fam("pop"), fam("electronic"), fam("hip-hop"), fam("rnb"), fam("jazz"), fam("korean", "scene"), fam("religious", "other")],
+      families: [
+        ...["rock", "metal", "punk", "pop", "electronic", "hip-hop", "rnb", "jazz"].map((key) => fam(key)),
+        fam("korean", "scene", 8),
+        fam("japanese", "scene", 6),
+        fam("latin", "scene", 11),
+        fam("religious", "other"),
+      ],
+      sceneHighlights: new Map([
+        ["korean", { artists: ["JENNIE"], genres: [genre("k-pop")] }],
+        ["latin", { artists: ["Santana", "Farruko"], genres: [genre("reggaeton", "reguetón"), genre("salsa")] }],
+      ]),
     });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
-    const section = findAll(element, GenreFamilies)[0]!.props as { big: { key: string; href: string }[]; index: { key: string }[] };
+    type Entry = { key: string; href: string; artists: string[]; genres: string[] };
+    const section = findAll(element, GenreFamilies)[0]!.props as Record<"big" | "sounds" | "scenes" | "moreScenes" | "other", Entry[]>;
+    const keys = (list: Entry[]) => list.map((f) => f.key);
 
-    expect(section.big.map((f) => f.key)).toEqual(["rock", "metal", "punk", "pop", "electronic", "hip-hop"]);
+    expect(keys(section.big)).toEqual(["rock", "metal", "punk", "pop", "electronic", "hip-hop"]);
     expect(section.big[0]!.href).toBe("/explore?familia=rock");
-    expect(section.index.map((f) => f.key)).toEqual(["rnb", "jazz", "korean", "religious"]);
+    expect(keys(section.sounds)).toEqual(["rnb", "jazz"]);
+    expect(keys(section.scenes)).toEqual(["korean", "japanese", "latin"]);
+    expect(keys(section.other)).toEqual(["religious"]);
+    // Un único género repetiría el nombre de la escena; sin destacados, solo el nombre.
+    expect(section.scenes[0]).toMatchObject({ artists: ["JENNIE"], genres: [] });
+    expect(section.scenes[1]).toMatchObject({ artists: [], genres: [] });
+    expect(section.scenes[2]).toMatchObject({ artists: ["Santana", "Farruko"], genres: ["Reguetón", "salsa"] });
   });
 
   it("la navegación rápida enlaza Décadas justo después de Géneros", async () => {

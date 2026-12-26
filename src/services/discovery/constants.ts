@@ -118,3 +118,6 @@ export function isValidDecade(decade: number): boolean {
  * movería una década de sitio cuando se ingieren discos.
  */
 export const MOSAIC_FIRST_DECADE = 1950;
+
+/** Cuántos géneros de un artista cuentan para su escena: los mismos tres que heredan sus álbumes (migración 0060). */
+export const SCENE_GENRES_PER_ARTIST = 3;

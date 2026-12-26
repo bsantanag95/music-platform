@@ -38,7 +38,9 @@ import {
   NEW_RELEASE_WINDOW_DAYS,
   UPCOMING_WINDOW_DAYS,
   RAIL_SIZE,
+  SCENE_GENRES_PER_ARTIST,
 } from "./constants";
+import { listSceneHighlights, type SceneHighlights } from "./scene-highlights";
 
 // ---------------------------------------------------------------------------
 // Tipos de salida
@@ -110,6 +112,8 @@ export interface ExplorePage {
   upcoming: ReleaseGroup[];
   decades: DecadeCard[];
   families: FamilyBucket[];
+  /** Artistas y géneros que presentan cada escena, por clave de familia. */
+  sceneHighlights: SceneHighlights;
   topRated: TopRatedAlbum[];
   popular: PopularSection;
 }
@@ -565,9 +569,6 @@ async function queryFamilyCounts(): Promise<Map<string, number>> {
   return new Map(rows.map((row) => [row.key, Number(row.count)]));
 }
 
-/** Cuántos géneros de un artista cuentan para su escena: los mismos tres que heredan sus álbumes (migración 0060). */
-const SCENE_GENRES_PER_ARTIST = 3;
-
 /** Artistas que hacen falta para que una escena aparezca en `/explore`: con menos, la sección es un listado de uno o dos nombres. */
 export const MIN_ARTISTS_FOR_SCENE = 5;
 
@@ -757,16 +758,17 @@ export async function albumArtistNames(ids: string[]): Promise<Record<string, st
 
 /** Composición de la portada de `/explore` en una sola llamada. */
 export async function getExplorePage(): Promise<ExplorePage> {
-  const [collections, newReleases, upcoming, decades, families, topRated, popular] = await Promise.all([
+  const [collections, newReleases, upcoming, decades, families, sceneHighlights, topRated, popular] = await Promise.all([
     listCollections(),
     listNewReleases(),
     listUpcomingReleases(),
     listDecadeCards(),
     listExploreFamilies(),
+    listSceneHighlights(),
     listTopRated(),
     listPopularSection(),
   ]);
-  return { collections, newReleases, upcoming, decades, families, topRated, popular };
+  return { collections, newReleases, upcoming, decades, families, sceneHighlights, topRated, popular };
 }
 
 // ---------------------------------------------------------------------------

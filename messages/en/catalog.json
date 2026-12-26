@@ -38,7 +38,7 @@
     "notFoundTitle": "Slice not found",
     "notFoundDescription": "That discovery filter is not valid.",
     "familyResultsHeading": "Albums · {family}",
-    "genresDescription": "The six broadest families up front; the rest in the index.",
+    "genresDescription": "Browse by how the music sounds or where it comes from.",
     "upcomingHeading": "Upcoming releases",
     "seeAll": "See all",
     "releasesNavLabel": "Releases",
@@ -137,7 +137,14 @@
       "popularMonthNote": "{count, plural, one {# person} other {# people}}"
     },
     "albumCount": "{formatted} {count, plural, one {album} other {albums}}",
-    "genresIndexLabel": "More families",
+    "genreBlocks": {
+      "sounds": "By sound",
+      "moreSounds": "More sounds",
+      "scenes": "By scene",
+      "scenesDescription": "A country, a region or a culture, with many sounds within it.",
+      "moreScenes": "More scenes",
+      "other": "Other forms"
+    },
     "beforeDecade": "Before {year}",
     "releasesHeading": "Releases",
     "releasesDescription": "What came out in the last {recent} days and what comes out in the next {upcoming} days.",
