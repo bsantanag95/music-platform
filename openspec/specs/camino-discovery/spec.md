@@ -34,7 +34,7 @@ expone el conteo agregado.
 El sistema SHALL permitir filtrar `/caminos` por género, considerando una lista como coincidente
 si al menos uno de sus álbumes tiene ese género entre sus géneros efectivos (capability
 `genre-seeds`). El filtro SHALL aceptar una **familia** de géneros (`family`, la que ofrece el
-selector de `/caminos`) o un **género** de la taxonomía por slug (`genre`), que incluye sus
+selector de `/caminos`, agrupada por sonido, escena y otras formas) o un **género** de la taxonomía por slug (`genre`), que incluye sus
 subgéneros. Una familia o un slug desconocido SHALL dar el estado vacío de "sin resultados".
 
 #### Scenario: Filtrar por un género

@@ -56,9 +56,12 @@ forma del conjunto, no como una puntuación agregada ni como un promedio destaca
 
 La huella SHALL incluir una cresta de las décadas más presentes en las valoraciones y
 escuchas visibles del dueño, derivada de las fechas de publicación del catálogo, y una
-cresta de los géneros más presentes, agrupados por **familia** de géneros (las 8 familias con
-más álbumes visibles; un álbum suma una vez a cada familia de sus géneros efectivos, incluidos
-los heredados de su artista). Cada familia de la cresta SHALL nombrar sus 2 o 3 géneros de estilo
+cresta de los géneros más presentes, agrupados por **familia** de géneros (las 8 familias de sonido
+u otras formas con más álbumes visibles; un álbum suma una vez a cada familia de sus géneros
+efectivos, incluidos los heredados de su artista). Las **escenas** SHALL ir en una cresta propia, con
+las 4 más presentes, en la misma escala que la de géneros; sin escenas, esa cresta SHALL omitirse. Un
+género que pertenece a una escena SHALL sumar solo a la primera de sus familias de sonido, además de
+a sus escenas. Cada familia de la cresta SHALL nombrar sus 2 o 3 géneros de estilo
 más presentes. La cresta de décadas SHALL degradarse de forma
 legible cuando haya pocas fechas disponibles. La cresta de géneros SHALL mostrar un estado
 "sin datos de género todavía" cuando no haya datos de género para las entidades
@@ -79,14 +82,24 @@ implicadas.
 #### Scenario: Cresta por familias con sus géneros
 
 - **WHEN** el dueño valoró tres álbumes de "shoegaze", uno de "post-punk" y uno de "trap latino"
-- **THEN** la cresta muestra Rock con 4 (sobre todo shoegaze y post-punk), Hip hop con 1 y Latina
-  con 1, con sus nombres localizados
+- **THEN** la cresta de géneros muestra Rock con 4 (sobre todo shoegaze y post-punk) y Hip hop con 1, y la
+  de escenas, Latina con 1, con sus nombres localizados
 
 #### Scenario: Frase de resumen
 
 - **WHEN** la familia más presente del dueño es Rock y su género más presente dentro de ella es
   shoegaze
 - **THEN** el resumen de la huella dice que su familia más presente es Rock, sobre todo shoegaze
+
+#### Scenario: Solo k-pop
+
+- **WHEN** todo lo que valoró el dueño son 6 álbumes de "k-pop"
+- **THEN** la cresta de géneros muestra solo Pop con 6 y la de escenas, K-pop y Corea con 6
+
+#### Scenario: Resumen sin sonidos
+
+- **WHEN** el dueño solo tiene géneros de una escena que no pertenecen a ningún sonido
+- **THEN** la frase de resumen nombra esa escena
 
 ### Requirement: Reparto por tipo
 
@@ -137,9 +150,9 @@ el visitante, y SHALL NOT mostrarse cuando no hay datos suficientes.
 
 ### Requirement: Géneros declarados frente a los reales
 
-Cuando el perfil es accesible y el dueño declaró géneros en "Géneros que me mueven", la cresta de géneros SHALL marcar las
-familias que contienen algún género declarado, con un texto accesible equivalente, y SHALL nombrar aparte las familias
-declaradas que no aparecen en la cresta. Sin géneros declarados no SHALL haber marcas ni línea adicional.
+Cuando el perfil es accesible y el dueño declaró géneros en "Géneros que me mueven", las crestas de géneros y de escenas SHALL marcar las
+familias que contienen algún género declarado (con la misma regla: un género de escena cuenta para su primer sonido y sus escenas), con un texto accesible equivalente, y SHALL nombrar aparte las familias
+declaradas que no aparecen en ninguna de las dos. Sin géneros declarados no SHALL haber marcas ni línea adicional.
 
 #### Scenario: Familia declarada presente
 
