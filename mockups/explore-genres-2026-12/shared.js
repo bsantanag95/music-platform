@@ -1,0 +1,11 @@
+const SOUNDS = DATA.filter((g) => !g.scene), SCENES = DATA.filter((g) => g.scene);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const img = (f, cls = "") => `<img src="img/${f}.webp" alt="" class="${cls}">`;
+const names = (g) => g.ar.slice(0, 3).map((a) => a.n).join(", ");
+const here = document.body.dataset.page;
+document.body.insertAdjacentHTML("afterbegin", `<header class="site-header"><div class="bar" style="grid-template-columns:auto auto 1fr"><span class="brand"><i aria-hidden="true">♪</i>Music Platform</span><nav class="site-nav" aria-label="Principal"><a aria-current="page">Explorar</a><a>Listas</a><a>Torneos</a><a>Comunidad</a></nav><span class="acct" style="justify-self:end">Iniciar sesión</span></div></header>`);
+document.body.insertAdjacentHTML("beforeend", `<nav class="mock-bar" aria-label="Bocetos">${[["index","Auditoría"],["a-indice","A"],["b-retratos","B"],["c-batea","C"]].map(([k, n]) => `<a href="${k}.html"${k === here ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>`);
+const other = document.getElementById("other");
+if (other) other.innerHTML = `<p class="other">Otras formas <a href="#">Religiosa</a> <a href="#">Palabra y escena</a></p>`;
+const credits = (artists) => { const seen = new Set(); document.getElementById("credits").innerHTML = `<details class="credits"><summary>Créditos de las fotos</summary><p>${artists.filter((a) => !seen.has(a.f) && seen.add(a.f)).map((a) => `<a href="${esc(a.s)}">${esc(a.n)}</a>: ${esc(a.au || "autor desconocido")}, ${esc(a.l)}`).join(" / ")}. Vía Wikimedia Commons, recortadas.</p></details>`; };
+document.addEventListener("click", (e) => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });

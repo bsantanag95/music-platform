@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>B · Retratos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css">
+<style>.blk-h { margin-top: 32px; }
+.wall { margin-top: 14px; display: grid; gap: 10px; }
+.r { display: flex; gap: 10px; }
+.r li { min-width: 0; flex: var(--w, 1) 1 0; }
+.p { position: relative; display: block; height: 100%; border-radius: 10px; overflow: hidden; background: var(--surface); }
+.r1 .p { height: 270px; } .r2 .p { height: 200px; } .r3 .p { height: 164px; }
+.p img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 22%); filter: saturate(.82) brightness(.94); transition: filter .25s, transform .5s cubic-bezier(.2,.8,.2,1); }
+.p::after { content: ""; position: absolute; inset: 35% 0 0; background: linear-gradient(to top, rgba(20,18,15,.94), rgba(20,18,15,.55) 45%, transparent); }
+.p b { position: absolute; z-index: 1; left: 16px; right: 12px; bottom: 13px; font: 700 20px/1.1 var(--display); letter-spacing: -.015em; text-wrap: balance; }
+.r1 .p b { font-size: 30px; } .r2 .p b { font-size: 23px; }
+.p:hover img, .p:focus-visible img { filter: none; transform: scale(1.025); }
+.p:hover b, .p:focus-visible b, .s:hover b, .s:focus-visible b { color: var(--amber); }
+.scenes { margin-top: 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 20px; }
+.s { display: block; }
+.trio { display: flex; gap: 3px; height: 190px; border-radius: 10px; overflow: hidden; background: var(--surface); }
+.trio img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; object-position: var(--pos, 50% 22%); filter: saturate(.82) brightness(.94); transition: flex-grow .35s cubic-bezier(.2,.8,.2,1), filter .25s; }
+.trio img:first-child { flex-grow: 1.7; }
+.s:hover .trio img { filter: none; }
+.s b { display: block; margin-top: 12px; font: 700 23px/1.12 var(--display); letter-spacing: -.02em; transition: color .15s; }
+.s span { display: block; margin-top: 5px; font-size: 15px; line-height: 1.4; } .s .g { color: var(--muted); margin-top: 1px; }
+@media (max-width: 1023px) { .r { gap: 8px; } .wall { gap: 8px; } .r1 .p { height: 210px; } .r2 .p { height: 160px; } .r3 .p { height: 132px; } .r1 .p b { font-size: 24px; } .r2 .p b { font-size: 18px; } .r3 .p b { font-size: 16px; } .p b { left: 11px; right: 8px; } .scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } .r { display: contents; } .r .p, .r1 .p, .r2 .p, .r3 .p { height: 112px; }
+  .r3 .p { height: 92px; } .r1 li:first-child { grid-column: 1 / -1; } .r1 li:first-child .p { height: 172px; }
+  .p b, .r1 .p b, .r2 .p b { font-size: 19px; left: 12px; } .r3 .p b { font-size: 17px; } .r1 li:first-child b { font-size: 30px; }
+  .scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) { .scenes { gap: 22px 12px; } .trio { height: 116px; } .trio img:nth-child(3) { display: none; } .s b { font-size: 18px; margin-top: 9px; } .s span { font-size: 14px; } .p b, .r1 .p b, .r2 .p b { font-size: 18px; bottom: 10px; } .r1 li:first-child .p b { font-size: 30px; } }</style></head>
+<body data-page="b-retratos"><main class="wrap">
+<h2 class="page-h">Explorar por género</h2><p class="lead">Busca por cómo suena la música o por el lugar de donde viene.</p>
+<h3 class="blk-h">Por sonido</h3><div class="wall" id="w"></div>
+<h3 class="blk-h" style="margin-top:48px">Por escena</h3><p class="lead" style="margin-top:4px;font-size:15px">Un país, una región o una cultura, con varios sonidos dentro.</p><ul class="scenes" id="e"></ul>
+<div id="other"></div><div id="credits"></div></main>
+<script src="data.js"></script><script src="shared.js"></script><script>const W = { rock: 1.75, metal: 1.35, pop: 1, "hip-hop": 1.15, punk: 1.35, electronic: 1, reggae: 1.1, rnb: 1.15, jazz: 1 }, POS = { classical: "50% 12%", punk: "50% 45%", metal: "50% 25%", rock: "50% 30%", experimental: "50% 10%", ambient: "50% 55%", folk: "50% 25%" };
+const by = (k) => DATA.find((g) => g.k === k);
+const rows = [["rock","metal","pop","hip-hop"],["punk","electronic","rnb","jazz","reggae"],["blues","folk","country","classical","experimental","ambient"]];
+document.getElementById("w").innerHTML = rows.map((r, i) => `<ul class="r r${i + 1}">${r.map(by).map((g) => `<li style="--w:${W[g.k] || 1};--pos:${POS[g.k] || "50% 22%"}"><a class="p" href="#">${img(g.ar[0].f)}<b>${esc(g.n)}</b></a></li>`).join("")}</ul>`).join("");
+document.getElementById("e").innerHTML = SCENES.map((g) => `<li><a class="s" href="#"><div class="trio">${g.ar.slice(0, 3).map((a) => img(a.f).replace("<img", `<img style="--pos:${({ "kiss-of-life": "62% 0", santana: "50% 0", "christy-moore": "45% 20%", "celtic-woman": "40% 10%", love: "50% 40%" })[a.f] || "50% 22%"}"`)).join("")}</div><b>${esc(g.n)}</b><span>${esc(names(g))}</span><span class="g">${esc(g.g)}</span></a></li>`).join("");
+credits([...SOUNDS.map((g) => g.ar[0]), ...SCENES.flatMap((g) => g.ar.slice(0, 3))]);</script></body></html>

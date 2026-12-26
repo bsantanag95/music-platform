@@ -23,7 +23,7 @@ import { albumInFamily, albumInGenreTree, findStyleGenreBySlug, parseFamilyKey }
 import { enrichLists } from "@/services/lists/lists";
 import { listDecadeCovers } from "./decade-covers";
 import { competitionNominations } from "@/services/awards/competition";
-import { listFamilyCovers } from "./family-covers";
+import { listFamilyPortraits, type FamilyPortraits } from "./family-portraits";
 import { allTimeAlbumRanking, listPopularNow, type PopularResult, type PopularWindow } from "./popularity";
 import {
   ARCHIVE_PAGE_SIZE,
@@ -94,8 +94,6 @@ export interface FamilyBucket {
   count: number; // álbumes con algún género efectivo de la familia (solo para omitir las vacías: no se muestra)
   /** Escenas: artistas que la tienen entre sus primeros géneros (solo decide si aparece en `/explore`: no se muestra). `null` en el resto. */
   sceneArtists: number | null;
-  /** Hasta 4 carátulas de discos de estudio de la familia para su tarjeta; vacío si no hay ninguna. */
-  covers: string[];
 }
 
 export interface AlbumPage {
@@ -114,6 +112,8 @@ export interface ExplorePage {
   families: FamilyBucket[];
   /** Artistas y géneros que presentan cada escena, por clave de familia. */
   sceneHighlights: SceneHighlights;
+  /** Fotos de artistas que representan a cada sonido y a cada escena. */
+  portraits: FamilyPortraits;
   topRated: TopRatedAlbum[];
   popular: PopularSection;
 }
@@ -594,8 +594,8 @@ interface FamilyCounts {
   sceneArtists: Map<string, number>;
 }
 
-// Los números solo ocultan familias: unas horas de retraso no se notan (como los géneros y las carátulas de familia,
-// `family-genres.ts` y `family-covers.ts`).
+// Los números solo ocultan familias: unas horas de retraso no se notan (como los géneros de familia,
+// `family-genres.ts`).
 const familyCountsCache = createTtlCache<FamilyCounts>({
   ttlMs: FAMILY_COUNTS_TTL_MS,
   load: async () => {
@@ -616,13 +616,12 @@ export function resetGenreFamiliesCache(): void {
  * el orden de la interfaz. Las familias sin álbumes se omiten.
  */
 export async function listGenreFamilies(now: number = Date.now()): Promise<FamilyBucket[]> {
-  const [counts, covers] = await Promise.all([familyCountsCache.get(now), listFamilyCovers()]);
+  const counts = await familyCountsCache.get(now);
   return GENRE_FAMILIES.map((f) => ({
     key: f.key,
     axis: f.axis,
     count: counts.albums.get(f.key) ?? 0,
     sceneArtists: f.axis === "scene" ? (counts.sceneArtists.get(f.key) ?? 0) : null,
-    covers: covers.get(f.key) ?? [],
   })).filter((f) => f.count > 0);
 }
 
@@ -758,17 +757,18 @@ export async function albumArtistNames(ids: string[]): Promise<Record<string, st
 
 /** Composición de la portada de `/explore` en una sola llamada. */
 export async function getExplorePage(): Promise<ExplorePage> {
-  const [collections, newReleases, upcoming, decades, families, sceneHighlights, topRated, popular] = await Promise.all([
+  const [collections, newReleases, upcoming, decades, families, sceneHighlights, portraits, topRated, popular] = await Promise.all([
     listCollections(),
     listNewReleases(),
     listUpcomingReleases(),
     listDecadeCards(),
     listExploreFamilies(),
     listSceneHighlights(),
+    listFamilyPortraits(),
     listTopRated(),
     listPopularSection(),
   ]);
-  return { collections, newReleases, upcoming, decades, families, sceneHighlights, topRated, popular };
+  return { collections, newReleases, upcoming, decades, families, sceneHighlights, portraits, topRated, popular };
 }
 
 // ---------------------------------------------------------------------------

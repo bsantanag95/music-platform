@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Explorar por género: auditoría y propuestas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="section.css">
+<style>
+main.wrap { max-width: 1140px; } h1 { font: 700 clamp(34px,5vw,54px)/1.04 var(--display); letter-spacing: -.03em; } h2 { font: 700 27px/1.15 var(--display); letter-spacing: -.02em; margin: 56px 0 14px; } h3 { font: 700 23px/1.15 var(--display); margin-bottom: 8px; }
+p, li, td, th { font-size: 17px; line-height: 1.55; } p, li { max-width: 70ch; } .m { color: var(--muted); } main ul { list-style: disc; padding-left: 20px; display: grid; gap: 9px; }
+.prop { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 12px 34px; padding: 30px 0; border-top: 1px solid var(--border); } .prop img { width: 100%; border: 1px solid var(--border); border-radius: 10px; } .prop p + p { margin-top: 9px; }
+.go { display: inline-flex; align-items: center; min-height: 44px; margin-top: 14px; padding: 0 18px; border: 1px solid var(--border-2); border-radius: 6px; font: 500 15px var(--display); } .go:hover { border-color: var(--amber); } .go.p { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; min-width: 620px; } th, td { text-align: left; padding: 11px 16px 11px 0; border-bottom: 1px solid var(--border); vertical-align: top; } th { font: 500 15px var(--display); color: var(--muted); } td:first-child { color: var(--muted); }
+@media (max-width: 760px) { .prop { grid-template-columns: minmax(0,1fr); } }
+</style></head>
+<body data-page="index"><main class="wrap">
+<h1>Explorar por género</h1><p class="lead" style="font-size:18px">Auditoría de los bloques «Por sonido» y «Por escena» de Explorar, y tres maneras de rehacerlos.</p>
+<h2>Qué falla hoy</h2>
+<ul>
+<li><b>Rock y Metal muestran un solo artista.</b> Sus ocho carátulas son de Mötley Crüe. Los discos no se repiten entre géneros, pero nada evita repetir artista.</li>
+<li><b>Hay huecos donde deberían ir carátulas.</b> En la base de prueba, 632 de 5.369 carátulas guardadas apuntan a un archivo que ya no existe. Dos de ellas tocan en Pop.</li>
+<li><b>Seis sonidos tienen imagen y nueve no.</b> Jazz, Blues o Clásica quedan como una lista, igual que un índice de ayuda.</li>
+<li><b>Las escenas no se ven.</b> K-pop y Latina son solo texto, aunque sus artistas tienen foto y carátulas.</li>
+<li><b>Los artistas elegidos no ayudan a reconocer la escena.</b> Se ordenan por número de discos: en K-pop sale primero J-Walk, y en Japón los tres nombres están en japonés.</li>
+<li><b>Los dos bloques no parecen de la misma sección.</b> Tarjetas arriba, titulares sueltos abajo y mucho vacío entre ambos.</li>
+</ul>
+<h2>Propuestas</h2>
+<section class="prop"><a href="a-indice.html"><img src="shots/a.webp" alt="Lista grande de géneros y, a la derecha, la foto del género señalado"></a><div><h3>A · Índice con escenario</h3>
+<p>Los 19 nombres en grande y al mismo nivel. Al pasar por uno, el escenario muestra una foto, tres artistas, sus géneros y sus discos. En el teléfono cada nombre lleva su miniatura.</p>
+<p class="m">A favor: es la más corta y la que mejor aguanta más escenas. En contra: lo interesante aparece solo al pasar el mouse.</p><a class="go" href="a-indice.html">Abrir A</a></div></section>
+<section class="prop"><a href="b-retratos.html"><img src="shots/b.webp" alt="Pared de fotos de artistas, una por género"></a><div><h3>B · Retratos (recomendada)</h3>
+<p>Cada sonido tiene una cara y cada escena, un grupo de artistas. Así se distinguen a simple vista: un sonido es una foto; una escena, varias personas de un mismo lugar.</p>
+<p class="m">A favor: todos los géneros tienen imagen y se reconocen sin pasar el mouse. En contra: es más larga, hay que elegir un artista por género y dar crédito a cada foto.</p><a class="go p" href="b-retratos.html">Abrir B</a></div></section>
+<section class="prop"><a href="c-batea.html"><img src="shots/c.webp" alt="Separadores de tienda de discos con carátulas asomando detrás"></a><div><h3>C · Batea</h3>
+<p>Los separadores de una tienda de discos, con tres carátulas asomando detrás: crema para los sonidos, verde azulado para las escenas.</p>
+<p class="m">A favor: tiene carácter propio y no depende de fotos. En contra: las carátulas se ven a medias, quince separadores claros pesan mucho y reggae casi no tiene discos.</p><a class="go" href="c-batea.html">Abrir C</a></div></section>
+<h2>Comparación</h2>
+<div class="tw"><table><thead><tr><th></th><th>Hoy</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>Géneros con imagen</td><td>6 de 19</td><td>19, uno a la vez en escritorio</td><td>19 de 19</td><td>19 de 19</td></tr><tr><td>Alto en escritorio (1440 px)</td><td>830 px</td><td>923 px</td><td>1.342 px</td><td>1.290 px</td></tr><tr><td>Alto en el teléfono (390 px)</td><td>1.508 px</td><td>1.201 px</td><td>1.861 px</td><td>1.774 px</td></tr><tr><td>Necesita fotos con crédito</td><td>No</td><td>Sí</td><td>Sí</td><td>No</td></tr><tr><td>Sonido y escena se distinguen por</td><td>El título</td><td>El título</td><td>Una cara o un grupo</td><td>El color</td></tr></tbody></table></div>
+<h2>Para tener en cuenta</h2>
+<ul>
+<li><b>Los artistas de los bocetos los elegí a mano.</b> El orden automático daría Karel Gott en Pop. Propongo una lista corta en el código, un artista por sonido y tres por escena, con el orden automático como respaldo.</li>
+<li><b>Hay material.</b> Todos los sonidos y las cuatro escenas tienen al menos un artista con foto de licencia libre. Japón es la más justa: solo dos de sus 15 artistas tienen foto.</li>
+<li><b>Los créditos son obligatorios</b> en la mayoría de las licencias. En A y B van plegados al final de la sección.</li>
+<li><b>Escenas nuevas:</b> con más de cuatro, las demás seguirían en un índice de nombres, como ahora. No está dibujado.</li>
+<li><b>Las carátulas perdidas son un problema aparte</b> y afectan a todo el sitio. Conviene arreglarlo con cualquiera de las tres.</li>
+</ul>
+<p class="m" style="margin-top:28px">Las otras formas (Religiosa, Palabra y escena), los textos y la regla de no mostrar cifras quedan como están.</p>
+</main><script src="data.js"></script><script src="shared.js"></script></body></html>

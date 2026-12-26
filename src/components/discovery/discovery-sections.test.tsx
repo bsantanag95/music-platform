@@ -8,7 +8,7 @@ import { CollectionRail } from "./CollectionRail";
 import { CoverMosaic } from "./CoverMosaic";
 import { ExploreFilterBar } from "./ExploreFilterBar";
 import { DecadeTimeline } from "./DecadeTimeline";
-import { GenreFamilies, splitFamilies } from "./GenreFamilies";
+import { GenreFamilies, rowSpans, splitFamilies, wallRows } from "./GenreFamilies";
 
 // jsdom no implementa ResizeObserver ni matchMedia (el riel desplazable los usa para las flechas y el movimiento).
 vi.stubGlobal("matchMedia", (query: string) => ({
@@ -51,19 +51,12 @@ describe("splitFamilies", () => {
   const fam = (key: string, axis: "sound" | "scene" | "other" = "sound", sceneArtists: number | null = null) => ({ key, axis, sceneArtists });
   const keys = (list: { key: string }[]) => list.map((f) => f.key);
 
-  it("reparte por eje: seis sonidos en grande, los demás en su índice, las escenas y las otras formas aparte", () => {
+  it("reparte por eje: los sonidos, las escenas y las otras formas aparte", () => {
     const blocks = splitFamilies([..."abcdefgh".split("").map((k) => fam(k)), fam("x", "scene", 5), fam("y", "other")]);
-    expect(keys(blocks.big)).toEqual(["a", "b", "c", "d", "e", "f"]);
-    expect(keys(blocks.sounds)).toEqual(["g", "h"]);
+    expect(keys(blocks.sounds)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h"]);
     expect(keys(blocks.scenes)).toEqual(["x"]);
     expect(blocks.moreScenes).toEqual([]);
     expect(keys(blocks.other)).toEqual(["y"]);
-  });
-
-  it("con pocos sonidos, una escena no completa las tarjetas", () => {
-    const { big, scenes } = splitFamilies([fam("a"), fam("b"), fam("x", "scene", 9)]);
-    expect(keys(big)).toEqual(["a", "b"]);
-    expect(keys(scenes)).toEqual(["x"]);
   });
 
   it("con detalle van las cuatro escenas de más artistas, en el orden de la taxonomía; a igual número, la primera", () => {
@@ -80,13 +73,40 @@ describe("splitFamilies", () => {
   });
 });
 
+describe("muro de sonidos", () => {
+  it("filas de 4, 5 y 6, y ninguna con una sola tarjeta", () => {
+    expect(wallRows(15)).toEqual([4, 5, 6]);
+    expect(wallRows(16)).toEqual([4, 5, 5, 2]);
+    expect(wallRows(10)).toEqual([4, 4, 2]);
+    expect(wallRows(5)).toEqual([3, 2]);
+    expect(wallRows(1)).toEqual([1]);
+    for (let n = 1; n <= 30; n++) {
+      const rows = wallRows(n);
+      expect(rows.reduce((sum, length) => sum + length, 0)).toBe(n);
+      if (n > 1) expect(Math.min(...rows)).toBeGreaterThan(1);
+    }
+  });
+
+  it("los carriles de cada fila suman siempre 60", () => {
+    expect(rowSpans(0, 4)).toEqual([20, 15, 13, 12]);
+    for (const row of [0, 1, 2, 3]) {
+      for (let length = 1; length <= 6; length++) expect(rowSpans(row, length).reduce((sum, span) => sum + span, 0)).toBe(60);
+    }
+  });
+});
+
 describe("GenreFamilies", () => {
-  const cover = (n: number) => `https://coverartarchive.org/release-group/${n}/front-250`;
   const link = (key: string) => ({ key, label: key, href: `/explore?familia=${key}` });
-  const family = (key: string, covers: string[] = []) => ({ ...link(key), covers });
+  const portrait = (id: string) => ({
+    id,
+    name: `Artista ${id}`,
+    photoUrl: `https://upload.wikimedia.org/${id}.jpg`,
+    focus: null,
+    imageCredit: { author: `Autor ${id}`, license: "CC BY 4.0", sourceUrl: `https://commons.wikimedia.org/${id}`, licenseUrl: null },
+  });
+  const sound = (key: string, photo: string | null = null) => ({ ...link(key), portrait: photo ? portrait(photo) : null });
   const labels = {
     sounds: "Por sonido",
-    moreSounds: "Más sonidos",
     scenes: "Por escena",
     scenesDescription: "Con varios sonidos dentro.",
     moreScenes: "Más escenas",
@@ -95,11 +115,10 @@ describe("GenreFamilies", () => {
   const props = {
     heading: "Géneros",
     labels,
-    big: [family("rock", [1, 2, 3, 4, 5].map(cover)), family("jazz", [1, 2, 3].map(cover)), family("pop")],
-    sounds: [link("blues"), link("reggae")],
+    sounds: [sound("rock", "r"), sound("jazz", "j"), sound("pop")],
     scenes: [
-      { ...link("korean"), artists: ["BTS", "JENNIE"], genres: [] },
-      { ...link("latin"), artists: ["Santana"], genres: ["Reguetón", "salsa"] },
+      { ...link("korean"), portraits: [], artists: ["BTS", "JENNIE"], genres: [] },
+      { ...link("latin"), portraits: [portrait("b"), portrait("s"), portrait("r")], artists: ["Santana"], genres: ["Reguetón", "salsa"] },
     ],
     moreScenes: [link("african")],
     other: [link("religious")],
@@ -115,46 +134,58 @@ describe("GenreFamilies", () => {
     expect(container.querySelector("section#generos")).toHaveAttribute("aria-labelledby", "explore-genres-heading");
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Por sonido", "Por escena", "Otras formas"]);
     expect(hrefs("Por sonido")).toEqual(["/es/explore?familia=rock", "/es/explore?familia=jazz", "/es/explore?familia=pop"]);
-    expect(hrefs("Más sonidos")).toEqual(["/es/explore?familia=blues", "/es/explore?familia=reggae"]);
     expect(hrefs("Por escena")).toEqual(["/es/explore?familia=korean", "/es/explore?familia=latin"]);
     expect(hrefs("Más escenas")).toEqual(["/es/explore?familia=african"]);
     expect(hrefs("Otras formas")).toEqual(["/es/explore?familia=religious"]);
   });
 
-  it("tarjetas con hasta cuatro carátulas, y plana si no hay ninguna", () => {
+  it("cada sonido lleva una foto decorativa, y la tarjeta es plana si no hay ninguna", () => {
     renderWithIntl(<GenreFamilies {...props} />);
 
-    expect(screen.getByRole("link", { name: "rock" }).querySelectorAll("img")).toHaveLength(4);
-    expect(screen.getByRole("link", { name: "jazz" }).querySelectorAll("img")).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "pop" }).querySelectorAll("img")).toHaveLength(0);
+    const photo = screen.getByRole("link", { name: "rock" }).querySelector("img");
+    expect(photo).toHaveAttribute("alt", "");
+    expect(screen.getByRole("link", { name: "pop" }).querySelector("img")).toBeNull();
   });
 
-  it("la escena dice sus artistas y géneros fuera del nombre del enlace", () => {
+  it("la escena lleva hasta tres fotos y dice sus artistas y géneros fuera del nombre del enlace", () => {
     renderWithIntl(<GenreFamilies {...props} />);
 
-    expect(screen.getByRole("link", { name: "latin" })).toHaveTextContent(/^latin$/);
+    const latin = screen.getByRole("link", { name: "latin" });
+    expect(latin).toHaveTextContent(/^latin$/);
+    expect(latin.closest("li")!.querySelectorAll("img")).toHaveLength(3);
     expect(screen.getByText("Santana")).toBeInTheDocument();
     expect(screen.getByText("Reguetón, salsa")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "korean" }).closest("li")!.querySelector("img")).toBeNull();
     expect(screen.getByText("BTS, JENNIE")).toBeInTheDocument();
   });
 
-  it("sin artistas ni géneros, la escena es solo su nombre", () => {
-    renderWithIntl(<GenreFamilies {...props} scenes={[{ ...link("korean"), artists: [], genres: [] }]} />);
+  it("los créditos nombran una vez a cada artista mostrado, con enlace a su archivo", () => {
+    const { container } = renderWithIntl(<GenreFamilies {...props} />);
+
+    const credits = container.querySelector("details[data-photo-credits]")!;
+    expect([...credits.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["r", "j", "b", "s"].map((id) => `https://commons.wikimedia.org/${id}`));
+    expect(credits).toHaveTextContent("Artista r");
+    expect(credits).toHaveTextContent("Autor r");
+    expect(credits).toHaveTextContent("CC BY 4.0");
+  });
+
+  it("sin fotos, artistas ni géneros, la escena es solo su nombre", () => {
+    renderWithIntl(<GenreFamilies {...props} scenes={[{ ...link("korean"), portraits: [], artists: [], genres: [] }]} />);
 
     expect(screen.getByRole("list", { name: "Por escena" })).toHaveTextContent(/^korean$/);
   });
 
-  it("omite los bloques vacíos con su título, sin cifras ni desplegables", () => {
-    renderWithIntl(<GenreFamilies {...props} sounds={[]} scenes={[]} moreScenes={[]} other={[]} />);
+  it("omite los bloques vacíos con su título, sin cifras; sin fotos no hay créditos", () => {
+    const { container } = renderWithIntl(<GenreFamilies {...props} sounds={[sound("pop")]} scenes={[]} moreScenes={[]} other={[]} />);
 
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Por sonido"]);
     expect(screen.getAllByRole("list")).toHaveLength(1);
     expect(screen.queryByText(/\d/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(container.querySelector("details")).toBeNull();
   });
 
   it("sin familias no hay sección", () => {
-    const { container } = renderWithIntl(<GenreFamilies {...props} big={[]} sounds={[]} scenes={[]} moreScenes={[]} other={[]} />);
+    const { container } = renderWithIntl(<GenreFamilies {...props} sounds={[]} scenes={[]} moreScenes={[]} other={[]} />);
     expect(container.querySelector("#generos")).toBeNull();
   });
 });

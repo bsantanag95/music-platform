@@ -210,7 +210,7 @@
             ["Cover Art Archive", "Carátulas de los discos, en baja resolución.", "Propiedad de sus titulares; se muestran para identificar el disco."],
             ["Wikidata", "Descripción corta y lugar del artista, géneros de artistas y discos, nombres de los géneros.", "CC0."],
             ["Wikipedia", "Resumen del artista y texto introductorio de cada género.", "CC BY-SA 4.0, con atribución junto al texto."],
-            ["Wikimedia Commons", "Foto del artista, también la que sugiere la comunidad y publica el equipo.", "Licencia libre de cada archivo; autor y licencia bajo la foto."],
+            ["Wikimedia Commons", "Foto del artista, también la que sugiere la comunidad y publica el equipo.", "Licencia libre de cada archivo; autor y licencia junto a la foto o en «Créditos de las fotos»."],
             ["ListenBrainz", "Calendario de lanzamientos de Inicio y popularidad de artistas.", "CC0."],
             ["setlist.fm", "Solo enlaces a los conciertos de un artista.", "No usamos sus datos ni su API."],
             ["Premios y salones de la fama", "Nominados, ganadores e incorporaciones, cargados a mano.", "Información pública de cada organización, recopilada por el equipo."],
@@ -249,7 +249,7 @@
         "items": [
           "Wikidata (CC0): descripción corta, lugar de nacimiento o formación, géneros de artistas y discos, y nombres de los géneros en español.",
           "Wikipedia (CC BY-SA 4.0): el resumen de un artista y el texto «Sobre el género». Se muestran sin modificar ni traducir, con «Fuente: Wikipedia» y enlaces al artículo y a la licencia.",
-          "Wikimedia Commons: la foto del artista, solo si su archivo tiene una licencia libre verificada (dominio público, CC0, CC BY o CC BY-SA). Bajo la foto se indican su autor y su licencia. Nunca usamos la miniatura de un resumen de Wikipedia, que podría ser una imagen de uso no libre. La foto es la que indica Wikidata o, si el equipo publicó una sugerencia de la comunidad, otro archivo de Commons con las mismas condiciones; volvemos a comprobarlo periódicamente y lo quitamos si deja de existir o de ser libre."
+          "Wikimedia Commons: la foto del artista, solo si su archivo tiene una licencia libre verificada (dominio público, CC0, CC BY o CC BY-SA). Su autor y su licencia se indican junto a la foto o, donde se muestran varias, en un desplegable «Créditos de las fotos». Nunca usamos la miniatura de un resumen de Wikipedia, que podría ser una imagen de uso no libre. La foto es la que indica Wikidata o, si el equipo publicó una sugerencia de la comunidad, otro archivo de Commons con las mismas condiciones; volvemos a comprobarlo periódicamente y lo quitamos si deja de existir o de ser libre."
         ]
       },
       {

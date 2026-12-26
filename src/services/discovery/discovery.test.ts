@@ -29,13 +29,11 @@ import { FEATURED_RAIL_LIMIT, FILTERED_PAGE_SIZE, MIN_ALBUMS_FOR_SECTION, NEW_RE
 const mocks = vi.hoisted(() => ({
   db: { select: vi.fn(), selectDistinct: vi.fn(), execute: vi.fn() },
   enrichLists: vi.fn(),
-  familyCovers: vi.fn(),
   ranking: vi.fn(),
   popularNow: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({ db: mocks.db }));
-vi.mock("./family-covers", () => ({ listFamilyCovers: mocks.familyCovers }));
 vi.mock("./popularity", () => ({ allTimeAlbumRanking: mocks.ranking, listPopularNow: mocks.popularNow }));
 vi.mock("@/services/lists/lists", () => ({ enrichLists: mocks.enrichLists }));
 // Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
@@ -368,7 +366,6 @@ describe("listGenreFamilies", () => {
   });
 
   it("ordena las familias como la interfaz, con su eje y sus carátulas, y omite las que no tienen álbumes", async () => {
-    mocks.familyCovers.mockResolvedValue(new Map([["rock", ["r1", "r2"]], ["jazz", ["j1"]]]));
     mocks.db.execute
       .mockResolvedValueOnce([
         { key: "latin", count: 4 },
@@ -378,21 +375,19 @@ describe("listGenreFamilies", () => {
       ])
       .mockResolvedValueOnce([{ key: "latin", artists: 2 }]);
     await expect(listGenreFamilies()).resolves.toEqual([
-      { key: "rock", axis: "sound", count: 12, sceneArtists: null, covers: ["r1", "r2"] },
-      { key: "latin", axis: "scene", count: 4, sceneArtists: 2, covers: [] },
-      { key: "religious", axis: "other", count: 1, sceneArtists: null, covers: [] },
+      { key: "rock", axis: "sound", count: 12, sceneArtists: null },
+      { key: "latin", axis: "scene", count: 4, sceneArtists: 2 },
+      { key: "religious", axis: "other", count: 1, sceneArtists: null },
     ]);
   });
 
   it("sin carátulas (p. ej. la lectura falló) las familias siguen apareciendo, con la lista vacía", async () => {
-    mocks.familyCovers.mockResolvedValue(new Map());
     mocks.db.execute.mockResolvedValue([{ key: "rock", count: 12 }]);
 
-    await expect(listGenreFamilies()).resolves.toEqual([{ key: "rock", axis: "sound", count: 12, sceneArtists: null, covers: [] }]);
+    await expect(listGenreFamilies()).resolves.toEqual([{ key: "rock", axis: "sound", count: 12, sceneArtists: null }]);
   });
 
   it("cuenta una vez y sirve el conteo desde la caché hasta que vence (fix-db-high-priority, D2)", async () => {
-    mocks.familyCovers.mockResolvedValue(new Map());
     mocks.db.execute.mockResolvedValue([{ key: "rock", count: 12 }]);
     const start = 1_000_000;
 
@@ -405,7 +400,6 @@ describe("listGenreFamilies", () => {
   });
 
   it("deduplica por hash, sin count(DISTINCT ...)", async () => {
-    mocks.familyCovers.mockResolvedValue(new Map());
     mocks.db.execute.mockResolvedValue([]);
     await listGenreFamilies();
     const query = new PgDialect().sqlToQuery(mocks.db.execute.mock.calls[0]![0] as SQL);
@@ -414,17 +408,15 @@ describe("listGenreFamilies", () => {
   });
 
   it("una lectura fallida no se cachea: devuelve sin familias y la próxima reintenta", async () => {
-    mocks.familyCovers.mockResolvedValue(new Map());
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.db.execute.mockRejectedValueOnce(new Error("caída")).mockResolvedValue([{ key: "rock", count: 3 }]);
 
     await expect(listGenreFamilies(5)).resolves.toEqual([]);
-    await expect(listGenreFamilies(6)).resolves.toEqual([{ key: "rock", axis: "sound", count: 3, sceneArtists: null, covers: [] }]);
+    await expect(listGenreFamilies(6)).resolves.toEqual([{ key: "rock", axis: "sound", count: 3, sceneArtists: null }]);
     spy.mockRestore();
   });
 
   it("`/explore` ofrece una escena solo desde cinco artistas; los sonidos y las otras formas, siempre", async () => {
-    mocks.familyCovers.mockResolvedValue(new Map());
     mocks.db.execute
       .mockResolvedValueOnce(["blues", "korean", "african", "brazilian", "spoken"].map((key) => ({ key, count: 40 })))
       .mockResolvedValueOnce([
@@ -437,7 +429,6 @@ describe("listGenreFamilies", () => {
   });
 
   it("para la escena de un artista cuentan sus tres primeros géneros de estilo", async () => {
-    mocks.familyCovers.mockResolvedValue(new Map());
     mocks.db.execute.mockResolvedValue([]);
     await listGenreFamilies();
     const query = new PgDialect().sqlToQuery(mocks.db.execute.mock.calls[1]![0] as SQL);

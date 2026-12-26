@@ -1,0 +1,14 @@
+/* Piezas compartidas por A, B y C. Sistema visual vigente (DESIGN.md); solo cambia la estructura. */
+main.wrap { padding-top: 44px; padding-bottom: 110px; }
+.page-h { font: 700 clamp(30px, 2.8vw, 40px)/1.05 var(--display); letter-spacing: -.025em; text-wrap: balance; }
+.lead { margin-top: 8px; color: var(--muted); max-width: 60ch; }
+.blk-h { font: 700 24px/1.15 var(--display); letter-spacing: -.015em; }
+.other { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 0 20px; align-items: center; color: var(--muted); font-size: 15px; }
+.other a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 4px; }
+.other a:hover { color: var(--amber); }
+.credits { margin-top: 12px; color: var(--muted); font-size: 14px; }
+.credits summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 4px; }
+.credits summary:hover { color: var(--amber); }
+.credits p { max-width: 100ch; line-height: 1.6; }
+.credits a { text-decoration: underline; text-decoration-color: var(--border-2); }
+img { display: block; }

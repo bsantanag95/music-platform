@@ -119,6 +119,20 @@ Requiere `WIKIMEDIA_USER_AGENT` además de `MUSICBRAINZ_USER_AGENT`. Cuesta una 
 MusicBrainz y hasta cinco a Wikimedia por artista. Cada paso escribe por separado: si Wikimedia
 falla, el artista conserva los datos anteriores y queda pendiente.
 
+## `scripts/load-genre-portraits.ts`
+
+Trae a la base los artistas elegidos para representar a cada género en `/explore` (`src/services/discovery/portrait-picks.ts`, cambio
+`redesign-explore-genre-portraits`): crea los que falten por su MBID y completa su ficha, sus géneros y su foto. No carga discografías.
+
+```bash
+tsx --env-file=.env scripts/load-genre-portraits.ts --dry-run   # informa quién falta o no tiene foto; solo lee la base
+tsx --env-file=.env scripts/load-genre-portraits.ts
+```
+
+Correrlo una vez por base y al cambiar la lista. Es repetible: salta a quien ya tiene foto, y un fallo de red queda pendiente para la
+próxima corrida. Los artistas nuevos cuentan para el mínimo de su escena, así que puede aparecer alguna que antes no llegaba a 5. Sin
+correrlo, la sección usa a los artistas que ya están. Requiere los mismos `*_USER_AGENT` que el anterior.
+
 ## Géneros (cambio `add-genre-taxonomy`, ADR 0023)
 
 Tres scripts. La taxonomía vive versionada en `data/genres/taxonomy.json`; solo hace falta

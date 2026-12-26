@@ -89,8 +89,8 @@ import { presentCollection } from "../src/services/discovery/collections/present
 import { listCollectionSummaries } from "../src/services/discovery/collections/summaries";
 import { COVERS_PER_DECADE, listDecadeCovers, resetDecadeCoversCache } from "../src/services/discovery/decade-covers";
 import { DECADE_GENRES_LIMIT, listDecadeGenres, resetDecadeGenresCache } from "../src/services/discovery/decade-genres";
-import { COVERS_PER_FAMILY, listFamilyCovers, resetFamilyCoversCache } from "../src/services/discovery/family-covers";
 import { FAMILY_GENRES_LIMIT, listFamilyGenres, resetFamilyGenresCache } from "../src/services/discovery/family-genres";
+import { listFamilyPortraits, PORTRAITS_PER_SCENE, resetFamilyPortraitsCache } from "../src/services/discovery/family-portraits";
 import { popularPeopleOf, popularityScoreQuery, resetAllTimeRankingCache } from "../src/services/discovery/popularity";
 import { presentList } from "../src/lib/list-presentation";
 
@@ -1257,20 +1257,28 @@ async function main() {
     resetFamilyGenresCache();
   }
 
-  console.log("Carátulas de las familias de géneros (visual-genre-families):");
+  console.log("Retratos de las familias de géneros (redesign-explore-genre-portraits):");
   {
-    resetFamilyCoversCache();
-    const first = await listFamilyCovers();
-    check([...first.values()].every((covers) => covers.length >= 1 && covers.length <= COVERS_PER_FAMILY), `cada familia con carátulas trae entre 1 y ${COVERS_PER_FAMILY}`);
-    const all = [...first.values()].flat();
-    check(all.every((cover) => typeof cover === "string" && cover.length > 0), "las carátulas son URLs de miniaturas");
-    // Un disco se usa en una sola familia salvo el relleno de las que quedarían con menos de dos.
-    check(new Set(all).size >= all.length - first.size, "los discos no se repiten entre familias (salvo el relleno)");
-    resetFamilyCoversCache();
-    const second = await listFamilyCovers();
-    check(JSON.stringify([...first.entries()]) === JSON.stringify([...second.entries()]), "la selección es estable entre lecturas (mismo desempate)");
-    check((await listFamilyCovers()) === second, "la segunda lectura sale de la caché en memoria");
-    resetFamilyCoversCache();
+    resetFamilyPortraitsCache();
+    const first = await listFamilyPortraits();
+    const sounds = [...first.sounds.values()];
+    const scenes = [...first.scenes.values()];
+    // Con la base recién ingerida puede no haber fotos: las comprobaciones valen también para mapas vacíos.
+    check(new Set(sounds.map((portrait) => portrait.id)).size === sounds.length, "un artista representa a un solo sonido");
+    check(scenes.every((list) => list.length >= 1 && list.length <= PORTRAITS_PER_SCENE), `cada escena con fotos trae entre 1 y ${PORTRAITS_PER_SCENE}`);
+    check(scenes.every((list) => new Set(list.map((portrait) => portrait.id)).size === list.length), "una escena no repite artista");
+    const shown = [...sounds, ...scenes.flat()];
+    check(shown.every(({ imageCredit }) => Boolean(imageCredit.author && imageCredit.license && imageCredit.sourceUrl)), "toda foto trae autor, licencia y archivo");
+    if (shown.length > 0) {
+      const blocked = await db.execute(sql`select 1 from artist where id in (${sql.join(shown.map((portrait) => sql`${portrait.id}::uuid`), sql`, `)}) and photo_blocked_at is not null`);
+      check(blocked.length === 0, "ninguna foto está retirada");
+    }
+    resetFamilyPortraitsCache();
+    const second = await listFamilyPortraits();
+    const plain = (portraits: typeof first) => JSON.stringify([[...portraits.sounds], [...portraits.scenes]]);
+    check(plain(first) === plain(second), "la selección es estable entre lecturas (mismo desempate)");
+    check((await listFamilyPortraits()) === second, "la segunda lectura sale de la caché en memoria");
+    resetFamilyPortraitsCache();
   }
 
   console.log("Décadas: carátulas, años, géneros y orden (redesign-explore-decades):");

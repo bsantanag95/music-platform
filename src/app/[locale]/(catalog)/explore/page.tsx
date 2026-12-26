@@ -8,7 +8,7 @@ import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { ReleaseTimetable } from "@/components/discovery/ReleaseTimetable";
 import type { HomeRelease } from "@/services/home/home";
 import { DecadeTimeline, type DecadeEntry } from "@/components/discovery/DecadeTimeline";
-import { GenreFamilies, splitFamilies, type FamilyEntry, type FamilyLink, type SceneEntry } from "@/components/discovery/GenreFamilies";
+import { GenreFamilies, splitFamilies, type FamilyLink, type SceneEntry, type SoundEntry } from "@/components/discovery/GenreFamilies";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { daysUntilRelease, releaseDateLabel } from "@/components/discovery/release-date-label";
 import { AwardsExploreSection } from "@/components/awards/AwardsExploreSection";
@@ -49,6 +49,7 @@ import { decadeLabel } from "@/services/discovery/decade-label";
 import { listDecadeCovers } from "@/services/discovery/decade-covers";
 import { listDecadeGenres } from "@/services/discovery/decade-genres";
 import { listFamilyGenres } from "@/services/discovery/family-genres";
+import { sceneArtistNames } from "@/services/discovery/family-portraits";
 import { exploreListHref, parseExploreListParams } from "@/services/discovery/explore-params";
 import { AXIS_LABEL_KEY, groupFamiliesByAxis } from "@/services/genres/families";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
@@ -384,18 +385,20 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
   // Cifra que ubica a cada disco en su riel, sobre la carátula: el promedio en "Mejor valorados" (estrellas o 1–100 a elección).
   const topRatedCommunity = await topRatedRail(explore.topRated);
   const hasPopular = Boolean(explore.popular.albums || explore.popular.artists || explore.popular.songs);
-  // Géneros en dos bloques, sonido y escena (openspec: split-genres-sound-and-scenes-phase2).
+  // Géneros en dos bloques, sonido y escena, con fotos de artistas (openspec: redesign-explore-genre-portraits).
   const familyLink = (bucket: FamilyBucket): FamilyLink => ({
     key: bucket.key,
     label: tGenres(`families.${bucket.key}`),
     href: `/explore?familia=${bucket.key}`,
   });
-  const familyEntry = (bucket: FamilyBucket): FamilyEntry => ({ ...familyLink(bucket), covers: bucket.covers });
+  const soundEntry = (bucket: FamilyBucket): SoundEntry => ({ ...familyLink(bucket), portrait: explore.portraits.sounds.get(bucket.key) ?? null });
   const sceneEntry = (bucket: FamilyBucket): SceneEntry => {
     const { artists = [], genres = [] } = explore.sceneHighlights.get(bucket.key) ?? {};
+    const portraits = explore.portraits.scenes.get(bucket.key) ?? [];
     const names = genres.map((item) => genreDisplayName(item, genreLocaleOf(locale)));
     // Un único género repite el nombre de la escena («K-pop y Corea · k-pop»): no se muestra.
-    return { ...familyLink(bucket), artists, genres: names.length > 1 ? names.map((name, i) => (i === 0 ? capitalize(name, locale) : name)) : [] };
+    const genreNames = names.length > 1 ? names.map((name, i) => (i === 0 ? capitalize(name, locale) : name)) : [];
+    return { ...familyLink(bucket), portraits, artists: sceneArtistNames(portraits, artists), genres: genreNames };
   };
   const families = splitFamilies(explore.families);
   // Décadas: de la más reciente a la más antigua; desde 1950 tienen entrada propia y las anteriores van juntas en "Antes de 1950".
@@ -511,14 +514,12 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
         description={t("genresDescription")}
         labels={{
           sounds: t("genreBlocks.sounds"),
-          moreSounds: t("genreBlocks.moreSounds"),
           scenes: t("genreBlocks.scenes"),
           scenesDescription: t("genreBlocks.scenesDescription"),
           moreScenes: t("genreBlocks.moreScenes"),
           other: t("genreBlocks.other"),
         }}
-        big={families.big.map(familyEntry)}
-        sounds={families.sounds.map(familyLink)}
+        sounds={families.sounds.map(soundEntry)}
         scenes={families.scenes.map(sceneEntry)}
         moreScenes={families.moreScenes.map(familyLink)}
         other={families.other.map(familyLink)}

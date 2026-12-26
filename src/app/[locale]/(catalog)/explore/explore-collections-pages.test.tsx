@@ -109,6 +109,7 @@ const empty = {
   decades: [],
   families: [],
   sceneHighlights: new Map(),
+  portraits: { sounds: new Map(), scenes: new Map() },
   topRated: [],
   popular: { albums: null, artists: null, songs: null },
 };
@@ -175,7 +176,7 @@ describe("/explore: una sola sección de colecciones", () => {
       ...empty,
       popular,
       collections: [collection("a1")],
-      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3 }],
     });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
@@ -204,7 +205,7 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
   it("pinta las décadas en la línea de tiempo, de la más reciente a la más antigua, y las anteriores a 1950 van juntas", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
-      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3 }],
       decades: [card(2020, ["a", "b"]), card(1990), card(1950), card(1940), card(1890)],
     });
 
@@ -223,8 +224,8 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
     expect(timeline.earlierLabel).toBe("beforeDecade");
   });
 
-  it("géneros: los sonidos y las escenas en bloques distintos, con los artistas y géneros de cada escena", async () => {
-    const fam = (key: string, axis: "sound" | "scene" | "other" = "sound", sceneArtists: number | null = null) => ({ key, axis, count: 3, sceneArtists, covers: [] });
+  it("géneros: los sonidos y las escenas en bloques distintos, con sus fotos y con los artistas y géneros de cada escena", async () => {
+    const fam = (key: string, axis: "sound" | "scene" | "other" = "sound", sceneArtists: number | null = null) => ({ key, axis, count: 3, sceneArtists });
     const genre = (slug: string, nameEs: string | null = null) => ({ slug, name: slug, nameEs });
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
@@ -239,29 +240,30 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
         ["korean", { artists: ["JENNIE"], genres: [genre("k-pop")] }],
         ["latin", { artists: ["Santana", "Farruko"], genres: [genre("reggaeton", "reguetón"), genre("salsa")] }],
       ]),
+      portraits: { sounds: new Map([["rock", { id: "rs", name: "The Rolling Stones" }]]), scenes: new Map([["latin", [{ id: "bb", name: "Bad Bunny" }]]]) },
     });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
-    type Entry = { key: string; href: string; artists: string[]; genres: string[] };
-    const section = findAll(element, GenreFamilies)[0]!.props as Record<"big" | "sounds" | "scenes" | "moreScenes" | "other", Entry[]>;
+    type Entry = { key: string; href: string; artists: string[]; genres: string[]; portrait: { id: string } | null; portraits: { id: string }[] };
+    const section = findAll(element, GenreFamilies)[0]!.props as Record<"sounds" | "scenes" | "moreScenes" | "other", Entry[]>;
     const keys = (list: Entry[]) => list.map((f) => f.key);
 
-    expect(keys(section.big)).toEqual(["rock", "metal", "punk", "pop", "electronic", "hip-hop"]);
-    expect(section.big[0]!.href).toBe("/explore?familia=rock");
-    expect(keys(section.sounds)).toEqual(["rnb", "jazz"]);
+    expect(keys(section.sounds)).toEqual(["rock", "metal", "punk", "pop", "electronic", "hip-hop", "rnb", "jazz"]);
+    expect(section.sounds[0]!.href).toBe("/explore?familia=rock");
+    expect(section.sounds.map((sound) => sound.portrait?.id ?? null)).toEqual(["rs", ...Array(7).fill(null)]);
     expect(keys(section.scenes)).toEqual(["korean", "japanese", "latin"]);
     expect(keys(section.other)).toEqual(["religious"]);
     // Un único género repetiría el nombre de la escena; sin destacados, solo el nombre.
     expect(section.scenes[0]).toMatchObject({ artists: ["JENNIE"], genres: [] });
-    expect(section.scenes[1]).toMatchObject({ artists: [], genres: [] });
-    expect(section.scenes[2]).toMatchObject({ artists: ["Santana", "Farruko"], genres: ["Reguetón", "salsa"] });
+    expect(section.scenes[1]).toMatchObject({ portraits: [], artists: [], genres: [] });
+    expect(section.scenes[2]).toMatchObject({ portraits: [{ id: "bb" }], artists: ["Bad Bunny", "Santana", "Farruko"], genres: ["Reguetón", "salsa"] });
   });
 
   it("la navegación rápida enlaza Décadas justo después de Géneros", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3 }],
       newReleases: [{ id: "n1", title: "Nuevo", coverThumbUrl: null, firstReleaseDate: "2026-11-10" }],
       decades: [card(2020)],
     });
@@ -620,7 +622,7 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3 }],
       newReleases: [album("n1", "2026-11-10")],
       upcoming: [album("u1", soon)],
     });
@@ -649,7 +651,7 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", axis: "sound", count: 3, covers: [] }],
+      families: [{ key: "rock", axis: "sound", count: 3 }],
       decades: [{ decade: 2020, count: 1, covers: [] }],
       topRated: [{ id: "t1", title: "Top", coverThumbUrl: null, avgStars: 4.5 }],
     });
