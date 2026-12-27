@@ -15,7 +15,7 @@ import { LAMINA_CAPACITY, type LaminaFormat } from "@/services/laminas/laminas";
 import { resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { BRACKET_FINISHED_SQL } from "@/services/laminas/final-round";
 import { bracketProgress, type BracketStage } from "@/services/tournaments/tournaments";
-import { versusSidesOf, type VersusSides } from "@/services/tournaments/versus";
+import { versusSidesOf, type VersusSides, type VersusSideType } from "@/services/tournaments/versus";
 import type { Audience } from "@/services/social/types";
 
 export const GAME_TABS = ["brackets", "rankings", "leagues", "live", "duels"] as const;
@@ -45,10 +45,10 @@ export type MyGame =
       size: number;
       /** Cruces sin ganador; 0 con el cuadro completo. */
       remaining: number;
-      /** En «Canción por canción», el disco que ganó. */
+      /** En «Canción por canción», el disco o el artista que ganó. */
       champion: DuelSideView | null;
       /** Solo en «Canción por canción»: el marcador y si falta decir con quién se queda. */
-      versus: { score: Record<VersusSide, number>; winnerSide: VersusSide | null; tied: boolean } | null;
+      versus: { sideType: VersusSideType; score: Record<VersusSide, number>; winnerSide: VersusSide | null; tied: boolean } | null;
     })
   | (LaminaGame & { kind: "tier"; placed: number; tray: number })
   | (LaminaGame & { kind: "top"; format: LaminaFormat; filled: number; capacity: number })
@@ -184,18 +184,18 @@ async function withFaces(games: MyGame[]): Promise<MyGame[]> {
     if (Number(row.n) > FACES) continue;
     refsOf.set(row.id, [...(refsOf.get(row.id) ?? []), row.ref]);
   }
-  // «Canción por canción» muestra los dos discos, no las canciones.
+  // «Canción por canción» muestra sus dos lados, no lo que compite.
   const versus = await versusFaces(games.flatMap((game) => (game.kind === "bracket" && game.versus ? [game.id] : [])));
   const sides = await sidesOf(games.flatMap((game) => (versus.has(game.id) ? [] : (refsOf.get(game.id) ?? []).map((ref) => ({ entityType: game.entityType, ref })))));
   return games.map((game) => {
-    const albums = versus.get(game.id);
-    if (albums) return { ...game, faces: [albums.a, albums.b] };
+    const pair = versus.get(game.id);
+    if (pair) return { ...game, faces: [pair.a, pair.b] };
     const refs = refsOf.get(game.id);
     return refs ? { ...game, faces: refs.flatMap((ref) => sides.get(ref) ?? []) } : game;
   });
 }
 
-/** Los dos discos de cada partida canción por canción, por id de la partida. */
+/** Los dos lados de cada partida canción por canción, por id de la partida. */
 async function versusFaces(ids: string[]): Promise<Map<string, VersusSides>> {
   if (ids.length === 0) return new Map();
   const rows = await db.select({ id: userList.id, tournamentId: userList.tournamentId }).from(userList).where(inArray(userList.id, ids));
@@ -232,7 +232,7 @@ async function laminaGames(ids: string[]): Promise<MyGame[]> {
   const sides = await sidesOf(
     rows.map((row) => {
       const own = progress.get(row.id);
-      return { entityType: own?.versus ? "release-group" : (row.entityType as DuelEntityType), ref: own?.champion };
+      return { entityType: own?.versus?.sideType ?? (row.entityType as DuelEntityType), ref: own?.champion };
     }),
   );
   return rows.map((row): MyGame => {

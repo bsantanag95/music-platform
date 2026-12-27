@@ -34,9 +34,9 @@ const VERSUS_WINNER_SIDE = sql`(
 /** El cuadro está terminado. */
 export const BRACKET_FINISHED_SQL = sql<boolean>`(CASE WHEN ${IS_VERSUS} THEN ${VERSUS_WINNER_SIDE} IS NOT NULL ELSE EXISTS (SELECT 1 ${FINAL_PICK}) END)`;
 
-/** Cómo se llama quien ganó: el disco, la canción o el artista de la final, o el disco que ganó canción por canción. Nulo sin terminar. */
+/** Cómo se llama quien ganó: el disco, la canción o el artista de la final, o el lado que ganó canción por canción. Nulo sin terminar. */
 export const BRACKET_CHAMPION_TITLE_SQL = sql<string | null>`(CASE WHEN ${IS_VERSUS} THEN (
-  SELECT rg.title FROM tournament_side s JOIN release_group rg ON rg.id = s.release_group_id
+  SELECT COALESCE(rg.title, a.name) FROM tournament_side s LEFT JOIN release_group rg ON rg.id = s.release_group_id LEFT JOIN artist a ON a.id = s.artist_id
   WHERE s.tournament_id = "user_list"."tournament_id" AND s.side = ${VERSUS_WINNER_SIDE}
 ) ELSE (
   SELECT COALESCE(a.name, rg.title, r.title)

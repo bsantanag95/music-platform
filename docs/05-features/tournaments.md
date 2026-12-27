@@ -610,7 +610,7 @@ El juego de «¿X o Y?» de las redes: quien gana se queda y entra el siguiente 
 Dos discos se enfrentan canción contra canción y gana el que se lleva más cruces. Reglas en `business-rules.md`; maquetas en
 `mockups/versus-2026-12` (elegidas la C, «Terreno», para jugar y la B, «Dos listas», para los resultados).
 
-- **Dónde.** Pestaña «Canción por canción» en Torneos (`/tournaments/versus`), alta en `/versus/new` (admite `?a=<disco>&b=<disco>`) y, en Mis juegos,
+- **Dónde.** Pestaña «Canción por canción» en Torneos (`/tournaments/versus`), alta en `/versus/new` (admite `?mode=&a=&b=`) y, en Mis juegos,
   dentro de «Cuadros». Desde la ficha de un disco, «Enfrentar con…» pregunta si se vota canción por canción o el disco entero (el enfrentamiento de
   siempre). La partida vive en `/me/cards/<id>`, su página pública en `/users/<u>/cards/<id>` y el torneo en `/tournaments/<id>`.
 - **Alta** (`VersusCreateForm`, `use-versus-draft.ts`). Las canciones de los dos discos con las propuestas fuera destildadas y su motivo, cuántos cruces,
@@ -625,4 +625,13 @@ Dos discos se enfrentan canción contra canción y gana el que se lleva más cru
 - **Colores** (`src/lib/brackets/versus-palette.ts`): el de la carátula (`release_group.cover_color`), corregido para que el texto contraste y los dos campos
   se distingan; sin él, uno de reserva.
 - **Compartir.** Imagen de solo texto y color (`sharing.md` §4.3b). Sin video.
-- **Siguientes fases:** artistas, por canciones o por discos enteros; y en vivo, con «Dos listas». Hacer cada una es un cambio aparte.
+- **Entre dos artistas** (`add-versus-artists`, 2026-12-27, ADR 0100). Por canciones o por discos enteros («Disco por disco»):
+  - El alta empieza por «Qué se enfrenta»; pasar de un modo de artistas al otro conserva los elegidos. «Enfrentar con…» entre dos artistas ofrece los dos
+    modos y el artista entero.
+  - **Canciones:** hasta 10 propuestas de cada uno (`proposeArtistSongs`), sin traer nada nuevo. «Agregar canciones de sus discos» (`VersusDiscs`) lista los
+    discos principales; abrir uno trae sus pistas si faltan. Un artista sin canciones guardadas empieza con esa lista abierta.
+  - **Discos:** los principales, por año; los EP se proponen fuera (`withoutEps`).
+  - En el juego, cada campo lleva la carátula de lo que compite. La foto del artista, con autor y licencia, va en el marcador y el resultado. El color es el de
+    la carátula que lo representa (`resolveArtistPortraitCovers`).
+  - `VersusMode` no se guarda: sale del tipo de los lados y del de los participantes (`versusModeOf`).
+- **Siguiente fase:** en vivo, con «Dos listas». Es un cambio aparte.

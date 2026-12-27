@@ -199,6 +199,9 @@
     },
     "versus": {
       "completed": "Se quedó con {champion} en «Canción por canción»"
+    },
+    "versusAlbums": {
+      "completed": "Se quedó con {champion} en «Disco por disco»"
     }
   },
   "laminaOwn": {
@@ -218,6 +221,9 @@
     },
     "versus": {
       "completed": "Se quedó con {champion} en «Canción por canción»"
+    },
+    "versusAlbums": {
+      "completed": "Se quedó con {champion} en «Disco por disco»"
     }
   },
   "game": {

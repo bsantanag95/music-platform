@@ -2,24 +2,25 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { VERSUS_ARRANGEMENTS, VERSUS_MIN, VERSUS_SIDES, type VersusSide } from "@/lib/brackets/versus";
+import { VERSUS_MIN, VERSUS_SIDES, type VersusSide } from "@/lib/brackets/versus";
 import type { VersusTone } from "@/lib/brackets/versus-palette";
 import { formatTrackDuration } from "@/lib/manual-releases";
 import { Choice } from "./fields";
 import type { VersusDraftState } from "./use-versus-draft";
 
-// Las dos partes con las que se arman los cruces de «Canción por canción» (openspec: add-versus-albums, D5 y D6): qué canciones compiten y quién va
+// Las dos partes con las que se arman los cruces de «Canción por canción» (openspec: add-versus-albums, D5 y D6; add-versus-artists): qué canciones o discos compiten y quién va
 // contra quién. Las usan el alta y la edición antes de jugar.
 
-/** Las canciones de un disco, con las propuestas fuera destildadas y su motivo a la vista. */
+/** Las canciones de un disco, o las canciones o los discos de un artista, con las propuestas fuera destildadas y su motivo a la vista. */
 export function VersusPool({ draft, side, name, tone }: { draft: VersusDraftState; side: VersusSide; name: string; tone: VersusTone }) {
   const t = useTranslations("duels.gameForm.versus");
+  const { mode } = draft;
   const { status, songs, included, retry } = draft[side];
-  if (status === "loading") return <p role="status" className="font-body text-[15px] text-paper-muted">{t("loading")}</p>;
+  if (status === "loading") return <p role="status" className="font-body text-[15px] text-paper-muted">{t("loading", { mode })}</p>;
   if (status === "failed") {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 font-body text-[15px] text-paper">
-        {t("failed")}
+        {t("failed", { mode })}
         <button type="button" onClick={retry} className="min-h-11 rounded-lg border border-ink-border px-4 font-display text-sm font-medium hover:border-amber">
           {t("retry")}
         </button>
@@ -27,13 +28,13 @@ export function VersusPool({ draft, side, name, tone }: { draft: VersusDraftStat
     );
   }
   if (status !== "ready") return null;
-  if (songs.length === 0) return <p className="font-body text-[15px] text-paper-muted">{t("empty")}</p>;
+  if (songs.length === 0) return <p className="font-body text-[15px] text-paper-muted">{t("empty", { mode })}</p>;
   return (
     <div data-versus-pool={side}>
       <p className="border-t-4 pb-1 pt-2.5 font-display text-[15px] text-paper-muted" style={{ borderColor: tone.color }}>
         {t.rich("included", { count: included, total: songs.length, b: (chunks) => <b className="text-xl font-semibold tabular-nums text-paper">{chunks}</b> })}
       </p>
-      <ul aria-label={t("songsOf", { name })}>
+      <ul aria-label={t("songsOf", { name, mode })}>
         {songs.map((song) => (
           <li key={song.id} className="border-b border-ink-border">
             <label className={`flex min-h-11 items-center gap-2.5 py-1.5 font-display text-[15px] font-medium leading-tight ${song.reason === "shared" ? "" : "cursor-pointer hover:bg-ink-surface"} ${song.included ? "text-paper" : "text-paper-muted"}`}>
@@ -46,7 +47,7 @@ export function VersusPool({ draft, side, name, tone }: { draft: VersusDraftStat
               />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className={`break-words ${song.included ? "" : "line-through decoration-paper-muted/60"}`}>{song.title}</span>
-                {song.reason ? <span className="font-display text-[13px] font-normal text-paper-muted">{t(`reasons.${song.reason}`)}</span> : null}
+                {song.reason ? <span className="font-display text-[13px] font-normal text-paper-muted">{t(`reasons.${song.reason}`, { mode })}</span> : null}
               </span>
               {song.durationSec ? <span className="shrink-0 font-data text-[13px] tabular-nums text-paper-muted max-sm:hidden">{formatTrackDuration(song.durationSec)}</span> : null}
             </label>
@@ -63,7 +64,7 @@ export function VersusCrossings({ draft, tones, children }: { draft: VersusDraft
   const countId = useId();
   const arrangeId = useId();
   const [picked, setPicked] = useState<{ side: VersusSide; id: string } | null>(null);
-  const { crossings, limit } = draft;
+  const { crossings, limit, mode } = draft;
   const titles = new Map([...draft.a.songs, ...draft.b.songs].map((song) => [song.id, song.title]));
   const selected = picked && draft[picked.side].lane.includes(picked.id) ? picked : null;
 
@@ -117,12 +118,12 @@ export function VersusCrossings({ draft, tones, children }: { draft: VersusDraft
           <span id={arrangeId} className="font-data text-[13px] text-paper-muted">
             {t("arrange")}
           </span>
-          <Choice options={VERSUS_ARRANGEMENTS.map((value) => ({ value, label: t(`arrangements.${value}`) }))} value={draft.arrangement} onChange={draft.arrange} />
+          <Choice options={draft.arrangements.map((value) => ({ value, label: t(`arrangements.${value}`, { mode }) }))} value={draft.arrangement} onChange={draft.arrange} />
         </div>
       </div>
       {children}
       <p role="status" className="min-h-10 font-body text-[15px] leading-snug text-paper-muted">
-        {selected ? t("swapWith", { title: titles.get(selected.id) ?? "" }) : t("swapHint")}
+        {selected ? t("swapWith", { title: titles.get(selected.id) ?? "", mode }) : t("swapHint", { mode })}
       </p>
       <ol aria-label={t("crossings")} className="flex flex-col gap-1">
         {Array.from({ length: crossings }, (_, index) => (

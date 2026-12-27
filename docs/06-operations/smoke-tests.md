@@ -239,11 +239,11 @@ mira `performance.now()`/`hrtime`):
   después el torneo y al final los artistas. Si se interrumpió, aplicar las sentencias de la cabecera del script. Verifica la migración 0129, el
   orden de entrada, lo que el formato rechaza, el borrado de los duelos posteriores, el resultado del torneo sin cuadro de la comunidad, que no
   suma en las cifras de los cuadros, la actividad, Mis juegos y la imagen.
-- `smoke-test-versus.ts` (cambio `add-versus-albums`) crea un artista, dos álbumes con sus pistas (MBID `5e0ce000-0000-4000-8000-0000000c99**`) y tres
-  usuarios `smoke_versus_*` con un duelo y dos «Arma la tuya», y los borra al terminar (también si falla): primero los usuarios, después el torneo y
-  al final los álbumes, las canciones y el artista. Si se interrumpió, aplicar las sentencias de la cabecera del script. Verifica la migración 0131, el
+- `smoke-test-versus.ts` (cambios `add-versus-albums` y `add-versus-artists`) crea tres artistas, once álbumes con sus pistas (MBID `5e0ce000-0000-4000-8000-0000000c99**`) y tres
+  usuarios `smoke_versus_*` con tres duelos y sus «Arma la tuya», y los borra al terminar (también si falla): primero los usuarios, después los torneos y
+  al final los álbumes, las canciones y los artistas. Si se interrumpió, aplicar las sentencias de la cabecera del script. Verifica las migraciones 0131 y 0132, el
   alta y lo que rechaza, los cruces saltados, el empate y su respuesta, lo jugado sin cuenta, el resultado de la comunidad, la ficha de los dos discos,
-  las exclusiones, la actividad, Mis juegos y la imagen.
+  las exclusiones, la actividad, Mis juegos y la imagen; y entre artistas, la propuesta de canciones, lo que es de los dos, los dos modos y su ficha.
 - `smoke-test-play.ts` (cambios `add-tournaments-phase3` y `split-play-hub-phase1`) crea seis artistas, dos álbumes (MBID `5e0ce000-0000-4000-8000-00000000b7c1…8`) y dos géneros sintéticos (`…b7ca` y `…b7cb`) y
   cinco usuarios `smoke_play_*` con duelos, votos (algunos fechados hace un mes), un cuadro, tier lists, un Top y seguimientos, y los borra al
   terminar (también si falla): primero los usuarios, después los duelos y el torneo y al final los artistas, los géneros y los álbumes. Si se interrumpió, aplicar las

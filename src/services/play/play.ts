@@ -243,8 +243,8 @@ export async function listFollowedBrackets(viewerId: string, limit = HOME_PLAY_B
   const byType = new Map<TournamentEntityType, string[]>();
   for (const row of rows) {
     const own = progress.get(row.id);
-    // Canción por canción lo gana un disco.
-    const type = own?.versus ? "release-group" : (row.entityType as TournamentEntityType);
+    // Canción por canción lo gana uno de los lados, que no es del tipo de los participantes.
+    const type = own?.versus?.sideType ?? (row.entityType as TournamentEntityType);
     if (own?.champion) byType.set(type, [...(byType.get(type) ?? []), own.champion]);
   }
   const sides = new Map<string, DuelSideView>();

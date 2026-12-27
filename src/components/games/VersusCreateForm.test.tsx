@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 
-// Alta de «Canción por canción» (openspec: add-versus-albums, D5, D6 y D11).
+// Alta de «Canción por canción» (openspec: add-versus-albums, D5, D6 y D11; add-versus-artists, D3 a D6).
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), push: vi.fn(), resolve: vi.fn(), pair: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
@@ -54,7 +54,7 @@ describe("VersusCreateForm", () => {
     expect(crossings()[0]).toBe("Intro1B1");
     await user.click(intro);
     await user.click(press("Crear duelo"));
-    expect(mocks.create).toHaveBeenCalledWith({ title: "Uno contra Dos", albumIds: { a: ALBUMS.a.id, b: ALBUMS.b.id }, targetIds: [uuid(1, 2), uuid(2, 1), uuid(1, 3), uuid(2, 2), uuid(1, 4), uuid(2, 3)] });
+    expect(mocks.create).toHaveBeenCalledWith({ title: "Uno contra Dos", mode: "albumSongs", sideIds: { a: ALBUMS.a.id, b: ALBUMS.b.id }, targetIds: [uuid(1, 2), uuid(2, 1), uuid(1, 3), uuid(2, 2), uuid(1, 4), uuid(2, 3)] });
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/me/cards/g1"));
   });
 
@@ -113,5 +113,67 @@ describe("VersusCreateForm", () => {
     renderWithIntl(<VersusCreateForm preset={{ a: null, b: null }} />);
     expect(screen.getAllByRole("searchbox")).toHaveLength(2);
     expect(mocks.pair).not.toHaveBeenCalled();
+  });
+});
+
+describe("VersusCreateForm entre artistas", () => {
+  const ARTISTS = { a: { id: uuid(5, 1), name: "Ana", artistName: null }, b: { id: uuid(5, 2), name: "Leo", artistName: null } };
+  const by = (side: "a" | "b", n: number, title: string, over: object = {}) => song(side === "a" ? 6 : 7, n, title, { artistIds: [ARTISTS[side].id], ...over });
+  const both = { artistIds: [ARTISTS.a.id, ARTISTS.b.id] };
+  const PROPOSED = { a: [1, 2, 3].map((n) => by("a", n, `A${n}`)), b: [1, 2, 3, 4].map((n) => by("b", n, `B${n}`)) };
+  const DISCS = { a: [11, 12, 13].map((n) => by("a", n, `Disco A${n}`)), b: [11, 12, 13].map((n) => by("b", n, `Disco B${n}`)).concat(by("b", 14, "Juntos", both), by("b", 15, "Un EP", { ep: true })) };
+  type Input = { entityType: string; albumId?: string; versusArtistId?: string };
+
+  beforeEach(() => {
+    mocks.resolve.mockImplementation(async ({ entityType, albumId, versusArtistId }: Input) => {
+      if (albumId) return [by("a", 1, "A1"), by("a", 9, "Escondida"), by("b", 9, "De otra persona"), by("a", 8, "A dúo", both)];
+      const side = versusArtistId === ARTISTS.a.id ? "a" : versusArtistId === ARTISTS.b.id ? "b" : null;
+      return side ? (entityType === "release-group" ? DISCS : PROPOSED)[side] : [];
+    });
+  });
+
+  it("por canciones parte de la propuesta y agrega otras abriendo un disco", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<VersusCreateForm mode="artistSongs" preset={ARTISTS} />);
+    await screen.findByRole("list", { name: "Los cruces" });
+    expect(crossings()).toHaveLength(3);
+    // El orden no dice nada entre canciones de una discografía.
+    expect(screen.queryByRole("button", { name: "Por orden" })).not.toBeInTheDocument();
+    expect(press("Por fuerza")).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getAllByRole("button", { name: "Agregar canciones de sus discos" })[0]!);
+    await user.click(await screen.findByRole("button", { name: "Disco A11" }));
+    const disc = within(await screen.findByRole("list", { name: "Canciones de Disco A11" }));
+    expect(disc.getByRole("checkbox", { name: /^A1/ })).toBeChecked();
+    expect(disc.queryByRole("checkbox", { name: /De otra persona/ })).not.toBeInTheDocument();
+    expect(disc.getByRole("checkbox", { name: /A dúo/ })).toBeDisabled();
+    await user.click(disc.getByRole("checkbox", { name: /Escondida/ }));
+    expect(crossings()).toHaveLength(4);
+    await user.click(disc.getByRole("checkbox", { name: /Escondida/ }));
+    expect(crossings()).toHaveLength(3);
+  });
+
+  it("pasar a disco por disco conserva los artistas y cruza sus discos por año", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<VersusCreateForm mode="artistSongs" preset={ARTISTS} />);
+    await screen.findByRole("list", { name: "Los cruces" });
+    await user.click(press("Dos artistas, disco por disco"));
+    await waitFor(() => expect(crossings()).toEqual(["Disco A111Disco B11", "Disco A122Disco B12", "Disco A133Disco B13"]));
+    expect(press("Por año")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("checkbox", { name: /Juntos/ })).toBeDisabled();
+    expect(screen.getByText("Es de los dos artistas")).toBeInTheDocument();
+    // Un EP frente a un álbum sería desparejo: se propone fuera, y puede volver.
+    expect(screen.getByRole("checkbox", { name: /Un EP/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Un EP/ })).toBeEnabled();
+    await waitFor(() => expect(mocks.pair).toHaveBeenLastCalledWith("artistAlbums", ARTISTS.a.id, ARTISTS.b.id, expect.anything()));
+    await user.click(press("Crear duelo"));
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ title: "Ana contra Leo", mode: "artistAlbums", sideIds: { a: ARTISTS.a.id, b: ARTISTS.b.id } }));
+  });
+
+  it("sin canciones guardadas lo dice y deja los discos a la vista", async () => {
+    mocks.resolve.mockImplementation(async ({ entityType, versusArtistId }: Input) => (versusArtistId && entityType === "release-group" ? DISCS.a : []));
+    renderWithIntl(<VersusCreateForm mode="artistSongs" preset={{ ...ARTISTS, b: null }} />);
+    expect(await screen.findByText(/Todavía no tenemos canciones de este artista/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Disco A11" })).toBeInTheDocument();
   });
 });

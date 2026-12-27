@@ -89,7 +89,7 @@ describe("GET /api/me/game-sources/lists", () => {
   });
 });
 
-describe("GET /api/me/game-sources/versus (add-versus-albums)", () => {
+describe("GET /api/me/game-sources/versus (add-versus-albums, add-versus-artists)", () => {
   const [A, B] = [testUuid(2), testUuid(3)];
   const versus = (query: string) => getVersus(new NextRequest(`http://localhost/api/me/game-sources/versus${query}`));
   const pair = sampleOf(VersusPairResponseSchema);
@@ -99,22 +99,23 @@ describe("GET /api/me/game-sources/versus (add-versus-albums)", () => {
   });
 
   it("devuelve los colores y el duelo que ya existe, o ninguno", async () => {
-    const none = await versus(`?a=${A}&b=${B}`);
+    const none = await versus(`?mode=albumSongs&a=${A}&b=${B}`);
     expect(none.status).toBe(200);
     expect(VersusPairResponseSchema.parse(await none.json())).toEqual({ versus: null, tones: pair.tones });
     const found = { id: ID, title: "A contra B", plays: 4 };
     mocks.between.mockResolvedValue(found);
-    expect((await (await versus(`?a=${A}&b=${B}`)).json()).versus).toEqual(found);
-    expect(mocks.between).toHaveBeenLastCalledWith(A, B);
+    expect((await (await versus(`?mode=artistAlbums&a=${A}&b=${B}`)).json()).versus).toEqual(found);
+    expect(mocks.between).toHaveBeenLastCalledWith("artistAlbums", A, B);
+    expect(mocks.tones).toHaveBeenLastCalledWith("artist", A, B);
   });
 
-  it.each(["", `?a=${A}`, `?a=${A}&b=x`, `?a=${A}&b=${A}`])("rechaza «%s»: hacen falta dos discos distintos", async (query) => {
+  it.each(["", `?a=${A}&b=${B}`, `?mode=otro&a=${A}&b=${B}`, `?mode=albumSongs&a=${A}`, `?mode=albumSongs&a=${A}&b=x`, `?mode=albumSongs&a=${A}&b=${A}`])("rechaza «%s»: hacen falta el modo y dos lados distintos", async (query) => {
     expect((await versus(query)).status).toBe(400);
     expect(mocks.between).not.toHaveBeenCalled();
   });
 
   it("exige sesión", async () => {
     mocks.user.mockRejectedValue(new ApiError("AUTH_REQUIRED", 401, "Sin sesión"));
-    expect((await versus(`?a=${A}&b=${B}`)).status).toBe(401);
+    expect((await versus(`?mode=albumSongs&a=${A}&b=${B}`)).status).toBe(401);
   });
 });

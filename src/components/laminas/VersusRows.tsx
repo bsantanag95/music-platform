@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { Link } from "@/i18n/navigation";
 import type { BracketDetail, VersusSideView } from "@/lib/api/schemas/laminas";
-import { VERSUS_SIDES, versusState, type VersusChoice, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
+import { VERSUS_SIDES, versusState, type VersusChoice, type VersusMode, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
 
-// «Dos listas» (openspec: add-versus-albums, spec versus-duels): el marcador de los dos discos y, debajo, cada cruce con la canción que ganó. Lo
+// «Dos listas» (openspec: add-versus-albums, spec versus-duels): el marcador de los dos discos o artistas y, debajo, cada cruce con quién ganó. Lo
 // muestran la partida propia, la pública y la página del torneo, con las elecciones de una persona o con los votos de todas.
 
-export type VersusSidesView = Record<VersusSide, VersusSideView>;
+export type VersusSidesView = Record<VersusSide, VersusSideView> & { mode: VersusMode };
 export interface VersusSongView {
   id: string;
   title: string;
@@ -31,6 +32,7 @@ const tone = ({ color, ink }: VersusSideView) => ({ backgroundColor: color, colo
 export function VersusScore({ sides, score, children }: { sides: VersusSidesView; score: Record<VersusSide, number> | null; children?: ReactNode }) {
   const t = useTranslations("laminas.versus");
   return (
+    <div className="flex flex-col gap-2">
     <div className="overflow-hidden rounded-xl" data-versus-score={score ? `${score.a}-${score.b}` : "hidden"}>
       <p className="sr-only">{score ? t("score", { a: sides.a.name, scoreA: score.a, b: sides.b.name, scoreB: score.b }) : t("scoreHidden", { a: sides.a.name, b: sides.b.name })}</p>
       <div aria-hidden="true" className="grid grid-cols-2 gap-1">
@@ -45,6 +47,8 @@ export function VersusScore({ sides, score, children }: { sides: VersusSidesView
         ))}
       </div>
       {children ? <div className="bg-ink-surface px-4 py-3 text-center font-display text-[15px] font-medium text-paper sm:text-[17px]">{children}</div> : null}
+    </div>
+    <PhotoCredits sides={[sides.a, sides.b]} />
     </div>
   );
 }

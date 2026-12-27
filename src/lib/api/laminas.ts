@@ -196,10 +196,10 @@ export function createBracket(input: {
   return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
 }
 
-/** Un duelo «Canción por canción» entre dos discos: `targetIds` son las canciones de a pares (A, B, A, B…). */
+/** Un duelo «Canción por canción» entre dos discos o dos artistas: `targetIds` son los participantes de a pares (A, B, A, B…). */
 export function createVersus(input: { title: string } & Omit<CreateVersusRequest["source"], "type">) {
-  const { title, albumIds, targetIds } = input;
-  const body: CreateVersusRequest = { kind: "bracket", layout: "versus", title, entityType: "recording", source: { type: "versus", albumIds, targetIds } };
+  const { title, ...source } = input;
+  const body: CreateVersusRequest = { kind: "bracket", layout: "versus", title, source: { type: "versus", ...source } };
   return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
 }
 

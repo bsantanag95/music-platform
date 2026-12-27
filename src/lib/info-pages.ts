@@ -50,6 +50,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-24 cubre las estadísticas y «Lo coronaron» en la ficha (add-entity-tournament-stats) y «Los más coronados» en Cuadros (add-most-crowned-ranking), y que quién ve un cuadro se cambie también a medias (show-bracket-audience-always), y «Los más coronados» por género (add-crowned-by-genre).
   // 2026-12-26 cubre «El que gana sigue» (add-winner-stays-format), también en Privacidad y Cookies.
   // 2026-12-27 cubre «Canción por canción» (add-versus-albums), también en Privacidad y Cookies.
+  // 2026-12-27 cubre además «Canción por canción» entre artistas y «Disco por disco» (add-versus-artists), también en Cookies.
   help: { namespace: "info", path: "/help", updated: "2026-12-27", pendingLegalReview: false },
   dataSources: {
     namespace: "info",

@@ -80,6 +80,7 @@
       "bracket": "Bracket",
       "winnerStays": "Winner stays on",
       "versus": "Track by track",
+      "versusAlbums": "Album by album",
       "tournament": "Tournament",
       "league": "League",
       "live": "Live tournament",
@@ -254,7 +255,7 @@
       "tie": "A tie. Going with {name}",
       "myGame": "My game",
       "myDescription": "In “{title}” I’m going with {name}. You?",
-      "open": "Which album wins, track by track?",
+      "open": "{mode, select, artistAlbums {Who wins, album by album?} artistSongs {Who wins, track by track?} other {Which album wins, track by track?}}",
       "community": "People choose {name}",
       "communityTie": "People can’t decide"
     }

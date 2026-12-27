@@ -627,7 +627,7 @@ function actionLabel(entry: FeedEntry, t: FeedT, own = false): string {
       return t("reviewVerb");
     case "list":
       if (entry.list.laminaKind) {
-        return t(`${own ? "laminaOwn" : "laminaKind"}.${entry.list.laminaKind}.${entry.event}`, { champion: entry.list.champion ?? "" });
+        return t(`${own ? "laminaOwn" : "laminaKind"}.${entry.list.laminaKind === "versus" && entry.list.entityType === "release-group" ? "versusAlbums" : entry.list.laminaKind}.${entry.event}`, { champion: entry.list.champion ?? "" });
       }
       return entry.list.lamina ? t(`lamina.${entry.event}`) : t(`list.${entry.event}`);
     case "game":

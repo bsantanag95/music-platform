@@ -69,13 +69,13 @@ export function VersusWorkspace({
       </Link>
 
       {finished ? (
-        // El disco que ganó ya nombra la partida: el título queda para el lector de pantalla.
+        // Quien ganó ya nombra la partida: el título queda para el lector de pantalla.
         <h1 className="sr-only">{bracket.title}</h1>
       ) : (
         <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="break-words font-display text-3xl font-bold text-paper sm:text-4xl">{bracket.title}</h1>
-            <p className="font-body text-base text-paper-muted">{t("summary", { count: total })}</p>
+            <p className="font-body text-base text-paper-muted">{t("summary", { count: total, mode: sides.mode })}</p>
           </div>
           {moment === "tie" ? null : (
             <button
@@ -142,7 +142,7 @@ export function VersusWorkspace({
           )}
         </div>
         <p role="status" className={saved || agreement || changing ? "font-body text-[15px] text-paper-muted" : "sr-only"}>
-          {saved || (changing ? t("changeHint") : agreement && agreement.voted > 0 ? t("agreement", agreement) : "")}{" "}
+          {saved || (changing ? t("changeHint", { mode: sides.mode }) : agreement && agreement.voted > 0 ? t("agreement", agreement) : "")}{" "}
           {agreement && !changing ? (
             <Link href={`/tournaments/${bracket.tournamentId}`} className="text-paper underline underline-offset-4 hover:text-amber">
               {t("seeCommunity")}

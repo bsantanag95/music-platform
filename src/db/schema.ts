@@ -1570,7 +1570,7 @@ export const tournament = pgTable(
     check("chk_tournament_size", sql`CASE ${t.format} WHEN 'winner_stays' THEN ${t.size} BETWEEN 4 AND 64 WHEN 'versus' THEN ${t.size} BETWEEN 6 AND 40 AND ${t.size} % 2 = 0 ELSE ${t.size} IN (4, 8, 16, 32, 64) END`),
     check("chk_tournament_plays", sql`${t.plays} >= 0`),
     check("chk_tournament_format", sql`${t.format} IN ('knockout', 'groups', 'winner_stays', 'versus')`),
-    check("chk_tournament_versus_songs", sql`${t.format} <> 'versus' OR ${t.entityType} = 'recording'`),
+    check("chk_tournament_versus_entries", sql`${t.format} <> 'versus' OR ${t.entityType} IN ('recording', 'release-group')`),
     check("chk_tournament_groups_size", sql`${t.format} <> 'groups' OR ${t.size} >= 8`),
     check(
       "chk_tournament_entry_order",
@@ -1622,11 +1622,11 @@ export const tournamentSide = pgTable(
   (t) => [
     primaryKey({ columns: [t.tournamentId, t.side] }),
     unique("uq_tournament_side_album").on(t.tournamentId, t.releaseGroupId),
+    unique("uq_tournament_side_artist").on(t.tournamentId, t.artistId),
     index("idx_tournament_side_album").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
     index("idx_tournament_side_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
     check("chk_tournament_side_side", sql`${t.side} IN ('a', 'b')`),
     check("chk_tournament_side_single", sql`num_nonnulls(${t.releaseGroupId}, ${t.artistId}) = 1`),
-    check("chk_tournament_side_album", sql`${t.releaseGroupId} IS NOT NULL`),
   ],
 );
 

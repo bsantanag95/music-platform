@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { GameCreateShell } from "@/components/games/GameCreateShell";
-import { VersusCreateForm, type PresetAlbum } from "@/components/games/VersusCreateForm";
+import { VersusCreateForm, type PresetSide } from "@/components/games/VersusCreateForm";
 import { withClientMessages } from "@/i18n/client-messages";
+import { VERSUS_MODES, versusSideType, type VersusMode } from "@/lib/brackets/versus";
 import { isValidUuid } from "@/lib/validation";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { getDuelCandidate } from "@/services/duels/duels";
 
-// Alta de «Canción por canción» (openspec: add-versus-albums, spec versus-duels). `?a=<disco>&b=<disco>` los trae puestos desde «Enfrentar con…»
-// de una ficha; uno que no existe o repetido se ignora y se elige a mano.
+// Alta de «Canción por canción» (openspec: add-versus-albums y add-versus-artists, spec versus-duels). `?a=&b=` trae puestos los dos discos, o los dos artistas con
+// `?mode=artistSongs|artistAlbums`, desde «Enfrentar con…» de una ficha; uno que no existe o repetido se ignora y se elige a mano.
 
 interface NewVersusPageProps {
-  searchParams: Promise<{ a?: string | string[]; b?: string | string[] }>;
+  searchParams: Promise<{ mode?: string | string[]; a?: string | string[]; b?: string | string[] }>;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,19 +20,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("versus"), robots: { index: false } };
 }
 
-async function presetAlbum(id: string | string[] | undefined): Promise<PresetAlbum | null> {
+async function presetSide(mode: VersusMode, id: string | string[] | undefined): Promise<PresetSide | null> {
   if (typeof id !== "string" || !isValidUuid(id)) return null;
-  const album = await getDuelCandidate("release-group", id.toLowerCase());
-  return album && { id: album.id, name: album.name, artistName: album.artistName };
+  const side = await getDuelCandidate(versusSideType(mode), id.toLowerCase());
+  return side && { id: side.id, name: side.name, artistName: side.artistName };
 }
 
 async function NewVersusPage({ searchParams }: NewVersusPageProps) {
   await requirePageUser();
   const query = await searchParams;
-  const [a, b] = await Promise.all([presetAlbum(query.a), presetAlbum(query.b)]);
+  const mode = VERSUS_MODES.find((value) => value === query.mode) ?? "albumSongs";
+  const [a, b] = await Promise.all([presetSide(mode, query.a), presetSide(mode, query.b)]);
   return (
     <GameCreateShell kind="versus">
-      <VersusCreateForm preset={{ a, b: b?.id === a?.id ? null : b }} />
+      <VersusCreateForm mode={mode} preset={{ a, b: b?.id === a?.id ? null : b }} />
     </GameCreateShell>
   );
 }

@@ -1,11 +1,12 @@
 import type { Ref } from "react";
 import { useTranslations } from "next-intl";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
+import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { otherSide } from "@/lib/brackets/versus";
 import { versusOf } from "./VersusRows";
 
-// Cómo terminó una partida de «Canción por canción» (openspec: add-versus-albums): el disco que ganó, en su color, con el marcador. Con empate se
+// Cómo terminó una partida de «Canción por canción» (openspec: add-versus-albums): el disco o el artista que ganó, en su color, con el marcador. Con empate se
 // dice empate y con cuál se quedó la persona. La carátula va a 250 px como máximo, por licencia.
 
 export function VersusResult({ bracket, headingRef }: { bracket: Pick<BracketDetail, "title" | "items" | "picks" | "versus">; headingRef?: Ref<HTMLHeadingElement> }) {
@@ -15,6 +16,7 @@ export function VersusResult({ bracket, headingRef }: { bracket: Pick<BracketDet
   if (!versus || !winner) return null;
   const [side, rival] = [versus[winner], versus[otherSide(winner)]];
   return (
+    <div className="flex flex-col gap-2">
     <section
       aria-label={t("label", { title: bracket.title })}
       data-versus-winner={winner}
@@ -33,5 +35,7 @@ export function VersusResult({ bracket, headingRef }: { bracket: Pick<BracketDet
         </p>
       </div>
     </section>
+    <PhotoCredits sides={[side]} />
+    </div>
   );
 }

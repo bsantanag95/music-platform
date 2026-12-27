@@ -160,12 +160,14 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 ### F16 — Enfrentar dos discos «Canción por canción»
 
-- **Entrada:** ficha de un disco → «Enfrentar con…» → otro disco → «Canción por canción» (`/es/versus/new?a=…&b=…`), con sesión. **E2E:**
+- **Entrada:** ficha de un disco → «Enfrentar con…» → otro disco → «Canción por canción» (`/es/versus/new?mode=albumSongs&a=…&b=…`), con sesión. **E2E:**
   `e2e/versus.e2e.ts` (cambio `add-versus-albums`).
 - **Pasos:** ver que la intro quedó fuera → intercambiar dos canciones → «Crear duelo» → «Jugar» → repartir los cruces hasta empatar → decir con cuál se
   queda; publicar; en el torneo, sin sesión, «Jugar» hasta el final.
 - **Esperado:** los cruces son los armados; al empatar pregunta con cuál se queda y el resultado dice empate; la página del torneo no muestra el resultado
   de la gente con una sola jugada y dice cuántas faltan. Sin cuenta se juega lo mismo y el torneo sigue con sus jugadas.
+- **Entre artistas** (cambio `add-versus-artists`): ficha de un artista → «Enfrentar con…» → otro artista → «Canción por canción»; quitar una canción
+  propuesta y volver a agregarla desde su disco, crear y jugar. Gana el artista. Con un solo disco cada uno, «Disco por disco» dice cuántos faltan.
 
 ## Flujos solo manuales (aún sin E2E)
 

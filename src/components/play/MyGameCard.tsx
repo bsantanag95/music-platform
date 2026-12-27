@@ -31,7 +31,7 @@ function actionOf(game: MyGame, username: string): { href: string; key: ActionKe
 }
 
 /** Cómo se llama el juego: «El que gana sigue» y «Canción por canción» son un cuadro por dentro, no para quien los lee. */
-export const kindKey = (game: MyGame) => (game.kind !== "bracket" ? game.kind : game.layout === "winner_stays" ? "winnerStays" : game.layout === "versus" ? "versus" : "bracket");
+export const kindKey = (game: MyGame) => (game.kind !== "bracket" ? game.kind : game.layout === "winner_stays" ? "winnerStays" : game.layout === "versus" ? (game.entityType === "release-group" ? "versusAlbums" : "versus") : "bracket");
 
 export function statusOf(game: MyGame, { t, tLamina, format }: MyGameTexts): string {
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });

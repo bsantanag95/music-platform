@@ -1,5 +1,5 @@
 import { localeHref } from "@/lib/catalog-links";
-import { decodeVersus, versusLanes, versusState, type VersusSide } from "@/lib/brackets/versus";
+import { decodeVersus, versusLanes, versusState, type VersusMode, type VersusSide } from "@/lib/brackets/versus";
 import type { BracketPick } from "@/lib/brackets/seed";
 import type { ShareFormat, ShareLocale } from "@/lib/share/kinds";
 import type { TournamentPage } from "@/services/tournaments/tournaments";
@@ -21,7 +21,7 @@ function cardOf(sides: VersusSides, over: Pick<ShareVersusCard, "byline" | "labe
   return { ...rest, a: side("a"), b: side("b") };
 }
 
-/** Una partida: su marcador y las primeras canciones que le dieron el triunfo al disco que ganó. */
+/** Una partida: su marcador y las primeras canciones (o discos) que le dieron el triunfo al lado que ganó. */
 export function versusGameCard(
   sides: VersusSides,
   songs: readonly { id: string; name: string }[],
@@ -44,7 +44,7 @@ export function versusGameCard(
   });
 }
 
-/** Lo que dice la comunidad, con las canciones que ganaron por más diferencia. Antes de tener resultado, solo los dos discos. */
+/** Lo que dice la comunidad, con las canciones que ganaron por más diferencia. Antes de tener resultado, solo los dos lados. */
 function communityCard(sides: VersusSides, page: TournamentPage, locale: ShareLocale, byline: string): ShareVersusCard {
   const t = shareTranslator(locale);
   const community = page.versus?.community ?? null;
@@ -56,7 +56,7 @@ function communityCard(sides: VersusSides, page: TournamentPage, locale: ShareLo
   };
   return cardOf(sides, {
     byline,
-    label: !community ? t("share.image.versus.open") : winner ? t("share.image.versus.community", { name: sides[winner].name }) : t("share.image.versus.communityTie"),
+    label: !community ? t("share.image.versus.open", { mode: sides.mode }) : winner ? t("share.image.versus.community", { name: sides[winner].name }) : t("share.image.versus.communityTie"),
     winner,
     songs: lane
       .map((song, slot) => ({ name: song.name, lead: lead(slot) }))
@@ -71,11 +71,14 @@ function communityCard(sides: VersusSides, page: TournamentPage, locale: ShareLo
 /** El título de un duelo sin título propio visible. */
 export const versusTitle = (sides: VersusSides, locale: ShareLocale) => shareTranslator(locale)("share.image.versus.generatedTitle", { a: sides.a.name, b: sides.b.name });
 
+/** Cómo se llama: «Canción por canción» o «Disco por disco». */
+export const versusKicker = (mode: VersusMode, locale: ShareLocale) => shareTranslator(locale)(mode === "artistAlbums" ? "share.image.kicker.versusAlbums" : "share.image.kicker.versus");
+
 /** Lo común a las tres imágenes de este formato. */
-export function versusShareCard(card: ShareVersusCard, title: string, crossings: number, locale: ShareLocale): ShareTarget["card"] {
+export function versusShareCard(mode: VersusMode, card: ShareVersusCard, title: string, crossings: number, locale: ShareLocale): ShareTarget["card"] {
   const t = shareTranslator(locale);
   return {
-    kicker: t("share.image.kicker.versus"),
+    kicker: versusKicker(mode, locale),
     title,
     subtitle: card.byline,
     meta: [t("share.image.versus.crossings", { count: crossings })],
@@ -101,11 +104,11 @@ export function versusTournamentTarget(page: TournamentPage, sides: VersusSides,
       locale,
       canonicalPath,
       title,
-      description: clipDescription(`${t("share.image.kicker.versus")} · ${card.label} · ${plays}`),
+      description: clipDescription(`${versusKicker(sides.mode, locale)} · ${card.label} · ${plays}`),
       imageAlt: title,
       downloadName: downloadName("torneo", title),
       formats: VERSUS_SHARE_FORMATS,
-      card: versusShareCard(card, title, crossings, locale),
+      card: versusShareCard(sides.mode, card, title, crossings, locale),
     };
   }
   const played = decodeVersus(page.entries.map((entry) => entry.id), code);
@@ -122,6 +125,6 @@ export function versusTournamentTarget(page: TournamentPage, sides: VersusSides,
     imageAlt: `${title} · ${card.label}`,
     downloadName: downloadName(mine, title),
     formats: VERSUS_SHARE_FORMATS,
-    card: versusShareCard(card, title, crossings, locale),
+    card: versusShareCard(sides.mode, card, title, crossings, locale),
   };
 }

@@ -13,7 +13,7 @@ import { VersusCommunity } from "./VersusCommunity";
 
 const TOURNAMENT = "30000000-0000-4000-8000-000000000001";
 const album = (name: string) => ({ id: name, name, artistName: null, href: "/x", imageUrl: null, imageCredit: null, imageKind: "cover" as const, initials: "X", color: "#000000", ink: "#ffffff" });
-const sides = { a: album("Uno"), b: album("Dos") };
+const sides = { mode: "albumSongs" as const, a: album("Uno"), b: album("Dos") };
 const songs = Array.from({ length: 6 }, (_, index) => ({ id: `s${index}`, title: `Canción ${index}` }));
 const crossings = [
   { a: 3, b: 1 },

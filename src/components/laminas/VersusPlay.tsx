@@ -9,9 +9,9 @@ import { ExitButton, PlayCredits, QUIET, REVEAL_MS, reducedMotion, usePlayKeys, 
 import type { BracketGame } from "./use-bracket-game";
 import { versusOf, type VersusSidesView } from "./VersusRows";
 
-// Jugar «Canción por canción» (openspec: add-versus-albums, spec versus-duels, design D7): dos campos con el color de cada disco. Quien va ganando
+// Jugar «Canción por canción» (openspec: add-versus-albums, spec versus-duels, design D7; add-versus-artists): dos campos con el color de cada disco o artista. Quien va ganando
 // ocupa más, y el marcador va en números. Los cruces no dependen entre sí: volver a uno y cambiarlo no borra nada. Con empate, al final se pregunta
-// con cuál disco se queda.
+// con cuál se queda.
 
 /** Cuánto se corre la frontera, en puntos del ancho. El campo que va perdiendo nunca baja de 31 %. */
 const LEAN_MAX = 19;
@@ -94,7 +94,7 @@ export function VersusPlay({ game, attribution, onLeave }: { game: BracketGame; 
 
   if (!sides) return null;
   const left = total - state.resolved;
-  const headline = !match ? t("tie.title", { count: score.a }) : state.decided && left > 0 ? t("decided", { name: sides[state.decided].name, count: left }) : t("progress", { current: match.slot + 1, total });
+  const headline = !match ? t("tie.title", { count: score.a, mode: sides.mode }) : state.decided && left > 0 ? t("decided", { name: sides[state.decided].name, count: left }) : t("progress", { current: match.slot + 1, total });
   const lean = versusLean(score, total);
 
   return (
@@ -117,7 +117,7 @@ export function VersusPlay({ game, attribution, onLeave }: { game: BracketGame; 
         data-arena
         data-lean={Math.round(lean)}
         role="group"
-        aria-label={match ? tBracket("matchLabel", { a: titleOf(match.a), b: titleOf(match.b) }) : t("tie.title", { count: score.a })}
+        aria-label={match ? tBracket("matchLabel", { a: titleOf(match.a), b: titleOf(match.b) }) : t("tie.title", { count: score.a, mode: sides.mode })}
         className="flex min-h-0 flex-1 flex-col md:flex-row"
       >
         {VERSUS_SIDES.map((side, index) => {
@@ -125,6 +125,8 @@ export function VersusPlay({ game, attribution, onLeave }: { game: BracketGame; 
           const item = match ? byId.get(match[side]!) : undefined;
           const name = item?.target.title ?? album.name;
           const chosen = match ? choices[match.slot] === side : state.tieSide === side;
+          // Entre artistas se ve la carátula de lo que compite en el cruce; su foto, con autor y licencia, va en el marcador y el resultado.
+          const cover = sides.mode === "albumSongs" ? album.imageUrl : (item?.face.imageUrl ?? null);
           const faded = reveal !== null && reveal.side !== side;
           return (
             <div
@@ -150,7 +152,7 @@ export function VersusPlay({ game, attribution, onLeave }: { game: BracketGame; 
                   {score[side]}
                 </span>
                 <span className={`mb-2.5 flex max-w-full items-center gap-3 max-md:max-w-[calc(100%-5.5rem)] md:mb-[1.125rem] ${index === 1 ? "md:flex-row-reverse" : ""}`}>
-                  <CoverThumb cover={album.imageUrl} label="" priority className="size-9 shrink-0 rounded md:size-16" fallback={null} />
+                  <CoverThumb cover={cover} label="" priority className={`shrink-0 rounded ${sides.mode === "artistAlbums" ? "size-16 md:size-36" : "size-9 md:size-16"}`} fallback={null} />
                   {match ? <span className="line-clamp-2 min-w-0 break-words font-display text-[15px] font-semibold leading-tight md:text-[17px]">{album.name}</span> : null}
                 </span>
                 <span
@@ -187,11 +189,11 @@ export function VersusPlay({ game, attribution, onLeave }: { game: BracketGame; 
         </button>
         {match ? (
           <button type="button" disabled={locked} onClick={() => choose("skip")} className={QUIET}>
-            {t("skip")}
+            {t("skip", { mode: sides.mode })}
           </button>
         ) : null}
         <PlayCredits>
-          <p>{t("skipHint")}</p>
+          <p>{t("skipHint", { mode: sides.mode })}</p>
           {attribution}
         </PlayCredits>
       </footer>

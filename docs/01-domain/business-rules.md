@@ -665,6 +665,16 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Sale en la sección Torneos de los dos discos. No admite torneos oficiales, no suma en «Los más coronados», «Lo que dicen los cuadros» ni «Lo coronaron»,
   y no puede ser el cuadro destacado.
 
+**Entre dos artistas** (`add-versus-artists`, ADR 0100) valen las mismas reglas, con esto propio:
+
+- Compiten por sus **canciones** o por sus **discos enteros** («Disco por disco»). El modo es del duelo: entre dos artistas puede haber uno de cada uno.
+- Una canción o un disco es de un artista si tiene un crédito suyo, principal o invitado. Lo que también tiene crédito del otro no compite.
+- **Por canciones** se proponen hasta 10 de cada uno: por la nota de quien crea, después la de la casa y, sin notas, alternando discos; sin intros ni
+  títulos repetidos. Quien crea agrega otras desde los discos principales. Se arman por fuerza o al azar; el orden no dice nada.
+- **Por discos** compiten los principales de cada artista, por año, por fuerza o al azar. Los EP se proponen fuera y se pueden incluir, salvo que sin
+  ellos queden menos de 3 discos; de sus canciones tampoco sale la propuesta.
+- Sale en la sección Torneos de los dos artistas, no en la de cada disco o canción que compitió.
+
 ## Ligas (`add-tournaments-phase5`, ADR 0085)
 
 - Una liga es pública y comunitaria. La crea cualquier cuenta con la actividad social permitida; una cuenta tiene a lo sumo 3 ligas con

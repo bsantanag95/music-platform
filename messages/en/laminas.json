@@ -880,9 +880,9 @@
     }
   },
   "versus": {
-    "name": "Track by track",
+    "name": "{mode, select, artistAlbums {Album by album} other {Track by track}}",
     "generatedTitle": "{a} vs {b}",
-    "summary": "Track by track, {count, plural, one {# matchup} other {# matchups}}.",
+    "summary": "{mode, select, artistAlbums {Album by album} other {Track by track}}, {count, plural, one {# matchup} other {# matchups}}.",
     "crossingsCount": "{count, plural, one {# matchup} other {# matchups}}",
     "crossings": "The matchups",
     "rows": "Matchup by matchup",
@@ -904,7 +904,7 @@
     "skip": "I don’t know one of them",
     "skipHint": "If you don’t know one of the two, the matchup scores for nobody and does not count as a vote. You can come back and vote later.",
     "tie": {
-      "title": "Tied at {count}. Which one do you keep?",
+      "title": "Tied at {count}. {mode, select, albumSongs {Which one do you keep?} other {Who do you keep?}}",
       "choose": "Keep {name}"
     },
     "result": {
@@ -922,7 +922,7 @@
     },
     "change": "Change picks",
     "changeDone": "Done",
-    "changeHint": "Tap the other song to change a matchup. The others stay as they are.",
+    "changeHint": "Tap {mode, select, artistAlbums {the other album} other {the other song}} to change a matchup. The others stay as they are.",
     "agreement": "You agree with the majority in {same} of {voted} matchups.",
     "seeCommunity": "See how people voted",
     "community": {
@@ -933,7 +933,7 @@
       "winner": "People keep {name}",
       "tied": "For people, it is a tie",
       "byVotes": "They tied on matchups: total votes decided it, {a} to {b}.",
-      "hint": "Each matchup goes to the song with more votes. The numbers are each side’s percentage; skipped matchups do not count."
+      "hint": "Each matchup goes to {mode, select, artistAlbums {the album} other {the song}} with more votes. The numbers are each side’s percentage; skipped matchups do not count."
     },
     "own": {
       "won": "{name} wins {own}–{rival}",

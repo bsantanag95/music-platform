@@ -30,10 +30,10 @@ import type { Instrument } from "@/lib/musicians";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail, type BracketPickInput } from "@/services/laminas/brackets";
 import { listenLinksOf } from "@/services/listen-links/read";
 import { compareStats } from "@/lib/brackets/stats";
-import { otherSide, versusCommunity, versusState, type VersusCommunity, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
+import { otherSide, versusCommunity, versusEntryType, versusSideType, versusState, type VersusCommunity, type VersusMode, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
 import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import { ensureTournamentFresh, type StoredCommunityMatch, type StoredTournamentStats } from "./recompute";
-import { versusSidesOf, type StoredVersusResult, type VersusSides } from "./versus";
+import { versusSidesOf, type StoredVersusResult, type VersusSides, type VersusSideType } from "./versus";
 
 /** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
 export function publicBracket(): SQL {
@@ -196,9 +196,9 @@ function groupByList<T extends { listId: string }>(rows: T[]): Map<string, T[]> 
 export interface BracketProgress {
   /** Lo que falta: cruces sin ganador, también los que aún no tienen participantes. En «Canción por canción», además, la pregunta del empate. */
   remaining: number;
-  /** En «Canción por canción», el disco que ganó. */
+  /** En «Canción por canción», el disco o el artista que ganó. */
   champion: string | null;
-  versus: { score: Record<VersusSide, number>; winnerSide: VersusSide | null; tied: boolean } | null;
+  versus: { sideType: VersusSideType; score: Record<VersusSide, number>; winnerSide: VersusSide | null; tied: boolean } | null;
   /** El primer cruce por elegir y quiénes son. */
   next: { stage: BracketStage; a: string; b: string } | null;
 }
@@ -235,9 +235,9 @@ export async function bracketProgress(listIds: string[]): Promise<Map<string, Br
   const itemsOf = groupByList(items);
   const picksOf = groupByList(picks);
   const versusLists = formats.filter((row) => layoutOf.get(row.id) === "versus");
-  const albums = versusLists.length
+  const sideRows = versusLists.length
     ? await db
-        .select({ tournamentId: tournamentSide.tournamentId, side: tournamentSide.side, ref: tournamentSide.releaseGroupId })
+        .select({ tournamentId: tournamentSide.tournamentId, side: tournamentSide.side, albumId: tournamentSide.releaseGroupId, artistId: tournamentSide.artistId })
         .from(tournamentSide)
         .where(inArray(tournamentSide.tournamentId, versusLists.map((row) => row.tournamentId!)))
     : [];
@@ -247,6 +247,8 @@ export async function bracketProgress(listIds: string[]): Promise<Map<string, Br
     const own = itemsOf.get(listId) ?? [];
     const duel = versusOf.get(listId);
     const state = duel ? versusState(own.map((item) => item.id), picksOf.get(listId) ?? [], duel.tieSide) : null;
+    const sides = duel ? sideRows.filter((side) => side.tournamentId === duel.tournamentId) : [];
+    const winner = state?.winner ? sides.find((side) => side.side === state.winner) : null;
     const rounds = bracketRounds(
       own.map((item) => item.id),
       picksOf.get(listId) ?? [],
@@ -257,9 +259,9 @@ export async function bracketProgress(listIds: string[]): Promise<Map<string, Br
     result.set(listId, {
       remaining: rounds.flat().filter((match) => match.winner === null).length + (state?.tied && !state.finished ? 1 : 0),
       champion: state
-        ? (albums.find((album) => album.tournamentId === duel!.tournamentId && album.side === state.winner)?.ref ?? null)
+        ? (winner?.albumId ?? winner?.artistId ?? null)
         : (refOf.get(bracketChampion(rounds) ?? "") ?? null),
-      versus: state ? { score: state.score, winnerSide: state.winner, tied: state.tied } : null,
+      versus: state ? { sideType: sides[0]?.artistId ? "artist" : "release-group", score: state.score, winnerSide: state.winner, tied: state.tied } : null,
       next: open
         ? {
             stage:
@@ -337,8 +339,8 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
   const versusSides = albums.get(id);
   const votes = row.format === "versus" && row.plays >= COMMUNITY_MIN_PLAYS ? ((row.result as StoredVersusResult | null)?.crossings ?? null) : null;
   const versus: TournamentPage["versus"] = versusSides ? { ...versusSides, community: votes ? { ...versusCommunity(votes), crossings: votes } : null } : null;
-  // El ganador de una partida canción por canción es uno de los dos discos, que no está entre los participantes.
-  if (versusSides) for (const album of [versusSides.a, versusSides.b]) sides.set(album.id, album);
+  // El ganador de una partida canción por canción es uno de los dos lados, que no está entre los participantes.
+  if (versusSides) for (const side of [versusSides.a, versusSides.b]) sides.set(side.id, side);
 
   let community: TournamentPage["community"] = null;
   const stored = row.format === "versus" ? null : ((row.result as StoredCommunityMatch[] | null) ?? null);
@@ -485,13 +487,14 @@ export interface EntityTournaments {
   players: EntityPlayerStats | null;
   /** `null` si nunca fue campeón en un cuadro terminado. */
   crownedBy: EntityCrownedBy | null;
-  /** Solo en un disco: sus duelos «Canción por canción» con página, los más jugados primero. */
-  versus: AlbumVersus[];
+  /** De un disco o un artista: sus duelos «Canción por canción» con página, los más jugados primero. */
+  versus: EntityVersus[];
 }
 
-/** Un duelo canción por canción visto desde uno de sus dos discos. */
-export interface AlbumVersus {
+/** Un duelo canción por canción visto desde uno de sus dos lados. */
+export interface EntityVersus {
   tournamentId: string;
+  mode: VersusMode;
   rival: string;
   plays: number;
   /** El marcador de la comunidad, desde `COMMUNITY_MIN_PLAYS` jugadas. */
@@ -499,13 +502,14 @@ export interface AlbumVersus {
 }
 
 const VERSUS_SHOWN = 10;
+const SIDE_COLUMN = { artist: tournamentSide.artistId, "release-group": tournamentSide.releaseGroupId } as const;
 
-async function albumVersus(albumId: string): Promise<AlbumVersus[]> {
+async function entityVersus(sideType: VersusSideType, entityId: string): Promise<EntityVersus[]> {
   const rows = await db
     .select({ id: tournament.id, plays: tournament.plays, result: tournament.result, side: tournamentSide.side })
     .from(tournamentSide)
     .innerJoin(tournament, eq(tournament.id, tournamentSide.tournamentId))
-    .where(and(eq(tournamentSide.releaseGroupId, albumId), hasPage()))
+    .where(and(eq(SIDE_COLUMN[sideType], entityId), hasPage()))
     .orderBy(desc(tournament.plays), desc(tournament.createdAt))
     .limit(VERSUS_SHOWN);
   const sides = await versusSidesOf(rows.map((row) => row.id));
@@ -518,6 +522,7 @@ async function albumVersus(albumId: string): Promise<AlbumVersus[]> {
     return [
       {
         tournamentId: row.id,
+        mode: own.mode,
         rival: own[rival].name,
         plays: row.plays,
         community: community ? { own: community.score[row.side], rival: community.score[rival], won: community.winner ? community.winner === row.side : null } : null,
@@ -526,13 +531,14 @@ async function albumVersus(albumId: string): Promise<AlbumVersus[]> {
   });
 }
 
-/** El duelo «Canción por canción» con página más jugado entre dos discos, en cualquier orden. */
-export async function findVersusBetween(first: string, second: string): Promise<{ id: string; title: string | null; plays: number } | null> {
-  const hasSide = (albumId: string) => sql`EXISTS (SELECT 1 FROM tournament_side s WHERE s.tournament_id = "tournament"."id" AND s.release_group_id = ${albumId})`;
+/** El duelo «Canción por canción» con página más jugado entre dos discos o dos artistas, en cualquier orden y del mismo modo. */
+export async function findVersusBetween(mode: VersusMode, first: string, second: string): Promise<{ id: string; title: string | null; plays: number } | null> {
+  const column = sql.raw(versusSideType(mode) === "artist" ? "artist_id" : "release_group_id");
+  const hasSide = (ref: string) => sql`EXISTS (SELECT 1 FROM tournament_side s WHERE s.tournament_id = "tournament"."id" AND s.${column} = ${ref})`;
   const [row] = await db
     .select({ id: tournament.id, title: originTitle, plays: tournament.plays })
     .from(tournament)
-    .where(and(eq(tournament.format, "versus"), hasSide(first), hasSide(second), hasPage()))
+    .where(and(eq(tournament.format, "versus"), eq(tournament.entityType, versusEntryType(mode)), hasSide(first), hasSide(second), hasPage()))
     .orderBy(desc(tournament.plays), desc(tournament.createdAt))
     .limit(1);
   return row ?? null;
@@ -550,7 +556,7 @@ export async function getEntityTournaments(
   entityId: string,
   viewerId: string | null,
 ): Promise<EntityTournaments> {
-  // Una canción no gana ni pierde un duelo entre discos: su ficha no lo cuenta (ADR 0099).
+  // Una canción no gana ni pierde un duelo entre discos, ni un disco uno entre artistas: su ficha no lo cuenta (ADR 0099 y 0100).
   const presence = and(eq(tournamentEntry.ref, entityId), eq(tournament.entityType, entityType), not(eq(tournament.format, "versus")), hasPage());
   const [rows, [count], duels, versus] = await Promise.all([
     db
@@ -583,7 +589,7 @@ export async function getEntityTournaments(
       .innerJoin(tournament, eq(tournament.id, tournamentEntry.tournamentId))
       .where(presence),
     listEntityDuels(entityType, entityId, viewerId),
-    entityType === "release-group" ? albumVersus(entityId) : Promise.resolve([]),
+    entityType === "recording" ? Promise.resolve([]) : entityVersus(entityType, entityId),
   ]);
   const { players, tournamentIds } = await entityPlayerStats(entityType, entityId);
   const crownedBy = players && players.champion > 0 ? await entityCrownedBy(entityId, tournamentIds, viewerId, players.champion) : null;
@@ -808,7 +814,7 @@ export async function tournamentPreviewBracket(page: TournamentPage, title: stri
       listen: listen.get(entry.id) ?? null,
     })),
     picks: [],
-    versus: page.versus ? { a: page.versus.a, b: page.versus.b, tieSide: null } : null,
+    versus: page.versus ? { mode: page.versus.mode, a: page.versus.a, b: page.versus.b, tieSide: null } : null,
   };
 }
 

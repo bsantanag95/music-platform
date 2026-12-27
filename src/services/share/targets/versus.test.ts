@@ -8,7 +8,7 @@ import { versusGameCard, versusTournamentTarget } from "./versus";
 // Imagen de «Canción por canción» (openspec: add-versus-albums): solo texto y color, sin carátulas ni video.
 
 const side = (name: string) => ({ id: name, name, artistName: "Banda", href: "/x", imageUrl: "https://img/x.jpg", imageCredit: null, initials: "X", color: "#111111", ink: "#eeeeee" });
-const sides = { a: side("Uno"), b: side("Dos") } as unknown as VersusSides;
+const sides = { mode: "albumSongs", a: side("Uno"), b: side("Dos") } as unknown as VersusSides;
 const songs = Array.from({ length: 8 }, (_, index) => ({ id: `s${index}`, name: `${index % 2 ? "B" : "A"}${(index >> 1) + 1}` }));
 const ids = songs.map((song) => song.id);
 const votes = (code: string) => [...code].map((choice, slot) => ({ round: 1, slot, winner: `s${slot * 2 + (choice === "b" ? 1 : 0)}`, automatic: choice === "-" }));
@@ -33,6 +33,14 @@ describe("versusGameCard", () => {
 });
 
 describe("versusTournamentTarget", () => {
+  it("entre artistas con sus discos enteros se llama «Disco por disco» (add-versus-artists)", () => {
+    const whole = { ...sides, mode: "artistAlbums" } as VersusSides;
+    const target = versusTournamentTarget(page({ versus: { ...whole, community: null } }), whole, null, "es")!;
+    expect(target.card.kicker).toBe("Disco por disco");
+    expect(target.card.versus!.label).toBe("¿Quién gana, disco por disco?");
+    expect(versusTournamentTarget(page(), sides, null, "es")!.card.kicker).toBe("Canción por canción");
+  });
+
   it("antes de tener resultado no adelanta nada", () => {
     const target = versusTournamentTarget(page(), sides, null, "es")!;
     expect(target.card.versus).toMatchObject({ winner: null, songs: [], a: { score: null }, b: { score: null } });

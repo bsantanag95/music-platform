@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { VERSUS_MODES, type VersusMode } from "@/lib/brackets/versus";
 import type { TournamentEntityType } from "@/db/schema";
 import { participantKind } from "@/lib/musicians";
 import { getEntityTournaments, type EntityTournaments } from "@/services/tournaments/tournaments";
@@ -103,7 +104,10 @@ async function TournamentsContent({
         </ul>
       ) : null}
 
-      {data.versus.length > 0 ? <VersusBlock data={data} SubHeading={SubHeading} /> : null}
+      {VERSUS_MODES.map((mode) => {
+        const duels = data.versus.filter((versus) => versus.mode === mode);
+        return duels.length > 0 ? <VersusBlock key={mode} mode={mode} duels={duels} SubHeading={SubHeading} /> : null;
+      })}
 
       {data.players ? <PlayersBlock data={data} SubHeading={SubHeading} /> : null}
 
@@ -134,14 +138,14 @@ async function TournamentsContent({
   );
 }
 
-/** Los duelos «Canción por canción» de un disco, con el marcador de la comunidad visto desde él (openspec: add-versus-albums). */
-async function VersusBlock({ data, SubHeading }: { data: EntityTournaments; SubHeading: "h3" | "h4" }) {
+/** Los duelos «Canción por canción» de un disco o un artista, con el marcador de la comunidad visto desde él (add-versus-albums, add-versus-artists). */
+async function VersusBlock({ mode, duels, SubHeading }: { mode: VersusMode; duels: EntityTournaments["versus"]; SubHeading: "h3" | "h4" }) {
   const [t, tVersus, tTournament] = await Promise.all([getTranslations("laminas.tournament.section"), getTranslations("laminas.versus"), getTranslations("laminas.tournament")]);
   return (
     <div className="flex flex-col gap-2">
-      <SubHeading className="font-data text-xs uppercase tracking-wider text-paper-muted">{tVersus("name")}</SubHeading>
+      <SubHeading className="font-data text-xs uppercase tracking-wider text-paper-muted">{tVersus("name", { mode })}</SubHeading>
       <ul className="flex flex-col gap-2">
-        {data.versus.map(({ tournamentId, rival, plays, community }) => (
+        {duels.map(({ tournamentId, rival, plays, community }) => (
           <li key={tournamentId}>
             <Link
               href={`/tournaments/${tournamentId}`}

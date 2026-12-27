@@ -12,7 +12,7 @@ import { getOwnedBracket, getUserBracket, type BracketDetail } from "@/services/
 import { shareAppName, shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
 import { clipDescription, downloadName, ifVisible } from "./shared";
-import { versusGameCard, versusShareCard } from "./versus";
+import { versusGameCard, versusKicker, versusShareCard } from "./versus";
 import { winnerStaysCard } from "./winner-stays";
 
 // Objetivo de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B). Como las demás Láminas: como anónimo solo si un
@@ -174,10 +174,10 @@ function versusTarget(bracket: BracketDetail, versus: NonNullable<BracketDetail[
     locale,
     canonicalPath: localeHref(locale, `/users/${encodeURIComponent(owner.username)}/cards/${bracket.id}`),
     title,
-    description: clipDescription(`${t("share.image.kicker.versus")} · ${card.label} · ${card.a.score}–${card.b.score}`),
+    description: clipDescription(`${versusKicker(versus.mode, locale)} · ${card.label} · ${card.a.score}–${card.b.score}`),
     imageAlt: title,
     downloadName: downloadName(owner.username, bracket.title),
     formats: FORMATS,
-    card: versusShareCard(card, bracket.title, songs.length / 2, locale),
+    card: versusShareCard(versus.mode, card, bracket.title, songs.length / 2, locale),
   };
 }
