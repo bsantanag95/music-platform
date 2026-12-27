@@ -3,7 +3,7 @@ import { groupMembers } from "@/lib/brackets/groups";
 import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
 import { bracketRounds } from "@/lib/brackets/seed";
 import { validateLeagueShape } from "@/lib/leagues/rules";
-import { bracketStatus, leagueStatus, liveStatus } from "./form-status";
+import { bracketStatus, leagueStatus, liveStatus, versusStatus } from "./form-status";
 import { previewGroups, previewRounds } from "./preview";
 
 // Estado y vista previa de las altas (openspec: redesign-game-creation-forms).
@@ -88,5 +88,18 @@ describe("vista previa", () => {
   it("la siembra propuesta ordena por nota y conserva el orden entre iguales", () => {
     const scores = new Map([["p3", { stars: "4.5", detailedScore: 90 }], ["p2", { stars: 4.5, detailedScore: null }], ["p1", null]]);
     expect(proposeSeeds(ids(5), scores, 4)).toEqual(["p3", "p2", "p1", "p4"]);
+  });
+});
+
+describe("versusStatus (add-versus-albums)", () => {
+  const status = (a: number | "album" | "loading" | "failed", b: number | "album" | "loading" | "failed", title = "x") => versusStatus({ sides: { a, b }, crossings: 5, title });
+
+  it("dice lo primero que falta: discos, canciones, nombre", () => {
+    expect(status("album", 12)).toMatchObject({ ok: false, field: "entrants", message: "album" });
+    expect(status("failed", "loading")).toMatchObject({ message: "failedSongs", values: { side: "a" } });
+    expect(status(12, "loading")).toMatchObject({ message: "loadingSongs" });
+    expect(status(12, 1)).toMatchObject({ message: "missingSongs", values: { side: "b", count: 2 } });
+    expect(status(12, 12, "  ")).toMatchObject({ ok: false, field: "name" });
+    expect(status(12, 12)).toEqual({ ok: true, message: "versus", values: { crossings: 5 } });
   });
 });

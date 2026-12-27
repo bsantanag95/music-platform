@@ -27,6 +27,7 @@ vi.mock("next-intl/server", async () => {
 vi.mock("@/services/auth/sessions", () => ({ resolveSession: mocks.session }));
 vi.mock("@/services/auth/authorization", () => ({ userHasPermission: mocks.permission }));
 vi.mock("@/services/tournaments/tournaments", () => ({ getTournamentPage: mocks.page, tournamentPreviewBracket: async () => null }));
+vi.mock("@/services/laminas/brackets", () => ({ getOwnedBracket: vi.fn() }));
 vi.mock("@/services/share/metadata", () => ({ buildShareMetadata: vi.fn() }));
 vi.mock("@/i18n/client-messages", () => ({ withClientMessages: (_route: string, page: unknown) => page }));
 vi.mock("@/i18n/navigation", () => ({

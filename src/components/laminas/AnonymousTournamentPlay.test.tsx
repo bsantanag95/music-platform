@@ -59,6 +59,7 @@ const preview: BracketDetail = {
   updatedAt: new Date(0).toISOString(),
   items: [item(1), item(2), item(3), item(4)],
   picks: [],
+  versus: null,
 };
 const participants = preview.items.map((entry) => entry.id);
 const won = [

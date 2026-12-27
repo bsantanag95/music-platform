@@ -10,7 +10,7 @@ import { LAMINA_HAS_CONTENT, listEventFeedEntry } from "./feed";
 const dialect = new PgDialect();
 
 describe("ronda de la final", () => {
-  it.each(BRACKET_FORMATS)("%s: es la última ronda de eliminación del cuadro", (format) => {
+  it.each(BRACKET_FORMATS.filter((format) => bracketLayoutOf(format) !== "versus"))("%s: es la última ronda de eliminación del cuadro", (format) => {
     const size = bracketSizeOf(format);
     const layout = bracketLayoutOf(format);
     const rounds = bracketRounds(Array.from({ length: size }, (_, index) => `s${index + 1}`), [], layout);
@@ -27,9 +27,13 @@ describe("ronda de la final", () => {
 describe("un cuadro con campeón", () => {
   it("la condición pide la elección de la final de cada formato", () => {
     const { sql } = dialect.sqlToQuery(LAMINA_HAS_CONTENT);
-    for (const format of BRACKET_FORMATS.filter((format) => !format.startsWith("w"))) expect(sql).toContain(`WHEN '${format}' THEN ${bracketFinalRound(format)}`);
+    for (const format of BRACKET_FORMATS.filter((format) => !/^[wv]/.test(format))) expect(sql).toContain(`WHEN '${format}' THEN ${bracketFinalRound(format)}`);
     expect(sql).toContain("LIKE 'w%' THEN substr(");
     expect(sql).toContain("bracket_pick");
+    // «Canción por canción» no tiene final: se cuenta su marcador (add-versus-albums).
+    expect(sql).not.toMatch(/WHEN 'v\d+'/);
+    expect(sql).toContain("LIKE 'v%' THEN");
+    expect(sql).toContain("tie_side");
   });
 
   const row = {
@@ -56,6 +60,10 @@ describe("un cuadro con campeón", () => {
 
   it("«El que gana sigue» se anuncia con su nombre, no como un cuadro", () => {
     expect(listEventFeedEntry({ ...row, laminaFormat: "w12" }).list).toMatchObject({ laminaKind: "winnerStays", champion: "The Wall" });
+  });
+
+  it("«Canción por canción» se anuncia con su nombre", () => {
+    expect(listEventFeedEntry({ ...row, laminaFormat: "v12" }).list).toMatchObject({ laminaKind: "versus", champion: "The Wall" });
   });
 
   it("lo que no tiene campeón conserva «created» y «updated» y no trae campeón", () => {

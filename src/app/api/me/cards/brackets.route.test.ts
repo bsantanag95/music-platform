@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   reset: vi.fn(),
   getOwned: vi.fn(),
   createOfficial: vi.fn(),
+  createVersus: vi.fn(),
   acting: vi.fn(),
 }));
 
@@ -37,6 +38,7 @@ vi.mock("@/services/laminas/laminas", () => ({
 vi.mock("@/services/laminas/tiers", () => ({ createTierList: vi.fn(), updateTierList: vi.fn(), getOwnedTierList: vi.fn() }));
 vi.mock("@/services/laminas/brackets", () => ({
   createBracket: mocks.create,
+  createVersus: mocks.createVersus,
   updateBracket: mocks.update,
   getOwnedBracket: mocks.getOwned,
   setBracketSeeds: mocks.seeds,
@@ -68,7 +70,7 @@ beforeEach(() => {
   mocks.kind.mockResolvedValue("bracket");
   // Sin ser admin, el dueño que actúa es quien llama; con un cuadro oficial es la cuenta curadora (add-official-tournaments).
   mocks.acting.mockImplementation(async (actor: string) => actor);
-  for (const fn of [mocks.createOfficial, mocks.create, mocks.update, mocks.seeds, mocks.participants, mocks.picks, mocks.reset, mocks.getOwned]) fn.mockResolvedValue(bracket);
+  for (const fn of [mocks.createOfficial, mocks.createVersus, mocks.create, mocks.update, mocks.seeds, mocks.participants, mocks.picks, mocks.reset, mocks.getOwned]) fn.mockResolvedValue(bracket);
 });
 
 describe("cuadro", () => {
@@ -99,6 +101,21 @@ describe("cuadro", () => {
     // El tamaño sale de cuántos participantes hay (add-bracket-byes): el de un cliente viejo no llega al servicio.
     expect(mocks.create.mock.calls[0]![1]).not.toHaveProperty("size");
     expect(mocks.allowed).not.toHaveBeenCalled();
+  });
+
+  it("«Canción por canción» va a su propio servicio, con los dos discos y de 3 a 20 cruces (add-versus-albums)", async () => {
+    const albumIds = { a: testUuid(50), b: testUuid(51) };
+    const songs = Array.from({ length: 42 }, (_, index) => testUuid(100 + index));
+    const body = (count: number, over = {}) => ({ kind: "bracket", layout: "versus", title: "A contra B", entityType: "recording", source: { type: "versus", albumIds, targetIds: songs.slice(0, count) }, ...over });
+    expect((await POST(req("POST", body(6)))).status).toBe(201);
+    expect(mocks.createVersus).toHaveBeenCalledWith("u1", { title: "A contra B", sides: albumIds, targetIds: songs.slice(0, 6) });
+    expect((await POST(req("POST", body(40)))).status).toBe(201);
+    mocks.createVersus.mockClear();
+    for (const invalid of [body(4), body(42), body(6, { entityType: "artist" }), body(6, { title: " " })]) expect((await POST(req("POST", invalid))).status).toBe(400);
+    // Sin los discos no es un duelo, y no cae en el alta de un cuadro.
+    expect((await POST(req("POST", body(6, { source: { type: "picked", targetIds: songs.slice(0, 6) } })))).status).toBe(400);
+    expect(mocks.createVersus).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("armado como torneo oficial: va a su servicio sin la opción, y el servidor decide el permiso", async () => {
@@ -132,7 +149,7 @@ describe("cuadro", () => {
     mocks.acting.mockResolvedValue(testUuid(99));
     const picks = [{ round: 1, slot: 0, winner: ITEMS[0] }];
     expect((await putPicks(req("PUT", { picks }), context)).status).toBe(200);
-    expect(mocks.picks).toHaveBeenCalledWith(ID, "u1", picks);
+    expect(mocks.picks).toHaveBeenCalledWith(ID, "u1", picks, undefined);
   });
 
   it("un tamaño que no es potencia de dos se rechaza sin llegar al servicio", async () => {
@@ -156,7 +173,11 @@ describe("cuadro", () => {
     expect(mocks.seeds).toHaveBeenCalledWith(ID, "u1", ITEMS);
     const picks = [{ round: 1, slot: 0, winner: ITEMS[0] }];
     expect((await putPicks(req("PUT", { picks }), context)).status).toBe(200);
-    expect(mocks.picks).toHaveBeenCalledWith(ID, "u1", picks);
+    expect(mocks.picks).toHaveBeenCalledWith(ID, "u1", picks, undefined);
+    // El desempate de «Canción por canción» puede ir solo; uno que no existe, no.
+    expect((await putPicks(req("PUT", { picks: [], tieSide: "b" }), context)).status).toBe(200);
+    expect(mocks.picks).toHaveBeenLastCalledWith(ID, "u1", [], "b");
+    expect((await putPicks(req("PUT", { picks: [], tieSide: "c" }), context)).status).toBe(400);
     expect((await resetPicks(req("DELETE"), context)).status).toBe(200);
     expect(mocks.reset).toHaveBeenCalledWith(ID, "u1");
   });

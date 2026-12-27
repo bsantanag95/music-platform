@@ -12,7 +12,7 @@ import { getDuels, listPopularDuelIds, listPopularDuels, resolveSides, type Duel
 import { getLivePage, listLiveTournaments, type LiveListItem, type LivePage } from "@/services/live/live";
 import { notBlockedByReader } from "@/services/lists/discovery";
 import { getBracketPreview, type BracketPreview } from "@/services/tournaments/preview";
-import { bracketChampions, hasPage, officialOrigin, originTitle, publicBracket } from "@/services/tournaments/tournaments";
+import { bracketProgress, hasPage, officialOrigin, originTitle, publicBracket } from "@/services/tournaments/tournaments";
 
 /** Duelos de la tanda de la portada (redesign-tournaments-home-phase1). */
 export const PLAY_DUEL_BATCH = 5;
@@ -92,8 +92,8 @@ async function readPlayTournaments(where: SQL | undefined, limit: number): Promi
   }));
 }
 
-/** El destacado dibuja sus primeros cruces: «El que gana sigue» no los tiene (add-winner-stays-format). */
-const BRACKETS_ONLY = ne(tournament.format, "winner_stays");
+/** El destacado dibuja la primera ronda de un cuadro: «El que gana sigue» y «Canción por canción» no la tienen. */
+const BRACKETS_ONLY = inArray(tournament.format, ["knockout", "groups"]);
 
 /** Quien mira no tiene un cuadro en ese torneo. */
 const notPlayedBy = (viewerId: string) => sql`NOT EXISTS (SELECT 1 FROM user_list m WHERE m.owner_id = ${viewerId} AND m.tournament_id = "tournament"."id")`;
@@ -239,11 +239,13 @@ export async function listFollowedBrackets(viewerId: string, limit = HOME_PLAY_B
     .orderBy(desc(userList.updatedAt), desc(userList.id))
     .limit(limit);
   if (rows.length === 0) return [];
-  const champions = await bracketChampions(rows.map((row) => row.id));
+  const progress = await bracketProgress(rows.map((row) => row.id));
   const byType = new Map<TournamentEntityType, string[]>();
   for (const row of rows) {
-    const ref = champions.get(row.id);
-    if (ref) byType.set(row.entityType as TournamentEntityType, [...(byType.get(row.entityType as TournamentEntityType) ?? []), ref]);
+    const own = progress.get(row.id);
+    // Canción por canción lo gana un disco.
+    const type = own?.versus ? "release-group" : (row.entityType as TournamentEntityType);
+    if (own?.champion) byType.set(type, [...(byType.get(type) ?? []), own.champion]);
   }
   const sides = new Map<string, DuelSideView>();
   await Promise.all(
@@ -256,7 +258,7 @@ export async function listFollowedBrackets(viewerId: string, limit = HOME_PLAY_B
     title: row.title,
     username: row.username,
     displayName: row.displayName,
-    champion: sides.get(champions.get(row.id) ?? "") ?? null,
+    champion: sides.get(progress.get(row.id)?.champion ?? "") ?? null,
   }));
 }
 

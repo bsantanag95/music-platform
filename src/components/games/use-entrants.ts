@@ -75,21 +75,26 @@ export function useEntrantSuggestions(entityType: DuelEntityType, enabled: boole
 }
 
 export interface Discography {
-  /** `artist`: falta elegirlo. */
+  /** `artist`: falta elegir de quién (o de qué disco). */
   status: "artist" | "loading" | "failed" | "ready";
   entrants: GameEntrant[];
   retry: () => void;
 }
 
 /** Los discos o canciones de un artista. La primera vez que alguien lo pide puede tardar: su discografía se trae en ese momento. */
-export function useDiscography(entityType: "release-group" | "recording", artistId: string | null): Discography {
+export const useDiscography = (entityType: "release-group" | "recording", artistId: string | null) => useEntrantSource(entityType, "artistId", artistId);
+
+/** Las canciones de un disco en su orden (openspec: add-versus-albums). También pueden traerse en ese momento. */
+export const useAlbumSongs = (albumId: string | null) => useEntrantSource("recording", "albumId", albumId);
+
+function useEntrantSource(entityType: "release-group" | "recording", from: "artistId" | "albumId", id: string | null): Discography {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const key = `${entityType}:${artistId}:${attempt}`;
+  const key = `${entityType}:${id}:${attempt}`;
   useEffect(() => {
-    if (!artistId) return;
+    if (!id) return;
     const controller = new AbortController();
-    resolveGameEntrants({ entityType, artistId }, controller.signal).then(
+    resolveGameEntrants(from === "albumId" ? { entityType: "recording", albumId: id } : { entityType, artistId: id }, controller.signal).then(
       (entrants) => {
         if (!controller.signal.aborted) setLoaded({ key, entrants });
       },
@@ -98,10 +103,10 @@ export function useDiscography(entityType: "release-group" | "recording", artist
       },
     );
     return () => controller.abort();
-  }, [entityType, artistId, key]);
-  const current = artistId && loaded?.key === key ? loaded : null;
+  }, [entityType, from, id, key]);
+  const current = id && loaded?.key === key ? loaded : null;
   return {
-    status: !artistId ? "artist" : !current ? "loading" : current.entrants ? "ready" : "failed",
+    status: !id ? "artist" : !current ? "loading" : current.entrants ? "ready" : "failed",
     entrants: current?.entrants ?? NONE,
     retry: () => setAttempt(attempt + 1),
   };

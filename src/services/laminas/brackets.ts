@@ -21,12 +21,16 @@
 // «El que gana sigue» (add-winner-stays-format, ADR 0098): el mismo cuadro con formato `w4`…`w64`. La posición es el orden de entrada, que se
 // decide al crear (`entry_order`) y es igual para todo el torneo: no hay siembra que reordenar.
 //
+// «Canción por canción» (add-versus-albums, ADR 0099): `v3`…`v20`, dos discos que se enfrentan en varios cruces independientes. Los participantes
+// van de a pares y son los del torneo: no hay siembra que reordenar. Saltar un cruce se guarda como elección automática, y con empate la persona
+// dice con quién se queda (`tie_side`), que no es un voto.
+//
 // Músicos (add-musician-tournaments, ADR 0090): un cuadro de artistas cuyo torneo tiene instrumento. Solo personas; la nota de artista no
 // siembra ni se devuelve, porque no dice cómo toca cada uno.
 
 import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, artist, bracketPick, editorialAction, listenLink, rating, recording, release, releaseGroup, tournament, tournamentEntry, track, userList, userListItem } from "@/db/schema";
+import { appUser, artist, bracketPick, editorialAction, listenLink, rating, recording, release, releaseGroup, tournament, tournamentEntry, tournamentSide, track, userList, userListItem } from "@/db/schema";
 import { isUniqueViolation } from "@/db/errors";
 import { scheduleBackground } from "@/lib/background";
 import { ApiError } from "@/lib/api/errors";
@@ -46,6 +50,7 @@ import {
   type BracketSize,
 } from "@/lib/brackets/seed";
 import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
+import { VERSUS_MAX, VERSUS_MIN, versusState, type VersusSide } from "@/lib/brackets/versus";
 import { entrySequence, WINNER_STAYS_MAX, type EntryOrder } from "@/lib/brackets/winner-stays";
 import { duelSideColor, nameInitials } from "@/lib/duels";
 import type { Instrument } from "@/lib/musicians";
@@ -61,6 +66,7 @@ import { isCuratorAccount } from "@/services/laminas/official-account";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { recomputeTournament } from "@/services/tournaments/recompute";
+import { requireVersusSongs, versusSidesOf, type VersusSides } from "@/services/tournaments/versus";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
 import type { Audience } from "@/services/social/types";
 
@@ -85,7 +91,7 @@ export interface BracketDetail {
   /** Solo en un cuadro de músicos. Es del torneo, así que todos sus cuadros comparten el mismo. */
   instrument: Instrument | null;
   size: number;
-  /** Eliminación directa, grupos + eliminación o «El que gana sigue». */
+  /** Eliminación directa, grupos + eliminación, «El que gana sigue» o «Canción por canción». */
   layout: BracketLayout;
   /** Solo en «El que gana sigue»: cómo entran. */
   entryOrder: EntryOrder | null;
@@ -105,6 +111,8 @@ export interface BracketDetail {
   items: BracketItem[];
   /** Elecciones vigentes: `winner` es el id del ítem. */
   picks: BracketPickView[];
+  /** Solo en «Canción por canción»: los dos discos y con cuál se quedó la persona si empató. `items` va de a pares (A, B, A, B…). */
+  versus: (VersusSides & { tieSide: VersusSide | null }) | null;
 }
 
 /**
@@ -237,15 +245,17 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
   ]);
   const instrument = own?.instrument ?? null;
   const targetIds = items.map((item) => item.target.id);
-  const [scores, bands, sides, listen] = await Promise.all([
+  const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
+  const [scores, bands, sides, listen, albums] = await Promise.all([
     forOwner && !instrument ? scoresOf(row.ownerId, entityType, targetIds) : new Map<string, LaminaScore>(),
     instrument ? musicianBands(instrument, targetIds) : new Map<string, string[]>(),
     // Las reglas de licencia de las imágenes son las de los duelos: foto solo con autor y licencia, y nada retirado.
     resolveSides(entityType, targetIds),
     listenLinksOf(row.tournamentId!),
+    layout === "versus" ? versusSidesOf([row.tournamentId!]) : new Map<string, VersusSides>(),
   ]);
   const ids = items.map((item) => item.id);
-  const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
+  const versus = albums.get(row.tournamentId!);
   const origin = forOwner && own?.originListId === row.id;
   const editsParticipants = origin && picks.length === 0 && !(await othersInTournament(row.tournamentId!, row.id));
   const withdrawn = official && row.audience !== "public" && (await everPublished(row.id));
@@ -276,6 +286,7 @@ async function buildBracketDetail(row: LaminaRow, { forOwner }: { forOwner: bool
     })),
     // Solo las que llegan a su cruce: una fila vieja que ya no vale no se muestra.
     picks: livePicks(ids, picks, layout).map((pick) => ({ ...pick, automatic: automatic.has(pickKey(pick)) })),
+    versus: versus ? { ...versus, tieSide: row.tieSide } : null,
   };
 }
 
@@ -348,7 +359,8 @@ export async function createBracket(
     title: string;
     entityType: BracketEntityType;
     instrument?: Instrument;
-    layout?: BracketLayout;
+    /** «Canción por canción» tiene su propia alta (`createVersus`). */
+    layout?: Exclude<BracketLayout, "versus">;
     /** Solo en «El que gana sigue»: al azar si no se dice. */
     entryOrder?: EntryOrder;
     source: BracketSource;
@@ -414,6 +426,39 @@ export async function createBracket(
   return buildBracketDetail(created, { forOwner: true });
 }
 
+/**
+ * Crea un duelo «Canción por canción» entre dos discos (add-versus-albums). `targetIds` son las canciones de a pares (A, B, A, B…), ya armadas
+ * por quien crea: aquí solo se comprueba que cada una sea de su disco. Nace privado, como cualquier cuadro.
+ */
+export async function createVersus(ownerId: string, params: { title: string; sides: Record<VersusSide, string>; targetIds: readonly string[] }): Promise<BracketDetail> {
+  const sides = { a: params.sides.a.toLowerCase(), b: params.sides.b.toLowerCase() };
+  const targetIds = params.targetIds.map((targetId) => targetId.toLowerCase());
+  if (sides.a === sides.b) throw invalid("Un duelo necesita dos discos distintos");
+  const size = versusSize(targetIds);
+  await requireVersusSongs(sides, targetIds);
+  const created = await db.transaction(async (tx) => {
+    const [made] = await tx.insert(tournament).values({ entityType: "recording", size, format: "versus" }).returning({ id: tournament.id });
+    if (!made) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear el torneo");
+    await tx.insert(tournamentSide).values([
+      { tournamentId: made.id, side: "a", releaseGroupId: sides.a },
+      { tournamentId: made.id, side: "b", releaseGroupId: sides.b },
+    ]);
+    await tx.insert(tournamentEntry).values(targetIds.map((recordingId, index) => ({ tournamentId: made.id, seed: index + 1, recordingId })));
+    const row = await insertBracket(tx, ownerId, { title: params.title, entityType: "recording", size, layout: "versus", tournamentId: made.id, targetIds, audience: "private" });
+    await tx.update(tournament).set({ originListId: row.id }).where(eq(tournament.id, made.id));
+    return row;
+  });
+  return buildBracketDetail(created, { forOwner: true });
+}
+
+/** Los participantes de un duelo canción por canción, comprobados: sin repetidas y de 3 a 20 cruces completos. */
+function versusSize(targetIds: readonly string[]): number {
+  if (new Set(targetIds).size !== targetIds.length) throw invalid("Una canción no puede repetirse");
+  const size = fittingBracketSize(targetIds.length, "versus");
+  if (!size) throw invalid(`Un duelo tiene de ${VERSUS_MIN} a ${VERSUS_MAX} cruces, cada uno con una canción de cada disco`);
+  return size;
+}
+
 /** El cuadro de una cuenta en un torneo, si ya lo jugó. */
 export async function ownBracketInTournament(ownerId: string, tournamentId: string): Promise<string | null> {
   const [row] = await db
@@ -438,6 +483,7 @@ export async function joinTournament(
   tournamentId: string,
   title: string,
   picks: readonly BracketPickInput[] = [],
+  tieSide: VersusSide | null = null,
 ): Promise<{ bracket: BracketDetail; existing: boolean; picksDropped?: boolean }> {
   const existing = await ownBracketInTournament(ownerId, tournamentId);
   if (existing) return { bracket: await getOwnedBracket(existing, ownerId), existing: true };
@@ -466,7 +512,7 @@ export async function joinTournament(
     );
     const bracket = await buildBracketDetail(created, { forOwner: true });
     if (picks.length === 0) return { bracket, existing: false };
-    return { ...(await applyAnonymousPicks(bracket, ownerId, picks)), existing: false };
+    return { ...(await applyAnonymousPicks(bracket, ownerId, picks, tieSide)), existing: false };
   } catch (error) {
     // Dos toques a la vez: el índice único (dueño, torneo) deja uno; el otro devuelve ese.
     if (!isUniqueViolation(error)) throw error;
@@ -481,12 +527,16 @@ async function applyAnonymousPicks(
   bracket: BracketDetail,
   ownerId: string,
   picks: readonly BracketPickInput[],
+  tieSide: VersusSide | null,
 ): Promise<{ bracket: BracketDetail; picksDropped: boolean }> {
   const itemOf = new Map(bracket.items.map((item) => [item.target.id, item.id]));
   const translated = picks.map((pick) => ({ ...pick, winner: itemOf.get(pick.winner.toLowerCase()) }));
   if (translated.some((pick) => !pick.winner)) return { bracket, picksDropped: true };
+  const own = translated as BracketPickInput[];
+  // Una respuesta de empate que ya no corresponde no cuesta la partida: se ignora.
+  const answer = tieSide && versusState(bracket.items.map((item) => item.id), own, tieSide).tieSide;
   try {
-    return { bracket: await setBracketPicks(bracket.id, ownerId, translated as BracketPickInput[]), picksDropped: false };
+    return { bracket: await setBracketPicks(bracket.id, ownerId, own, answer ?? undefined), picksDropped: false };
   } catch (error) {
     if (error instanceof ApiError && error.code === "VALIDATION_ERROR") return { bracket, picksDropped: true };
     throw error;
@@ -549,7 +599,9 @@ export async function setBracketSeeds(id: string, ownerId: string, itemIds: stri
   await db.transaction(async (tx) => {
     const row = await lockBracket(tx, id, ownerId);
     // El orden es del torneo: cambiarlo en una sola partida haría otra cosa de la que juegan los demás.
-    if (bracketLayoutOf(row.laminaFormat as BracketFormat) === "winner_stays") throw invalid("El orden de entrada es el del torneo y no se cambia");
+    const layout = bracketLayoutOf(row.laminaFormat as BracketFormat);
+    if (layout === "versus") throw invalid("Los cruces son los del torneo y no se cambian con el orden");
+    if (layout === "winner_stays") throw invalid("El orden de entrada es el del torneo y no se cambia");
     const current = await tx
       .select({ id: userListItem.id })
       .from(userListItem)
@@ -577,12 +629,15 @@ export async function setBracketSeeds(id: string, ownerId: string, itemIds: stri
 /**
  * Guarda elecciones en orden, en una transacción con el cuadro bloqueado: cada una debe llegar a su cruce con las anteriores
  * aplicadas (si no, `VALIDATION_ERROR` y no se guarda nada). Cambiar una elección borra las posteriores que dependían de ella.
+ *
+ * En «Canción por canción», `tieSide` responde con quién se queda la persona: solo vale con todos los cruces resueltos y el marcador igualado, y
+ * se borra sola si un cambio rompe el empate.
  */
 /** Elecciones de un cuadro completo de 64 en grupos: 96 de grupos y 31 de eliminación. Los demás formatos tienen menos. */
 const MAX_PICKS = 127;
 
-export async function setBracketPicks(id: string, ownerId: string, picks: BracketPickInput[]): Promise<BracketDetail> {
-  if (picks.length === 0 || picks.length > MAX_PICKS) throw invalid("Las elecciones no son válidas");
+export async function setBracketPicks(id: string, ownerId: string, picks: BracketPickInput[], tieSide?: VersusSide): Promise<BracketDetail> {
+  if ((picks.length === 0 && !tieSide) || picks.length > MAX_PICKS) throw invalid("Las elecciones no son válidas");
   const tournamentId = await db.transaction(async (tx) => {
     const row = await lockBracket(tx, id, ownerId);
     const items = (
@@ -603,16 +658,23 @@ export async function setBracketPicks(id: string, ownerId: string, picks: Bracke
     const automatic = new Map(stored.map((pick) => [pickKey(pick), pick.automatic]));
     let current = livePicks(items, stored, layout);
     for (const pick of picks) {
-      const result = applyPick(items, current, { round: pick.round, slot: pick.slot, winner: pick.winner }, layout);
+      // Un cruce saltado se guarda siempre igual, con la canción del lado A: no es un voto de nadie.
+      const winner = layout === "versus" && pick.automatic ? (items[pick.slot * 2] ?? pick.winner) : pick.winner;
+      const result = applyPick(items, current, { round: pick.round, slot: pick.slot, winner }, layout);
       if (!result) throw invalid("El ganador no llega a ese cruce");
       current = result.picks;
       automatic.set(pickKey(pick), pick.automatic ?? false);
     }
+    const saved = current.map((pick) => ({ ...pick, automatic: automatic.get(pickKey(pick)) ?? false }));
+    if (tieSide && !(layout === "versus" && versusState(items, saved).tied)) throw invalid("No hay un empate que resolver");
     await tx.delete(bracketPick).where(eq(bracketPick.listId, id));
-    await tx.insert(bracketPick).values(
-      current.map((pick) => ({ listId: id, round: pick.round, slot: pick.slot, winnerItemId: pick.winner, automatic: automatic.get(pickKey(pick)) ?? false })),
-    );
-    await tx.update(userList).set({ title: row.title }).where(eq(userList.id, id));
+    await tx
+      .insert(bracketPick)
+      .values(saved.map((pick) => ({ listId: id, round: pick.round, slot: pick.slot, winnerItemId: pick.winner, automatic: pick.automatic })));
+    await tx
+      .update(userList)
+      .set({ title: row.title, tieSide: layout === "versus" ? versusState(items, saved, tieSide ?? row.tieSide).tieSide : null })
+      .where(eq(userList.id, id));
     return row.tournamentId!;
   });
   scheduleRecompute(tournamentId);
@@ -622,7 +684,8 @@ export async function setBracketPicks(id: string, ownerId: string, picks: Bracke
 /**
  * Cambia los participantes de un cuadro antes de jugarlo (add-bracket-byes): `targetIds` en orden de siembra. Solo el cuadro de origen
  * de su torneo, sin elecciones y sin que otro cuadro juegue el torneo. El tamaño se recalcula; en grupos debe quedar el mismo número. En
- * «El que gana sigue» el orden se decide de nuevo como al crear: al azar se vuelve a sortear.
+ * «El que gana sigue» el orden se decide de nuevo como al crear: al azar se vuelve a sortear. En «Canción por canción» son las canciones de
+ * los cruces nuevos, de a pares, y puede haber más o menos cruces.
  */
 export async function setBracketParticipants(id: string, ownerId: string, targetIds: string[]): Promise<BracketDetail> {
   const given = targetIds.map((targetId) => targetId.toLowerCase());
@@ -632,6 +695,12 @@ export async function setBracketParticipants(id: string, ownerId: string, target
   const [kind] = await db.select({ instrument: tournament.instrument, entryOrder: tournament.entryOrder }).from(tournament).where(eq(tournament.id, owned.tournamentId!)).limit(1);
   const musicians = kind?.instrument ? await requireMusicians(given) : [];
   if (!kind?.instrument) await assertTargets(owned.entityType as BracketEntityType, given);
+  if (bracketLayoutOf(owned.laminaFormat as BracketFormat) === "versus") {
+    versusSize(given);
+    const albums = await db.select({ side: tournamentSide.side, id: tournamentSide.releaseGroupId }).from(tournamentSide).where(eq(tournamentSide.tournamentId, owned.tournamentId!));
+    const albumOf = (side: VersusSide) => albums.find((album) => album.side === side)?.id ?? "";
+    await requireVersusSongs({ a: albumOf("a"), b: albumOf("b") }, given);
+  }
   const ids = kind?.entryOrder ? await entryOrderOf(ownerId, owned.entityType as BracketEntityType, given, kind.entryOrder) : given;
   const added = await db.transaction(async (tx) => {
     const row = await lockBracket(tx, id, ownerId);
@@ -680,7 +749,10 @@ export async function setBracketParticipants(id: string, ownerId: string, target
 /** Borra todas las elecciones: el cuadro vuelve a la primera ronda. */
 export async function resetBracketPicks(id: string, ownerId: string): Promise<BracketDetail> {
   const row = await requireOwnedBracket(id, ownerId);
-  await db.delete(bracketPick).where(eq(bracketPick.listId, id));
+  await db.transaction(async (tx) => {
+    await tx.delete(bracketPick).where(eq(bracketPick.listId, id));
+    if (row.tieSide) await tx.update(userList).set({ tieSide: null }).where(eq(userList.id, id));
+  });
   scheduleRecompute(row.tournamentId!);
   return getOwnedBracket(id, ownerId);
 }

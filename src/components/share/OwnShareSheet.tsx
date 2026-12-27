@@ -27,8 +27,8 @@ export function OwnShareSheet({
   open: boolean;
   onClose: () => void;
   kind: OwnKind;
-  /** Otro aviso que el de su tipo: «El que gana sigue» es un cuadro, pero no se llama así. */
-  notice?: "winnerStays";
+  /** Otro aviso que el de su tipo: «El que gana sigue» y «Canción por canción» son cuadros por dentro, pero no se llaman así. */
+  notice?: "winnerStays" | "versus";
   refId: string;
   /** El gesto cambió algo: quien lista esa fila debe refrescarla. */
   onChanged?: () => void;
@@ -152,7 +152,7 @@ export function OwnShareButton({
   onChanged,
 }: {
   kind: OwnKind;
-  notice?: "winnerStays";
+  notice?: "winnerStays" | "versus";
   refId: string;
   /** Acción principal de la página en vez de un enlace compacto. */
   prominent?: boolean;

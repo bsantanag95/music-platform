@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { playTournament } from "@/lib/api/laminas";
-import { browserStorage, clearAnonymousPlay, readAnonymousPlay, type AnonymousPick } from "@/lib/brackets/anonymous-play";
+import { browserStorage, clearAnonymousPlay, readAnonymousPlay, readAnonymousTie, type AnonymousPick } from "@/lib/brackets/anonymous-play";
 
 // Guardar lo jugado sin sesión, ya con ella (openspec: add-anonymous-tournament-play, design D3). Con `autoSave` (se volvió del registro con
 // la intención `torneo`) guarda sin otro toque; si no, lo ofrece. Lo guarda la página, nunca el flujo de autenticación. Sin nada guardado en
@@ -28,6 +28,7 @@ export function SaveAnonymousPlay({
   participants,
   ownBracketId,
   autoSave,
+  ownLabel,
   fallback,
 }: {
   tournamentId: string;
@@ -36,6 +37,8 @@ export function SaveAnonymousPlay({
   /** El cuadro que la cuenta ya tiene en este torneo, si lo jugó. */
   ownBracketId: string | null;
   autoSave: boolean;
+  /** Cómo se llama el cuadro propio; sin él, «Tu cuadro en este torneo». */
+  ownLabel?: string;
   fallback: ReactNode;
 }) {
   const t = useTranslations("laminas.tournament");
@@ -46,8 +49,9 @@ export function SaveAnonymousPlay({
   async function save(picks: AnonymousPick[]) {
     setState({ step: "saving" });
     try {
-      const result = await playTournament(tournamentId, { title, picks });
       const storage = browserStorage();
+      const tieSide = storage && readAnonymousTie(storage, tournamentId);
+      const result = await playTournament(tournamentId, { title, picks, ...(tieSide ? { tieSide } : {}) });
       if (storage) clearAnonymousPlay(storage, tournamentId);
       if (result.existing) setState({ step: "kept", bracketId: result.bracket.id });
       else if (result.picksDropped) setState({ step: "dropped", bracketId: result.bracket.id });
@@ -81,7 +85,7 @@ export function SaveAnonymousPlay({
       <div role="status" className="flex flex-col items-start gap-1">
         <p className="max-w-md font-body text-sm text-paper">{t(state.step === "kept" ? "saveKept" : "saveDropped")}</p>
         <Link href={`/me/cards/${state.bracketId}`} className={LINK}>
-          {t("yourBracket")}
+          {ownLabel ?? t("yourBracket")}
         </Link>
       </div>
     );

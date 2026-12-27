@@ -878,5 +878,84 @@
       "discography": "{artist}: el que gana sigue",
       "generic": "El que gana sigue: {kind}"
     }
+  },
+  "versus": {
+    "name": "Canción por canción",
+    "generatedTitle": "{a} contra {b}",
+    "summary": "Canción por canción, {count, plural, one {# cruce} other {# cruces}}.",
+    "crossingsCount": "{count, plural, one {# cruce} other {# cruces}}",
+    "crossings": "Los cruces",
+    "rows": "Cruce por cruce",
+    "won": "Gana el cruce",
+    "shareLabel": "{a} % y {b} % de los votos",
+    "skipped": "Pasas",
+    "score": "{a} {scoreA}, {b} {scoreB}",
+    "scoreHidden": "{a} contra {b}, resultado oculto",
+    "start": "Jugar",
+    "continue": "Seguir jugando",
+    "resolved": "{resolved} de {total} cruces",
+    "progress": "Cruce {current} de {total}",
+    "decided": "{count, plural, one {Ya ganó {name}, queda #} other {Ya ganó {name}, quedan #}}",
+    "choose": "Elige {name}, de {album}",
+    "announce": "Ganó {name}. {score}.",
+    "announceSkip": "Cruce saltado. {score}.",
+    "announceTie": "Te quedas con {name}.",
+    "previous": "Cruce anterior",
+    "skip": "No conozco alguna",
+    "skipHint": "Si no conoces alguna de las dos, el cruce no suma para nadie ni cuenta como voto. Puedes volver y votarlo después.",
+    "tie": {
+      "title": "Empate a {count}. ¿Con cuál te quedas?",
+      "choose": "Te quedas con {name}"
+    },
+    "result": {
+      "label": "Resultado de {title}",
+      "lead": "En este duelo gana",
+      "tiedLead": "En el empate se queda",
+      "score": "{own}<small>a</small>{rival}",
+      "tied": "Empate, decidido por quien jugó",
+      "against": "contra {name}"
+    },
+    "edit": {
+      "open": "Cambiar los cruces",
+      "save": "Guardar los cruces",
+      "saved": "Los cruces quedaron guardados."
+    },
+    "change": "Cambiar elecciones",
+    "changeDone": "Listo",
+    "changeHint": "Toca la otra canción para cambiar un cruce. Los demás no se mueven.",
+    "agreement": "Coincides con la mayoría en {same} de {voted} cruces.",
+    "seeCommunity": "Ver cómo votó la gente",
+    "community": {
+      "title": "Lo que votó la gente",
+      "missing": "{count, plural, one {Falta # jugada para ver el resultado de la gente.} other {Faltan # jugadas para ver el resultado de la gente.}}",
+      "hidden": "El resultado de la gente aparece cuando termines el tuyo.",
+      "reveal": "Ver el resultado sin jugar",
+      "winner": "La gente se queda con {name}",
+      "tied": "Para la gente, es un empate",
+      "byVotes": "Empataron en cruces: lo decidió el total de votos, {a} a {b}.",
+      "hint": "Cada cruce lo gana la canción con más votos. Los números son el porcentaje de cada lado; los cruces saltados no cuentan."
+    },
+    "own": {
+      "won": "Gana {name}, {own} a {rival}",
+      "tied": "Empate a {own}, te quedas con {name}",
+      "keeps": "Se queda con {name}"
+    },
+    "album": {
+      "won": "Gana {own} a {rival}",
+      "lost": "Pierde {own} a {rival}",
+      "tied": "Empate {own} a {rival}"
+    },
+    "resetTitle": "¿Volver a empezar?",
+    "resetMessage": "Se borran todas tus elecciones. Los cruces no cambian.",
+    "delete": "Eliminar partida",
+    "deleteTitle": "¿Eliminar esta partida?",
+    "yourGame": "Tu partida en este duelo",
+    "play": "Jugarlo",
+    "ctaText": "Los mismos cruces, tus elecciones. Lo que votas suma al resultado de la gente, sin tu nombre.",
+    "ctaTextSignedOut": "Los mismos cruces, tus elecciones. Juégalo sin cuenta; para que sume al resultado de la gente (sin tu nombre), guárdalo con una cuenta.",
+    "save": "Guarda tu partida",
+    "review": "Ver tus elecciones",
+    "share": "Compartir mi partida",
+    "gamesTitle": "Partidas de quienes lo jugaron"
   }
 }

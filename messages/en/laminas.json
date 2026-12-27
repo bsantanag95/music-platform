@@ -878,5 +878,84 @@
       "discography": "{artist}: winner stays on",
       "generic": "Winner stays on: {kind}"
     }
+  },
+  "versus": {
+    "name": "Track by track",
+    "generatedTitle": "{a} vs {b}",
+    "summary": "Track by track, {count, plural, one {# matchup} other {# matchups}}.",
+    "crossingsCount": "{count, plural, one {# matchup} other {# matchups}}",
+    "crossings": "The matchups",
+    "rows": "Matchup by matchup",
+    "won": "Wins the matchup",
+    "shareLabel": "{a}% and {b}% of the votes",
+    "skipped": "Skipped",
+    "score": "{a} {scoreA}, {b} {scoreB}",
+    "scoreHidden": "{a} vs {b}, result hidden",
+    "start": "Play",
+    "continue": "Keep playing",
+    "resolved": "{resolved} of {total} matchups",
+    "progress": "Matchup {current} of {total}",
+    "decided": "{name} already won, {count} to go",
+    "choose": "Pick {name}, from {album}",
+    "announce": "{name} won. {score}.",
+    "announceSkip": "Matchup skipped. {score}.",
+    "announceTie": "You keep {name}.",
+    "previous": "Previous matchup",
+    "skip": "I don’t know one of them",
+    "skipHint": "If you don’t know one of the two, the matchup scores for nobody and does not count as a vote. You can come back and vote later.",
+    "tie": {
+      "title": "Tied at {count}. Which one do you keep?",
+      "choose": "Keep {name}"
+    },
+    "result": {
+      "label": "Result of {title}",
+      "lead": "The winner of this duel is",
+      "tiedLead": "The pick after the tie is",
+      "score": "{own}<small>to</small>{rival}",
+      "tied": "Tied, decided by the player",
+      "against": "against {name}"
+    },
+    "edit": {
+      "open": "Change the matchups",
+      "save": "Save the matchups",
+      "saved": "The matchups were saved."
+    },
+    "change": "Change picks",
+    "changeDone": "Done",
+    "changeHint": "Tap the other song to change a matchup. The others stay as they are.",
+    "agreement": "You agree with the majority in {same} of {voted} matchups.",
+    "seeCommunity": "See how people voted",
+    "community": {
+      "title": "How people voted",
+      "missing": "{count, plural, one {# more play needed to see how people voted.} other {# more plays needed to see how people voted.}}",
+      "hidden": "You will see how people voted once you finish yours.",
+      "reveal": "See the result without playing",
+      "winner": "People keep {name}",
+      "tied": "For people, it is a tie",
+      "byVotes": "They tied on matchups: total votes decided it, {a} to {b}.",
+      "hint": "Each matchup goes to the song with more votes. The numbers are each side’s percentage; skipped matchups do not count."
+    },
+    "own": {
+      "won": "{name} wins {own}–{rival}",
+      "tied": "Tied at {own}, you keep {name}",
+      "keeps": "Keeps {name}"
+    },
+    "album": {
+      "won": "Wins {own}–{rival}",
+      "lost": "Loses {own}–{rival}",
+      "tied": "Tied {own}–{rival}"
+    },
+    "resetTitle": "Start over?",
+    "resetMessage": "All your picks are erased. The matchups do not change.",
+    "delete": "Delete game",
+    "deleteTitle": "Delete this game?",
+    "yourGame": "Your game in this duel",
+    "play": "Play it",
+    "ctaText": "Same matchups, your picks. Your votes add to the overall result, without your name.",
+    "ctaTextSignedOut": "Same matchups, your picks. Play without an account; to add to the overall result (without your name), save it with an account.",
+    "save": "Save your game",
+    "review": "See your picks",
+    "share": "Share my game",
+    "gamesTitle": "Games from people who played it"
   }
 }

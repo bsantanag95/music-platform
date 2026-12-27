@@ -8,6 +8,7 @@ import {
   GROUPS_BRACKET_TITLE,
   IDS,
   LIST_TITLE,
+  RIVAL_ALBUM,
   RIVAL_BRACKET_TITLE,
   RIVAL_TIER_TITLE,
   TRACK_TITLES,
@@ -153,6 +154,25 @@ export async function seedE2eData(): Promise<SeededData> {
     recordingIds.push(recording.id);
     await db.insert(schema.track).values({ releaseId: release.id, recordingId: recording.id, discNumber: 1, position: i + 1 });
     await db.insert(schema.credit).values({ artistId: artist.id, recordingId: recording.id, position: 0, role: "primary" });
+  }
+
+  // F16: el disco rival, con su intro.
+  const synced = { discographySyncedAt: now, discographyCompleteAt: now, discographyCheckedAt: now, membershipsSyncedAt: now, lineupSyncedAt: now, profileSyncedAt: now, wikimediaSyncedAt: now, concertsSyncedAt: now };
+  const [rivalArtist] = await db.insert(schema.artist).values({ mbid: RIVAL_ALBUM.artistMbid, type: "person", name: RIVAL_ALBUM.artist, ...synced }).returning();
+  const [rivalAlbum] = await db
+    .insert(schema.releaseGroup)
+    .values({ mbid: RIVAL_ALBUM.releaseGroupMbid, title: RIVAL_ALBUM.title, category: "studio", primaryType: "Album", secondaryTypes: [], firstReleaseDate: "2021-03-01", firstReleaseYear: 2021, editionsSyncedAt: now, genresSyncedAt: now, coverCheckedAt: now })
+    .returning();
+  if (!rivalArtist || !rivalAlbum) throw new Error("No se pudo crear el disco rival de prueba");
+  await db.insert(schema.credit).values({ artistId: rivalArtist.id, releaseGroupId: rivalAlbum.id, position: 0, role: "primary" });
+  const [rivalRelease] = await db
+    .insert(schema.release)
+    .values({ mbid: RIVAL_ALBUM.releaseMbid, releaseGroupId: rivalAlbum.id, releaseDate: "2021-03-01", isRepresentative: true, creditsSyncedAt: now, personnelSyncedAt: now, worksSyncedAt: now })
+    .returning();
+  for (const [i, title] of RIVAL_ALBUM.tracks.entries()) {
+    const [recording] = await db.insert(schema.recording).values({ mbid: RIVAL_ALBUM.recordingMbid(i + 1), title, durationSec: i === 0 ? 40 : 200 }).returning();
+    await db.insert(schema.track).values({ releaseId: rivalRelease!.id, recordingId: recording!.id, discNumber: 1, position: i + 1 });
+    await db.insert(schema.credit).values({ artistId: rivalArtist.id, recordingId: recording!.id, position: 0, role: "primary" });
   }
 
   // Usuarios: el de las pruebas y una persona pública para el flujo de perfil de terceros.

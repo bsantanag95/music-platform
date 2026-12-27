@@ -7,12 +7,15 @@ import { LaminaCta } from "@/components/laminas/LaminaCta";
 import { SourceAttribution } from "@/components/layout/SourceAttribution";
 import { BoardCredits, BracketBoard } from "@/components/laminas/BracketBoard";
 import { BracketChampion } from "@/components/laminas/BracketChampion";
+import { VersusResult } from "@/components/laminas/VersusResult";
+import { versusOf, VersusRows, VersusScore, versusSongs } from "@/components/laminas/VersusRows";
 import { WinnerStaysChain, WinnerStaysChampion, WinnerStaysEntrants } from "@/components/laminas/WinnerStaysResult";
 import { TierListView } from "@/components/laminas/TierListView";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Link } from "@/i18n/navigation";
 import { withClientMessages } from "@/i18n/client-messages";
 import { ApiError } from "@/lib/api/errors";
+import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { bracketRounds } from "@/lib/brackets/seed";
 import { bracketMoment } from "@/lib/brackets/view";
 import { albumHref, songHref } from "@/lib/catalog-links";
@@ -86,6 +89,20 @@ async function tierListPage(username: string, id: string, viewerId: string | nul
   );
 }
 
+/** Los cruces de «Canción por canción» (add-versus-albums); sin terminar, con el marcador de cómo va. */
+function VersusBoard({ bracket, sides, heading }: { bracket: BracketDetail; sides: NonNullable<BracketDetail["versus"]>; heading: string }) {
+  const { choices, score, finished } = versusOf(bracket);
+  return (
+    <section aria-labelledby="bracket-board-heading" className="flex w-full flex-col gap-4">
+      <h2 id="bracket-board-heading" className="font-display text-xl font-semibold text-paper">
+        {heading}
+      </h2>
+      {finished ? null : <VersusScore sides={sides} score={score} />}
+      <VersusRows sides={sides} songs={versusSongs(bracket.items)} choices={choices} />
+    </section>
+  );
+}
+
 /** Cuadro (spec bracket-laminas): el mismo cuadro que ve su dueño y, si está completo, su campeón; solo lectura. */
 async function bracketPage(username: string, id: string, viewerId: string | null, viewerUsername: string | null) {
   const bracket = await getUserBracket(username, id, viewerId).catch((error: unknown) => {
@@ -96,7 +113,10 @@ async function bracketPage(username: string, id: string, viewerId: string | null
   const t = await getTranslations("laminas");
   const owner = viewerUsername === username;
   const chain = bracket.layout === "winner_stays";
-  const cta = { title: t("bracket.cta.title"), signedIn: chain ? t("winnerStays.ctaText") : t("bracket.cta.description"), signedOut: chain ? t("winnerStays.ctaTextSignedOut") : t("bracket.cta.descriptionSignedOut") };
+  const { versus } = bracket;
+  // Los formatos con sus propias palabras: no es un cuadro para quien lo lee.
+  const words = versus ? "versus" : chain ? "winnerStays" : null;
+  const cta = { title: t("bracket.cta.title"), signedIn: words ? t(`${words}.ctaText`) : t("bracket.cta.description"), signedOut: words ? t(`${words}.ctaTextSignedOut`) : t("bracket.cta.descriptionSignedOut") };
   // Torneo (add-tournaments-phase2): enlace a su página si la tiene, y "Arma la tuya" en el mismo torneo para quien no es el dueño.
   const [hasPage, ownInTournament] = await Promise.all([
     tournamentHasPage(bracket.tournamentId),
@@ -134,7 +154,7 @@ async function bracketPage(username: string, id: string, viewerId: string | null
           {/* Con instrumento, «Torneo de 8 guitarristas» ya dice el tamaño. */}
           {bracket.instrument ? t(`tournament.generatedTitle.${bracket.instrument}`, { count: bracket.items.length }) : null}
           {bracket.instrument && bracket.layout === "groups" ? " · " : null}
-          {chain ? t("winnerStays.name") : bracket.layout === "groups" ? t("bracket.formatGroups", { size: bracket.size }) : bracket.instrument ? null : t("bracket.format", { size: bracket.size })}
+          {words ? t(`${words}.name`) : bracket.layout === "groups" ? t("bracket.formatGroups", { size: bracket.size }) : bracket.instrument ? null : t("bracket.format", { size: bracket.size })}
         </p>
         <h1 className="font-display text-3xl text-paper">{bracket.title}</h1>
         {hasPage ? (
@@ -143,8 +163,8 @@ async function bracketPage(username: string, id: string, viewerId: string | null
           </Link>
         ) : null}
       </header>
-      {chain ? <WinnerStaysChampion bracket={bracket} /> : <BracketChampion bracket={bracket} />}
-      <section aria-labelledby="bracket-board-heading" className="flex flex-col gap-4">
+      {versus ? <VersusResult bracket={bracket} /> : chain ? <WinnerStaysChampion bracket={bracket} /> : <BracketChampion bracket={bracket} />}
+      {versus ? <VersusBoard bracket={bracket} sides={versus} heading={t("versus.rows")} /> : <section aria-labelledby="bracket-board-heading" className="flex flex-col gap-4">
         <h2 id="bracket-board-heading" className="font-display text-xl font-semibold text-paper">
           {!chain ? t(`bracket.moment.${moment}`) : moment === "ready" ? t("winnerStays.entrants") : t(`winnerStays.chain.${moment}`)}
         </h2>
@@ -156,7 +176,7 @@ async function bracketPage(username: string, id: string, viewerId: string | null
           <WinnerStaysChain bracket={bracket} />
         )}
         <BoardCredits items={chain ? [...items].sort((a, b) => a.title.localeCompare(b.title)) : items} />
-      </section>
+      </section>}
       {owner ? null : viewerId ? (
         <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
           <div className="flex min-w-0 flex-col gap-1">
@@ -168,10 +188,10 @@ async function bracketPage(username: string, id: string, viewerId: string | null
               href={`/me/cards/${ownInTournament}`}
               className="rounded border border-amber px-4 py-2 font-display text-sm text-amber transition-colors hover:bg-amber hover:text-ink"
             >
-              {chain ? t("winnerStays.yourGame") : t("tournament.yourBracket")}
+              {words ? t(`${words}.yourGame`) : t("tournament.yourBracket")}
             </Link>
           ) : (
-            <PlayTournamentButton tournamentId={bracket.tournamentId} title={bracket.title} fromBracketId={bracket.id} label={chain ? t("winnerStays.play") : undefined} />
+            <PlayTournamentButton tournamentId={bracket.tournamentId} title={bracket.title} fromBracketId={bracket.id} label={words ? t(`${words}.play`) : undefined} />
           )}
         </aside>
       ) : preview ? (

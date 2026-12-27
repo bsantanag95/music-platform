@@ -604,3 +604,25 @@ El juego de «¿X o Y?» de las redes: quien gana se queda y entra el siguiente 
 - **El torneo.** «Con quién termina la gente» y «Las rachas más largas», desde 3 jugadas. Sin tabla de estadísticas ni cuadro de la comunidad.
 - **Compartir.** Imagen con una sola foto o carátula, la del campeón (`sharing.md` §4.3b). Sin video.
 - **Fuera de esta versión:** en vivo, músicos por instrumento, torneos oficiales y video.
+
+## «Canción por canción» (`add-versus-albums`, 2026-12-27, ADR 0099)
+
+Dos discos se enfrentan canción contra canción y gana el que se lleva más cruces. Reglas en `business-rules.md`; maquetas en
+`mockups/versus-2026-12` (elegidas la C, «Terreno», para jugar y la B, «Dos listas», para los resultados).
+
+- **Dónde.** Pestaña «Canción por canción» en Torneos (`/tournaments/versus`), alta en `/versus/new` (admite `?a=<disco>&b=<disco>`) y, en Mis juegos,
+  dentro de «Cuadros». Desde la ficha de un disco, «Enfrentar con…» pregunta si se vota canción por canción o el disco entero (el enfrentamiento de
+  siempre). La partida vive en `/me/cards/<id>`, su página pública en `/users/<u>/cards/<id>` y el torneo en `/tournaments/<id>`.
+- **Alta** (`VersusCreateForm`, `use-versus-draft.ts`). Las canciones de los dos discos con las propuestas fuera destildadas y su motivo, cuántos cruces,
+  cómo se arman y la vista previa, donde tocar dos canciones del mismo disco las cambia de lugar (también con una «Sin cruce»). Si ya existe un duelo
+  público entre los dos, lo ofrece. La edición antes de jugar usa las mismas piezas.
+- **Jugar** (`VersusPlay`). Dos campos con el color de cada disco; la frontera se corre hacia el que va perdiendo, sin que ninguno baje del 31 %, y el
+  marcador va en números y se anuncia. Flechas para elegir, Z para volver. Cuando la ventaja es irremontable lo dice y se puede seguir. Con empate, la
+  última pregunta es con cuál disco se queda.
+- **Los resultados** (`VersusResult`, `VersusRows`). El disco que ganó en su color y, debajo, cada cruce con la canción elegida. Las elecciones se cambian
+  sobre esa misma lista. En el torneo (`VersusCommunity`), el reparto de cada cruce, oculto hasta terminar el propio.
+- **Sin cuenta** se juega igual y el desempate se guarda junto a lo elegido, en el navegador.
+- **Colores** (`src/lib/brackets/versus-palette.ts`): el de la carátula (`release_group.cover_color`), corregido para que el texto contraste y los dos campos
+  se distingan; sin él, uno de reserva.
+- **Compartir.** Imagen de solo texto y color (`sharing.md` §4.3b). Sin video.
+- **Siguientes fases:** artistas, por canciones o por discos enteros; y en vivo, con «Dos listas». Hacer cada una es un cambio aparte.

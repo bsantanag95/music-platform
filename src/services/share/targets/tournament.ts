@@ -8,6 +8,7 @@ import { getTournamentShare, type TournamentPage } from "@/services/tournaments/
 import { shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
 import { clipDescription, downloadName } from "./shared";
+import { versusTournamentTarget } from "./versus";
 import { winnerStaysCard } from "./winner-stays";
 
 // Objetivo de un torneo (openspec: add-tournaments-phase2, spec tournament-page): el cuadro de la comunidad, solo con texto, con el
@@ -74,6 +75,8 @@ export async function loadTournamentTarget(ref: string, locale: ShareLocale): Pr
   const { id, code } = parsed;
   const page = await getTournamentShare(id);
   if (!page) return null;
+
+  if (page.versus) return versusTournamentTarget(page, page.versus, code, locale);
 
   const t = shareTranslator(locale);
   const title = page.title ?? t(`share.image.tournament.generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length });

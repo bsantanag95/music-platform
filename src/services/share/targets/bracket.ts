@@ -12,6 +12,7 @@ import { getOwnedBracket, getUserBracket, type BracketDetail } from "@/services/
 import { shareAppName, shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
 import { clipDescription, downloadName, ifVisible } from "./shared";
+import { versusGameCard, versusShareCard } from "./versus";
 import { winnerStaysCard } from "./winner-stays";
 
 // Objetivo de un cuadro (spec bracket-laminas, openspec: add-tournaments-phase1 tramo B). Como las demás Láminas: como anónimo solo si un
@@ -57,6 +58,7 @@ export async function loadBracketTarget(id: string, locale: ShareLocale, options
   if (!bracket) return null;
 
   if (bracket.layout === "winner_stays") return winnerStaysTarget(bracket, owner, locale);
+  if (bracket.versus) return versusTarget(bracket, bracket.versus, owner, locale);
 
   const t = shareTranslator(locale);
   const handle = `@${owner.username}`;
@@ -155,5 +157,27 @@ function winnerStaysTarget(bracket: BracketDetail, owner: { username: string; di
       credits,
       winnerStays: card,
     },
+  };
+}
+
+/** «Canción por canción» (add-versus-albums): los dos discos y el marcador, sin rondas que mostrar ni video. */
+function versusTarget(bracket: BracketDetail, versus: NonNullable<BracketDetail["versus"]>, owner: { username: string; displayName: string | null }, locale: ShareLocale): ShareTarget {
+  const t = shareTranslator(locale);
+  const handle = `@${owner.username}`;
+  const name = owner.displayName?.trim();
+  const songs = bracket.items.map((item) => ({ id: item.id, name: item.target.title }));
+  const card = versusGameCard(versus, songs, bracket.picks, versus.tieSide, locale, name ? `${name} · ${handle}` : handle);
+  const title = t("share.image.titles.list", { title: bracket.title, author: handle });
+  return {
+    kind: "bracket",
+    ref: bracket.id,
+    locale,
+    canonicalPath: localeHref(locale, `/users/${encodeURIComponent(owner.username)}/cards/${bracket.id}`),
+    title,
+    description: clipDescription(`${t("share.image.kicker.versus")} · ${card.label} · ${card.a.score}–${card.b.score}`),
+    imageAlt: title,
+    downloadName: downloadName(owner.username, bracket.title),
+    formats: FORMATS,
+    card: versusShareCard(card, bracket.title, songs.length / 2, locale),
   };
 }

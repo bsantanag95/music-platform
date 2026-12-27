@@ -196,6 +196,9 @@
     },
     "winnerStays": {
       "completed": "Dejó en pie a {champion} en «El que gana sigue»"
+    },
+    "versus": {
+      "completed": "Se quedó con {champion} en «Canción por canción»"
     }
   },
   "laminaOwn": {
@@ -212,6 +215,9 @@
     },
     "winnerStays": {
       "completed": "Dejó en pie a {champion} en «El que gana sigue»"
+    },
+    "versus": {
+      "completed": "Se quedó con {champion} en «Canción por canción»"
     }
   },
   "game": {

@@ -351,6 +351,9 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 - **«El que gana sigue»** (`add-winner-stays-format`, ADR 0098): el mismo objetivo `bracket`, pero con **una** foto o carátula, la del campeón, y su
   crédito; sin imagen, sus iniciales. Dice su racha y la mejor si es de otro. La del torneo (`tournament`) es solo texto: con quién más termina
   la gente. «Mi partida», sin cuenta, lleva la foto y no habla de rachas: el código no dice qué se eligió a mano. No ofrece video.
+- **«Canción por canción»** (`add-versus-albums`, ADR 0099): el mismo objetivo `bracket`, de **solo texto**: los dos discos en su color, el marcador, quién
+  gana (o que fue empate y con cuál se queda) y hasta tres canciones que le dieron el triunfo. La del torneo dice lo que votó la gente y las canciones
+  que ganaron por más diferencia; sin 3 jugadas, solo los dos discos. El código de «Mi partida» lleva un dígito por cruce y otro del desempate. Sin video.
 
 ### 4.3c Torneo — *de la comunidad* (`add-tournaments-phase2`)
 

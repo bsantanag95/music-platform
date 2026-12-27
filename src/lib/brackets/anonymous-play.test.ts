@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
-import { ANONYMOUS_PLAY_TTL_MS, anonymousPlayKey, clearAnonymousPlay, readAnonymousPlay, writeAnonymousPlay } from "./anonymous-play";
+import { ANONYMOUS_PLAY_TTL_MS, anonymousPlayKey, clearAnonymousPlay, readAnonymousPlay, readAnonymousTie, writeAnonymousPlay } from "./anonymous-play";
 
 // Lo jugado sin sesión en un torneo (openspec: add-anonymous-tournament-play, design D2).
 
@@ -46,6 +46,15 @@ describe("copia local de un torneo jugado sin sesión", () => {
   it("no guarda nada que no sea la elección: solo ronda, cruce, ganador y origen", () => {
     writeAnonymousPlay(storage, TOURNAMENT, [{ ...pick(A), extra: "nombre" } as never], NOW);
     expect(JSON.parse(storage.getItem(anonymousPlayKey(TOURNAMENT))!)).toEqual({ v: 1, picks: [pick(A)], savedAt: NOW });
+  });
+
+  it("guarda con quién se quedó en un empate solo si lo hay, y un valor ajeno no vale (add-versus-albums)", () => {
+    writeAnonymousPlay(storage, TOURNAMENT, [pick(A)], NOW, "b");
+    expect(readAnonymousTie(storage, TOURNAMENT)).toBe("b");
+    writeAnonymousPlay(storage, TOURNAMENT, [pick(A)], NOW);
+    expect(readAnonymousTie(storage, TOURNAMENT)).toBeNull();
+    storage.setItem(anonymousPlayKey(TOURNAMENT), JSON.stringify({ v: 1, picks: [pick(A)], savedAt: NOW, tie: "c" }));
+    expect(readAnonymousTie(storage, TOURNAMENT)).toBeNull();
   });
 
   it("sin elecciones borra la entrada", () => {

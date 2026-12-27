@@ -12,8 +12,12 @@
 //
 // «El que gana sigue» (add-winner-stays-format, ADR 0098): cada duelo es una ronda con un solo cruce (`./winner-stays.ts`) y el orden de los
 // participantes es el de entrada. Admite cualquier número de 4 a 64.
+//
+// «Canción por canción» (add-versus-albums, ADR 0099): dos lados que se enfrentan en varios cruces independientes (`./versus.ts`), todos en la
+// ronda 1. El cruce `slot` es entre los participantes `2·slot` (lado A) y `2·slot + 1` (lado B). Gana un lado, no un participante: no hay campeón.
 
 import { groupQualifiers, groupStageMatches } from "./groups";
+import { VERSUS_MAX, VERSUS_MIN, versusRounds } from "./versus";
 import { WINNER_STAYS_MAX, WINNER_STAYS_MIN, winnerStaysRounds } from "./winner-stays";
 
 export const BRACKET_SIZES = [4, 8, 16, 32, 64] as const;
@@ -25,13 +29,16 @@ export const GROUP_BRACKET_SIZES = [8, 16, 32, 64] as const;
 /** Tamaños de «El que gana sigue»: cualquiera, sin potencias de 2. */
 export const WINNER_STAYS_SIZES: readonly number[] = Array.from({ length: WINNER_STAYS_MAX - WINNER_STAYS_MIN + 1 }, (_, index) => WINNER_STAYS_MIN + index);
 
-/** Eliminación directa, grupos de 4 + eliminación o «El que gana sigue» (`tournament.format`). */
-export const BRACKET_LAYOUTS = ["knockout", "groups", "winner_stays"] as const;
+/** Participantes de «Canción por canción»: dos por cruce. */
+export const VERSUS_SIZES: readonly number[] = Array.from({ length: VERSUS_MAX - VERSUS_MIN + 1 }, (_, index) => (VERSUS_MIN + index) * 2);
+
+/** Eliminación directa, grupos de 4 + eliminación, «El que gana sigue» o «Canción por canción» (`tournament.format`). */
+export const BRACKET_LAYOUTS = ["knockout", "groups", "winner_stays", "versus"] as const;
 export type BracketLayout = (typeof BRACKET_LAYOUTS)[number];
 
 const POWER_FORMATS = ["b4", "b8", "b16", "b32", "b64", "g8", "g16", "g32", "g64"] as const;
-export type BracketFormat = (typeof POWER_FORMATS)[number] | `w${number}`;
-export const BRACKET_FORMATS: readonly BracketFormat[] = [...POWER_FORMATS, ...WINNER_STAYS_SIZES.map((size) => `w${size}` as const)];
+export type BracketFormat = (typeof POWER_FORMATS)[number] | `w${number}` | `v${number}`;
+export const BRACKET_FORMATS: readonly BracketFormat[] = [...POWER_FORMATS, ...WINNER_STAYS_SIZES.map((size) => `w${size}` as const), ...VERSUS_SIZES.map((size) => `v${size / 2}` as const)];
 
 export const BRACKET_MIN_SIZE: BracketSize = 4;
 export const BRACKET_MAX_SIZE: BracketSize = 64;
@@ -40,33 +47,36 @@ export function isBracketSize(value: number): value is BracketSize {
   return (BRACKET_SIZES as readonly number[]).includes(value);
 }
 
-const FORMAT_PREFIX = { knockout: "b", groups: "g", winner_stays: "w" } as const satisfies Record<BracketLayout, string>;
+const FORMAT_PREFIX = { knockout: "b", groups: "g", winner_stays: "w", versus: "v" } as const satisfies Record<BracketLayout, string>;
 
 export function bracketFormat(size: number, layout: BracketLayout = "knockout"): BracketFormat {
-  return `${FORMAT_PREFIX[layout]}${size}` as BracketFormat;
+  // «Canción por canción» lleva el número de cruces, no el de participantes.
+  return `${FORMAT_PREFIX[layout]}${layout === "versus" ? size / 2 : size}` as BracketFormat;
 }
 
 export function bracketLayoutOf(format: BracketFormat): BracketLayout {
-  return format.startsWith("w") ? "winner_stays" : format.startsWith("g") ? "groups" : "knockout";
+  return format.startsWith("v") ? "versus" : format.startsWith("w") ? "winner_stays" : format.startsWith("g") ? "groups" : "knockout";
 }
 
 /** Tamaños válidos de un formato. */
 export function layoutSizes(layout: BracketLayout): readonly number[] {
-  return layout === "winner_stays" ? WINNER_STAYS_SIZES : layout === "groups" ? GROUP_BRACKET_SIZES : BRACKET_SIZES;
+  return layout === "versus" ? VERSUS_SIZES : layout === "winner_stays" ? WINNER_STAYS_SIZES : layout === "groups" ? GROUP_BRACKET_SIZES : BRACKET_SIZES;
 }
 
-/** Lugares del formato; en «El que gana sigue», sus participantes. */
+/** Lugares del formato; en «El que gana sigue» y «Canción por canción», sus participantes. */
 export function bracketSizeOf(format: BracketFormat): number {
-  return Number(format.slice(1));
+  const count = Number(format.slice(1));
+  return bracketLayoutOf(format) === "versus" ? count * 2 : count;
 }
 
 /**
  * El tamaño que se juega con `count` participantes: en eliminación directa, la menor potencia de 2 que los contiene (hasta 64, con pases
  * directos en los lugares que sobran); en grupos, el mayor cuadro que cabe (quedan fuera los últimos); en «El que gana sigue», los que
- * haya. `null` con menos del mínimo del formato (4, u 8 en grupos).
+ * haya; en «Canción por canción» también, y de a pares. `null` con menos del mínimo del formato (4, u 8 en grupos).
  */
 export function fittingBracketSize(count: number, layout: BracketLayout = "knockout"): number | null {
   const sizes = layoutSizes(layout);
+  if (layout === "versus") return sizes.includes(count) ? count : null;
   if (count < sizes[0]!) return null;
   if (layout === "groups") return [...sizes].reverse().find((size) => size <= count)!;
   return sizes.find((size) => size >= count) ?? BRACKET_MAX_SIZE;
@@ -92,6 +102,8 @@ export function bracketFinalRound(format: BracketFormat): number {
   const layout = bracketLayoutOf(format);
   // Un duelo menos que participantes, y cada duelo es una ronda.
   if (layout === "winner_stays") return size - 1;
+  // Una sola ronda, con todos los cruces: no tiene final.
+  if (layout === "versus") return 1;
   return roundCount(layout === "groups" ? size / 2 : size);
 }
 
@@ -136,6 +148,7 @@ const key = (round: number, slot: number) => `${round}:${slot}`;
  */
 export function bracketRounds(items: readonly string[], picks: readonly BracketPick[], layout: BracketLayout = "knockout"): BracketMatch[][] {
   if (layout === "winner_stays") return winnerStaysRounds(items, picks);
+  if (layout === "versus") return versusRounds(items, picks);
   if (layout === "knockout") return knockoutRounds(items, picks);
   const knockout = picks.filter((pick) => pick.round >= 1);
   const qualifiers = groupQualifiers(items, picks);
@@ -294,7 +307,8 @@ export function nextOpenMatch(rounds: readonly BracketMatch[][]): BracketMatch |
   return null;
 }
 
-/** Campeón del cuadro, si la final tiene ganador. */
+/** Campeón del cuadro, si la final tiene ganador. «Canción por canción» no tiene final ni campeón: su ronda son varios cruces. */
 export function bracketChampion(rounds: readonly BracketMatch[][]): string | null {
-  return rounds.at(-1)?.[0]?.winner ?? null;
+  const last = rounds.at(-1);
+  return last?.length === 1 ? last[0]!.winner : null;
 }

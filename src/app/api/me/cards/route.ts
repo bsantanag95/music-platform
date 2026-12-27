@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/errors";
-import { CreateBracketRequestSchema, CreateLaminaRequestSchema, CreateTierListRequestSchema } from "@/lib/api/schemas/laminas";
+import { CreateBracketRequestSchema, CreateLaminaRequestSchema, CreateTierListRequestSchema, CreateVersusRequestSchema } from "@/lib/api/schemas/laminas";
 import { withErrorHandling } from "@/lib/with-error-handling";
 import { requireSocialActivityAllowed, requireUser } from "@/services/auth/authorization";
-import { createBracket } from "@/services/laminas/brackets";
+import { createBracket, createVersus } from "@/services/laminas/brackets";
 import { createOfficialBracket } from "@/services/laminas/official";
 import { createLamina, listMyLaminas } from "@/services/laminas/laminas";
 import { createTierList } from "@/services/laminas/tiers";
@@ -17,6 +17,13 @@ export const GET = withErrorHandling(async () => {
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const body: unknown = await readJsonBody(request);
   if (body && typeof body === "object" && "kind" in body && body.kind === "bracket") {
+    if ("layout" in body && body.layout === "versus") {
+      const versus = CreateVersusRequestSchema.safeParse(body);
+      if (!versus.success) throw new ApiError("VALIDATION_ERROR", 400, "El duelo no es válido");
+      const user = await requireUser();
+      const { title, source } = versus.data;
+      return NextResponse.json({ bracket: await createVersus(user.id, { title, sides: source.albumIds, targetIds: source.targetIds }) }, { status: 201 });
+    }
     const bracket = CreateBracketRequestSchema.safeParse(body);
     if (!bracket.success) throw new ApiError("VALIDATION_ERROR", 400, "El cuadro no es válido");
     // Nace privado siempre (lo impone el servicio): no abre nada, así que no exige permiso social.

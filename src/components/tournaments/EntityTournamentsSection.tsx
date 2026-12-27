@@ -17,7 +17,7 @@ interface EntityRef {
 }
 
 const isEmpty = (data: EntityTournaments) =>
-  data.palmares.length === 0 && data.tournamentCount === 0 && data.duels.length === 0 && data.players === null;
+  data.palmares.length === 0 && data.tournamentCount === 0 && data.duels.length === 0 && data.versus.length === 0 && data.players === null;
 
 /** Sección propia, en disco y canción. */
 export async function EntityTournamentsSection({ entityType, entityId, viewerId }: EntityRef) {
@@ -103,6 +103,8 @@ async function TournamentsContent({
         </ul>
       ) : null}
 
+      {data.versus.length > 0 ? <VersusBlock data={data} SubHeading={SubHeading} /> : null}
+
       {data.players ? <PlayersBlock data={data} SubHeading={SubHeading} /> : null}
 
       {data.duels.length > 0 ? (
@@ -129,6 +131,34 @@ async function TournamentsContent({
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Los duelos «Canción por canción» de un disco, con el marcador de la comunidad visto desde él (openspec: add-versus-albums). */
+async function VersusBlock({ data, SubHeading }: { data: EntityTournaments; SubHeading: "h3" | "h4" }) {
+  const [t, tVersus, tTournament] = await Promise.all([getTranslations("laminas.tournament.section"), getTranslations("laminas.versus"), getTranslations("laminas.tournament")]);
+  return (
+    <div className="flex flex-col gap-2">
+      <SubHeading className="font-data text-xs uppercase tracking-wider text-paper-muted">{tVersus("name")}</SubHeading>
+      <ul className="flex flex-col gap-2">
+        {data.versus.map(({ tournamentId, rival, plays, community }) => (
+          <li key={tournamentId}>
+            <Link
+              href={`/tournaments/${tournamentId}`}
+              className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded border border-ink-border bg-ink-surface px-3 py-2 transition-colors hover:border-amber"
+            >
+              <span className="min-w-0 flex-1 truncate font-display text-sm text-paper">{t("against", { rival })}</span>
+              <span className="font-data text-xs text-paper-muted">{tTournament("plays", { count: plays })}</span>
+              {community ? (
+                <span className="font-data text-xs text-paper">{tVersus(community.won === null ? "album.tied" : community.won ? "album.won" : "album.lost", { own: community.own, rival: community.rival })}</span>
+              ) : (
+                <span className="font-data text-xs text-amber">{tVersus("play")}</span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

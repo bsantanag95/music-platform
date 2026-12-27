@@ -33,6 +33,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ShareChannel, ShareEventFormat, ShareTargetKind } from "../lib/share/kinds";
 import type { DuelEntityType, DuelKind, DuelSide } from "../lib/duels";
+import type { VersusSide } from "@/lib/brackets/versus";
 import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import type { Instrument } from "../lib/musicians";
 import type { LeagueCadence, LeagueSeasonStatus } from "../lib/leagues/rules";
@@ -1381,6 +1382,8 @@ isOfficial: boolean("is_official").notNull().default(false),
     subjectGenreId: uuid("subject_genre_id").references(() => genre.id, { onDelete: "set null" }),
     // Torneo del cuadro (0114): todo cuadro tiene uno y nada más lo tiene; a lo sumo un cuadro por cuenta y torneo.
     tournamentId: uuid("tournament_id").references((): AnyPgColumn => tournament.id, { onDelete: "restrict" }),
+    // «Canción por canción» (0131): con qué lado se quedó la persona cuando su partida terminó empatada. No es un voto.
+    tieSide: text("tie_side").$type<VersusSide>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1418,11 +1421,13 @@ isOfficial: boolean("is_official").notNull().default(false),
     check("chk_user_list_description", sql`${t.description} IS NULL OR length(${t.description}) <= 500`),
     check("chk_user_list_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
     check("chk_user_list_kind", sql`${t.kind} IN ('standard', 'artist_journey', 'custom_journey', 'top', 'tier', 'bracket')`),
-    // Cuadro (0113): `kind = 'bracket'` guarda su tamaño en `lamina_format` (b4 … b64); grupos + eliminación, g8 … g64 (0115); «El que gana sigue», w4 … w64 (0129).
+    // Cuadro (0113): `kind = 'bracket'` guarda su tamaño en `lamina_format` (b4 … b64); grupos + eliminación, g8 … g64 (0115); «El que gana sigue», w4 … w64 (0129);
+    // «Canción por canción», v3 … v20, por número de cruces (0131).
     check(
       "chk_user_list_lamina_format",
-      sql`${t.laminaFormat} IS NULL OR (${t.kind} = 'top' AND ${t.laminaFormat} IN ('top5', 'top10', 'grid9')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} IN ('b4', 'b8', 'b16', 'b32', 'b64', 'g8', 'g16', 'g32', 'g64')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} ~ '^w([4-9]|[1-5][0-9]|6[0-4])$')`,
+      sql`${t.laminaFormat} IS NULL OR (${t.kind} = 'top' AND ${t.laminaFormat} IN ('top5', 'top10', 'grid9')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} IN ('b4', 'b8', 'b16', 'b32', 'b64', 'g8', 'g16', 'g32', 'g64')) OR (${t.kind} = 'bracket' AND ${t.laminaFormat} ~ '^w([4-9]|[1-5][0-9]|6[0-4])$') OR (${t.kind} = 'bracket' AND ${t.laminaFormat} ~ '^v([3-9]|1[0-9]|20)$')`,
     ),
+    check("chk_user_list_tie_side", sql`${t.tieSide} IS NULL OR (${t.tieSide} IN ('a', 'b') AND ${t.laminaFormat} IS NOT NULL AND ${t.laminaFormat} LIKE 'v%')`),
     check("chk_user_list_lamina_kind", sql`(${t.kind} IN ('top', 'bracket')) = (${t.laminaFormat} IS NOT NULL)`),
     check("chk_user_list_lamina_entity", sql`${t.kind} <> 'top' OR ${t.entityType} IN ('release-group', 'recording')`),
     // fn_tier_labels_valid (0086, 0107): siete etiquetas de 1 a 12 caracteres, sin espacios a los costados.
@@ -1530,8 +1535,8 @@ export type BracketPickRow = typeof bracketPick.$inferSelect;
 // guarda aquí; `change_version` lo suben triggers en la misma transacción que cambia lo que cuenta, y el resultado está
 // viejo mientras `change_version > computed_version`.
 export type TournamentEntityType = "artist" | "release-group" | "recording";
-/** Eliminación directa, grupos de 4 + eliminación (0115) o «El que gana sigue» (0129). */
-export type TournamentFormat = "knockout" | "groups" | "winner_stays";
+/** Eliminación directa, grupos de 4 + eliminación (0115), «El que gana sigue» (0129) o «Canción por canción» (0131). */
+export type TournamentFormat = "knockout" | "groups" | "winner_stays" | "versus";
 
 export const tournament = pgTable(
   "tournament",
@@ -1562,9 +1567,10 @@ export const tournament = pgTable(
     check("chk_tournament_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
     check("chk_tournament_instrument", sql`${t.instrument} IS NULL OR ${t.instrument} IN ('guitar', 'bass', 'drums', 'keyboards', 'vocals')`),
     check("chk_tournament_instrument_artist", sql`${t.instrument} IS NULL OR ${t.entityType} = 'artist'`),
-    check("chk_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64) OR (${t.format} = 'winner_stays' AND ${t.size} BETWEEN 4 AND 64)`),
+    check("chk_tournament_size", sql`CASE ${t.format} WHEN 'winner_stays' THEN ${t.size} BETWEEN 4 AND 64 WHEN 'versus' THEN ${t.size} BETWEEN 6 AND 40 AND ${t.size} % 2 = 0 ELSE ${t.size} IN (4, 8, 16, 32, 64) END`),
     check("chk_tournament_plays", sql`${t.plays} >= 0`),
-    check("chk_tournament_format", sql`${t.format} IN ('knockout', 'groups', 'winner_stays')`),
+    check("chk_tournament_format", sql`${t.format} IN ('knockout', 'groups', 'winner_stays', 'versus')`),
+    check("chk_tournament_versus_songs", sql`${t.format} <> 'versus' OR ${t.entityType} = 'recording'`),
     check("chk_tournament_groups_size", sql`${t.format} <> 'groups' OR ${t.size} >= 8`),
     check(
       "chk_tournament_entry_order",
@@ -1600,6 +1606,31 @@ export const tournamentEntry = pgTable(
 );
 
 export type TournamentEntryRow = typeof tournamentEntry.$inferSelect;
+
+// Qué disco es cada lado en «Canción por canción» (0131, ADR 0099): dos filas por torneo, y ninguna en los demás formatos.
+// `artist_id` queda listo para los duelos de artistas.
+export const tournamentSide = pgTable(
+  "tournament_side",
+  {
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => tournament.id, { onDelete: "cascade" }),
+    side: text("side").$type<VersusSide>().notNull(),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tournamentId, t.side] }),
+    unique("uq_tournament_side_album").on(t.tournamentId, t.releaseGroupId),
+    index("idx_tournament_side_album").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
+    index("idx_tournament_side_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
+    check("chk_tournament_side_side", sql`${t.side} IN ('a', 'b')`),
+    check("chk_tournament_side_single", sql`num_nonnulls(${t.releaseGroupId}, ${t.artistId}) = 1`),
+    check("chk_tournament_side_album", sql`${t.releaseGroupId} IS NOT NULL`),
+  ],
+);
+
+export type TournamentSideRow = typeof tournamentSide.$inferSelect;
 
 // Guardar / seguir listas ajenas (cambio rework-lists-section). Marcador
 // privado por (saver_id, list_id); `following` habilita que las

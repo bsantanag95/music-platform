@@ -46,6 +46,7 @@ export default async function MyGamesPage({ searchParams }: { searchParams: Prom
   const options: CreateOption[] = [
     { key: "bracket", href: "/brackets/new", title: tPlay("create.bracket.title"), text: tPlay("create.bracket.text") },
     { key: "winnerStays", href: "/winner-stays/new", title: tPlay("create.winnerStays.title"), text: tPlay("create.winnerStays.text") },
+    { key: "versus", href: "/versus/new", title: tPlay("create.versus.title"), text: tPlay("create.versus.text") },
     { key: "tier", href: "/tier-lists/new", title: t("create.tier.title"), text: t("create.tier.text") },
     { key: "top", href: "/tops/new", title: t("create.top.title"), text: t("create.top.text") },
     { key: "live", href: "/live/new", title: tPlay("create.live.title"), text: tPlay("create.live.text") },

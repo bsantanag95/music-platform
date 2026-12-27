@@ -57,6 +57,27 @@ export function contrastRatio(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/** OKLab: la distancia entre dos colores se parece a la que se percibe, cosa que no pasa en RGB. */
+export function rgbToOklab(r: number, g: number, b: number): [number, number, number] {
+  const [lr, lg, lb] = [toLinear(r / 255), toLinear(g / 255), toLinear(b / 255)];
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+/** Cuánto se distinguen dos colores: 0 es el mismo y 1, negro contra blanco. */
+export function colorDistance(a: string, b: string): number {
+  const [p, q] = [rgbToOklab(...hexToRgb(a)), rgbToOklab(...hexToRgb(b))];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+
 /** Tinta o papel: el que mejor se lee sobre `background`. */
 export function textColorOn(background: string): string {
   return contrastRatio(background, INK) >= contrastRatio(background, PAPER) ? INK : PAPER;

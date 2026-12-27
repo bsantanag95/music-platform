@@ -1683,6 +1683,20 @@ atómicas desde `src/db/shared-limits.ts`.
   aplicar solo a grupos.
 - `tournament.entry_order`: `random`, `strong_last` o `manual`; obligatorio en este formato y nulo en los demás (`chk_tournament_entry_order`).
 - `chk_tournament_winner_stays_instrument`: este formato no lleva instrumento.
+
+## «Canción por canción» (migración `0131`, openspec `add-versus-albums`, ADR 0099)
+
+- `chk_user_list_lamina_format`: `bracket` admite además `v3` … `v20` (número de **cruces**; los participantes son el doble).
+- `tournament_side (tournament_id, side)`: qué disco es cada lado (`a`, `b`); dos filas por torneo de este formato y ninguna en los demás.
+  `release_group_id` (`RESTRICT`) obligatorio por ahora (`chk_tournament_side_album`); `artist_id` queda listo para los duelos de artistas.
+  `uq_tournament_side_album` impide enfrentar un disco a sí mismo; `idx_tournament_side_album` sirve a la ficha y a «ya existe un duelo de este par».
+- `tournament_entry` guarda las canciones de a pares: el cruce _r_ (desde 0) es entre las siembras `2r + 1` (lado A) y `2r + 2` (lado B).
+- `bracket_pick`: `round` 1 y `slot` _r_. Un cruce saltado guarda la canción del lado A con `automatic = true` y **no es un voto**: solo lo
+  interpreta `versusState` (`src/lib/brackets/versus.ts`).
+- `user_list.tie_side` (`a`, `b` o nulo): con quién se quedó la persona en un empate. Solo con `lamina_format` `v…` (`chk_user_list_tie_side`).
+- `chk_tournament_format` suma `versus`; `chk_tournament_size` admite ahí un número par de 6 a 40; `chk_tournament_versus_songs`: solo canciones.
+- `tournament.result` guarda en este formato `{ crossings: [{ a, b }, …] }`, los votos de cada cruce. `champion_seed` y `finalist_seed` quedan nulos:
+  gana un lado, no una canción.
 - En `tournament.stats`, cada participante suma `bestRun` (su racha más larga entre las partidas); `result` y `finalist_seed` quedan nulos.
 
 ## Compartir «Los más coronados» (migración `0127`, openspec `add-most-crowned-share`)

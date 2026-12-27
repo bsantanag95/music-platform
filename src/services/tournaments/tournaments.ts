@@ -13,6 +13,7 @@ import {
   tournament,
   userFollow,
   tournamentEntry,
+  tournamentSide,
   userBlock,
   userList,
   userListItem,
@@ -29,8 +30,10 @@ import type { Instrument } from "@/lib/musicians";
 import { bracketOwnerUsername, getUserBracket, joinTournament, ownBracketInTournament, type BracketDetail, type BracketPickInput } from "@/services/laminas/brackets";
 import { listenLinksOf } from "@/services/listen-links/read";
 import { compareStats } from "@/lib/brackets/stats";
+import { otherSide, versusCommunity, versusState, type VersusCommunity, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
 import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import { ensureTournamentFresh, type StoredCommunityMatch, type StoredTournamentStats } from "./recompute";
+import { versusSidesOf, type StoredVersusResult, type VersusSides } from "./versus";
 
 /** Condiciones de un cuadro público y visible para cualquiera (requiere el join con `app_user`). */
 export function publicBracket(): SQL {
@@ -128,7 +131,7 @@ export interface TournamentPage {
   /** Solo en un torneo de músicos (add-musician-tournaments). */
   instrument: Instrument | null;
   size: number;
-  /** Eliminación directa, grupos + eliminación (add-tournaments-phase4) o «El que gana sigue» (add-winner-stays-format). */
+  /** Eliminación directa, grupos + eliminación (add-tournaments-phase4), «El que gana sigue» (add-winner-stays-format) o «Canción por canción» (add-versus-albums). */
   layout: TournamentFormat;
   /** Solo en «El que gana sigue». */
   entryOrder: EntryOrder | null;
@@ -149,7 +152,9 @@ export interface TournamentPage {
    * las de cualquier audiencia, sin decir de quién son.
    */
   winnerStays: { finished: number; champions: { side: DuelSideView; count: number }[]; runs: { side: DuelSideView; run: number }[] } | null;
-  /** Participantes en orden de siembra de origen. */
+  /** Solo en «Canción por canción»: los dos discos y, desde `minPlays` jugadas, qué votó la gente en cada cruce. */
+  versus: (VersusSides & { community: (VersusCommunity & { crossings: VersusVotes[] }) | null }) | null;
+  /** Participantes en orden de siembra de origen; en «Canción por canción», de a pares (A, B, A, B…). */
   entries: DuelSideView[];
   /** En un torneo de músicos, hasta dos bandas de cada participante, por su id. */
   bands: Record<string, string[]>;
@@ -189,14 +194,16 @@ function groupByList<T extends { listId: string }>(rows: T[]): Map<string, T[]> 
 
 /** Cómo va un cuadro personal. Los participantes van por su referencia del catálogo. */
 export interface BracketProgress {
-  /** Cruces sin ganador, también los que aún no tienen participantes. */
+  /** Lo que falta: cruces sin ganador, también los que aún no tienen participantes. En «Canción por canción», además, la pregunta del empate. */
   remaining: number;
+  /** En «Canción por canción», el disco que ganó. */
   champion: string | null;
+  versus: { score: Record<VersusSide, number>; winnerSide: VersusSide | null; tied: boolean } | null;
   /** El primer cruce por elegir y quiénes son. */
   next: { stage: BracketStage; a: string; b: string } | null;
 }
 
-/** Dónde está un cruce: cuántos quedan en su ronda, la fase de grupos o, en «El que gana sigue», qué duelo es. */
+/** Dónde está un cruce: cuántos quedan en su ronda, la fase de grupos o, en «El que gana sigue» y «Canción por canción», qué duelo es. */
 export type BracketStage = number | "groups" | { duel: number; total: number };
 
 /** Campeón (ref del catálogo) de cada cuadro que lo tiene, en lote. */
@@ -205,11 +212,11 @@ export async function bracketChampions(listIds: string[]): Promise<Map<string, s
   return new Map([...progress].flatMap(([id, own]) => (own.champion ? [[id, own.champion] as const] : [])));
 }
 
-/** Avance de cada cuadro con las mismas rondas que muestra el editor, en lote: tres consultas para todos. */
+/** Avance de cada cuadro con las mismas rondas que muestra el editor, en lote: tres consultas para todos, y una más si hay «Canción por canción». */
 export async function bracketProgress(listIds: string[]): Promise<Map<string, BracketProgress>> {
   if (listIds.length === 0) return new Map();
   const [formats, items, picks] = await Promise.all([
-    db.select({ id: userList.id, format: userList.laminaFormat }).from(userList).where(inArray(userList.id, listIds)),
+    db.select({ id: userList.id, format: userList.laminaFormat, tieSide: userList.tieSide, tournamentId: userList.tournamentId }).from(userList).where(inArray(userList.id, listIds)),
     db
       .select({
         listId: userListItem.listId,
@@ -220,16 +227,26 @@ export async function bracketProgress(listIds: string[]): Promise<Map<string, Br
       .where(inArray(userListItem.listId, listIds))
       .orderBy(userListItem.listId, userListItem.position, userListItem.id),
     db
-      .select({ listId: bracketPick.listId, round: bracketPick.round, slot: bracketPick.slot, winner: bracketPick.winnerItemId })
+      .select({ listId: bracketPick.listId, round: bracketPick.round, slot: bracketPick.slot, winner: bracketPick.winnerItemId, automatic: bracketPick.automatic })
       .from(bracketPick)
       .where(inArray(bracketPick.listId, listIds)),
   ]);
   const layoutOf = new Map(formats.map((row) => [row.id, bracketLayoutOf(row.format as BracketFormat)]));
   const itemsOf = groupByList(items);
   const picksOf = groupByList(picks);
+  const versusLists = formats.filter((row) => layoutOf.get(row.id) === "versus");
+  const albums = versusLists.length
+    ? await db
+        .select({ tournamentId: tournamentSide.tournamentId, side: tournamentSide.side, ref: tournamentSide.releaseGroupId })
+        .from(tournamentSide)
+        .where(inArray(tournamentSide.tournamentId, versusLists.map((row) => row.tournamentId!)))
+    : [];
+  const versusOf = new Map(versusLists.map((row) => [row.id, row]));
   const result = new Map<string, BracketProgress>();
   for (const listId of layoutOf.keys()) {
     const own = itemsOf.get(listId) ?? [];
+    const duel = versusOf.get(listId);
+    const state = duel ? versusState(own.map((item) => item.id), picksOf.get(listId) ?? [], duel.tieSide) : null;
     const rounds = bracketRounds(
       own.map((item) => item.id),
       picksOf.get(listId) ?? [],
@@ -238,16 +255,21 @@ export async function bracketProgress(listIds: string[]): Promise<Map<string, Br
     const refOf = new Map(own.map((item) => [item.id, item.ref]));
     const open = nextOpenMatch(rounds);
     result.set(listId, {
-      remaining: rounds.flat().filter((match) => match.winner === null).length,
-      champion: refOf.get(bracketChampion(rounds) ?? "") ?? null,
+      remaining: rounds.flat().filter((match) => match.winner === null).length + (state?.tied && !state.finished ? 1 : 0),
+      champion: state
+        ? (albums.find((album) => album.tournamentId === duel!.tournamentId && album.side === state.winner)?.ref ?? null)
+        : (refOf.get(bracketChampion(rounds) ?? "") ?? null),
+      versus: state ? { score: state.score, winnerSide: state.winner, tied: state.tied } : null,
       next: open
         ? {
             stage:
               layoutOf.get(listId) === "winner_stays"
                 ? { duel: open.round, total: rounds.length }
-                : open.round === 0
-                  ? "groups"
-                  : roundMatches(rounds, open.round).length * 2,
+                : state
+                  ? { duel: open.slot + 1, total: state.total }
+                  : open.round === 0
+                    ? "groups"
+                    : roundMatches(rounds, open.round).length * 2,
             a: refOf.get(open.a!)!,
             b: refOf.get(open.b!)!,
           }
@@ -303,16 +325,23 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
   // El cuadro de origen de un torneo oficial es de la cuenta curadora y no es una jugada: no va entre los cuadros de quienes lo jugaron.
   const shown = visible.filter((bracket) => !blocked.has(bracket.ownerId) && !(row.official && bracket.id === row.originListId));
   const refs = entryRows.map((entry) => entry.ref!);
-  const [sides, bands, champions, viewerBracketId] = await Promise.all([
+  const [sides, bands, champions, viewerBracketId, albums] = await Promise.all([
     resolveSides(row.entityType, refs),
     row.instrument ? musicianBands(row.instrument, refs) : new Map<string, string[]>(),
     bracketChampions(shown.map((bracket) => bracket.id)),
     viewerId ? ownBracketInTournament(viewerId, id) : Promise.resolve(null),
+    row.format === "versus" ? versusSidesOf([id]) : new Map<string, VersusSides>(),
   ]);
   const bySeed = new Map(entryRows.flatMap((entry) => (sides.get(entry.ref!) ? [[entry.seed, sides.get(entry.ref!)!] as const] : [])));
 
+  const versusSides = albums.get(id);
+  const votes = row.format === "versus" && row.plays >= COMMUNITY_MIN_PLAYS ? ((row.result as StoredVersusResult | null)?.crossings ?? null) : null;
+  const versus: TournamentPage["versus"] = versusSides ? { ...versusSides, community: votes ? { ...versusCommunity(votes), crossings: votes } : null } : null;
+  // El ganador de una partida canción por canción es uno de los dos discos, que no está entre los participantes.
+  if (versusSides) for (const album of [versusSides.a, versusSides.b]) sides.set(album.id, album);
+
   let community: TournamentPage["community"] = null;
-  const stored = (row.result as StoredCommunityMatch[] | null) ?? null;
+  const stored = row.format === "versus" ? null : ((row.result as StoredCommunityMatch[] | null) ?? null);
   if (row.plays >= COMMUNITY_MIN_PLAYS && stored && row.championSeed && row.finalistSeed) {
     const rounds: CommunityMatchView[][] = [];
     const groupMatches: CommunityMatchView[] = [];
@@ -376,6 +405,7 @@ export async function getTournamentPage(id: string, viewerId: string | null): Pr
     community,
     stats,
     winnerStays,
+    versus,
     entries: entryRows.flatMap((entry) => (bySeed.get(entry.seed) ? [bySeed.get(entry.seed)!] : [])),
     bands: Object.fromEntries(bands),
     brackets: shown.map((bracket) => ({
@@ -398,6 +428,16 @@ export async function getTournamentShare(id: string): Promise<TournamentPage | n
 export async function tournamentHasPage(id: string): Promise<boolean> {
   const [row] = await db.select({ id: tournament.id }).from(tournament).where(and(eq(tournament.id, id), hasPage())).limit(1);
   return Boolean(row);
+}
+
+/** Los votos de cada cruce de un duelo canción por canción, si tiene página y las jugadas mínimas (add-versus-albums). */
+export async function communityCrossings(id: string): Promise<VersusVotes[] | null> {
+  const [row] = await db
+    .select({ result: tournament.result })
+    .from(tournament)
+    .where(and(eq(tournament.id, id), eq(tournament.format, "versus"), gte(tournament.plays, COMMUNITY_MIN_PLAYS), hasPage()))
+    .limit(1);
+  return (row?.result as StoredVersusResult | null)?.crossings ?? null;
 }
 
 export interface PalmaresEntry {
@@ -445,6 +485,57 @@ export interface EntityTournaments {
   players: EntityPlayerStats | null;
   /** `null` si nunca fue campeón en un cuadro terminado. */
   crownedBy: EntityCrownedBy | null;
+  /** Solo en un disco: sus duelos «Canción por canción» con página, los más jugados primero. */
+  versus: AlbumVersus[];
+}
+
+/** Un duelo canción por canción visto desde uno de sus dos discos. */
+export interface AlbumVersus {
+  tournamentId: string;
+  rival: string;
+  plays: number;
+  /** El marcador de la comunidad, desde `COMMUNITY_MIN_PLAYS` jugadas. */
+  community: { own: number; rival: number; won: boolean | null } | null;
+}
+
+const VERSUS_SHOWN = 10;
+
+async function albumVersus(albumId: string): Promise<AlbumVersus[]> {
+  const rows = await db
+    .select({ id: tournament.id, plays: tournament.plays, result: tournament.result, side: tournamentSide.side })
+    .from(tournamentSide)
+    .innerJoin(tournament, eq(tournament.id, tournamentSide.tournamentId))
+    .where(and(eq(tournamentSide.releaseGroupId, albumId), hasPage()))
+    .orderBy(desc(tournament.plays), desc(tournament.createdAt))
+    .limit(VERSUS_SHOWN);
+  const sides = await versusSidesOf(rows.map((row) => row.id));
+  return rows.flatMap((row) => {
+    const own = sides.get(row.id);
+    if (!own) return [];
+    const rival = otherSide(row.side);
+    const crossings = row.plays >= COMMUNITY_MIN_PLAYS ? (row.result as StoredVersusResult | null)?.crossings : null;
+    const community = crossings ? versusCommunity(crossings) : null;
+    return [
+      {
+        tournamentId: row.id,
+        rival: own[rival].name,
+        plays: row.plays,
+        community: community ? { own: community.score[row.side], rival: community.score[rival], won: community.winner ? community.winner === row.side : null } : null,
+      },
+    ];
+  });
+}
+
+/** El duelo «Canción por canción» con página más jugado entre dos discos, en cualquier orden. */
+export async function findVersusBetween(first: string, second: string): Promise<{ id: string; title: string | null; plays: number } | null> {
+  const hasSide = (albumId: string) => sql`EXISTS (SELECT 1 FROM tournament_side s WHERE s.tournament_id = "tournament"."id" AND s.release_group_id = ${albumId})`;
+  const [row] = await db
+    .select({ id: tournament.id, title: originTitle, plays: tournament.plays })
+    .from(tournament)
+    .where(and(eq(tournament.format, "versus"), hasSide(first), hasSide(second), hasPage()))
+    .orderBy(desc(tournament.plays), desc(tournament.createdAt))
+    .limit(1);
+  return row ?? null;
 }
 
 const CROWNED_SHOWN = 6;
@@ -459,8 +550,9 @@ export async function getEntityTournaments(
   entityId: string,
   viewerId: string | null,
 ): Promise<EntityTournaments> {
-  const presence = and(eq(tournamentEntry.ref, entityId), eq(tournament.entityType, entityType), hasPage());
-  const [rows, [count], duels] = await Promise.all([
+  // Una canción no gana ni pierde un duelo entre discos: su ficha no lo cuenta (ADR 0099).
+  const presence = and(eq(tournamentEntry.ref, entityId), eq(tournament.entityType, entityType), not(eq(tournament.format, "versus")), hasPage());
+  const [rows, [count], duels, versus] = await Promise.all([
     db
       .select({
         tournamentId: tournament.id,
@@ -491,6 +583,7 @@ export async function getEntityTournaments(
       .innerJoin(tournament, eq(tournament.id, tournamentEntry.tournamentId))
       .where(presence),
     listEntityDuels(entityType, entityId, viewerId),
+    entityType === "release-group" ? albumVersus(entityId) : Promise.resolve([]),
   ]);
   const { players, tournamentIds } = await entityPlayerStats(entityType, entityId);
   const crownedBy = players && players.champion > 0 ? await entityCrownedBy(entityId, tournamentIds, viewerId, players.champion) : null;
@@ -508,6 +601,7 @@ export async function getEntityTournaments(
     duels,
     players,
     crownedBy,
+    versus,
   };
 }
 
@@ -535,8 +629,8 @@ async function entityPlayerStats(
       and(
         eq(tournamentEntry.ref, entityId),
         eq(tournament.entityType, entityType),
-        // «El que gana sigue» no se suma: su campeón puede haber ganado un solo duelo (ADR 0098).
-        not(eq(tournament.format, "winner_stays")),
+        // «El que gana sigue» no se suma: su campeón puede haber ganado un solo duelo (ADR 0098). «Canción por canción», tampoco (ADR 0099).
+        inArray(tournament.format, ["knockout", "groups"]),
         hasPage(),
         gte(tournament.plays, COMMUNITY_MIN_PLAYS),
       ),
@@ -666,7 +760,7 @@ async function entityCrownedBy(entityId: string, tournamentIds: string[], viewer
 export async function playTournament(
   viewerId: string,
   tournamentId: string,
-  input: { title: string; fromBracketId?: string; picks?: BracketPickInput[] },
+  input: { title: string; fromBracketId?: string; picks?: BracketPickInput[]; tieSide?: VersusSide },
 ): Promise<{ bracket: BracketDetail; existing: boolean; picksDropped?: boolean }> {
   let allowed = false;
   if (input.fromBracketId) {
@@ -676,7 +770,7 @@ export async function playTournament(
   }
   if (!allowed) allowed = await tournamentHasPage(tournamentId);
   if (!allowed) throw new ApiError("TOURNAMENT_NOT_FOUND", 404, "El torneo no existe");
-  return joinTournament(viewerId, tournamentId, input.title, input.picks);
+  return joinTournament(viewerId, tournamentId, input.title, input.picks, input.tieSide ?? null);
 }
 
 /**
@@ -714,6 +808,7 @@ export async function tournamentPreviewBracket(page: TournamentPage, title: stri
       listen: listen.get(entry.id) ?? null,
     })),
     picks: [],
+    versus: page.versus ? { a: page.versus.a, b: page.versus.b, tieSide: null } : null,
   };
 }
 
