@@ -6,12 +6,12 @@ import { footprintIsEmpty, type GenreFootprint as Footprint } from "@/services/g
 
 // "Tu huella en este género" (openspec: redesign-genre-page, capability `genre-page-personal`): solo
 // con sesión y solo del propio lector. Sin actividad no muestra cifras en cero, sino la invitación a
-// empezar: por los Esenciales si el género los tiene y, si no, por la pestaña Álbumes.
+// empezar: por «Por dónde empezar» si el género la tiene y, si no, por la pestaña Álbumes.
 
 interface GenreFootprintProps {
   footprint: Footprint;
-  /** Dónde empezar: el riel de Esenciales de esta página o la pestaña Álbumes. */
-  start: { kind: "essentials"; href: string } | { kind: "albums"; href: string };
+  /** Dónde empezar: esa sección de la página o la pestaña Álbumes. */
+  start: { kind: "start"; href: string } | { kind: "albums"; href: string };
 }
 
 export function GenreFootprint({ footprint, start }: GenreFootprintProps) {
@@ -29,7 +29,7 @@ export function GenreFootprint({ footprint, start }: GenreFootprintProps) {
         <>
           <p className="font-body text-sm text-paper-muted">{t("empty")}</p>
           <Link href={start.href} className="font-data text-sm text-amber underline-offset-2 hover:underline">
-            {start.kind === "essentials" ? t("startEssentials") : t("startAlbums")}
+            {start.kind === "start" ? t("startRecords") : t("startAlbums")}
           </Link>
         </>
       ) : (
@@ -56,6 +56,7 @@ export function GenreFootprint({ footprint, start }: GenreFootprintProps) {
                   <li key={album.id} className="flex items-baseline justify-between gap-3">
                     <Link href={albumHref(null, album.title, album.id)} className="truncate font-body text-sm text-paper hover:text-amber">
                       {album.title}
+                      {album.artistName ? <span className="text-paper-muted"> · {album.artistName}</span> : null}
                     </Link>
                     <span className="shrink-0 font-data text-xs text-paper-muted">★ {formatStars(album.stars, locale)}</span>
                   </li>

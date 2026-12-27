@@ -77,21 +77,36 @@ servicio los aplica, la interfaz nunca recibe una cifra bajo el mínimo):
 | Sección | Qué muestra | Umbral |
 |---|---|---|
 | Subgéneros | ver "Subgéneros y relacionados" | subgéneros con música |
-| Esenciales | mejor valorados del subárbol (riel de 12, "Ver todo →") | álbumes con ≥ 3 valoraciones y ≥ 6 elegibles |
+| Por dónde empezar | hasta 6 discos de estudio, uno por artista, con su motivo (ver "Discos que presentan el género") | con discos de estudio |
 | Novedades | estudio y single/EP por año descendente (no usa la ventana de 90 días de Explorar: un género tiene poco catálogo) | siempre que haya |
 | Para descubrir | hasta 8 artistas con discografía corta y debut conocido, sin los que ya conoces (ver "Descubrir artistas") | desde 4 elegibles |
 | Artistas | 8 tarjetas con foto, "N álbumes del género", disco destacado y, con sesión, Seguir | siempre que haya |
 | Listas de la comunidad | carrusel de hasta 6 | listas con ≥ 3 álbumes del género |
 | Reseñas recientes | las 5 últimas reseñas visibles | siempre que haya |
 | Tu huella | solo con sesión | ver abajo |
-| Por década | barras de álbumes por década, cada una enlaza a Álbumes filtrado | desde 2 décadas |
-
+| Por década | una carátula por década, de la más antigua a la más reciente; enlaza a Álbumes con esa década y solo estudio | desde 2 décadas con discos de estudio |
 | Viene de / Géneros cercanos | relacionados, ver abajo | siempre que haya |
 | Sobre el género | primer párrafo de Wikipedia (~600 caracteres, en límite de oración), resto tras "Leer más", atribución | solo si hay texto sincronizado |
 | Créditos de las fotos | autor y licencia de los retratos de la portada y de los subgéneros (`PhotoCredits`, plegado) | si hay alguna foto |
 
-Cada riel tiene "Ver todo →" hacia su pestaña. Todo va en una sola columna, en este orden: Subgéneros, Esenciales, Tu huella, Novedades, Por década,
+Cada riel tiene "Ver todo →" hacia su pestaña. Todo va en una sola columna, en este orden: Subgéneros, Por dónde empezar, Tu huella, Novedades, Por década,
 Artistas, Para descubrir, Listas, Reseñas, Viene de, Sobre el género y Créditos.
+
+Todo disco de la página lleva el nombre de su artista principal, resuelto en una consulta por sección; sin artista, no hay línea.
+
+### Discos que presentan el género
+
+Cambio `modernize-genre-page` (`src/services/genres/records.ts`). Una regla decide el **disco destacado**: el de mayor media con ≥ 3 valoraciones; si no, uno que
+ganó un premio o está en un salón de la fama; si no, el más popular con actividad; si no, **el más antiguo**. En cada nivel, estudio antes que single/EP.
+El más reciente ya no se elige por serlo: sin valoraciones, a Pink Floyd le tocaba *The Endless River*. La usan la tarjeta de artista, «Por dónde empezar» y
+«Por década» (que además prefiere un disco con carátula).
+
+**Por dónde empezar** usa el primer nivel que llegue a su mínimo, contando un disco por artista:
+
+1. ≥ 6 discos con ≥ 3 valoraciones, por media.
+2. ≥ 4 artistas con un disco premiado o en un salón de la fama, por cantidad de premios distintos, popularidad y antigüedad. Cada uno dice cuál y el año
+   (el más antiguo si tiene varios). Una nominación no cuenta, ni el premio a una canción del disco.
+3. Con el título «Discos de estudio» y sin motivo: el disco destacado de los artistas del género, en el orden de la portada.
 
 ### Subgéneros y relacionados
 
@@ -154,7 +169,7 @@ conocido y no hay marcas ni filtro. Las señales nunca son visibles para otras p
   conocidos, el tamaño es **desconocido, no corto**.
 
 **Disco destacado.** Entre los álbumes del artista como principal, de estudio o single/EP, del género o sus subgéneros:
-el de mayor media con ≥ 3 valoraciones; si ninguno llega, el más reciente prefiriendo los de estudio sobre los single/EP.
+según la regla de "Discos que presentan el género".
 
 **Filtros y órdenes de la pestaña Artistas** (parámetros en la tabla de arriba): `pais`, `debut`, `tam=corta` y, con
 sesión, `conocidos=no`; `orden=recientes` (debut más reciente, desconocidos al final) y `orden=descubrir` (primero con
@@ -212,7 +227,7 @@ toda la tabla si se sospecha de un desfase.
   `moderation_status = 'visible'`, autor desactivado enmascarado y, con sesión, sin autores bloqueados en ninguna
   dirección.
 - **Tu huella en este género** (solo con sesión, solo del propio lector): álbumes que valoró, su media, sus 3 favoritos
-  y sus pendientes del género. Sin actividad no muestra ceros sino una invitación: a los Esenciales si el género los
+  y sus pendientes del género. Sin actividad no muestra ceros sino una invitación: a «Por dónde empezar» si el género la
   tiene y, si no, a la pestaña Álbumes.
 
 ### Sobre el género (Wikipedia)

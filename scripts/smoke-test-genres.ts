@@ -363,10 +363,10 @@ Segundo párrafo de ${title}.`,
 
     console.log("6c-bis) Página de género rediseñada (redesign-genre-page): cifras, árbol, filtros, comunidad, huella y texto");
     {
-      const { getGenreDecades } = await import("../src/services/genres/stats");
+      const { listGenreDecades } = await import("../src/services/genres/stats");
       const { listAlbumsFiltered } = await import("../src/services/discovery/discovery");
       const { albumHasGenre, albumInGenreTree, findDescendantStyleGenre } = await import("../src/services/genres/read");
-      const { getGenreEssentials, getGenreNewReleases } = await import("../src/services/genres/rails");
+      const { getGenreNewReleases } = await import("../src/services/genres/rails");
       const { listGenreLists } = await import("../src/services/genres/lists");
       const { getGenreRecentReviews } = await import("../src/services/genres/reviews");
       const { getGenreFootprint } = await import("../src/services/genres/personal");
@@ -388,8 +388,8 @@ Segundo párrafo de ${title}.`,
       await db.insert(schema.releaseGroupGenreSeed).values({ releaseGroupId: extra.id, genreId: trap, position: 0 });
 
       // --- Décadas y árbol ---
-      const rockDecades = await getGenreDecades(rock);
-      check(rockDecades.decades.length === 0 && rockDecades.allDecades.join(",") === "2000", "una sola década: sin distribución");
+      check((await listGenreDecades(rock)).join(",") === "2000", "el filtro de Álbumes ofrece las décadas con discos");
+      check((await (await import("../src/services/genres/records")).listGenreDecadeCovers(rock)).length === 0, "una sola década: sin «Por década»");
       resetGenreTreeCache();
       const trapPage = await getGenrePage("smoke-trap");
       check(trapPage?.music.albumCount === 3, "el género cuenta una vez cada álbum de su árbol (smoke-trap: 3)");
@@ -418,7 +418,6 @@ Segundo párrafo de ${title}.`,
       check((await listGenreArtists(trap, { q: "zzzz" })).artists.length === 0, "artistas: búsqueda sin resultados");
 
       // --- Rieles ---
-      check((await getGenreEssentials(trap)).length === 0, "Esenciales se omite sin álbumes con 3 valoraciones");
       const expectedNew = [extra, unlinked, linked].filter((a) => ["studio", "single_ep"].includes(a.category)).map((a) => a.id);
       check(smokeOnly(await getGenreNewReleases(trap)).map((a) => a.id).join(",") === expectedNew.join(","), "Novedades: solo estudio y single/EP, por año descendente");
 
@@ -629,13 +628,46 @@ Segundo párrafo de ${title}.`,
       check(ids(await list({ readerId: reader.id, hideKnown: true })) === idsOf(signal), "«que aún no conozco» deja solo al desconocido");
       check(ids(await list({ hideKnown: true })) === ids(all), "sin lector el filtro de conocidos se ignora");
 
+      // --- «Por dónde empezar»: nominación, premio y discos de sus artistas ---
+      const records = await import("../src/services/genres/records");
+      const noStart = await records.getGenreStart(trap);
+      check(noStart.kind === "records" && noStart.albums.length > 0, "sin valoraciones ni premios: discos de estudio de sus artistas");
+      check(noStart.albums.every((a) => a.category === "studio") && noStart.albums.some((a) => a.title === "Corta 2015"), "uno por artista, el más antiguo de estudio");
+      check(noStart.albums.filter((a) => a.title.startsWith("Corta")).length === 1, "un solo disco por artista");
+      const prized = await db
+        .select({ id: schema.releaseGroup.id })
+        .from(schema.releaseGroup)
+        .where(inArray(schema.releaseGroup.title, ["Corta 2018", "Grande 1993", "Parcial 2022", "Señal 2024"]));
+      const [edition] = await db.select({ id: schema.awardCategoryEdition.id }).from(schema.awardCategoryEdition).limit(1);
+      if (edition) {
+        const nominations = await db
+          .insert(schema.awardNomination)
+          .values(prized.map((rg, i) => ({ categoryEditionId: edition.id, won: false, nomineeText: "Nominación (smoke)", releaseGroupId: rg.id, sortOrder: 30000 + i })))
+          .returning({ id: schema.awardNomination.id });
+        const nominationIds = nominations.map((n) => n.id);
+        try {
+          check((await records.getGenreStart(trap)).kind === "records", "una nominación sin premio no cuenta");
+          await db.update(schema.awardNomination).set({ won: true }).where(inArray(schema.awardNomination.id, nominationIds));
+          const honored = await records.getGenreStart(trap);
+          check(honored.kind === "honored" && honored.albums.length === 4 && honored.honors.size === 4, "cuatro artistas premiados: la sección muestra sus discos con el premio");
+          check((await records.featuredAlbums(trap, [short.id])).get(short.id)?.title === "Corta 2018", "un disco premiado es el destacado antes que el más antiguo");
+        } finally {
+          await db.delete(schema.awardNomination).where(inArray(schema.awardNomination.id, nominationIds));
+        }
+      } else console.log("   (sin premios cargados: se omiten las comprobaciones del nivel de premiados)");
+      // Portada propia para comprobar que la década prefiere un disco con carátula aunque haya uno anterior sin ella.
+      await db.update(schema.releaseGroup).set({ coverThumbUrl: "https://coverartarchive.org/smoke-250.jpg" }).where(eq(schema.releaseGroup.title, "Grande 1995"));
+      const covers = await records.listGenreDecadeCovers(trap);
+      check(covers.map((c) => c.decade).join(",") === [...new Set(covers.map((c) => c.decade))].sort((a, b) => a - b).join(","), "décadas de la más antigua a la más reciente");
+      check(covers.find((c) => c.decade === 1990)?.album.title === "Grande 1995", "la carátula de la década es de un disco que la tiene");
+
       // --- Disco destacado ---
       const rater = [await mkUser3("rater1"), await mkUser3("rater2"), await mkUser3("rater3")];
       for (const [i, u] of rater.entries()) await db.insert(schema.rating).values({ userId: u.id, releaseGroupId: signalOld.id, stars: ["4", "4", "3.5"][i]! });
       const featured = new Map((await list()).map((a) => [a.id, a.featuredAlbum?.title]));
       check(featured.get(signal.id) === "Señal 2019", "con comunidad (3 valoraciones, media 3,8) el destacado es el mejor valorado aunque haya uno más reciente");
-      check(featured.get(short.id) === "Corta 2021", "sin valoraciones: el de estudio más reciente, aunque haya un single más nuevo");
-      check(featured.get(comp.id) === "Recopilaciones estudio 2014", "las recopilaciones nunca son el disco destacado");
+      check(featured.get(short.id) === "Corta 2015", "sin valoraciones ni premios: el de estudio más antiguo, nunca el más nuevo por serlo");
+      check(featured.get(comp.id) === "Recopilaciones estudio 2012", "las recopilaciones nunca son el disco destacado");
       check(featured.get(unexplored.id) === undefined, "sin álbumes no hay disco destacado");
 
       // --- Orden «descubrir» y riel ---

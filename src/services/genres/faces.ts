@@ -47,12 +47,11 @@ export interface GenreFaces {
 type FaceRow = { genreId: string; usable: boolean; rank: number; usableRank: number } & ArtistPortrait & Record<string, unknown>;
 
 /**
- * Una consulta para el género y todos los que se muestran con él. Cuenta quien tiene el género, o un descendiente, entre sus primeros. Antes
- * quien tiene un disco de estudio propio: sin eso, un músico de sesión con pocos géneros encabezaría la lista de otros.
+ * CTE `sub` y `ranked(root_id, artist_id, usable, rn)`: los artistas de cada género, en su orden. Va tras `WITH RECURSIVE`. Cuenta quien tiene el género,
+ * o un descendiente, entre sus primeros. Antes quien tiene un disco de estudio propio: sin eso, un músico de sesión con pocos géneros encabezaría la
+ * lista de otros.
  */
-async function queryFaces(genreId: string, ids: readonly string[]): Promise<FaceRow[]> {
-  const rows = await db.execute<FaceRow>(sql`
-    WITH RECURSIVE ${subtreesOf([genreId, ...ids])}, top AS MATERIALIZED (
+export const artistRanking = (ids: readonly string[]) => sql`${subtreesOf(ids)}, top AS MATERIALIZED (
       SELECT s.artist_id, s.genre_id, row_number() OVER (PARTITION BY s.artist_id ORDER BY s.position) AS rn
       FROM artist_genre_seed s
       JOIN genre g ON g.id = s.genre_id AND g.kind = 'style'
@@ -78,7 +77,12 @@ async function queryFaces(genreId: string, ids: readonly string[]): Promise<Face
       FROM members m
       JOIN weight w ON w.artist_id = m.artist_id
       JOIN artist a ON a.id = m.artist_id
-    ), both_ranks AS (
+    )`;
+
+/** Una consulta para el género y todos los que se muestran con él. */
+async function queryFaces(genreId: string, ids: readonly string[]): Promise<FaceRow[]> {
+  const rows = await db.execute<FaceRow>(sql`
+    WITH RECURSIVE ${artistRanking([genreId, ...ids])}, both_ranks AS (
       SELECT r.*, row_number() OVER (PARTITION BY r.root_id, r.usable ORDER BY r.rn) AS usable_rn FROM ranked r
     )
     SELECT r.root_id AS "genreId", r.usable, r.rn::int AS "rank", r.usable_rn::int AS "usableRank", ${portraitColumns}

@@ -5,7 +5,8 @@ import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-
 import { escapeLike } from "@/services/catalog/search/normalize";
 import { artistFollowingCondition, artistKnownCondition } from "./artist-known";
 import { DISCOVER_MAX_ALBUMS, DISCOVER_MIN_AVG, GENRE_PAGE_SIZE, MIN_RATINGS_PER_ALBUM } from "./constants";
-import { albumInGenreTreeOnce, genreWithDescendants } from "./read";
+import { genreWithDescendants } from "./read";
+import { featuredAlbums, type GenreFeaturedAlbum } from "./records";
 
 // Artistas de un género (openspec: redesign-genre-page y add-genre-artist-discovery, capabilities
 // `genre-pages`, `genre-page-catalog` y `genre-artist-discovery`): los que tienen el género o un
@@ -23,12 +24,6 @@ import { albumInGenreTreeOnce, genreWithDescendants } from "./read";
 
 export const GENRE_ARTIST_SORTS = ["albums", "followed", "az", "recent", "discover"] as const;
 export type GenreArtistSort = (typeof GENRE_ARTIST_SORTS)[number];
-
-export interface GenreFeaturedAlbum {
-  id: string;
-  title: string;
-  year: number | null;
-}
 
 export interface GenreArtist {
   id: string;
@@ -129,29 +124,6 @@ function artistOrder(sort: GenreArtistSort): SQL {
 
 function idList(ids: string[]): SQL {
   return sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
-}
-
-/** Disco destacado de cada artista de la página (una consulta para todos). */
-async function featuredAlbums(genreId: string, artistIds: string[]): Promise<Map<string, GenreFeaturedAlbum>> {
-  if (artistIds.length === 0) return new Map();
-  const rows = await db.execute<{ artist_id: string; id: string; title: string; year: number | null }>(sql`
-    SELECT DISTINCT ON (fc.artist_id) fc.artist_id, release_group.id, release_group.title, release_group.first_release_year AS year
-    FROM credit fc
-    JOIN release_group ON release_group.id = fc.release_group_id
-    LEFT JOIN LATERAL (
-      SELECT count(*)::int AS n, avg(fr.stars) AS avg FROM rating fr WHERE fr.release_group_id = release_group.id
-    ) rt ON TRUE
-    WHERE fc.artist_id IN (${idList(artistIds)}) AND fc.role = 'primary'
-      AND release_group.category IN ('studio', 'single_ep') AND release_group.discography_unlisted_at IS NULL
-      AND ${albumInGenreTreeOnce(genreId)}
-    ORDER BY fc.artist_id,
-             (rt.n >= ${MIN_RATINGS_PER_ALBUM}) DESC,
-             CASE WHEN rt.n >= ${MIN_RATINGS_PER_ALBUM} THEN rt.avg END DESC NULLS LAST,
-             (release_group.category = 'studio') DESC,
-             release_group.first_release_year DESC NULLS LAST,
-             release_group.id ASC
-  `);
-  return new Map(rows.map((r) => [r.artist_id, { id: r.id, title: r.title, year: r.year === null ? null : Number(r.year) }]));
 }
 
 /** Marcas personales de los artistas de la página: solo con lector, solo de ese lector. */

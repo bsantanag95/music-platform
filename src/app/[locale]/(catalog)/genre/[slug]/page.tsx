@@ -10,12 +10,12 @@ import {
   GenreArtistsSection,
   GenreDiscoverSection,
   GenreDecadesSection,
-  GenreEssentialsSection,
   GenreFootprintSection,
   GenreListsPreviewSection,
   GenreListsSection,
   GenreNewReleasesSection,
   GenreReviewsSection,
+  GenreStartSection,
 } from "@/components/genres/page/GenrePageSections";
 import { GenreComesFrom, GenreNearby, GenreSubgenres } from "@/components/genres/page/GenreSubgenres";
 import { GenreSubgenresView } from "@/components/genres/page/GenreSubgenresView";
@@ -165,7 +165,7 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
                 tabHref={genrePageHref(data.genre.slug, query, { tab: "subgenres", q: "" })}
               />
               <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                <GenreEssentialsSection {...context} />
+                <GenreStartSection {...context} />
               </Suspense>
               {authenticated && (
                 <Suspense fallback={null}>

@@ -572,4 +572,7 @@ mira `performance.now()`/`hrtime`):
   migración `0060` (herencia de géneros materializada, ADR 0028) también compara, sobre todo el catálogo, la vista
   `release_group_effective_genre` con su definición anterior (diferencia vacía en ambos sentidos) y ejercita los
   triggers de `credit`, `artist_genre_seed` y `genre.kind`; crea álbumes `…-7501`/`…-7502` y los borra al terminar.
+  Desde `modernize-genre-page` inserta además cuatro nominaciones `Nominación (smoke)` en una edición de premio existente (si no hay premios cargados, omite
+  esa parte) y las borra enseguida; si se interrumpió: `DELETE FROM award_nomination WHERE nominee_text = 'Nominación (smoke)';`. Verifica los niveles de
+  «Por dónde empezar», que una nominación no cuenta y la carátula de cada década.
   Necesita la migración `0060` aplicada.

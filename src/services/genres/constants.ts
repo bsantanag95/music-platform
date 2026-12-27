@@ -10,11 +10,17 @@ export { MIN_ALBUMS_FOR_SECTION, MIN_RATINGS_PER_ALBUM, COMMUNITY_MIN_COUNT };
 /** Una lista cuenta como "del género" si tiene al menos tantos álbumes del subárbol. */
 export const GENRE_LIST_MIN_ALBUMS = 3;
 
-/** "Por década" y "década de auge" solo con álbumes en al menos tantas décadas. */
+/** "Por década" solo con álbumes de estudio en al menos tantas décadas. */
 export const GENRE_DECADES_MIN = 2;
 
 /** Tope de cada riel del Resumen (igual que los rieles de Explorar). */
 export const GENRE_RAIL_SIZE = RAIL_SIZE;
+
+/** Discos en «Por dónde empezar» (openspec: modernize-genre-page). */
+export const GENRE_START_SIZE = 6;
+
+/** El nivel de premiados se usa con al menos tantos artistas. El de valorados exige la sección llena. */
+export const GENRE_START_MIN_HONORED = 4;
 
 /** Artistas en el Resumen. */
 export const GENRE_OVERVIEW_ARTISTS = 8;

@@ -13,7 +13,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 describe("GenreFootprint", () => {
-  const start = { kind: "essentials" as const, href: "/genre/shoegaze#genre-essentials" };
+  const start = { kind: "start" as const, href: "/genre/shoegaze#genre-start" };
 
   it("muestra álbumes valorados, media, pendientes y los favoritos enlazados", () => {
     renderWithIntl(
@@ -24,8 +24,8 @@ describe("GenreFootprint", () => {
           averageStars: 3.9,
           pendingCount: 2,
           favorites: [
-            { id: "a", title: "Souvlaki", stars: 5 },
-            { id: "b", title: "Loveless", stars: 4.5 },
+            { id: "a", title: "Souvlaki", artistName: "Slowdive", stars: 5 },
+            { id: "b", title: "Loveless", artistName: null, stars: 4.5 },
           ],
         }}
       />,
@@ -33,7 +33,8 @@ describe("GenreFootprint", () => {
     expect(screen.getByText(/7 álbumes valorados/)).toBeInTheDocument();
     expect(screen.getByText(/tu media: 3,9/)).toBeInTheDocument();
     expect(screen.getByText("2 álbumes pendientes")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Souvlaki" })).toHaveAttribute("href", expect.stringMatching(/^\/es\/album\//));
+    expect(screen.getByRole("link", { name: /^Souvlaki.*Slowdive$/ })).toHaveAttribute("href", expect.stringMatching(/^\/es\/album\//));
+    expect(screen.getByRole("link", { name: "Loveless" })).toBeInTheDocument();
     expect(screen.queryByText(/Todavía no has valorado/)).toBeNull();
   });
 
@@ -44,14 +45,14 @@ describe("GenreFootprint", () => {
     expect(screen.queryByText("Tus favoritos")).toBeNull();
   });
 
-  it("sin actividad invita a empezar por los Esenciales", () => {
+  it("sin actividad invita a empezar por los discos de «Por dónde empezar»", () => {
     renderWithIntl(<GenreFootprint start={start} footprint={{ ratedCount: 0, averageStars: null, pendingCount: 0, favorites: [] }} />);
     expect(screen.getByText(/Todavía no has valorado ni guardado/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Empieza por los Esenciales" })).toHaveAttribute("href", "/es/genre/shoegaze#genre-essentials");
+    expect(screen.getByRole("link", { name: "Empieza por estos discos" })).toHaveAttribute("href", "/es/genre/shoegaze#genre-start");
     expect(screen.queryByText(/\b0 álbumes/)).toBeNull();
   });
 
-  it("sin actividad y sin Esenciales invita a la pestaña Álbumes", () => {
+  it("sin actividad y sin punto de partida invita a la pestaña Álbumes", () => {
     renderWithIntl(
       <GenreFootprint
         start={{ kind: "albums", href: "/genre/shoegaze?tab=albums" }}

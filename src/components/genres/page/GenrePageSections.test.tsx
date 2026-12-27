@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parseGenreParams } from "@/services/genres/page-params";
 
 const mocks = vi.hoisted(() => ({
-  essentials: vi.fn(),
+  start: vi.fn(),
   news: vi.fn(),
   artists: vi.fn(),
   facets: vi.fn(),
@@ -22,9 +22,10 @@ const mocks = vi.hoisted(() => ({
   exactCondition: { cond: "exact" },
 }));
 
-vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => Object.assign((key: string, values?: { award: string; year: string }) => (values ? `${values.award}, ${values.year}` : key), { has: (key: string) => key === "names.grammy" }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }));
-vi.mock("@/services/genres/rails", () => ({ getGenreEssentials: mocks.essentials, getGenreNewReleases: mocks.news }));
+vi.mock("@/services/genres/rails", () => ({ getGenreNewReleases: mocks.news }));
+vi.mock("@/services/genres/records", () => ({ getGenreStart: mocks.start, listGenreDecadeCovers: vi.fn() }));
 vi.mock("@/services/genres/artists", () => ({ listGenreArtists: mocks.artists, listGenreArtistFacets: mocks.facets }));
 vi.mock("@/services/genres/artist-discovery", () => ({
   getGenreDiscoverArtists: mocks.discover,
@@ -33,7 +34,7 @@ vi.mock("@/services/genres/artist-discovery", () => ({
 vi.mock("@/services/genres/artist-prefetch", () => ({ scheduleGenreArtistsDiscographySync: mocks.prefetch }));
 vi.mock("./GenreDiscoverRail", () => ({ GenreDiscoverRail: () => null }));
 vi.mock("./GenreArtistsView", () => ({ GenreArtistsView: () => null }));
-vi.mock("@/services/genres/stats", () => ({ getGenreDecades: mocks.stats }));
+vi.mock("@/services/genres/stats", () => ({ listGenreDecades: mocks.stats }));
 vi.mock("@/services/genres/personal", () => ({ getGenreFootprint: mocks.footprint }));
 vi.mock("./GenreFootprint", () => ({ GenreFootprint: () => null }));
 vi.mock("@/services/genres/lists", () => ({ listGenreLists: mocks.lists }));
@@ -60,7 +61,7 @@ vi.mock("@/components/discovery/AlbumRail", () => ({ AlbumRail: () => null }));
 
 const {
   GenreAlbumsSection,
-  GenreEssentialsSection,
+  GenreStartSection,
   GenreNewReleasesSection,
   GenreArtistsPreviewSection,
   GenreListsPreviewSection,
@@ -90,15 +91,15 @@ const base = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.listAlbumsFiltered.mockResolvedValue({ albums: [], hasNext: false, page: 1, pageSize: 24 });
-  mocks.stats.mockResolvedValue({ allDecades: [1990, 1980], decades: [] });
+  mocks.stats.mockResolvedValue([1990, 1980]);
   mocks.primary.mockResolvedValue({ releaseGroups: new Map(), recordings: new Map() });
   mocks.findDescendant.mockResolvedValue(null);
 });
 
 describe("secciones del Resumen: se omiten bajo su umbral", () => {
-  it("Esenciales no se renderiza si el servicio devuelve []", async () => {
-    mocks.essentials.mockResolvedValue([]);
-    await expect(GenreEssentialsSection(base)).resolves.toBeNull();
+  it("«Por dónde empezar» no se renderiza sin discos", async () => {
+    mocks.start.mockResolvedValue({ kind: "records", albums: [], honors: new Map() });
+    await expect(GenreStartSection(base)).resolves.toBeNull();
   });
 
   it("Novedades no se renderiza sin álbumes", async () => {
@@ -111,10 +112,22 @@ describe("secciones del Resumen: se omiten bajo su umbral", () => {
     await expect(GenreArtistsPreviewSection(base)).resolves.toBeNull();
   });
 
-  it("Esenciales y Novedades se renderizan con álbumes", async () => {
-    mocks.essentials.mockResolvedValue([{ id: "a" }]);
+  it("«Por dónde empezar» lleva artista y premio; sin motivo se titula de otro modo", async () => {
+    mocks.primary.mockResolvedValue({ releaseGroups: new Map([["a", { id: "x", name: "Slowdive" }]]), recordings: new Map() });
+    mocks.start.mockResolvedValue({ kind: "honored", albums: [{ id: "a" }], honors: new Map([["a", { slug: "grammy", year: 1999 }]]) });
+    const honored = (await GenreStartSection(base)) as { props: Record<string, unknown> };
+    expect(honored.props).toMatchObject({
+      heading: "heading",
+      artistNames: { a: "Slowdive" },
+      notes: { a: "names.grammy, 1999" },
+      seeAll: { href: "/genre/shoegaze?tab=albums&tipo=studio" },
+    });
+    mocks.start.mockResolvedValue({ kind: "records", albums: [{ id: "a" }], honors: new Map() });
+    expect(((await GenreStartSection(base)) as { props: Record<string, unknown> }).props).toMatchObject({ heading: "recordsHeading", notes: {} });
+  });
+
+  it("Novedades se renderiza con álbumes", async () => {
     mocks.news.mockResolvedValue([{ id: "b" }]);
-    await expect(GenreEssentialsSection(base)).resolves.not.toBeNull();
     await expect(GenreNewReleasesSection(base)).resolves.not.toBeNull();
   });
 });
@@ -182,14 +195,14 @@ describe("GenreFootprintSection", () => {
     expect(mocks.footprint).not.toHaveBeenCalled();
   });
 
-  it("con sesión pide la huella de la persona; con Esenciales la invitación va al riel, sin ellos a Álbumes", async () => {
+  it("con sesión pide la huella de la persona; con un punto de partida la invitación va a esa sección, sin él a Álbumes", async () => {
     mocks.footprint.mockResolvedValue({ ratedCount: 0, averageStars: null, favorites: [], pendingCount: 0 });
-    mocks.essentials.mockResolvedValue([{ id: "a" }]);
-    const withEssentials = (await GenreFootprintSection({ ...base, readerId: "u1" })) as { props: { start: { kind: string; href: string } } };
+    mocks.start.mockResolvedValue({ kind: "rated", albums: [{ id: "a" }], honors: new Map() });
+    const withStart = (await GenreFootprintSection({ ...base, readerId: "u1" })) as { props: { start: { kind: string; href: string } } };
     expect(mocks.footprint).toHaveBeenCalledWith("u1", "g1");
-    expect(withEssentials.props.start).toEqual({ kind: "essentials", href: "/genre/shoegaze#genre-essentials" });
+    expect(withStart.props.start).toEqual({ kind: "start", href: "/genre/shoegaze#genre-start" });
 
-    mocks.essentials.mockResolvedValue([]);
+    mocks.start.mockResolvedValue({ kind: "records", albums: [{ id: "a" }], honors: new Map() });
     const without = (await GenreFootprintSection({ ...base, readerId: "u1" })) as { props: { start: { kind: string; href: string } } };
     expect(without.props.start).toEqual({ kind: "albums", href: "/genre/shoegaze?tab=albums" });
   });

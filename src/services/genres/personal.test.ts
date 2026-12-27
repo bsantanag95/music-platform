@@ -28,6 +28,9 @@ vi.mock("@/db", () => ({
     },
   },
 }));
+vi.mock("@/services/catalog/primary-artists", () => ({
+  resolvePrimaryArtists: async () => ({ releaseGroups: new Map([["a", { id: "x", name: "Slowdive" }]]), recordings: new Map() }),
+}));
 vi.mock("./read", () => ({ albumInGenreTreeOnce: () => ({ queryChunks: [] }) }));
 
 const { footprintIsEmpty, getGenreFootprint } = await import("./personal");
@@ -52,8 +55,8 @@ describe("getGenreFootprint", () => {
       ratedCount: 7,
       averageStars: 3.9,
       favorites: [
-        { id: "a", title: "Souvlaki", stars: 5 },
-        { id: "b", title: "Loveless", stars: 4.5 },
+        { id: "a", title: "Souvlaki", artistName: "Slowdive", stars: 5 },
+        { id: "b", title: "Loveless", artistName: null, stars: 4.5 },
       ],
       pendingCount: 2,
     });

@@ -25,6 +25,8 @@ interface AlbumCardProps {
   artistName?: string;
   /** Cifra del riel sobre la carátula ("★ 4,3", "12 reseñas"): lo que ubica al disco en esa sección. */
   stat?: React.ReactNode;
+  /** Por qué está en esta sección ("Salón de la Fama de los Grammy, 1999"), bajo la línea de datos. */
+  note?: string;
 }
 
 // Tarjeta de álbum de Explorar. Usa `Link` de next-intl para preservar el locale activo. El
@@ -41,6 +43,7 @@ export function AlbumCard({
   releaseDateLabel,
   artistName,
   stat,
+  note,
 }: AlbumCardProps) {
   const t = useTranslations("lists");
   const tCollection = useTranslations("collection");
@@ -115,6 +118,7 @@ export function AlbumCard({
                 ? `${releaseGroup.firstReleaseYear} · ${categoryLabel}`
                 : categoryLabel}
           </p>
+          {note ? <p className="mt-1 text-pretty font-body text-xs text-paper">{note}</p> : null}
         </div>
       </Link>
       <AlbumQuickActions

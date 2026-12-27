@@ -112,7 +112,7 @@ export function GenreListsPreview({
 }
 
 /** Reseñas recientes de álbumes del género. Se omite sin reseñas. */
-export function GenreRecentReviews({ reviews }: { reviews: ReviewDetail[] }) {
+export function GenreRecentReviews({ reviews, artistNames = {} }: { reviews: ReviewDetail[]; artistNames?: Record<string, string> }) {
   const t = useTranslations("catalog.genres.page.reviews");
   const tSocial = useTranslations("catalog.social");
   const format = useFormatter();
@@ -139,6 +139,7 @@ export function GenreRecentReviews({ reviews }: { reviews: ReviewDetail[] }) {
                 <Link href={albumHref(null, album.title, album.id)} className="truncate font-display text-sm text-paper hover:text-amber">
                   {album.title}
                 </Link>
+                {artistNames[album.id] ? <p className="truncate font-body text-xs text-paper-muted">{artistNames[album.id]}</p> : null}
                 <Link
                   href={reviewHref(review.user.username, album.title, review.id)}
                   scroll={false}

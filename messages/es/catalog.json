@@ -1749,14 +1749,20 @@
         "under": "En {genres}",
         "clear": "Limpiar búsqueda"
       },
+      "start": {
+        "heading": "Por dónde empezar",
+        "recordsHeading": "Discos de estudio",
+        "seeAll": "Ver todos",
+        "honor": "{award}, {year}"
+      },
       "rails": {
-        "essentialsHeading": "Esenciales",
         "newReleasesHeading": "Novedades",
         "seeAll": "Ver todo"
       },
       "decades": {
         "heading": "Por década",
-        "barLabel": "{decade}s: {count, plural, one {# álbum} other {# álbumes}}"
+        "label": "{decade}s",
+        "linkLabel": "Discos de estudio de los años {decade}"
       },
       "artists": {
         "heading": "Artistas",
@@ -1838,7 +1844,7 @@
       "footprint": {
         "heading": "Tu huella en este género",
         "empty": "Todavía no has valorado ni guardado nada de este género.",
-        "startEssentials": "Empieza por los Esenciales",
+        "startRecords": "Empieza por estos discos",
         "startAlbums": "Explora los álbumes del género",
         "rated": "{count, plural, one {# álbum valorado} other {# álbumes valorados}}",
         "average": "tu media: {average}",

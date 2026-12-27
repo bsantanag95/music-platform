@@ -26,11 +26,11 @@
 
 ## 5. Discos
 
-- [ ] 5.1 Disco destacado con la regla nueva, compartida (D10)
-- [ ] 5.2 «Por dónde empezar» con sus tres niveles y el motivo de cada premio (D9)
-- [ ] 5.3 Por década con discos de estudio y carátula (D11)
-- [ ] 5.4 Artista en los discos de la pestaña Álbumes y del Resumen, en lote
-- [ ] 5.5 Tests: cada nivel y su mínimo, nominación que no cuenta, un disco por artista, Pink Floyd sin valoraciones no da el más nuevo
+- [x] 5.1 Disco destacado con la regla nueva, compartida (D10)
+- [x] 5.2 «Por dónde empezar» con sus tres niveles y el motivo de cada premio (D9)
+- [x] 5.3 Por década con discos de estudio y carátula (D11)
+- [x] 5.4 Artista en los discos de la pestaña Álbumes y del Resumen, en lote
+- [x] 5.5 Tests: cada nivel y su mínimo, nominación que no cuenta, un disco por artista, Pink Floyd sin valoraciones no da el más nuevo
 
 ## 6. Resto del Resumen
 

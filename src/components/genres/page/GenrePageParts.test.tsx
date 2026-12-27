@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
+import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 import { parseGenreParams } from "@/services/genres/page-params";
 import { GenreArtistCard } from "./GenreArtistCard";
-import { GenreDecadeBars } from "./GenreDecadeBars";
+import { GenreDecades } from "./GenreDecades";
 import { GenreHeader, primaryFamily } from "./GenreHeader";
 import { GenrePagination } from "./GenrePagination";
 import { GenreTabs } from "./GenreTabs";
@@ -96,27 +97,19 @@ describe("GenreTabs", () => {
   });
 });
 
-describe("GenreDecadeBars", () => {
+describe("GenreDecades", () => {
   const params = parseGenreParams({});
+  const album = { id: "a", coverThumbUrl: null, coverResolved: true } as ReleaseGroup;
 
-  it("cada década enlaza a la pestaña Álbumes filtrada y dice su cantidad", () => {
-    renderWithIntl(
-      <GenreDecadeBars
-        slug="shoegaze"
-        params={params}
-        decades={[
-          { decade: 1990, count: 5 },
-          { decade: 1980, count: 12 },
-        ]}
-      />,
-    );
-    const link = screen.getByRole("link", { name: "1980s: 12 álbumes" });
-    expect(link).toHaveAttribute("href", "/es/genre/shoegaze?tab=albums&decada=1980");
-    expect(screen.getByRole("link", { name: "1990s: 5 álbumes" })).toBeInTheDocument();
+  it("cada década enlaza a sus discos de estudio y se nombra con la década", () => {
+    renderWithIntl(<GenreDecades slug="shoegaze" params={params} decades={[{ decade: 1980, album }, { decade: 1990, album }]} />);
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["1980s", "1990s"]);
+    expect(screen.getByRole("link", { name: "Discos de estudio de los años 1980" })).toHaveAttribute("href", "/es/genre/shoegaze?tab=albums&tipo=studio&decada=1980");
   });
 
   it("sin décadas no renderiza nada", () => {
-    const { container } = renderWithIntl(<GenreDecadeBars slug="shoegaze" params={params} decades={[]} />);
+    const { container } = renderWithIntl(<GenreDecades slug="shoegaze" params={params} decades={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { rating, releaseGroup, wantToListenEntry } from "@/db/schema";
+import { resolvePrimaryArtists } from "@/services/catalog/primary-artists";
 import { FOOTPRINT_FAVORITES, type GenreFootprint } from "./footprint";
 import { albumInGenreTreeOnce } from "./read";
 
@@ -32,11 +33,12 @@ export async function getGenreFootprint(userId: string, genreId: string): Promis
       .where(and(eq(wantToListenEntry.userId, userId), tree)),
   ]);
 
+  const artists = top.length > 0 ? (await resolvePrimaryArtists({ releaseGroupIds: top.map((row) => row.id) })).releaseGroups : new Map<string, { name: string }>();
   const rated = Number(totals[0]?.ratedCount ?? 0);
   return {
     ratedCount: rated,
     averageStars: rated > 0 ? (totals[0]?.averageStars ?? null) : null,
-    favorites: top.map((row) => ({ id: row.id, title: row.title, stars: Number(row.stars) })),
+    favorites: top.map((row) => ({ id: row.id, title: row.title, artistName: artists.get(row.id)?.name ?? null, stars: Number(row.stars) })),
     pendingCount: Number(pending[0]?.pendingCount ?? 0),
   };
 }

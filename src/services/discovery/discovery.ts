@@ -680,6 +680,14 @@ function inScoreOrder<T extends { id: string }>(result: PopularResult, found: T[
   return items.length > 0 ? { window: result.window, items } : null;
 }
 
+/** Álbumes por id, en el orden pedido; los que ya no existen se descartan. */
+export async function listAlbumsByIds(ids: readonly string[]): Promise<ReleaseGroup[]> {
+  if (ids.length === 0) return [];
+  const rows = await db.select(albumColumns).from(releaseGroup).where(inArray(releaseGroup.id, [...ids]));
+  const byId = new Map(rows.map((row) => [row.id, serializeAlbum(row)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
 async function hydrateAlbums(result: PopularResult | null): Promise<PopularTab<PopularAlbum> | null> {
   if (!result) return null;
   const rows = await db

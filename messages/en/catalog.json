@@ -1749,14 +1749,20 @@
         "under": "In {genres}",
         "clear": "Clear search"
       },
+      "start": {
+        "heading": "Where to start",
+        "recordsHeading": "Studio albums",
+        "seeAll": "See all",
+        "honor": "{award}, {year}"
+      },
       "rails": {
-        "essentialsHeading": "Essentials",
         "newReleasesHeading": "New releases",
         "seeAll": "See all"
       },
       "decades": {
         "heading": "By decade",
-        "barLabel": "{decade}s: {count, plural, one {# album} other {# albums}}"
+        "label": "{decade}s",
+        "linkLabel": "Studio albums from the {decade}s"
       },
       "artists": {
         "heading": "Artists",
@@ -1838,7 +1844,7 @@
       "footprint": {
         "heading": "Your footprint in this genre",
         "empty": "You haven't rated or saved anything from this genre yet.",
-        "startEssentials": "Start with the Essentials",
+        "startRecords": "Start with these albums",
         "startAlbums": "Explore the albums of the genre",
         "rated": "{count, plural, one {# album rated} other {# albums rated}}",
         "average": "your average: {average}",
