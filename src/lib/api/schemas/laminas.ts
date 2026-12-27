@@ -5,10 +5,12 @@
 
 import { z } from "zod";
 import { BRACKET_LAYOUTS } from "@/lib/brackets/seed";
+import { VERSUS_MAX, VERSUS_MIN, VERSUS_SIDES } from "@/lib/brackets/versus";
 import { ENTRY_ORDERS } from "@/lib/brackets/winner-stays";
 import { INSTRUMENTS } from "@/lib/musicians";
 import { TIER_COUNT, TIER_ITEM_IMAGE_TITLE_MAX, TIER_ITEM_NAME_MAX } from "@/lib/laminas/tiers";
 import { DiaryAudienceSchema } from "./common";
+import { DuelSideViewSchema } from "./duels";
 import { ListenLinkSchema } from "./listen-links";
 
 // Láminas Top N (openspec: add-top-n-lamina-phase1).
@@ -180,6 +182,10 @@ export type BracketFace = z.infer<typeof BracketFaceSchema>;
 // Torneo de músicos (add-musician-tournaments): el instrumento es del torneo; `bands`, hasta dos bandas donde cada uno lo toca.
 export const InstrumentSchema = z.enum(INSTRUMENTS);
 export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema, bands: z.array(z.string()).max(2), listen: ListenLinkSchema.nullable() });
+// «Canción por canción» (add-versus-albums): un disco como lado, con el color de su campo y el del texto que va encima.
+export const VersusSideSchema = z.enum(VERSUS_SIDES);
+export const VersusSideViewSchema = DuelSideViewSchema.extend({ ink: z.string() });
+export type VersusSideView = z.infer<typeof VersusSideViewSchema>;
 export const BracketDetailSchema = z.object({
   id: z.uuid(),
   kind: z.literal("bracket"),
@@ -203,6 +209,8 @@ export const BracketDetailSchema = z.object({
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),
   picks: z.array(BracketPickViewSchema).max(127),
+  // Solo en «Canción por canción»: los dos discos y con cuál se quedó la persona si empató. `items` va de a pares (A, B, A, B…).
+  versus: z.object({ a: VersusSideViewSchema, b: VersusSideViewSchema, tieSide: VersusSideSchema.nullable() }).nullable(),
 });
 export type BracketDetail = z.infer<typeof BracketDetailSchema>;
 export type BracketItem = z.infer<typeof BracketItemSchema>;
@@ -216,6 +224,8 @@ export const PlayTournamentRequestSchema = z.object({
   fromBracketId: z.uuid().optional(),
   // Lo jugado sin sesión (add-anonymous-tournament-play): el ganador es el participante del torneo, no un ítem del cuadro.
   picks: z.array(BracketPickSchema).max(127).optional(),
+  // Con quién se quedó en un empate de «Canción por canción».
+  tieSide: VersusSideSchema.optional(),
 });
 // `picksDropped`: las elecciones de `picks` no encajaron con el torneo y el cuadro quedó sin ellas.
 export const PlayTournamentResponseSchema = z.object({ bracket: BracketDetailSchema, existing: z.boolean(), picksDropped: z.boolean().optional() });
@@ -236,7 +246,7 @@ export const CreateBracketRequestSchema = z.object({
   // Ya no se pide (add-bracket-byes): sale de cuántos participantes hay. Se acepta y se ignora por clientes viejos.
   size: BracketSizeSchema.optional(),
   // Sin él, eliminación directa (los clientes de la fase 1).
-  layout: BracketLayoutSchema.optional(),
+  layout: BracketLayoutSchema.exclude(["versus"]).optional(),
   // Solo en «El que gana sigue»; sin él, al azar.
   entryOrder: EntryOrderSchema.optional(),
   // Armarlo como torneo oficial de la página: solo con `editorial.publish` (add-official-tournaments).
@@ -248,6 +258,21 @@ export const CreateBracketRequestSchema = z.object({
   ]),
 });
 
+// «Canción por canción» (add-versus-albums): dos discos y sus cruces ya armados, `targetIds` de a pares (A, B, A, B…). Tiene su propio esquema
+// porque no comparte ni siembra, ni fuentes, ni instrumento con los demás formatos.
+export const CreateVersusRequestSchema = z.object({
+  kind: z.literal("bracket"),
+  layout: z.literal("versus"),
+  title: z.string().trim().min(1).max(100),
+  entityType: z.literal("recording"),
+  source: z.object({
+    type: z.literal("versus"),
+    albumIds: z.object({ a: z.uuid(), b: z.uuid() }),
+    targetIds: z.array(z.uuid()).min(VERSUS_MIN * 2).max(VERSUS_MAX * 2),
+  }),
+});
+export type CreateVersusRequest = z.infer<typeof CreateVersusRequestSchema>;
+
 export const UpdateBracketRequestSchema = z
   .object({ title: z.string().trim().min(1).max(100).optional(), audience: DiaryAudienceSchema.optional() })
   .refine((value) => Object.keys(value).length > 0);
@@ -255,7 +280,10 @@ export type UpdateBracketRequest = z.infer<typeof UpdateBracketRequestSchema>;
 
 export const BracketSeedsRequestSchema = z.object({ itemIds: z.array(z.uuid()).min(4).max(64) });
 export const BracketParticipantsRequestSchema = z.object({ targetIds: z.array(z.uuid()).min(4).max(64) });
-export const BracketPicksRequestSchema = z.object({ picks: z.array(BracketPickSchema).min(1).max(127) });
+// `tieSide`: con quién se queda la persona en un empate de «Canción por canción»; puede ir sola.
+export const BracketPicksRequestSchema = z
+  .object({ picks: z.array(BracketPickSchema).max(127), tieSide: VersusSideSchema.optional() })
+  .refine((value) => value.picks.length > 0 || value.tieSide !== undefined);
 
 // Fuentes de una Lámina (openspec: add-top-n-lamina-phase2).
 export const LaminaSourceSchema = z.enum(["ratings", "favorites", "list"]);

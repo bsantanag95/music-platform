@@ -48,6 +48,7 @@ const bracket = (over: Partial<Extract<MyGame, { kind: "bracket" }>> = {}): MyGa
   size: 16,
   remaining: 0,
   champion: null,
+  versus: null,
   faces,
   ...over,
 });

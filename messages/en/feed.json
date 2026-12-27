@@ -196,6 +196,9 @@
     },
     "winnerStays": {
       "completed": "Left {champion} standing in “Winner stays on”"
+    },
+    "versus": {
+      "completed": "Kept {champion} in “Track by track”"
     }
   },
   "laminaOwn": {
@@ -212,6 +215,9 @@
     },
     "winnerStays": {
       "completed": "Left {champion} standing in “Winner stays on”"
+    },
+    "versus": {
+      "completed": "Kept {champion} in “Track by track”"
     }
   },
   "game": {

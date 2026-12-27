@@ -1,8 +1,9 @@
 import { apiFetch } from "./client";
-import type { ArrangeTierListRequest, BracketDetail, BracketPick, LaminaDetail, LaminaSource, MusicianSuggestions, TierListDetail, UpdateBracketRequest, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
+import type { ArrangeTierListRequest, BracketDetail, BracketPick, CreateVersusRequest, LaminaDetail, LaminaSource, MusicianSuggestions, TierListDetail, UpdateBracketRequest, UpdateLaminaRequest, UpdateTierListRequest } from "./schemas/laminas";
 import { lazySchemas } from "./lazy-schemas";
 import type { ReportContentRequest } from "./schemas/moderation";
 import type { BracketLayout } from "@/lib/brackets/seed";
+import type { VersusSide } from "@/lib/brackets/versus";
 import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import type { Instrument } from "@/lib/musicians";
 
@@ -184,7 +185,7 @@ export function createBracket(input: {
   entityType: "artist" | "release-group" | "recording";
   /** Solo con `artist`: un cuadro de músicos. */
   instrument?: Instrument;
-  layout?: BracketLayout;
+  layout?: Exclude<BracketLayout, "versus">;
   /** Solo en «El que gana sigue». */
   entryOrder?: EntryOrder;
   source: BracketSourceInput;
@@ -192,6 +193,13 @@ export function createBracket(input: {
   official?: boolean;
 }) {
   const body = { kind: "bracket", ...input };
+  return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
+}
+
+/** Un duelo «Canción por canción» entre dos discos: `targetIds` son las canciones de a pares (A, B, A, B…). */
+export function createVersus(input: { title: string } & Omit<CreateVersusRequest["source"], "type">) {
+  const { title, albumIds, targetIds } = input;
+  const body: CreateVersusRequest = { kind: "bracket", layout: "versus", title, entityType: "recording", source: { type: "versus", albumIds, targetIds } };
   return bracket("/api/me/cards", { method: "POST", headers: json, body: JSON.stringify(body) });
 }
 
@@ -228,12 +236,13 @@ export function setBracketParticipants(id: string, targetIds: string[]) {
   return bracket(`/api/me/cards/${id}/participants`, { method: "PUT", headers: json, body: JSON.stringify({ targetIds }) });
 }
 
-export function setBracketPicks(id: string, picks: BracketPick[]) {
-  return bracket(`/api/me/cards/${id}/picks`, { method: "PUT", headers: json, body: JSON.stringify({ picks }) });
+/** `tieSide` responde con quién se queda la persona en un empate de «Canción por canción»; puede ir sin elecciones. */
+export function setBracketPicks(id: string, picks: BracketPick[], tieSide?: VersusSide) {
+  return bracket(`/api/me/cards/${id}/picks`, { method: "PUT", headers: json, body: JSON.stringify({ picks, tieSide }) });
 }
 
 /** "Arma la tuya": crea el cuadro propio en el torneo o devuelve el que ya tenías (`existing`). */
-export function playTournament(tournamentId: string, input: { title: string; fromBracketId?: string; picks?: BracketPick[] }) {
+export function playTournament(tournamentId: string, input: { title: string; fromBracketId?: string; picks?: BracketPick[]; tieSide?: VersusSide }) {
   return apiFetch(`/api/tournaments/${tournamentId}/play`, laminasSchemas.PlayTournamentResponseSchema, {
     method: "POST",
     headers: json,

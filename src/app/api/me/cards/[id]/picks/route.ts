@@ -23,7 +23,7 @@ export const PUT = withErrorHandling(async (request: NextRequest, context: Conte
   const parsed = BracketPicksRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) throw new ApiError("VALIDATION_ERROR", 400, "Las elecciones no son válidas");
   const user = await requireUser();
-  return NextResponse.json({ bracket: await setBracketPicks(id, user.id, parsed.data.picks) });
+  return NextResponse.json({ bracket: await setBracketPicks(id, user.id, parsed.data.picks, parsed.data.tieSide) });
 });
 
 export const DELETE = withErrorHandling(async (_request: NextRequest, context: Context) => {

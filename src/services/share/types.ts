@@ -142,6 +142,26 @@ export interface ShareWinnerStaysCard {
   lines: string[];
 }
 
+/**
+ * «Canción por canción» (add-versus-albums): los dos discos con el color de su campo, el marcador (nulo mientras la comunidad no tenga
+ * resultado) y hasta tres canciones con las que ganó `winner`. Solo texto: sin carátulas.
+ */
+export interface ShareVersusCard {
+  byline: string;
+  label: string;
+  a: ShareVersusSide;
+  b: ShareVersusSide;
+  winner: "a" | "b" | null;
+  songs: string[];
+}
+interface ShareVersusSide {
+  name: string;
+  artist: string | null;
+  score: number | null;
+  color: string;
+  ink: string;
+}
+
 /** Tabla de una liga (add-tournaments-phase5): solo texto. */
 export interface ShareLeagueCard {
   byline: string;
@@ -175,6 +195,7 @@ export interface ShareCard {
   duel?: ShareDuelCard;
   bracket?: ShareBracketCard;
   winnerStays?: ShareWinnerStaysCard;
+  versus?: ShareVersusCard;
   league?: ShareLeagueCard;
 }
 

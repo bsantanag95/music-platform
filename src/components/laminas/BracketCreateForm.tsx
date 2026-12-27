@@ -83,9 +83,9 @@ export function BracketCreateForm({
   const [catalogTitle, setCatalogTitle] = useState<string | null>(null);
   // Cambia cuando la persona cambia el tipo: el selector de premios empieza de cero (cargar una categoría de artistas también cambia el tipo, y no).
   const [sourceKey, setSourceKey] = useState(0);
-  const [knockoutLayout, setLayout] = useState<BracketLayout>("knockout");
+  const [knockoutLayout, setLayout] = useState<"knockout" | "groups">("knockout");
   const chain = game === "winnerStays";
-  const layout: BracketLayout = chain ? "winner_stays" : knockoutLayout;
+  const layout: Exclude<BracketLayout, "versus"> = chain ? "winner_stays" : knockoutLayout;
   const [order, setOrder] = useState<EntryOrder>("random");
   // El orden puesto a mano cuando los elegidos salen de una fuente; los elegidos uno por uno se ordenan en su propia lista.
   const [arranged, setArranged] = useState<readonly string[]>([]);

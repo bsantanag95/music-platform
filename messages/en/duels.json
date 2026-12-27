@@ -45,6 +45,17 @@
     "searching": "Searching…",
     "noResults": "No results in the catalog.",
     "confirm": "Pit them",
+    "how": {
+      "title": "How should people vote?",
+      "songs": {
+        "title": "Track by track",
+        "text": "You choose the matchups and the album that takes more wins."
+      },
+      "whole": {
+        "title": "The whole album",
+        "text": "A single vote for one of the two."
+      }
+    },
     "pending": "Creating the duel…",
     "missing": "We couldn't find what you want to pit.",
     "sameEntity": "Pick another one: it can't face itself.",
@@ -102,6 +113,7 @@
       "live": "Live",
       "brackets": "Brackets",
       "winnerStays": "Winner stays on",
+      "versus": "Track by track",
       "duels": "Head-to-heads",
       "leagues": "Leagues"
     },
@@ -113,6 +125,10 @@
       "winnerStays": {
         "title": "Winner stays on",
         "text": "Choose between two: the winner stays and the next one steps in."
+      },
+      "versus": {
+        "title": "Track by track",
+        "text": "Two albums, song against song: whoever takes more matchups wins."
       },
       "live": {
         "title": "Live tournament",
@@ -138,6 +154,10 @@
       },
       "winnerStays": {
         "description": "The winner stays and the next one steps in to challenge, until nobody is left.",
+        "empty": "There are no public ones yet. You can create the first."
+      },
+      "versus": {
+        "description": "Two albums face off song by song. Whoever takes more matchups wins.",
         "empty": "There are no public ones yet. You can create the first."
       },
       "duels": {
@@ -181,6 +201,7 @@
     "featuredLabel": "Featured",
     "liveVote": "Vote on the matches",
     "versus": "{a} vs {b}",
+    "crossings": "{count, plural, one {# matchup} other {# matchups}}",
     "formats": {
       "both": "No live tournaments or leagues yet. Create one.",
       "live": "No live tournaments right now. Create the next one.",
@@ -225,6 +246,7 @@
         "live": "Live",
         "brackets": "Bracket",
         "winnerStays": "Winner stays on",
+        "versus": "Track by track",
         "duels": "Head-to-head",
         "leagues": "League"
       },
@@ -419,6 +441,7 @@
     "kinds": {
       "bracket": "Bracket",
       "winnerStays": "Winner stays on",
+      "versus": "Track by track",
       "tier": "Tier list",
       "league": "League",
       "live": "Live",
@@ -430,6 +453,9 @@
       "remaining": "{count, plural, one {# match left} other {# matches left}}",
       "duelsLeft": "{count, plural, one {# duel left} other {# duels left}}",
       "champion": "Champion: {name}",
+      "versusWon": "{name} wins {own}–{rival}",
+      "versusTied": "Tied at {own}, you keep {name}",
+      "tie": "Tied: you still have to pick one",
       "tier": "{placed, plural, =0 {Nothing placed} other {# placed}}",
       "tierTray": "{placed, plural, =0 {Nothing placed} other {# placed}}, {tray} in the tray",
       "top": "{filled} of {capacity} spots",
@@ -494,6 +520,7 @@
         "release-group": "{count} albums",
         "recording": "{count} songs"
       },
+      "crossings": "{count, plural, one {# matchup} other {# matchups}}",
       "emptyOwn": "You haven't created any games yet. Build a bracket, open a live tournament or a league, or start a head-to-head.",
       "pageTitle": "{name}'s tournaments",
       "metaTitle": "{name}'s tournaments",
@@ -557,19 +584,22 @@
       "bracket": "Create a bracket",
       "live": "Create a live tournament",
       "league": "Create a league",
-      "winnerStays": "Create a “Winner stays on”"
+      "winnerStays": "Create a “Winner stays on”",
+      "versus": "Pit two albums track by track"
     },
     "leads": {
       "bracket": "You choose who wins each match.",
       "live": "Everyone votes on the same matches at once.",
       "league": "Everyone plays everyone, and the community votes.",
-      "winnerStays": "The winner stays and the next one steps in."
+      "winnerStays": "The winner stays and the next one steps in.",
+      "versus": "The album that takes more matchups wins."
     },
     "how": {
       "bracket": "You pick the entrants, the bracket is drawn and you choose the winner match by match until the champion.",
       "live": "Each round stays open for as long as you choose. When it closes, the most voted go through, all the way to the champion.",
       "league": "Each matchday opens on its own, with one duel per entrant. The votes build the season table.",
-      "winnerStays": "You choose between two. The loser leaves and someone new challenges the winner, until nobody is left. With 12 entrants that is 11 duels."
+      "winnerStays": "You choose between two. The loser leaves and someone new challenges the winner, until nobody is left. With 12 entrants that is 11 duels.",
+      "versus": "You choose two albums, which songs compete and who faces whom. In each matchup you pick one song and its album scores a point. With 12 matchups, the first past 6 wins."
     },
     "type": "What faces off?",
     "types": {
@@ -682,6 +712,53 @@
     },
     "name": "Name",
     "suggestedLive": "Tournament of {kind}",
+    "versus": {
+      "albums": "The albums and their songs",
+      "albumsHelp": "Check the songs that compete. Interludes, intros and tracks under a minute and a half are left out by default, and come back with one tap. A song that is on both albums does not compete.",
+      "side": {
+        "a": "First album",
+        "b": "Second album"
+      },
+      "search": {
+        "a": "Search for the first album",
+        "b": "Search for the second album"
+      },
+      "changeAlbum": "Change {name}",
+      "loading": "Getting its songs…",
+      "failed": "Could not get its songs.",
+      "retry": "Try again",
+      "empty": "We do not have the songs of this album. Choose another.",
+      "included": "<b>{count}</b> of {total} compete",
+      "songsOf": "Songs of {name}",
+      "reasons": {
+        "interlude": "Interlude",
+        "intro": "Intro",
+        "outro": "Outro",
+        "skit": "Skit",
+        "short": "Very short",
+        "shared": "On both albums"
+      },
+      "count": "How many matchups",
+      "fewer": "One matchup less",
+      "more": "One matchup more",
+      "max": "Up to {max}",
+      "arrange": "How they are set",
+      "arrangements": {
+        "order": "By order",
+        "strength": "By strength",
+        "random": "At random"
+      },
+      "crossings": "The matchups",
+      "swapHint": "To change a matchup, tap two songs from the same album.",
+      "swapWith": "Tap another song from the same album to swap it with “{title}”.",
+      "cell": "{title}, matchup {number}",
+      "cellSpare": "{title}, no matchup",
+      "spare": "No matchup",
+      "suggestedTitle": "{a} vs {b}",
+      "previewEmpty": "Choose two albums and the matchups are set here.",
+      "existing": "This duel already exists. {count, plural, =0 {Nobody has played it yet.} one {# person played it.} other {# people played it.}}",
+      "playExisting": "Play that one"
+    },
     "preview": {
       "label": "How it looks",
       "free": "open",
@@ -700,13 +777,17 @@
     },
     "status": {
       "artist": "Choose an artist",
+      "album": "Choose both albums",
       "instrument": "Choose an instrument",
       "loading": "Getting their discography…",
+      "loadingSongs": "Getting the songs…",
       "failed": "Their discography could not be loaded",
+      "failedSongs": "Could not get the songs of {name}",
       "name": "Give it a name",
       "start": "Choose when it starts",
       "startRange": "The start must fall within the next 14 days",
       "missing": "{count, plural, one {# more entrant} other {# more entrants}} needed",
+      "missingSongs": "{count, plural, one {# more song} other {# more songs}} needed from {name}",
       "missingDivision": "{count, plural, one {# more entrant} other {# more entrants}} needed in {name}",
       "toSize": "Add {add} to reach {up}, or remove {remove} to stay at {down}",
       "bracketFull": "Bracket of {size}, full",
@@ -715,14 +796,16 @@
       "groupsOut": "{groups} groups of 4; {out, plural, one {# is} other {# are}} left out",
       "live": "{rounds} rounds, ends {date}",
       "league": "{matchdays} matchdays, ready to start",
-      "winnerStays": "{duels} duels, one champion"
+      "winnerStays": "{duels} duels, one champion",
+      "versus": "{crossings} matchups, ready to play"
     },
     "visibility": {
       "bracket": "Only you can see it",
       "officialBracket": "Starts unpublished",
       "live": "It's public and can't be edited later",
       "league": "It's public and starts when you create it",
-      "winnerStays": "Only you can see it"
+      "winnerStays": "Only you can see it",
+      "versus": "Only you can see it"
     },
     "visibilityField": "who can see it",
     "visibilityHelp": {
@@ -730,14 +813,16 @@
       "bracket": "Nobody else sees it until you publish it. Picking winners doesn't change your ratings or vote in head-to-heads.",
       "live": "Anyone can see it and vote. You can only have one live tournament running.",
       "league": "Anyone can see it and vote. You can have up to {max} leagues running.",
-      "winnerStays": "Nobody else sees it until you publish it. Choosing winners does not change your ratings or vote in head-to-heads."
+      "winnerStays": "Nobody else sees it until you publish it. Choosing winners does not change your ratings or vote in head-to-heads.",
+      "versus": "Nobody else sees it until you publish it. Picking songs does not change your ratings or vote in duels."
     },
     "submit": {
       "bracket": "Create bracket",
       "officialBracket": "Create official tournament",
       "live": "Publish tournament",
       "league": "Publish league",
-      "winnerStays": "Create game"
+      "winnerStays": "Create game",
+      "versus": "Create duel"
     },
     "pending": "Creating…",
     "failed": "It could not be created. Try again.",

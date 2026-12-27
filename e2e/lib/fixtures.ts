@@ -20,6 +20,17 @@ export const ARTIST_NAME = "Banda E2E de Prueba";
 export const ALBUM_TITLE = "Álbum E2E de Prueba";
 export const TRACK_TITLES = ["Primera pista E2E", "Segunda pista E2E", "Tercera pista E2E", "Cuarta pista E2E"];
 
+/** F16: un segundo disco, de otro artista, para enfrentarlo canción por canción. La primera pista es una intro de 40 segundos. */
+export const RIVAL_ALBUM = {
+  title: "Disco rival sembrado",
+  artist: "Contrincante sembrado",
+  tracks: ["Intro del rival", "Rival uno", "Rival dos", "Rival tres", "Rival cuatro"],
+  artistMbid: e2eMbid(0x300),
+  releaseGroupMbid: e2eMbid(0x301),
+  releaseMbid: e2eMbid(0x302),
+  recordingMbid: (n: number) => e2eMbid(0x310 + n),
+};
+
 export const USER = {
   username: "e2e_tester",
   email: "e2e_tester@example.test",

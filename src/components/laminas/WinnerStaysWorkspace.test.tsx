@@ -64,6 +64,7 @@ function open(size: number, picks: Pick[] = [], { query = "", ...over }: Partial
     updatedAt: "2026-12-26T00:00:00.000Z",
     items: Array.from({ length: size }, (_, index) => item(index + 1)),
     picks,
+    versus: null,
     ...over,
   };
   window.history.replaceState(null, "", `/es/me/cards/${ID}${query}`);

@@ -24,7 +24,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { EntityTournamentsSection, PlayersBlock } from "./EntityTournamentsSection";
 
 const ENTITY = "10000000-0000-4000-8000-000000000001";
-const base: EntityTournaments = { palmares: [], tournamentCount: 2, duels: [], players: null, crownedBy: null };
+const base: EntityTournaments = { palmares: [], tournamentCount: 2, duels: [], players: null, crownedBy: null, versus: [] };
 
 async function renderSection(data: Partial<EntityTournaments>) {
   const node = await PlayersBlock({ data: { ...base, ...data }, SubHeading: "h3" });

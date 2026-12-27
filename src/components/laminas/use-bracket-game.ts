@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { publishOfficialBracket, resetBracketPicks, setBracketParticipants, setBracketPicks, setBracketSeeds, updateBracket, withdrawOfficialBracket } from "@/lib/api/laminas";
 import { useRouter } from "@/i18n/navigation";
 import type { BracketDetail, BracketPick } from "@/lib/api/schemas/laminas";
+import { versusState, type VersusSide } from "@/lib/brackets/versus";
 import { applyPick, bracketChampion, bracketRounds, nextOpenMatch, ratingKey, resolveByRatings, resolveRound, seedIndex, type BracketMatch } from "@/lib/brackets/seed";
 
 // Estado de un cuadro propio, compartido por su página y la pantalla de juego (openspec: redesign-bracket-play, design D1). Cada elección se
@@ -28,7 +29,8 @@ const unsynced = new Map<string, BracketDetail>();
  * reglas puras, y en vez de ir al servidor se entrega aquí (que la guarda en el navegador). Solo se juega: no hay siembra, audiencia ni enlaces.
  */
 export interface LocalBracketStore {
-  save: (picks: BracketDetail["picks"]) => void;
+  /** `tieSide`: con quién se quedó en un empate de «Canción por canción». */
+  save: (picks: BracketDetail["picks"], tieSide: VersusSide | null) => void;
 }
 
 export function useBracketGame(initial: BracketDetail, local?: LocalBracketStore) {
@@ -74,16 +76,21 @@ export function useBracketGame(initial: BracketDetail, local?: LocalBracketStore
     }
   }
 
+  /** El cuadro con otras elecciones; en «Canción por canción», el desempate se cae solo si ya no hay empate. */
+  function withPicks(picks: BracketDetail["picks"], tieSide = bracket.versus?.tieSide ?? null): BracketDetail {
+    return { ...bracket, picks, versus: bracket.versus && { ...bracket.versus, tieSide: versusState(ids, picks, tieSide).tieSide } };
+  }
+
   function save(picks: BracketPick[]): Promise<boolean> {
     const live = picks.reduce((current, pick) => applyPick(ids, current, pick, layout)?.picks ?? current, bracket.picks as { round: number; slot: number; winner: string }[]);
     const origin = new Map([...bracket.picks, ...picks].map((pick) => [`${pick.round}:${pick.slot}`, pick.automatic ?? false]));
-    const optimistic = live.map(({ round, slot, winner }) => ({ round, slot, winner, automatic: origin.get(`${round}:${slot}`) ?? false }));
+    const optimistic = withPicks(live.map(({ round, slot, winner }) => ({ round, slot, winner, automatic: origin.get(`${round}:${slot}`) ?? false })));
     if (local) {
-      setBracket({ ...bracket, picks: optimistic });
-      local.save(optimistic);
+      setBracket(optimistic);
+      local.save(optimistic.picks, optimistic.versus?.tieSide ?? null);
       return Promise.resolve(true);
     }
-    return run(() => setBracketPicks(bracket.id, picks), { ...bracket, picks: optimistic });
+    return run(() => setBracketPicks(bracket.id, picks), optimistic);
   }
 
   return {
@@ -104,6 +111,15 @@ export function useBracketGame(initial: BracketDetail, local?: LocalBracketStore
     /** `automatic` si sale de «Resolver por mis notas» o «No conozco a ninguno»: avanza el cuadro pero no cuenta como voto del torneo. */
     pick: (match: BracketMatch, winner: string, automatic = false) => save([{ round: match.round, slot: match.slot, winner, automatic }]),
 
+    /** Con quién se queda la persona en un empate de «Canción por canción». */
+    answerTie: (side: VersusSide): Promise<boolean> => {
+      const optimistic = withPicks(bracket.picks, side);
+      if (!local) return run(() => setBracketPicks(bracket.id, [], side), optimistic);
+      setBracket(optimistic);
+      local.save(optimistic.picks, side);
+      return Promise.resolve(true);
+    },
+
     /** Si ya es la elección guardada, hecha a mano: volver a tocarla no guarda nada. */
     alreadyPicked: (match: BracketMatch, winner: string) =>
       bracket.picks.some((pick) => pick.round === match.round && pick.slot === match.slot && pick.winner === winner && !pick.automatic),
@@ -119,8 +135,8 @@ export function useBracketGame(initial: BracketDetail, local?: LocalBracketStore
 
     reset: (): Promise<boolean> => {
       if (!local) return run(() => resetBracketPicks(bracket.id));
-      setBracket({ ...bracket, picks: [] });
-      local.save([]);
+      setBracket(withPicks([]));
+      local.save([], null);
       return Promise.resolve(true);
     },
     saveSeeds: (order: string[]) => run(() => setBracketSeeds(bracket.id, order)),

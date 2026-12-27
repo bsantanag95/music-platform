@@ -1,4 +1,4 @@
-import { readableBackground } from "@/lib/color";
+import { readableBackground, rgbToOklab } from "@/lib/color";
 import { samplePixels } from "./pixels";
 
 // Color que más superficie ocupa en una carátula (openspec: redesign-collection-vitrina-phase3, D6), con negros, blancos y
@@ -11,21 +11,7 @@ const ITERATIONS = 12;
 
 type Lab = [number, number, number];
 
-const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toGamma = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
-
-// OKLab: la distancia entre dos colores se parece a la que se percibe, cosa que no pasa en RGB.
-function toOklab(r: number, g: number, b: number): Lab {
-  const [lr, lg, lb] = [toLinear(r / 255), toLinear(g / 255), toLinear(b / 255)];
-  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
-  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
-  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
-  return [
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  ];
-}
 
 function oklabToHex([L, a, b]: Lab): string {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -49,7 +35,7 @@ const distance = (p: Lab, q: Lab) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (
  */
 export function dominantColor(rgb: Uint8Array | Buffer): string | null {
   const points: Lab[] = [];
-  for (let i = 0; i + 2 < rgb.length; i += 3) points.push(toOklab(rgb[i]!, rgb[i + 1]!, rgb[i + 2]!));
+  for (let i = 0; i + 2 < rgb.length; i += 3) points.push(rgbToOklab(rgb[i]!, rgb[i + 1]!, rgb[i + 2]!));
   if (points.length === 0) return null;
 
   const nearest = (point: Lab, centers: Lab[]) => {

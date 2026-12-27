@@ -2,6 +2,8 @@
 // datos personales. Caduca a los 30 días y se descarta si su forma no es la de esta versión o si no encaja con los participantes: nunca se
 // confía en lo que hay guardado. Funciones puras sobre un `Storage`, para probarlas sin navegador.
 
+import { VERSUS_SIDES, type VersusSide } from "./versus";
+
 export interface AnonymousPick {
   round: number;
   slot: number;
@@ -14,6 +16,8 @@ interface StoredPlay {
   v: 1;
   picks: AnonymousPick[];
   savedAt: number;
+  /** Con quién se quedó en un empate de «Canción por canción». */
+  tie?: VersusSide;
 }
 
 const PREFIX = "tournament-play:";
@@ -66,10 +70,23 @@ export function readAnonymousPlay(storage: Storage, tournamentId: string, partic
   return [];
 }
 
+/** Se avisa en `window` al guardar: otra parte de la página (el resultado de la comunidad) depende de si terminó. */
+export const ANONYMOUS_PLAY_SAVED = "anonymous-play-saved";
+
+/** Con quién se quedó en un empate, de lo guardado que `readAnonymousPlay` ya dio por bueno. */
+export function readAnonymousTie(storage: Storage, tournamentId: string): VersusSide | null {
+  try {
+    const parsed = JSON.parse(storage.getItem(anonymousPlayKey(tournamentId)) ?? "null") as Partial<StoredPlay> | null;
+    return VERSUS_SIDES.find((side) => side === parsed?.tie) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Guarda lo jugado; sin elecciones, borra la entrada. Un navegador sin espacio o que lo bloquea no rompe el juego. */
-export function writeAnonymousPlay(storage: Storage, tournamentId: string, picks: readonly AnonymousPick[], now = Date.now()): void {
+export function writeAnonymousPlay(storage: Storage, tournamentId: string, picks: readonly AnonymousPick[], now = Date.now(), tieSide: VersusSide | null = null): void {
   if (picks.length === 0) return clearAnonymousPlay(storage, tournamentId);
-  const value: StoredPlay = { v: VERSION, picks: picks.map(({ round, slot, winner, automatic }) => ({ round, slot, winner, automatic })), savedAt: now };
+  const value: StoredPlay = { v: VERSION, picks: picks.map(({ round, slot, winner, automatic }) => ({ round, slot, winner, automatic })), savedAt: now, ...(tieSide ? { tie: tieSide } : {}) };
   try {
     storage.setItem(anonymousPlayKey(tournamentId), JSON.stringify(value));
   } catch {

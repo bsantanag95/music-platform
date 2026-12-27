@@ -368,6 +368,38 @@ describe("renderShareImage", () => {
     });
   });
 
+  describe("«Canción por canción» (add-versus-albums)", () => {
+    const card = (long: boolean) => ({
+      kicker: "Canción por canción",
+      title: long ? "Did you know that there’s a tunnel under Ocean Blvd contra The Rise and Fall of Ziggy Stardust" : "Uno contra Dos",
+      subtitle: "@ana",
+      meta: ["12 cruces"],
+      media: { type: "typographic" as const },
+      community: null,
+      credits: [],
+      versus: {
+        byline: "@ana",
+        label: "Gana Uno",
+        winner: "a" as const,
+        songs: ["We Almost Broke Up Again Last Night", "Manchild", "Tears"],
+        a: { name: long ? "Did you know that there’s a tunnel under Ocean Blvd" : "Uno", artist: "Banda", score: 7, color: "#f1edeb", ink: "#14130f" },
+        b: { name: long ? "The Rise and Fall of Ziggy Stardust and the Spiders From Mars" : "Dos", artist: "Banda", score: 5, color: "#2c5398", ink: "#f7f3ea" },
+      },
+    });
+
+    it.each([
+      ["post", 1080, 1350, false],
+      ["story", 1080, 1920, true],
+      ["link", 1200, 630, true],
+    ] as const)("solo texto y color, en %s", async (canvas, width, height, long) => {
+      images.cover.mockClear();
+      const { bytes, meta } = await size(await renderShareImage(target(card(long)), "es", { format: canvas }));
+      expect([meta.width, meta.height]).toEqual([width, height]);
+      expect(images.cover).not.toHaveBeenCalled();
+      await keep(`versus-${canvas}`, bytes);
+    });
+  });
+
   describe("Mi voto (add-tournaments-phase3)", () => {
     const side = (title: string, color: string) => ({
       title,

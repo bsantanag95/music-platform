@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { BRACKET_FINAL_ROUND_SQL } from "@/services/laminas/final-round";
+import { bracketLayoutOf, type BracketFormat } from "@/lib/brackets/seed";
+import { BRACKET_CHAMPION_TITLE_SQL, BRACKET_FINISHED_SQL } from "@/services/laminas/final-round";
 import { db } from "@/db";
 import {
   appUser,
@@ -98,7 +99,7 @@ export interface FeedListEvent {
     title: string;
     entityType: "artist" | "release-group" | "recording";
     lamina?: boolean;
-    laminaKind?: "top" | "tier" | "bracket" | "winnerStays";
+    laminaKind?: "top" | "tier" | "bracket" | "winnerStays" | "versus";
     /** Quién ganó el cuadro (con `event: "completed"`). */
     champion?: string;
   };
@@ -577,23 +578,6 @@ export function caminoCompletedFeedQuery(where: SQL | undefined, limit: number, 
 // `listCommunityActivity` y `listMyRecentActivity`: cada caller pasa su `where`.
 // ---------------------------------------------------------------------------
 
-/** El cuadro tiene campeón: hay elección en su final. */
-const BRACKET_HAS_CHAMPION = sql`EXISTS (
-  SELECT 1 FROM bracket_pick p WHERE p.list_id = "user_list"."id" AND p.slot = 0 AND p.round = ${BRACKET_FINAL_ROUND_SQL}
-)`;
-
-/** Título del campeón de un cuadro (el disco, la canción o el artista que ganó la final); null si no lo tiene. */
-const BRACKET_CHAMPION_TITLE_SQL = sql<string | null>`(
-  SELECT COALESCE(a.name, rg.title, r.title)
-  FROM bracket_pick p
-  JOIN user_list_item i ON i.id = p.winner_item_id
-  LEFT JOIN artist a ON a.id = i.artist_id
-  LEFT JOIN release_group rg ON rg.id = i.release_group_id
-  LEFT JOIN recording r ON r.id = i.recording_id
-  WHERE p.list_id = "user_list"."id" AND p.slot = 0 AND p.round = ${BRACKET_FINAL_ROUND_SQL}
-  LIMIT 1
-)`;
-
 /**
  * La Lámina tiene algo que mostrar: un Top con algún puesto, una tier list con algún disco en un nivel (la bandeja no
  * se muestra) y un cuadro con campeón: armado o a medias no se anuncia (add-bracket-champion-activity).
@@ -604,7 +588,7 @@ export const LAMINA_HAS_CONTENT = or(
     eq(userList.kind, "tier"),
     sql`EXISTS (SELECT 1 FROM user_list_item i WHERE i.list_id = "user_list"."id" AND i.tier IS NOT NULL)`,
   ),
-  and(eq(userList.kind, "bracket"), BRACKET_HAS_CHAMPION),
+  and(eq(userList.kind, "bracket"), BRACKET_FINISHED_SQL),
 )!;
 
 /** Listas y Láminas, una entrada por lista, fechada en su último cambio. */
@@ -637,8 +621,9 @@ type ListEventRow = Awaited<ReturnType<typeof listEventFeedQuery>>[number];
 
 export function listEventFeedEntry(row: ListEventRow): FeedListEvent {
   const laminaKind = row.kind === "top" || row.kind === "tier" || row.kind === "bracket" ? row.kind : undefined;
-  // «El que gana sigue» es un cuadro con formato `w4`…`w64` y se anuncia con su nombre.
-  const announced = laminaKind === "bracket" && row.laminaFormat?.startsWith("w") ? "winnerStays" : laminaKind;
+  // «El que gana sigue» y «Canción por canción» son cuadros por dentro y se anuncian con su nombre.
+  const layout = laminaKind === "bracket" && row.laminaFormat ? bracketLayoutOf(row.laminaFormat as BracketFormat) : null;
+  const announced = layout === "winner_stays" ? "winnerStays" : layout === "versus" ? "versus" : laminaKind;
   return {
     kind: "list",
     id: row.id,

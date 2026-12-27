@@ -12,7 +12,9 @@ import type { TournamentEntityType } from "@/db/schema";
 import { bracketPreferences, resolveCommunityBracket, type CommunityBasis, type Preference } from "@/lib/brackets/community";
 import { bracketFinalRound, bracketFormat } from "@/lib/brackets/seed";
 import { tournamentStats, type StatsBracket } from "@/lib/brackets/stats";
+import { versusVotes } from "@/lib/brackets/versus";
 import { winnerStaysStats } from "@/lib/brackets/winner-stays";
+import type { StoredVersusResult } from "./versus";
 
 /** Un cruce del cuadro de la comunidad, guardado con siembras de origen. */
 export interface StoredCommunityMatch {
@@ -133,6 +135,16 @@ export async function recomputeTournament(id: string): Promise<void> {
           return winner ? [{ round: pick.round, slot: pick.slot, winner, automatic: pick.automatic }] : [];
         }),
       });
+    }
+    if (row.format === "versus") {
+      // Todos votan los mismos cruces: basta con contar. Gana un lado, no una canción, así que no hay campeón (ADR 0099).
+      const voted = versusVotes(refs.length / 2, statsBrackets);
+      const result: StoredVersusResult = { crossings: voted.crossings };
+      await tx
+        .update(tournament)
+        .set({ computedVersion: version, computedAt: new Date(), plays: voted.plays, championSeed: null, finalistSeed: null, result, stats: null })
+        .where(eq(tournament.id, id));
+      return;
     }
     if (row.format === "winner_stays") {
       // Sin cuadro de la comunidad (ADR 0098): una partida simulada dependería sobre todo del orden. El campeón es el que más partidas ganó.

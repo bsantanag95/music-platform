@@ -6,6 +6,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { tournament } from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
+import { versusCommunity } from "@/lib/brackets/versus";
 import { FEATURED_WINDOW_DAYS } from "@/lib/brackets/featured";
 import type { DuelEntityType } from "@/lib/duels";
 import type { Instrument } from "@/lib/musicians";
@@ -20,6 +21,7 @@ import { closeDueMatches } from "@/services/leagues/close";
 import { listSeasonWinners } from "@/services/leagues/leagues";
 import { closeDueRounds } from "@/services/live/close";
 import { hasPage, officialTournamentIds, originTitle } from "./tournaments";
+import type { StoredVersusResult } from "./versus";
 
 /** Un torneo en la lista. */
 export interface TournamentListItem {
@@ -34,7 +36,7 @@ export interface TournamentListItem {
   /** `null` en un enfrentamiento y en un cuadro sin título visible: la fila arma uno. */
   title: string | null;
   size: number;
-  /** Los dos primeros participantes; en «El que gana sigue», dos cualesquiera. */
+  /** Los dos primeros participantes; en «El que gana sigue», dos cualesquiera; en «Canción por canción», los dos discos. */
   a: DuelSideView;
   b: DuelSideView;
   /** Ronda del torneo en vivo o jornada de la liga que se vota ahora. */
@@ -79,10 +81,11 @@ export interface TournamentListingQuery {
 
 const PAGE_SIZE = 24;
 
-/** Lo que vive en `tournament`: cuadros y «El que gana sigue» (add-winner-stays-format), con vistas distintas. */
-const IS_BRACKET = sql`i.format IN ('brackets', 'winnerStays')`;
+/** Lo que vive en `tournament`: cuadros, «El que gana sigue» (add-winner-stays-format) y «Canción por canción» (add-versus-albums), con vistas distintas. */
+const TOURNAMENT_ROWS: readonly TournamentFormatKey[] = ["brackets", "winnerStays", "versus"];
+const IS_BRACKET = sql`i.format IN ('brackets', 'winnerStays', 'versus')`;
 
-const zeroCounts = (): TournamentCounts => ({ live: 0, brackets: 0, winnerStays: 0, duels: 0, leagues: 0 });
+const zeroCounts = (): TournamentCounts => ({ live: 0, brackets: 0, winnerStays: 0, versus: 0, duels: 0, leagues: 0 });
 
 /** Estado, ronda y cierres de algo con calendario fijo: `steps` ventanas de `seconds` desde el inicio. */
 const calendar = (starts: SQL, ends: SQL, seconds: SQL, finished: SQL) => sql`
@@ -94,13 +97,13 @@ const calendar = (starts: SQL, ends: SQL, seconds: SQL, finished: SQL) => sql`
     WHEN ${starts} <= now() THEN LEAST(${ends}, ${starts} + (floor(extract(epoch FROM now() - ${starts}) / ${seconds}) + 1) * ${seconds} * interval '1 second')
     ELSE ${starts} + ${seconds} * interval '1 second' END AS closes_at`;
 
-/** Todo lo que se puede ver, con la misma forma para los cinco formatos. `source_id` es la temporada en una liga. */
+/** Todo lo que se puede ver, con la misma forma para todos los formatos. `source_id` es la temporada en una liga. */
 const ITEMS = () => sql`items AS MATERIALIZED (
   SELECT 'duels' AS format, d.id, d.id AS source_id, d.entity_type, NULL::text AS instrument, NULL::text AS title, 2 AS size, d.created_at, false AS due,
     'open' AS state, NULL::int AS round, NULL::timestamptz AS starts_at, NULL::timestamptz AS closes_at
   FROM duel d WHERE d.kind = 'direct'
   UNION ALL
-  SELECT CASE ${tournament.format} WHEN 'winner_stays' THEN 'winnerStays' ELSE 'brackets' END, ${tournament.id}, ${tournament.id}, ${tournament.entityType}, ${tournament.instrument}, ${originTitle}, (SELECT count(*)::int FROM tournament_entry e WHERE e.tournament_id = ${tournament.id}), ${tournament.createdAt}, false,
+  SELECT CASE ${tournament.format} WHEN 'winner_stays' THEN 'winnerStays' WHEN 'versus' THEN 'versus' ELSE 'brackets' END, ${tournament.id}, ${tournament.id}, ${tournament.entityType}, ${tournament.instrument}, ${originTitle}, (SELECT count(*)::int FROM tournament_entry e WHERE e.tournament_id = ${tournament.id}), ${tournament.createdAt}, false,
     'open', NULL, NULL, NULL
   FROM ${tournament} WHERE ${hasPage()}
   UNION ALL
@@ -124,8 +127,8 @@ const ITEMS = () => sql`items AS MATERIALIZED (
   WHERE g.moderation_status = 'visible'
 )`;
 
-/** Participantes de los torneos de `source`, uno por fila. */
-const entriesOf = (source: SQL) => sql`(
+/** Participantes de los torneos de `source`, uno por fila. Con `albums`, también los dos discos de «Canción por canción»: se busca por ellos. */
+const entriesOf = (source: SQL, { albums = false } = {}) => sql`(
   SELECT i.id, i.entity_type, x.ref FROM ${source} i JOIN duel d ON d.id = i.id CROSS JOIN LATERAL (VALUES (d.a_ref), (d.b_ref)) x(ref) WHERE i.format = 'duels'
   UNION ALL
   SELECT i.id, i.entity_type, e.ref FROM ${source} i JOIN tournament_entry e ON e.tournament_id = i.id WHERE ${IS_BRACKET}
@@ -133,6 +136,7 @@ const entriesOf = (source: SQL) => sql`(
   SELECT i.id, i.entity_type, e.ref FROM ${source} i JOIN live_entry e ON e.tournament_id = i.id WHERE i.format = 'live'
   UNION ALL
   SELECT i.id, i.entity_type, e.ref FROM ${source} i JOIN league_entry e ON e.season_id = i.source_id WHERE i.format = 'leagues'
+  ${albums ? sql`UNION ALL SELECT i.id, 'release-group', s.release_group_id FROM ${source} i JOIN tournament_side s ON s.tournament_id = i.id` : sql``}
 )`;
 
 /**
@@ -151,7 +155,7 @@ function searched(filters: TournamentFilters): SQL {
   // Solo puntuación: no hay nada que buscar.
   if (words.length === 0) return sql`found AS MATERIALIZED (SELECT i.* FROM items i WHERE false)`;
   return sql`typed AS MATERIALIZED (SELECT i.* FROM items i ${byType}),
-  search_entries AS MATERIALIZED ${entriesOf(sql`typed`)},
+  search_entries AS MATERIALIZED ${entriesOf(sql`typed`, { albums: true })},
   refs AS (SELECT DISTINCT entity_type, ref FROM search_entries),
   names AS MATERIALIZED (
     SELECT a.id AS ref, a.search_text AS text FROM refs r JOIN artist a ON a.id = r.ref WHERE r.entity_type = 'artist'
@@ -290,6 +294,7 @@ type Row = {
   a_ref: string | null;
   b_ref: string | null;
   champion_ref: string | null;
+  versus_result: StoredVersusResult | null;
   voted: boolean;
 };
 
@@ -304,6 +309,7 @@ async function readPage({ filters, view, viewerId, exclude, families }: PageQuer
     WHEN 'brackets' THEN (SELECT e.ref FROM tournament_entry e WHERE e.tournament_id = i.id AND e.seed = ${position + 1})
     -- Dos cualesquiera, siempre los mismos: los dos primeros serían el primer duelo, y el orden es sorpresa.
     WHEN 'winnerStays' THEN (SELECT e.ref FROM tournament_entry e WHERE e.tournament_id = i.id ORDER BY md5(e.ref::text) LIMIT 1 OFFSET ${position})
+    WHEN 'versus' THEN (SELECT s.release_group_id FROM tournament_side s WHERE s.tournament_id = i.id AND s.side = ${position === 0 ? "a" : "b"})
     WHEN 'live' THEN (SELECT e.ref FROM live_entry e WHERE e.tournament_id = i.id AND e.position = ${position})
     ELSE (SELECT e.ref FROM league_entry e JOIN league_division dv ON dv.id = e.division_id AND dv.level = 1 WHERE e.season_id = i.source_id AND e.position = ${position}) END`;
   return Array.from(
@@ -322,6 +328,7 @@ async function readPage({ filters, view, viewerId, exclude, families }: PageQuer
           SELECT e.ref FROM tournament t JOIN tournament_entry e ON e.tournament_id = t.id AND e.seed = t.champion_seed
           WHERE t.id = i.id AND t.plays >= ${COMMUNITY_MIN_PLAYS}
         ) END AS champion_ref,
+        CASE WHEN i.format = 'versus' THEN (SELECT t.result FROM tournament t WHERE t.id = i.id AND t.plays >= ${COMMUNITY_MIN_PLAYS}) END AS versus_result,
         ${viewerId ? sql`(i.format = 'duels' AND EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = i.id AND v.user_id = ${viewerId}))` : sql`false`} AS voted
       FROM page i ORDER BY i.n`),
   );
@@ -354,7 +361,11 @@ async function readWinners(rows: Row[]): Promise<Map<string, string>> {
     const ref = seasons.get(row.source_id);
     if (ref) winners.set(row.id, ref);
   }
-  for (const row of rows) if (row.champion_ref) winners.set(row.id, row.champion_ref);
+  for (const row of rows) {
+    const side = row.versus_result ? versusCommunity(row.versus_result.crossings).winner : null;
+    const ref = side ? row[`${side}_ref`] : row.champion_ref;
+    if (ref) winners.set(row.id, ref);
+  }
   return winners;
 }
 
@@ -362,12 +373,14 @@ const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOStrin
 
 async function completeRows(rows: Row[]): Promise<TournamentListItem[]> {
   const winners = await readWinners(rows);
-  const official = await officialTournamentIds(rows.filter((row) => row.format === "brackets" || row.format === "winnerStays").map((row) => row.id));
+  const official = await officialTournamentIds(rows.filter((row) => TOURNAMENT_ROWS.includes(row.format)).map((row) => row.id));
   const byType = new Map<DuelEntityType, Set<string>>();
+  // «Canción por canción» es de canciones, pero sus lados son discos.
+  const sideType = (row: Row): DuelEntityType => (row.format === "versus" ? "release-group" : row.entity_type);
   for (const row of rows) {
-    const refs = byType.get(row.entity_type) ?? new Set();
+    const refs = byType.get(sideType(row)) ?? new Set();
     for (const ref of [row.a_ref, row.b_ref, winners.get(row.id)]) if (ref) refs.add(ref);
-    byType.set(row.entity_type, refs);
+    byType.set(sideType(row), refs);
   }
   const resolved = await Promise.all([...byType].map(([type, refs]) => resolveSides(type, [...refs])));
   const sides = new Map(resolved.flatMap((entry) => [...entry]));

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { BracketWorkspace } from "@/components/laminas/BracketWorkspace";
+import { VersusWorkspace } from "@/components/laminas/VersusWorkspace";
 import { WinnerStaysWorkspace } from "@/components/laminas/WinnerStaysWorkspace";
 import { LaminaEditor } from "@/components/laminas/LaminaEditor";
 import { TierListEditor } from "@/components/laminas/TierListEditor";
@@ -15,6 +16,7 @@ import { getOwnedBracket } from "@/services/laminas/brackets";
 import { actingBracketOwner } from "@/services/laminas/official";
 import { getOwnedLamina, ownedLaminaKind } from "@/services/laminas/laminas";
 import { getOwnedTierList } from "@/services/laminas/tiers";
+import { communityCrossings } from "@/services/tournaments/tournaments";
 
 // Una Lámina propia de cualquier tipo: el Top N, la tier list y el cuadro tienen cada uno su editor. Un admin abre los torneos
 // oficiales (de la cuenta curadora) como si fueran suyos (add-official-tournaments). Una vez por petición: la usan el título y la página.
@@ -49,14 +51,12 @@ async function LaminaEditorPage({ params }: { params: Promise<{ id: string }> })
 
   // El cuadro necesita el ancho de la página: con 16 participantes tiene siete columnas.
   if (loaded.kind === "bracket") {
-    const Workspace = loaded.bracket.layout === "winner_stays" ? WinnerStaysWorkspace : BracketWorkspace;
+    const { bracket } = loaded;
+    const Workspace = bracket.layout === "winner_stays" ? WinnerStaysWorkspace : BracketWorkspace;
+    const own = { initial: bracket, ownerUsername: bracket.official ? CURATOR_USERNAME : user.username, attribution: <SourceAttribution /> };
     return (
       <main className="mx-auto min-h-screen w-full max-w-[84rem] px-4 py-8 sm:py-10">
-        <Workspace
-          initial={loaded.bracket}
-          ownerUsername={loaded.bracket.official ? CURATOR_USERNAME : user.username}
-          attribution={<SourceAttribution />}
-        />
+        {bracket.versus ? <VersusWorkspace {...own} community={await communityCrossings(bracket.tournamentId)} /> : <Workspace {...own} />}
       </main>
     );
   }

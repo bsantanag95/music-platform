@@ -3,6 +3,7 @@
 
 import { BRACKET_MAX_SIZE, BRACKET_SIZES, fittingBracketSize, layoutSizes, roundCount, type BracketLayout } from "@/lib/brackets/seed";
 import { GROUP_SIZE } from "@/lib/brackets/groups";
+import { VERSUS_MIN, VERSUS_SIDES, versusLimit, type VersusSide } from "@/lib/brackets/versus";
 import { LEAGUE_LIMITS, matchdayCount } from "@/lib/leagues/rules";
 
 /** Campo al que se lleva el foco; coincide con `data-game-field`. */
@@ -13,6 +14,10 @@ export type GameStatus =
   | { ok: false; field: GameField; message: "missing"; values: { count: number } }
   | { ok: false; field: GameField; message: "missingDivision"; values: { count: number; division: number } }
   | { ok: false; field: GameField; message: "toSize"; values: { add: number; up: number; remove: number; down: number } }
+  | { ok: false; field: GameField; message: "album" | "loadingSongs"; values?: undefined }
+  | { ok: false; field: GameField; message: "failedSongs"; values: { side: VersusSide } }
+  | { ok: false; field: GameField; message: "missingSongs"; values: { count: number; side: VersusSide } }
+  | { ok: true; message: "versus"; values: { crossings: number } }
   | { ok: true; message: "bracketFull"; values: { size: number } }
   | { ok: true; message: "bracketByes"; values: { size: number; byes: number } }
   | { ok: true; message: "groups"; values: { groups: number } }
@@ -46,6 +51,24 @@ export function bracketStatus({ count, layout, title, needsInstrument = false, s
   }
   const byes = Math.max(0, size - count);
   return byes > 0 ? { ok: true, message: "bracketByes", values: { size, byes } } : { ok: true, message: "bracketFull", values: { size } };
+}
+
+export interface VersusDraft {
+  /** Cómo está cada disco: sin elegir, trayendo sus canciones, falló o con cuántas compiten. */
+  sides: Record<VersusSide, "album" | "loading" | "failed" | number>;
+  crossings: number;
+  title: string;
+}
+
+export function versusStatus({ sides, crossings, title }: VersusDraft): GameStatus {
+  const { a, b } = sides;
+  if (a === "album" || b === "album") return { ok: false, field: "entrants", message: "album" };
+  const failed = VERSUS_SIDES.find((side) => sides[side] === "failed");
+  if (failed) return { ok: false, field: "entrants", message: "failedSongs", values: { side: failed } };
+  if (typeof a !== "number" || typeof b !== "number") return { ok: false, field: "entrants", message: "loadingSongs" };
+  if (versusLimit(a, b) < VERSUS_MIN) return { ok: false, field: "entrants", message: "missingSongs", values: a <= b ? { count: VERSUS_MIN - a, side: "a" } : { count: VERSUS_MIN - b, side: "b" } };
+  if (!title.trim()) return NO_NAME;
+  return { ok: true, message: "versus", values: { crossings } };
 }
 
 export interface LiveDraft {

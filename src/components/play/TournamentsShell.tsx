@@ -8,15 +8,16 @@ import type { TournamentCounts } from "@/services/tournaments/listing";
 import { CreateMenu, type CreateOption } from "./CreateMenu";
 import type { PlayT } from "./PlayTiles";
 
-// Marco de Torneos (openspec: split-play-hub-phase1, spec play-hub): título, «Crear» y las pestañas que comparten la portada y las cinco
+// Marco de Torneos (openspec: split-play-hub-phase1, spec play-hub): título, «Crear» y las pestañas que comparten la portada y las
 // vistas por tipo. Cada pestaña dice cuántos torneos hay con los filtros puestos y los conserva (redesign-tournaments-home-phase2).
 
-/** Las cinco opciones de «Crear», también para la portada cuando falta un formato. */
+/** Las seis opciones de «Crear», también para la portada cuando falta un formato. */
 export function createOptions(t: PlayT, signedIn: boolean): CreateOption[] {
   const withSession = (href: string) => (signedIn ? href : "/auth/login");
   return [
     { key: "bracket", href: withSession("/brackets/new"), title: t("create.bracket.title"), text: t("create.bracket.text") },
     { key: "winnerStays", href: withSession("/winner-stays/new"), title: t("create.winnerStays.title"), text: t("create.winnerStays.text") },
+    { key: "versus", href: withSession("/versus/new"), title: t("create.versus.title"), text: t("create.versus.text") },
     { key: "live", href: withSession("/live/new"), title: t("create.live.title"), text: t("create.live.text") },
     { key: "league", href: withSession("/leagues/new"), title: t("create.league.title"), text: t("create.league.text") },
     // Un duelo parte de uno de sus lados (ADR 0082): `/duels/new` pide el primero.

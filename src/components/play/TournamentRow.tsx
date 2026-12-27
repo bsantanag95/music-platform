@@ -9,7 +9,7 @@ import { SideThumb } from "./SideThumb";
 // Una fila de la lista de torneos (openspec: redesign-tournaments-home-phase2): dos participantes, título, formato, fecha y participación.
 // Toda la fila es el enlace. Las traducciones llegan cargadas: son 24 filas.
 
-const HREF: Record<TournamentFormatKey, string> = { live: "/live", brackets: "/tournaments", winnerStays: "/tournaments", duels: "/duels", leagues: "/leagues" };
+const HREF: Record<TournamentFormatKey, string> = { live: "/live", brackets: "/tournaments", winnerStays: "/tournaments", versus: "/tournaments", duels: "/duels", leagues: "/leagues" };
 
 export interface TournamentRowTexts {
   t: Awaited<ReturnType<typeof getTranslations<"duels.play">>>;
@@ -21,16 +21,18 @@ export interface TournamentRowTexts {
 }
 
 export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now } }: { item: TournamentListItem; texts: TournamentRowTexts }) {
+  const versus = item.format === "versus";
   const title =
     item.title ??
-    (item.format === "duels" ? t("versus", { a: item.a.name, b: item.b.name }) : tTitle(`generatedTitle.${participantKind(item.entityType, item.instrument)}`, { count: item.size }));
+    (item.format === "duels" || versus ? t("versus", { a: item.a.name, b: item.b.name }) : tTitle(`generatedTitle.${participantKind(item.entityType, item.instrument)}`, { count: item.size }));
   const when = (iso: string) => format.relativeTime(new Date(iso), now);
   const open = item.state === "open";
-  const played = item.format === "brackets" || item.format === "winnerStays";
+  const played = item.format === "brackets" || item.format === "winnerStays" || versus;
   const details = [
-    item.format === "duels" ? t(`duelKind.${item.entityType}`) : t(`tournamentKind.${participantKind(item.entityType, item.instrument)}`, { count: item.size }),
+    versus ? t("crossings", { count: item.size / 2 }) : item.format === "duels" ? t(`duelKind.${item.entityType}`) : t(`tournamentKind.${participantKind(item.entityType, item.instrument)}`, { count: item.size }),
     item.round === null ? null : item.format === "live" ? tBracket(`stages.${stageKey(item.size / 2 ** (item.round - 1))}`) : t("list.matchday", { number: item.round }),
-    item.winner ? t("champion", { name: item.winner.name }) : null,
+    // En «Canción por canción» no se adelanta: la página tampoco lo dice antes de jugar.
+    item.winner && !versus ? t("champion", { name: item.winner.name }) : null,
     item.state === "upcoming" && item.startsAt ? t("list.starts", { when: when(item.startsAt) }) : null,
     open && item.closesAt ? t("list.closes", { when: when(item.closesAt) }) : null,
     item.state === "finished" && item.closesAt ? t("list.ended", { when: when(item.closesAt) }) : null,
@@ -45,7 +47,7 @@ export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now 
     >
       <span className="flex shrink-0 gap-0.5 overflow-hidden rounded">
         {[item.a, item.b].map((side) => (
-          <SideThumb key={side.id} side={side} entityType={item.entityType} className="size-11 sm:size-[3.25rem]" />
+          <SideThumb key={side.id} side={side} entityType={versus ? "release-group" : item.entityType} className="size-11 sm:size-[3.25rem]" />
         ))}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

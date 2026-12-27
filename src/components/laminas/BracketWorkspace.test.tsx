@@ -72,6 +72,7 @@ const bracket = (over: Partial<BracketDetail> = {}): BracketDetail => ({
   // Cruces: 1 contra 4 y 2 contra 3. Solo 3 tiene nota.
   items: [item(1), item(2), item(3, { stars: "5", detailedScore: 95 }), item(4)],
   picks: [],
+  versus: null,
   ...over,
 });
 const pick = (round: number, slot: number, winner: number) => ({ round, slot, winner: itemId(winner), automatic: false });

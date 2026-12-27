@@ -1,6 +1,7 @@
 import type { getFormatter, getTranslations } from "next-intl/server";
 import { stageKey } from "@/components/laminas/BracketRoundsView";
 import { Link } from "@/i18n/navigation";
+import { otherSide } from "@/lib/brackets/versus";
 import type { MyGame } from "@/services/play/my-games";
 
 // Tarjeta de Mis juegos (openspec: split-play-hub-phase2, spec my-games): qué es, cómo va, quién la ve y una sola acción. Solo texto, como las
@@ -24,18 +25,23 @@ function actionOf(game: MyGame, username: string): { href: string; key: ActionKe
   if (game.kind === "live") return game.hidden ? null : { href: `/live/${game.id}`, key: game.calendar.state === "open" ? "follow" : "view" };
   const editor = `/me/cards/${game.id}`;
   if (game.kind === "tier" && (game.tray > 0 || game.placed === 0)) return { href: editor, key: "continueTier" };
-  if (game.kind === "bracket" && game.remaining > 0) return { href: editor, key: "continue" };
+  if (game.kind === "bracket" && (game.remaining > 0 || (game.versus && !game.versus.winnerSide))) return { href: editor, key: "continue" };
   if (game.kind === "top" && game.filled < game.capacity) return { href: editor, key: "continue" };
   return game.hidden ? { href: editor, key: "edit" } : { href: `/users/${encodeURIComponent(username)}/cards/${game.id}`, key: "share" };
 }
 
-/** Cómo se llama el juego: «El que gana sigue» es un cuadro por dentro, no para quien lo lee. */
-export const kindKey = (game: MyGame) => (game.kind === "bracket" && game.layout === "winner_stays" ? "winnerStays" : game.kind);
+/** Cómo se llama el juego: «El que gana sigue» y «Canción por canción» son un cuadro por dentro, no para quien los lee. */
+export const kindKey = (game: MyGame) => (game.kind !== "bracket" ? game.kind : game.layout === "winner_stays" ? "winnerStays" : game.layout === "versus" ? "versus" : "bracket");
 
 export function statusOf(game: MyGame, { t, tLamina, format }: MyGameTexts): string {
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
   switch (game.kind) {
     case "bracket":
+      if (game.versus && game.remaining === 0) {
+        const { score, winnerSide, tied } = game.versus;
+        if (!winnerSide) return t("status.tie");
+        return t(tied ? "status.versusTied" : "status.versusWon", { name: game.champion?.name ?? "—", own: score[winnerSide], rival: score[otherSide(winnerSide)] });
+      }
       return game.remaining > 0 ? t(game.layout === "winner_stays" ? "status.duelsLeft" : "status.remaining", { count: game.remaining }) : t("status.champion", { name: game.champion?.name ?? "—" });
     case "tier":
       return game.tray > 0 ? t("status.tierTray", { placed: game.placed, tray: game.tray }) : t("status.tier", { placed: game.placed });

@@ -158,6 +158,15 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Esperado:** la página no dice el orden de entrada; quien gana sigue en el duelo siguiente contra quien entra; cambiar el primero avisa que se
   borran 2 duelos y sigue desde el segundo; al terminar, quién quedó en pie y la cadena. Sin cuenta se juega lo mismo y el torneo sigue con sus jugadas.
 
+### F16 — Enfrentar dos discos «Canción por canción»
+
+- **Entrada:** ficha de un disco → «Enfrentar con…» → otro disco → «Canción por canción» (`/es/versus/new?a=…&b=…`), con sesión. **E2E:**
+  `e2e/versus.e2e.ts` (cambio `add-versus-albums`).
+- **Pasos:** ver que la intro quedó fuera → intercambiar dos canciones → «Crear duelo» → «Jugar» → repartir los cruces hasta empatar → decir con cuál se
+  queda; publicar; en el torneo, sin sesión, «Jugar» hasta el final.
+- **Esperado:** los cruces son los armados; al empatar pregunta con cuál se queda y el resultado dice empate; la página del torneo no muestra el resultado
+  de la gente con una sola jugada y dice cuántas faltan. Sin cuenta se juega lo mismo y el torneo sigue con sus jugadas.
+
 ## Flujos solo manuales (aún sin E2E)
 
 Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya motivo (un incidente o un cambio frecuente).

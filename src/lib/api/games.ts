@@ -1,6 +1,6 @@
 import { apiFetch } from "./client";
 import { lazySchemas } from "./lazy-schemas";
-import type { AwardSourceCategory, AwardSourcesResponse, GameEntrant, GameEntrantsRequest, ListSource } from "./schemas/games";
+import type { AwardSourceCategory, AwardSourcesResponse, GameEntrant, GameEntrantsRequest, ListSource, VersusPair } from "./schemas/games";
 
 // Participantes de las altas de juegos (openspec: redesign-game-creation-forms): imagen, créditos y nota, y sugerencias. Solo lecturas.
 const gamesSchemas = lazySchemas(() => import("./schemas/games"));
@@ -31,4 +31,9 @@ export function listAwardCategories(scope: { ceremonyId: string } | { awardSlug:
 
 export function listListSources(entityType: GameEntrantsRequest["entityType"], signal?: AbortSignal): Promise<ListSource[]> {
   return apiFetch(`/api/me/game-sources/lists?type=${entityType}`, gamesSchemas.ListSourcesResponseSchema, { signal }).then((response) => response.lists);
+}
+
+/** El duelo «Canción por canción» más jugado entre dos discos, en cualquier orden (`null` si no hay), y el color de cada lado. */
+export function getVersusPair(albumA: string, albumB: string, signal?: AbortSignal): Promise<VersusPair> {
+  return apiFetch(`/api/me/game-sources/versus?a=${albumA}&b=${albumB}`, gamesSchemas.VersusPairResponseSchema, { signal });
 }

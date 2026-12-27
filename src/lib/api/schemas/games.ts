@@ -11,12 +11,17 @@ export const GameEntrantSchema = z.object({
   face: BracketFaceSchema,
   // La nota de quien pide: ordena la siembra propuesta. Nunca la de otra persona.
   score: z.object({ stars: z.string(), detailedScore: z.number().int().nullable() }).nullable(),
+  // Solo al pedir las canciones de un disco (add-versus-albums): cuánto dura y la nota media de la casa.
+  durationSec: z.number().int().nullable().optional(),
+  house: z.number().nullable().optional(),
 });
 export type GameEntrant = z.infer<typeof GameEntrantSchema>;
 
 export const GameEntrantsRequestSchema = z.union([
   z.strictObject({ entityType: BracketEntityTypeSchema, ids: z.array(z.uuid()).min(1).max(GAME_ENTRANTS_MAX_IDS) }),
   z.strictObject({ entityType: z.enum(["release-group", "recording"]), artistId: z.uuid() }),
+  // Las canciones de la edición representativa de un disco, en su orden (add-versus-albums).
+  z.strictObject({ entityType: z.literal("recording"), albumId: z.uuid() }),
   // Nominados o ganadores de una o varias ediciones de categoría de un premio (add-tournament-entrant-sources).
   z.strictObject({ entityType: BracketEntityTypeSchema, awardEditionIds: z.array(z.uuid()).min(1).max(AWARD_EDITIONS_MAX), winnersOnly: z.boolean().optional() }),
   // El contenido de una lista oficial publicada.
@@ -25,6 +30,15 @@ export const GameEntrantsRequestSchema = z.union([
 export type GameEntrantsRequest = z.infer<typeof GameEntrantsRequestSchema>;
 
 export const GameEntrantsResponseSchema = z.object({ entrants: z.array(GameEntrantSchema) });
+
+// Dos discos que se van a enfrentar canción por canción (add-versus-albums): el duelo que ya existe, para jugarlo en vez de armar otro, y el color
+// de cada lado con el del texto que lleva encima.
+const VersusToneSchema = z.object({ color: z.string(), ink: z.string() });
+export const VersusPairResponseSchema = z.object({
+  versus: z.object({ id: z.uuid(), title: z.string().nullable(), plays: z.number().int() }).nullable(),
+  tones: z.object({ a: VersusToneSchema, b: VersusToneSchema }),
+});
+export type VersusPair = z.infer<typeof VersusPairResponseSchema>;
 
 // Qué se puede elegir como fuente de participantes (add-tournament-entrant-sources). Premios con sus ceremonias, categorías de una
 // ceremonia o de todas sus ceremonias, y listas oficiales de un tipo. Solo lecturas.

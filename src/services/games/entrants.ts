@@ -9,6 +9,8 @@ import type { GameEntrant, GameEntrantsRequest } from "@/lib/api/schemas/games";
 import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
 import { resolveSides } from "@/services/duels/duels";
 import { discographySongs, discographyTargets, scoresOf, type BracketEntityType } from "@/services/laminas/brackets";
+import { houseScores } from "@/services/tournaments/recompute";
+import { albumSongs } from "@/services/tournaments/versus";
 import { awardEntrantIds } from "./award-sources";
 import { officialListEntrantIds } from "./list-sources";
 
@@ -29,6 +31,15 @@ async function describe(userId: string, entityType: BracketEntityType, ids: read
 /** Los participantes pedidos, en su orden y sin los que no existen, o los de la discografía de un artista. */
 export async function resolveEntrants(userId: string, input: GameEntrantsRequest): Promise<GameEntrant[]> {
   if ("ids" in input) return describe(userId, input.entityType, [...new Set(input.ids.map((id) => id.toLowerCase()))]);
+  if ("albumId" in input) {
+    // Para «Canción por canción»: si el disco no tiene pistas guardadas se traen ahora, antes de abrir ninguna otra consulta.
+    const songs = await albumSongs(input.albumId);
+    if (songs.length === 0) return [];
+    const ids = songs.map((song) => song.id);
+    const [entrants, house] = await Promise.all([describe(userId, "recording", ids), houseScores(db, "recording", ids)]);
+    const durations = new Map(songs.map((song) => [song.id, song.durationSec]));
+    return entrants.map((entrant) => ({ ...entrant, durationSec: durations.get(entrant.id) ?? null, house: house.get(entrant.id) ?? null }));
+  }
   // De un premio o de una lista oficial (add-tournament-entrant-sources): en el orden de la fuente, con tope.
   if ("awardEditionIds" in input) return describe(userId, input.entityType, (await awardEntrantIds(input.entityType, input.awardEditionIds, input.winnersOnly ?? false)).slice(0, DISCOGRAPHY_ENTRANTS_MAX));
   if ("listId" in input) return describe(userId, input.entityType, (await officialListEntrantIds(input.entityType, input.listId)).slice(0, DISCOGRAPHY_ENTRANTS_MAX));

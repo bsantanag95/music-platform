@@ -2,12 +2,12 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import { AwardSourceCategoriesResponseSchema, AwardSourcesResponseSchema, ListSourcesResponseSchema } from "@/lib/api/schemas/games";
+import { AwardSourceCategoriesResponseSchema, AwardSourcesResponseSchema, ListSourcesResponseSchema, VersusPairResponseSchema } from "@/lib/api/schemas/games";
 import { sampleOf, testUuid } from "@/test/contract-fixtures";
 
 // Qué se puede usar como fuente de participantes (openspec: add-tournament-entrant-sources).
 
-const mocks = vi.hoisted(() => ({ user: vi.fn(), awards: vi.fn(), ceremony: vi.fn(), winners: vi.fn(), lists: vi.fn() }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), awards: vi.fn(), ceremony: vi.fn(), winners: vi.fn(), lists: vi.fn(), between: vi.fn(), tones: vi.fn() }));
 vi.mock("@/services/auth/authorization", () => ({ requireUser: mocks.user }));
 vi.mock("@/services/games/award-sources", () => ({
   listAwardSources: mocks.awards,
@@ -16,8 +16,12 @@ vi.mock("@/services/games/award-sources", () => ({
 }));
 vi.mock("@/services/games/list-sources", () => ({ listOfficialListSources: mocks.lists }));
 
+vi.mock("@/services/tournaments/tournaments", () => ({ findVersusBetween: mocks.between }));
+vi.mock("@/services/tournaments/versus", () => ({ versusTones: mocks.tones }));
+
 import { GET as getAwards } from "./awards/route";
 import { GET as getLists } from "./lists/route";
+import { GET as getVersus } from "./versus/route";
 
 const ID = testUuid(1);
 const awards = (query = "") => getAwards(new NextRequest(`http://localhost/api/me/game-sources/awards${query}`));
@@ -82,5 +86,35 @@ describe("GET /api/me/game-sources/lists", () => {
   it("exige sesión", async () => {
     mocks.user.mockRejectedValue(new ApiError("AUTH_REQUIRED", 401, "Sin sesión"));
     expect((await lists("?type=artist")).status).toBe(401);
+  });
+});
+
+describe("GET /api/me/game-sources/versus (add-versus-albums)", () => {
+  const [A, B] = [testUuid(2), testUuid(3)];
+  const versus = (query: string) => getVersus(new NextRequest(`http://localhost/api/me/game-sources/versus${query}`));
+  const pair = sampleOf(VersusPairResponseSchema);
+  beforeEach(() => {
+    mocks.between.mockResolvedValue(null);
+    mocks.tones.mockResolvedValue(pair.tones);
+  });
+
+  it("devuelve los colores y el duelo que ya existe, o ninguno", async () => {
+    const none = await versus(`?a=${A}&b=${B}`);
+    expect(none.status).toBe(200);
+    expect(VersusPairResponseSchema.parse(await none.json())).toEqual({ versus: null, tones: pair.tones });
+    const found = { id: ID, title: "A contra B", plays: 4 };
+    mocks.between.mockResolvedValue(found);
+    expect((await (await versus(`?a=${A}&b=${B}`)).json()).versus).toEqual(found);
+    expect(mocks.between).toHaveBeenLastCalledWith(A, B);
+  });
+
+  it.each(["", `?a=${A}`, `?a=${A}&b=x`, `?a=${A}&b=${A}`])("rechaza «%s»: hacen falta dos discos distintos", async (query) => {
+    expect((await versus(query)).status).toBe(400);
+    expect(mocks.between).not.toHaveBeenCalled();
+  });
+
+  it("exige sesión", async () => {
+    mocks.user.mockRejectedValue(new ApiError("AUTH_REQUIRED", 401, "Sin sesión"));
+    expect((await versus(`?a=${A}&b=${B}`)).status).toBe(401);
   });
 });

@@ -1301,7 +1301,7 @@ review · collection · wanted · camino · game` (`follow` y `follow-artist` no
 el artista acreditado; para listas y Caminos, sobre su título).
 
 **Listas, Láminas y juegos** (`add-games-to-activity`): una entrada `kind: "list"` de una Lámina trae `list.lamina: true` y
-`list.laminaKind` (`top · tier · bracket · winnerStays`; el último es un cuadro de «El que gana sigue»). Un cuadro entra solo cuando tiene campeón (elección en su final): `event: "completed"` y `list.champion`
+`list.laminaKind` (`top · tier · bracket · winnerStays · versus`; los dos últimos son «El que gana sigue» y «Canción por canción»). Un cuadro entra solo cuando tiene campeón (elección en su final o, en `versus`, partida terminada, con el disco que ganó en `list.champion`): `event: "completed"` y `list.champion`
 (título del disco o la canción, o nombre del artista que ganó); los Tops y las tier lists siguen con `created · updated` (`add-bracket-champion-activity`).
 Un torneo en vivo o una liga es `{ kind: "game", id, createdAt, game: { type: "live" |
 "league", title, entityType }, author }`, sin `audience` (son siempre públicos), una sola vez y con la fecha de creación.
@@ -2611,6 +2611,11 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   página del premio. Los dos parámetros juntos o mal formados → `VALIDATION_ERROR`.
 - `GET /api/me/game-sources/lists?type=` → `{ lists: [{ id, title, count }] }`: las listas oficiales publicadas del tipo con 4 o más ítems, las más recientes
   primero (hasta 200). Otro `type` → `VALIDATION_ERROR`. Las dos rutas exigen sesión y solo leen datos públicos.
+- `POST /api/me/game-entrants` con `{ entityType: 'recording', albumId }` (`add-versus-albums`) → las canciones de la edición representativa de un disco, en su
+  orden, con `durationSec` y `house` (la nota media de la casa) además de `score`. Si faltan las pistas, las trae de MusicBrainz y puede responder sus errores.
+- `GET /api/me/game-sources/versus?a=&b=` (`add-versus-albums`) → `{ versus: { id, title, plays } | null, tones: { a, b } }`: el duelo «Canción por canción»
+  público más jugado entre los dos discos, en cualquier orden, y el color de cada lado (`{ color, ink }`). Exige sesión. Discos repetidos o mal formados →
+  `VALIDATION_ERROR`.
 - `GET /api/me/game-entrants/suggestions?type=` → `{ entrants }`, hasta 12 del tipo (`artist`, `release-group`, `recording`): lo mejor valorado y después los
   favoritos de quien pide, solo de la base propia. Otro `type` → `VALIDATION_ERROR`.
 - `POST /api/me/cards` con `{ kind: 'bracket', title, entityType, instrument?, layout?, source }` → `201 { bracket }`. `entityType`: `artist`, `release-group` o `recording`.
@@ -2633,6 +2638,11 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   `entryOrder?` (`random` por defecto, `strong_last` o `manual`). Con `instrument` u `official` → `VALIDATION_ERROR`. `BracketDetail.layout` y
   `BracketDetail.entryOrder` (nulo en los demás formatos) lo dicen; `items` va en el orden de entrada. El duelo *i* es `{ round: i, slot: 0 }`; cambiar uno borra
   todos los posteriores. `PUT …/seeds` → `VALIDATION_ERROR`; `PUT …/participants` vuelve a ordenar según `entryOrder`.
+- `layout: 'versus'` («Canción por canción», `add-versus-albums`, ADR 0099): `{ kind: 'bracket', layout: 'versus', title, entityType: 'recording', source: { type:
+  'versus', albumIds: { a, b }, targetIds } }`, con `targetIds` de a pares (A, B, A, B…), de 6 a 40. `VALIDATION_ERROR` si los discos son el mismo, si una canción
+  no es de su disco, está en los dos o se repite. `BracketDetail.versus` (nulo en los demás) trae los dos discos con su color y `tieSide`. El cruce *i* es
+  `{ round: 1, slot: i }` y cambiar uno no borra otros; `automatic: true` lo salta sin sumar. `PUT …/seeds` → `VALIDATION_ERROR`; `PUT …/participants` recibe los
+  pares y puede cambiar cuántos son. `PUT …/picks` acepta `tieSide?` (`a` o `b`, también solo): sin empate con todo resuelto → `VALIDATION_ERROR`.
 - `PUT /api/me/cards/[id]/participants` con `{ targetIds }` (de 4 a 64, ids del catálogo en orden de siembra) → `200 { bracket }` (`add-bracket-byes`):
   cambia los participantes antes de jugar y recalcula el tamaño. `VALIDATION_ERROR` si el cuadro tiene elecciones, si no es el de origen de su
   torneo, si otro cuadro juega ese torneo, si hay repetidos o de otro tipo (o grupos en un cuadro de músicos) o, en grupos, si cambia el número;
@@ -2649,6 +2659,7 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   `picks?` (`add-anonymous-tournament-play`, hasta 127) son las elecciones hechas sin sesión, con `winner` = el participante del torneo (artista, disco o
   canción), no un ítem: el cuadro todavía no existe. Se aplican al cuadro nuevo con las reglas de `PUT …/picks`; si no encajan, el cuadro queda sin
   elecciones y la respuesta trae `picksDropped: true`. Con `existing: true` no se aplican: el cuadro que ya tenías no cambia.
+  `tieSide?` acompaña a `picks` en «Canción por canción»; si no hay empate, se ignora.
 - En un Top N o una tier list, `/seeds` y `/picks` responden `LAMINA_NOT_FOUND`. La imagen es `/api/share/image/bracket/<id>`, en `post`, `link` y `story`.
 
 ## Discografía compartida (cambio `add-discography-lamina-phase1`, ADR 0053)

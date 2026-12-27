@@ -1,0 +1,87 @@
+// Flujo 16 — Enfrentar dos discos «Canción por canción» (feature-map.md, F16; cambio add-versus-albums). Desde la ficha de un disco: se arman los
+// cruces, se juega hasta empatar, se dice con cuál se queda, se publica y se juega el mismo duelo sin cuenta.
+
+import { expect, test } from "./lib/test";
+import { ALBUM_TITLE, RIVAL_ALBUM, TRACK_TITLES } from "./lib/fixtures";
+import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
+import { es, seedPaths } from "./lib/paths";
+
+const TITLE = "Duelo de discos E2E";
+const [, ...RIVALS] = RIVAL_ALBUM.tracks as [string, string, string, string, string];
+
+test("enfrenta dos discos canción por canción, empata, elige con cuál se queda, lo publica y se juega sin cuenta", async ({ page, browser }) => {
+  await page.goto(es(seedPaths().albumPath));
+  await page.getByRole("link", { name: "Enfrentar con…" }).first().click();
+  await expect(page).toHaveURL(/\/es\/duels\/new\?a=release-group:/);
+  const option = page.getByRole("button", { name: new RegExp(RIVAL_ALBUM.title) });
+  await fillWhenHydrated(page.getByRole("main").getByRole("searchbox"), RIVAL_ALBUM.title, () => expect(option).toBeVisible({ timeout: 5_000 }));
+  await option.click();
+  await page.getByRole("link", { name: /^Canción por canción/ }).click();
+
+  await expect(page).toHaveURL(/\/es\/versus\/new\?a=[0-9a-f-]{36}&b=[0-9a-f-]{36}$/);
+  const form = page.locator("form[data-game-create='versus']");
+  const crossings = form.getByRole("list", { name: "Los cruces" }).getByRole("listitem");
+  await expect(crossings).toHaveCount(4);
+  // La intro quedó fuera, y se puede volver a poner.
+  await expect(form.getByRole("checkbox", { name: /Intro del rival/ })).not.toBeChecked();
+  const cell = (title: string) => form.getByRole("button", { name: new RegExp(`^${title}, cruce`) });
+  await waitForHydration(cell(TRACK_TITLES[0]!));
+  await cell(RIVALS[0]!).click();
+  await cell(RIVALS[3]!).click();
+  await expect(crossings.first()).toContainText(RIVALS[3]!);
+  await form.getByRole("textbox", { name: "Nombre" }).fill(TITLE);
+  await form.getByRole("button", { name: "Crear duelo" }).click();
+
+  await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
+  const start = page.getByRole("button", { name: "Jugar", exact: true });
+  await waitForHydration(start);
+  await start.click();
+  const game = page.getByRole("dialog", { name: `Jugar ${TITLE}` });
+  const mine = (index: number) => game.getByRole("button", { name: `Elige ${TRACK_TITLES[index]}, de ${ALBUM_TITLE}` });
+  const rival = (index: number) => game.getByRole("button", { name: `Elige ${RIVALS[index]}, de ${RIVAL_ALBUM.title}` });
+  await expect(game.getByRole("heading", { name: "Cruce 1 de 4" })).toBeVisible();
+  await expect(rival(3)).toBeVisible();
+  await mine(0).click();
+  await expect(game.getByRole("heading", { name: "Cruce 2 de 4" })).toBeVisible();
+  await rival(1).click();
+  await expect(game.getByRole("heading", { name: "Cruce 3 de 4" })).toBeVisible();
+  await game.getByRole("button", { name: "No conozco alguna" }).click();
+  await expect(game.getByRole("heading", { name: "Cruce 4 de 4" })).toBeVisible();
+  await game.getByRole("button", { name: "No conozco alguna" }).click();
+  await expect(game.getByRole("heading", { name: "Empate a 1. ¿Con cuál te quedas?" })).toBeVisible();
+  await game.getByRole("button", { name: `Te quedas con ${RIVAL_ALBUM.title}` }).click();
+  await expect(game).toBeHidden();
+  await page.reload();
+  const result = page.getByRole("region", { name: `Resultado de ${TITLE}` });
+  await expect(result.getByRole("heading", { name: RIVAL_ALBUM.title })).toBeVisible();
+  await expect(result.getByText("Empate, decidido por quien jugó")).toBeVisible();
+
+  const publicOption = page.getByRole("button", { name: "Todos", exact: true });
+  await waitForHydration(publicOption);
+  await publicOption.click();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await page.getByRole("link", { name: "Ver página" }).click();
+  await expect(page).toHaveURL(/\/es\/users\/e2e_tester\/cards\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("region", { name: `Resultado de ${TITLE}` })).toBeVisible();
+
+  // Sin cuenta, desde la lista de Torneos: se juega lo mismo, el resultado de la gente sigue tapado y nada llega al servidor.
+  const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const guest = await visitor.newPage();
+  await guest.goto(es("/tournaments/versus"));
+  await guest.getByRole("link", { name: new RegExp(TITLE) }).first().click();
+  await expect(guest.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
+  await expect(guest.getByText("Faltan 2 jugadas para ver el resultado de la gente.")).toBeVisible();
+  const play = guest.getByRole("button", { name: "Jugar", exact: true });
+  await waitForHydration(play);
+  await expect(play).toBeEnabled();
+  await play.click();
+  for (const [index, title] of TRACK_TITLES.entries()) {
+    await guest.getByRole("button", { name: `Elige ${title}, de ${ALBUM_TITLE}` }).click();
+    if (index === 1) await expect(guest.getByRole("heading", { name: "Cruce 3 de 4" })).toBeVisible();
+    if (index === 2) await expect(guest.getByRole("heading", { name: `Ya ganó ${ALBUM_TITLE}, queda 1` })).toBeVisible();
+  }
+  await expect(guest.getByText(`Gana ${ALBUM_TITLE}, 4 a 0`)).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Compartir mi partida" })).toBeVisible();
+  await expect(guest.getByText("1 jugada", { exact: true }).first()).toBeVisible();
+  await visitor.close();
+});

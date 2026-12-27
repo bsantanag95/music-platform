@@ -123,6 +123,10 @@ comunidad SHALL mostrarse solo desde 3 jugadas; antes, SHALL decirse cuántas fa
 - **WHEN** un torneo «El que gana sigue» tiene 10 jugadas
 - **THEN** su página muestra con quién termina la gente y no un cuadro de la comunidad
 
+#### Scenario: Canción por canción sin cuadro
+- **WHEN** un torneo «Canción por canción» tiene 10 jugadas
+- **THEN** su página muestra el marcador de los dos discos y no un cuadro de la comunidad
+
 ### Requirement: Resultado recalculado y guardado
 El resultado de la comunidad SHALL recalcularse cuando cambian las elecciones que cuentan en un torneo (en segundo plano,
 sin demorar a quien elige) y SHALL guardarse por torneo: campeón, finalista, posición alcanzada por cada participante,
@@ -134,7 +138,7 @@ El cálculo SHALL ser determinista: con las mismas preferencias, el mismo result
 - **THEN** poco después la página del torneo muestra 5 jugadas y el resultado recalculado
 
 ### Requirement: Formato del torneo
-El torneo SHALL guardar el formato del cuadro que lo creó (eliminación directa, grupos más eliminación o «El que gana sigue»). "Arma la tuya" SHALL crear el
+El torneo SHALL guardar el formato del cuadro que lo creó (eliminación directa, grupos más eliminación, «El que gana sigue» o «Canción por canción»). "Arma la tuya" SHALL crear el
 cuadro con ese formato y, en «El que gana sigue», con el mismo orden de entrada.
 
 #### Scenario: Arma la tuya en un torneo de grupos
@@ -144,6 +148,10 @@ cuadro con ese formato y, en «El que gana sigue», con el mismo orden de entrad
 #### Scenario: Arma la tuya en El que gana sigue
 - **WHEN** alguien toca "Arma la tuya" en un torneo «El que gana sigue» de 13 participantes
 - **THEN** su partida es de ese formato, con los mismos 13 en el mismo orden
+
+#### Scenario: Arma la tuya en Canción por canción
+- **WHEN** alguien toca "Arma la tuya" en un torneo «Canción por canción» de 12 cruces
+- **THEN** su partida enfrenta los mismos dos discos con los mismos 12 cruces
 
 ### Requirement: Fase de grupos de la comunidad
 En un torneo de grupos, cada duelo de grupo elegido a mano SHALL contar como preferencia por pares, como un cruce. El cuadro de la

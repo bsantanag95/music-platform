@@ -11,6 +11,7 @@ import { YearChart } from "./frame/YearFrame";
 import { DUEL_PHOTO_SIDE, DuelChart } from "./frame/DuelFrame";
 import { BracketChart } from "./frame/BracketFrame";
 import { WINNER_STAYS_PHOTO_SIDE, WinnerStaysChart } from "./frame/WinnerStaysFrame";
+import { VersusChart } from "./frame/VersusFrame";
 import { LeagueChart } from "./frame/LeagueFrame";
 import { POST_FORMAT, SQUARE_FORMAT, TopFive, TopGrid, TopTen, type TopCanvas } from "./frame/TopFrame";
 import { loadShareFonts } from "./fonts";
@@ -431,6 +432,7 @@ async function buildElement(
   if (card.discographyAlbum) return renderDiscographyAlbum(card.discographyAlbum, format, target, appName, domain);
   if (card.tier) return renderTier(card.tier, format, target, appName, domain);
   if (card.winnerStays) return renderWinnerStays(card.winnerStays, format, target, appName, domain);
+  if (card.versus) return { element: <VersusChart canvas={format} title={card.title} credits={card.credits} appName={appName} domain={domain} card={card.versus} />, degraded: false };
   if (card.bracket) return renderBracket(card.bracket, format, target, appName, domain);
   if (card.league) return renderLeague(card.league, format, target, appName, domain);
   // Enlace sigue en el marco común; Publicación e Historia dibujan el año completo.

@@ -1,9 +1,10 @@
 // «Los más coronados» (openspec: add-most-crowned-ranking, spec play-hub): los participantes que más veces fueron campeones en los cuadros
 // terminados de los torneos con página y al menos 3 jugadas, entre todos los torneos. Suma `tournament.stats`, como la ficha
 // (add-entity-tournament-stats): todos los cuadros, sin nombres. Solo entra quien está en al menos 2 de esos torneos y ganó alguna vez.
-// «El que gana sigue» no cuenta (ADR 0098): quien entra al final se corona con un solo duelo.
+// «El que gana sigue» no cuenta (ADR 0098): quien entra al final se corona con un solo duelo. «Canción por canción» tampoco (ADR 0099): gana un
+// disco por la suma de sus canciones, sin final.
 
-import { and, eq, gte, ne, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { tournament, tournamentEntry, type TournamentEntityType } from "@/db/schema";
 import { COMMUNITY_MIN_PLAYS } from "@/lib/brackets/community";
@@ -42,7 +43,7 @@ async function crownedTotals(type: TournamentEntityType): Promise<CrownedTotals[
       sql`LATERAL jsonb_array_elements(COALESCE(${tournament.stats}->'entries', '[]'::jsonb)) AS s(value)`,
       sql`(s.value->>'seed')::int = ${tournamentEntry.seed}`,
     )
-    .where(and(eq(tournament.entityType, type), ne(tournament.format, "winner_stays"), hasPage(), gte(tournament.plays, COMMUNITY_MIN_PLAYS)))
+    .where(and(eq(tournament.entityType, type), inArray(tournament.format, ["knockout", "groups"]), hasPage(), gte(tournament.plays, COMMUNITY_MIN_PLAYS)))
     .groupBy(tournamentEntry.ref)
     .having(sql`count(DISTINCT ${tournament.id}) >= ${CROWNED_MIN_TOURNAMENTS} AND sum(COALESCE((s.value->>'champion')::int, 0)) > 0`);
   return rows.map((row) => ({ ...row, ref: String(row.ref) }));

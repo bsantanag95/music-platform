@@ -648,6 +648,23 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
   comunidad. El campeón del palmarés es quien más partidas ganó.
 - No suma en «Los más coronados», en «Lo que dicen los cuadros» ni puede ser el cuadro destacado de la portada.
 
+### «Canción por canción» (`add-versus-albums`, ADR 0099)
+
+- Dos discos distintos, enfrentados canción contra canción. De 3 a 20 cruces, a elección de quien crea, sin pasar de las canciones que compiten en
+  el disco que menos tiene. Las canciones salen de la edición representativa de cada disco, y ninguna se repite.
+- Se proponen fuera las que por su título son intro, outro, interludio o skit y las que duran menos de 90 segundos; quien crea puede incluirlas. Una
+  canción que está en los dos discos nunca compite.
+- Los cruces se arman por orden del disco, por fuerza (la nota de quien crea y, sin ella, la de la casa) o al azar, y se pueden cambiar a mano. Son del
+  torneo: «Arma la tuya» los hereda. Quien los creó puede cambiarlos mientras no haya elegido nada ni otra persona los juegue.
+- Cada cruce se vota por separado: cambiar uno no toca los demás. «No conozco alguna» lo deja resuelto sin sumar para nadie y sin contar como voto.
+- Gana el disco con más cruces. Con empate y todo resuelto, quien jugó dice con cuál se queda; el marcador sigue diciendo empate. Si después un cambio
+  rompe el empate, esa respuesta se borra. Una partida está terminada con todo resuelto y un ganador.
+- En el torneo, desde 3 jugadas: el reparto de cada cruce y el marcador. Un cruce con los mismos votos no suma; si los discos empatan en cruces, gana el
+  que tiene más votos en total. A quien no terminó su partida se le oculta hasta que la termine o pida verlo. «Coincides con la mayoría» solo mira los
+  cruces que la persona votó y en los que hay mayoría.
+- Sale en la sección Torneos de los dos discos. No admite torneos oficiales, no suma en «Los más coronados», «Lo que dicen los cuadros» ni «Lo coronaron»,
+  y no puede ser el cuadro destacado.
+
 ## Ligas (`add-tournaments-phase5`, ADR 0085)
 
 - Una liga es pública y comunitaria. La crea cualquier cuenta con la actividad social permitida; una cuenta tiene a lo sumo 3 ligas con
