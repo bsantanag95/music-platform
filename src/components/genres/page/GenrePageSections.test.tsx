@@ -33,7 +33,7 @@ vi.mock("@/services/genres/artist-discovery", () => ({
 vi.mock("@/services/genres/artist-prefetch", () => ({ scheduleGenreArtistsDiscographySync: mocks.prefetch }));
 vi.mock("./GenreDiscoverRail", () => ({ GenreDiscoverRail: () => null }));
 vi.mock("./GenreArtistsView", () => ({ GenreArtistsView: () => null }));
-vi.mock("@/services/genres/stats", () => ({ getGenreStats: mocks.stats }));
+vi.mock("@/services/genres/stats", () => ({ getGenreDecades: mocks.stats }));
 vi.mock("@/services/genres/personal", () => ({ getGenreFootprint: mocks.footprint }));
 vi.mock("./GenreFootprint", () => ({ GenreFootprint: () => null }));
 vi.mock("@/services/genres/lists", () => ({ listGenreLists: mocks.lists }));
@@ -74,12 +74,10 @@ const {
 const data = {
   genre: { id: "g1", slug: "shoegaze", name: "shoegaze", nameEs: null },
   families: [],
-  parents: [],
-  children: [
+  subgenres: [
     { slug: "dream-pop", name: "dream pop", nameEs: null, albumCount: 5 },
     { slug: "vacío", name: "vacío", nameEs: null, albumCount: 0 },
   ],
-  related: [],
 } as never;
 const base = {
   data,

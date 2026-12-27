@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTtlCache } from "./ttl-cache";
+import { createKeyedTtlCache, createTtlCache } from "./ttl-cache";
 
 // Sin jitter por defecto en estas pruebas: el vencimiento cae justo en `ttlMs` y los tiempos son exactos.
 const make = (load: () => Promise<string>, extra: { jitter?: number; random?: () => number; staleMs?: number } = {}) =>
@@ -125,5 +125,29 @@ describe("createTtlCache", () => {
     await cache.get(1);
 
     expect(load).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("createKeyedTtlCache", () => {
+  const keyed = (load: (key: string) => Promise<string>) =>
+    createKeyedTtlCache<string>({ ttlMs: 1000, maxEntries: 2, load, onError: () => "degradado", errorLabel: "falló", jitter: 0 });
+
+  it("guarda un valor por clave", async () => {
+    const load = vi.fn(async (key: string) => `valor de ${key}`);
+    const cache = keyed(load);
+    await expect(cache.get("a", 0)).resolves.toBe("valor de a");
+    await expect(cache.get("b", 0)).resolves.toBe("valor de b");
+    await expect(cache.get("a", 1)).resolves.toBe("valor de a");
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("al pasar el tope descarta la clave usada hace más tiempo", async () => {
+    const load = vi.fn(async (key: string) => key);
+    const cache = keyed(load);
+    for (const key of ["a", "b", "a", "c"]) await cache.get(key, 0);
+    await cache.get("a", 0);
+    expect(load).toHaveBeenCalledTimes(3);
+    await cache.get("b", 0);
+    expect(load.mock.calls.map(([key]) => key)).toEqual(["a", "b", "c", "b"]);
   });
 });

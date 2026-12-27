@@ -28,8 +28,23 @@ export const GENRE_REVIEWS_SIZE = 5;
 /** Tamaño de página de las pestañas Álbumes, Artistas y Listas. */
 export const GENRE_PAGE_SIZE = 24;
 
-/** Subgéneros visibles antes del desplegable del árbol. */
-export const GENRE_TREE_VISIBLE_CHILDREN = 12;
+/** Subgéneros directos con foto al principio del Resumen (openspec: modernize-genre-page). */
+export const GENRE_SUBGENRE_CARDS = 4;
+
+/** Subgéneros directos en la lista, después de las tarjetas. */
+export const GENRE_SUBGENRE_ROWS = 24;
+
+/** Subgéneros propios que enlaza cada uno; el resto, en la pestaña Subgéneros. */
+export const GENRE_SUBGENRE_CHILDREN = 4;
+
+/** Géneros en «Influyó en». */
+export const GENRE_INFLUENCED_LIMIT = 9;
+
+/** Artistas que nombra cada subgénero y retratos de la cabecera. */
+export const GENRE_FACES = 3;
+
+/** Largo máximo de la oración de Wikipedia de la cabecera: más larga no se muestra (no se recorta). */
+export const GENRE_LEAD_MAX_CHARS = 280;
 
 /** Vigencia del texto de Wikipedia: pasado este tiempo se vuelve a sincronizar. */
 export const GENRE_ABOUT_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;

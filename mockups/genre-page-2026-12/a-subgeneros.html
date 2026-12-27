@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A · Pestaña Subgéneros</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="page.css">
+<style>
+.top { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-top: 18px; } h1 { font-size: clamp(40px, 5vw, 60px); }
+.tools { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 24px; margin-top: 30px; } .tools label { display: grid; gap: 6px; font: 500 15px var(--display); color: var(--muted); flex: 0 1 360px; } .tools input { min-height: 46px; padding: 0 14px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--surface); color: var(--paper); font-size: 16px; } .tools input:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; } .tools p { color: var(--muted); font-size: 16px; min-height: 46px; display: flex; align-items: center; }
+.cols { columns: 3; column-gap: 44px; margin-top: 30px; } .grp { break-inside: avoid; border-top: 1px solid var(--border); padding: 10px 0 18px; }
+.g { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; min-height: 44px; padding: 9px 0; font: 500 17px/1.3 var(--display); } .g i { font-style: normal; font-weight: 400; font-size: 15px; letter-spacing: 0; color: var(--muted); white-space: nowrap; } .g:hover b, .g:hover { color: var(--amber); } .grp > .g { font: 700 22px/1.2 var(--display); letter-spacing: -.015em; } .kids { padding-left: 16px; border-left: 1px solid var(--border-2); }
+.none { margin-top: 26px; } .none .inline a { color: var(--muted); }
+.rel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px; margin-top: 56px; } .rel h2 { font-size: 22px; margin-bottom: 8px; } .rel .inline { gap: 0 18px; }
+@media (max-width: 1023px) { .cols { columns: 2; } .rel { grid-template-columns: minmax(0, 1fr); gap: 28px; } } @media (max-width: 640px) { .cols { columns: 1; } .tools label { flex-basis: 100%; } }
+</style></head><body data-page="a-subgeneros"><main class="wrap" id="m"></main><script src="data.js"></script><script src="shared.js"></script><script>
+if (!G.full) location.replace("a-portada.html?g=" + KEY);
+const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), nf = new Intl.NumberFormat("es");
+const live = (n) => n.al || n.ar, plural = (n, a, b) => `${nf.format(n)} ${n === 1 ? a : b}`;
+const count = (n) => n.al ? plural(n.al, "disco", "discos") : plural(n.ar, "artista", "artistas");
+const link = (n) => `<a class="g" href="#"><span>${esc(n.n)}</span><i>${count(n)}</i></a>`;
+const nest = (n) => { const c = n.c.filter(live); return c.length ? `<div class="kids">${c.map((k) => link(k) + nest(k)).join("")}</div>` : ""; };
+const flat = (l) => l.flatMap((n) => [n, ...flat(n.c)]), uniq = (l) => [...new Map(l.map((n) => [n.n, n])).values()];
+const all = uniq(flat(G.full)), empty = all.filter((n) => !live(n)).sort((a, b) => a.n.localeCompare(b.n, "es"));
+const list = (t, l) => l.length ? `<section style="margin:0"><h2>${t}</h2><p class="inline">${l.map((x) => `<a href="#">${esc(x)}</a>`).join("")}</p></section>` : "";
+document.getElementById("m").innerHTML = `${crumbs()}<div class="top"><h1>${G.n}</h1><button class="btn">Compartir</button></div>${tabline()}
+<div class="tools"><label>Buscar un subgénero<input type="search" id="q" autocomplete="off"></label><p id="res" role="status"></p></div><div id="out"></div>
+<div class="rel">${list("Viene de", G.roots)}${list("Mezclado con otros sonidos", G.fus)}${list("Influyó en", G.inf.map((x) => x.n))}</div>`;
+const draw = () => { const q = norm(document.getElementById("q").value.trim());
+  if (!q) { document.getElementById("res").textContent = `${G.live} con música`; document.getElementById("out").innerHTML = `<div class="cols">${G.full.filter(live).map((n) => `<div class="grp">${link(n)}${nest(n)}</div>`).join("")}</div>${empty.length ? `<details class="none"><summary>${empty.length} todavía sin música</summary><p class="inline">${empty.map((n) => `<a href="#">${esc(n.n)}</a>`).join("")}</p></details>` : ""}`; return; }
+  const r = all.filter((n) => norm(n.n).includes(q)); document.getElementById("res").textContent = r.length ? plural(r.length, "resultado", "resultados") : "Ningún subgénero coincide";
+  document.getElementById("out").innerHTML = `<div class="cols">${r.map((n) => `<div class="grp">${live(n) ? link(n) : `<a class="g" href="#"><span>${esc(n.n)}</span><i>sin música</i></a>`}</div>`).join("")}</div>`; };
+document.getElementById("q").addEventListener("input", draw); draw();
+</script></body></html>

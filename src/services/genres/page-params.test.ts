@@ -157,3 +157,12 @@ describe("filtros de la pestaña Artistas", () => {
     expect(artistFiltersActive(parseGenreParams({ conocidos: "no" }))).toBe(true);
   });
 });
+
+describe("pestaña Subgéneros", () => {
+  it("lee `q` y solo escribe su pestaña y la búsqueda", () => {
+    const params = parseGenreParams({ tab: "subgenres", q: " indie ", tipo: "studio", page: "3" });
+    expect(params).toMatchObject({ tab: "subgenres", q: "indie" });
+    expect(genrePageHref("rock", params)).toBe("/genre/rock?tab=subgenres&q=indie");
+    expect(genrePageHref("rock", params, { q: "" })).toBe("/genre/rock?tab=subgenres");
+  });
+});

@@ -21,7 +21,7 @@ export function GenreFootprint({ footprint, start }: GenreFootprintProps) {
   const empty = footprintIsEmpty(footprint);
 
   return (
-    <section aria-labelledby="genre-footprint-heading" className="flex flex-col gap-3 rounded-lg border border-ink-border bg-ink-surface p-4">
+    <section aria-labelledby="genre-footprint-heading" className="flex w-full max-w-2xl flex-col gap-3 rounded-lg border border-ink-border bg-ink-surface p-4">
       <h2 id="genre-footprint-heading" className="font-display text-lg text-paper">
         {t("heading")}
       </h2>

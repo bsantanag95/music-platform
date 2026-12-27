@@ -2,15 +2,12 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { GenreStats } from "@/services/genres/stats";
 import { parseGenreParams } from "@/services/genres/page-params";
 import { GenreArtistCard } from "./GenreArtistCard";
 import { GenreDecadeBars } from "./GenreDecadeBars";
 import { GenreHeader, primaryFamily } from "./GenreHeader";
 import { GenrePagination } from "./GenrePagination";
-import { GenreStatsLine } from "./GenreStatsLine";
 import { GenreTabs } from "./GenreTabs";
-import { GenreTree } from "./GenreTree";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -19,25 +16,6 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
 }));
-
-const tree = (slug: string, albumCount: number, nameEs: string | null = null) => ({
-  slug,
-  name: slug.replace(/-/g, " "),
-  nameEs,
-  albumCount,
-});
-const related = (slug: string, nameEs: string | null = null) => ({ slug, name: slug.replace(/-/g, " "), nameEs });
-
-const stats = (patch: Partial<GenreStats> = {}): GenreStats => ({
-  albumCount: 412,
-  artistCount: 138,
-  ratingCount: 1204,
-  averageStars: 4.1,
-  peakDecade: 1970,
-  decades: [],
-  allDecades: [],
-  ...patch,
-});
 
 describe("GenreHeader", () => {
   it("muestra las migas con la primera familia en el orden de la interfaz, el título y las familias", () => {
@@ -71,36 +49,29 @@ describe("GenreHeader", () => {
     expect(within(screen.getByRole("definition")).getAllByRole("link")).toHaveLength(2);
   });
 
+  it("la portada suma retratos enlazados y la oración con su atribución", () => {
+    const portrait = (name: string) => ({ id: "11111111-1111-4111-8111-111111111111", name, photoUrl: `/${name}.webp`, focus: null, imageCredit: { author: "A", license: "CC0", sourceUrl: "https://e.org", licenseUrl: null } });
+    renderWithIntl(<GenreHeader name="rock" families={["rock"]} cover={{ portraits: [portrait("Queen")], lead: "El rock es un género." }} />);
+    expect(within(screen.getByRole("list", { name: "Artistas de rock" })).getByRole("link", { name: "Queen" })).toHaveAttribute("href", expect.stringMatching(/^\/es\/artist\/queen-/));
+    expect(screen.getByText(/El rock es un género\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wikipedia" })).toHaveAttribute("href", "#genre-about");
+  });
+
+  it("sin fotos ni oración la portada es solo texto", () => {
+    renderWithIntl(<GenreHeader name="raro" families={[]} cover={{ portraits: [], lead: null }} />);
+    expect(screen.queryByRole("list", { name: /Artistas de/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Wikipedia" })).toBeNull();
+  });
+
   it("primaryFamily respeta el orden de la interfaz", () => {
     expect(primaryFamily(["jazz", "rock"])).toBe("rock");
     expect(primaryFamily([])).toBeNull();
   });
 });
 
-describe("GenreStatsLine", () => {
-  it("muestra álbumes, artistas, valoraciones, media y década de auge", () => {
-    renderWithIntl(<GenreStatsLine stats={stats()} />);
-    expect(screen.getByText(/412 álbumes · 138 artistas · 1.?204 valoraciones · Década de auge: 1970s/)).toBeInTheDocument();
-    expect(screen.getByText(/Media de la comunidad: 4,1 de 5/)).toBeInTheDocument();
-  });
-
-  it("omite lo que el servicio dejó en null", () => {
-    renderWithIntl(<GenreStatsLine stats={stats({ ratingCount: null, averageStars: null, peakDecade: null })} />);
-    expect(screen.queryByText(/valoraciones/)).toBeNull();
-    expect(screen.queryByText(/Media de la comunidad/)).toBeNull();
-    expect(screen.queryByText(/Década de auge/)).toBeNull();
-    expect(screen.getByText("412 álbumes · 138 artistas")).toBeInTheDocument();
-  });
-
-  it("singular en una sola unidad", () => {
-    renderWithIntl(<GenreStatsLine stats={stats({ albumCount: 1, artistCount: 1, ratingCount: null, averageStars: null })} />);
-    expect(screen.getByText(/^1 álbum · 1 artista/)).toBeInTheDocument();
-  });
-});
-
 describe("GenreTabs", () => {
   it("marca la pestaña activa y enlaza cada una por ?tab=", () => {
-    renderWithIntl(<GenreTabs slug="shoegaze" params={parseGenreParams({ tab: "artists" })} />);
+    renderWithIntl(<GenreTabs slug="shoegaze" params={parseGenreParams({ tab: "artists" })} hasSubgenres />);
     const nav = within(screen.getByRole("navigation", { name: "Secciones del género" }));
     expect(nav.getByRole("link", { name: "Artistas" })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: "Resumen" })).not.toHaveAttribute("aria-current");
@@ -110,57 +81,18 @@ describe("GenreTabs", () => {
   });
 
   it("sin parámetro el Resumen es la pestaña activa", () => {
-    renderWithIntl(<GenreTabs slug="shoegaze" params={parseGenreParams({})} />);
+    renderWithIntl(<GenreTabs slug="shoegaze" params={parseGenreParams({})} hasSubgenres={false} />);
     expect(screen.getByRole("link", { name: "Resumen" })).toHaveAttribute("aria-current", "page");
-  });
-});
-
-describe("GenreTree", () => {
-  it("muestra padres, el género actual, subgéneros con su cantidad y cercanos, enlazados", () => {
-    renderWithIntl(
-      <GenreTree
-        name="rock progresivo"
-        parents={[related("rock")]}
-        subgenres={[tree("neo-prog", 40, "neo-prog"), tree("canterbury", 3)]}
-        related={[related("jazz-fusion")]}
-      />,
-    );
-    expect(screen.getByRole("link", { name: "rock" })).toHaveAttribute("href", "/es/genre/rock");
-    expect(screen.getByText("rock progresivo")).toBeInTheDocument();
-    const items = within((screen.getByText("Subgéneros").parentElement as HTMLElement)).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("neo-prog");
-    expect(items[0]).toHaveTextContent("40 álbumes");
-    expect(items[1]).toHaveTextContent("canterbury");
-    expect(items[1]).toHaveTextContent("3 álbumes");
-    expect(screen.getByRole("link", { name: "jazz fusion" })).toHaveAttribute("href", "/es/genre/jazz-fusion");
+    // Sin subgéneros la pestaña no se ofrece.
+    expect(screen.queryByRole("link", { name: "Subgéneros" })).toBeNull();
   });
 
-  it("los subgéneros sin música van atenuados al final", () => {
-    renderWithIntl(<GenreTree name="g" parents={[]} subgenres={[tree("con-musica", 2), tree("sin-musica", 0)]} related={[]} />);
-    const items = within((screen.getByText("Subgéneros").parentElement as HTMLElement)).getAllByRole("listitem");
-    expect(items[1]).toHaveTextContent("Sin música todavía");
-    expect(items[1]).toHaveClass("opacity-60");
-  });
-
-  it("si ningún subgénero tiene música omite la fila de subgéneros", () => {
-    renderWithIntl(<GenreTree name="g" parents={[related("rock")]} subgenres={[tree("a", 0), tree("b", 0)]} related={[]} />);
-    expect(screen.queryByText("Subgéneros")).toBeNull();
-    expect(screen.queryByRole("link", { name: "a" })).toBeNull();
-  });
-
-  it("con más de 12 subgéneros muestra 12 y el resto tras un desplegable", () => {
-    const many = Array.from({ length: 20 }, (_, i) => tree(`sub-${String(i).padStart(2, "0")}`, 100 - i));
-    const { container } = renderWithIntl(<GenreTree name="g" parents={[]} subgenres={many} related={[]} />);
-    const details = container.querySelector("details");
-    expect(details).not.toBeNull();
-    expect(within(details as HTMLElement).getAllByRole("listitem")).toHaveLength(8);
-    expect(screen.getByText("Ver 8 subgéneros más")).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem")).toHaveLength(20);
-  });
-
-  it("sin padres, subgéneros con música ni cercanos no renderiza nada", () => {
-    const { container } = renderWithIntl(<GenreTree name="g" parents={[]} subgenres={[]} related={[]} />);
-    expect(container).toBeEmptyDOMElement();
+  it("Subgéneros va en segundo lugar y su búsqueda no pasa a las otras pestañas", () => {
+    renderWithIntl(<GenreTabs slug="rock" params={parseGenreParams({ tab: "subgenres", q: "indie" })} hasSubgenres />);
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Resumen", "Subgéneros", "Álbumes", "Artistas", "Listas"]);
+    expect(links[1]).toHaveAttribute("aria-current", "page");
+    expect(links[2]).toHaveAttribute("href", "/es/genre/rock?tab=albums");
   });
 });
 

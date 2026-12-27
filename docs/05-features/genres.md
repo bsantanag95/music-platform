@@ -1,6 +1,6 @@
 # Géneros
 
-Cambios `add-genre-taxonomy` (datos), `show-genres` (superficie) y `redesign-genre-page` (la página de género). El
+Cambios `add-genre-taxonomy` (datos), `show-genres` (superficie) y `redesign-genre-page` y `modernize-genre-page` (la página de género). El
 modelo de datos vive en `03-data/sql-model.md` (sección "Géneros") y las decisiones en los ADR 0023, 0024, 0027 y 0097.
 
 ## Dónde se ven
@@ -10,7 +10,7 @@ modelo de datos vive en `03-data/sql-model.md` (sección "Géneros") y las decis
 | Cabecera de **artista** | hasta 5 chips de sus géneros semilla y un "+N" desplegable (`<details>`) | `artist_genre_seed` (Wikidata P136) |
 | Identidad del **álbum** | hasta 5 chips de géneros efectivos (principal destacado, secundarios y el resto en "+N") y, en una fila aparte sin enlace, los descriptores (Instrumental, Navideña, Orquestal, Banda sonora) | vista `release_group_effective_genre` (semillas + votos) + tipo `Soundtrack` |
 | Identidad de la **canción** | los géneros del disco principal, atenuados ("Del álbum") | idem, vía el disco principal |
-| `/genre/<slug>` | cabecera + pestañas Resumen, Álbumes, Artistas y Listas (ver "Página de género") | `genre_relation`, semillas, valoraciones, listas, reseñas, `genre_localized_text` |
+| `/genre/<slug>` | cabecera + pestañas Resumen, Subgéneros, Álbumes, Artistas y Listas (ver "Página de género") | `genre_relation`, semillas, valoraciones, listas, reseñas, `genre_localized_text` |
 | `/explore` | familias de sonido, escenas y otras formas (`?familia=`, ADR 0097) y listado por género con subgéneros | ver `explore.md` |
 | Perfil | "Géneros que me mueven" (ficha de la Placa) y la cresta de la huella con la marca de declarado | `app_user.genres`, ver `user-profile.md` |
 
@@ -21,15 +21,22 @@ descriptores no deja hueco.
 
 ## Página de género
 
-Cambios `show-genres` y `redesign-genre-page`. `/{locale}/genre/<slug>` (segmento fijo en inglés, ADR 0007; slug
+Cambios `show-genres`, `redesign-genre-page` y `modernize-genre-page`. `/{locale}/genre/<slug>` (segmento fijo en inglés, ADR 0007; slug
 guardado de la taxonomía, ADR 0023). Es la puerta de entrada al género: qué es y dónde encaja, qué escuchar primero y
 qué hace la comunidad con él. Slug desconocido, descriptor u oculto: 404; mayúsculas: 308 al canónico.
 
 **Cabecera fija** (siempre): migas Inicio › Explorar › {primera familia, la de sonido si tiene; sin familia se omite} › género; nombre localizado
 (`genreDisplayName`: en español la etiqueta de Wikidata o la corrección curada; si no, el de MusicBrainz); familias por eje
-(«Suena a», «Escena», «Otras formas»), que enlazan a `/explore?familia=`; y la línea de cifras. Con sesión, el botón **"Me mueve"**. Un género **sin música**
-(ningún álbum ni artista) muestra solo la cabecera, el árbol y "Todavía no hay música de este género en el catálogo",
-sin pestañas.
+(«Suena a», «Escena», «Otras formas»), que enlazan a `/explore?familia=`. Un género **sin música** (ningún álbum ni artista) muestra solo la
+cabecera, "Todavía no hay música de este género en el catálogo", sus géneros cercanos y el texto de Wikipedia, sin pestañas.
+
+**Portada** (`modernize-genre-page`): el Resumen suma hasta tres retratos de artistas y la primera oración de Wikipedia; las otras pestañas usan una
+cabecera baja.
+
+- *Retratos*: un género que da nombre a una familia de Explorar (`GENRE_PORTRAIT_FAMILY`, `src/services/genres/faces.ts`) empieza por los elegidos a
+  mano para ella (`portrait-picks.ts`); los demás, y los huecos, salen del orden de «Artistas de un subgénero». Sin fotos, solo texto.
+- *Oración* (`aboutLead`): tal cual o nada. Más de 280 caracteres, o sin texto en el idioma de la ruta: no se muestra. «Wikipedia», al lado, lleva a la
+  atribución completa de «Sobre el género».
 
 **Sonido y escena** (`split-genres-sound-and-scenes-phase3`): k-pop «suena a» Pop, Electrónica, Hip hop y R&B, y su escena es K-pop y Corea.
 «Suena a» se omite si solo repetiría el nombre del género (Pop). Un género sin escena propia muestra **«Escenas donde suena»**
@@ -37,8 +44,8 @@ sin pestañas.
 
 ### Pestañas y contrato de URL
 
-La pestaña sale de `?tab=`: sin parámetro (o con uno desconocido, que **nunca** da 404) es el **Resumen**; `albums`,
-`artists` y `lists` son las otras tres. Cada pestaña consulta y renderiza solo lo suyo. Los demás parámetros (claves en
+La pestaña sale de `?tab=`: sin parámetro (o con uno desconocido, que **nunca** da 404) es el **Resumen**; `subgenres`,
+`albums`, `artists` y `lists` son las otras. Cada pestaña consulta y renderiza solo lo suyo. Los demás parámetros (claves en
 español, como `decada` o `familia` de Explorar) se leen solo en la pestaña que los usa y un valor inválido cae al
 predeterminado (la URL se puede compartir y no se rompe); los servicios, en cambio, validan en estricto
 (`VALIDATION_ERROR`). Lo resuelve `src/services/genres/page-params.ts` (`parseGenreParams` / `genrePageHref`: solo se
@@ -46,7 +53,8 @@ escribe lo que no es predeterminado y cambiar un filtro vuelve a la página 1).
 
 | Parámetro | Pestaña | Valores |
 |---|---|---|
-| `tab` | todas | `albums`, `artists`, `lists` (sin valor: Resumen) |
+| `tab` | todas | `subgenres` (solo si el género tiene alguno; si no, Resumen), `albums`, `artists`, `lists` (sin valor: Resumen) |
+| `q` | Subgéneros | texto (≤ 100): nombre en español o en inglés, sin acentos ni mayúsculas |
 | `q` | Álbumes, Artistas | texto (≤ 100): título o artista acreditado / nombre del artista, sin acentos ni mayúsculas |
 | `tipo` | Álbumes | `studio`, `single_ep`, `compilation`, `live_other` |
 | `decada` | Álbumes | año de inicio (`1970`) |
@@ -68,19 +76,41 @@ servicio los aplica, la interfaz nunca recibe una cifra bajo el mínimo):
 
 | Sección | Qué muestra | Umbral |
 |---|---|---|
-| Cifras | álbumes y artistas del género y sus subgéneros; valoraciones y media de la comunidad; década de auge; "Les mueve a N personas" | media/valoraciones desde 5 valoraciones; década de auge desde 2 décadas; "les mueve" desde 5 personas |
-| Sobre el género | primer párrafo de Wikipedia (~600 caracteres, en límite de oración), resto tras "Leer más", atribución | solo si hay texto sincronizado |
+| Subgéneros | ver "Subgéneros y relacionados" | subgéneros con música |
 | Esenciales | mejor valorados del subárbol (riel de 12, "Ver todo →") | álbumes con ≥ 3 valoraciones y ≥ 6 elegibles |
 | Novedades | estudio y single/EP por año descendente (no usa la ventana de 90 días de Explorar: un género tiene poco catálogo) | siempre que haya |
 | Para descubrir | hasta 8 artistas con discografía corta y debut conocido, sin los que ya conoces (ver "Descubrir artistas") | desde 4 elegibles |
 | Artistas | 8 tarjetas con foto, "N álbumes del género", disco destacado y, con sesión, Seguir | siempre que haya |
 | Listas de la comunidad | carrusel de hasta 6 | listas con ≥ 3 álbumes del género |
 | Reseñas recientes | las 5 últimas reseñas visibles | siempre que haya |
-| Aside: Tu huella | solo con sesión | ver abajo |
-| Aside: Dónde encaja | padres → género → subgéneros con su cantidad de álbumes (por tamaño, atenuados los vacíos; > 12 tras un desplegable) y géneros cercanos (fusión de, luego influido por; hasta 8) | se omite si no hay nada que mostrar |
-| Aside: Por década | barras de álbumes por década, cada una enlaza a Álbumes filtrado | desde 2 décadas |
+| Tu huella | solo con sesión | ver abajo |
+| Por década | barras de álbumes por década, cada una enlaza a Álbumes filtrado | desde 2 décadas |
 
-Cada riel tiene "Ver todo →" hacia su pestaña. En escritorio el aside va a la derecha; en móvil, bajo el contenido.
+| Viene de / Géneros cercanos | relacionados, ver abajo | siempre que haya |
+| Sobre el género | primer párrafo de Wikipedia (~600 caracteres, en límite de oración), resto tras "Leer más", atribución | solo si hay texto sincronizado |
+| Créditos de las fotos | autor y licencia de los retratos de la portada y de los subgéneros (`PhotoCredits`, plegado) | si hay alguna foto |
+
+Cada riel tiene "Ver todo →" hacia su pestaña. Todo va en una sola columna, en este orden: Subgéneros, Esenciales, Tu huella, Novedades, Por década,
+Artistas, Para descubrir, Listas, Reseñas, Viene de, Sobre el género y Créditos.
+
+### Subgéneros y relacionados
+
+Cambio `modernize-genre-page`. La taxonomía entera se guarda en memoria (10 minutos) y de ella salen el árbol, los padres y las influencias; solo las
+cantidades se consultan, en dos lecturas para todos los nodos (`src/services/genres/tree.ts`, con caché por género).
+
+- **Con música** = él o un descendiente tiene al menos un álbum **o un artista**. La cifra es la de álbumes y, sin álbumes, la de artistas. Un álbum de
+  dos subgéneros cuenta en cada uno y una vez en el padre común. Orden: álbumes, artistas, nombre.
+- **En el Resumen**: los directos con música, 4 con foto y hasta 24 en una lista visible, cada uno con hasta 3 artistas y 4 de sus propios subgéneros
+  («y N más» y «Ver los N» llevan a la pestaña).
+- **En la pestaña**: el árbol completo como lista anidada, sin plegar niveles. Uno con dos padres sale bajo cada uno. Los que no tienen música van en un
+  desplegable. La búsqueda es un formulario `GET`: funciona sin JavaScript y encuentra también los que no tienen música.
+- **Artistas de un subgénero** (`faces.ts`): quienes lo tienen, a él o a un descendiente, entre sus 3 primeros géneros. Orden: con un disco de estudio
+  propio, con el género en primer lugar, seguidores, discos de estudio, nombre. La foto es la del primero con foto utilizable que no se haya mostrado
+  ya en la portada o en otra tarjeta. Caché de una hora como máximo.
+- **Relacionados**: **Viene de** (padres, de qué es fusión y quién lo influyó), **Mezclado con otros sonidos** (los que son fusión de este, con música
+  y fuera de su árbol) e **Influyó en** (influidos por él o por un descendiente, con música, hasta 9). Este último mira todo el árbol: el post-punk
+  es subgénero del rock y declara influencia del *punk rock*, así que en `punk` sale en «Influyó en». Omite los del propio árbol y los que cuelgan
+  de otro de la lista. Sin subgéneros con música, los tres van juntos como «Géneros cercanos».
 
 ### Álbumes, Artistas y Listas
 
@@ -184,13 +214,6 @@ toda la tabla si se sospecha de un desfase.
 - **Tu huella en este género** (solo con sesión, solo del propio lector): álbumes que valoró, su media, sus 3 favoritos
   y sus pendientes del género. Sin actividad no muestra ceros sino una invitación: a los Esenciales si el género los
   tiene y, si no, a la pestaña Álbumes.
-- **Me mueve**: agrega o quita el género de "Géneros que me mueven" con
-  `PUT/DELETE /api/me/profile/genres/{slug}` (ver `contracts.md`): una sola sentencia atómica e idempotente que **no
-  reemplaza** la lista, así que no pisa lo editado desde otra pestaña. Con la lista llena (5) el alta responde 409
-  `MUSIC_IDENTITY_GENRES_FULL` y la interfaz explica el motivo. Se declara el género **exacto**: no cuenta un subgénero
-  cuando el padre ya está declarado.
-- **Les mueve a N personas**: cuentas activas con perfil público que declaran exactamente este género; solo desde 5 y
-  nunca una lista de nombres.
 
 ### Sobre el género (Wikipedia)
 

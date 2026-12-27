@@ -560,9 +560,8 @@ mira `performance.now()`/`hrtime`):
   `smoke_gen_<sello>pg_*`, una reseña, valoraciones y un pendiente (todo cae por `ON DELETE CASCADE` al borrar a los
   usuarios y los álbumes; el mismo `LIKE 'smoke_gen_%'` los cubre) y el texto de Wikimedia (`genre_localized_text`) de
   los géneros sintéticos, que cae con ellos. Mockea Wikidata y Wikipedia. El género `smoke-sin-wikidata` se borra dentro
-  del propio script. Verifica cifras con umbral, árbol, filtros y órdenes, listas y reseñas (privacidad, bloqueo,
-  moderación), huella, "Me mueve" (tope, idempotencia, edición concurrente), la cifra de personas a las que les mueve
-  (umbral de 5) y la sincronización del texto "Sobre el género". Necesita la migración `0059` aplicada.
+  del propio script. Verifica décadas, subgéneros y sus cantidades, artistas de un subgénero, filtros y órdenes, listas y reseñas (privacidad, bloqueo,
+  moderación), huella, que el editor del perfil agrega y quita géneros, y la sincronización del texto "Sobre el género". Necesita la migración `0059` aplicada.
   Desde `add-genre-artist-discovery` crea además seis artistas `Smoke Descubre …` (MBID `5e0ce000-…-73xx`), sus álbumes
   (`…-74xx` y `…-7311`) y usuarios `smoke_gen_<sello>ad_*` (seguidores, valoraciones, favoritos, pendientes y escuchas
   caen por `ON DELETE CASCADE`; el mismo `LIKE 'smoke_gen_%'` los cubre). La sección borra sus artistas y álbumes al

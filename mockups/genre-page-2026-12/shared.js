@@ -1,0 +1,20 @@
+const here = document.body.dataset.page, asked = new URLSearchParams(location.search).get("g");
+const KEYS = here.startsWith("a-") ? ["rock", "punk", "k-pop"] : ["rock", "k-pop"]; // Punk solo está preparado en A
+const KEY = KEYS.includes(asked) ? asked : "rock", G = DATA[KEY];
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const img = (f, cls = "") => `<img src="img/${f}.webp" alt="" class="${cls}">`;
+const lc = (s) => s[0].toLowerCase() + s.slice(1);
+document.body.insertAdjacentHTML("afterbegin", `<header class="site-header"><div class="bar" style="grid-template-columns:auto auto 1fr"><span class="brand"><i aria-hidden="true">♪</i>Music Platform</span><nav class="site-nav" aria-label="Principal"><a aria-current="page">Explorar</a><a>Listas</a><a>Torneos</a><a>Comunidad</a></nav><span class="acct" style="justify-self:end">Iniciar sesión</span></div></header>`);
+document.body.insertAdjacentHTML("beforeend", `<nav class="mock-bar" aria-label="Bocetos">${[["index", "Auditoría"], ["a-portada", "A"], ["a-subgeneros", "A: subgéneros"], ["b-epocas", "B"], ["c-ramas", "C"]].map(([k, n]) => `<a href="${k}.html${k === "index" ? "" : "?g=" + KEY}"${k === here ? ' aria-current="page"' : ""}>${n}</a>`).join("")}${here === "index" ? "" : KEYS.filter((k) => k !== KEY).map((k) => `<a class="sw" href="?g=${k}">Ver con ${DATA[k].n}</a>`).join("")}</nav>`);
+document.addEventListener("click", (e) => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
+const crumbs = () => `<p class="crumbs">Explorar / <b>${G.n}</b></p>`;
+const actions = () => `<div class="acts"><button class="btn" aria-pressed="false">Me mueve</button><button class="btn">Compartir</button></div>`;
+const tabline = () => `<nav class="tabline" aria-label="Secciones del género">${here.startsWith("a-") ? `<a href="a-portada.html?g=${KEY}"${here === "a-portada" ? ' aria-current="page"' : ""}>Resumen</a>${G.full ? `<a href="a-subgeneros.html?g=${KEY}"${here === "a-subgeneros" ? ' aria-current="page"' : ""}>Subgéneros</a>` : ""}` : `<a href="#" aria-current="page">Resumen</a>`}<a href="#">Álbumes</a><a href="#">Artistas</a><a href="#">Listas</a></nav>`;
+const scene = () => !G.scene ? "" : `<p class="scene">${G.scene[0]} <a href="#">${G.scene[1]}</a></p>`;
+const disc = (d, why) => `<li><a class="disc-c" href="#">${img(d.f)}<b>${esc(d.t)}</b><span>${esc(d.a)}, ${d.y}</span>${why && d.why ? `<em>${esc(d.why)}</em>` : ""}</a></li>`;
+const head = (id, t, p = "", link = "") => `<div class="h"><div><h2 id="${id}">${t}</h2>${p ? `<p>${p}</p>` : ""}</div>${link ? `<a class="more" href="#">${link}</a>` : ""}</div>`;
+const cut = (t) => { const i = t.length > 640 ? t.lastIndexOf(". ", 620) + 1 : t.length; return [t.slice(0, i), t.slice(i).trim()]; };
+const about = () => !G.about ? "" : `<section class="about" aria-labelledby="ab">${head("ab", "Sobre el género")}<p>${esc(cut(G.about[0])[0])}</p><details><summary>Leer más</summary>${[cut(G.about[0])[1], ...G.about.slice(1)].filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join("")}</details><p class="src">Texto de <a href="${G.url}">Wikipedia</a>, CC BY-SA 4.0</p></section>`;
+const credits = (fs) => `<details class="credits"><summary>Créditos de las fotos</summary><p>${[...new Set(fs)].map((f) => Object.values(PHOTOS).find((p) => p.f === f)).filter(Boolean).map((a) => `<a href="${esc(a.s)}">${esc(a.n)}</a>: ${esc(a.au || "autor desconocido")}, ${esc(a.l)}`).join(" / ")}. Vía Wikimedia Commons, recortadas.</p></details>`;
+const POS = { queen: "50% 30%", "david-bowie": "50% 15%", "the-rolling-stones": "45% 40%", "the-clash": "50% 30%", ramones: "50% 30%", "my-chemical-romance": "50% 25%", "pink-floyd": "50% 30%", radiohead: "50% 40%", jennie: "50% 12%", "j-hope": "50% 18%", bts: "50% 30%", "elvis-presley": "50% 12%", "bob-dylan": "50% 15%", "peter-gabriel": "50% 15%" };
+const face = (f, cls = "") => `<img src="img/${f}.webp" alt="" class="${cls}" style="object-position:${POS[f] || "50% 25%"}">`;

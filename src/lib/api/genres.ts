@@ -1,9 +1,7 @@
 import { apiFetch } from "./client";
-import type { IdentityGenresResponse } from "./schemas/account";
 import type { AlbumGenreVotesResponse, GenreSearchResponse } from "./schemas/genres";
 import { lazySchemas } from "./lazy-schemas";
 
-const accountSchemas = lazySchemas(() => import("./schemas/account"));
 const genresSchemas = lazySchemas(() => import("./schemas/genres"));
 
 // Búsqueda de géneros (openspec: show-genres): GET /api/genres/search?q=. Sin `q` devuelve los
@@ -32,14 +30,4 @@ export function removeGenreVote(releaseGroupId: string, slug: string): Promise<A
   return apiFetch(`/api/me/release-groups/${releaseGroupId}/genre-votes/${slug}`, genresSchemas.AlbumGenreVotesResponseSchema, {
     method: "DELETE",
   });
-}
-
-// "Me mueve" (openspec: redesign-genre-page): alta y baja de UN género de "Géneros que me mueven".
-// Idempotentes y atómicos: no reemplazan la lista, así que no pisan cambios hechos desde otra pestaña.
-export function addIdentityGenre(slug: string): Promise<IdentityGenresResponse> {
-  return apiFetch(`/api/me/profile/genres/${encodeURIComponent(slug)}`, accountSchemas.IdentityGenresResponseSchema, { method: "PUT" });
-}
-
-export function removeIdentityGenre(slug: string): Promise<IdentityGenresResponse> {
-  return apiFetch(`/api/me/profile/genres/${encodeURIComponent(slug)}`, accountSchemas.IdentityGenresResponseSchema, { method: "DELETE" });
 }

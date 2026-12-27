@@ -1713,9 +1713,7 @@
       "breadcrumb": "Genre",
       "familyAxis": { "sound": "Sounds like", "scene": "Scene", "other": "Other forms" },
       "scenesLabel": "Scenes where you hear it",
-      "parentsLabel": "Subgenre of",
-      "childrenLabel": "Subgenres",
-      "relatedLabel": "Related genres",
+      "portraitsLabel": "{genre} artists",
       "artistsHeading": "Artists",
       "albumsHeading": "Albums",
       "empty": "There is no music of this genre in the catalog yet.",
@@ -1723,27 +1721,33 @@
       "tabsLabel": "Genre sections",
       "tabs": {
         "overview": "Overview",
+        "subgenres": "Subgenres",
         "albums": "Albums",
         "artists": "Artists",
         "lists": "Lists"
       },
-      "stats": {
+      "subgenres": {
+        "heading": "Subgenres",
+        "seeAll": "See all {count, number}",
+        "listLabel": "More subgenres",
+        "childrenLabel": "Subgenres of {genre}",
+        "more": "and {count, number} more",
+        "moreSuffix": "in {genre}",
+        "comesFrom": "Comes from",
+        "mixes": "Mixed with other sounds",
+        "influenced": "Influenced",
+        "nearby": "Nearby genres",
         "albums": "{count, plural, one {# album} other {# albums}}",
         "artists": "{count, plural, one {# artist} other {# artists}}",
-        "ratings": "{count, plural, one {# rating} other {# ratings}}",
-        "average": "Community average: {average} out of 5",
-        "peakDecade": "Peak decade: {decade}s",
-        "movedBy": "Moves {count, plural, one {# person} other {# people}}"
-      },
-      "tree": {
-        "heading": "Where it fits",
-        "current": "This genre",
-        "parentsLabel": "Subgenre of",
-        "childrenLabel": "Subgenres",
-        "relatedLabel": "Related genres",
-        "childAlbums": "{count, plural, one {# album} other {# albums}}",
-        "moreChildren": "Show {count, plural, one {# more subgenre} other {# more subgenres}}",
-        "noChildMusic": "No music yet"
+        "noMusic": "No music yet",
+        "withMusic": "{count, number} with music",
+        "withoutMusic": "{count, number} without music yet",
+        "searchLabel": "Find a subgenre",
+        "searchSubmit": "Search",
+        "results": "{count, plural, =0 {No subgenre matches “{query}”} one {# result for “{query}”} other {# results for “{query}”}}",
+        "resultsLabel": "Results",
+        "under": "In {genres}",
+        "clear": "Clear search"
       },
       "rails": {
         "essentialsHeading": "Essentials",
@@ -1831,11 +1835,6 @@
         "ratingLabel": "Rating: {stars} stars",
         "byAuthor": "by {author}"
       },
-      "move": {
-        "declare": "Moves me",
-        "declared": "Already moves me",
-        "error": "The change could not be saved. Please try again."
-      },
       "footprint": {
         "heading": "Your footprint in this genre",
         "empty": "You haven't rated or saved anything from this genre yet.",
@@ -1847,6 +1846,7 @@
         "favorites": "Your favorites"
       },
       "about": {
+        "leadSource": "Wikipedia",
         "heading": "About the genre",
         "readMore": "Read more",
         "source": "Source: Wikipedia —",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickAboutText, splitAboutText } from "./about-text";
+import { aboutLead, pickAboutText, splitAboutText } from "./about-text";
 
 const sentence = (n: number) => `Esta es la oración número ${n}, que tiene el largo suficiente para rellenar el párrafo de prueba.`;
 const long = Array.from({ length: 12 }, (_, i) => sentence(i + 1)).join(" ");
@@ -72,5 +72,29 @@ describe("pickAboutText", () => {
   it("conserva el título del artículo, que puede diferir del nombre del género", () => {
     const musicaCulta = { ...es, summaryTitle: "Música culta" };
     expect(pickAboutText([musicaCulta], "es")?.title).toBe("Música culta");
+  });
+});
+
+describe("aboutLead", () => {
+  const about = (summary: string, locale: "es" | "en" = "es") =>
+    pickAboutText([{ locale: "es", summary, summaryTitle: "T", summaryUrl: "https://es.wikipedia.org/wiki/T" }], locale);
+
+  it("toma la primera oración tal cual", () => {
+    expect(aboutLead(about("El rock es un género. Nació en Estados Unidos."))).toBe("El rock es un género.");
+    expect(aboutLead(about("Una sola oración."))).toBe("Una sola oración.");
+  });
+
+  it("no corta en una abreviatura ni dentro de un paréntesis", () => {
+    expect(aboutLead(about("Surgió en EE. UU. y Reino Unido. Después creció."))).toBe("Surgió en EE. UU. y Reino Unido.");
+    expect(aboutLead(about("El k-pop (véase abajo. Nota) es un género. Otra."))).toBe("El k-pop (véase abajo. Nota) es un género.");
+  });
+
+  it("una oración más larga que el tope no se muestra ni se recorta", () => {
+    expect(aboutLead(about(`${"muy ".repeat(85)}largo. Otra oración.`))).toBeNull();
+  });
+
+  it("sin texto en el idioma de la ruta no hay oración", () => {
+    expect(aboutLead(about("Un texto.", "en"))).toBeNull();
+    expect(aboutLead(null)).toBeNull();
   });
 });

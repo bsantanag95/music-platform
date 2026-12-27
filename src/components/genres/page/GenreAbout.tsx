@@ -14,7 +14,7 @@ export function GenreAbout({ about }: { about: About | null }) {
   if (!about) return null;
 
   return (
-    <section aria-labelledby="genre-about-heading" className="flex w-full max-w-3xl flex-col gap-2">
+    <section id="genre-about" aria-labelledby="genre-about-heading" className="flex w-full max-w-3xl scroll-mt-24 flex-col gap-2">
       <h2 id="genre-about-heading" className="font-display text-xl text-paper">
         {t("heading")}
       </h2>

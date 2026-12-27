@@ -30,7 +30,7 @@ vi.mock("@/db", () => ({
 }));
 vi.mock("./read", () => ({ albumInGenreTreeOnce: () => ({ queryChunks: [] }) }));
 
-const { footprintIsEmpty, getGenreFootprint, getMovedByCount, isGenreInIdentity } = await import("./personal");
+const { footprintIsEmpty, getGenreFootprint } = await import("./personal");
 const dialect = new PgDialect();
 
 beforeEach(() => {
@@ -78,36 +78,3 @@ describe("getGenreFootprint", () => {
   });
 });
 
-describe("isGenreInIdentity", () => {
-  it("lee si el slug está en la lista de la persona", async () => {
-    state.selects = [[{ declared: true }]];
-    await expect(isGenreInIdentity("u1", "shoegaze")).resolves.toBe(true);
-    state.selects = [[]];
-    await expect(isGenreInIdentity("u2", "shoegaze")).resolves.toBe(false);
-  });
-});
-
-describe("getMovedByCount", () => {
-  it("devuelve la cifra desde 5 personas", async () => {
-    state.selects = [[{ n: 12 }]];
-    await expect(getMovedByCount("shoegaze")).resolves.toBe(12);
-    state.selects = [[{ n: 5 }]];
-    await expect(getMovedByCount("shoegaze")).resolves.toBe(5);
-  });
-
-  it("bajo 5 devuelve null, nunca la cifra", async () => {
-    state.selects = [[{ n: 4 }]];
-    await expect(getMovedByCount("shoegaze")).resolves.toBeNull();
-    state.selects = [[]];
-    await expect(getMovedByCount("shoegaze")).resolves.toBeNull();
-  });
-
-  it("solo cuenta perfiles públicos y cuentas activas", async () => {
-    state.selects = [[{ n: 9 }]];
-    await getMovedByCount("shoegaze");
-    const { sql, params } = dialect.sqlToQuery(state.wheres[0]!);
-    expect(params).toContain("public");
-    expect(params).toContain("shoegaze");
-    expect(sql).toMatch(/deactivated_at.*is null/i);
-  });
-});

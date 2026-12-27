@@ -21,7 +21,7 @@ export function GenreDecadeBars({ slug, params, decades }: GenreDecadeBarsProps)
   const max = Math.max(...decades.map((d) => d.count));
 
   return (
-    <section aria-labelledby="genre-decades-heading" className="flex flex-col gap-3 rounded-lg border border-ink-border bg-ink-surface p-4">
+    <section aria-labelledby="genre-decades-heading" className="flex w-full max-w-2xl flex-col gap-3 rounded-lg border border-ink-border bg-ink-surface p-4">
       <h2 id="genre-decades-heading" className="font-display text-lg text-paper">
         {t("heading")}
       </h2>

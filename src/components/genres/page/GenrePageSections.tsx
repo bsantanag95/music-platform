@@ -16,7 +16,7 @@ import { genrePageHref, type GenrePageParams } from "@/services/genres/page-para
 import { getGenreEssentials, getGenreNewReleases } from "@/services/genres/rails";
 import { albumHasGenre, albumInGenreTree, findDescendantStyleGenre } from "@/services/genres/read";
 import { getGenreFootprint } from "@/services/genres/personal";
-import { getGenreStats } from "@/services/genres/stats";
+import { getGenreDecades } from "@/services/genres/stats";
 import { GenreAlbumsView } from "./GenreAlbumsView";
 import { GenreArtistGrid } from "./GenreArtistCard";
 import { GenreArtistsView } from "./GenreArtistsView";
@@ -98,8 +98,8 @@ export async function GenreArtistsPreviewSection({ data, params, authenticated, 
 }
 
 export async function GenreDecadesSection({ data, params }: Pick<RailContext, "data" | "params">) {
-  const stats = await getGenreStats(data.genre.id);
-  return <GenreDecadeBars slug={data.genre.slug} params={params} decades={stats.decades} />;
+  const { decades } = await getGenreDecades(data.genre.id);
+  return <GenreDecadeBars slug={data.genre.slug} params={params} decades={decades} />;
 }
 
 /** Pestaña Álbumes: aplica los filtros de la URL (el subgénero y el alcance cambian la raíz del árbol). */
@@ -125,13 +125,13 @@ export async function GenreAlbumsSection({
       q: params.q,
       sort: params.albumSort,
     }),
-    getGenreStats(data.genre.id),
+    getGenreDecades(data.genre.id),
   ]);
   const primary = await resolvePrimaryArtists({ releaseGroupIds: page.albums.map((a) => a.id) });
   const artists = new Map([...primary.releaseGroups].map(([id, ref]) => [id, { id: ref.id, name: ref.name }]));
 
   const genreLocale = genreLocaleOf(locale);
-  const subgenres = data.children
+  const subgenres = data.subgenres
     .filter((c) => c.albumCount > 0)
     .map((c) => ({ value: c.slug, label: genreDisplayName(c, genreLocale) }));
   // La década activa siempre figura en el selector, aunque el subárbol no la liste (p. ej. con `sub`).

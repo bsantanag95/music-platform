@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { GenreAbout } from "@/components/genres/page/GenreAbout";
 import { GenreHeader } from "@/components/genres/page/GenreHeader";
-import { GenreMoveButton } from "@/components/genres/page/GenreMoveButton";
 import {
   GenreAlbumsSection,
   GenreArtistsPreviewSection,
@@ -18,9 +17,10 @@ import {
   GenreNewReleasesSection,
   GenreReviewsSection,
 } from "@/components/genres/page/GenrePageSections";
-import { GenreStatsLine } from "@/components/genres/page/GenreStatsLine";
+import { GenreComesFrom, GenreNearby, GenreSubgenres } from "@/components/genres/page/GenreSubgenres";
+import { GenreSubgenresView } from "@/components/genres/page/GenreSubgenresView";
 import { GenreTabs } from "@/components/genres/page/GenreTabs";
-import { GenreTree } from "@/components/genres/page/GenreTree";
+import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { localeHref } from "@/lib/catalog-links";
@@ -28,11 +28,13 @@ import { getCurrentUser } from "@/services/auth/authorization";
 import { getGenreAbout } from "@/services/genres/about";
 import { scheduleGenreAboutSync } from "@/services/genres/about-schedule";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
-import { getGenrePage } from "@/services/genres/page";
-import { getMovedByCount, isGenreInIdentity } from "@/services/genres/personal";
-import { parseGenreParams, type RawSearchParams } from "@/services/genres/page-params";
+import { aboutLead } from "@/services/genres/about-text";
+import { GENRE_SUBGENRE_CARDS } from "@/services/genres/constants";
+import { assignCardPortraits, getGenreFaces } from "@/services/genres/faces";
+import { countSubgenres, getGenrePage } from "@/services/genres/page";
+import { genrePageHref, parseGenreParams, type RawSearchParams } from "@/services/genres/page-params";
 import { findStyleGenreBySlug } from "@/services/genres/read";
-import { getGenreStats } from "@/services/genres/stats";
+import { hasMusic } from "@/services/genres/tree";
 import { withClientMessages } from "@/i18n/client-messages";
 import { buildShareMetadata } from "@/services/share/metadata";
 import { ShareAction } from "@/components/share/ShareAction";
@@ -57,9 +59,9 @@ function RailFallback({ label }: { label: string }) {
   return <Skeleton className="h-56 w-full" ariaLabel={label} />;
 }
 
-// Página de un género (openspec: show-genres y redesign-genre-page, capabilities `genre-pages`,
-// `genre-page-overview` y `genre-page-catalog`): cabecera fija y pestañas por `?tab=` (Resumen,
-// Álbumes, Artistas, Listas). El slug es el guardado en la taxonomía (ADR 0023): sin id; un slug con
+// Página de un género (openspec: show-genres, redesign-genre-page y modernize-genre-page, capabilities
+// `genre-pages`, `genre-page-overview`, `genre-page-subgenres` y `genre-page-catalog`): cabecera y
+// pestañas por `?tab=` (Resumen, Subgéneros, Álbumes, Artistas, Listas). El slug es el guardado en la taxonomía (ADR 0023): sin id; un slug con
 // mayúsculas redirige (308) al canónico y uno desconocido o que no es un estilo visible da 404. Los
 // parámetros inválidos nunca rompen la página: caen al predeterminado.
 async function GenrePage({ params, searchParams }: GenrePageProps) {
@@ -71,22 +73,25 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
 
   const data = await getGenrePage(decoded, genreLocaleOf(locale));
   if (!data) notFound();
-  const query = parseGenreParams(await searchParams);
+  const parsed = parseGenreParams(await searchParams);
+  const hasSubgenres = data.descendants.length > 0;
+  // Sin subgéneros la pestaña no existe: su URL muestra el Resumen, como cualquier valor desconocido.
+  const query = parsed.tab === "subgenres" && !hasSubgenres ? { ...parsed, tab: "overview" as const } : parsed;
 
   const user = await getCurrentUser();
   // El texto de Wikipedia se sincroniza después de responder (ADR 0027): la primera visita sale sin él.
   scheduleGenreAboutSync(data.genre);
-  const [stats, about, movedBy, declared, tExplore, tCat, tPage] = await Promise.all([
-    getGenreStats(data.genre.id),
-    getGenreAbout(data.genre.id, genreLocaleOf(locale)),
-    getMovedByCount(data.genre.slug),
-    user ? isGenreInIdentity(user.id, data.genre.slug) : Promise.resolve(false),
+  const catalogued = hasMusic(data.music);
+  const isOverview = query.tab === "overview" || !catalogued;
+  // Los textos y las fotos son solo del Resumen; las otras pestañas no los leen.
+  const [about, faces, tExplore, tCat, tPage] = await Promise.all([
+    isOverview ? getGenreAbout(data.genre.id, genreLocaleOf(locale)) : null,
+    isOverview && catalogued ? getGenreFaces(data.genre) : null,
     getTranslations("catalog.explore"),
     getTranslations("catalog.artist"),
     getTranslations("catalog.genres.page"),
   ]);
   const authenticated = user !== null;
-  const hasMusic = stats.albumCount > 0 || stats.artistCount > 0;
   const categoryLabels = {
     studio: tCat("categories.studio"),
     single_ep: tCat("categories.single_ep"),
@@ -104,27 +109,35 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
   const name = genreDisplayName(data.genre, genreLocaleOf(locale));
   const fallbackLabel = tPage("loading");
 
-  const tree = <GenreTree name={name} parents={data.parents} subgenres={data.children} related={data.related} />;
+  const related = { comesFrom: data.comesFrom, mixes: data.mixes, influenced: data.influenced };
+  const hero = faces?.hero ?? [];
+  const cardPortraits = assignCardPortraits(
+    data.subgenres.slice(0, GENRE_SUBGENRE_CARDS).map((genre) => faces?.artists.get(genre.id) ?? []),
+    hero,
+  );
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-start gap-6 px-4 py-12">
+    <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col items-start gap-6 px-4 pb-12 pt-6 md:pt-8">
       <GenreHeader
         name={name}
         share={<ShareAction kind="genre" refId={slug} />}
         families={data.families}
         scenes={data.scenes}
-        stats={<GenreStatsLine stats={stats} movedBy={movedBy} />}
-        actions={authenticated ? <GenreMoveButton slug={data.genre.slug} initialDeclared={declared} /> : undefined}
+        cover={isOverview ? { portraits: hero, lead: aboutLead(about) } : undefined}
       />
 
-      {!hasMusic ? (
+      {!catalogued ? (
         <>
-          {tree}
           <p className="font-body text-paper-muted">{tPage("empty")}</p>
+          <GenreNearby {...related} />
+          <GenreAbout about={about} />
         </>
       ) : (
         <>
-          <GenreTabs slug={data.genre.slug} params={query} />
+          <GenreTabs slug={data.genre.slug} params={query} hasSubgenres={hasSubgenres} />
+          {query.tab === "subgenres" && (
+            <GenreSubgenresView data={data} query={query.q} clearHref={genrePageHref(data.genre.slug, query, { q: "" })} />
+          )}
           {query.tab === "albums" && (
             <Suspense fallback={<RailFallback label={fallbackLabel} />}>
               <GenreAlbumsSection {...context} locale={locale} />
@@ -141,39 +154,45 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
             </Suspense>
           )}
           {query.tab === "overview" && (
-            <div className="grid w-full gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="flex min-w-0 flex-col gap-8">
-                <GenreAbout about={about} />
-                <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                  <GenreEssentialsSection {...context} />
-                </Suspense>
-                <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                  <GenreNewReleasesSection {...context} />
-                </Suspense>
-                <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                  <GenreDiscoverSection {...context} />
-                </Suspense>
-                <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                  <GenreArtistsPreviewSection {...context} />
-                </Suspense>
-                <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                  <GenreListsPreviewSection {...context} />
-                </Suspense>
-                <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                  <GenreReviewsSection {...context} />
-                </Suspense>
-              </div>
-              <aside className="flex flex-col gap-4">
-                {authenticated && (
-                  <Suspense fallback={null}>
-                    <GenreFootprintSection {...context} />
-                  </Suspense>
-                )}
-                {tree}
+            <div className="flex w-full min-w-0 flex-col gap-14">
+              <GenreSubgenres
+                subgenres={data.subgenres}
+                total={countSubgenres(data)}
+                mixes={data.mixes}
+                influenced={data.influenced}
+                artists={faces?.artists ?? new Map()}
+                portraits={cardPortraits}
+                tabHref={genrePageHref(data.genre.slug, query, { tab: "subgenres", q: "" })}
+              />
+              <Suspense fallback={<RailFallback label={fallbackLabel} />}>
+                <GenreEssentialsSection {...context} />
+              </Suspense>
+              {authenticated && (
                 <Suspense fallback={null}>
-                  <GenreDecadesSection data={data} params={query} />
+                  <GenreFootprintSection {...context} />
                 </Suspense>
-              </aside>
+              )}
+              <Suspense fallback={<RailFallback label={fallbackLabel} />}>
+                <GenreNewReleasesSection {...context} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <GenreDecadesSection data={data} params={query} />
+              </Suspense>
+              <Suspense fallback={<RailFallback label={fallbackLabel} />}>
+                <GenreArtistsPreviewSection {...context} />
+              </Suspense>
+              <Suspense fallback={<RailFallback label={fallbackLabel} />}>
+                <GenreDiscoverSection {...context} />
+              </Suspense>
+              <Suspense fallback={<RailFallback label={fallbackLabel} />}>
+                <GenreListsPreviewSection {...context} />
+              </Suspense>
+              <Suspense fallback={<RailFallback label={fallbackLabel} />}>
+                <GenreReviewsSection {...context} />
+              </Suspense>
+              {data.subgenres.length > 0 ? <GenreComesFrom genres={data.comesFrom} /> : <GenreNearby {...related} />}
+              <GenreAbout about={about} />
+              <PhotoCredits collapsed sides={[...hero, ...cardPortraits.flatMap((portrait) => portrait ?? [])]} />
             </div>
           )}
         </>

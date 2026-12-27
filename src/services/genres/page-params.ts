@@ -2,17 +2,18 @@ import { parseReleaseGroupCategory, type ReleaseGroupCategory } from "@/lib/api/
 import type { AlbumSort } from "@/services/discovery/discovery";
 import type { GenreArtistSort } from "./artists";
 
-// Contrato de URL de la página de género (openspec: redesign-genre-page, capabilities `genre-pages` y
+// Contrato de URL de la página de género (openspec: redesign-genre-page y modernize-genre-page, capabilities `genre-pages` y
 // `genre-page-catalog`). Módulo puro: la lectura es tolerante (un valor inválido cae al
 // predeterminado, la URL se puede compartir y no debe romperse) y los servicios validan en estricto.
 // Las claves de consulta van en español, como `decada`/`familia`/`genero` de Explorar.
 
-export const GENRE_TABS = ["overview", "albums", "artists", "lists"] as const;
+export const GENRE_TABS = ["overview", "subgenres", "albums", "artists", "lists"] as const;
 export type GenreTab = (typeof GENRE_TABS)[number];
 
 /** Valor de `?tab=` de cada pestaña (el Resumen no lleva parámetro). */
 export const GENRE_TAB_PARAM: Record<GenreTab, string | null> = {
   overview: null,
+  subgenres: "subgenres",
   albums: "albums",
   artists: "artists",
   lists: "lists",
@@ -38,7 +39,7 @@ export type GenreAlbumView = "grid" | "list";
 
 export interface GenrePageParams {
   tab: GenreTab;
-  /** Texto de búsqueda (álbumes y artistas), recortado. */
+  /** Texto de búsqueda (subgéneros, álbumes y artistas), recortado. */
   q: string;
   category?: ReleaseGroupCategory;
   /** Año de inicio de la década. */
@@ -124,7 +125,7 @@ export function genrePageHref(slug: string, current: GenrePageParams, overrides:
   const tabParam = GENRE_TAB_PARAM[next.tab];
   if (tabParam) params.set("tab", tabParam);
 
-  if (next.tab === "albums" || next.tab === "artists") {
+  if (next.tab === "subgenres" || next.tab === "albums" || next.tab === "artists") {
     if (next.q) params.set("q", next.q);
   }
   if (next.tab === "albums") {
@@ -142,7 +143,7 @@ export function genrePageHref(slug: string, current: GenrePageParams, overrides:
     if (next.hideKnown) params.set("conocidos", "no");
     if (next.artistSort !== DEFAULTS.artistSort) params.set("orden", ARTIST_SORT_PARAM[next.artistSort]);
   }
-  if (next.tab !== "overview" && next.page > 1) params.set("page", String(next.page));
+  if (next.tab !== "overview" && next.tab !== "subgenres" && next.page > 1) params.set("page", String(next.page));
 
   const query = params.toString();
   const base = `/genre/${slug}`;

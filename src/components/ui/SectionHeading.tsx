@@ -36,7 +36,7 @@ export function SectionHeading({ id, title, description, seeAll, actions, size =
           {seeAll ? (
             <Link
               href={seeAll.href}
-              className="group inline-flex shrink-0 items-center gap-1.5 rounded-md py-1 font-data text-sm text-paper-muted transition-colors hover:text-amber"
+              className="group relative inline-flex shrink-0 items-center gap-1.5 rounded-md py-1 font-data [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-2 text-sm text-paper-muted transition-colors hover:text-amber"
             >
               {seeAll.label}
               <span aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-0.5">

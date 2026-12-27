@@ -126,10 +126,6 @@ export const MusicIdentityResponseSchema = z.object({
 });
 export type MusicIdentityResponse = z.infer<typeof MusicIdentityResponseSchema>;
 
-// PUT/DELETE /api/me/profile/genres/{slug}: la lista de géneros resultante (openspec: redesign-genre-page).
-export const IdentityGenresResponseSchema = z.object({ genres: z.array(GenreSchema) });
-export type IdentityGenresResponse = z.infer<typeof IdentityGenresResponseSchema>;
-
 // Respuesta de una pregunta del perfil: una línea, sin saltos, de 1 a 100 caracteres.
 export const ProfilePromptInputSchema = z.object({
   promptKey: PromptKeySchema,
