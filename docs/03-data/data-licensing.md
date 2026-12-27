@@ -197,7 +197,8 @@ página de género. Las fotos de artista de un duelo (su página, Inicio y la ta
 con enlaces al archivo y a la licencia; las del cuadro o del torneo en vivo destacados en Torneos, un desplegable «Créditos de las fotos»
 con lo mismo (`src/components/duels/PhotoCredits.tsx`). La sección «Torneos» del perfil y `/users/<nombre>/games` llevan el mismo
 desplegable con las fotos que muestran sus tarjetas (`redesign-profile-tournaments`), y también la sección «Explorar por género» de
-`/explore` (`redesign-explore-genre-portraits`).
+`/explore` (`redesign-explore-genre-portraits`) y el Resumen de la página de género (`modernize-genre-page`), donde la primera oración de Wikipedia
+de la portada va sin modificar y enlaza a la atribución completa, en la misma página.
 
 El cuadro de una persona muestra caras de sus participantes (`redesign-bracket-play`): su página y la pública llevan el mismo desplegable, y
 bajo el campeón va su crédito directo. Jugar el cuadro es una pantalla completa que **tapa el pie**: por eso repite dentro, en «Ayuda y

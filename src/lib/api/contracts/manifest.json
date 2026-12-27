@@ -740,7 +740,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:20"
+        "src/lib/api/genres.ts:18"
       ]
     },
     {
@@ -1218,7 +1218,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:14"
+        "src/lib/api/genres.ts:12"
       ]
     },
     {
@@ -2741,32 +2741,6 @@
       ]
     },
     {
-      "method": "DELETE",
-      "route": "/api/me/profile/genres/[slug]",
-      "schemas": [
-        {
-          "module": "@/lib/api/schemas/account",
-          "name": "IdentityGenresResponseSchema"
-        }
-      ],
-      "callers": [
-        "src/lib/api/genres.ts:44"
-      ]
-    },
-    {
-      "method": "PUT",
-      "route": "/api/me/profile/genres/[slug]",
-      "schemas": [
-        {
-          "module": "@/lib/api/schemas/account",
-          "name": "IdentityGenresResponseSchema"
-        }
-      ],
-      "callers": [
-        "src/lib/api/genres.ts:40"
-      ]
-    },
-    {
       "method": "PUT",
       "route": "/api/me/profile/links",
       "schemas": [
@@ -2906,7 +2880,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:32"
+        "src/lib/api/genres.ts:30"
       ]
     },
     {
@@ -2919,7 +2893,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/genres.ts:24"
+        "src/lib/api/genres.ts:22"
       ]
     },
     {

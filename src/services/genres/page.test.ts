@@ -1,99 +1,46 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Base mockeada: `select` resuelve desde una cola en el orden de las consultas de getGenrePage;
-// `execute` devuelve los conteos de álbumes por subgénero. El SQL real lo cubre el smoke test (scratch).
-const state = vi.hoisted(() => ({
-  found: null as Record<string, unknown> | null,
-  selects: [] as unknown[][],
-  counts: [] as unknown[],
-}));
+// Reparto de la página: el árbol y las relaciones tienen sus pruebas en `tree.test.ts`; el SQL real lo cubre el smoke test (scratch).
+const state = vi.hoisted(() => ({ found: null as Record<string, unknown> | null, families: [] as { key: string }[], tree: vi.fn() }));
 
-vi.mock("@/db", () => {
-  const chain = () => {
-    const proxy: unknown = new Proxy(function () {}, {
-      get(_t, prop) {
-        if (prop === "then") {
-          const result = Promise.resolve(state.selects.shift() ?? []);
-          return result.then.bind(result);
-        }
-        return () => proxy;
-      },
-    });
-    return proxy;
-  };
-  return { db: { select: chain, execute: async () => state.counts } };
-});
+vi.mock("@/db", () => ({ db: { select: () => ({ from: () => ({ where: async () => state.families }) }) } }));
 vi.mock("./scenes", () => ({ listScenesOfGenre: async () => ["korean"] }));
-vi.mock("./read", () => ({
-  findStyleGenreBySlug: async () => state.found,
-  genreWithDescendants: () => ({}),
-}));
+vi.mock("./read", () => ({ findStyleGenreBySlug: async () => state.found }));
+vi.mock("./tree", async (original) => ({ ...(await original<typeof import("./tree")>()), getGenreTree: state.tree }));
 
-const { getGenrePage } = await import("./page");
+const { countSubgenres, getGenrePage } = await import("./page");
 
-const g = (id: string, slug: string) => ({ id, slug, name: slug, nameEs: null });
+const g = (slug: string, albumCount: number, nameEs: string | null = null, artistCount = 0) => ({ id: slug, slug, name: slug, nameEs, albumCount, artistCount, parents: [] });
 
 beforeEach(() => {
-  state.found = { id: "g0", slug: "shoegaze", name: "shoegaze", nameEs: null, kind: "style" };
-  state.selects = [];
-  state.counts = [];
+  state.found = { id: "shoegaze", slug: "shoegaze", name: "shoegaze", nameEs: null, kind: "style" };
+  state.families = [{ key: "rock" }];
+  state.tree.mockReset();
 });
 
 describe("getGenrePage", () => {
-  it("un slug que no es un estilo visible devuelve null y no consulta nada más", async () => {
+  it("un slug que no es un estilo visible devuelve null y no lee el árbol", async () => {
     state.found = null;
     await expect(getGenrePage("instrumental")).resolves.toBeNull();
+    expect(state.tree).not.toHaveBeenCalled();
   });
 
-  it("arma familias, padres y subgéneros con su cantidad de álbumes", async () => {
-    // Orden de las consultas: familias, padres, hijos, fusión, influencias.
-    state.selects = [[{ key: "rock" }], [g("p1", "alternative-rock")], [g("c1", "blackgaze")], [], []];
-    state.counts = [{ id: "c1", album_count: 7 }];
-
-    const page = await getGenrePage("shoegaze");
-
-    expect(page?.families).toEqual(["rock"]);
-    expect(page?.scenes).toEqual(["korean"]);
-    expect(page?.parents).toEqual([{ slug: "alternative-rock", name: "alternative-rock", nameEs: null }]);
-    expect(page?.children).toEqual([{ slug: "blackgaze", name: "blackgaze", nameEs: null, albumCount: 7 }]);
-  });
-
-  it("los cercanos van fusión primero, sin repetir padres ni subgéneros, hasta 8", async () => {
-    const fusion = [g("p1", "alternative-rock"), g("f1", "black-metal")];
-    const influences = [g("c1", "blackgaze"), g("i1", "noise-pop"), ...Array.from({ length: 9 }, (_, i) => g(`x${i}`, `otro-${i}`))];
-    state.selects = [[], [g("p1", "alternative-rock")], [g("c1", "blackgaze")], fusion, influences];
-
-    const page = await getGenrePage("shoegaze");
-
-    expect(page?.related.map((r) => r.slug).slice(0, 3)).toEqual(["black-metal", "noise-pop", "otro-0"]);
-    expect(page?.related).toHaveLength(8);
-    expect(page?.related.map((r) => r.slug)).not.toContain("alternative-rock");
-    expect(page?.related.map((r) => r.slug)).not.toContain("blackgaze");
-  });
-
-  it("ordena los subgéneros por álbumes y, a igualdad, por nombre en el idioma pedido", async () => {
-    const children = [{ ...g("c1", "a"), name: "zeta", nameEs: "alfa" }, { ...g("c2", "b"), name: "beta", nameEs: "zulu" }, g("c3", "c"), g("c4", "d")];
-    state.selects = [[], [], children, [], []];
-    state.counts = [
-      { id: "c1", album_count: 3 },
-      { id: "c2", album_count: 3 },
-      { id: "c3", album_count: 40 },
-    ];
+  it("junta familias, escenas y subgéneros, y ordena en el idioma pedido", async () => {
+    const [a, b, c] = [g("a", 3, "zeta"), g("b", 3, "alfa"), g("c", 0)];
+    state.tree.mockResolvedValue({
+      music: { albumCount: 6, artistCount: 2 },
+      descendants: new Map([a, b, c].map((genre) => [genre.id, genre])),
+      children: new Map([["shoegaze", ["a", "b", "c"]]]),
+      comesFrom: [],
+      mixes: [a, b],
+      influenced: [],
+    });
     const es = await getGenrePage("shoegaze", "es");
-    expect(es?.children.map((c) => c.slug)).toEqual(["c", "a", "b", "d"]);
-
-    state.selects = [[], [], children.slice(0, 2), [], []];
-    const en = await getGenrePage("shoegaze", "en");
-    expect(en?.children.map((c) => c.slug)).toEqual(["b", "a"]);
-  });
-
-  it("un subgénero sin álbumes queda al final con cero", async () => {
-    state.selects = [[], [], [g("c1", "a"), g("c2", "b")], [], []];
-    state.counts = [{ id: "c2", album_count: 1 }];
-    const page = await getGenrePage("shoegaze");
-    expect(page?.children.map((c) => [c.slug, c.albumCount])).toEqual([
-      ["b", 1],
-      ["a", 0],
-    ]);
+    expect(es).toMatchObject({ families: ["rock"], scenes: ["korean"], music: { albumCount: 6 } });
+    expect(es?.subgenres.map((n) => n.slug)).toEqual(["b", "a"]);
+    expect(es?.descendants.map((n) => n.slug)).toEqual(["b", "a", "c"]);
+    expect(es?.mixes.map((n) => n.slug)).toEqual(["b", "a"]);
+    expect(countSubgenres(es!)).toBe(2);
+    expect((await getGenrePage("shoegaze", "en"))?.subgenres.map((n) => n.slug)).toEqual(["a", "b"]);
   });
 });

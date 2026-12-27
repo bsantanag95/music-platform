@@ -17,19 +17,23 @@ vi.mock("@/db", () => ({
 // Carátula de respaldo de un artista sin foto (openspec: add-artist-portrait-fallback): por defecto, ninguna.
 const covers = vi.hoisted(() => ({ resolve: vi.fn() }));
 vi.mock("@/services/catalog/artist-portrait-covers", () => ({ resolveArtistPortraitCovers: covers.resolve }));
+vi.mock("@/services/discovery/popularity", () => ({ allTimeAlbumRanking: async () => ["popular-1"] }));
 vi.mock("./read", () => ({
   albumInGenreTree: () => ({ queryChunks: [] }),
   albumInGenreTreeOnce: () => ({ queryChunks: [] }),
   genreWithDescendants: () => ({ queryChunks: [] }),
 }));
 
-const { listGenreArtists, listGenreArtistFacets } = await import("./artists");
+const { listGenreArtists, listGenreArtistFacets, listOverviewArtists } = await import("./artists");
 const dialect = new PgDialect();
 const flat = (text: string) => text.replace(/\s+/g, " ");
 const render = (index: number) => {
   const { sql, params } = dialect.sqlToQuery(state.queries[index]!);
   return { sql: flat(sql), params };
 };
+
+/** La consulta que contiene ese fragmento: el disco destacado y las marcas salen en paralelo, sin orden fijo. */
+const renderWith = (fragment: string) => state.queries.map((_, i) => render(i)).find((query) => query.sql.includes(fragment))!;
 
 const row = (id: string, albums: number, over: Record<string, unknown> = {}) => ({
   id,
@@ -60,6 +64,7 @@ describe("listGenreArtists: página y marcas", () => {
       name: "Artista a",
       type: "group",
       photoUrl: null,
+      imageCredit: null,
       coverUrl: null,
       albumCount: 5,
       discographyComplete: true,
@@ -99,15 +104,15 @@ describe("listGenreArtists: página y marcas", () => {
   it("con lector pide las marcas solo de los artistas de la página y las adjunta", async () => {
     state.results = [
       [row("a", 2), row("b", 1)],
-      [],
       [
         { id: "a", known: true, following: false },
         { id: "b", known: false, following: true },
       ],
+      [],
     ];
     const page = await listGenreArtists("g-1", { readerId: "reader-1" });
     expect(state.queries).toHaveLength(3);
-    const marks = render(2);
+    const marks = renderWith("AS following");
     expect(marks.params.filter((p) => p === "reader-1").length).toBeGreaterThanOrEqual(9);
     expect(marks.params).toEqual(expect.arrayContaining(["a", "b"]));
     expect(page.artists.map((a) => [a.id, a.known, a.following])).toEqual([
@@ -240,15 +245,31 @@ describe("listGenreArtists: órdenes", () => {
     expect(render(0).sql).toContain("FALSE AS has_signal");
   });
 
-  it("el disco destacado prefiere mayor media con 3 valoraciones, luego estudio y más reciente", async () => {
+  it("el disco destacado prefiere mayor media con 3 valoraciones, luego premio, popularidad y el más antiguo, con estudio primero", async () => {
     state.results = [[row("a", 1)]];
     await listGenreArtists("g-1");
-    const { sql, params } = render(1);
-    expect(sql).toContain("DISTINCT ON (fc.artist_id)");
-    expect(sql).toContain("(rt.n >= $");
-    expect(sql).toContain("(release_group.category = 'studio') DESC");
-    expect(sql).toContain("release_group.first_release_year DESC NULLS LAST");
+    const { sql, params } = renderWith("DISTINCT ON (c.artist_id)");
+    expect(sql).toContain("WHEN rated.id IS NOT NULL THEN 1 WHEN honored.id IS NOT NULL THEN 2 WHEN popular.id IS NOT NULL THEN 3 ELSE 4 END");
+    expect(sql).toContain("(c.category = 'studio') DESC, rated.avg DESC NULLS LAST, popular.pos ASC NULLS LAST, c.year ASC NULLS LAST");
     expect(params).toContain(3);
+    expect(params).toContain("{popular-1}");
+  });
+});
+
+describe("listOverviewArtists", () => {
+  it("suma respaldo y estado, conserva el orden y descarta a quien ya no existe", async () => {
+    const credit = { author: "A", license: "CC0", sourceUrl: "x", licenseUrl: null };
+    const portrait = { id: "a", name: "A", photoUrl: "/a.webp", focus: null, imageCredit: credit };
+    covers.resolve.mockResolvedValue(new Map([["b", { thumbUrl: "/b-250.jpg" }]]));
+    state.results = [[{ id: "b", complete: false, has_mbid: true }, { id: "a", complete: true, has_mbid: true }]];
+    const artists = await listOverviewArtists([{ id: "a", name: "A", portrait }, { id: "b", name: "B", portrait: null }, { id: "c", name: "C", portrait: null }]);
+    expect(covers.resolve).toHaveBeenCalledWith(["b", "c"]);
+    expect(artists.map((a) => [a.id, a.coverUrl, a.discographyComplete])).toEqual([["a", null, true], ["b", "/b-250.jpg", false]]);
+  });
+
+  it("sin artistas no consulta", async () => {
+    await expect(listOverviewArtists([])).resolves.toEqual([]);
+    expect(state.queries).toHaveLength(0);
   });
 });
 

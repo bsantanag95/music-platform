@@ -1,4 +1,4 @@
-import { GENRE_ABOUT_EXCERPT_CHARS } from "./constants";
+import { GENRE_ABOUT_EXCERPT_CHARS, GENRE_LEAD_MAX_CHARS } from "./constants";
 
 // Reglas puras de "Sobre el género" (openspec: redesign-genre-page, capability `genre-about`, ADR
 // 0027): elección del idioma con respaldo y recorte del primer párrafo. Sin base de datos, para que
@@ -83,3 +83,21 @@ export function pickAboutText(rows: readonly StoredAboutText[], locale: AboutLoc
     rest,
   };
 }
+
+/** Punto de una abreviatura (`EE.`, `St.`, `c.`, `p. ej.`): no termina la oración. */
+const ABBREVIATION = /(?:^|[\s(.])(?:\p{Lu}{1,2}|\p{Lu}\p{Ll}|\p{Ll}{1,2}|etc|aprox|vol|núm)\.$/u;
+
+/**
+ * Primera oración del texto, para la cabecera del género (openspec: modernize-genre-page, D6). Va tal cual o no va: Fuentes de datos promete
+ * mostrar el texto sin modificar, así que una más larga que el tope no se recorta. Tampoco se muestra un texto de otro idioma.
+ */
+export function aboutLead(about: GenreAbout | null, max = GENRE_LEAD_MAX_CHARS): string | null {
+  if (!about || about.isFallback) return null;
+  const { excerpt } = about;
+  const ends = [...excerpt.matchAll(SENTENCE_END)].map((match) => match.index + match[0].trimEnd().length);
+  const sentence = [...ends, excerpt.length].map((end) => excerpt.slice(0, end)).find((candidate) => !ABBREVIATION.test(candidate) && balanced(candidate));
+  return sentence && sentence.length <= max && /[.!?]["»”')\]]?$/.test(sentence) ? sentence : null;
+}
+
+/** Sin un paréntesis abierto: un punto dentro de una aclaración no termina la oración. */
+const balanced = (text: string) => text.split("(").length === text.split(")").length;

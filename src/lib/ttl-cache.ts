@@ -77,3 +77,36 @@ export function createTtlCache<T>(options: {
     },
   };
 }
+
+export interface KeyedTtlCache<T> {
+  get(key: string, now?: number): Promise<T>;
+  /** Vacía la caché (solo para pruebas). */
+  reset(): void;
+}
+
+/**
+ * Una `createTtlCache` por clave (un género, un artista…), con tope: al superarlo se descarta la clave usada hace más tiempo. Para claves que
+ * vienen de la URL, donde un mapa sin tope crecería con cada página visitada.
+ */
+export function createKeyedTtlCache<T>(options: {
+  ttlMs: number;
+  maxEntries: number;
+  load: (key: string) => Promise<T>;
+  onError: () => T;
+  errorLabel: string;
+  jitter?: number;
+}): KeyedTtlCache<T> {
+  const { maxEntries, load, ...shared } = options;
+  const caches = new Map<string, TtlCache<T>>();
+  return {
+    get(key, now) {
+      const cache = caches.get(key) ?? createTtlCache<T>({ ...shared, load: () => load(key) });
+      // Se reinserta al final: el primero del mapa es siempre el menos reciente.
+      caches.delete(key);
+      caches.set(key, cache);
+      if (caches.size > maxEntries) caches.delete(caches.keys().next().value!);
+      return cache.get(now);
+    },
+    reset: () => caches.clear(),
+  };
+}

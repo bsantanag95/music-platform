@@ -34,8 +34,10 @@ interface AlbumRailProps {
    * título queda para los lectores de pantalla y las flechas siguen a la vista.
    */
   headerless?: boolean;
-  /** `page`: título de 30–40 px (portada de Explorar, redesign-explore-phase1). Por defecto, el compacto. */
-  headingSize?: "default" | "page";
+  /** `page`: título de 30–40 px (portada de Explorar, redesign-explore-phase1); `section`: el de la página de género. Por defecto, el compacto. */
+  headingSize?: "default" | "page" | "section";
+  /** Por qué está cada disco, por id de álbum (el premio que ganó), bajo los datos. */
+  notes?: Record<string, string>;
 }
 
 /**
@@ -58,6 +60,7 @@ export function AlbumRail({
   headerActions,
   headerless = false,
   headingSize = "default",
+  notes,
 }: AlbumRailProps) {
   if (albums.length === 0) return null;
   const headingId = id ? `${id}-heading` : undefined;
@@ -92,8 +95,9 @@ export function AlbumRail({
                 authenticated={authenticated}
                 menuPositioning="fixed"
                 releaseDateLabel={dateLabels?.[album.id]}
-              artistName={artistNames?.[album.id]}
-              stat={stats?.[album.id]}
+                artistName={artistNames?.[album.id]}
+                stat={stats?.[album.id]}
+                note={notes?.[album.id]}
               />
             </li>
           ))}
@@ -116,6 +120,7 @@ export function AlbumRail({
               releaseDateLabel={dateLabels?.[album.id]}
               artistName={artistNames?.[album.id]}
               stat={stats?.[album.id]}
+              note={notes?.[album.id]}
             />
           </li>
         ))}

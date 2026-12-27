@@ -565,9 +565,8 @@ mira `performance.now()`/`hrtime`):
   `smoke_gen_<sello>pg_*`, una reseña, valoraciones y un pendiente (todo cae por `ON DELETE CASCADE` al borrar a los
   usuarios y los álbumes; el mismo `LIKE 'smoke_gen_%'` los cubre) y el texto de Wikimedia (`genre_localized_text`) de
   los géneros sintéticos, que cae con ellos. Mockea Wikidata y Wikipedia. El género `smoke-sin-wikidata` se borra dentro
-  del propio script. Verifica cifras con umbral, árbol, filtros y órdenes, listas y reseñas (privacidad, bloqueo,
-  moderación), huella, "Me mueve" (tope, idempotencia, edición concurrente), la cifra de personas a las que les mueve
-  (umbral de 5) y la sincronización del texto "Sobre el género". Necesita la migración `0059` aplicada.
+  del propio script. Verifica décadas, subgéneros y sus cantidades, artistas de un subgénero, filtros y órdenes, listas y reseñas (privacidad, bloqueo,
+  moderación), huella, que el editor del perfil agrega y quita géneros, y la sincronización del texto "Sobre el género". Necesita la migración `0059` aplicada.
   Desde `add-genre-artist-discovery` crea además seis artistas `Smoke Descubre …` (MBID `5e0ce000-…-73xx`), sus álbumes
   (`…-74xx` y `…-7311`) y usuarios `smoke_gen_<sello>ad_*` (seguidores, valoraciones, favoritos, pendientes y escuchas
   caen por `ON DELETE CASCADE`; el mismo `LIKE 'smoke_gen_%'` los cubre). La sección borra sus artistas y álbumes al
@@ -578,4 +577,7 @@ mira `performance.now()`/`hrtime`):
   migración `0060` (herencia de géneros materializada, ADR 0028) también compara, sobre todo el catálogo, la vista
   `release_group_effective_genre` con su definición anterior (diferencia vacía en ambos sentidos) y ejercita los
   triggers de `credit`, `artist_genre_seed` y `genre.kind`; crea álbumes `…-7501`/`…-7502` y los borra al terminar.
+  Desde `modernize-genre-page` inserta además cuatro nominaciones `Nominación (smoke)` en una edición de premio existente (si no hay premios cargados, omite
+  esa parte) y las borra enseguida; si se interrumpió: `DELETE FROM award_nomination WHERE nominee_text = 'Nominación (smoke)';`. Verifica los niveles de
+  «Por dónde empezar», que una nominación no cuenta y la carátula de cada década.
   Necesita la migración `0060` aplicada.

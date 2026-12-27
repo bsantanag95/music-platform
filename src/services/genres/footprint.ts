@@ -5,6 +5,8 @@
 export interface GenreFootprintFavorite {
   id: string;
   title: string;
+  /** Artista principal; `null` si no tiene. */
+  artistName: string | null;
   stars: number;
 }
 

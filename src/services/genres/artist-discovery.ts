@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { DISCOVER_MIN_ARTISTS, GENRE_DISCOGRAPHY_PREFETCH, GENRE_OVERVIEW_ARTISTS } from "./constants";
 import { listGenreArtists, type GenreArtist } from "./artists";
 
@@ -8,7 +9,8 @@ import { listGenreArtists, type GenreArtist } from "./artists";
 // personas con las mismas acciones, sin aleatoriedad ni afinidad. Bajo `DISCOVER_MIN_ARTISTS` elegibles
 // no es un riel: devuelve `[]` y la página lo omite.
 
-export async function getGenreDiscoverArtists(genreId: string, readerId: string | null): Promise<GenreArtist[]> {
+/** Memoizada por petición: la comparten el riel y los créditos de las fotos. */
+export const getGenreDiscoverArtists = cache(async (genreId: string, readerId: string | null): Promise<GenreArtist[]> => {
   const { artists } = await listGenreArtists(genreId, {
     pageSize: GENRE_OVERVIEW_ARTISTS,
     sort: "discover",
@@ -18,7 +20,7 @@ export async function getGenreDiscoverArtists(genreId: string, readerId: string 
     readerId,
   });
   return artists.length >= DISCOVER_MIN_ARTISTS ? artists : [];
-}
+});
 
 /**
  * Artistas del género con la discografía sin explorar y con MBID, los de más álbumes del género primero, para

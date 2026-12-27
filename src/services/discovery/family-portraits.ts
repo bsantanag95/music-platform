@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { createTtlCache } from "@/lib/ttl-cache";
-import { GENRE_FAMILIES } from "@/services/genres/families";
+import { GENRE_FAMILIES, type FamilyKey } from "@/services/genres/families";
 import { SCENE_GENRES_PER_ARTIST } from "./constants";
 import { PORTRAIT_PICKS, type PortraitPick } from "./portrait-picks";
 
@@ -78,16 +78,27 @@ export function assignPortraits(
 }
 
 // Foto utilizable: sin retirar y con todo lo que exige su licencia para mostrarla (ADR 0021). El alias de `artist` es siempre `a`.
-const usablePhoto = sql`a.photo_url IS NOT NULL AND a.photo_blocked_at IS NULL AND a.photo_author IS NOT NULL AND a.photo_license IS NOT NULL AND a.photo_source_url IS NOT NULL`;
-const portraitColumns = sql`a.id, a.name, a.photo_url AS "photoUrl", NULL AS focus,
+export const usablePhoto = sql`a.photo_url IS NOT NULL AND a.photo_blocked_at IS NULL AND a.photo_author IS NOT NULL AND a.photo_license IS NOT NULL AND a.photo_source_url IS NOT NULL`;
+export const portraitColumns = sql`a.id, a.name, a.photo_url AS "photoUrl", NULL AS focus,
   json_build_object('author', a.photo_author, 'license', a.photo_license, 'sourceUrl', a.photo_source_url, 'licenseUrl', a.photo_license_url) AS "imageCredit"`;
 
-async function queryPicked(): Promise<Map<string, ArtistPortrait>> {
-  const mbids = Object.values(PORTRAIT_PICKS).flatMap((picks) => picks.map((pick) => sql`${pick.mbid}::uuid`));
+async function queryPicked(picks: readonly PortraitPick[]): Promise<Map<string, ArtistPortrait>> {
+  const mbids = picks.map((pick) => sql`${pick.mbid}::uuid`);
   const rows = await db.execute<ArtistPortrait & { mbid: string } & Record<string, unknown>>(sql`
     SELECT a.mbid, ${portraitColumns} FROM artist a WHERE a.mbid IN (${sql.join(mbids, sql`, `)}) AND ${usablePhoto}
   `);
   return new Map(rows.map((row) => [row.mbid, row]));
+}
+
+/** Los elegidos a mano para una familia que están en la base con foto utilizable, en su orden. */
+export async function listPickedPortraits(familyKey: FamilyKey): Promise<ArtistPortrait[]> {
+  const picks = PORTRAIT_PICKS[familyKey] ?? [];
+  if (picks.length === 0) return [];
+  const rows = await queryPicked(picks);
+  return picks.flatMap((pick) => {
+    const row = rows.get(pick.mbid);
+    return row ? [portraitOf(row, pick.focus)] : [];
+  });
 }
 
 /**
@@ -137,7 +148,7 @@ async function queryCandidates(): Promise<PortraitCandidate[]> {
 const cache = createTtlCache<FamilyPortraits>({
   ttlMs: FAMILY_PORTRAITS_TTL_MS,
   load: async () => {
-    const [picked, candidates] = await Promise.all([queryPicked(), queryCandidates()]);
+    const [picked, candidates] = await Promise.all([queryPicked(Object.values(PORTRAIT_PICKS).flat()), queryCandidates()]);
     return assignPortraits(picked, candidates);
   },
   onError: emptyPortraits,

@@ -1,28 +1,30 @@
 import { getTranslations } from "next-intl/server";
 import { AlbumRail } from "@/components/discovery/AlbumRail";
-import { Link } from "@/i18n/navigation";
+import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { resolvePrimaryArtists } from "@/services/catalog/primary-artists";
 import { listAlbumsFiltered } from "@/services/discovery/discovery";
+import type { ArtistPortrait } from "@/services/discovery/family-portraits";
 import { getGenreDiscoverArtists, getGenreDiscoverCompletionCandidates } from "@/services/genres/artist-discovery";
 import { scheduleGenreArtistsDiscographySync } from "@/services/genres/artist-prefetch";
-import { listGenreArtistFacets, listGenreArtists } from "@/services/genres/artists";
+import { listGenreArtistFacets, listGenreArtists, listOverviewArtists } from "@/services/genres/artists";
 import { GENRE_OVERVIEW_ARTISTS, GENRE_OVERVIEW_LISTS } from "@/services/genres/constants";
+import type { GenreArtist } from "@/services/genres/faces";
 import { listGenreLists } from "@/services/genres/lists";
 import { getGenreRecentReviews } from "@/services/genres/reviews";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 import type { GenrePageData } from "@/services/genres/page";
 import { genrePageHref, type GenrePageParams } from "@/services/genres/page-params";
-import { getGenreEssentials, getGenreNewReleases } from "@/services/genres/rails";
+import { getGenreStart, listGenreDecadeCovers } from "@/services/genres/records";
 import { albumHasGenre, albumInGenreTree, findDescendantStyleGenre } from "@/services/genres/read";
 import { getGenreFootprint } from "@/services/genres/personal";
-import { getGenreStats } from "@/services/genres/stats";
+import { listGenreDecades } from "@/services/genres/stats";
 import { GenreAlbumsView } from "./GenreAlbumsView";
-import { GenreArtistGrid } from "./GenreArtistCard";
+import { GenreArtistFaces } from "./GenreArtistFaces";
 import { GenreArtistsView } from "./GenreArtistsView";
 import { GenreDiscoverRail } from "./GenreDiscoverRail";
 import { GenreListsPreview, GenreListsView, GenreRecentReviews } from "./GenreCommunity";
-import { GenreDecadeBars } from "./GenreDecadeBars";
+import { GenreDecades } from "./GenreDecades";
 import { GenreFootprint } from "./GenreFootprint";
 
 // Secciones de servidor de la página de género (openspec: redesign-genre-page). Cada una carga lo suyo
@@ -40,66 +42,54 @@ interface RailContext {
   readerId?: string | null;
 }
 
-export async function GenreEssentialsSection({ data, params, categoryLabels, coverLabel, authenticated }: RailContext) {
-  const albums = await getGenreEssentials(data.genre.id);
-  if (albums.length === 0) return null;
-  const t = await getTranslations("catalog.genres.page.rails");
+/** Nombre del artista principal de cada álbum, por id y en una consulta. */
+async function artistNamesOf(albums: readonly { id: string }[]): Promise<Record<string, string>> {
+  const { releaseGroups } = await resolvePrimaryArtists({ releaseGroupIds: albums.map((album) => album.id) });
+  return Object.fromEntries([...releaseGroups].map(([id, artist]) => [id, artist.name]));
+}
+
+/** «Por dónde empezar», o «Discos de estudio» cuando nada dice por qué empezar por ellos. */
+export async function GenreStartSection({ data, params, categoryLabels, coverLabel, authenticated }: RailContext) {
+  const start = await getGenreStart(data.genre.id);
+  if (start.albums.length === 0) return null;
+  const [t, tAwards, artistNames] = await Promise.all([getTranslations("catalog.genres.page.start"), getTranslations("awards"), artistNamesOf(start.albums)]);
+  const notes = Object.fromEntries(
+    [...start.honors].map(([id, { slug, year }]) => [id, t("honor", { award: tAwards.has(`names.${slug}`) ? tAwards(`names.${slug}`) : slug, year: String(year) })]),
+  );
   return (
     <AlbumRail
-      heading={t("essentialsHeading")}
-      albums={albums}
+      heading={start.kind === "records" ? t("recordsHeading") : t("heading")}
+      albums={start.albums}
+      artistNames={artistNames}
+      notes={notes}
       categoryLabels={categoryLabels}
       coverLabel={coverLabel}
       authenticated={authenticated}
-      id="genre-essentials"
-      seeAll={{ href: genrePageHref(data.genre.slug, params, { tab: "albums", albumSort: "best", page: 1 }), label: t("seeAll") }}
+      id="genre-start"
+      layout="scroll"
+      headingSize="section"
+      seeAll={{ href: genrePageHref(data.genre.slug, params, { tab: "albums", category: "studio", page: 1 }), label: t("seeAll") }}
     />
   );
 }
 
-export async function GenreNewReleasesSection({ data, params, categoryLabels, coverLabel, authenticated }: RailContext) {
-  const albums = await getGenreNewReleases(data.genre.id);
-  if (albums.length === 0) return null;
-  const t = await getTranslations("catalog.genres.page.rails");
-  return (
-    <AlbumRail
-      heading={t("newReleasesHeading")}
-      albums={albums}
-      categoryLabels={categoryLabels}
-      coverLabel={coverLabel}
-      authenticated={authenticated}
-      seeAll={{ href: genrePageHref(data.genre.slug, params, { tab: "albums", albumSort: "newest", page: 1 }), label: t("seeAll") }}
-    />
-  );
-}
-
-export async function GenreArtistsPreviewSection({ data, params, authenticated, readerId = null }: Pick<RailContext, "data" | "params" | "authenticated" | "readerId">) {
-  const { artists } = await listGenreArtists(data.genre.id, { pageSize: GENRE_OVERVIEW_ARTISTS, readerId });
-  if (artists.length === 0) return null;
+/** «Artistas» del Resumen: los de `getGenreFaces`, en su orden. */
+export async function GenreArtistsPreviewSection({ data, params, leading }: Pick<RailContext, "data" | "params"> & { leading: readonly GenreArtist[] }) {
+  const artists = await listOverviewArtists(leading);
   // Completa en segundo plano las discografías pendientes de los artistas mostrados (no espera).
   scheduleGenreArtistsDiscographySync(artists);
-  const t = await getTranslations("catalog.genres.page.artists");
-  return (
-    <section aria-labelledby="genre-artists-preview" className="flex w-full flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="genre-artists-preview" className="font-display text-xl text-paper">
-          {t("heading")}
-        </h2>
-        <Link
-          href={genrePageHref(data.genre.slug, params, { tab: "artists", page: 1 })}
-          className="font-data text-sm text-amber underline-offset-2 hover:underline"
-        >
-          {t("seeAll")} →
-        </Link>
-      </div>
-      <GenreArtistGrid artists={artists} authenticated={authenticated} />
-    </section>
-  );
+  return <GenreArtistFaces artists={artists} seeAllHref={genrePageHref(data.genre.slug, params, { tab: "artists", page: 1 })} />;
+}
+
+/** Autor y licencia de todas las fotos del Resumen: las que ya tiene la página y las del riel «Para descubrir». */
+export async function GenreCreditsSection({ data, readerId = null, portraits }: Pick<RailContext, "data" | "readerId"> & { portraits: readonly ArtistPortrait[] }) {
+  const discover = await getGenreDiscoverArtists(data.genre.id, readerId);
+  return <PhotoCredits collapsed sides={[...portraits, ...discover.map(({ id, name, imageCredit }) => ({ id, name, imageCredit: imageCredit ?? null }))]} />;
 }
 
 export async function GenreDecadesSection({ data, params }: Pick<RailContext, "data" | "params">) {
-  const stats = await getGenreStats(data.genre.id);
-  return <GenreDecadeBars slug={data.genre.slug} params={params} decades={stats.decades} />;
+  const decades = await listGenreDecadeCovers(data.genre.id);
+  return <GenreDecades slug={data.genre.slug} params={params} decades={decades} />;
 }
 
 /** Pestaña Álbumes: aplica los filtros de la URL (el subgénero y el alcance cambian la raíz del árbol). */
@@ -117,7 +107,7 @@ export async function GenreAlbumsSection({
   // Un `sub` ajeno al árbol se ignora: la URL que lo trae sigue mostrando el género de la página.
   const effective = sub ? params : { ...params, sub: undefined };
 
-  const [page, stats] = await Promise.all([
+  const [page, allDecades] = await Promise.all([
     listAlbumsFiltered(condition, {
       page: params.page,
       category: params.category,
@@ -125,17 +115,17 @@ export async function GenreAlbumsSection({
       q: params.q,
       sort: params.albumSort,
     }),
-    getGenreStats(data.genre.id),
+    listGenreDecades(data.genre.id),
   ]);
   const primary = await resolvePrimaryArtists({ releaseGroupIds: page.albums.map((a) => a.id) });
   const artists = new Map([...primary.releaseGroups].map(([id, ref]) => [id, { id: ref.id, name: ref.name }]));
 
   const genreLocale = genreLocaleOf(locale);
-  const subgenres = data.children
+  const subgenres = data.subgenres
     .filter((c) => c.albumCount > 0)
     .map((c) => ({ value: c.slug, label: genreDisplayName(c, genreLocale) }));
   // La década activa siempre figura en el selector, aunque el subárbol no la liste (p. ej. con `sub`).
-  const decades = [...new Set([...stats.allDecades, ...(params.decade !== undefined ? [params.decade] : [])])].sort((a, b) => b - a);
+  const decades = [...new Set([...allDecades, ...(params.decade !== undefined ? [params.decade] : [])])].sort((a, b) => b - a);
 
   return (
     <GenreAlbumsView
@@ -222,16 +212,16 @@ export async function GenreListsSection({ data, params, authenticated, readerId 
 
 export async function GenreReviewsSection({ data, readerId = null }: Pick<RailContext, "data" | "readerId">) {
   const reviews = await getGenreRecentReviews(data.genre.id, readerId);
-  return <GenreRecentReviews reviews={reviews} />;
+  return <GenreRecentReviews reviews={reviews} artistNames={await artistNamesOf(reviews.map(({ album }) => album))} />;
 }
 
-/** "Tu huella en este género": solo con sesión. La invitación apunta a los Esenciales si el género los tiene. */
+/** "Tu huella en este género": solo con sesión. La invitación apunta a «Por dónde empezar» si el género la tiene. */
 export async function GenreFootprintSection({ data, params, readerId }: Pick<RailContext, "data" | "params" | "readerId">) {
   if (!readerId) return null;
-  const [footprint, essentials] = await Promise.all([getGenreFootprint(readerId, data.genre.id), getGenreEssentials(data.genre.id)]);
+  const [footprint, records] = await Promise.all([getGenreFootprint(readerId, data.genre.id), getGenreStart(data.genre.id)]);
   const start =
-    essentials.length > 0
-      ? { kind: "essentials" as const, href: `${genrePageHref(data.genre.slug, params, { tab: "overview" })}#genre-essentials` }
+    records.kind !== "records"
+      ? { kind: "start" as const, href: `${genrePageHref(data.genre.slug, params, { tab: "overview" })}#genre-start` }
       : { kind: "albums" as const, href: genrePageHref(data.genre.slug, params, { tab: "albums", page: 1 }) };
   return <GenreFootprint footprint={footprint} start={start} />;
 }

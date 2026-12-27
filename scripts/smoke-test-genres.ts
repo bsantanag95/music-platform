@@ -20,7 +20,7 @@ assertSmokeAllowed();
 // semilla neutralizada por un −1, tope de 8, suspensión social y Explorar por el puntaje; y (cambio
 // redesign-genre-page) la página de género rediseñada: cifras con umbral, árbol con conteos, filtros y
 // órdenes del listado, listas y reseñas del género (visibilidad, bloqueos, moderación), huella personal,
-// "Me mueve" atómico (tope y edición concurrente), personas a las que les mueve (umbral de 5) y el texto de
+// los géneros del perfil desde su editor y el texto de
 // Wikipedia (sincronización, vigencia, fallos); y (cambio add-genre-artist-discovery) el descubrimiento de
 // artistas: tamaño y debut solo con la discografía explorada, filtros y órdenes, «artista conocido» por cada señal
 // (también por un disco donde colabora), aislamiento entre personas, disco destacado, riel «Para descubrir»
@@ -332,8 +332,11 @@ Segundo párrafo de ${title}.`,
     const songGenres = await getSongGenres(linked.id);
     check(songGenres.genres.length === 1 && songGenres.genres[0]!.inherited && songGenres.descriptors.length === 0, "canción: los del disco principal, heredados");
     const rockPage = await getGenrePage("smoke-rock");
-    check(rockPage?.children.map((c) => c.slug).join(",") === "smoke-shoegaze" && rockPage.families.join(",") === "rock", "página de smoke-rock: su subgénero y su familia");
-    check((await getGenrePage("smoke-shoegaze"))?.parents.map((g) => g.slug).join(",") === "smoke-rock", "página de smoke-shoegaze: su padre");
+    check(rockPage?.subgenres.map((c) => c.slug).join(",") === "smoke-shoegaze" && rockPage.families.join(",") === "rock", "página de smoke-rock: su subgénero y su familia");
+    check((await getGenrePage("smoke-shoegaze"))?.comesFrom.map((g) => g.slug).join(",") === "smoke-rock", "página de smoke-shoegaze: viene de su padre");
+    const { getGenreFaces } = await import("../src/services/genres/faces");
+    const faces = rockPage ? await getGenreFaces(rockPage.genre) : null;
+    check(faces?.artists.get(await genreId(G.shoegaze))?.[0]?.name === band.name && faces.hero.length === 0, "el subgénero nombra a su artista; sin foto utilizable no hay retratos");
     const rockArtists = rockPage ? await listGenreArtists(rockPage.genre.id) : null;
     check(rockArtists?.artists.some((a) => a.id === band.id) === true, "el artista aparece en el género padre vía su subgénero");
     check((await getGenrePage("smoke-hidden")) === null && (await getGenrePage("instrumental")) === null && (await getGenrePage("no-existe")) === null, "oculto, descriptor e inexistente no tienen página");
@@ -358,16 +361,15 @@ Segundo párrafo de ${title}.`,
     const labels = await identityGenreLabels(["smoke-shoegaze", "smoke-hidden", "no-existe"], "es");
     check(Object.keys(labels).join(",") === "smoke-shoegaze", "las etiquetas ignoran ocultos e inexistentes");
 
-    console.log("6c-bis) Página de género rediseñada (redesign-genre-page): cifras, árbol, filtros, comunidad, huella, Me mueve y texto");
+    console.log("6c-bis) Página de género rediseñada (redesign-genre-page): cifras, árbol, filtros, comunidad, huella y texto");
     {
-      const { getGenreStats } = await import("../src/services/genres/stats");
+      const { listGenreDecades } = await import("../src/services/genres/stats");
       const { listAlbumsFiltered } = await import("../src/services/discovery/discovery");
       const { albumHasGenre, albumInGenreTree, findDescendantStyleGenre } = await import("../src/services/genres/read");
-      const { getGenreEssentials, getGenreNewReleases } = await import("../src/services/genres/rails");
       const { listGenreLists } = await import("../src/services/genres/lists");
       const { getGenreRecentReviews } = await import("../src/services/genres/reviews");
-      const { getGenreFootprint, getMovedByCount } = await import("../src/services/genres/personal");
-      const { addIdentityGenre, removeIdentityGenre } = await import("../src/services/profiles/music-identity");
+      const { getGenreFootprint } = await import("../src/services/genres/personal");
+      const { resetGenreTreeCache } = await import("../src/services/genres/tree");
       const { enrichGenreFromWikimedia } = await import("../src/services/genres/about-sync");
       const { getGenreAbout } = await import("../src/services/genres/about");
 
@@ -384,16 +386,14 @@ Segundo párrafo de ${title}.`,
       const smokeOnly = <T extends { id: string }>(items: T[]) => items.filter((a) => [linked.id, unlinked.id, extra.id].includes(a.id));
       await db.insert(schema.releaseGroupGenreSeed).values({ releaseGroupId: extra.id, genreId: trap, position: 0 });
 
-      // --- Cifras y árbol ---
-      const rockStats = await getGenreStats(rock);
-      check(rockStats.albumCount === 1 && rockStats.artistCount === 1, `cifras de smoke-rock: 1 álbum y 1 artista (${JSON.stringify(rockStats)})`);
-      check(rockStats.ratingCount === null && rockStats.averageStars === null, "sin valoraciones no hay media ni cantidad");
-      check(rockStats.peakDecade === null && rockStats.decades.length === 0 && rockStats.allDecades.join(",") === "2000", "una sola década: sin década de auge ni distribución");
-      const trapStats = await getGenreStats(trap);
-      check(trapStats.albumCount === 3 && trapStats.decades.length === 0, "smoke-trap: 3 álbumes (propios y heredados) en una sola década");
+      // --- Décadas y árbol ---
+      check((await listGenreDecades(rock)).join(",") === "2000", "el filtro de Álbumes ofrece las décadas con discos");
+      check((await (await import("../src/services/genres/records")).listGenreDecadeCovers(rock)).length === 0, "una sola década: sin «Por década»");
+      resetGenreTreeCache();
       const trapPage = await getGenrePage("smoke-trap");
-      check(trapPage?.children[0]?.slug === "smoke-trap-latino" && trapPage.children[0].albumCount === 2, "el árbol cuenta los álbumes del subgénero (smoke-trap-latino: 2)");
-      check((await getGenrePage("smoke-rock"))?.children[0]?.albumCount === 1, "el subgénero smoke-shoegaze cuenta 1 álbum");
+      check(trapPage?.music.albumCount === 3, "el género cuenta una vez cada álbum de su árbol (smoke-trap: 3)");
+      check(trapPage?.subgenres[0]?.slug === "smoke-trap-latino" && trapPage.subgenres[0].albumCount === 2, "el árbol cuenta los álbumes del subgénero (smoke-trap-latino: 2)");
+      check((await getGenrePage("smoke-rock"))?.subgenres[0]?.albumCount === 1, "el subgénero smoke-shoegaze cuenta 1 álbum");
 
       // --- Listado filtrado y ordenado ---
       const tree = albumInGenreTree(trap);
@@ -416,10 +416,13 @@ Segundo párrafo de ${title}.`,
       check(bandPage.artists.length === 1 && bandPage.artists[0]!.albumCount === 2, "artistas: búsqueda y álbumes del género acreditados (2: el extra no tiene crédito)");
       check((await listGenreArtists(trap, { q: "zzzz" })).artists.length === 0, "artistas: búsqueda sin resultados");
 
-      // --- Rieles ---
-      check((await getGenreEssentials(trap)).length === 0, "Esenciales se omite sin álbumes con 3 valoraciones");
-      const expectedNew = [extra, unlinked, linked].filter((a) => ["studio", "single_ep"].includes(a.category)).map((a) => a.id);
-      check(smokeOnly(await getGenreNewReleases(trap)).map((a) => a.id).join(",") === expectedNew.join(","), "Novedades: solo estudio y single/EP, por año descendente");
+      // --- Artistas del Resumen ---
+      const { getGenreFaces: facesOf } = await import("../src/services/genres/faces");
+      const { listOverviewArtists } = await import("../src/services/genres/artists");
+      const overview = await listOverviewArtists((await facesOf({ id: trap, slug: "smoke-trap" })).leading);
+      check(overview.length > 0 && overview.every((a) => a.name && !("albumCount" in a)), "los artistas del Resumen salen con nombre y sin cantidades");
+      const newest = await page({ sort: "newest", category: "single_ep" });
+      check(newest.some((a) => a.id === extra.id), "las novedades siguen en Álbumes por año (orden=recientes)");
 
       // --- Comunidad: listas y reseñas ---
       const stamp2 = `${stamp}pg`;
@@ -482,37 +485,11 @@ Segundo párrafo de ${title}.`,
       );
       const other = await getGenreFootprint(reader.id, trap);
       check(other.ratedCount === 0 && other.pendingCount === 0 && other.favorites.length === 0, "huella: aislada entre personas");
-      check((await getGenreStats(trap)).ratingCount === null, "con 2 valoraciones la cabecera sigue sin media (umbral de 5)");
 
-      // --- Me mueve: alta/baja atómicas, tope y edición concurrente ---
+      // --- Géneros del perfil: el editor los agrega y los quita, y nadie pierde los demás (modernize-genre-page) ---
       const me = await mkUser("me");
-      check((await addIdentityGenre(me.id, "smoke-trap")).join(",") === "smoke-trap", "Me mueve agrega el género");
-      check((await addIdentityGenre(me.id, "smoke-trap")).join(",") === "smoke-trap", "agregar dos veces es idempotente (una sola entrada)");
-      await updateMusicIdentity(me.id, { genres: ["smoke-trap", "smoke-folk"] }); // edición desde otra pestaña
-      check((await addIdentityGenre(me.id, "smoke-shoegaze")).join(",") === "smoke-trap,smoke-folk,smoke-shoegaze", "agregar conserva lo editado en otra pestaña");
-      check((await code(addIdentityGenre(me.id, "smoke-hidden"))) === "GENRE_NOT_FOUND" && (await code(addIdentityGenre(me.id, "instrumental"))) === "GENRE_NOT_FOUND", "un oculto o un descriptor no se agregan");
-      await addIdentityGenre(me.id, "smoke-rock");
-      await addIdentityGenre(me.id, "smoke-trap-latino");
-      check((await code(addIdentityGenre(me.id, "psychedelic-rock"))) === "MUSIC_IDENTITY_GENRES_FULL", "con 5 géneros el alta responde MUSIC_IDENTITY_GENRES_FULL");
-      const [fullRow] = await db.select({ genres: schema.appUser.genres }).from(schema.appUser).where(eq(schema.appUser.id, me.id));
-      check(fullRow?.genres.length === 5, "el rechazo no cambia la lista");
-      check((await removeIdentityGenre(me.id, "smoke-rock")).length === 4, "Me mueve quita el género");
-      check((await removeIdentityGenre(me.id, "smoke-rock")).length === 4, "quitar uno que no estaba deja la lista igual");
-
-      // --- Personas a las que les mueve: umbral de 5, solo perfiles públicos y cuentas activas ---
-      const fans: { id: string }[] = [];
-      for (let i = 0; i < 5; i++) {
-        const fan = await mkUser(`fan${i}`);
-        await addIdentityGenre(fan.id, "smoke-folk");
-        fans.push(fan);
-      }
-      // "me" también declara smoke-folk (6 en total).
-      check((await getMovedByCount("smoke-folk")) === 6, "con 6 personas que declaran el género se muestra la cifra");
-      await db.update(schema.appUser).set({ profileVisibility: "private" }).where(eq(schema.appUser.id, fans[0]!.id));
-      check((await getMovedByCount("smoke-folk")) === 5, "un perfil privado no cuenta");
-      await db.update(schema.appUser).set({ deactivatedAt: new Date() }).where(eq(schema.appUser.id, fans[1]!.id));
-      check((await getMovedByCount("smoke-folk")) === null, "una cuenta desactivada no cuenta y bajo 5 no se muestra la cifra");
-      check((await getMovedByCount("smoke-trap-latino")) === null, "bajo el umbral nunca devuelve la cifra");
+      check((await updateMusicIdentity(me.id, { genres: ["smoke-trap", "smoke-folk"] })).genres.join(",") === "smoke-trap,smoke-folk", "el editor del perfil agrega géneros");
+      check((await updateMusicIdentity(me.id, { genres: ["smoke-folk"] })).genres.join(",") === "smoke-folk", "y los quita");
 
       // --- Sobre el género: sincronización con Wikimedia (simulada) ---
       const trapRow = (await db.select().from(schema.genre).where(eq(schema.genre.id, trap)))[0]!;
@@ -654,13 +631,46 @@ Segundo párrafo de ${title}.`,
       check(ids(await list({ readerId: reader.id, hideKnown: true })) === idsOf(signal), "«que aún no conozco» deja solo al desconocido");
       check(ids(await list({ hideKnown: true })) === ids(all), "sin lector el filtro de conocidos se ignora");
 
+      // --- «Por dónde empezar»: nominación, premio y discos de sus artistas ---
+      const records = await import("../src/services/genres/records");
+      const noStart = await records.getGenreStart(trap);
+      check(noStart.kind === "records" && noStart.albums.length > 0, "sin valoraciones ni premios: discos de estudio de sus artistas");
+      check(noStart.albums.every((a) => a.category === "studio") && noStart.albums.some((a) => a.title === "Corta 2015"), "uno por artista, el más antiguo de estudio");
+      check(noStart.albums.filter((a) => a.title.startsWith("Corta")).length === 1, "un solo disco por artista");
+      const prized = await db
+        .select({ id: schema.releaseGroup.id })
+        .from(schema.releaseGroup)
+        .where(inArray(schema.releaseGroup.title, ["Corta 2018", "Grande 1993", "Parcial 2022", "Señal 2024"]));
+      const [edition] = await db.select({ id: schema.awardCategoryEdition.id }).from(schema.awardCategoryEdition).limit(1);
+      if (edition) {
+        const nominations = await db
+          .insert(schema.awardNomination)
+          .values(prized.map((rg, i) => ({ categoryEditionId: edition.id, won: false, nomineeText: "Nominación (smoke)", releaseGroupId: rg.id, sortOrder: 30000 + i })))
+          .returning({ id: schema.awardNomination.id });
+        const nominationIds = nominations.map((n) => n.id);
+        try {
+          check((await records.getGenreStart(trap)).kind === "records", "una nominación sin premio no cuenta");
+          await db.update(schema.awardNomination).set({ won: true }).where(inArray(schema.awardNomination.id, nominationIds));
+          const honored = await records.getGenreStart(trap);
+          check(honored.kind === "honored" && honored.albums.length === 4 && honored.honors.size === 4, "cuatro artistas premiados: la sección muestra sus discos con el premio");
+          check((await records.featuredAlbums(trap, [short.id])).get(short.id)?.title === "Corta 2018", "un disco premiado es el destacado antes que el más antiguo");
+        } finally {
+          await db.delete(schema.awardNomination).where(inArray(schema.awardNomination.id, nominationIds));
+        }
+      } else console.log("   (sin premios cargados: se omiten las comprobaciones del nivel de premiados)");
+      // Portada propia para comprobar que la década prefiere un disco con carátula aunque haya uno anterior sin ella.
+      await db.update(schema.releaseGroup).set({ coverThumbUrl: "https://coverartarchive.org/smoke-250.jpg" }).where(eq(schema.releaseGroup.title, "Grande 1995"));
+      const covers = await records.listGenreDecadeCovers(trap);
+      check(covers.map((c) => c.decade).join(",") === [...new Set(covers.map((c) => c.decade))].sort((a, b) => a - b).join(","), "décadas de la más antigua a la más reciente");
+      check(covers.find((c) => c.decade === 1990)?.album.title === "Grande 1995", "la carátula de la década es de un disco que la tiene");
+
       // --- Disco destacado ---
       const rater = [await mkUser3("rater1"), await mkUser3("rater2"), await mkUser3("rater3")];
       for (const [i, u] of rater.entries()) await db.insert(schema.rating).values({ userId: u.id, releaseGroupId: signalOld.id, stars: ["4", "4", "3.5"][i]! });
       const featured = new Map((await list()).map((a) => [a.id, a.featuredAlbum?.title]));
       check(featured.get(signal.id) === "Señal 2019", "con comunidad (3 valoraciones, media 3,8) el destacado es el mejor valorado aunque haya uno más reciente");
-      check(featured.get(short.id) === "Corta 2021", "sin valoraciones: el de estudio más reciente, aunque haya un single más nuevo");
-      check(featured.get(comp.id) === "Recopilaciones estudio 2014", "las recopilaciones nunca son el disco destacado");
+      check(featured.get(short.id) === "Corta 2015", "sin valoraciones ni premios: el de estudio más antiguo, nunca el más nuevo por serlo");
+      check(featured.get(comp.id) === "Recopilaciones estudio 2012", "las recopilaciones nunca son el disco destacado");
       check(featured.get(unexplored.id) === undefined, "sin álbumes no hay disco destacado");
 
       // --- Orden «descubrir» y riel ---

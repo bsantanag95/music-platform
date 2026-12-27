@@ -486,27 +486,6 @@ export async function listUpcomingAlbums(
   return toAlbumPage(rows, page);
 }
 
-/**
- * Recientes por año (riel "Novedades" de la página de género): `studio`/`single_ep` con año
- * conocido, por año descendente. `condition` (correlacionada con "release_group") acota el
- * conjunto, p. ej. al subárbol de un género. Sin ventana ni umbral: un género tiene poco catálogo.
- */
-export async function listRecentByYear(limit = RAIL_SIZE, condition?: SQL): Promise<ReleaseGroup[]> {
-  const rows = await db
-    .select(albumColumns)
-    .from(releaseGroup)
-    .where(
-      and(
-        isNotNull(releaseGroup.firstReleaseYear),
-        sql`${releaseGroup.category} in ${NEW_RELEASE_CATEGORIES}`,
-        condition,
-      ),
-    )
-    .orderBy(desc(releaseGroup.firstReleaseYear), desc(releaseGroup.createdAt))
-    .limit(limit);
-  return rows.map(serializeAlbum);
-}
-
 /** Décadas presentes en `first_release_year`, con conteo, de la más reciente a la más antigua. */
 export async function listDecades(): Promise<DecadeBucket[]> {
   const rows = await db
@@ -678,6 +657,14 @@ function inScoreOrder<T extends { id: string }>(result: PopularResult, found: T[
     return item ? [extra(item, score.people)] : [];
   });
   return items.length > 0 ? { window: result.window, items } : null;
+}
+
+/** Álbumes por id, en el orden pedido; los que ya no existen se descartan. */
+export async function listAlbumsByIds(ids: readonly string[]): Promise<ReleaseGroup[]> {
+  if (ids.length === 0) return [];
+  const rows = await db.select(albumColumns).from(releaseGroup).where(inArray(releaseGroup.id, [...ids]));
+  const byId = new Map(rows.map((row) => [row.id, serializeAlbum(row)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 async function hydrateAlbums(result: PopularResult | null): Promise<PopularTab<PopularAlbum> | null> {

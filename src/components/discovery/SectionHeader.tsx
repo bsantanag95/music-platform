@@ -14,15 +14,18 @@ interface SectionHeaderProps {
   headingId?: string;
   /**
    * `page`: el título de página de 30–40 px (`SectionHeading`), el de la portada de Explorar
-   * (redesign-explore-phase1). Por defecto, el compacto de 20 px del resto de páginas.
+   * (redesign-explore-phase1); `section`, el de las secciones de la página de género. Por defecto, el compacto de 20 px del resto de páginas.
    */
-  size?: "default" | "page";
+  size?: "default" | "page" | "section";
 }
 
 /** Encabezado común de las secciones de Explorar: título, descripción opcional y acciones. */
 export function SectionHeader({ heading, description, seeAll, actions, headingId, size = "default" }: SectionHeaderProps) {
   if (size === "page") {
     return <SectionHeading id={headingId} title={heading} description={description} seeAll={seeAll} actions={actions} />;
+  }
+  if (size === "section") {
+    return <SectionHeading id={headingId} size="md" title={heading} description={description} seeAll={seeAll} actions={actions} />;
   }
   return (
     // En mobile el enlace "Ver todo" baja a su propia línea: a la derecha apretaba la descripción en columnas de 4 líneas.

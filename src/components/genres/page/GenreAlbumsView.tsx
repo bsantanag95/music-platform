@@ -16,7 +16,7 @@ interface GenreAlbumsViewProps {
   params: GenrePageParams;
   albums: ReleaseGroup[];
   hasNext: boolean;
-  /** Artista principal por álbum (para la vista lista). */
+  /** Artista principal por álbum (las dos vistas lo muestran). */
   artists: Map<string, { id: string; name: string }>;
   categoryLabels: Record<ReleaseGroupCategory, string>;
   coverLabel: string;
@@ -96,6 +96,7 @@ export function GenreAlbumsView({
             <li key={album.id}>
               <AlbumCard
                 releaseGroup={album}
+                artistName={artists.get(album.id)?.name}
                 categoryLabel={categoryLabels[album.category]}
                 coverLabel={coverLabel}
                 authenticated={authenticated}

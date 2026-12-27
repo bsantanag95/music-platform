@@ -56,7 +56,7 @@ conservar el texto anterior de ese idioma. Un fallo de Wikimedia SHALL NOT afect
 
 ### Requirement: Bloque "Sobre el género"
 
-El Resumen SHALL mostrar, bajo la cabecera, el bloque "Sobre el género" con el texto del idioma de la ruta; si falta,
+El Resumen SHALL mostrar, después de sus demás secciones y antes de los créditos de las fotos, el bloque "Sobre el género" con el texto del idioma de la ruta; si falta,
 el del otro idioma indicando cuál es. SHALL mostrar el primer párrafo, de hasta unos 600 caracteres cortados en límite
 de oración, y el resto tras un control desplegable. El bloque SHALL incluir de forma visible la atribución "Fuente:
 Wikipedia" con enlace al artículo (con su título) y a la licencia CC BY-SA 4.0. Un género sin texto SHALL NOT mostrar

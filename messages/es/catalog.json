@@ -1713,9 +1713,7 @@
       "breadcrumb": "Género",
       "familyAxis": { "sound": "Suena a", "scene": "Escena", "other": "Otras formas" },
       "scenesLabel": "Escenas donde suena",
-      "parentsLabel": "Subgénero de",
-      "childrenLabel": "Subgéneros",
-      "relatedLabel": "Géneros cercanos",
+      "portraitsLabel": "Artistas de {genre}",
       "artistsHeading": "Artistas",
       "albumsHeading": "Álbumes",
       "empty": "Todavía no hay música de este género en el catálogo.",
@@ -1723,36 +1721,44 @@
       "tabsLabel": "Secciones del género",
       "tabs": {
         "overview": "Resumen",
+        "subgenres": "Subgéneros",
         "albums": "Álbumes",
         "artists": "Artistas",
         "lists": "Listas"
       },
-      "stats": {
+      "subgenres": {
+        "heading": "Subgéneros",
+        "seeAll": "Ver los {count, number}",
+        "listLabel": "Más subgéneros",
+        "childrenLabel": "Subgéneros de {genre}",
+        "more": "y {count, number} más",
+        "moreSuffix": "de {genre}",
+        "comesFrom": "Viene de",
+        "mixes": "Mezclado con otros sonidos",
+        "influenced": "Influyó en",
+        "nearby": "Géneros cercanos",
         "albums": "{count, plural, one {# álbum} other {# álbumes}}",
         "artists": "{count, plural, one {# artista} other {# artistas}}",
-        "ratings": "{count, plural, one {# valoración} other {# valoraciones}}",
-        "average": "Media de la comunidad: {average} de 5",
-        "peakDecade": "Década de auge: {decade}s",
-        "movedBy": "Les mueve a {count, plural, one {# persona} other {# personas}}"
+        "noMusic": "Sin música todavía",
+        "withMusic": "{count, number} con música",
+        "withoutMusic": "{count, number} todavía sin música",
+        "searchLabel": "Buscar un subgénero",
+        "searchSubmit": "Buscar",
+        "results": "{count, plural, =0 {Ningún subgénero coincide con «{query}»} one {# resultado para «{query}»} other {# resultados para «{query}»}}",
+        "resultsLabel": "Resultados",
+        "under": "En {genres}",
+        "clear": "Limpiar búsqueda"
       },
-      "tree": {
-        "heading": "Dónde encaja",
-        "current": "Este género",
-        "parentsLabel": "Subgénero de",
-        "childrenLabel": "Subgéneros",
-        "relatedLabel": "Géneros cercanos",
-        "childAlbums": "{count, plural, one {# álbum} other {# álbumes}}",
-        "moreChildren": "Ver {count, plural, one {# subgénero más} other {# subgéneros más}}",
-        "noChildMusic": "Sin música todavía"
-      },
-      "rails": {
-        "essentialsHeading": "Esenciales",
-        "newReleasesHeading": "Novedades",
-        "seeAll": "Ver todo"
+      "start": {
+        "heading": "Por dónde empezar",
+        "recordsHeading": "Discos de estudio",
+        "seeAll": "Ver todos",
+        "honor": "{award}, {year}"
       },
       "decades": {
         "heading": "Por década",
-        "barLabel": "{decade}s: {count, plural, one {# álbum} other {# álbumes}}"
+        "label": "{decade}s",
+        "linkLabel": "Discos de estudio de los años {decade}"
       },
       "artists": {
         "heading": "Artistas",
@@ -1831,15 +1837,10 @@
         "ratingLabel": "Nota: {stars} estrellas",
         "byAuthor": "por {author}"
       },
-      "move": {
-        "declare": "Me mueve",
-        "declared": "Ya me mueve",
-        "error": "No se pudo guardar el cambio. Inténtalo de nuevo."
-      },
       "footprint": {
         "heading": "Tu huella en este género",
         "empty": "Todavía no has valorado ni guardado nada de este género.",
-        "startEssentials": "Empieza por los Esenciales",
+        "startRecords": "Empieza por estos discos",
         "startAlbums": "Explora los álbumes del género",
         "rated": "{count, plural, one {# álbum valorado} other {# álbumes valorados}}",
         "average": "tu media: {average}",
@@ -1847,6 +1848,7 @@
         "favorites": "Tus favoritos"
       },
       "about": {
+        "leadSource": "Wikipedia",
         "heading": "Sobre el género",
         "readMore": "Leer más",
         "source": "Fuente: Wikipedia —",

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C · Ramas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="page.css">
+<style>
+.tree { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 60px; margin-top: 18px; }
+.side { position: sticky; top: 88px; align-self: start; display: grid; gap: 16px; }
+.stage { position: relative; height: 300px; border-radius: 10px; overflow: hidden; background: var(--surface); margin-top: 6px; } .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; } .stage img.on { opacity: 1; }
+.rel { display: grid; gap: 0; } .rel p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; color: var(--muted); } .rel a { color: var(--paper); min-height: 44px; display: inline-flex; align-items: center; font: 500 16px var(--display); } .rel a:hover { color: var(--amber); }
+.rows { border-top: 1px solid var(--border); } .rows a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; min-height: 64px; padding: 9px 0; border-bottom: 1px solid var(--border); } .rows b { font: 700 27px/1.1 var(--display); letter-spacing: -.025em; transition: color .15s; } .rows span { color: var(--muted); font-size: 16px; line-height: 1.35; } .rows a:hover b, .rows a:focus-visible b { color: var(--amber); } .rows .th { display: none; }
+.cap { font-size: 15px; color: var(--muted); }
+@media (max-width: 1023px) { .tree { grid-template-columns: minmax(0, 1fr); gap: 26px; } .side { position: static; } .stage, .cap { display: none; } .rows a { grid-template-columns: 60px minmax(0, 1fr); gap: 2px 14px; } .rows .th { display: block; width: 60px; height: 60px; object-fit: cover; border-radius: 6px; grid-row: 1 / 3; } .rows b { font-size: 21px; align-self: end; } .rows span { font-size: 15px; align-self: start; } }
+</style></head><body data-page="c-ramas"><main class="wrap" id="m"></main><script src="data.js"></script><script src="shared.js"></script><script>
+const items = G.br.length ? G.br : G.ar.map((a) => ({ n: a.n, f: a.f, ar: [] }));
+document.getElementById("m").innerHTML = `${crumbs()}<div class="tree"><div class="side"><h1>${G.n}</h1><p class="lead">${esc(G.desc)}</p><div class="stage" aria-hidden="true">${items.map((b, i) => face(b.f, i ? "" : "on")).join("")}</div><p class="cap" aria-hidden="true">${esc(items[0].ar[0] || items[0].n)}</p>
+<div class="rel">${G.from.length ? `<p>Viene de ${G.from.map((x) => `<a href="#">${x}</a>`).join("")}</p>` : ""}${G.near.length ? `<p>Cerca de ${G.near.map((x) => `<a href="#">${x}</a>`).join("")}</p>` : ""}${scene()}</div>${actions()}</div>
+<div><h2 id="br" style="margin:14px 0 16px">${G.br.length ? "Ramas" : "Artistas"}</h2><ul class="rows">${items.map((b, i) => `<li><a href="#" data-i="${i}">${face(b.f, "th")}<b>${esc(b.n)}</b><span>${b.ar.map(esc).join(", ")}</span></a></li>`).join("")}</ul>${G.br.length ? `<details style="margin-top:10px"><summary>Ver ${G.kids.length - G.br.length} ramas más</summary><p class="inline">${G.kids.filter((k) => !G.br.some((b) => lc(b.n) === k)).map((k) => `<a href="#">${k[0].toUpperCase() + k.slice(1)}</a>`).join("")}</p></details>` : ""}</div></div>
+${tabline()}
+${G.fus.length ? `<section aria-labelledby="mx">${head("mx", "Mezclas")}<p class="inline">${G.fus.map((k) => `<a href="#">${k}</a>`).join("")}</p></section>` : ""}
+${G.start.length ? `<section aria-labelledby="st">${head("st", "Por dónde empezar", "Discos de estudio premiados o en un salón de la fama, uno por artista.", "Ver todos")}<ul class="discs rail">${G.start.slice(0, 6).map((d) => disc(d, 1)).join("")}</ul></section>` : `<section aria-labelledby="dd">${head("dd", "Discos de estudio", "", "Ver todos")}<ul class="discs">${G.dec.flatMap((d) => d.al).reverse().map((d) => disc(d)).join("")}</ul></section>`}
+${about()}${credits(items.map((b) => b.f))}`;
+const st = [...document.querySelectorAll(".stage img")], cap = document.querySelector(".cap");
+const on = (e) => { const a = e.target.closest(".rows a"); if (!a) return; st.forEach((x, i) => x.classList.toggle("on", i == a.dataset.i)); const b = items[a.dataset.i]; cap.textContent = b.ar[0] || b.n; };
+document.addEventListener("mouseover", on); document.addEventListener("focusin", on);
+</script></body></html>

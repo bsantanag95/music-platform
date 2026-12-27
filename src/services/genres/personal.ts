@@ -1,17 +1,14 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { cache } from "react";
 import { db } from "@/db";
-import { appUser, rating, releaseGroup, wantToListenEntry } from "@/db/schema";
-import { activeUserCondition } from "@/services/auth/account-status";
-import { COMMUNITY_MIN_COUNT } from "./constants";
+import { rating, releaseGroup, wantToListenEntry } from "@/db/schema";
+import { resolvePrimaryArtists } from "@/services/catalog/primary-artists";
 import { FOOTPRINT_FAVORITES, type GenreFootprint } from "./footprint";
 import { albumInGenreTreeOnce } from "./read";
 
 export { FOOTPRINT_FAVORITES, footprintIsEmpty, type GenreFootprint, type GenreFootprintFavorite } from "./footprint";
 
 // Relación de una persona con un género (openspec: redesign-genre-page, capability
-// `genre-page-personal`): su huella en el género y "Me mueve". Los datos personales solo se calculan
-// con sesión y solo del propio lector; las cifras de otras personas son agregados con umbral.
+// `genre-page-personal`): su huella en el género. Solo se calcula con sesión y solo del propio lector.
 
 /** Huella del lector en el género: valoraciones, media, favoritos y pendientes del subárbol. */
 export async function getGenreFootprint(userId: string, genreId: string): Promise<GenreFootprint> {
@@ -36,36 +33,12 @@ export async function getGenreFootprint(userId: string, genreId: string): Promis
       .where(and(eq(wantToListenEntry.userId, userId), tree)),
   ]);
 
+  const artists = top.length > 0 ? (await resolvePrimaryArtists({ releaseGroupIds: top.map((row) => row.id) })).releaseGroups : new Map<string, { name: string }>();
   const rated = Number(totals[0]?.ratedCount ?? 0);
   return {
     ratedCount: rated,
     averageStars: rated > 0 ? (totals[0]?.averageStars ?? null) : null,
-    favorites: top.map((row) => ({ id: row.id, title: row.title, stars: Number(row.stars) })),
+    favorites: top.map((row) => ({ id: row.id, title: row.title, artistName: artists.get(row.id)?.name ?? null, stars: Number(row.stars) })),
     pendingCount: Number(pending[0]?.pendingCount ?? 0),
   };
-}
-
-/** ¿El género está en "Géneros que me mueven" de la persona? (estado inicial del botón "Me mueve"). */
-export const isGenreInIdentity = cache(async (userId: string, slug: string): Promise<boolean> => {
-  const [row] = await db
-    .select({ declared: sql<boolean>`${slug} = ANY(${appUser.genres})` })
-    .from(appUser)
-    .where(eq(appUser.id, userId))
-    .limit(1);
-  return row?.declared === true;
-});
-
-/**
- * Personas que declaran exactamente este género en su identidad musical: cuentas activas con perfil
- * público. `null` bajo `COMMUNITY_MIN_COUNT` (nunca una cifra pequeña ni una lista de nombres). Es el
- * mismo número para cualquier visitante. Usa contención de arreglos (`@>`) y no `= ANY(...)` para poder
- * apoyarse en el índice GIN `idx_app_user_genres` (migración 0059).
- */
-export async function getMovedByCount(slug: string): Promise<number | null> {
-  const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(appUser)
-    .where(and(sql`${appUser.genres} @> ARRAY[${slug}]::text[]`, eq(appUser.profileVisibility, "public"), activeUserCondition()));
-  const n = Number(row?.n ?? 0);
-  return n >= COMMUNITY_MIN_COUNT ? n : null;
 }

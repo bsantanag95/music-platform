@@ -4,8 +4,11 @@ import { ApiError } from "@/lib/api/errors";
 import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { escapeLike } from "@/services/catalog/search/normalize";
 import { artistFollowingCondition, artistKnownCondition } from "./artist-known";
+import type { ArtistPortrait } from "@/services/discovery/family-portraits";
 import { DISCOVER_MAX_ALBUMS, DISCOVER_MIN_AVG, GENRE_PAGE_SIZE, MIN_RATINGS_PER_ALBUM } from "./constants";
-import { albumInGenreTreeOnce, genreWithDescendants } from "./read";
+import type { GenreArtist as LeadingArtist } from "./faces";
+import { genreWithDescendants } from "./read";
+import { featuredAlbums, type GenreFeaturedAlbum } from "./records";
 
 // Artistas de un género (openspec: redesign-genre-page y add-genre-artist-discovery, capabilities
 // `genre-pages`, `genre-page-catalog` y `genre-artist-discovery`): los que tienen el género o un
@@ -24,18 +27,14 @@ import { albumInGenreTreeOnce, genreWithDescendants } from "./read";
 export const GENRE_ARTIST_SORTS = ["albums", "followed", "az", "recent", "discover"] as const;
 export type GenreArtistSort = (typeof GENRE_ARTIST_SORTS)[number];
 
-export interface GenreFeaturedAlbum {
-  id: string;
-  title: string;
-  year: number | null;
-}
-
 export interface GenreArtist {
   id: string;
   name: string;
   type: string;
   /** Foto con licencia libre verificada (ADR 0021); `null` si no hay. */
   photoUrl: string | null;
+  /** Autor y licencia de la foto; `null` sin foto o sin esos datos. */
+  imageCredit?: ArtistPortrait["imageCredit"] | null;
   /** Carátula de respaldo si no hay foto (openspec: add-artist-portrait-fallback); `null` con foto o sin carátulas. */
   coverUrl?: string | null;
   /** Álbumes acreditados al artista que son del género o de un subgénero. */
@@ -131,29 +130,6 @@ function idList(ids: string[]): SQL {
   return sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
 }
 
-/** Disco destacado de cada artista de la página (una consulta para todos). */
-async function featuredAlbums(genreId: string, artistIds: string[]): Promise<Map<string, GenreFeaturedAlbum>> {
-  if (artistIds.length === 0) return new Map();
-  const rows = await db.execute<{ artist_id: string; id: string; title: string; year: number | null }>(sql`
-    SELECT DISTINCT ON (fc.artist_id) fc.artist_id, release_group.id, release_group.title, release_group.first_release_year AS year
-    FROM credit fc
-    JOIN release_group ON release_group.id = fc.release_group_id
-    LEFT JOIN LATERAL (
-      SELECT count(*)::int AS n, avg(fr.stars) AS avg FROM rating fr WHERE fr.release_group_id = release_group.id
-    ) rt ON TRUE
-    WHERE fc.artist_id IN (${idList(artistIds)}) AND fc.role = 'primary'
-      AND release_group.category IN ('studio', 'single_ep') AND release_group.discography_unlisted_at IS NULL
-      AND ${albumInGenreTreeOnce(genreId)}
-    ORDER BY fc.artist_id,
-             (rt.n >= ${MIN_RATINGS_PER_ALBUM}) DESC,
-             CASE WHEN rt.n >= ${MIN_RATINGS_PER_ALBUM} THEN rt.avg END DESC NULLS LAST,
-             (release_group.category = 'studio') DESC,
-             release_group.first_release_year DESC NULLS LAST,
-             release_group.id ASC
-  `);
-  return new Map(rows.map((r) => [r.artist_id, { id: r.id, title: r.title, year: r.year === null ? null : Number(r.year) }]));
-}
-
 /** Marcas personales de los artistas de la página: solo con lector, solo de ese lector. */
 async function readerMarks(readerId: string, artistIds: string[]): Promise<Map<string, { known: boolean; following: boolean }>> {
   if (artistIds.length === 0) return new Map();
@@ -200,6 +176,7 @@ export async function listGenreArtists(genreId: string, options: GenreArtistOpti
     name: string;
     type: string;
     photo_url: string | null;
+    photo_credit: ArtistPortrait["imageCredit"] | null;
     album_count: number;
     complete: boolean;
     has_mbid: boolean;
@@ -210,6 +187,9 @@ export async function listGenreArtists(genreId: string, options: GenreArtistOpti
       SELECT DISTINCT s.artist_id FROM artist_genre_seed s WHERE s.genre_id IN ${tree}
     )
     SELECT a.id, a.name, a.type, CASE WHEN a.photo_blocked_at IS NULL THEN a.photo_url END AS photo_url, album_count,
+           CASE WHEN a.photo_author IS NOT NULL AND a.photo_license IS NOT NULL AND a.photo_source_url IS NOT NULL THEN
+             json_build_object('author', a.photo_author, 'license', a.photo_license, 'sourceUrl', a.photo_source_url, 'licenseUrl', a.photo_license_url)
+           END AS photo_credit,
            (a.discography_complete_at IS NOT NULL) AS complete, (a.mbid IS NOT NULL) AS has_mbid,
            ${signal} AS has_signal
     FROM tree_artists ta
@@ -244,6 +224,7 @@ export async function listGenreArtists(genreId: string, options: GenreArtistOpti
         name: r.name,
         type: r.type,
         photoUrl: r.photo_url,
+        imageCredit: r.photo_url ? (r.photo_credit ?? null) : null,
         coverUrl: r.photo_url ? null : (covers.get(r.id)?.thumbUrl ?? null),
         albumCount: Number(r.album_count),
         discographyComplete: r.complete === true,
@@ -256,6 +237,33 @@ export async function listGenreArtists(genreId: string, options: GenreArtistOpti
     pageSize,
     hasNext: rows.length > pageSize,
   };
+}
+
+/** Artista de la sección «Artistas» del Resumen. */
+export interface GenreOverviewArtist extends LeadingArtist {
+  /** Carátula de respaldo si no hay foto; `null` con foto o sin carátulas. */
+  coverUrl: string | null;
+  discographyComplete: boolean;
+  hasMbid: boolean;
+}
+
+/** Suma a los artistas del Resumen la carátula de respaldo y si su discografía está explorada: fuera de la caché de `faces.ts`, para que sean de ahora. */
+export async function listOverviewArtists(leading: readonly LeadingArtist[]): Promise<GenreOverviewArtist[]> {
+  if (leading.length === 0) return [];
+  const [states, covers] = await Promise.all([
+    db.execute<{ id: string; complete: boolean; has_mbid: boolean }>(sql`
+      SELECT a.id, (a.discography_complete_at IS NOT NULL) AS complete, (a.mbid IS NOT NULL) AS has_mbid
+      FROM artist a WHERE a.id IN (${idList(leading.map((artist) => artist.id))})
+    `),
+    resolveArtistPortraitCovers(leading.filter((artist) => !artist.portrait).map((artist) => artist.id)),
+  ]);
+  const stateOf = new Map(states.map((state) => [state.id, state]));
+  // Un artista fusionado o borrado desde que se guardó la caché ya no tiene página: se descarta.
+  return leading.flatMap((artist) => {
+    const state = stateOf.get(artist.id);
+    if (!state) return [];
+    return [{ ...artist, coverUrl: covers.get(artist.id)?.thumbUrl ?? null, discographyComplete: state.complete === true, hasMbid: state.has_mbid === true }];
+  });
 }
 
 export interface GenreArtistFacets {

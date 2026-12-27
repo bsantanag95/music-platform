@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Página de un género: auditoría y propuestas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+main.wrap { max-width: 1140px; padding-top: 34px; padding-bottom: 120px; } h1 { font: 700 clamp(34px,5vw,54px)/1.04 var(--display); letter-spacing: -.03em; } h2 { font: 700 27px/1.15 var(--display); letter-spacing: -.02em; margin: 56px 0 14px; } h3 { font: 700 23px/1.15 var(--display); margin-bottom: 8px; }
+p, li, td, th { font-size: 17px; line-height: 1.55; } p, li { max-width: 70ch; } .m { color: var(--muted); } main ul { list-style: disc; padding-left: 20px; display: grid; gap: 9px; }
+.prop { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 12px 34px; padding: 30px 0; border-top: 1px solid var(--border); } .prop img { width: 100%; border: 1px solid var(--border); border-radius: 10px; } .prop p + p { margin-top: 9px; }
+.gos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; } .go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--border-2); border-radius: 6px; font: 500 15px var(--display); } .go:hover { border-color: var(--amber); } .go.p { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; min-width: 660px; } th, td { text-align: left; padding: 11px 16px 11px 0; border-bottom: 1px solid var(--border); vertical-align: top; } th { font: 500 15px var(--display); color: var(--muted); } td:first-child { color: var(--muted); }
+@media (max-width: 760px) { .prop { grid-template-columns: minmax(0,1fr); } }
+</style></head>
+<body data-page="index"><main class="wrap">
+<h1>Página de un género</h1><p style="font-size:18px;margin-top:10px">Auditoría del Resumen de <b>/genre/rock</b> y otros géneros con los datos reales, y tres maneras de rehacerlo.</p>
+<h2>Qué falla hoy</h2>
+<ul>
+<li><b>Recomienda empezar por el disco equivocado.</b> A Pink Floyd le sugiere «The Endless River», a Deep Purple «SPLAT!» y a AC/DC «Power Up». Cuando un disco no tiene valoraciones, la regla elige el de estudio más nuevo.</li>
+<li><b>No hay discos importantes.</b> «Esenciales» depende de las valoraciones y en tu base ningún disco llega al mínimo, así que la sección no aparece. Queda «Novedades»: doce lanzamientos recientes, casi todos singles.</li>
+<li><b>Los discos no dicen de quién son.</b> En «Novedades» y en Álbumes se ve el título, el año y el tipo, pero no el artista. «Splat!» aparece dos veces y no hay cómo saber por qué.</li>
+<li><b>«Década de auge: 2010» es engañoso.</b> Cuenta todo lo publicado, también directos, recopilatorios y singles: de 2.061 discos de rock, solo 300 son de estudio. Deep Purple encabeza la lista de artistas con 507.</li>
+<li><b>Los subgéneros quedan escondidos.</b> Son lo más útil para seguir explorando y están en una lista lateral, como texto con cifras. En el teléfono aparecen después de 3.200 px.</li>
+<li><b>Faltan las mezclas.</b> Country rock, funk rock o rap rock están en los datos como fusiones del rock, pero la página del rock no las muestra.</li>
+<li><b>No se parece a Explorar.</b> Ahora Explorar muestra retratos grandes, y al entrar a un género se pasa a un título chico en minúsculas y una pila de tarjetas iguales.</li>
+</ul>
+<h2>Propuestas</h2>
+<p class="m">Cada boceto se puede ver con Rock, que tiene muchos datos, y con K-pop, que tiene pocos.</p>
+<section class="prop" style="margin-top:20px"><a href="a-portada.html"><img src="shots/a.webp" alt="Portada del rock con tres retratos y, debajo, discos para empezar"></a><div><h3>A · Portada (recomendada)</h3>
+<p>Sigue lo que se ve en Explorar: tres artistas presentan el género. Después van las ramas: cuatro con foto y el resto en una lista completa, con sus propias ramas y los géneros en que influyó. Los discos para empezar siguen debajo.</p>
+<p class="m">A favor: se entiende de inmediato qué es el género y sirve también con pocos datos. En contra: es la que más fotos necesita, y todas llevan crédito.</p><div class="gos"><a class="go p" href="a-portada.html">Ver con Rock</a><a class="go" href="a-portada.html?g=punk">Ver con Punk</a><a class="go" href="a-portada.html?g=k-pop">Ver con K-pop</a></div></div></section>
+<section class="prop"><a href="b-epocas.html"><img src="shots/b.webp" alt="Línea de décadas con carátulas de cada época"></a><div><h3>B · Épocas</h3>
+<p>El género contado década por década, con un eje fijo para saltar entre ellas y cuatro discos por época.</p>
+<p class="m">A favor: es la que mejor cuenta la historia. En contra: es la más larga y necesita elegir unos 30 discos por género. Con K-pop queda casi vacía.</p><div class="gos"><a class="go" href="b-epocas.html">Ver con Rock</a><a class="go" href="b-epocas.html?g=k-pop">Ver con K-pop</a></div></div></section>
+<section class="prop"><a href="c-ramas.html"><img src="shots/c.webp" alt="Lista grande de ramas del rock con una foto que cambia"></a><div><h3>C · Ramas</h3>
+<p>El árbol del género es lo primero: de dónde viene, en qué se divide y con qué se mezcla. La foto cambia al pasar por cada rama.</p>
+<p class="m">A favor: es la mejor para ir de un género a otro y la más corta. En contra: los discos quedan abajo, y un género sin ramas pierde la idea.</p><div class="gos"><a class="go" href="c-ramas.html">Ver con Rock</a><a class="go" href="c-ramas.html?g=k-pop">Ver con K-pop</a></div></div></section>
+<h2>Comparación</h2>
+<div class="tw"><table><thead><tr><th></th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>
+<tr><td>Lo primero que se ve</td><td>Artistas</td><td>Décadas</td><td>Subgéneros</td></tr>
+<tr><td>Alto con Rock, 1440 px</td><td>3.671 px</td><td>4.233 px</td><td>2.117 px</td></tr>
+<tr><td>Alto con Rock, 390 px</td><td>5.346 px</td><td>6.726 px</td><td>2.887 px</td></tr>
+<tr><td>Con pocos datos</td><td>Funciona</td><td>Casi vacía</td><td>Cambia ramas por artistas</td></tr>
+<tr><td>Qué hay que elegir a mano</td><td>Tres artistas en los géneros principales</td><td>Discos de cada década</td><td>Nada</td></tr></tbody></table></div>
+<p class="m" style="margin-top:12px">Altos del contenido, sin el pie. Hoy la página del rock mide 2.144 px en escritorio y 4.830 px en el teléfono, con el pie incluido.</p>
+<h2>Para tener en cuenta</h2>
+<ul>
+<li><b>«Me mueve» ya no está en A.</b> Solo guarda el género en el perfil y se puede hacer desde ahí.</li><li><b>Los artistas y los discos de cada década los elegí a mano</b> con datos de la base de prueba. Para los géneros principales se puede reutilizar la lista que ya hicimos para Explorar; el resto saldría en automático.</li>
+<li><b>«Por dónde empezar» usa premios y salones de la fama.</b> En tu base real alcanza para pop, hip hop o reggaetón, pero metal, reggae y K-pop no tienen ningún disco ganador. Ahí se mostrarían artistas, como en el boceto de K-pop.</li>
+<li><b>Las fotos guardadas miden 500 px de ancho como máximo.</b> Por eso ninguna propuesta usa una foto a toda la pantalla.</li>
+<li><b>La frase bajo el título de Rock la redacté yo</b> a partir de Wikipedia. La descripción corta que ya guardamos dice que nació en los años sesenta y el texto largo dice los cincuenta. Habría que decidir cuál usar.</li>
+<li><b>No está dibujado:</b> la vista con sesión («Tu huella»), las listas, las reseñas y las otras pestañas. Seguirían existiendo con cualquiera de las tres.</li>
+<li><b>El disco recomendado y el artista que falta</b> se pueden corregir aparte, sin esperar al rediseño.</li>
+</ul>
+</main><script src="data.js"></script><script src="shared.js"></script></body></html>
