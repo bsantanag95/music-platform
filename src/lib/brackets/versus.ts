@@ -15,6 +15,17 @@ export const VERSUS_SIDES = ["a", "b"] as const;
 export type VersusSide = (typeof VERSUS_SIDES)[number];
 export const otherSide = (side: VersusSide): VersusSide => (side === "a" ? "b" : "a");
 
+/**
+ * Qué se enfrenta (openspec: add-versus-artists, D1): dos discos o dos artistas por sus canciones, o dos artistas por sus discos enteros («Disco por
+ * disco»). No se guarda: sale del tipo de los lados y del de los participantes.
+ */
+export const VERSUS_MODES = ["albumSongs", "artistSongs", "artistAlbums"] as const;
+export type VersusMode = (typeof VERSUS_MODES)[number];
+export const versusSideType = (mode: VersusMode) => (mode === "albumSongs" ? "release-group" : "artist");
+export const versusEntryType = (mode: VersusMode) => (mode === "artistAlbums" ? "release-group" : "recording");
+export const versusModeOf = (sideType: "artist" | "release-group", entryType: string): VersusMode =>
+  sideType === "release-group" ? "albumSongs" : entryType === "release-group" ? "artistAlbums" : "artistSongs";
+
 /** Una sola ronda con todos los cruces, siempre con sus dos participantes. */
 export function versusRounds(items: readonly string[], picks: readonly BracketPick[]): BracketMatch[][] {
   const chosen = new Map(picks.filter((pick) => pick.round === 1).map((pick) => [pick.slot, pick.winner]));
@@ -142,7 +153,7 @@ export interface VersusSong {
 
 /** Una pista más corta que esto se propone fuera. */
 export const VERSUS_SHORT_SEC = 90;
-export const VERSUS_OUT_REASONS = ["interlude", "intro", "outro", "skit", "short", "shared"] as const;
+export const VERSUS_OUT_REASONS = ["interlude", "intro", "outro", "skit", "short", "shared", "ep"] as const;
 export type VersusOutReason = (typeof VERSUS_OUT_REASONS)[number];
 
 const OUT_WORDS: Record<string, VersusOutReason> = { interlude: "interlude", interludio: "interlude", intro: "intro", outro: "outro", skit: "skit" };
@@ -151,11 +162,49 @@ const OUT_WORDS: Record<string, VersusOutReason> = { interlude: "interlude", int
  * Por qué se propone dejar fuera una canción, o `null`. Es solo una propuesta: quien crea puede incluirla. Los instrumentales no se detectan
  * porque no hay un dato fiable.
  */
-export function versusOutReason({ title, durationSec }: Pick<VersusSong, "title" | "durationSec">): Exclude<VersusOutReason, "shared"> | null {
+export function versusOutReason({ title, durationSec }: Pick<VersusSong, "title" | "durationSec">): Exclude<VersusOutReason, "shared" | "ep"> | null {
   for (const word of title.toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
-    if (Object.hasOwn(OUT_WORDS, word)) return OUT_WORDS[word] as Exclude<VersusOutReason, "shared">;
+    if (Object.hasOwn(OUT_WORDS, word)) return OUT_WORDS[word] as Exclude<VersusOutReason, "shared" | "ep">;
   }
   return durationSec !== null && durationSec > 0 && durationSec < VERSUS_SHORT_SEC ? "short" : null;
+}
+
+/** Canciones que se proponen de un artista: bastan para una partida y se leen de un vistazo. */
+export const VERSUS_PROPOSED = 10;
+
+/**
+ * Con qué discos de un artista empezar (openspec: add-versus-artists, D5): un EP frente a un álbum es un cruce desparejo, así que los EP se proponen fuera, salvo que
+ * sin ellos no alcance para un duelo.
+ */
+export function withoutEps<T extends { ep?: boolean }>(discs: readonly T[]): T[] {
+  const albums = discs.filter((disc) => !disc.ep);
+  return albums.length >= VERSUS_MIN ? albums : [...discs];
+}
+
+/** Dónde está una canción en la discografía de su artista: el disco y el lugar dentro de él. */
+export interface PlacedSong extends VersusSong {
+  disc: number;
+  place: number;
+}
+
+const byNote = (x: number | null, y: number | null) => (x === y ? 0 : x === null ? 1 : y === null ? -1 : y - x);
+const titleKey = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * Con qué canciones empezar en un duelo de artistas (openspec: add-versus-artists, D4): de la mejor a la peor (nota propia, después la de la casa), sin las
+ * que se proponen fuera y sin repetir un título. Sin notas alterna discos: la primera de cada uno, luego la segunda.
+ */
+export function proposeArtistSongs<T extends PlacedSong>(songs: readonly T[], count: number = VERSUS_PROPOSED): T[] {
+  const seen = new Set<string>();
+  return [...songs]
+    .sort((x, y) => byNote(x.own, y.own) || byNote(x.house, y.house) || x.place - y.place || x.disc - y.disc)
+    .filter((song) => {
+      const key = titleKey(song.title) || song.id;
+      if (versusOutReason(song) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, count);
 }
 
 /** Las canciones que están en los dos lados: quedan fuera de ambos y no se pueden incluir. */
@@ -177,7 +226,6 @@ export type VersusArrangement = (typeof VERSUS_ARRANGEMENTS)[number];
 export function arrangeSide(songs: readonly VersusSong[], arrangement: VersusArrangement, random: () => number = Math.random): string[] {
   const ids = songs.map((song) => song.id);
   if (arrangement === "strength") {
-    const byNote = (x: number | null, y: number | null) => (x === y ? 0 : x === null ? 1 : y === null ? -1 : y - x);
     // La ordenación es estable: entre iguales queda el orden del disco.
     return [...songs].sort((x, y) => byNote(x.own, y.own) || byNote(x.house, y.house)).map((song) => song.id);
   }

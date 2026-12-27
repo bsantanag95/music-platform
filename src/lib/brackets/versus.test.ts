@@ -1,13 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { colorDistance, contrastRatio, TEXT_CONTRAST } from "@/lib/color";
 import { applyPick, bracketChampion, bracketFinalRound, bracketFormat, bracketLayoutOf, bracketRounds, bracketSizeOf, BRACKET_FORMATS, fittingBracketSize, nextOpenMatch } from "./seed";
-import { arrangeSide, decodeVersus, encodeVersus, sharedSongs, swapSongs, versusAgreement, versusCommunity, versusLanes, versusLimit, versusOutReason, versusSeeds, versusState, versusVotes, type VersusChoice, type VersusSong } from "./versus";
+import { arrangeSide, decodeVersus, encodeVersus, proposeArtistSongs, sharedSongs, swapSongs, versusAgreement, versusCommunity, versusLanes, versusLimit, versusModeOf, versusOutReason, versusSeeds, versusState, versusVotes, type VersusChoice, withoutEps, type PlacedSong, type VersusSong } from "./versus";
 import { MIN_SIDE_DISTANCE, VERSUS_RESERVES, versusPalette } from "./versus-palette";
 
 const items = (count: number) => Array.from({ length: count }, (_, index) => [`a${index}`, `b${index}`]).flat();
 const picksOf = (choices: VersusChoice[]) =>
   choices.flatMap((choice, slot) => (choice ? [{ round: 1, slot, winner: `${choice === "b" ? "b" : "a"}${slot}`, automatic: choice === "skip" }] : []));
 const song = (id: string, over: Partial<VersusSong> = {}): VersusSong => ({ id, title: id, durationSec: 200, own: null, house: null, ...over });
+
+describe("artistas (add-versus-artists)", () => {
+  const placed = (id: string, disc: number, place: number, over: Partial<PlacedSong> = {}): PlacedSong => ({ ...song(id, over), disc, place });
+
+  it("sin notas, la propuesta alterna discos", () => {
+    const songs = [placed("x1", 0, 0), placed("x2", 0, 1), placed("y1", 1, 0), placed("y2", 1, 1)];
+    expect(proposeArtistSongs(songs, 3).map(({ id }) => id)).toEqual(["x1", "y1", "x2"]);
+  });
+
+  it("primero la nota propia, después la de la casa; sin intros ni títulos repetidos", () => {
+    const songs = [
+      placed("casa", 0, 0, { house: 5 }),
+      placed("propia", 1, 3, { own: 60 }),
+      placed("Propia!", 2, 0),
+      placed("Intro", 0, 1, { own: 100, durationSec: 40 }),
+      placed("última", 0, 2),
+    ];
+    expect(proposeArtistSongs(songs).map(({ id }) => id)).toEqual(["propia", "casa", "última"]);
+  });
+
+  it("los EP quedan fuera, salvo que sin ellos no alcance", () => {
+    const [lp, ep] = [{ ep: false }, { ep: true }];
+    expect(withoutEps([lp, ep, lp, lp])).toHaveLength(3);
+    expect(withoutEps([lp, ep, lp, ep])).toHaveLength(4);
+  });
+
+  it("el modo sale del tipo de los lados y de los participantes", () => {
+    expect([versusModeOf("release-group", "recording"), versusModeOf("artist", "recording"), versusModeOf("artist", "release-group")]).toEqual(["albumSongs", "artistSongs", "artistAlbums"]);
+  });
+});
 
 describe("formato", () => {
   it("el número del formato son los cruces y el tamaño, los participantes", () => {

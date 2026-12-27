@@ -22,7 +22,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       if (!versus.success) throw new ApiError("VALIDATION_ERROR", 400, "El duelo no es válido");
       const user = await requireUser();
       const { title, source } = versus.data;
-      return NextResponse.json({ bracket: await createVersus(user.id, { title, sides: source.albumIds, targetIds: source.targetIds }) }, { status: 201 });
+      return NextResponse.json({ bracket: await createVersus(user.id, { title, mode: source.mode, sides: source.sideIds, targetIds: source.targetIds }) }, { status: 201 });
     }
     const bracket = CreateBracketRequestSchema.safeParse(body);
     if (!bracket.success) throw new ApiError("VALIDATION_ERROR", 400, "El cuadro no es válido");

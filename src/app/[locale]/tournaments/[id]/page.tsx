@@ -116,7 +116,7 @@ async function TournamentPage({ params, searchParams }: TournamentPageProps) {
           {page.official ? <span className="text-amber">{t("official")} · </span> : null}
           {versus ? tVersus("crossingsCount", { count: page.entries.length / 2 }) : t(`generatedTitle.${participantKind(page.entityType, page.instrument)}`, { count: page.entries.length })}
           {page.layout === "groups" ? ` · ${tBracket("create.layouts.groups")}` : null}
-          {special ? ` · ${tFormat("name")}` : null}
+          {special ? ` · ${versus ? tVersus("name", { mode: versus.mode }) : tFormat("name")}` : null}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{title}</h1>
         <p className="font-data text-sm text-paper-muted">{t("plays", { count: page.plays })}</p>

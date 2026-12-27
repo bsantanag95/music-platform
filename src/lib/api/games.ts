@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import type { VersusMode } from "@/lib/brackets/versus";
 import { lazySchemas } from "./lazy-schemas";
 import type { AwardSourceCategory, AwardSourcesResponse, GameEntrant, GameEntrantsRequest, ListSource, VersusPair } from "./schemas/games";
 
@@ -33,7 +34,7 @@ export function listListSources(entityType: GameEntrantsRequest["entityType"], s
   return apiFetch(`/api/me/game-sources/lists?type=${entityType}`, gamesSchemas.ListSourcesResponseSchema, { signal }).then((response) => response.lists);
 }
 
-/** El duelo «Canción por canción» más jugado entre dos discos, en cualquier orden (`null` si no hay), y el color de cada lado. */
-export function getVersusPair(albumA: string, albumB: string, signal?: AbortSignal): Promise<VersusPair> {
-  return apiFetch(`/api/me/game-sources/versus?a=${albumA}&b=${albumB}`, gamesSchemas.VersusPairResponseSchema, { signal });
+/** El duelo «Canción por canción» más jugado entre dos discos o dos artistas, en cualquier orden (`null` si no hay), y el color de cada lado. */
+export function getVersusPair(mode: VersusMode, a: string, b: string, signal?: AbortSignal): Promise<VersusPair> {
+  return apiFetch(`/api/me/game-sources/versus?mode=${mode}&a=${a}&b=${b}`, gamesSchemas.VersusPairResponseSchema, { signal });
 }

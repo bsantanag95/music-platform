@@ -70,7 +70,7 @@ export function VersusCommunity({
         {agreement && agreement.voted > 0 ? t("agreement", agreement) : ""}
       </p>
       <VersusRows sides={sides} songs={songs} choices={shown ? shown.crossings.map(crossingWinner) : blank} votes={shown?.crossings} />
-      {shown ? <p className="font-data text-xs text-paper-muted">{t("community.hint")}</p> : null}
+      {shown ? <p className="font-data text-xs text-paper-muted">{t("community.hint", { mode: sides.mode })}</p> : null}
     </section>
   );
 }

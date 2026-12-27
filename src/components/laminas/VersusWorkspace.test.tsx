@@ -62,7 +62,7 @@ function open(crossings: number, code = "", { query = "", tieSide = null, commun
     updatedAt: "2026-12-26T00:00:00.000Z",
     items: Array.from({ length: crossings * 2 }, (_, index) => item(index, titles?.[index] ?? name(index % 2 ? "b" : "a", index >> 1))),
     picks: votes(code),
-    versus: { a: album(1, "Uno"), b: album(2, "Dos"), tieSide },
+    versus: { mode: "albumSongs", a: album(1, "Uno"), b: album(2, "Dos"), tieSide },
     ...over,
   };
   window.history.replaceState(null, "", `/es/me/cards/${ID}${query}`);

@@ -80,6 +80,7 @@
       "bracket": "Cuadro",
       "winnerStays": "El que gana sigue",
       "versus": "Canción por canción",
+      "versusAlbums": "Disco por disco",
       "tournament": "Torneo",
       "league": "Liga",
       "live": "Torneo en vivo",
@@ -254,7 +255,7 @@
       "tie": "Empate. Se queda con {name}",
       "myGame": "Mi partida",
       "myDescription": "En «{title}» me quedo con {name}. ¿Y tú?",
-      "open": "¿Qué disco gana, canción por canción?",
+      "open": "{mode, select, artistAlbums {¿Quién gana, disco por disco?} artistSongs {¿Quién gana, canción por canción?} other {¿Qué disco gana, canción por canción?}}",
       "community": "La gente elige {name}",
       "communityTie": "La gente no se decide"
     }

@@ -1,11 +1,13 @@
-// Smoke test del cambio add-versus-albums contra Postgres REAL: la migración 0131 (`v3`…`v20`, `tournament_side`, `tie_side`), las canciones de
+// Smoke test de los cambios add-versus-albums y add-versus-artists contra Postgres REAL: las migraciones 0131 y 0132 (`v3`…`v20`, `tournament_side`, `tie_side`), las canciones de
 // un disco para el alta, crear un duelo «Canción por canción», lo que el formato rechaza, jugarlo, saltar un cruce, el empate y su respuesta,
 // editar los cruces, «Arma la tuya», lo jugado sin cuenta, el resultado de la comunidad, las exclusiones, la actividad, Mis juegos, las fichas,
-// la lista y la imagen. Escribe dos discos sintéticos (MBID `5e0ce000-0000-4000-8000-0000000c99**`) y usuarios `smoke_versus_*`, y los borra al
+// la lista y la imagen; y dos artistas por canciones y por discos. Escribe discos y artistas sintéticos (MBID `5e0ce000-0000-4000-8000-0000000c99**`) y usuarios `smoke_versus_*`, y los borra al
 // terminar (también si falla). Si se interrumpió, limpiar con
 //   DELETE FROM app_user WHERE username LIKE 'smoke_versus_%';
 //   DELETE FROM tournament WHERE id IN (SELECT s.tournament_id FROM tournament_side s JOIN release_group g ON g.id = s.release_group_id
 //     WHERE g.mbid::text LIKE '5e0ce000-0000-4000-8000-0000000c99%');
+//   DELETE FROM tournament WHERE id IN (SELECT s.tournament_id FROM tournament_side s JOIN artist a ON a.id = s.artist_id
+//     WHERE a.mbid::text LIKE '5e0ce000-0000-4000-8000-0000000c99%');
 //   DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000c99%';
 //   DELETE FROM recording WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000c99%';
 //   DELETE FROM artist WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000c99%';
@@ -14,7 +16,7 @@
 
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
-import { eq, inArray, like, sql } from "drizzle-orm";
+import { eq, inArray, like, or, sql } from "drizzle-orm";
 import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { runSmoke } from "./smoke-lib/run";
 import { db } from "../src/db";
@@ -68,9 +70,18 @@ async function cleanup() {
   // Usuarios primero: la cascada borra sus partidas. El torneo referencia el catálogo con RESTRICT: va antes que discos y canciones.
   await db.delete(appUser).where(like(appUser.username, "smoke_versus_%"));
   const smokeAlbums = db.select({ id: releaseGroup.id }).from(releaseGroup).where(sql`${releaseGroup.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
+  const smokeArtists = db.select({ id: artist.id }).from(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
   await db
     .delete(tournament)
-    .where(inArray(tournament.id, db.select({ id: tournamentSide.tournamentId }).from(tournamentSide).where(inArray(tournamentSide.releaseGroupId, smokeAlbums))));
+    .where(
+      inArray(
+        tournament.id,
+        db
+          .select({ id: tournamentSide.tournamentId })
+          .from(tournamentSide)
+          .where(or(inArray(tournamentSide.releaseGroupId, smokeAlbums), inArray(tournamentSide.artistId, smokeArtists))),
+      ),
+    );
   await db.delete(releaseGroup).where(sql`${releaseGroup.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
   await db.delete(recording).where(sql`${recording.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
   await db.delete(artist).where(sql`${artist.mbid}::text LIKE ${`${MBID_PREFIX}%`}`);
@@ -125,7 +136,7 @@ void runSmoke({
 
     const sides = { a: albumA!.id, b: albumB!.id };
     const four = [song[0]!, song[4]!, song[1]!, song[5]!, song[2]!, song[6]!, song[3]!, song[7]!];
-    const create = (targetIds: string[], over: Partial<{ sides: typeof sides }> = {}) => brackets.createVersus(ana.id, { title: "Versus smoke", sides, targetIds, ...over });
+    const create = (targetIds: string[], over: Partial<{ sides: typeof sides }> = {}) => brackets.createVersus(ana.id, { title: "Versus smoke", mode: "albumSongs", sides, targetIds, ...over });
     check((await errorCode(() => create(four.slice(0, 4)))) === "VALIDATION_ERROR", "con 2 cruces se rechaza");
     check((await errorCode(() => create(four.slice(0, 7)))) === "VALIDATION_ERROR", "con un cruce a medias se rechaza");
     check((await errorCode(() => create([...four.slice(0, 6), song[0]!, song[7]!]))) === "VALIDATION_ERROR", "una canción no se repite");
@@ -210,7 +221,7 @@ void runSmoke({
     check(!songsCrowned.some((entry) => four.includes((entry as { id?: string }).id ?? "")), "no suma en «Los más coronados»");
 
     // El par en cualquier orden, y la lista.
-    const [found, reversed] = await Promise.all([tournaments.findVersusBetween(albumA!.id, albumB!.id), tournaments.findVersusBetween(albumB!.id, albumA!.id)]);
+    const [found, reversed] = await Promise.all([tournaments.findVersusBetween("albumSongs", albumA!.id, albumB!.id), tournaments.findVersusBetween("albumSongs", albumB!.id, albumA!.id)]);
     check(found?.id === original.tournamentId && reversed?.id === original.tournamentId, "el duelo existente se encuentra en cualquier orden");
     const list = await listing.listTournaments({ filters: { ...DEFAULT_TOURNAMENT_FILTERS, state: "all", q: `Disco B ${suffix}` }, view: "versus", page: 1, viewerId: null });
     check(list.counts.versus === 1 && list.counts.brackets === 0 && list.items[0]?.id === original.tournamentId, "se busca por el nombre del disco y está en su pestaña");
@@ -230,5 +241,74 @@ void runSmoke({
     check(reset.picks.length === 0 && reset.versus?.tieSide === null, "volver a empezar borra los votos y el desempate");
     const left = await db.select({ seed: tournamentEntry.seed }).from(tournamentEntry).where(eq(tournamentEntry.tournamentId, original.tournamentId));
     check(left.length === 8, "el torneo conserva sus 4 cruces");
+
+    // Dos artistas (add-versus-artists): cuatro discos de cada uno y uno de los dos, cada uno con dos canciones.
+    const [one, two] = await db
+      .insert(artist)
+      .values(["Uno", "Dos"].map((name, index) => ({ mbid: mbid(20 + index), type: "person", name: `Smoke ${name} ${suffix}`, discographySyncedAt: new Date() })))
+      .returning({ id: artist.id });
+    const owners = [one!.id, one!.id, one!.id, one!.id, two!.id, two!.id, two!.id, two!.id, null];
+    const discs = await db
+      .insert(releaseGroup)
+      .values(owners.map((_, index) => ({ mbid: mbid(30 + index), title: `LP ${index} ${suffix}`, category: "studio", primaryType: index === 3 ? "EP" : "Album", firstReleaseYear: 1990 + index, ...(index === 0 ? { coverThumbUrl: "/smoke.jpg", coverColor: "#aa3322", coverColorSource: "/smoke.jpg" } : {}) })))
+      .returning({ id: releaseGroup.id });
+    const editions = await db.insert(release).values(discs.map(({ id }, index) => ({ mbid: mbid(40 + index), releaseGroupId: id, isRepresentative: true }))).returning({ id: release.id });
+    const cuts = await db
+      .insert(recording)
+      .values(owners.flatMap((_, disc) => [0, 1].map((place) => ({ mbid: mbid(50 + disc * 2 + place), title: `Corte ${disc}.${place} ${suffix}`, durationSec: 210 }))))
+      .returning({ id: recording.id });
+    const creditsOf = (owner: string | null) => (owner ? [owner] : [one!.id, two!.id]);
+    await db.insert(credit).values(owners.flatMap((owner, disc) => creditsOf(owner).flatMap((artistId, position) => [
+      { artistId, releaseGroupId: discs[disc]!.id, position, role: "primary" },
+      ...[0, 1].map((place) => ({ artistId, recordingId: cuts[disc * 2 + place]!.id, position, role: "primary" })),
+    ])));
+    await db.insert(track).values(cuts.map(({ id }, index) => ({ releaseId: editions[index >> 1]!.id, recordingId: id, position: (index % 2) + 1 })));
+    await db.insert(rating).values({ userId: ana.id, recordingId: cuts[3]!.id, stars: "5.0" });
+
+    const [proposed, main] = await Promise.all([
+      entrants.resolveEntrants(ana.id, { entityType: "recording", versusArtistId: one!.id }),
+      entrants.resolveEntrants(ana.id, { entityType: "release-group", versusArtistId: one!.id }),
+    ]);
+    check(proposed.length === 8 && proposed[0]?.id === cuts[3]!.id && proposed[1]?.id === cuts[0]!.id && proposed[2]?.id === cuts[2]!.id, "la propuesta empieza por la que valoró y sigue alternando discos");
+    check(main.map((entry) => entry.id).join() === [0, 1, 2, 3, 8].map((index) => discs[index]!.id).join(), "los discos principales, por año");
+    check(main[4]?.artistIds?.length === 2 && main[0]?.artistIds?.join() === one!.id, "y de quién es cada uno");
+    check(main.map((entry) => entry.ep).join() === "false,false,false,true,false" && !proposed.some((entry) => entry.id === cuts[6]!.id), "se sabe cuál es un EP, y sus canciones no se proponen");
+    const saved = await entrants.resolveEntrants(ana.id, { entityType: "recording", ids: [cuts[0]!.id], versus: true });
+    check(saved[0]?.durationSec === 210 && saved[0].artistIds?.join() === one!.id, "al editar, las que ya compiten llegan con lo mismo");
+
+    const pairSides = { a: one!.id, b: two!.id };
+    const lp = (...order: number[]) => order.map((index) => discs[index]!.id);
+    const cut = (...order: number[]) => order.map((index) => cuts[index]!.id);
+    const duel = (mode: "artistSongs" | "artistAlbums", targetIds: string[]) => brackets.createVersus(ana.id, { title: "Versus artistas", mode, sides: pairSides, targetIds });
+    check((await errorCode(() => duel("artistAlbums", lp(0, 4, 1, 5, 8, 6)))) === "VALIDATION_ERROR", "un disco de los dos artistas se rechaza");
+    check((await errorCode(() => duel("artistAlbums", lp(0, 4, 1, 5, 6, 2)))) === "VALIDATION_ERROR", "un disco del otro artista se rechaza");
+    check((await errorCode(() => duel("artistSongs", cut(0, 8, 2, 10, 16, 12)))) === "VALIDATION_ERROR", "una canción de los dos se rechaza");
+    check((await errorCode(() => duel("artistSongs", lp(0, 4, 1, 5, 2, 6)))) === "VALIDATION_ERROR", "por canciones no se aceptan discos");
+
+    const whole = await duel("artistAlbums", lp(0, 4, 1, 5, 2, 6));
+    const bySongs = await duel("artistSongs", cut(0, 8, 2, 10, 4, 12));
+    check(whole.versus?.mode === "artistAlbums" && whole.entityType === "release-group" && whole.versus.a.id === one!.id, "nace disco por disco, con los artistas a los lados");
+    check(whole.versus?.a.color === "#aa3322" && whole.versus.b.color !== whole.versus.a.color, "con el color de la carátula que representa a cada artista, o el de reserva");
+    check(bySongs.versus?.mode === "artistSongs" && bySongs.entityType === "recording", "y canción por canción");
+    const resized = await brackets.setBracketParticipants(whole.id, ana.id, lp(0, 4, 1, 5, 2, 6, 3, 7));
+    check(resized.size === 8 && (await errorCode(() => brackets.setBracketParticipants(whole.id, ana.id, lp(0, 4, 1, 5, 8, 6)))) === "VALIDATION_ERROR", "editar los cruces comprueba lo mismo");
+    await brackets.setBracketPicks(whole.id, ana.id, votes("aaab", resized.items.map((entry) => entry.id)));
+    await brackets.updateBracket(whole.id, ana.id, { audience: "public" });
+
+    const card = (await games.listMyGames(ana.id, { limit: 60, faces: true })).find((entry) => entry.kind === "bracket" && entry.id === whole.id);
+    check(card?.kind === "bracket" && card.champion?.id === one!.id && card.versus?.sideType === "artist" && card.faces?.map((side) => side.id).join() === [one!.id, two!.id].join(), "Mis juegos: gana el artista, y se ven los dos");
+    const news = (await activity.listCommunityActivity(null, null, 50, { kind: "list" })).entries.find((entry) => entry.kind === "list" && entry.list.id === whole.id);
+    check(news?.kind === "list" && news.list.champion === `Smoke Uno ${suffix}` && news.list.entityType === "release-group", "actividad: se anuncia el artista que ganó");
+    const [ofArtist, ofDisc] = await Promise.all([tournaments.getEntityTournaments("artist", two!.id, null), tournaments.getEntityTournaments("release-group", discs[0]!.id, null)]);
+    check(ofArtist.versus.length === 1 && ofArtist.versus[0]?.mode === "artistAlbums" && ofArtist.versus[0].rival === `Smoke Uno ${suffix}`, "está en la ficha del artista");
+    check(ofDisc.versus.length === 0 && ofDisc.tournamentCount === 0, "y no en la de un disco que compitió");
+    const [sameMode, otherMode] = await Promise.all([tournaments.findVersusBetween("artistAlbums", two!.id, one!.id), tournaments.findVersusBetween("artistSongs", one!.id, two!.id)]);
+    check(sameMode?.id === whole.tournamentId && otherMode === null, "el duelo existente es del mismo modo");
+    const byName = await listing.listTournaments({ filters: { ...DEFAULT_TOURNAMENT_FILTERS, state: "all", q: `Smoke Dos ${suffix}` }, view: "versus", page: 1, viewerId: null });
+    check(byName.items[0]?.id === whole.tournamentId && byName.items[0].sideType === "artist" && byName.items[0].b.id === two!.id, "se busca por el nombre del artista y la fila lleva los dos");
+    const drawn = await share.loadBracketTarget(whole.id, "es");
+    check(drawn?.card.kicker === "Disco por disco" && drawn.card.versus?.a.score === 3 && drawn.card.versus.songs[0] === `LP 0 ${suffix}`, "la imagen dice «Disco por disco» y con qué discos ganó");
+    const copy = await tournaments.playTournament(leo.id, whole.tournamentId, { title: "Versus artistas", fromBracketId: whole.id });
+    check(copy.bracket.versus?.mode === "artistAlbums" && copy.bracket.items.length === 8, "Arma la tuya con los mismos artistas y discos");
   },
 });

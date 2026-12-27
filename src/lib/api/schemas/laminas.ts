@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { BRACKET_LAYOUTS } from "@/lib/brackets/seed";
-import { VERSUS_MAX, VERSUS_MIN, VERSUS_SIDES } from "@/lib/brackets/versus";
+import { VERSUS_MAX, VERSUS_MIN, VERSUS_MODES, VERSUS_SIDES } from "@/lib/brackets/versus";
 import { ENTRY_ORDERS } from "@/lib/brackets/winner-stays";
 import { INSTRUMENTS } from "@/lib/musicians";
 import { TIER_COUNT, TIER_ITEM_IMAGE_TITLE_MAX, TIER_ITEM_NAME_MAX } from "@/lib/laminas/tiers";
@@ -182,8 +182,9 @@ export type BracketFace = z.infer<typeof BracketFaceSchema>;
 // Torneo de músicos (add-musician-tournaments): el instrumento es del torneo; `bands`, hasta dos bandas donde cada uno lo toca.
 export const InstrumentSchema = z.enum(INSTRUMENTS);
 export const BracketItemSchema = LaminaItemSchema.extend({ seed: z.number().int().min(1).max(64), face: BracketFaceSchema, bands: z.array(z.string()).max(2), listen: ListenLinkSchema.nullable() });
-// «Canción por canción» (add-versus-albums): un disco como lado, con el color de su campo y el del texto que va encima.
+// «Canción por canción» (add-versus-albums): un disco o un artista como lado, con el color de su campo y el del texto que va encima.
 export const VersusSideSchema = z.enum(VERSUS_SIDES);
+export const VersusModeSchema = z.enum(VERSUS_MODES);
 export const VersusSideViewSchema = DuelSideViewSchema.extend({ ink: z.string() });
 export type VersusSideView = z.infer<typeof VersusSideViewSchema>;
 export const BracketDetailSchema = z.object({
@@ -209,8 +210,8 @@ export const BracketDetailSchema = z.object({
   updatedAt: z.string(),
   items: z.array(BracketItemSchema).max(64),
   picks: z.array(BracketPickViewSchema).max(127),
-  // Solo en «Canción por canción»: los dos discos y con cuál se quedó la persona si empató. `items` va de a pares (A, B, A, B…).
-  versus: z.object({ a: VersusSideViewSchema, b: VersusSideViewSchema, tieSide: VersusSideSchema.nullable() }).nullable(),
+  // Solo en «Canción por canción»: qué se enfrenta, los dos lados y con cuál se quedó la persona si empató. `items` va de a pares (A, B, A, B…).
+  versus: z.object({ mode: VersusModeSchema, a: VersusSideViewSchema, b: VersusSideViewSchema, tieSide: VersusSideSchema.nullable() }).nullable(),
 });
 export type BracketDetail = z.infer<typeof BracketDetailSchema>;
 export type BracketItem = z.infer<typeof BracketItemSchema>;
@@ -258,16 +259,17 @@ export const CreateBracketRequestSchema = z.object({
   ]),
 });
 
-// «Canción por canción» (add-versus-albums): dos discos y sus cruces ya armados, `targetIds` de a pares (A, B, A, B…). Tiene su propio esquema
+// «Canción por canción»: dos discos (add-versus-albums) o dos artistas (add-versus-artists) y sus cruces ya armados, `targetIds` de a pares (A, B, A, B…). `mode`
+// dice de qué tipo son los lados y los participantes. Tiene su propio esquema
 // porque no comparte ni siembra, ni fuentes, ni instrumento con los demás formatos.
 export const CreateVersusRequestSchema = z.object({
   kind: z.literal("bracket"),
   layout: z.literal("versus"),
   title: z.string().trim().min(1).max(100),
-  entityType: z.literal("recording"),
   source: z.object({
     type: z.literal("versus"),
-    albumIds: z.object({ a: z.uuid(), b: z.uuid() }),
+    mode: VersusModeSchema,
+    sideIds: z.object({ a: z.uuid(), b: z.uuid() }),
     targetIds: z.array(z.uuid()).min(VERSUS_MIN * 2).max(VERSUS_MAX * 2),
   }),
 });

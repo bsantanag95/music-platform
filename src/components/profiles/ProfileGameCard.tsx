@@ -71,7 +71,7 @@ export function ProfileGameCard({ game, username, own, texts }: { game: MyGame; 
   const faces = shownFaces(game);
   const chip = chipOf(game, texts);
   const single = faces.length === 1;
-  // «Canción por canción» se ve por sus dos discos.
+  // «Canción por canción» se ve por sus dos lados.
   const versus = game.kind === "bracket" && game.versus !== null;
   const title = game.kind === "duel" ? t("duelTitle", { a: game.a.name, b: game.b.name }) : game.title;
   // Un cuadro dice cuántos participantes tiene; lo demás, su estado (ronda, jornada, votos).
@@ -95,7 +95,7 @@ export function ProfileGameCard({ game, username, own, texts }: { game: MyGame; 
               <span key={`${face.id}-${index}`} className="relative overflow-hidden" style={{ backgroundColor: face.color }}>
                 <SideImage
                   view={face}
-                  entityType={versus ? "release-group" : game.entityType}
+                  entityType={(game.kind === "bracket" && game.versus?.sideType) || game.entityType}
                   dimmed={false}
                   sizes={single ? SIZES.full : SIZES.half}
                   coverClass={single ? "size-28 sm:size-32" : faces.length === 4 ? "size-12 sm:size-14" : "size-20 sm:size-24"}

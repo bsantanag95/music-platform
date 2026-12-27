@@ -880,9 +880,9 @@
     }
   },
   "versus": {
-    "name": "Canción por canción",
+    "name": "{mode, select, artistAlbums {Disco por disco} other {Canción por canción}}",
     "generatedTitle": "{a} contra {b}",
-    "summary": "Canción por canción, {count, plural, one {# cruce} other {# cruces}}.",
+    "summary": "{mode, select, artistAlbums {Disco por disco} other {Canción por canción}}, {count, plural, one {# cruce} other {# cruces}}.",
     "crossingsCount": "{count, plural, one {# cruce} other {# cruces}}",
     "crossings": "Los cruces",
     "rows": "Cruce por cruce",
@@ -901,10 +901,10 @@
     "announceSkip": "Cruce saltado. {score}.",
     "announceTie": "Te quedas con {name}.",
     "previous": "Cruce anterior",
-    "skip": "No conozco alguna",
-    "skipHint": "Si no conoces alguna de las dos, el cruce no suma para nadie ni cuenta como voto. Puedes volver y votarlo después.",
+    "skip": "{mode, select, artistAlbums {No conozco alguno} other {No conozco alguna}}",
+    "skipHint": "Si no conoces {mode, select, artistAlbums {alguno de los dos} other {alguna de las dos}}, el cruce no suma para nadie ni cuenta como voto. Puedes volver y votarlo después.",
     "tie": {
-      "title": "Empate a {count}. ¿Con cuál te quedas?",
+      "title": "Empate a {count}. {mode, select, albumSongs {¿Con cuál te quedas?} other {¿Con quién te quedas?}}",
       "choose": "Te quedas con {name}"
     },
     "result": {
@@ -922,7 +922,7 @@
     },
     "change": "Cambiar elecciones",
     "changeDone": "Listo",
-    "changeHint": "Toca la otra canción para cambiar un cruce. Los demás no se mueven.",
+    "changeHint": "Toca {mode, select, artistAlbums {el otro disco} other {la otra canción}} para cambiar un cruce. Los demás no se mueven.",
     "agreement": "Coincides con la mayoría en {same} de {voted} cruces.",
     "seeCommunity": "Ver cómo votó la gente",
     "community": {
@@ -933,7 +933,7 @@
       "winner": "La gente se queda con {name}",
       "tied": "Para la gente, es un empate",
       "byVotes": "Empataron en cruces: lo decidió el total de votos, {a} a {b}.",
-      "hint": "Cada cruce lo gana la canción con más votos. Los números son el porcentaje de cada lado; los cruces saltados no cuentan."
+      "hint": "Cada cruce lo gana {mode, select, artistAlbums {el disco} other {la canción}} con más votos. Los números son el porcentaje de cada lado; los cruces saltados no cuentan."
     },
     "own": {
       "won": "Gana {name}, {own} a {rival}",

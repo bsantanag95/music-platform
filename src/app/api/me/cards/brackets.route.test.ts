@@ -103,16 +103,16 @@ describe("cuadro", () => {
     expect(mocks.allowed).not.toHaveBeenCalled();
   });
 
-  it("«Canción por canción» va a su propio servicio, con los dos discos y de 3 a 20 cruces (add-versus-albums)", async () => {
-    const albumIds = { a: testUuid(50), b: testUuid(51) };
+  it("«Canción por canción» va a su propio servicio, con su modo, los dos lados y de 3 a 20 cruces (add-versus-albums, add-versus-artists)", async () => {
+    const sideIds = { a: testUuid(50), b: testUuid(51) };
     const songs = Array.from({ length: 42 }, (_, index) => testUuid(100 + index));
-    const body = (count: number, over = {}) => ({ kind: "bracket", layout: "versus", title: "A contra B", entityType: "recording", source: { type: "versus", albumIds, targetIds: songs.slice(0, count) }, ...over });
+    const body = (count: number, over = {}) => ({ kind: "bracket", layout: "versus", title: "A contra B", source: { type: "versus", mode: "albumSongs", sideIds, targetIds: songs.slice(0, count) }, ...over });
     expect((await POST(req("POST", body(6)))).status).toBe(201);
-    expect(mocks.createVersus).toHaveBeenCalledWith("u1", { title: "A contra B", sides: albumIds, targetIds: songs.slice(0, 6) });
+    expect(mocks.createVersus).toHaveBeenCalledWith("u1", { title: "A contra B", mode: "albumSongs", sides: sideIds, targetIds: songs.slice(0, 6) });
     expect((await POST(req("POST", body(40)))).status).toBe(201);
     mocks.createVersus.mockClear();
-    for (const invalid of [body(4), body(42), body(6, { entityType: "artist" }), body(6, { title: " " })]) expect((await POST(req("POST", invalid))).status).toBe(400);
-    // Sin los discos no es un duelo, y no cae en el alta de un cuadro.
+    for (const invalid of [body(4), body(42), body(6, { source: { type: "versus", mode: "otro", sideIds, targetIds: songs.slice(0, 6) } }), body(6, { title: " " })]) expect((await POST(req("POST", invalid))).status).toBe(400);
+    // Sin los lados no es un duelo, y no cae en el alta de un cuadro.
     expect((await POST(req("POST", body(6, { source: { type: "picked", targetIds: songs.slice(0, 6) } })))).status).toBe(400);
     expect(mocks.createVersus).not.toHaveBeenCalled();
     expect(mocks.create).not.toHaveBeenCalled();

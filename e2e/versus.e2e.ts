@@ -1,8 +1,8 @@
-// Flujo 16 — Enfrentar dos discos «Canción por canción» (feature-map.md, F16; cambio add-versus-albums). Desde la ficha de un disco: se arman los
-// cruces, se juega hasta empatar, se dice con cuál se queda, se publica y se juega el mismo duelo sin cuenta.
+// Flujo 16 — Enfrentar dos discos «Canción por canción» (feature-map.md, F16; cambios add-versus-albums y add-versus-artists). Desde la ficha de un disco: se arman los
+// cruces, se juega hasta empatar, se dice con cuál se queda, se publica y se juega el mismo duelo sin cuenta. Y desde la de un artista, por canciones.
 
 import { expect, test } from "./lib/test";
-import { ALBUM_TITLE, RIVAL_ALBUM, TRACK_TITLES } from "./lib/fixtures";
+import { ALBUM_TITLE, ARTIST_NAME, RIVAL_ALBUM, TRACK_TITLES } from "./lib/fixtures";
 import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
 import { es, seedPaths } from "./lib/paths";
 
@@ -18,7 +18,7 @@ test("enfrenta dos discos canción por canción, empata, elige con cuál se qued
   await option.click();
   await page.getByRole("link", { name: /^Canción por canción/ }).click();
 
-  await expect(page).toHaveURL(/\/es\/versus\/new\?a=[0-9a-f-]{36}&b=[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/es\/versus\/new\?mode=albumSongs&a=[0-9a-f-]{36}&b=[0-9a-f-]{36}$/);
   const form = page.locator("form[data-game-create='versus']");
   const crossings = form.getByRole("list", { name: "Los cruces" }).getByRole("listitem");
   await expect(crossings).toHaveCount(4);
@@ -84,4 +84,47 @@ test("enfrenta dos discos canción por canción, empata, elige con cuál se qued
   await expect(guest.getByRole("button", { name: "Compartir mi partida" })).toBeVisible();
   await expect(guest.getByText("1 jugada", { exact: true }).first()).toBeVisible();
   await visitor.close();
+});
+
+test("enfrenta dos artistas: por discos dice cuántos faltan; por canciones agrega una desde un disco y gana el artista", async ({ page }) => {
+  const title = "Duelo de artistas E2E";
+  await page.goto(es(seedPaths().artistPath));
+  await page.getByRole("link", { name: "Enfrentar con…" }).first().click();
+  await expect(page).toHaveURL(/\/es\/duels\/new\?a=artist:/);
+  const option = page.getByRole("button", { name: new RegExp(RIVAL_ALBUM.artist) });
+  await fillWhenHydrated(page.getByRole("main").getByRole("searchbox"), RIVAL_ALBUM.artist, () => expect(option).toBeVisible({ timeout: 5_000 }));
+  await option.click();
+  await page.getByRole("link", { name: /^Disco por disco/ }).click();
+
+  await expect(page).toHaveURL(/\/es\/versus\/new\?mode=artistAlbums&a=[0-9a-f-]{36}&b=[0-9a-f-]{36}$/);
+  const form = page.locator("form[data-game-create='versus']");
+  await expect(form.getByRole("list", { name: `Discos de ${RIVAL_ALBUM.artist}` }).getByRole("checkbox")).toHaveCount(1);
+  await expect(form.getByText(/Faltan 2 discos de/)).toBeVisible();
+
+  const songs = form.getByRole("button", { name: "Dos artistas, canción por canción" });
+  await waitForHydration(songs);
+  await songs.click();
+  const crossings = form.getByRole("list", { name: "Los cruces" }).getByRole("listitem");
+  await expect(crossings).toHaveCount(4);
+  await form.getByRole("list", { name: `Canciones de ${ARTIST_NAME}` }).getByRole("checkbox", { name: new RegExp(TRACK_TITLES[3]!) }).click();
+  await expect(crossings).toHaveCount(3);
+  await form.getByRole("button", { name: "Agregar canciones de sus discos" }).first().click();
+  await form.getByRole("button", { name: ALBUM_TITLE }).click();
+  await form.getByRole("list", { name: `Canciones de ${ALBUM_TITLE}` }).getByRole("checkbox", { name: new RegExp(TRACK_TITLES[3]!) }).click();
+  await expect(crossings).toHaveCount(4);
+  await form.getByRole("textbox", { name: "Nombre" }).fill(title);
+  await form.getByRole("button", { name: "Crear duelo" }).click();
+
+  await expect(page).toHaveURL(/\/es\/me\/cards\/[0-9a-f-]{36}$/);
+  const start = page.getByRole("button", { name: "Jugar", exact: true });
+  await waitForHydration(start);
+  await start.click();
+  const game = page.getByRole("dialog", { name: `Jugar ${title}` });
+  for (const [index] of TRACK_TITLES.entries()) {
+    if (index < 3) await expect(game.getByRole("heading", { name: `Cruce ${index + 1} de 4` })).toBeVisible();
+    else await expect(game.getByRole("heading", { name: `Ya ganó ${ARTIST_NAME}, queda 1` })).toBeVisible();
+    await game.getByRole("button", { name: new RegExp(`, de ${ARTIST_NAME}$`) }).click();
+  }
+  await expect(game).toBeHidden();
+  await expect(page.getByRole("region", { name: `Resultado de ${title}` }).getByRole("heading", { name: ARTIST_NAME })).toBeVisible();
 });

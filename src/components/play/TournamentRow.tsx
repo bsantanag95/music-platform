@@ -47,14 +47,14 @@ export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now 
     >
       <span className="flex shrink-0 gap-0.5 overflow-hidden rounded">
         {[item.a, item.b].map((side) => (
-          <SideThumb key={side.id} side={side} entityType={versus ? "release-group" : item.entityType} className="size-11 sm:size-[3.25rem]" />
+          <SideThumb key={side.id} side={side} entityType={item.sideType} className="size-11 sm:size-[3.25rem]" />
         ))}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-display text-[0.95rem] font-semibold leading-snug text-paper transition-colors [overflow-wrap:anywhere] group-hover:text-amber">{title}</span>
         <span className="font-data text-xs leading-relaxed text-paper-muted">
           {item.official ? <span className="text-amber">{t("list.official")} · </span> : null}
-          <span className={item.format === "live" && open ? "text-amber" : ""}>{t(`list.format.${item.format}`)}</span>
+          <span className={item.format === "live" && open ? "text-amber" : ""}>{t(`list.format.${versus && item.entityType === "release-group" ? "versusAlbums" : item.format}`)}</span>
           {details.map((detail) => (
             <span key={detail}> · {detail}</span>
           ))}

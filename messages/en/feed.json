@@ -199,6 +199,9 @@
     },
     "versus": {
       "completed": "Kept {champion} in “Track by track”"
+    },
+    "versusAlbums": {
+      "completed": "Kept {champion} in “Album by album”"
     }
   },
   "laminaOwn": {
@@ -218,6 +221,9 @@
     },
     "versus": {
       "completed": "Kept {champion} in “Track by track”"
+    },
+    "versusAlbums": {
+      "completed": "Kept {champion} in “Album by album”"
     }
   },
   "game": {

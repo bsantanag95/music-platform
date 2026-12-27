@@ -4,18 +4,19 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useVersusDraft } from "@/components/games/use-versus-draft";
 import { VersusCrossings, VersusPool } from "@/components/games/VersusBuilder";
+import { VersusDiscs } from "@/components/games/VersusDiscs";
 import type { BracketDetail } from "@/lib/api/schemas/laminas";
 import { VERSUS_SIDES, versusLanes } from "@/lib/brackets/versus";
 
 // Cambiar los cruces de «Canción por canción» antes de jugar (openspec: add-versus-albums, D6): lo mismo que en el alta, a partir de los guardados.
-// Los discos no se cambian: serían otro duelo.
+// Los dos lados no se cambian: serían otro duelo.
 
 export function VersusCrossingsEditor({ bracket, busy, onSave, onCancel }: { bracket: BracketDetail; busy: boolean; onSave: (targetIds: string[]) => Promise<boolean>; onCancel: () => void }) {
   const t = useTranslations("laminas.versus.edit");
   const tLaminas = useTranslations("laminas");
   const [saved] = useState(() => versusLanes(bracket.items.map((item) => item.target.id)));
   const sides = bracket.versus!;
-  const draft = useVersusDraft({ a: sides.a.id, b: sides.b.id }, saved);
+  const draft = useVersusDraft(sides.mode, { a: sides.a.id, b: sides.b.id }, saved);
   const changed = draft.targetIds.join() !== bracket.items.map((item) => item.target.id).join();
   return (
     <div className="flex flex-col gap-8 rounded-xl border border-ink-border p-4 sm:p-6">
@@ -25,6 +26,7 @@ export function VersusCrossingsEditor({ bracket, busy, onSave, onCancel }: { bra
           <section key={side} aria-label={sides[side].name} className="flex min-w-0 flex-col gap-3">
             <h3 className="font-display text-lg font-semibold text-paper">{sides[side].name}</h3>
             <VersusPool draft={draft} side={side} name={sides[side].name} tone={sides[side]} />
+            {sides.mode === "artistSongs" ? <VersusDiscs draft={draft} side={side} artistId={sides[side].id} name={sides[side].name} /> : null}
           </section>
         ))}
       </div>

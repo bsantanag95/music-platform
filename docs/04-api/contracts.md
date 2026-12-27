@@ -2597,8 +2597,12 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   primero (hasta 200). Otro `type` → `VALIDATION_ERROR`. Las dos rutas exigen sesión y solo leen datos públicos.
 - `POST /api/me/game-entrants` con `{ entityType: 'recording', albumId }` (`add-versus-albums`) → las canciones de la edición representativa de un disco, en su
   orden, con `durationSec` y `house` (la nota media de la casa) además de `score`. Si faltan las pistas, las trae de MusicBrainz y puede responder sus errores.
-- `GET /api/me/game-sources/versus?a=&b=` (`add-versus-albums`) → `{ versus: { id, title, plays } | null, tones: { a, b } }`: el duelo «Canción por canción»
-  público más jugado entre los dos discos, en cualquier orden, y el color de cada lado (`{ color, ink }`). Exige sesión. Discos repetidos o mal formados →
+- `POST /api/me/game-entrants` con `{ entityType: 'release-group', versusArtistId }` (`add-versus-artists`) → los discos principales de un artista, por año; con
+  `entityType: 'recording'`, hasta 10 canciones propuestas de los que tienen pistas guardadas (vacío si no hay ninguno). Con `{ entityType: 'recording', ids,
+  versus: true }`, esas canciones para editar los cruces. Las tres, y la de un disco, suman `house` y `artistIds` (los artistas acreditados); los discos, `ep`.
+- `GET /api/me/game-sources/versus?mode=&a=&b=` (`add-versus-albums`, `add-versus-artists`) → `{ versus: { id, title, plays } | null, tones: { a, b } }`: el duelo «Canción por canción»
+  público más jugado entre los dos discos o artistas, en cualquier orden y de ese `mode` (`albumSongs`, `artistSongs`, `artistAlbums`), y el color de cada lado
+  (`{ color, ink }`). Exige sesión. Ids repetidos o mal formados, u otro `mode` →
   `VALIDATION_ERROR`.
 - `GET /api/me/game-entrants/suggestions?type=` → `{ entrants }`, hasta 12 del tipo (`artist`, `release-group`, `recording`): lo mejor valorado y después los
   favoritos de quien pide, solo de la base propia. Otro `type` → `VALIDATION_ERROR`.
@@ -2622,9 +2626,10 @@ retirar, o carátula de hasta 250 px; sin imagen, iniciales sobre `color`; `imag
   `entryOrder?` (`random` por defecto, `strong_last` o `manual`). Con `instrument` u `official` → `VALIDATION_ERROR`. `BracketDetail.layout` y
   `BracketDetail.entryOrder` (nulo en los demás formatos) lo dicen; `items` va en el orden de entrada. El duelo *i* es `{ round: i, slot: 0 }`; cambiar uno borra
   todos los posteriores. `PUT …/seeds` → `VALIDATION_ERROR`; `PUT …/participants` vuelve a ordenar según `entryOrder`.
-- `layout: 'versus'` («Canción por canción», `add-versus-albums`, ADR 0099): `{ kind: 'bracket', layout: 'versus', title, entityType: 'recording', source: { type:
-  'versus', albumIds: { a, b }, targetIds } }`, con `targetIds` de a pares (A, B, A, B…), de 6 a 40. `VALIDATION_ERROR` si los discos son el mismo, si una canción
-  no es de su disco, está en los dos o se repite. `BracketDetail.versus` (nulo en los demás) trae los dos discos con su color y `tieSide`. El cruce *i* es
+- `layout: 'versus'` («Canción por canción», `add-versus-albums` y `add-versus-artists`, ADR 0099 y 0100): `{ kind: 'bracket', layout: 'versus', title, source: { type: 'versus',
+  mode, sideIds: { a, b }, targetIds } }`, con `targetIds` de a pares (A, B, A, B…), de 6 a 40. `mode` dice qué son los lados y los participantes:
+  `albumSongs` (discos, por canciones), `artistSongs` (artistas, por canciones) o `artistAlbums` (artistas, por discos). `VALIDATION_ERROR` si los lados son el
+  mismo, si un participante no es de su lado, es de los dos o se repite. `BracketDetail.versus` (nulo en los demás) trae `mode`, los dos lados con su color y `tieSide`. El cruce *i* es
   `{ round: 1, slot: i }` y cambiar uno no borra otros; `automatic: true` lo salta sin sumar. `PUT …/seeds` → `VALIDATION_ERROR`; `PUT …/participants` recibe los
   pares y puede cambiar cuántos son. `PUT …/picks` acepta `tieSide?` (`a` o `b`, también solo): sin empate con todo resuelto → `VALIDATION_ERROR`.
 - `PUT /api/me/cards/[id]/participants` con `{ targetIds }` (de 4 a 64, ids del catálogo en orden de siembra) → `200 { bracket }` (`add-bracket-byes`):

@@ -47,14 +47,23 @@
     "confirm": "Enfrentar",
     "how": {
       "title": "¿Cómo quieres que se vote?",
-      "songs": {
+      "albumSongs": {
         "title": "Canción por canción",
         "text": "Eliges los cruces y gana el disco que se lleve más."
+      },
+      "artistSongs": {
+        "title": "Canción por canción",
+        "text": "Eliges las canciones de cada uno y gana el que se lleve más cruces."
+      },
+      "artistAlbums": {
+        "title": "Disco por disco",
+        "text": "Una discografía contra la otra, con cada disco entero."
       },
       "whole": {
         "title": "El disco entero",
         "text": "Un solo voto por uno de los dos."
-      }
+      },
+      "wholeArtist": "El artista entero"
     },
     "pending": "Creando el duelo…",
     "missing": "No encontramos lo que quieres enfrentar.",
@@ -128,7 +137,7 @@
       },
       "versus": {
         "title": "Canción por canción",
-        "text": "Dos discos, canción contra canción: gana el que se lleva más cruces."
+        "text": "Dos discos o dos artistas, canción contra canción o disco contra disco."
       },
       "live": {
         "title": "Torneo en vivo",
@@ -157,7 +166,7 @@
         "empty": "Todavía no hay ninguno público. Puedes crear el primero."
       },
       "versus": {
-        "description": "Dos discos se enfrentan canción por canción. Gana el que se lleva más cruces.",
+        "description": "Dos discos o dos artistas se enfrentan canción por canción, o dos artistas disco por disco. Gana el que se lleva más cruces.",
         "empty": "Todavía no hay ninguno público. Puedes crear el primero."
       },
       "duels": {
@@ -247,6 +256,7 @@
         "brackets": "Cuadro",
         "winnerStays": "El que gana sigue",
         "versus": "Canción por canción",
+        "versusAlbums": "Disco por disco",
         "duels": "Enfrentamiento",
         "leagues": "Liga"
       },
@@ -442,6 +452,7 @@
       "bracket": "Cuadro",
       "winnerStays": "El que gana sigue",
       "versus": "Canción por canción",
+      "versusAlbums": "Disco por disco",
       "tier": "Tier list",
       "league": "Liga",
       "live": "En vivo",
@@ -585,21 +596,21 @@
       "live": "Crea un torneo en vivo",
       "league": "Crea una liga",
       "winnerStays": "Crea un «El que gana sigue»",
-      "versus": "Enfrenta dos discos canción por canción"
+      "versus": "Enfrenta dos discos o dos artistas"
     },
     "leads": {
       "bracket": "Tú eliges quién gana cada cruce.",
       "live": "Todos votan los mismos cruces a la vez.",
       "league": "Todos contra todos, y vota la comunidad.",
       "winnerStays": "Quien gana se queda y entra el siguiente.",
-      "versus": "Gana el disco que se lleva más cruces."
+      "versus": "Canción por canción o disco por disco. Gana el que se lleva más cruces."
     },
     "how": {
       "bracket": "Eliges los participantes, se arma el cuadro y decides el ganador cruce a cruce hasta el campeón.",
       "live": "Cada ronda queda abierta el tiempo que elijas. Al cerrar, avanzan los más votados, hasta el campeón.",
       "league": "Cada jornada abre sola, con un duelo por participante. Los votos arman la tabla de la temporada.",
       "winnerStays": "Eliges entre dos. Quien pierde se va y entra otro a retar a quien ganó, hasta que no queda nadie. Con 12 participantes son 11 duelos.",
-      "versus": "Eliges dos discos, qué canciones compiten y quién va contra quién. En cada cruce te quedas con una canción y su disco suma un punto. Con 12 cruces, gana el primero en pasar de 6."
+      "versus": "Eliges dos discos o dos artistas, qué compite y quién va contra quién. En cada cruce te quedas con uno y su lado suma un punto. Con 12 cruces, gana el primero en pasar de 6."
     },
     "type": "¿Qué se enfrenta?",
     "types": {
@@ -713,30 +724,46 @@
     "name": "Nombre",
     "suggestedLive": "Torneo de {kind}",
     "versus": {
-      "albums": "Los discos y sus canciones",
-      "albumsHelp": "Marca las canciones que compiten. Los interludios, las intros y las pistas de menos de un minuto y medio se proponen fuera, y vuelven con un toque. Una canción que está en los dos discos no compite.",
+      "mode": "Qué se enfrenta",
+      "modes": {
+        "albumSongs": "Dos discos, canción por canción",
+        "artistSongs": "Dos artistas, canción por canción",
+        "artistAlbums": "Dos artistas, disco por disco"
+      },
+      "sides": "{mode, select, artistAlbums {Los artistas y sus discos} artistSongs {Los artistas y sus canciones} other {Los discos y sus canciones}}",
+      "sidesHelp": "{mode, select, artistAlbums {Marca los discos que compiten: cada uno se vota entero. Están los principales de cada artista; los EP se proponen fuera y vuelven con un toque. Un disco de los dos no compite.} artistSongs {Empieza con hasta diez canciones de cada artista, de las mejor valoradas. Quita las que no quieras y agrega otras desde sus discos. Una canción de los dos no compite.} other {Marca las canciones que compiten. Los interludios, las intros y las pistas de menos de un minuto y medio se proponen fuera, y vuelven con un toque. Una canción que está en los dos discos no compite.}}",
       "side": {
-        "a": "Primer disco",
-        "b": "Segundo disco"
+        "a": "{mode, select, albumSongs {Primer disco} other {Primer artista}}",
+        "b": "{mode, select, albumSongs {Segundo disco} other {Segundo artista}}"
       },
       "search": {
-        "a": "Buscar el primer disco",
-        "b": "Buscar el segundo disco"
+        "a": "{mode, select, albumSongs {Buscar el primer disco} other {Buscar el primer artista}}",
+        "b": "{mode, select, albumSongs {Buscar el segundo disco} other {Buscar el segundo artista}}"
       },
       "changeAlbum": "Cambiar {name}",
-      "loading": "Trayendo sus canciones…",
-      "failed": "No se pudieron traer sus canciones.",
+      "loading": "{mode, select, artistAlbums {Trayendo sus discos…} other {Trayendo sus canciones…}}",
+      "failed": "{mode, select, artistAlbums {No se pudieron traer sus discos.} other {No se pudieron traer sus canciones.}}",
       "retry": "Reintentar",
-      "empty": "No tenemos las canciones de este disco. Elige otro.",
+      "empty": "{mode, select, artistAlbums {No tenemos discos de este artista. Elige otro.} artistSongs {Todavía no tenemos canciones de este artista. Abre un disco para elegirlas.} other {No tenemos las canciones de este disco. Elige otro.}}",
       "included": "<b>{count}</b> de {total} compiten",
-      "songsOf": "Canciones de {name}",
+      "discs": {
+        "open": "Agregar canciones de sus discos",
+        "close": "Cerrar los discos",
+        "loading": "Trayendo sus discos…",
+        "failed": "No se pudo traer.",
+        "none": "No tenemos discos de este artista.",
+        "noSongs": "No tenemos canciones suyas en este disco.",
+        "label": "Discos de {name}"
+      },
+      "songsOf": "{mode, select, artistAlbums {Discos de {name}} other {Canciones de {name}}}",
       "reasons": {
         "interlude": "Interludio",
         "intro": "Intro",
         "outro": "Outro",
         "skit": "Skit",
         "short": "Muy corta",
-        "shared": "Está en los dos discos"
+        "shared": "{mode, select, albumSongs {Está en los dos discos} other {Es de los dos artistas}}",
+        "ep": "EP"
       },
       "count": "Cuántos cruces",
       "fewer": "Un cruce menos",
@@ -744,18 +771,18 @@
       "max": "Máximo {max}",
       "arrange": "Cómo se arman",
       "arrangements": {
-        "order": "Por orden",
+        "order": "{mode, select, artistAlbums {Por año} other {Por orden}}",
         "strength": "Por fuerza",
         "random": "Al azar"
       },
       "crossings": "Los cruces",
-      "swapHint": "Para cambiar un cruce, toca dos canciones del mismo disco.",
-      "swapWith": "Toca otra canción del mismo disco para cambiarla por «{title}».",
+      "swapHint": "Para cambiar un cruce, toca {mode, select, artistAlbums {dos discos del mismo artista} artistSongs {dos canciones del mismo artista} other {dos canciones del mismo disco}}.",
+      "swapWith": "Toca {mode, select, artistAlbums {otro disco del mismo artista para cambiarlo} artistSongs {otra canción del mismo artista para cambiarla} other {otra canción del mismo disco para cambiarla}} por «{title}».",
       "cell": "{title}, cruce {number}",
       "cellSpare": "{title}, sin cruce",
       "spare": "Sin cruce",
       "suggestedTitle": "{a} contra {b}",
-      "previewEmpty": "Elige dos discos y aquí se arman los cruces.",
+      "previewEmpty": "{mode, select, albumSongs {Elige dos discos y aquí se arman los cruces.} other {Elige dos artistas y aquí se arman los cruces.}}",
       "existing": "Este duelo ya existe. {count, plural, =0 {Nadie lo jugó todavía.} one {Lo jugó # persona.} other {Lo jugaron # personas.}}",
       "playExisting": "Jugar ese"
     },
@@ -777,17 +804,17 @@
     },
     "status": {
       "artist": "Elige un artista",
-      "album": "Elige los dos discos",
+      "album": "{mode, select, albumSongs {Elige los dos discos} other {Elige los dos artistas}}",
       "instrument": "Elige un instrumento",
       "loading": "Trayendo su discografía…",
-      "loadingSongs": "Trayendo las canciones…",
+      "loadingSongs": "{mode, select, artistAlbums {Trayendo los discos…} other {Trayendo las canciones…}}",
       "failed": "No se pudo traer su discografía",
-      "failedSongs": "No se pudieron traer las canciones de {name}",
+      "failedSongs": "{mode, select, artistAlbums {No se pudieron traer los discos de {name}} other {No se pudieron traer las canciones de {name}}}",
       "name": "Ponle un nombre",
       "start": "Elige cuándo empieza",
       "startRange": "El inicio debe caer en los próximos 14 días",
       "missing": "{count, plural, one {Falta # participante} other {Faltan # participantes}}",
-      "missingSongs": "{count, plural, one {Falta # canción} other {Faltan # canciones}} de {name}",
+      "missingSongs": "{mode, select, artistAlbums {{count, plural, one {Falta # disco} other {Faltan # discos}} de {name}} other {{count, plural, one {Falta # canción} other {Faltan # canciones}} de {name}}}",
       "missingDivision": "{count, plural, one {Falta # participante} other {Faltan # participantes}} en {name}",
       "toSize": "Agrega {add} para llegar a {up}, o quita {remove} para quedar en {down}",
       "bracketFull": "Cuadro de {size}, completo",
@@ -814,7 +841,7 @@
       "live": "Cualquiera puede verlo y votar. Solo puedes tener un torneo en vivo en curso.",
       "league": "Cualquiera puede verla y votar. Puedes tener hasta {max} ligas en curso.",
       "winnerStays": "Nadie más lo ve hasta que lo publiques. Elegir ganadores no cambia tus notas ni vota en enfrentamientos.",
-      "versus": "Nadie más lo ve hasta que lo publiques. Elegir canciones no cambia tus notas ni vota en enfrentamientos."
+      "versus": "Nadie más lo ve hasta que lo publiques. Lo que elijas no cambia tus notas ni vota en enfrentamientos."
     },
     "submit": {
       "bracket": "Crear cuadro",

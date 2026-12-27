@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
 import { createDuel } from "@/lib/api/duels";
+import { VERSUS_MODES, versusSideType } from "@/lib/brackets/versus";
 import type { DuelEntityType } from "@/lib/duels";
 import { DuelEntitySearch } from "./DuelEntitySearch";
 
-// Creación de un duelo (openspec: add-tournaments-phase1, spec duel-page): un lado fijado y un buscador del mismo tipo para el otro. Entre dos discos se
-// pregunta antes cómo se vota (add-versus-albums): el disco entero, que es este duelo, o canción por canción, que sigue en su alta.
+// Creación de un duelo (openspec: add-tournaments-phase1, spec duel-page): un lado fijado y un buscador del mismo tipo para el otro. Entre dos discos
+// (add-versus-albums) o dos artistas (add-versus-artists) se pregunta antes cómo se vota: enteros, que es este duelo, o canción por canción o disco por disco,
+// que siguen en su alta.
 
 const OPTION = "flex w-full flex-col gap-0.5 rounded-lg border border-ink-border px-4 py-3.5 text-left transition-colors hover:border-amber disabled:opacity-60";
 
@@ -20,18 +22,18 @@ export function DuelCreator({ entityType, fixedId }: { entityType: DuelEntityTyp
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** El otro disco, a la espera de cómo se vota. */
-  const [album, setAlbum] = useState<string | null>(null);
+  /** El otro disco o artista, a la espera de cómo se vota. */
+  const [other, setOther] = useState<string | null>(null);
   const question = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (album) question.current?.focus();
-  }, [album]);
+    if (other) question.current?.focus();
+  }, [other]);
 
   function choose(otherId: string) {
     if (otherId === fixedId) return setError(t("sameEntity"));
     setError(null);
-    if (entityType === "release-group") setAlbum(otherId);
-    else void create(otherId);
+    if (entityType === "recording") void create(otherId);
+    else setOther(otherId);
   }
 
   async function create(otherId: string) {
@@ -49,17 +51,19 @@ export function DuelCreator({ entityType, fixedId }: { entityType: DuelEntityTyp
   return (
     <div className="flex flex-col gap-3">
       <DuelEntitySearch entityType={entityType} onPick={choose} confirmLabel={t("confirm")} pending={pending} pendingLabel={t("pending")} />
-      {album ? (
+      {other && entityType !== "recording" ? (
         <section aria-labelledby="versus-how" className="flex flex-col gap-3 rounded-xl border border-ink-border bg-ink-surface p-5">
           <h2 id="versus-how" ref={question} tabIndex={-1} className="font-display text-lg font-semibold text-paper outline-none">
             {t("how.title")}
           </h2>
-          <Link href={`/versus/new?a=${fixedId}&b=${album}`} className={OPTION}>
-            <span className="font-display text-[17px] font-semibold text-paper">{t("how.songs.title")}</span>
-            <span className="font-body text-[15px] text-paper-muted">{t("how.songs.text")}</span>
-          </Link>
-          <button type="button" disabled={pending} onClick={() => void create(album)} className={OPTION}>
-            <span className="font-display text-[17px] font-semibold text-paper">{t("how.whole.title")}</span>
+          {VERSUS_MODES.filter((mode) => versusSideType(mode) === entityType).map((mode) => (
+            <Link key={mode} href={`/versus/new?mode=${mode}&a=${fixedId}&b=${other}`} className={OPTION}>
+              <span className="font-display text-[17px] font-semibold text-paper">{t(`how.${mode}.title`)}</span>
+              <span className="font-body text-[15px] text-paper-muted">{t(`how.${mode}.text`)}</span>
+            </Link>
+          ))}
+          <button type="button" disabled={pending} onClick={() => void create(other)} className={OPTION}>
+            <span className="font-display text-[17px] font-semibold text-paper">{t(entityType === "artist" ? "how.wholeArtist" : "how.whole.title")}</span>
             <span className="font-body text-[15px] text-paper-muted">{t("how.whole.text")}</span>
           </button>
         </section>

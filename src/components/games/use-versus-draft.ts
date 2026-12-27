@@ -8,18 +8,22 @@ import {
   sharedSongs,
   swapSongs,
   VERSUS_MIN,
+  VERSUS_ARRANGEMENTS,
   VERSUS_SIDES,
   versusLimit,
   versusOutReason,
   versusSeeds,
+  withoutEps,
+  otherSide,
   type VersusArrangement,
+  type VersusMode,
   type VersusOutReason,
   type VersusSide,
   type VersusSong,
 } from "@/lib/brackets/versus";
-import { useAlbumSongs, type Discography } from "./use-entrants";
+import { useVersusEntrants, type Discography } from "./use-entrants";
 
-// Armar los cruces de «Canción por canción» (openspec: add-versus-albums, D5 y D6): qué canciones compiten, cuántos cruces hay y quién va contra
+// Armar los cruces de «Canción por canción» (openspec: add-versus-albums, D5 y D6; add-versus-artists, D4 a D6): qué canciones o discos compiten, cuántos cruces hay y quién va contra
 // quién. Lo comparten el alta y la edición antes de jugar. Las reglas son puras (`src/lib/brackets/versus.ts`); aquí solo vive lo que se eligió.
 
 export interface DraftSong extends VersusSong {
@@ -59,27 +63,46 @@ const toSong = (entrant: GameEntrant): VersusSong => ({
   house: entrant.house ?? null,
 });
 
-/** `initial`: los cruces ya guardados, al editarlos. */
-export function useVersusDraft(albumIds: Record<VersusSide, string | null>, initial?: Lanes) {
-  const sources = { a: useAlbumSongs(albumIds.a), b: useAlbumSongs(albumIds.b) };
-  /** Canciones a las que se les cambió la propuesta, por disco: cambiar de rival y volver no lo pierde. */
+/** Entre canciones de una discografía el orden no dice nada. */
+const arrangementsOf = (mode: VersusMode) => (mode === "artistSongs" ? VERSUS_ARRANGEMENTS.filter((value) => value !== "order") : VERSUS_ARRANGEMENTS);
+
+interface Settings {
+  mode: VersusMode;
+  wanted: number | null;
+  arrangement: VersusArrangement | null;
+}
+
+/** `ids`: los dos discos o artistas. `initial`: los cruces ya guardados, al editarlos. */
+export function useVersusDraft(mode: VersusMode, ids: Record<VersusSide, string | null>, initial?: Lanes) {
+  const sources = { a: useVersusEntrants(mode, ids.a, initial?.a), b: useVersusEntrants(mode, ids.b, initial?.b) };
+  /** Canciones agregadas desde los discos de un artista, por artista. */
+  const [added, setAdded] = useState<ReadonlyMap<string, GameEntrant[]>>(new Map());
+  /** Lo que se marcó o desmarcó contra la propuesta, por lado: cambiar de rival y volver no lo pierde. */
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
-  const [wanted, setWanted] = useState<number | null>(initial ? initial.a.length : null);
-  const [arrangement, setArrangement] = useState<VersusArrangement | null>(initial ? null : "order");
+  const [chosen, setChosen] = useState<Settings | null>(null);
+  // Cada modo empieza con lo suyo: lo elegido en uno no pasa al otro.
+  const settings: Settings = chosen?.mode === mode ? chosen : { mode, wanted: initial ? initial.a.length : null, arrangement: initial ? null : arrangementsOf(mode)[0]! };
+  const { wanted, arrangement } = settings;
   const [seed, setSeed] = useState(1);
-  const pair = `${albumIds.a}:${albumIds.b}`;
-  /** Los cruces cambiados a mano; valen para este par de discos. */
+  const pair = `${mode}:${ids.a}:${ids.b}`;
+  /** Los cruces cambiados a mano; valen para este par y este modo. */
   const [manual, setManual] = useState<{ pair: string; lanes: Lanes } | null>(initial ? { pair, lanes: initial } : null);
 
-  const shared = useMemo(() => sharedSongs(sources.a.entrants, sources.b.entrants), [sources.a.entrants, sources.b.entrants]);
+  const inBoth = useMemo(() => sharedSongs(sources.a.entrants, sources.b.entrants), [sources.a.entrants, sources.b.entrants]);
+  /** De dos discos, la que está en ambos; de dos artistas, lo que tiene crédito del otro. */
+  const isShared = (side: VersusSide, entrant: GameEntrant) => (mode === "albumSongs" ? inBoth.has(entrant.id) : Boolean(entrant.artistIds?.includes(ids[otherSide(side)] ?? "")));
 
   const pools = { a: poolOf("a"), b: poolOf("b") };
   function poolOf(side: VersusSide): DraftSong[] {
-    return sources[side].entrants.map((entrant) => {
+    const base = sources[side].entrants;
+    const extra = mode === "artistSongs" ? (added.get(ids[side] ?? "") ?? []).filter((entrant) => !base.some((known) => known.id === entrant.id)) : [];
+    const proposedDiscs = mode === "artistAlbums" ? withoutEps(base.filter((entrant) => !isShared(side, entrant))) : [];
+    return [...base, ...extra].map((entrant) => {
       const song = toSong(entrant);
-      const reason = shared.has(song.id) ? "shared" : versusOutReason(song);
-      const proposed = reason === null || Boolean(initial?.[side].includes(song.id));
-      return { ...song, reason, included: reason !== "shared" && proposed !== flipped.has(`${albumIds[side]}:${song.id}`) };
+      // Un disco se vota entero: ni su nombre ni su largo lo dejan fuera; ser un EP, sí.
+      const reason = isShared(side, entrant) ? "shared" : mode === "artistAlbums" ? (proposedDiscs.includes(entrant) ? null : "ep") : versusOutReason(song);
+      const proposed = reason === null || extra.includes(entrant) || Boolean(initial?.[side].includes(song.id));
+      return { ...song, reason, included: reason !== "shared" && proposed !== flipped.has(`${ids[side]}:${song.id}`) };
     });
   }
 
@@ -100,7 +123,15 @@ export function useVersusDraft(albumIds: Record<VersusSide, string | null>, init
   const crossings = Math.min(wanted ?? limit, limit);
   const sideOf = (side: VersusSide): DraftSide => ({ status: sources[side].status, retry: sources[side].retry, songs: pools[side], included: lanes[side].length, lane: lanes[side] });
 
+  function toggle(side: VersusSide, id: string) {
+    const key = `${ids[side]}:${id}`;
+    const next = new Set(flipped);
+    if (!next.delete(key)) next.add(key);
+    setFlipped(next);
+  }
+
   return {
+    mode,
     a: sideOf("a"),
     b: sideOf("b"),
     limit,
@@ -109,17 +140,21 @@ export function useVersusDraft(albumIds: Record<VersusSide, string | null>, init
     arrangement: own ? null : arrangement,
     ready: VERSUS_SIDES.every((side) => sources[side].status === "ready") && limit >= VERSUS_MIN,
     targetIds: versusSeeds(lanes.a, lanes.b, crossings),
-    toggle(side: VersusSide, id: string) {
-      const key = `${albumIds[side]}:${id}`;
-      const next = new Set(flipped);
-      if (!next.delete(key)) next.add(key);
-      setFlipped(next);
+    arrangements: arrangementsOf(mode),
+    toggle,
+    isShared,
+    /** Marca o desmarca una canción encontrada en un disco del artista. */
+    pick(side: VersusSide, entrant: GameEntrant) {
+      const artistId = ids[side];
+      if (!artistId) return;
+      if (pools[side].some((song) => song.id === entrant.id)) return toggle(side, entrant.id);
+      setAdded(new Map(added).set(artistId, [...(added.get(artistId) ?? []), entrant]));
     },
     /** En el máximo, sigue al máximo aunque después compitan más. */
-    setCrossings: (count: number) => setWanted(count >= limit ? null : Math.max(VERSUS_MIN, count)),
+    setCrossings: (count: number) => setChosen({ ...settings, wanted: count >= limit ? null : Math.max(VERSUS_MIN, count) }),
     arrange(next: VersusArrangement) {
       setManual(null);
-      setArrangement(next);
+      setChosen({ ...settings, arrangement: next });
       if (next === "random") setSeed(seed + 1);
     },
     swap: (side: VersusSide, first: number, second: number) => setManual({ pair, lanes: { ...lanes, [side]: swapSongs(lanes[side], first, second) } }),

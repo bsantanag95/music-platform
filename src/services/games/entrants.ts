@@ -7,10 +7,12 @@ import { db } from "@/db";
 import { favorite, rating } from "@/db/schema";
 import type { GameEntrant, GameEntrantsRequest } from "@/lib/api/schemas/games";
 import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
+import { ratingKey } from "@/lib/brackets/seed";
+import { proposeArtistSongs, withoutEps } from "@/lib/brackets/versus";
 import { resolveSides } from "@/services/duels/duels";
 import { discographySongs, discographyTargets, scoresOf, type BracketEntityType } from "@/services/laminas/brackets";
 import { houseScores } from "@/services/tournaments/recompute";
-import { albumSongs } from "@/services/tournaments/versus";
+import { albumSongs, creditedArtists, epsAmong, placedSongs, songDurations } from "@/services/tournaments/versus";
 import { awardEntrantIds } from "./award-sources";
 import { officialListEntrantIds } from "./list-sources";
 
@@ -28,17 +30,54 @@ async function describe(userId: string, entityType: BracketEntityType, ids: read
   });
 }
 
+/** Con lo que usa el alta de «Canción por canción»: la nota de la casa, los artistas acreditados y, en canciones, cuánto duran; en discos, si es un EP. */
+async function describeForVersus(userId: string, entityType: "release-group" | "recording", ids: readonly string[], durations?: ReadonlyMap<string, number | null>): Promise<GameEntrant[]> {
+  if (ids.length === 0) return [];
+  const [entrants, house, artists, lengths, eps] = await Promise.all([
+    describe(userId, entityType, ids),
+    houseScores(db, entityType, ids),
+    creditedArtists(entityType, ids),
+    durations ?? (entityType === "recording" ? songDurations(ids) : null),
+    entityType === "release-group" ? epsAmong(ids) : null,
+  ]);
+  return entrants.map((entrant) => ({
+    ...entrant,
+    ...(lengths ? { durationSec: lengths.get(entrant.id) ?? null } : {}),
+    ...(eps ? { ep: eps.has(entrant.id) } : {}),
+    house: house.get(entrant.id) ?? null,
+    artistIds: artists.get(entrant.id) ?? [],
+  }));
+}
+
+/** Las canciones con las que empieza un artista en un duelo (add-versus-artists, D4): solo de los discos con pistas guardadas, sin traer ninguno. */
+async function proposedSongs(userId: string, artistId: string): Promise<GameEntrant[]> {
+  const discs = await discographyTargets(artistId);
+  const eps = await epsAmong(discs);
+  const songs = await placedSongs(withoutEps(discs.map((id) => ({ id, ep: eps.has(id) }))).map((disc) => disc.id), artistId);
+  if (songs.length === 0) return [];
+  const ids = songs.map((song) => song.id);
+  const [own, house] = await Promise.all([scoresOf(userId, "recording", ids), houseScores(db, "recording", ids)]);
+  const proposed = proposeArtistSongs(songs.map((song) => ({ ...song, own: ratingKey(own.get(song.id) ?? null), house: house.get(song.id) ?? null })));
+  return describeForVersus(userId, "recording", proposed.map((song) => song.id), new Map(proposed.map((song) => [song.id, song.durationSec])));
+}
+
 /** Los participantes pedidos, en su orden y sin los que no existen, o los de la discografía de un artista. */
 export async function resolveEntrants(userId: string, input: GameEntrantsRequest): Promise<GameEntrant[]> {
-  if ("ids" in input) return describe(userId, input.entityType, [...new Set(input.ids.map((id) => id.toLowerCase()))]);
+  if ("ids" in input) {
+    const ids = [...new Set(input.ids.map((id) => id.toLowerCase()))];
+    return "versus" in input ? describeForVersus(userId, "recording", ids) : describe(userId, input.entityType, ids);
+  }
   if ("albumId" in input) {
     // Para «Canción por canción»: si el disco no tiene pistas guardadas se traen ahora, antes de abrir ninguna otra consulta.
     const songs = await albumSongs(input.albumId);
     if (songs.length === 0) return [];
     const ids = songs.map((song) => song.id);
-    const [entrants, house] = await Promise.all([describe(userId, "recording", ids), houseScores(db, "recording", ids)]);
     const durations = new Map(songs.map((song) => [song.id, song.durationSec]));
-    return entrants.map((entrant) => ({ ...entrant, durationSec: durations.get(entrant.id) ?? null, house: house.get(entrant.id) ?? null }));
+    return describeForVersus(userId, "recording", ids, durations);
+  }
+  if ("versusArtistId" in input) {
+    if (input.entityType === "release-group") return describeForVersus(userId, "release-group", await discographyTargets(input.versusArtistId));
+    return proposedSongs(userId, input.versusArtistId);
   }
   // De un premio o de una lista oficial (add-tournament-entrant-sources): en el orden de la fuente, con tope.
   if ("awardEditionIds" in input) return describe(userId, input.entityType, (await awardEntrantIds(input.entityType, input.awardEditionIds, input.winnersOnly ?? false)).slice(0, DISCOGRAPHY_ENTRANTS_MAX));

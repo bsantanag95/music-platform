@@ -2377,7 +2377,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/games.ts:9"
+        "src/lib/api/games.ts:10"
       ]
     },
     {
@@ -2390,7 +2390,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/games.ts:18"
+        "src/lib/api/games.ts:19"
       ]
     },
     {
@@ -2407,8 +2407,8 @@
         }
       ],
       "callers": [
-        "src/lib/api/games.ts:23",
-        "src/lib/api/games.ts:29"
+        "src/lib/api/games.ts:24",
+        "src/lib/api/games.ts:30"
       ]
     },
     {
@@ -2421,7 +2421,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/games.ts:33"
+        "src/lib/api/games.ts:34"
       ]
     },
     {
@@ -2434,7 +2434,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/games.ts:38"
+        "src/lib/api/games.ts:39"
       ]
     },
     {

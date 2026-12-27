@@ -21,7 +21,7 @@
 // «El que gana sigue» (add-winner-stays-format, ADR 0098): el mismo cuadro con formato `w4`…`w64`. La posición es el orden de entrada, que se
 // decide al crear (`entry_order`) y es igual para todo el torneo: no hay siembra que reordenar.
 //
-// «Canción por canción» (add-versus-albums, ADR 0099): `v3`…`v20`, dos discos que se enfrentan en varios cruces independientes. Los participantes
+// «Canción por canción» (add-versus-albums, ADR 0099): `v3`…`v20`, dos discos (o dos artistas, add-versus-artists) que se enfrentan en varios cruces independientes. Los participantes
 // van de a pares y son los del torneo: no hay siembra que reordenar. Saltar un cruce se guarda como elección automática, y con empate la persona
 // dice con quién se queda (`tie_side`), que no es un voto.
 //
@@ -50,7 +50,7 @@ import {
   type BracketSize,
 } from "@/lib/brackets/seed";
 import { proposeSeeds } from "@/lib/brackets/proposed-seeds";
-import { VERSUS_MAX, VERSUS_MIN, versusState, type VersusSide } from "@/lib/brackets/versus";
+import { VERSUS_MAX, VERSUS_MIN, versusEntryType, versusSideType, versusState, type VersusMode, type VersusSide } from "@/lib/brackets/versus";
 import { entrySequence, WINNER_STAYS_MAX, type EntryOrder } from "@/lib/brackets/winner-stays";
 import { duelSideColor, nameInitials } from "@/lib/duels";
 import type { Instrument } from "@/lib/musicians";
@@ -66,7 +66,7 @@ import { isCuratorAccount } from "@/services/laminas/official-account";
 import { listItems, normalizeTitle, type UserListItemEntry } from "@/services/lists/lists";
 import { applyItemPlacements } from "@/services/lists/reorder";
 import { recomputeTournament } from "@/services/tournaments/recompute";
-import { requireVersusSongs, versusSidesOf, type VersusSides } from "@/services/tournaments/versus";
+import { requireVersusEntries, storedVersusSides, versusSidesOf, type VersusSides } from "@/services/tournaments/versus";
 import { resolveNewContentAudience } from "@/services/social/default-audience";
 import type { Audience } from "@/services/social/types";
 
@@ -427,35 +427,38 @@ export async function createBracket(
 }
 
 /**
- * Crea un duelo «Canción por canción» entre dos discos (add-versus-albums). `targetIds` son las canciones de a pares (A, B, A, B…), ya armadas
- * por quien crea: aquí solo se comprueba que cada una sea de su disco. Nace privado, como cualquier cuadro.
+ * Crea un duelo «Canción por canción» entre dos discos (add-versus-albums) o dos artistas (add-versus-artists), que también pueden competir disco por
+ * disco. `targetIds` son los participantes de a pares (A, B, A, B…), ya armados por quien crea: aquí solo se comprueba que cada uno sea de su lado.
+ * Nace privado, como cualquier cuadro.
  */
-export async function createVersus(ownerId: string, params: { title: string; sides: Record<VersusSide, string>; targetIds: readonly string[] }): Promise<BracketDetail> {
+export async function createVersus(ownerId: string, params: { title: string; mode: VersusMode; sides: Record<VersusSide, string>; targetIds: readonly string[] }): Promise<BracketDetail> {
   const sides = { a: params.sides.a.toLowerCase(), b: params.sides.b.toLowerCase() };
   const targetIds = params.targetIds.map((targetId) => targetId.toLowerCase());
-  if (sides.a === sides.b) throw invalid("Un duelo necesita dos discos distintos");
+  if (sides.a === sides.b) throw invalid("Un duelo necesita dos lados distintos");
+  const entityType = versusEntryType(params.mode);
+  const sideKey = versusSideType(params.mode) === "artist" ? "artistId" : "releaseGroupId";
   const size = versusSize(targetIds);
-  await requireVersusSongs(sides, targetIds);
+  await requireVersusEntries(params.mode, sides, targetIds);
   const created = await db.transaction(async (tx) => {
-    const [made] = await tx.insert(tournament).values({ entityType: "recording", size, format: "versus" }).returning({ id: tournament.id });
+    const [made] = await tx.insert(tournament).values({ entityType, size, format: "versus" }).returning({ id: tournament.id });
     if (!made) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear el torneo");
     await tx.insert(tournamentSide).values([
-      { tournamentId: made.id, side: "a", releaseGroupId: sides.a },
-      { tournamentId: made.id, side: "b", releaseGroupId: sides.b },
+      { tournamentId: made.id, side: "a", [sideKey]: sides.a },
+      { tournamentId: made.id, side: "b", [sideKey]: sides.b },
     ]);
-    await tx.insert(tournamentEntry).values(targetIds.map((recordingId, index) => ({ tournamentId: made.id, seed: index + 1, recordingId })));
-    const row = await insertBracket(tx, ownerId, { title: params.title, entityType: "recording", size, layout: "versus", tournamentId: made.id, targetIds, audience: "private" });
+    await tx.insert(tournamentEntry).values(targetIds.map((targetId, index) => ({ tournamentId: made.id, seed: index + 1, [ITEM_COLUMN[entityType]]: targetId })));
+    const row = await insertBracket(tx, ownerId, { title: params.title, entityType, size, layout: "versus", tournamentId: made.id, targetIds, audience: "private" });
     await tx.update(tournament).set({ originListId: row.id }).where(eq(tournament.id, made.id));
     return row;
   });
   return buildBracketDetail(created, { forOwner: true });
 }
 
-/** Los participantes de un duelo canción por canción, comprobados: sin repetidas y de 3 a 20 cruces completos. */
+/** Los participantes de un duelo canción por canción, comprobados: sin repetidos y de 3 a 20 cruces completos. */
 function versusSize(targetIds: readonly string[]): number {
-  if (new Set(targetIds).size !== targetIds.length) throw invalid("Una canción no puede repetirse");
+  if (new Set(targetIds).size !== targetIds.length) throw invalid("Un participante no puede repetirse");
   const size = fittingBracketSize(targetIds.length, "versus");
-  if (!size) throw invalid(`Un duelo tiene de ${VERSUS_MIN} a ${VERSUS_MAX} cruces, cada uno con una canción de cada disco`);
+  if (!size) throw invalid(`Un duelo tiene de ${VERSUS_MIN} a ${VERSUS_MAX} cruces, cada uno con un participante de cada lado`);
   return size;
 }
 
@@ -697,9 +700,8 @@ export async function setBracketParticipants(id: string, ownerId: string, target
   if (!kind?.instrument) await assertTargets(owned.entityType as BracketEntityType, given);
   if (bracketLayoutOf(owned.laminaFormat as BracketFormat) === "versus") {
     versusSize(given);
-    const albums = await db.select({ side: tournamentSide.side, id: tournamentSide.releaseGroupId }).from(tournamentSide).where(eq(tournamentSide.tournamentId, owned.tournamentId!));
-    const albumOf = (side: VersusSide) => albums.find((album) => album.side === side)?.id ?? "";
-    await requireVersusSongs({ a: albumOf("a"), b: albumOf("b") }, given);
+    const { mode, sides } = await storedVersusSides(owned.tournamentId!);
+    await requireVersusEntries(mode, sides, given);
   }
   const ids = kind?.entryOrder ? await entryOrderOf(ownerId, owned.entityType as BracketEntityType, given, kind.entryOrder) : given;
   const added = await db.transaction(async (tx) => {

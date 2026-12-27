@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveGameEntrants, suggestGameEntrants } from "@/lib/api/games";
-import type { GameEntrant } from "@/lib/api/schemas/games";
+import type { GameEntrant, GameEntrantsRequest } from "@/lib/api/schemas/games";
+import type { VersusMode } from "@/lib/brackets/versus";
 import type { DuelEntityType } from "@/lib/duels";
 import { GAME_ENTRANTS_MAX_IDS } from "@/lib/games/limits";
 import { withDetails, type Entrant } from "./entrants";
@@ -82,19 +83,32 @@ export interface Discography {
 }
 
 /** Los discos o canciones de un artista. La primera vez que alguien lo pide puede tardar: su discografía se trae en ese momento. */
-export const useDiscography = (entityType: "release-group" | "recording", artistId: string | null) => useEntrantSource(entityType, "artistId", artistId);
+export const useDiscography = (entityType: "release-group" | "recording", artistId: string | null) => useEntrantSource(artistId && { entityType, artistId });
 
 /** Las canciones de un disco en su orden (openspec: add-versus-albums). También pueden traerse en ese momento. */
-export const useAlbumSongs = (albumId: string | null) => useEntrantSource("recording", "albumId", albumId);
+export const useAlbumSongs = (albumId: string | null) => useEntrantSource(albumId && { entityType: "recording", albumId });
 
-function useEntrantSource(entityType: "release-group" | "recording", from: "artistId" | "albumId", id: string | null): Discography {
+/**
+ * Con qué se arma un lado de «Canción por canción» (openspec: add-versus-artists, D4 y D5): las canciones del disco, los discos del artista o las canciones que
+ * se proponen de él. Al editar, `saved` son las que ya compiten: de un artista se parte de esas y no de la propuesta.
+ */
+export function useVersusEntrants(mode: VersusMode, id: string | null, saved?: readonly string[]): Discography {
+  let input: GameEntrantsRequest | null = null;
+  if (id && mode === "albumSongs") input = { entityType: "recording", albumId: id };
+  else if (id && mode === "artistSongs" && saved) input = { entityType: "recording", ids: [...saved], versus: true };
+  else if (id) input = { entityType: mode === "artistAlbums" ? "release-group" : "recording", versusArtistId: id };
+  return useEntrantSource(input);
+}
+
+function useEntrantSource(input: GameEntrantsRequest | null | ""): Discography {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const key = `${entityType}:${id}:${attempt}`;
+  const request = input ? JSON.stringify(input) : null;
+  const key = `${request}:${attempt}`;
   useEffect(() => {
-    if (!id) return;
+    if (!request) return;
     const controller = new AbortController();
-    resolveGameEntrants(from === "albumId" ? { entityType: "recording", albumId: id } : { entityType, artistId: id }, controller.signal).then(
+    resolveGameEntrants(JSON.parse(request) as GameEntrantsRequest, controller.signal).then(
       (entrants) => {
         if (!controller.signal.aborted) setLoaded({ key, entrants });
       },
@@ -103,10 +117,10 @@ function useEntrantSource(entityType: "release-group" | "recording", from: "arti
       },
     );
     return () => controller.abort();
-  }, [entityType, from, id, key]);
-  const current = id && loaded?.key === key ? loaded : null;
+  }, [request, key]);
+  const current = request && loaded?.key === key ? loaded : null;
   return {
-    status: !id ? "artist" : !current ? "loading" : current.entrants ? "ready" : "failed",
+    status: !request ? "artist" : !current ? "loading" : current.entrants ? "ready" : "failed",
     entrants: current?.entrants ?? NONE,
     retry: () => setAttempt(attempt + 1),
   };
