@@ -37,10 +37,10 @@ respetar la visibilidad de cada objeto y MUST NOT incluir tier lists ni Tops.
 
 ### Requirement: Crear desde Torneos
 
-Torneos SHALL ofrecer en la portada y en sus vistas un único acceso "Crear" con cinco opciones, cada una con una línea que la explica: cuadro, «El que
-gana sigue», torneo en vivo, liga y enfrentamiento. El menú MUST operarse con teclado y cerrarse con Escape. Cada opción MUST llevar a su propio editor: cuadro, a
-`/brackets/new`; «El que gana sigue», a `/winner-stays/new`; en vivo, a `/live/new`; liga, a `/leagues/new`; enfrentamiento, a `/duels/new`, que pide elegir el primer lado. Sin sesión,
-las cinco MUST llevar a entrar.
+Torneos SHALL ofrecer en la portada y en sus vistas un único acceso "Crear" con seis opciones, cada una con una línea que la explica: cuadro, «El que
+gana sigue», «Canción por canción», torneo en vivo, liga y enfrentamiento. El menú MUST operarse con teclado y cerrarse con Escape. Cada opción MUST llevar a su propio editor: cuadro, a
+`/brackets/new`; «El que gana sigue», a `/winner-stays/new`; «Canción por canción», a `/versus/new`; en vivo, a `/live/new`; liga, a `/leagues/new`; enfrentamiento, a `/duels/new`, que pide elegir el primer lado. Sin sesión,
+las seis MUST llevar a entrar.
 
 #### Scenario: Sin sesión
 - **WHEN** alguien sin sesión elige "Cuadro"
@@ -58,11 +58,15 @@ las cinco MUST llevar a entrar.
 - **WHEN** alguien con sesión elige "El que gana sigue"
 - **THEN** llega a `/winner-stays/new` con solo ese formulario
 
+#### Scenario: Canción por canción
+- **WHEN** alguien con sesión elige "Canción por canción"
+- **THEN** llega a `/versus/new` con solo ese formulario
+
 ### Requirement: Vistas por tipo de Torneos
 
-El sistema SHALL ofrecer una vista pública con el listado completo de cada tipo: cuadros (`/tournaments/brackets`), «El que gana sigue» (`/tournaments/winner-stays`), en vivo (`/live`),
-enfrentamientos (`/duels`) y ligas (`/leagues`). La portada y las cinco vistas MUST compartir unas pestañas hechas de enlaces, en el orden Todo,
-En vivo, Cuadros, El que gana sigue, Enfrentamientos y Ligas, con la actual marcada con `aria-current="page"`. Cada vista MUST
+El sistema SHALL ofrecer una vista pública con el listado completo de cada tipo: cuadros (`/tournaments/brackets`), «El que gana sigue» (`/tournaments/winner-stays`), «Canción por canción» (`/tournaments/versus`), en vivo (`/live`),
+enfrentamientos (`/duels`) y ligas (`/leagues`). La portada y las seis vistas MUST compartir unas pestañas hechas de enlaces, en el orden Todo,
+En vivo, Cuadros, El que gana sigue, Canción por canción, Enfrentamientos y Ligas, con la actual marcada con `aria-current="page"`. Cada vista MUST
 usar la lista de torneos limitada a su formato, con sus mismos filtros, orden y páginas de 24 con `?page=`. Un valor inválido MUST tratarse como el
 predeterminado y una página más allá de la última MUST mostrar la última. Las pestañas MUST mostrar cuántos torneos hay de cada formato con los
 filtros puestos, destacados incluidos, y MUST conservar esos filtros en sus enlaces. Una vista sin ningún torneo MUST decirlo y ofrecer crear.
@@ -90,6 +94,10 @@ filtros puestos, destacados incluidos, y MUST conservar esos filtros en sus enla
 #### Scenario: El que gana sigue
 - **WHEN** hay 5 cuadros y 2 torneos «El que gana sigue» con página
 - **THEN** la vista Cuadros muestra solo los 5, la de «El que gana sigue» los 2, y cada pestaña dice su número
+
+#### Scenario: Canción por canción
+- **WHEN** hay 3 torneos «Canción por canción» con página
+- **THEN** su vista muestra solo esos 3, y la de Cuadros no los incluye
 
 ### Requirement: Dirección anterior de Jugar
 
