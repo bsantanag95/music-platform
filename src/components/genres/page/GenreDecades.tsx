@@ -22,7 +22,7 @@ export function GenreDecades({ slug, params, decades }: GenreDecadesProps) {
   return (
     <section aria-labelledby="genre-decades-heading" className="flex w-full flex-col gap-5">
       <SectionHeading id="genre-decades-heading" size="md" title={t("heading")} />
-      <ul aria-labelledby="genre-decades-heading" className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6 lg:grid-cols-8">
+      <ul aria-labelledby="genre-decades-heading" className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6 lg:auto-cols-[minmax(0,9rem)] lg:grid-flow-col lg:grid-cols-none">
         {decades.map(({ decade, album }) => (
           <li key={decade}>
             <Link

@@ -2,7 +2,7 @@
 // son constantes de servicio. Los umbrales de elegibilidad se reutilizan de Explorar y del bloque de
 // comunidad del álbum para que una misma regla no exista dos veces.
 
-import { MIN_ALBUMS_FOR_SECTION, MIN_RATINGS_PER_ALBUM, RAIL_SIZE } from "@/services/discovery/constants";
+import { MIN_ALBUMS_FOR_SECTION, MIN_RATINGS_PER_ALBUM } from "@/services/discovery/constants";
 import { COMMUNITY_MIN_COUNT } from "@/services/catalog/album-community-shared";
 
 export { MIN_ALBUMS_FOR_SECTION, MIN_RATINGS_PER_ALBUM, COMMUNITY_MIN_COUNT };
@@ -12,9 +12,6 @@ export const GENRE_LIST_MIN_ALBUMS = 3;
 
 /** "Por década" solo con álbumes de estudio en al menos tantas décadas. */
 export const GENRE_DECADES_MIN = 2;
-
-/** Tope de cada riel del Resumen (igual que los rieles de Explorar). */
-export const GENRE_RAIL_SIZE = RAIL_SIZE;
 
 /** Discos en «Por dónde empezar» (openspec: modernize-genre-page). */
 export const GENRE_START_SIZE = 6;

@@ -78,19 +78,20 @@ servicio los aplica, la interfaz nunca recibe una cifra bajo el mínimo):
 |---|---|---|
 | Subgéneros | ver "Subgéneros y relacionados" | subgéneros con música |
 | Por dónde empezar | hasta 6 discos de estudio, uno por artista, con su motivo (ver "Discos que presentan el género") | con discos de estudio |
-| Novedades | estudio y single/EP por año descendente (no usa la ventana de 90 días de Explorar: un género tiene poco catálogo) | siempre que haya |
 | Para descubrir | hasta 8 artistas con discografía corta y debut conocido, sin los que ya conoces (ver "Descubrir artistas") | desde 4 elegibles |
-| Artistas | 8 tarjetas con foto, "N álbumes del género", disco destacado y, con sesión, Seguir | siempre que haya |
+| Artistas | hasta 8 con foto (o la carátula de respaldo) y nombre: los de la portada y, tras ellos, los siguientes en el orden de los subgéneros. Sin cantidades ni «Seguir», que están en la pestaña | siempre que haya |
 | Listas de la comunidad | carrusel de hasta 6 | listas con ≥ 3 álbumes del género |
 | Reseñas recientes | las 5 últimas reseñas visibles | siempre que haya |
 | Tu huella | solo con sesión | ver abajo |
 | Por década | una carátula por década, de la más antigua a la más reciente; enlaza a Álbumes con esa década y solo estudio | desde 2 décadas con discos de estudio |
 | Viene de / Géneros cercanos | relacionados, ver abajo | siempre que haya |
 | Sobre el género | primer párrafo de Wikipedia (~600 caracteres, en límite de oración), resto tras "Leer más", atribución | solo si hay texto sincronizado |
-| Créditos de las fotos | autor y licencia de los retratos de la portada y de los subgéneros (`PhotoCredits`, plegado) | si hay alguna foto |
+| Créditos de las fotos | autor y licencia de todas las fotos del Resumen: portada, subgéneros, artistas y «Para descubrir» (`PhotoCredits`, plegado) | si hay alguna foto |
 
-Cada riel tiene "Ver todo →" hacia su pestaña. Todo va en una sola columna, en este orden: Subgéneros, Por dónde empezar, Tu huella, Novedades, Por década,
+Cada riel tiene "Ver todo →" hacia su pestaña. Todo va en una sola columna, en este orden: Subgéneros, Por dónde empezar, Tu huella, Por década,
 Artistas, Para descubrir, Listas, Reseñas, Viene de, Sobre el género y Créditos.
+
+No hay riel de novedades: eran casi todos singles. Siguen en Álbumes con `orden=recientes`.
 
 Todo disco de la página lleva el nombre de su artista principal, resuelto en una consulta por sección; sin artista, no hay línea.
 
@@ -255,6 +256,20 @@ vez de `albumInGenreTree` (`EXISTS` correlacionado): con 19 reseñas el planific
 a evaluar la vista entera por cada fila (265–371 ms); materializado, 55–75 ms. Si algún día el presupuesto no se
 cumple: primero evaluar el subárbol una sola vez por request y, solo con una medición que lo justifique, cachear los
 agregados públicos 5 minutos (`unstable_cache`); no una vista materializada.
+
+`modernize-genre-page` comparado con la versión anterior (2026-12-27, dos builds de producción sobre la base de scratch, mediana de 12 visitas alternadas):
+
+| Página | Antes: total · consultas | Ahora: total · consultas |
+|---|---|---|
+| Resumen de rock | 434 ms · 30 | 294 ms · 25 |
+| Resumen de electrónica | 319 ms · 28 | 251 ms · 22 |
+| Resumen de punk | 237 ms · 34 | 238 ms · 30 |
+| Álbumes (rock) | 279 ms · 18 | 159 ms · 10 |
+| Artistas (rock) | 429 ms · 20 | 238 ms · 11 |
+| Subgéneros (rock) | no existía | 56 ms · 7 |
+
+El primer byte baja de 84–170 ms a 31–63 ms: el árbol en memoria reemplaza los conteos recursivos de la cabecera. La primera visita tras arrancar, sin
+nada en memoria, cuesta lo mismo que antes. El HTML del Resumen crece entre 25 y 48 KB.
 
 ## Selector de géneros del perfil
 

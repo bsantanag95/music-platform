@@ -19,7 +19,6 @@ import {
   listNewAlbums,
   listNewReleases,
   listPopularSection,
-  listRecentByYear,
   listTopRated,
   listUpcomingAlbums,
   listUpcomingReleases,
@@ -349,13 +348,6 @@ describe("próximos lanzamientos", () => {
 
   it("el listado rechaza una página inválida", async () => {
     await expect(listUpcomingAlbums(0)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
-  });
-});
-
-describe("listRecentByYear", () => {
-  it("conserva la lógica por año del riel de género, sin umbral", async () => {
-    mocks.db.select.mockReturnValue(chain([albumRow("g0")]));
-    await expect(listRecentByYear(12)).resolves.toHaveLength(1);
   });
 });
 

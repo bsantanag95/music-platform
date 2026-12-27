@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { GenreArtist } from "@/services/genres/artists";
 import { genrePageHref, type GenrePageParams } from "@/services/genres/page-params";
 import { GenreArtistGrid } from "./GenreArtistCard";
@@ -32,18 +32,14 @@ export function GenreDiscoverRail({ slug, params, artists, authenticated }: Genr
   });
 
   return (
-    <section aria-labelledby="genre-discover-heading" className="flex w-full flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex flex-col">
-          <h2 id="genre-discover-heading" className="font-display text-xl text-paper">
-            {t("discoverHeading")}
-          </h2>
-          {authenticated && <p className="font-data text-xs text-paper-muted">{t("discoverSubtitle")}</p>}
-        </div>
-        <Link href={seeAll} className="font-data text-sm text-amber underline-offset-2 hover:underline">
-          {t("seeAll")} →
-        </Link>
-      </div>
+    <section aria-labelledby="genre-discover-heading" className="flex w-full flex-col gap-5">
+      <SectionHeading
+        id="genre-discover-heading"
+        size="md"
+        title={t("discoverHeading")}
+        description={authenticated ? t("discoverSubtitle") : undefined}
+        seeAll={{ href: seeAll, label: t("seeAll") }}
+      />
       <GenreArtistGrid artists={artists} authenticated={authenticated} />
     </section>
   );

@@ -24,6 +24,16 @@ describe("buildFaces", () => {
   });
 });
 
+describe("artistas del Resumen", () => {
+  it("empiezan por los de la cabecera y siguen en su orden, sin repetir y hasta ocho", () => {
+    const rows = Array.from({ length: 8 }, (_, i) => row("rock", `r${i + 1}`, i + 1, i + 1, i !== 0));
+    const { hero, leading } = buildFaces("rock", [portrait("stones"), portrait("r3")], [...rows, row("otro", "ajeno", 1)]);
+    expect(hero.map((p) => p.id)).toEqual(["stones", "r3", "r2"]);
+    expect(leading.map((a) => a.id)).toEqual(["stones", "r3", "r2", "r1", "r4", "r5", "r6", "r7"]);
+    expect(leading.find((a) => a.id === "r1")?.portrait).toBeNull();
+  });
+});
+
 describe("assignCardPortraits", () => {
   it("usa al primero con foto utilizable", () => {
     expect(assignCardPortraits([[artist("a", false), artist("b")]]).map((p) => p?.id)).toEqual(["b"]);

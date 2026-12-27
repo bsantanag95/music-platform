@@ -24,7 +24,7 @@ vi.mock("./read", () => ({
   genreWithDescendants: () => ({ queryChunks: [] }),
 }));
 
-const { listGenreArtists, listGenreArtistFacets } = await import("./artists");
+const { listGenreArtists, listGenreArtistFacets, listOverviewArtists } = await import("./artists");
 const dialect = new PgDialect();
 const flat = (text: string) => text.replace(/\s+/g, " ");
 const render = (index: number) => {
@@ -64,6 +64,7 @@ describe("listGenreArtists: página y marcas", () => {
       name: "Artista a",
       type: "group",
       photoUrl: null,
+      imageCredit: null,
       coverUrl: null,
       albumCount: 5,
       discographyComplete: true,
@@ -252,6 +253,23 @@ describe("listGenreArtists: órdenes", () => {
     expect(sql).toContain("(c.category = 'studio') DESC, rated.avg DESC NULLS LAST, popular.pos ASC NULLS LAST, c.year ASC NULLS LAST");
     expect(params).toContain(3);
     expect(params).toContain("{popular-1}");
+  });
+});
+
+describe("listOverviewArtists", () => {
+  it("suma respaldo y estado, conserva el orden y descarta a quien ya no existe", async () => {
+    const credit = { author: "A", license: "CC0", sourceUrl: "x", licenseUrl: null };
+    const portrait = { id: "a", name: "A", photoUrl: "/a.webp", focus: null, imageCredit: credit };
+    covers.resolve.mockResolvedValue(new Map([["b", { thumbUrl: "/b-250.jpg" }]]));
+    state.results = [[{ id: "b", complete: false, has_mbid: true }, { id: "a", complete: true, has_mbid: true }]];
+    const artists = await listOverviewArtists([{ id: "a", name: "A", portrait }, { id: "b", name: "B", portrait: null }, { id: "c", name: "C", portrait: null }]);
+    expect(covers.resolve).toHaveBeenCalledWith(["b", "c"]);
+    expect(artists.map((a) => [a.id, a.coverUrl, a.discographyComplete])).toEqual([["a", null, true], ["b", "/b-250.jpg", false]]);
+  });
+
+  it("sin artistas no consulta", async () => {
+    await expect(listOverviewArtists([])).resolves.toEqual([]);
+    expect(state.queries).toHaveLength(0);
   });
 });
 

@@ -5,6 +5,7 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 import { parseGenreParams } from "@/services/genres/page-params";
 import { GenreArtistCard } from "./GenreArtistCard";
+import { GenreArtistFaces } from "./GenreArtistFaces";
 import { GenreDecades } from "./GenreDecades";
 import { GenreHeader, primaryFamily } from "./GenreHeader";
 import { GenrePagination } from "./GenrePagination";
@@ -110,6 +111,20 @@ describe("GenreDecades", () => {
 
   it("sin décadas no renderiza nada", () => {
     const { container } = renderWithIntl(<GenreDecades slug="shoegaze" params={params} decades={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("GenreArtistFaces", () => {
+  it("muestra a cada artista enlazado, sin cantidades, y «Ver todos»", () => {
+    const base = { portrait: null, coverUrl: null, discographyComplete: false, hasMbid: true };
+    renderWithIntl(<GenreArtistFaces seeAllHref="/genre/rock?tab=artists" artists={[{ ...base, id: "a1", name: "Queen" }, { ...base, id: "a2", name: "Yes" }]} />);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Queen", "Yes"]);
+    expect(screen.getByRole("link", { name: /Ver todos/ })).toHaveAttribute("href", "/es/genre/rock?tab=artists");
+  });
+
+  it("sin artistas no renderiza nada", () => {
+    const { container } = renderWithIntl(<GenreArtistFaces seeAllHref="/x" artists={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

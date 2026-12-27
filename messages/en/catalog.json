@@ -1755,10 +1755,6 @@
         "seeAll": "See all",
         "honor": "{award}, {year}"
       },
-      "rails": {
-        "newReleasesHeading": "New releases",
-        "seeAll": "See all"
-      },
       "decades": {
         "heading": "By decade",
         "label": "{decade}s",

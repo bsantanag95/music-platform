@@ -4,7 +4,7 @@ import { parseGenreParams } from "@/services/genres/page-params";
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
-  news: vi.fn(),
+  overview: vi.fn(),
   artists: vi.fn(),
   facets: vi.fn(),
   discover: vi.fn(),
@@ -24,9 +24,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next-intl/server", () => ({ getTranslations: async () => Object.assign((key: string, values?: { award: string; year: string }) => (values ? `${values.award}, ${values.year}` : key), { has: (key: string) => key === "names.grammy" }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }));
-vi.mock("@/services/genres/rails", () => ({ getGenreNewReleases: mocks.news }));
 vi.mock("@/services/genres/records", () => ({ getGenreStart: mocks.start, listGenreDecadeCovers: vi.fn() }));
-vi.mock("@/services/genres/artists", () => ({ listGenreArtists: mocks.artists, listGenreArtistFacets: mocks.facets }));
+vi.mock("@/services/genres/artists", () => ({ listOverviewArtists: mocks.overview, listGenreArtists: mocks.artists, listGenreArtistFacets: mocks.facets }));
 vi.mock("@/services/genres/artist-discovery", () => ({
   getGenreDiscoverArtists: mocks.discover,
   getGenreDiscoverCompletionCandidates: mocks.candidates,
@@ -62,7 +61,7 @@ vi.mock("@/components/discovery/AlbumRail", () => ({ AlbumRail: () => null }));
 const {
   GenreAlbumsSection,
   GenreStartSection,
-  GenreNewReleasesSection,
+  GenreCreditsSection,
   GenreArtistsPreviewSection,
   GenreListsPreviewSection,
   GenreListsSection,
@@ -102,16 +101,6 @@ describe("secciones del Resumen: se omiten bajo su umbral", () => {
     await expect(GenreStartSection(base)).resolves.toBeNull();
   });
 
-  it("Novedades no se renderiza sin álbumes", async () => {
-    mocks.news.mockResolvedValue([]);
-    await expect(GenreNewReleasesSection(base)).resolves.toBeNull();
-  });
-
-  it("Artistas no se renderiza sin artistas", async () => {
-    mocks.artists.mockResolvedValue({ artists: [], hasNext: false });
-    await expect(GenreArtistsPreviewSection(base)).resolves.toBeNull();
-  });
-
   it("«Por dónde empezar» lleva artista y premio; sin motivo se titula de otro modo", async () => {
     mocks.primary.mockResolvedValue({ releaseGroups: new Map([["a", { id: "x", name: "Slowdive" }]]), recordings: new Map() });
     mocks.start.mockResolvedValue({ kind: "honored", albums: [{ id: "a" }], honors: new Map([["a", { slug: "grammy", year: 1999 }]]) });
@@ -126,9 +115,13 @@ describe("secciones del Resumen: se omiten bajo su umbral", () => {
     expect(((await GenreStartSection(base)) as { props: Record<string, unknown> }).props).toMatchObject({ heading: "recordsHeading", notes: {} });
   });
 
-  it("Novedades se renderiza con álbumes", async () => {
-    mocks.news.mockResolvedValue([{ id: "b" }]);
-    await expect(GenreNewReleasesSection(base)).resolves.not.toBeNull();
+  it("los créditos suman las fotos de «Para descubrir» a las de la página", async () => {
+    const credit = { author: "A", license: "CC BY 4.0", sourceUrl: "https://commons.wikimedia.org/x", licenseUrl: null };
+    mocks.discover.mockResolvedValue([{ id: "d", name: "Ride", imageCredit: credit }, { id: "e", name: "Sin datos" }]);
+    const portraits = [{ id: "p", name: "Slowdive", photoUrl: "/p.webp", focus: null, imageCredit: credit }];
+    const element = (await GenreCreditsSection({ ...base, readerId: "u1", portraits })) as { props: { sides: { id: string; imageCredit: unknown }[] } };
+    expect(mocks.discover).toHaveBeenCalledWith("g1", "u1");
+    expect(element.props.sides.map((side) => [side.id, side.imageCredit !== null])).toEqual([["p", true], ["d", true], ["e", false]]);
   });
 });
 
@@ -256,10 +249,13 @@ describe("secciones de artistas (add-genre-artist-discovery)", () => {
     expect(en.facets.countries[0]!.label).toBe("Chile");
   });
 
-  it("la vista previa del Resumen también completa discografías y pide marcas del lector", async () => {
-    mocks.artists.mockResolvedValue({ artists: [artist("a1")], hasNext: true });
-    await GenreArtistsPreviewSection({ ...base, readerId: "u1", authenticated: true });
-    expect(mocks.artists).toHaveBeenCalledWith("g1", { pageSize: 8, readerId: "u1" });
+  it("los artistas del Resumen conservan su orden, enlazan a la pestaña y completan discografías", async () => {
+    const leading = [{ id: "a1", name: "Slowdive", portrait: null }, { id: "a2", name: "Ride", portrait: null }];
+    mocks.overview.mockResolvedValue([artist("a1"), artist("a2")]);
+    const element = (await GenreArtistsPreviewSection({ ...base, leading })) as { props: { artists: { id: string }[]; seeAllHref: string } };
+    expect(mocks.overview).toHaveBeenCalledWith(leading);
+    expect(element.props.artists.map((a) => a.id)).toEqual(["a1", "a2"]);
+    expect(element.props.seeAllHref).toBe("/genre/shoegaze?tab=artists");
     expect(mocks.prefetch).toHaveBeenCalledTimes(1);
   });
 

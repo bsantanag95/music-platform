@@ -5,6 +5,7 @@ import { ListsGrid } from "@/components/lists/lists-shared";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { HorizontalRail } from "@/components/ui/HorizontalRail";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Link } from "@/i18n/navigation";
 import { albumHref, reviewHref } from "@/lib/catalog-links";
 import { formatStars, reviewHeadline } from "@/components/album/album-format";
@@ -88,18 +89,13 @@ export function GenreListsPreview({
   const t = useTranslations("catalog.genres.page.lists");
   if (lists.length === 0) return null;
   return (
-    <section aria-labelledby="genre-lists-preview" className="flex w-full flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="genre-lists-preview" className="font-display text-xl text-paper">
-          {t("heading")}
-        </h2>
-        <Link
-          href={genrePageHref(slug, params, { tab: "lists", page: 1 })}
-          className="font-data text-sm text-amber underline-offset-2 hover:underline"
-        >
-          {t("seeAll")} →
-        </Link>
-      </div>
+    <section aria-labelledby="genre-lists-preview" className="flex w-full flex-col gap-5">
+      <SectionHeading
+        id="genre-lists-preview"
+        size="md"
+        title={t("heading")}
+        seeAll={{ href: genrePageHref(slug, params, { tab: "lists", page: 1 }), label: t("seeAll") }}
+      />
       <HorizontalRail label={t("railLabel")} prevLabel={t("railPrev")} nextLabel={t("railNext")}>
         {lists.map((list) => (
           <li key={list.id} className="flex w-80 shrink-0 snap-start">
@@ -120,10 +116,8 @@ export function GenreRecentReviews({ reviews, artistNames = {} }: { reviews: Rev
   if (reviews.length === 0) return null;
 
   return (
-    <section aria-labelledby="genre-reviews-heading" className="flex w-full flex-col gap-3">
-      <h2 id="genre-reviews-heading" className="font-display text-xl text-paper">
-        {t("heading")}
-      </h2>
+    <section aria-labelledby="genre-reviews-heading" className="flex w-full flex-col gap-5">
+      <SectionHeading id="genre-reviews-heading" size="md" title={t("heading")} />
       <ul className="flex flex-col gap-2">
         {reviews.map(({ review, album }) => {
           const author = review.user.deactivated ? tSocial("deactivatedAccount") : (review.user.displayName ?? review.user.username);

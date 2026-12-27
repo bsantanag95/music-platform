@@ -9,18 +9,17 @@ import {
   GenreArtistsPreviewSection,
   GenreArtistsSection,
   GenreDiscoverSection,
+  GenreCreditsSection,
   GenreDecadesSection,
   GenreFootprintSection,
   GenreListsPreviewSection,
   GenreListsSection,
-  GenreNewReleasesSection,
   GenreReviewsSection,
   GenreStartSection,
 } from "@/components/genres/page/GenrePageSections";
 import { GenreComesFrom, GenreNearby, GenreSubgenres } from "@/components/genres/page/GenreSubgenres";
 import { GenreSubgenresView } from "@/components/genres/page/GenreSubgenresView";
 import { GenreTabs } from "@/components/genres/page/GenreTabs";
-import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { localeHref } from "@/lib/catalog-links";
@@ -111,6 +110,7 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
 
   const related = { comesFrom: data.comesFrom, mixes: data.mixes, influenced: data.influenced };
   const hero = faces?.hero ?? [];
+  const leading = faces?.leading ?? [];
   const cardPortraits = assignCardPortraits(
     data.subgenres.slice(0, GENRE_SUBGENRE_CARDS).map((genre) => faces?.artists.get(genre.id) ?? []),
     hero,
@@ -172,14 +172,11 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
                   <GenreFootprintSection {...context} />
                 </Suspense>
               )}
-              <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                <GenreNewReleasesSection {...context} />
-              </Suspense>
               <Suspense fallback={null}>
                 <GenreDecadesSection data={data} params={query} />
               </Suspense>
               <Suspense fallback={<RailFallback label={fallbackLabel} />}>
-                <GenreArtistsPreviewSection {...context} />
+                <GenreArtistsPreviewSection data={data} params={query} leading={leading} />
               </Suspense>
               <Suspense fallback={<RailFallback label={fallbackLabel} />}>
                 <GenreDiscoverSection {...context} />
@@ -192,7 +189,12 @@ async function GenrePage({ params, searchParams }: GenrePageProps) {
               </Suspense>
               {data.subgenres.length > 0 ? <GenreComesFrom genres={data.comesFrom} /> : <GenreNearby {...related} />}
               <GenreAbout about={about} />
-              <PhotoCredits collapsed sides={[...hero, ...cardPortraits.flatMap((portrait) => portrait ?? [])]} />
+              <Suspense fallback={null}>
+                <GenreCreditsSection
+                  {...context}
+                  portraits={[...hero, ...cardPortraits.flatMap((portrait) => portrait ?? []), ...leading.flatMap((artist) => artist.portrait ?? [])]}
+                />
+              </Suspense>
             </div>
           )}
         </>

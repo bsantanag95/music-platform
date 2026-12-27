@@ -366,7 +366,6 @@ Segundo párrafo de ${title}.`,
       const { listGenreDecades } = await import("../src/services/genres/stats");
       const { listAlbumsFiltered } = await import("../src/services/discovery/discovery");
       const { albumHasGenre, albumInGenreTree, findDescendantStyleGenre } = await import("../src/services/genres/read");
-      const { getGenreNewReleases } = await import("../src/services/genres/rails");
       const { listGenreLists } = await import("../src/services/genres/lists");
       const { getGenreRecentReviews } = await import("../src/services/genres/reviews");
       const { getGenreFootprint } = await import("../src/services/genres/personal");
@@ -417,9 +416,13 @@ Segundo párrafo de ${title}.`,
       check(bandPage.artists.length === 1 && bandPage.artists[0]!.albumCount === 2, "artistas: búsqueda y álbumes del género acreditados (2: el extra no tiene crédito)");
       check((await listGenreArtists(trap, { q: "zzzz" })).artists.length === 0, "artistas: búsqueda sin resultados");
 
-      // --- Rieles ---
-      const expectedNew = [extra, unlinked, linked].filter((a) => ["studio", "single_ep"].includes(a.category)).map((a) => a.id);
-      check(smokeOnly(await getGenreNewReleases(trap)).map((a) => a.id).join(",") === expectedNew.join(","), "Novedades: solo estudio y single/EP, por año descendente");
+      // --- Artistas del Resumen ---
+      const { getGenreFaces: facesOf } = await import("../src/services/genres/faces");
+      const { listOverviewArtists } = await import("../src/services/genres/artists");
+      const overview = await listOverviewArtists((await facesOf({ id: trap, slug: "smoke-trap" })).leading);
+      check(overview.length > 0 && overview.every((a) => a.name && !("albumCount" in a)), "los artistas del Resumen salen con nombre y sin cantidades");
+      const newest = await page({ sort: "newest", category: "single_ep" });
+      check(newest.some((a) => a.id === extra.id), "las novedades siguen en Álbumes por año (orden=recientes)");
 
       // --- Comunidad: listas y reseñas ---
       const stamp2 = `${stamp}pg`;

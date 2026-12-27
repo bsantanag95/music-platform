@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { createKeyedTtlCache } from "@/lib/ttl-cache";
 import { SCENE_GENRES_PER_ARTIST } from "@/services/discovery/constants";
 import { FAMILY_PORTRAITS_TTL_MS, listPickedPortraits, portraitColumns, usablePhoto, type ArtistPortrait } from "@/services/discovery/family-portraits";
-import { GENRE_FACES } from "./constants";
+import { GENRE_FACES, GENRE_OVERVIEW_ARTISTS } from "./constants";
 import type { FamilyKey } from "./families";
 import { getGenreTree, hasMusic, subtreesOf } from "./tree";
 
@@ -42,6 +42,8 @@ export interface GenreFaces {
   hero: ArtistPortrait[];
   /** Hasta tres artistas por género, en su orden. */
   artists: Map<string, GenreArtist[]>;
+  /** Los artistas del Resumen: los de la cabecera y, tras ellos, los siguientes del género, con o sin foto. */
+  leading: GenreArtist[];
 }
 
 type FaceRow = { genreId: string; usable: boolean; rank: number; usableRank: number } & ArtistPortrait & Record<string, unknown>;
@@ -88,7 +90,8 @@ async function queryFaces(genreId: string, ids: readonly string[]): Promise<Face
     SELECT r.root_id AS "genreId", r.usable, r.rn::int AS "rank", r.usable_rn::int AS "usableRank", ${portraitColumns}
     FROM both_ranks r
     JOIN artist a ON a.id = r.artist_id
-    WHERE r.rn <= ${GENRE_FACES} OR (r.root_id = ${genreId}::uuid AND r.usable AND r.usable_rn <= ${GENRE_FACES})
+    WHERE r.rn <= ${GENRE_FACES}
+      OR (r.root_id = ${genreId}::uuid AND (r.rn <= ${GENRE_OVERVIEW_ARTISTS} OR (r.usable AND r.usable_rn <= ${GENRE_FACES})))
     ORDER BY r.root_id, r.rn
   `);
   return [...rows];
@@ -100,15 +103,20 @@ const portraitOf = ({ id, name, photoUrl, imageCredit }: FaceRow): ArtistPortrai
 export function buildFaces(genreId: string, picked: readonly ArtistPortrait[], rows: readonly FaceRow[]): GenreFaces {
   const hero = new Map(picked.map((portrait) => [portrait.id, portrait]));
   const artists = new Map<string, GenreArtist[]>();
+  const own: GenreArtist[] = [];
   for (const row of rows) {
     if (row.genreId === genreId && row.usable && !hero.has(row.id)) hero.set(row.id, portraitOf(row));
-    if (row.rank > GENRE_FACES) continue;
     const artist: GenreArtist = { id: row.id, name: row.name, portrait: row.usable ? portraitOf(row) : null };
+    if (row.genreId === genreId) own.push(artist);
+    if (row.rank > GENRE_FACES) continue;
     const list = artists.get(row.genreId);
     if (list) list.push(artist);
     else artists.set(row.genreId, [artist]);
   }
-  return { hero: [...hero.values()].slice(0, GENRE_FACES), artists };
+  const heroes = [...hero.values()].slice(0, GENRE_FACES);
+  const leading = new Map(heroes.map((portrait): [string, GenreArtist] => [portrait.id, { id: portrait.id, name: portrait.name, portrait }]));
+  for (const artist of own) if (!leading.has(artist.id)) leading.set(artist.id, artist);
+  return { hero: heroes, artists, leading: [...leading.values()].slice(0, GENRE_OVERVIEW_ARTISTS) };
 }
 
 // Clave `<id>|<slug>`: el slug solo dice si hay artistas elegidos a mano. Una foto retirada puede verse hasta una hora, como en Explorar.
@@ -126,7 +134,7 @@ const cache = createKeyedTtlCache<GenreFaces>({
     ]);
     return buildFaces(genreId, picked, rows);
   },
-  onError: () => ({ hero: [], artists: new Map() }),
+  onError: () => ({ hero: [], artists: new Map(), leading: [] }),
   errorLabel: "No se pudieron leer los artistas de los subgéneros",
 });
 

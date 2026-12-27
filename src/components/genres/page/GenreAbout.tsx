@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { GenreAbout as About } from "@/services/genres/about-text";
 
 // "Sobre el género" (openspec: redesign-genre-page, capability `genre-about`, ADR 0027): el primer
@@ -14,10 +15,8 @@ export function GenreAbout({ about }: { about: About | null }) {
   if (!about) return null;
 
   return (
-    <section id="genre-about" aria-labelledby="genre-about-heading" className="flex w-full max-w-3xl scroll-mt-24 flex-col gap-2">
-      <h2 id="genre-about-heading" className="font-display text-xl text-paper">
-        {t("heading")}
-      </h2>
+    <section id="genre-about" aria-labelledby="genre-about-heading" className="flex w-full max-w-3xl scroll-mt-24 flex-col gap-3">
+      <SectionHeading id="genre-about-heading" size="md" title={t("heading")} />
       {about.isFallback && (
         <p className="font-data text-xs text-paper-muted">
           {t("fallbackNote", { language: t(`languages.${about.language}`) })}

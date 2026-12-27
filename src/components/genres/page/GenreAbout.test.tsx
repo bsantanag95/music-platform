@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import type { GenreAbout as About } from "@/services/genres/about-text";
 import { GenreAbout } from "./GenreAbout";
+
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 const about = (over: Partial<About> = {}): About => ({
   language: "es",

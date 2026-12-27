@@ -486,27 +486,6 @@ export async function listUpcomingAlbums(
   return toAlbumPage(rows, page);
 }
 
-/**
- * Recientes por año (riel "Novedades" de la página de género): `studio`/`single_ep` con año
- * conocido, por año descendente. `condition` (correlacionada con "release_group") acota el
- * conjunto, p. ej. al subárbol de un género. Sin ventana ni umbral: un género tiene poco catálogo.
- */
-export async function listRecentByYear(limit = RAIL_SIZE, condition?: SQL): Promise<ReleaseGroup[]> {
-  const rows = await db
-    .select(albumColumns)
-    .from(releaseGroup)
-    .where(
-      and(
-        isNotNull(releaseGroup.firstReleaseYear),
-        sql`${releaseGroup.category} in ${NEW_RELEASE_CATEGORIES}`,
-        condition,
-      ),
-    )
-    .orderBy(desc(releaseGroup.firstReleaseYear), desc(releaseGroup.createdAt))
-    .limit(limit);
-  return rows.map(serializeAlbum);
-}
-
 /** Décadas presentes en `first_release_year`, con conteo, de la más reciente a la más antigua. */
 export async function listDecades(): Promise<DecadeBucket[]> {
   const rows = await db

@@ -34,23 +34,23 @@
 
 ## 6. Resto del Resumen
 
-- [ ] 6.1 Orden de secciones y artistas del Resumen (D12); retirar Esenciales, Novedades y las barras
-- [ ] 6.2 «Tu huella»: invitación a la sección nueva o a Álbumes
+- [x] 6.1 Orden de secciones y artistas del Resumen (D12); retirar Esenciales, Novedades y las barras
+- [x] 6.2 «Tu huella»: invitación a la sección nueva o a Álbumes
 
 ## 7. Textos y documentación
 
-Hecho para los grupos 1–4 (2026-12-26); se repite con los grupos 5–6.
+Hecho para los grupos 1–4 (2026-12-26) y con los grupos 5–6 (2026-12-27).
 
-- [ ] 7.1 `messages/{es,en}`, retirar los que sobran y `pnpm run i18n:client-messages`
-- [ ] 7.2 `docs/05-features/genres.md`, `04-api/contracts.md`, `errors.md`, `data-licensing.md` y `smoke-tests.md`
-- [ ] 7.3 Revisar Ayuda y Fuentes de datos: si dicen dónde aparecen las fotos o el texto de Wikipedia, actualizar ambos idiomas y su fecha
+- [x] 7.1 `messages/{es,en}`, retirar los que sobran y `pnpm run i18n:client-messages`
+- [x] 7.2 `docs/05-features/genres.md`, `04-api/contracts.md`, `errors.md`, `data-licensing.md` y `smoke-tests.md`
+- [x] 7.3 Revisar Ayuda y Fuentes de datos: si dicen dónde aparecen las fotos o el texto de Wikipedia, actualizar ambos idiomas y su fecha
 
 ## 8. Cierre
 
-Hecho para los grupos 1–4 (2026-12-26), salvo la comparación de tiempos con la versión anterior (8.2); se repite con los grupos 5–6.
+Hecho para los grupos 1–4 (2026-12-26) y con los grupos 5–6 (2026-12-27).
 
-- [ ] 8.1 Smoke `genres`: retirar «Me mueve» y cubrir árbol, relacionados y discos, en la base de prueba
-- [ ] 8.2 Consultas y tiempo del Resumen y de la pestaña con rock, electrónica y punk, comparados con los de hoy
-- [ ] 8.3 Navegador a 1440, 820 y 390 px, en español e inglés, con y sin sesión: rock, punk, k-pop, un género con un solo artista y uno sin música
-- [ ] 8.4 Revisar los artistas y discos elegidos en los 15 sonidos, en la base de prueba y en la real (solo lectura)
-- [ ] 8.5 `pnpm run verify` con el smoke `genres`, `build`, `src/test` y `src/i18n`
+- [x] 8.1 Smoke `genres`: retirar «Me mueve» y cubrir árbol, relacionados y discos, en la base de prueba
+- [x] 8.2 Consultas y tiempo del Resumen y de la pestaña con rock, electrónica y punk, comparados con los de hoy
+- [x] 8.3 Navegador a 1440, 820 y 390 px, en español e inglés, con y sin sesión: rock, punk, k-pop, un género con un solo artista y uno sin música
+- [x] 8.4 Revisar los artistas y discos elegidos en los 15 sonidos, en la base de prueba y en la real (solo lectura)
+- [x] 8.5 `pnpm run verify` con el smoke `genres`, `build`, `src/test` y `src/i18n`
