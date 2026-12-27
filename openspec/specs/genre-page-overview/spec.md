@@ -1,99 +1,33 @@
 # genre-page-overview Specification
 
 ## Purpose
-Resumen de la página de género: cifras de la cabecera con umbral, árbol del género, rieles de Esenciales y Novedades, distribución por década y omisión de las secciones sin datos.
+Resumen de la página de género: «Por dónde empezar», distribución por década con carátula, artistas por relevancia y omisión de las secciones sin datos.
 ## Requirements
-### Requirement: Cifras de la cabecera
-
-La cabecera del género SHALL mostrar la cantidad de álbumes del género o de sus subgéneros y la cantidad de artistas
-con el género o un subgénero entre sus semillas (de tipo conocido). Cuando el género o sus subgéneros acumulen al menos
-5 valoraciones, SHALL mostrar además la media de estrellas y la cantidad de valoraciones de esos álbumes; bajo ese
-umbral SHALL omitir ambas cifras. SHALL mostrar la década con más álbumes ("década de auge") solo cuando los álbumes
-abarquen al menos dos décadas. El servicio SHALL aplicar los umbrales: la interfaz no recibe cifras bajo el umbral.
-
-#### Scenario: Género con comunidad
-
-- **WHEN** un género tiene 412 álbumes, 138 artistas y 1.204 valoraciones
-- **THEN** la cabecera muestra las tres cifras y la media de estrellas
-
-#### Scenario: Pocas valoraciones
-
-- **WHEN** los álbumes del género suman 3 valoraciones
-- **THEN** la cabecera muestra álbumes y artistas y no muestra media ni cantidad de valoraciones
-
-#### Scenario: Una sola década
-
-- **WHEN** todos los álbumes del género son de la misma década
-- **THEN** la cabecera no muestra la década de auge
-
-### Requirement: Árbol del género
-
-El Resumen SHALL mostrar el lugar del género en la taxonomía: sus géneros padre, el género actual y sus subgéneros
-directos de estilo. Cada subgénero SHALL indicar la cantidad de álbumes de su subárbol y los subgéneros SHALL ordenarse
-por esa cantidad descendente y, a igualdad, por nombre. Los subgéneros sin álbumes SHALL mostrarse atenuados al final
-y SHALL omitirse si ninguno tiene álbumes. A partir de 12 subgéneros la lista SHALL mostrar los 12 primeros y el resto
-tras un control desplegable. Los géneros cercanos (fusión de, luego influido por; hasta 8, sin repetir padres ni
-subgéneros) SHALL mostrarse aparte. Cada género SHALL enlazar a su página.
-
-#### Scenario: Subgéneros ordenados por tamaño
-
-- **WHEN** un género tiene los subgéneros A (3 álbumes) y B (40 álbumes)
-- **THEN** B aparece antes que A, cada uno con su cantidad
-
-#### Scenario: Muchos subgéneros
-
-- **WHEN** un género tiene 20 subgéneros con música
-- **THEN** se muestran 12 y el resto queda tras un control desplegable
-
-#### Scenario: Subgéneros sin música
-
-- **WHEN** ningún subgénero tiene álbumes
-- **THEN** el árbol no muestra la fila de subgéneros
-
-### Requirement: Rieles de Esenciales y Novedades
-
-El Resumen SHALL mostrar el riel "Esenciales" con los álbumes del género o de sus subgéneros mejor valorados: solo
-álbumes con al menos 3 valoraciones, por promedio descendente, hasta 12, y SHALL omitir el riel si hay menos de 6
-álbumes elegibles. SHALL mostrar el riel "Novedades" con los álbumes de estudio y single/EP del género con año de
-lanzamiento conocido, por año descendente, hasta 12, y SHALL omitirlo si no hay ninguno. Cada riel SHALL ofrecer
-"Ver todo →" hacia la pestaña Álbumes con el orden correspondiente (`orden=mejor` en Esenciales y
-`orden=recientes` en Novedades) y SHALL usar las tarjetas de álbum con sus acciones.
-
-#### Scenario: Esenciales con suficiente comunidad
-
-- **WHEN** 8 álbumes del género tienen al menos 3 valoraciones
-- **THEN** el riel Esenciales los muestra del mejor promedio al peor
-
-#### Scenario: Esenciales sin comunidad suficiente
-
-- **WHEN** solo 4 álbumes del género tienen al menos 3 valoraciones
-- **THEN** el Resumen no muestra el riel Esenciales
-
-#### Scenario: Novedades
-
-- **WHEN** el género tiene álbumes de estudio de 2024 y 2019
-- **THEN** el riel Novedades muestra primero el de 2024
-
 ### Requirement: Distribución por década
 
-El Resumen SHALL mostrar un gráfico de barras con la cantidad de álbumes del género por década cuando abarquen al
-menos dos décadas, con una alternativa textual accesible (tabla o lista). Cada barra SHALL enlazar a la pestaña Álbumes
-filtrada por esa década (`decada=`). SHALL omitirse con menos de dos décadas.
+El Resumen SHALL mostrar «Por década» cuando los álbumes **de estudio** del género abarquen al menos dos décadas: una entrada por década, de la más antigua a la más reciente, con la
+carátula de un álbum de esa década y el año de inicio. El álbum SHALL ser, en este orden, el mejor valorado con 3 valoraciones o más, uno premiado, el más popular o el
+primero por año con carátula. Cada entrada SHALL enlazar a `?tab=albums&tipo=studio&decada=<año>` y tener un nombre accesible con la década. SHALL omitirse con menos de dos décadas.
 
 #### Scenario: Varias décadas
 
-- **WHEN** el género tiene álbumes de las décadas de 1970, 1980 y 1990
-- **THEN** el gráfico muestra tres barras y cada una enlaza a `?tab=albums&decada=<año>`
+- **WHEN** el género tiene álbumes de estudio de las décadas de 1970, 1980 y 1990
+- **THEN** se ven tres entradas y cada una enlaza a la pestaña Álbumes filtrada por esa década y por estudio
+
+#### Scenario: Una década solo con recopilatorios
+
+- **WHEN** los únicos álbumes de los años 2010 son recopilatorios y directos
+- **THEN** 2010 no aparece
 
 ### Requirement: Artistas en el Resumen
 
-El Resumen SHALL mostrar hasta 8 tarjetas de artistas con el mismo contenido y orden que la pestaña Artistas y
-"Ver todo →" hacia ella. SHALL omitir la sección si no hay artistas.
+El Resumen SHALL mostrar hasta 8 artistas del género con su foto, o la carátula de respaldo, y su nombre, en el orden de «Artistas de un subgénero» (`genre-page-subgenres`), empezando
+por los de la portada, y «Ver todos» hacia la pestaña Artistas. La cantidad de álbumes SHALL NOT decidir el orden. SHALL omitir la sección si no hay artistas.
 
 #### Scenario: Ver todos los artistas
 
 - **WHEN** el género tiene 40 artistas
-- **THEN** el Resumen muestra 8 y "Ver todo →" lleva a `?tab=artists`
+- **THEN** el Resumen muestra 8 y «Ver todos» lleva a `?tab=artists`
 
 ### Requirement: Secciones que se omiten sin datos
 
@@ -104,5 +38,33 @@ una sección bajo su umbral no se renderice aunque el componente reciba datos va
 #### Scenario: Género con pocos datos
 
 - **WHEN** un género tiene 2 álbumes sin valoraciones ni listas ni reseñas
-- **THEN** el Resumen muestra la cabecera, el árbol, Novedades y los artistas, y ninguna otra sección
+- **THEN** el Resumen muestra la cabecera, los géneros relacionados, «Discos de estudio» si alguno lo es y los artistas, y ninguna otra sección
+
+### Requirement: Por dónde empezar
+
+El Resumen SHALL mostrar hasta 6 álbumes de estudio del género o de sus subgéneros, uno por artista principal, con carátula, título, artista y año. SHALL usar el primer nivel
+que alcance su mínimo: (1) **valorados**, si hay al menos 6 con 3 valoraciones o más, por promedio; (2) **premiados**, si al menos 4 artistas tienen un álbum ganador
+de un premio o incluido en un salón de la fama, cada uno con el nombre del premio y su año; (3) los álbumes destacados de los artistas del género. En los niveles 1 y 2 el
+título SHALL ser «Por dónde empezar»; en el 3, «Discos de estudio». Una nominación sin premio SHALL NOT contar. La sección SHALL ofrecer «Ver todos» hacia
+`?tab=albums&tipo=studio` y SHALL omitirse sin álbumes de estudio.
+
+#### Scenario: Premiados
+
+- **WHEN** el género no tiene álbumes con valoraciones suficientes y 13 artistas tienen un álbum premiado
+- **THEN** muestra 6 bajo «Por dónde empezar», de artistas distintos y cada uno con su premio
+
+#### Scenario: Sin valoraciones ni premios
+
+- **WHEN** el metal tiene álbumes de estudio pero ninguno valorado ni premiado
+- **THEN** muestra hasta 6 bajo «Discos de estudio», sin motivo
+
+#### Scenario: Solo nominaciones
+
+- **WHEN** los álbumes del género fueron nominados pero ninguno ganó
+- **THEN** no se usa el nivel de premiados
+
+#### Scenario: Solo artistas
+
+- **WHEN** el género tiene artistas y ningún álbum
+- **THEN** la sección no aparece
 

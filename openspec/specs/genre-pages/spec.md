@@ -1,7 +1,7 @@
 # genre-pages Specification
 
 ## Purpose
-Página pública de cada género (`/genre/<slug>`): cabecera fija y pestañas (Resumen, Álbumes, Artistas, Listas) por `?tab=`, con sus migas, familias y artistas; el contenido de cada pestaña lo definen las capacidades `genre-page-*`.
+Página pública de cada género (`/genre/<slug>`): cabecera con retratos y pestañas (Resumen, Subgéneros, Álbumes, Artistas, Listas) por `?tab=`, con sus migas y familias; el contenido de cada pestaña lo definen las capacidades `genre-page-*`.
 ## Requirements
 ### Requirement: Página de género
 
@@ -9,9 +9,9 @@ El sistema SHALL ofrecer la página pública `/{locale}/genre/<slug>` para cada 
 taxonomía, identificado por su slug guardado (ADR 0023). La página SHALL tener una cabecera fija con el nombre del
 género localizado y sus familias separadas por eje —«Suena a» las de sonido, «Escena» las escenas y «Otras formas» el resto, cada una
 enlazada a `/explore?familia=<clave>` y sin filas vacías; «Suena a» se
-omite si solo repetiría el nombre del género— y, debajo, cuatro pestañas: Resumen,
-Álbumes, Artistas y Listas. El contenido de cada pestaña SHALL ser el definido por las capacidades
-`genre-page-overview`, `genre-page-catalog` y `genre-page-community`. Cada género relacionado SHALL enlazar a su propia
+omite si solo repetiría el nombre del género— y, debajo, sus pestañas: Resumen,
+Subgéneros (si los tiene), Álbumes, Artistas y Listas. El contenido de cada pestaña SHALL ser el definido por las capacidades
+`genre-page-overview`, `genre-page-subgenres`, `genre-page-catalog` y `genre-page-community`. Cada género relacionado SHALL enlazar a su propia
 página. Un slug que no existe, no es un género de estilo (descriptor u oculto) o tiene formato inválido SHALL
 responder 404. Un género sin escena propia SHALL mostrar además «Escenas donde suena»: las escenas de sus subgéneros, a cualquier
 profundidad, que tengan algún artista en ellos y que Explorar muestre; sin ninguna, la fila SHALL omitirse. Un slug con mayúsculas SHALL redirigir al canónico en minúsculas.
@@ -19,13 +19,13 @@ profundidad, que tengan algún artista en ellos y que Explorar muestre; sin ning
 #### Scenario: Género con subgéneros y música
 
 - **WHEN** una persona abre `/es/genre/progressive-rock`
-- **THEN** ve "rock progresivo", su familia Rock, las cuatro pestañas y, en el Resumen, el lugar del género en el
-  árbol con sus subgéneros enlazados, artistas y álbumes del género o de sus subgéneros
+- **THEN** ve "rock progresivo", su familia Rock, las cinco pestañas y, en el Resumen, sus subgéneros con
+  música enlazados, artistas y álbumes del género o de sus subgéneros
 
 #### Scenario: Género sin música en el catálogo
 
 - **WHEN** el género existe pero ningún artista ni álbum del catálogo lo tiene
-- **THEN** la página muestra su cabecera y el árbol y el mensaje "Todavía no hay música de este género en el
+- **THEN** la página muestra su cabecera, sus géneros relacionados y el mensaje "Todavía no hay música de este género en el
   catálogo", sin secciones vacías ni pestañas con listados vacíos
 
 #### Scenario: Slug que no es un estilo
@@ -93,7 +93,7 @@ página se resuelven en lote.
 
 ### Requirement: Pestañas de la página de género
 
-La página de género SHALL elegir su pestaña por el parámetro `?tab=` con los valores `albums`, `artists` y `lists`;
+La página de género SHALL elegir su pestaña por el parámetro `?tab=` con los valores `subgenres`, `albums`, `artists` y `lists`;
 sin parámetro, o con un valor desconocido, SHALL mostrar el Resumen. Una pestaña inválida SHALL NOT producir un 404.
 Cada pestaña SHALL consultar y renderizar solo sus propios datos. Los parámetros de filtro (`q`, `tipo`, `decada`,
 `sub`, `solo`, `orden`, `vista`, `page`) SHALL leerse solo en la pestaña que los usa y un valor inválido SHALL
@@ -119,8 +119,12 @@ reemplazarse por el predeterminado de esa pestaña. La pestaña activa SHALL ind
 
 La cabecera SHALL mostrar las migas Inicio › Explorar › {familia} › {género}, donde la familia es la primera del
 género en el orden de la interfaz y enlaza a `/explore?familia=`; un género sin familia SHALL omitir ese tramo. SHALL
-mostrar el nombre del género localizado como encabezado de nivel 1 y, para quien tiene sesión, la acción "Me mueve"
-definida en `genre-page-personal`. El título del documento SHALL incluir el nombre localizado.
+mostrar el nombre del género localizado como encabezado de nivel 1 y la acción Compartir. El título del documento SHALL incluir el nombre localizado.
+En el Resumen, la cabecera SHALL mostrar además hasta 3 retratos de artistas del género, enlazados a su página y con su nombre, y la primera oración de su texto
+de Wikipedia. Un género que da nombre a una familia SHALL usar primero los artistas elegidos a mano para esa familia en Explorar; los demás, el orden de
+«Artistas de un subgénero» (`genre-page-subgenres`). Un retrato SHALL cumplir las mismas condiciones de foto y su autor y licencia SHALL estar en el desplegable
+«Créditos de las fotos» al final del Resumen. Sin fotos, la cabecera SHALL mostrarse solo con texto. La oración SHALL mostrarse sin modificar, llevar un enlace a la
+atribución y SHALL omitirse si supera 280 caracteres o no hay texto en el idioma de la ruta. Las demás pestañas SHALL usar una cabecera sin retratos ni oración.
 
 #### Scenario: Migas con familia
 
@@ -131,4 +135,24 @@ definida en `genre-page-personal`. El título del documento SHALL incluir el nom
 
 - **WHEN** el género no pertenece a ninguna familia
 - **THEN** las migas omiten el tramo de la familia
+
+#### Scenario: Retratos del rock
+
+- **WHEN** una persona abre rock y los tres elegidos a mano tienen foto utilizable
+- **THEN** la cabecera los muestra en ese orden, con su nombre y su enlace
+
+#### Scenario: Género sin fotos
+
+- **WHEN** ningún artista del género tiene una foto utilizable
+- **THEN** la cabecera muestra el nombre y la oración, sin huecos
+
+#### Scenario: Oración larga
+
+- **WHEN** la primera oración del texto tiene 340 caracteres
+- **THEN** la cabecera no la muestra ni la recorta
+
+#### Scenario: Sin texto en el idioma
+
+- **WHEN** el género solo tiene texto en inglés y la ruta es en español
+- **THEN** la cabecera no muestra ninguna oración
 

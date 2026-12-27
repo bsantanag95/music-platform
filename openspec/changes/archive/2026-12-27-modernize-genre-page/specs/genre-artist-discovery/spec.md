@@ -17,7 +17,7 @@ enlazarlo. Sin álbum elegible la tarjeta SHALL NOT mostrar el bloque.
 - **WHEN** ningún álbum llega a 3 valoraciones y uno está en el Salón de la Fama del Grammy
 - **THEN** el disco destacado es ese
 
-#### Scenario: Sin valoraciones, premios ni actividad
+#### Scenario: Sin valoraciones
 
 - **WHEN** ningún álbum del artista en el género tiene valoraciones, premios ni actividad
 - **THEN** el disco destacado es el de estudio más antiguo, nunca el más reciente por serlo
