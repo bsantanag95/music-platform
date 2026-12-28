@@ -3,6 +3,7 @@
 // La siembra y el armado de rondas son los del cuadro (`src/lib/brackets/seed.ts`).
 
 import { isBracketSize, roundCount } from "@/lib/brackets/seed";
+import { VERSUS_MAX, VERSUS_MIN } from "@/lib/brackets/versus";
 
 export const LIVE_ROUND_LENGTHS = ["hour", "day", "three_days"] as const;
 export type LiveRoundLength = (typeof LIVE_ROUND_LENGTHS)[number];
@@ -10,8 +11,12 @@ export type LiveRoundLength = (typeof LIVE_ROUND_LENGTHS)[number];
 export const LIVE_STATUSES = ["active", "finished"] as const;
 export type LiveStatus = (typeof LIVE_STATUSES)[number];
 
-/** Con qué se decidió un cruce; todo lo que no es `votes` es un desempate. */
-export const LIVE_DECIDED_BY = ["votes", "head_to_head", "rating", "seed"] as const;
+/** Eliminación por rondas o «Canción por canción»: una sola ronda con todos los cruces a la vez (openspec add-versus-live, ADR 0101). */
+export const LIVE_FORMATS = ["knockout", "versus"] as const;
+export type LiveFormat = (typeof LIVE_FORMATS)[number];
+
+/** Con qué se decidió un cruce; `tie`, solo en un duelo: nadie avanza, así que un empate no es de nadie. Lo demás es un desempate. */
+export const LIVE_DECIDED_BY = ["votes", "head_to_head", "rating", "seed", "tie"] as const;
 export type LiveDecidedBy = (typeof LIVE_DECIDED_BY)[number];
 
 const HOUR_MS = 60 * 60_000;
@@ -35,26 +40,29 @@ export function roundLengthMs(length: LiveRoundLength): number {
   return length === "day" ? DAY_MS : 3 * DAY_MS;
 }
 
+/** Cuántas rondas tiene un torneo en vivo. */
+export const liveRounds = (format: LiveFormat, size: number): number => (format === "versus" ? 1 : roundCount(size));
+
 /** Ventana de la ronda `round` (desde 1): calendario fijo desde el inicio. */
 export function roundWindow(start: Date, length: LiveRoundLength, round: number): { opensAt: Date; closesAt: Date } {
   const ms = roundLengthMs(length);
   return { opensAt: new Date(start.getTime() + (round - 1) * ms), closesAt: new Date(start.getTime() + round * ms) };
 }
 
-/** Apertura y cierre de todas las rondas, de la primera a la final. */
+/** Apertura y cierre de todas las rondas de una eliminación, de la primera a la final. */
 export function liveSchedule(start: Date, length: LiveRoundLength, size: number): { round: number; opensAt: Date; closesAt: Date }[] {
   return Array.from({ length: roundCount(size) }, (_, index) => ({ round: index + 1, ...roundWindow(start, length, index + 1) }));
 }
 
-/** Cierre de la final. */
-export function liveEnd(start: Date, length: LiveRoundLength, size: number): Date {
-  return roundWindow(start, length, roundCount(size)).closesAt;
+/** Cierre de la última ronda. */
+export function liveEnd(start: Date, length: LiveRoundLength, format: LiveFormat, size: number): Date {
+  return roundWindow(start, length, liveRounds(format, size)).closesAt;
 }
 
 /** En qué está un torneo en vivo según su calendario. */
 export interface LiveCalendar {
   state: "open" | "upcoming" | "finished";
-  /** Participantes que quedan en la ronda en curso; `null` si todavía no empieza o ya terminó. */
+  /** Participantes que quedan en la ronda en curso; `null` si no está abierto y en un duelo, que no tiene rondas. */
   participants: number | null;
   startsAt: string;
   /** Cierre de la ronda en curso (de la primera si no empezó; de la última si terminó). */
@@ -63,15 +71,15 @@ export interface LiveCalendar {
 
 /** El estado sale del calendario, sin cerrar rondas: sirve para listados. */
 export function liveCalendar(
-  live: { size: number; roundLength: LiveRoundLength; status: LiveStatus; startsAt: Date; endsAt: Date },
+  live: { format: LiveFormat; size: number; roundLength: LiveRoundLength; status: LiveStatus; startsAt: Date; endsAt: Date },
   now: Date,
 ): LiveCalendar {
   const state = live.status !== "active" || live.endsAt <= now ? "finished" : live.startsAt <= now ? "open" : "upcoming";
   const elapsed = Math.floor((now.getTime() - live.startsAt.getTime()) / roundLengthMs(live.roundLength));
-  const round = Math.min(Math.max(elapsed + 1, 1), roundCount(live.size));
+  const round = Math.min(Math.max(elapsed + 1, 1), liveRounds(live.format, live.size));
   return {
     state,
-    participants: state === "open" ? live.size / 2 ** (round - 1) : null,
+    participants: state === "open" && live.format === "knockout" ? live.size / 2 ** (round - 1) : null,
     startsAt: live.startsAt.toISOString(),
     closesAt: (state === "finished" ? live.endsAt : roundWindow(live.startsAt, live.roundLength, state === "open" ? round : 1).closesAt).toISOString(),
   };
@@ -80,12 +88,13 @@ export function liveCalendar(
 export type LiveShapeProblem = "title" | "size" | "duplicate";
 
 /** El primer problema de un alta, o `null` si es válida. */
-export function validateLiveShape(input: { title: string; entries: readonly string[] }): LiveShapeProblem | null {
+export function validateLiveShape(input: { title: string; entries: readonly string[] }, format: LiveFormat = "knockout"): LiveShapeProblem | null {
   const title = input.title.trim();
   if (title.length < 1 || title.length > LIVE_LIMITS.titleMax) return "title";
   if (new Set(input.entries).size !== input.entries.length) return "duplicate";
-  if (!isBracketSize(input.entries.length)) return "size";
-  return null;
+  const count = input.entries.length;
+  const fits = format === "versus" ? count % 2 === 0 && count >= VERSUS_MIN * 2 && count <= VERSUS_MAX * 2 : isBracketSize(count);
+  return fits ? null : "size";
 }
 
 /**
@@ -114,7 +123,12 @@ export interface LiveTally {
   seed: number;
 }
 
-/** Quién gana un cruce cerrado: votos, enfrentamiento directo, nota media y siembra, en ese orden. */
+/** Quién gana un cruce cerrado de un duelo: el más votado, o nadie con igualdad. */
+export function decideCrossing(a: number, b: number): { winner: "a" | "b" | null; decidedBy: LiveDecidedBy } {
+  return a === b ? { winner: null, decidedBy: "tie" } : { winner: a > b ? "a" : "b", decidedBy: "votes" };
+}
+
+/** Quién gana un cruce cerrado de una eliminación: votos, enfrentamiento directo, nota media y siembra, en ese orden. */
 export function decideMatch(a: LiveTally, b: LiveTally): { winner: "a" | "b"; decidedBy: LiveDecidedBy } {
   if (a.votes !== b.votes) return { winner: a.votes > b.votes ? "a" : "b", decidedBy: "votes" };
   if (a.headToHead !== b.headToHead) return { winner: a.headToHead > b.headToHead ? "a" : "b", decidedBy: "head_to_head" };

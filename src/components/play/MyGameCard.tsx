@@ -13,7 +13,7 @@ export interface MyGameTexts {
   format: Awaited<ReturnType<typeof getFormatter>>;
 }
 
-type ActionKey = "continue" | "continueTier" | "share" | "edit" | "table" | "follow" | "view" | "votes";
+type ActionKey = "continue" | "continueTier" | "share" | "edit" | "table" | "follow" | "crossings" | "view" | "votes";
 
 const CARD = "flex h-full flex-col gap-2 rounded-xl border border-ink-border bg-ink-surface p-4";
 const LINK = "transition-colors hover:border-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber";
@@ -22,7 +22,7 @@ const LINK = "transition-colors hover:border-amber focus-visible:outline focus-v
 function actionOf(game: MyGame, username: string): { href: string; key: ActionKey } | null {
   if (game.kind === "duel") return { href: `/duels/${game.id}`, key: "votes" };
   if (game.kind === "league") return game.hidden ? null : { href: `/leagues/${game.id}`, key: "table" };
-  if (game.kind === "live") return game.hidden ? null : { href: `/live/${game.id}`, key: game.calendar.state === "open" ? "follow" : "view" };
+  if (game.kind === "live") return game.hidden ? null : { href: `/live/${game.id}`, key: game.calendar.state !== "open" ? "view" : game.versus ? "crossings" : "follow" };
   const editor = `/me/cards/${game.id}`;
   if (game.kind === "tier" && (game.tray > 0 || game.placed === 0)) return { href: editor, key: "continueTier" };
   if (game.kind === "bracket" && (game.remaining > 0 || (game.versus && !game.versus.winnerSide))) return { href: editor, key: "continue" };
@@ -30,8 +30,14 @@ function actionOf(game: MyGame, username: string): { href: string; key: ActionKe
   return game.hidden ? { href: editor, key: "edit" } : { href: `/users/${encodeURIComponent(username)}/cards/${game.id}`, key: "share" };
 }
 
+const versusKey = (game: MyGame) => (game.entityType === "release-group" ? "versusAlbums" : "versus");
+
+/** El tipo, ya escrito. Un «Canción por canción» en vivo dice las dos cosas. */
+export const kindName = (game: MyGame, t: MyGameTexts["t"]) =>
+  game.kind === "live" && game.versus ? `${t("kinds.live")} · ${t(`kinds.${versusKey(game)}`)}` : t(`kinds.${kindKey(game)}`);
+
 /** Cómo se llama el juego: «El que gana sigue» y «Canción por canción» son un cuadro por dentro, no para quien los lee. */
-export const kindKey = (game: MyGame) => (game.kind !== "bracket" ? game.kind : game.layout === "winner_stays" ? "winnerStays" : game.layout === "versus" ? (game.entityType === "release-group" ? "versusAlbums" : "versus") : "bracket");
+const kindKey = (game: MyGame) => (game.kind !== "bracket" ? game.kind : game.layout === "winner_stays" ? "winnerStays" : game.layout === "versus" ? versusKey(game) : "bracket");
 
 export function statusOf(game: MyGame, { t, tLamina, format }: MyGameTexts): string {
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
@@ -53,11 +59,18 @@ export function statusOf(game: MyGame, { t, tLamina, format }: MyGameTexts): str
       return game.matchday ? `${season} · ${t("status.matchday", { number: game.matchday.number, total: game.matchday.total })}` : season;
     }
     case "live": {
+      const { versus } = game;
+      if (versus?.score) {
+        const { score, winnerSide } = versus;
+        if (!winnerSide || !game.champion) return t("status.versusDraw", { own: score.a });
+        const [own, rival] = [score[winnerSide], score[otherSide(winnerSide)]];
+        return t(own === rival ? "status.versusByVotes" : "status.versusWon", { name: game.champion.name, own, rival });
+      }
       if (game.champion) return t("status.champion", { name: game.champion.name });
       const { state, participants, startsAt, closesAt } = game.calendar;
       if (state === "finished") return t("status.ended", { date: when(closesAt) });
-      if (state === "upcoming" || participants === null) return t("status.starts", { date: when(startsAt) });
-      return `${tLamina(`bracket.stages.${stageKey(participants)}`)} · ${t("status.closes", { date: when(closesAt) })}`;
+      if (state === "upcoming") return t("status.starts", { date: when(startsAt) });
+      return `${participants === null ? t("profile.crossings", { count: versus?.crossings ?? 0 }) : tLamina(`bracket.stages.${stageKey(participants)}`)} · ${t("status.closes", { date: when(closesAt) })}`;
     }
     case "duel":
       return t("status.votes", { count: game.votes });
@@ -71,7 +84,7 @@ export function MyGameCard({ game, username, texts }: { game: MyGame; username: 
   const body = (
     <>
       <span className="flex items-baseline justify-between gap-2 font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">
-        <span>{game.kind === "top" ? tLamina(`formats.${game.format}`) : t(`kinds.${kindKey(game)}`)}
+        <span>{game.kind === "top" ? tLamina(`formats.${game.format}`) : kindName(game, t)}
           {game.kind === "bracket" && game.instrument ? ` · ${tLamina(`bracket.summary.${game.instrument}`, { count: game.size })}` : null}
         </span>
         {/* Ligas, en vivo y duelos son siempre públicos; una Lámina tiene la audiencia que eligió su dueño. Oculta, no la ve nadie más. */}

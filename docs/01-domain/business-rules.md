@@ -704,6 +704,15 @@ el mismo umbral que el álbum, aplicado en el read-model (`artist-community.ts`)
 - Quien modera puede ocultar y restaurar un torneo (oculto, su página da 404) y ve una señal en los lados con 10 votos o más de los que la mitad
   o más son de cuentas con menos de 7 días al votar. La señal no cambia el resultado.
 
+**«Canción por canción» en vivo** (`add-versus-live`, ADR 0101): las mismas reglas de quién lo crea, inicio, votos y moderación, y cuenta para el mismo tope.
+Lo propio:
+
+- Entre dos discos o dos artistas, por canciones o por discos enteros, de 3 a 20 cruces, con las reglas de qué compite de «Canción por canción».
+- Todos los cruces se abren y se cierran juntos: 1 hora, 1 día o 3 días en total. No hay rondas ni siembra.
+- Al cerrar, cada cruce es del lado con más votos; uno empatado (también 0–0) no es de nadie y no tiene desempate. Gana el lado con más cruces; con igualdad,
+  el que suma más votos; si también igualan, termina en empate.
+- El marcador no se muestra a nadie hasta el cierre. El reparto de un cruce abierto lo ve solo quien lo votó.
+
 ## Enlaces «Escuchar» (`add-tournament-listen-links`, ADR 0091)
 
 - Junto a cada lado de un cruce o un duelo hay un «Escuchar» con las búsquedas en YouTube y Spotify y, primero, el enlace de quien creó el torneo, si lo

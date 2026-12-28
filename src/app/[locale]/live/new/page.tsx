@@ -28,7 +28,15 @@ async function NewLivePage() {
           <Link href="/tournaments" className="font-display text-sm text-amber underline-offset-4 hover:underline">{t("backToPlay")}</Link>
         </div>
       ) : (
-        <LiveCreateForm />
+        <>
+          <p className="font-body text-base text-paper-muted">
+            {t("versusText")}{" "}
+            <Link href="/versus/new?live=1" className="font-display text-amber underline-offset-4 hover:underline [@media(pointer:coarse)]:py-3">
+              {t("versusLink")}
+            </Link>
+          </p>
+          <LiveCreateForm />
+        </>
       )}
     </GameCreateShell>
   );

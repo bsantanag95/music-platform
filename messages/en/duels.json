@@ -106,6 +106,7 @@
     "voted": "You voted",
     "plays": "{count, plural, =0 {No plays} one {# play} other {# plays}}",
     "champion": "Champion: {name}",
+    "liveWinner": "{name} wins",
     "inPlay": "In play",
     "featuredTitle": "Duel of the moment",
     "featuredDescription": "Tap who wins. To vote, sign in or create your account: your vote is saved when you come back.",
@@ -137,7 +138,7 @@
       },
       "versus": {
         "title": "Track by track",
-        "text": "Two albums or two artists, song against song or album against album."
+        "text": "Two albums or two artists, song against song or album against album. At your own pace or live."
       },
       "live": {
         "title": "Live tournament",
@@ -397,7 +398,8 @@
       "votes": "on votes",
       "head_to_head": "on head-to-head",
       "rating": "on average rating",
-      "seed": "on seeding"
+      "seed": "on seeding",
+      "tie": "tie"
     },
     "hidden": "Tournament unavailable",
     "matchKicker": "Live tournament · {stage}",
@@ -408,7 +410,9 @@
         "age": "To create a live tournament, your account must be at least {days} days old.",
         "limit": "You already have an unfinished live tournament. You can create another when it ends."
       },
-      "backToPlay": "Back to Tournaments"
+      "backToPlay": "Back to Tournaments",
+      "versusText": "Would you rather pit two albums or two artists against each other?",
+      "versusLink": "Set up a live “Track by track”"
     },
     "yourVote": "Your vote",
     "opensAtStart": "Opens at the start",
@@ -434,7 +438,20 @@
     "boardDone": "How the bracket ended",
     "tieHelp": "who goes through",
     "rivalResult": "{a}% to {b}%",
-    "hits": "You voted for the winner in {hits} of {voted, plural, one {# match} other {# matches}}."
+    "hits": "You voted for the winner in {hits} of {voted, plural, one {# match} other {# matches}}.",
+    "versus": {
+      "subtitle": "{summary} Voting lasts {length}.",
+      "scoreAtClose": "The score is revealed when voting closes",
+      "hint": "All matchups are open. Tap the one that wins: you see the split once you vote, and you can change your vote until voting closes. The number in the middle opens each matchup’s comments.",
+      "upcomingHint": "These are the matchups. They all open for voting at once when it starts.",
+      "vote": "Vote for {name}, from {side}",
+      "done": "You voted on everything. The result comes out on {closes}.",
+      "winner": "{name} wins",
+      "draw": "It ended in a tie",
+      "kicker": "Live {name} · matchup {number} of {total}",
+      "crossingWon": "Voting closed · {name} wins",
+      "crossingTied": "Voting closed · tie: it counts for no one"
+    }
   },
   "games": {
     "title": "My games",
@@ -476,7 +493,9 @@
       "starts": "Starts {date}",
       "closes": "closes {date}",
       "ended": "Ended {date}",
-      "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}"
+      "votes": "{count, plural, =0 {No votes} one {# vote} other {# votes}}",
+      "versusDraw": "Tied at {own}",
+      "versusByVotes": "Tied at {own}, {name} wins on votes"
     },
     "actions": {
       "continue": "Keep building",
@@ -486,7 +505,8 @@
       "table": "View the table",
       "follow": "Follow the round",
       "view": "View the tournament",
-      "votes": "View votes and comments"
+      "votes": "View votes and comments",
+      "crossings": "See the matchups"
     },
     "pending": {
       "bracket": "{count, plural, one {# match left} other {# matches left}} in {title}",
@@ -784,7 +804,14 @@
       "suggestedTitle": "{a} vs {b}",
       "previewEmpty": "{mode, select, albumSongs {Choose two albums and the matchups are set here.} other {Choose two artists and the matchups are set here.}}",
       "existing": "This duel already exists. {count, plural, =0 {Nobody has played it yet.} one {# person played it.} other {# people played it.}}",
-      "playExisting": "Play that one"
+      "playExisting": "Play that one",
+      "how": "How it is played",
+      "howHelp": "At your own pace, everyone plays whenever they want and it starts private. Live, everyone votes on the same matchups at once and the score is revealed when voting closes.",
+      "ownPace": "At your own pace",
+      "live": "Live",
+      "liveFallback": "In the meantime, you can create it to play at your own pace.",
+      "length": "Voting lasts",
+      "lengthHelp": "All matchups open and close together. A tied matchup counts for no one; if the score ends level, total votes decide it."
     },
     "preview": {
       "label": "How it looks",
@@ -824,7 +851,8 @@
       "live": "{rounds} rounds, ends {date}",
       "league": "{matchdays} matchdays, ready to start",
       "winnerStays": "{duels} duels, one champion",
-      "versus": "{crossings} matchups, ready to play"
+      "versus": "{crossings} matchups, ready to play",
+      "versusLive": "{crossings} matchups, ends {date}"
     },
     "visibility": {
       "bracket": "Only you can see it",
@@ -832,7 +860,8 @@
       "live": "It's public and can't be edited later",
       "league": "It's public and starts when you create it",
       "winnerStays": "Only you can see it",
-      "versus": "Only you can see it"
+      "versus": "Only you can see it",
+      "versusLive": "It's public and can't be edited later"
     },
     "visibilityField": "who can see it",
     "visibilityHelp": {
@@ -849,7 +878,8 @@
       "live": "Publish tournament",
       "league": "Publish league",
       "winnerStays": "Create game",
-      "versus": "Create duel"
+      "versus": "Create duel",
+      "versusLive": "Publish duel"
     },
     "pending": "Creating…",
     "failed": "It could not be created. Try again.",

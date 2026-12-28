@@ -20,6 +20,7 @@ import { GENRE_FAMILIES, type FamilyKey } from "@/services/genres/families";
 import { closeDueMatches } from "@/services/leagues/close";
 import { listSeasonWinners } from "@/services/leagues/leagues";
 import { closeDueRounds } from "@/services/live/close";
+import { liveResults } from "@/services/live/results";
 import { hasPage, officialTournamentIds, originTitle } from "./tournaments";
 import type { StoredVersusResult, VersusSideType } from "./versus";
 
@@ -43,6 +44,8 @@ export interface TournamentListItem {
   b: DuelSideView;
   /** Ronda del torneo en vivo o jornada de la liga que se vota ahora. */
   round: number | null;
+  /** Cruces de un «Canción por canción», a solas o en vivo; `null` en lo demás. */
+  crossings: number | null;
   startsAt: string | null;
   /** Cierre de la ronda o jornada en curso; en uno terminado, cuándo terminó. */
   closesAt: string | null;
@@ -129,6 +132,9 @@ const ITEMS = () => sql`items AS MATERIALIZED (
   WHERE g.moderation_status = 'visible'
 )`;
 
+/** Los lados de todo «Canción por canción», a solas y en vivo (add-versus-live). */
+const ALL_SIDES = sql`(SELECT tournament_id, side, release_group_id, artist_id FROM tournament_side UNION ALL SELECT tournament_id, side, release_group_id, artist_id FROM live_side)`;
+
 /** Participantes de los torneos de `source`, uno por fila. Con `sides`, también los dos lados de «Canción por canción»: se busca por ellos. */
 const entriesOf = (source: SQL, { sides = false } = {}) => sql`(
   SELECT i.id, i.entity_type, x.ref FROM ${source} i JOIN duel d ON d.id = i.id CROSS JOIN LATERAL (VALUES (d.a_ref), (d.b_ref)) x(ref) WHERE i.format = 'duels'
@@ -138,7 +144,7 @@ const entriesOf = (source: SQL, { sides = false } = {}) => sql`(
   SELECT i.id, i.entity_type, e.ref FROM ${source} i JOIN live_entry e ON e.tournament_id = i.id WHERE i.format = 'live'
   UNION ALL
   SELECT i.id, i.entity_type, e.ref FROM ${source} i JOIN league_entry e ON e.season_id = i.source_id WHERE i.format = 'leagues'
-  ${sides ? sql`UNION ALL SELECT i.id, CASE WHEN s.artist_id IS NULL THEN 'release-group' ELSE 'artist' END, COALESCE(s.release_group_id, s.artist_id) FROM ${source} i JOIN tournament_side s ON s.tournament_id = i.id` : sql``}
+  ${sides ? sql`UNION ALL SELECT i.id, CASE WHEN s.artist_id IS NULL THEN 'release-group' ELSE 'artist' END, COALESCE(s.release_group_id, s.artist_id) FROM ${source} i JOIN ${ALL_SIDES} s ON s.tournament_id = i.id` : sql``}
 )`;
 
 /**
@@ -314,7 +320,10 @@ async function readPage({ filters, view, viewerId, exclude, families }: PageQuer
     -- Dos cualesquiera, siempre los mismos: los dos primeros serían el primer duelo, y el orden es sorpresa.
     WHEN 'winnerStays' THEN (SELECT e.ref FROM tournament_entry e WHERE e.tournament_id = i.id ORDER BY md5(e.ref::text) LIMIT 1 OFFSET ${position})
     WHEN 'versus' THEN (SELECT COALESCE(s.release_group_id, s.artist_id) FROM tournament_side s WHERE s.tournament_id = i.id AND s.side = ${position === 0 ? "a" : "b"})
-    WHEN 'live' THEN (SELECT e.ref FROM live_entry e WHERE e.tournament_id = i.id AND e.position = ${position})
+    -- En un duelo en vivo, sus dos lados.
+    WHEN 'live' THEN COALESCE(
+      (SELECT COALESCE(s.release_group_id, s.artist_id) FROM live_side s WHERE s.tournament_id = i.id AND s.side = ${position === 0 ? "a" : "b"}),
+      (SELECT e.ref FROM live_entry e WHERE e.tournament_id = i.id AND e.position = ${position}))
     ELSE (SELECT e.ref FROM league_entry e JOIN league_division dv ON dv.id = e.division_id AND dv.level = 1 WHERE e.season_id = i.source_id AND e.position = ${position}) END`;
   return Array.from(
     await db.execute<Row>(sql`
@@ -333,20 +342,10 @@ async function readPage({ filters, view, viewerId, exclude, families }: PageQuer
           WHERE t.id = i.id AND t.plays >= ${COMMUNITY_MIN_PLAYS}
         ) END AS champion_ref,
         CASE WHEN i.format = 'versus' THEN (SELECT t.result FROM tournament t WHERE t.id = i.id AND t.plays >= ${COMMUNITY_MIN_PLAYS}) END AS versus_result,
-        CASE WHEN i.format = 'versus' THEN (SELECT CASE WHEN s.artist_id IS NULL THEN 'release-group' ELSE 'artist' END FROM tournament_side s WHERE s.tournament_id = i.id AND s.side = 'a') END AS side_type,
+        (SELECT CASE WHEN s.artist_id IS NULL THEN 'release-group' ELSE 'artist' END FROM ${ALL_SIDES} s WHERE s.tournament_id = i.id AND s.side = 'a') AS side_type,
         ${viewerId ? sql`(i.format = 'duels' AND EXISTS (SELECT 1 FROM duel_vote v WHERE v.duel_id = i.id AND v.user_id = ${viewerId}))` : sql`false`} AS voted
       FROM page i ORDER BY i.n`),
   );
-}
-
-/** Quién ganó cada torneo en vivo: el lado que ganó la final. */
-async function liveWinners(ids: string[]): Promise<Array<[string, string]>> {
-  if (ids.length === 0) return [];
-  const rows = await db.execute<{ id: string; ref: string }>(sql`
-    SELECT l.id, CASE m.winner_side WHEN 'a' THEN d.a_ref ELSE d.b_ref END AS ref
-    FROM live_tournament l JOIN live_match m ON m.tournament_id = l.id AND 2 ^ m.round = l.size JOIN duel d ON d.id = m.duel_id
-    WHERE m.winner_side IS NOT NULL AND l.id = ANY(${uuids(ids)})`);
-  return Array.from(rows).map((row) => [row.id, row.ref]);
 }
 
 /** Ganadores de los terminados de la página, por id. */
@@ -358,10 +357,10 @@ async function readWinners(rows: Row[]): Promise<Map<string, string>> {
   }
   const leagues = finished.filter((row) => row.format === "leagues");
   const [live, seasons] = await Promise.all([
-    liveWinners(finished.filter((row) => row.format === "live").map((row) => row.id)),
+    liveResults(finished.filter((row) => row.format === "live").map((row) => row.id)),
     listSeasonWinners(leagues.map((row) => row.source_id)),
   ]);
-  const winners = new Map(live);
+  const winners = new Map([...live].flatMap(([id, { winnerRef }]) => (winnerRef ? [[id, winnerRef] as const] : [])));
   for (const row of leagues) {
     const ref = seasons.get(row.source_id);
     if (ref) winners.set(row.id, ref);
@@ -405,7 +404,9 @@ async function completeRows(rows: Row[]): Promise<TournamentListItem[]> {
         size: row.size,
         a,
         b,
-        round: row.round,
+        // Un duelo en vivo no tiene rondas que nombrar.
+        round: row.format === "live" && row.side_type ? null : row.round,
+        crossings: row.side_type ? row.size / 2 : null,
         startsAt: iso(row.starts),
         closesAt: iso(row.closes),
         total: row.total,

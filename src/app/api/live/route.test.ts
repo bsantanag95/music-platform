@@ -36,6 +36,16 @@ describe("POST /api/live (add-tournaments-phase6)", () => {
     expect(mocks.requireSocialActivityAllowed).toHaveBeenCalledWith("user-1");
   });
 
+  it("pasa un «Canción por canción» en vivo y rechaza un modo desconocido (add-versus-live)", async () => {
+    mocks.createLive.mockResolvedValue({ id: LIVE });
+    const versus = { mode: "albumSongs", sides: { a: testUuid(0x200), b: testUuid(0x201) } };
+    const input = { ...body, entityType: "recording", entries: Array.from({ length: 6 }, (_, index) => testUuid(0x100 + index)), versus };
+    expect((await post(input)).status).toBe(201);
+    expect(mocks.createLive).toHaveBeenCalledWith("user-1", input);
+    expect((await post({ ...input, versus: { ...versus, mode: "genres" } })).status).toBe(400);
+    expect(mocks.createLive).toHaveBeenCalledTimes(1);
+  });
+
   it("rechaza una duración de ronda desconocida o un inicio mal formado sin llamar al servicio", async () => {
     expect((await post({ ...body, roundLength: "minute" })).status).toBe(400);
     expect((await post({ ...body, startsAt: "mañana" })).status).toBe(400);

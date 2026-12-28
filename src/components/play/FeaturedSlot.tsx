@@ -136,7 +136,7 @@ export async function FeaturedLivePanel({ live }: { live: LivePage & { current: 
           {live.title}
         </h2>
         <p className="font-data text-xs text-paper-muted">
-          <span className="text-amber">{t("liveNow")}</span> · {tBracket(`stages.${stageKey(live.size / 2 ** (round - 1))}`)} ·{" "}
+          <span className="text-amber">{t("liveNow")}</span> · {live.versus ? t("crossings", { count: live.size / 2 }) : tBracket(`stages.${stageKey(live.size / 2 ** (round - 1))}`)} ·{" "}
           {t("liveCloses", { date: format.dateTime(new Date(closesAt), { dateStyle: "medium", timeStyle: "short" }) })}
         </p>
       </header>

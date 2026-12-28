@@ -21,18 +21,22 @@ export interface TournamentRowTexts {
 }
 
 export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now } }: { item: TournamentListItem; texts: TournamentRowTexts }) {
-  const versus = item.format === "versus";
+  const versus = item.crossings !== null;
+  const live = item.format === "live";
   const title =
     item.title ??
     (item.format === "duels" || versus ? t("versus", { a: item.a.name, b: item.b.name }) : tTitle(`generatedTitle.${participantKind(item.entityType, item.instrument)}`, { count: item.size }));
   const when = (iso: string) => format.relativeTime(new Date(iso), now);
   const open = item.state === "open";
-  const played = item.format === "brackets" || item.format === "winnerStays" || versus;
+  const played = item.format === "brackets" || item.format === "winnerStays" || item.format === "versus";
+  const versusName = item.entityType === "release-group" ? "versusAlbums" : "versus";
   const details = [
-    versus ? t("crossings", { count: item.size / 2 }) : item.format === "duels" ? t(`duelKind.${item.entityType}`) : t(`tournamentKind.${participantKind(item.entityType, item.instrument)}`, { count: item.size }),
-    item.round === null ? null : item.format === "live" ? tBracket(`stages.${stageKey(item.size / 2 ** (item.round - 1))}`) : t("list.matchday", { number: item.round }),
-    // En «Canción por canción» no se adelanta: la página tampoco lo dice antes de jugar.
-    item.winner && !versus ? t("champion", { name: item.winner.name }) : null,
+    // Un «Canción por canción» en vivo dice las dos cosas: que es en vivo y qué es.
+    versus && live ? t(`list.format.${versusName}`) : null,
+    item.crossings !== null ? t("crossings", { count: item.crossings }) : item.format === "duels" ? t(`duelKind.${item.entityType}`) : t(`tournamentKind.${participantKind(item.entityType, item.instrument)}`, { count: item.size }),
+    item.round === null ? null : live ? tBracket(`stages.${stageKey(item.size / 2 ** (item.round - 1))}`) : t("list.matchday", { number: item.round }),
+    // En un «Canción por canción» a solas no se adelanta: la página tampoco lo dice antes de jugar. En vivo, el ganador llega solo tras el cierre.
+    item.winner && (!versus || live) ? t(versus ? "liveWinner" : "champion", { name: item.winner.name }) : null,
     item.state === "upcoming" && item.startsAt ? t("list.starts", { when: when(item.startsAt) }) : null,
     open && item.closesAt ? t("list.closes", { when: when(item.closesAt) }) : null,
     item.state === "finished" && item.closesAt ? t("list.ended", { when: when(item.closesAt) }) : null,
@@ -54,7 +58,7 @@ export function TournamentRow({ item, texts: { t, tBracket, tTitle, format, now 
         <span className="font-display text-[0.95rem] font-semibold leading-snug text-paper transition-colors [overflow-wrap:anywhere] group-hover:text-amber">{title}</span>
         <span className="font-data text-xs leading-relaxed text-paper-muted">
           {item.official ? <span className="text-amber">{t("list.official")} · </span> : null}
-          <span className={item.format === "live" && open ? "text-amber" : ""}>{t(`list.format.${versus && item.entityType === "release-group" ? "versusAlbums" : item.format}`)}</span>
+          <span className={live && open ? "text-amber" : ""}>{t(`list.format.${item.format === "versus" ? versusName : item.format}`)}</span>
           {details.map((detail) => (
             <span key={detail}> · {detail}</span>
           ))}

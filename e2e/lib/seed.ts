@@ -39,13 +39,13 @@ export async function cleanupE2eData(): Promise<void> {
           .where(inArray(schema.leagueEntry.artistId, artists)),
       ),
     );
-  // Los torneos en vivo (F12), igual que las ligas: sus cruces referencian los duelos con RESTRICT.
+  // Los torneos en vivo (F12, y los «Canción por canción» en vivo de F16), igual que las ligas: sus cruces referencian los duelos con RESTRICT.
   await db
     .delete(schema.liveTournament)
     .where(
       inArray(
         schema.liveTournament.id,
-        db.select({ id: schema.liveEntry.tournamentId }).from(schema.liveEntry).where(inArray(schema.liveEntry.artistId, artists)),
+        db.select({ id: schema.liveEntry.tournamentId }).from(schema.liveEntry).where(or(inArray(schema.liveEntry.artistId, artists), inArray(schema.liveEntry.recordingId, recordings))),
       ),
     );
   const ofSeed = or(

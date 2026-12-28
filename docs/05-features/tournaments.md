@@ -634,4 +634,11 @@ Dos discos se enfrentan canción contra canción y gana el que se lleva más cru
   - En el juego, cada campo lleva la carátula de lo que compite. La foto del artista, con autor y licencia, va en el marcador y el resultado. El color es el de
     la carátula que lo representa (`resolveArtistPortraitCovers`).
   - `VersusMode` no se guarda: sale del tipo de los lados y del de los participantes (`versusModeOf`).
-- **Siguiente fase:** en vivo, con «Dos listas». Es un cambio aparte.
+- **En vivo** (`add-versus-live`, 2026-12-28, ADR 0101). Todos votan los mismos cruces a la vez:
+  - **Alta.** «Cómo se juega» en `/versus/new`: a tu ritmo o en vivo (`?live=1`), con cuánto dura y cuándo empieza (`LiveTimingFields`, compartido con el alta de un
+    torneo por rondas). Cambiar no pierde los cruces. Sin permiso, dice por qué y se puede crear a tu ritmo. `/live/new` enlaza a esta alta.
+  - **Página** (`/live/<id>`, `LiveVersus`). «Dos listas»: el marcador tapado, un cruce por fila y, fijo abajo, cuántos faltan y «Siguiente sin votar». El número
+    o el reparto del medio abre la página del cruce, con sus comentarios, donde también se retira el voto. Al cierre (`LiveVersusResult`), el marcador, quién ganó, el
+    reparto de cada cruce y en cuántos coincidiste.
+  - **Dónde sale.** Donde salen los torneos en vivo, con sus dos lados y sus cruces en vez de una ronda. En la pestaña «En vivo», no en «Canción por canción».
+  - **No entra:** torneos oficiales, video, avisos y la sección Torneos de la ficha del disco o el artista.

@@ -64,6 +64,7 @@ export const CI_SMOKES: readonly string[] = [
   "versus",
   "leagues",
   "live",
+  "live-versus",
   "listen-links",
   // Conciertos, géneros y premios
   "concerts",

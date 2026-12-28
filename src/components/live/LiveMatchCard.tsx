@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { VoteInvite } from "@/components/duels/DuelCard";
 import { SideImage } from "@/components/duels/SideImage";
 import { ListenMenu } from "@/components/listen/ListenMenu";
-import { Link, useRouter } from "@/i18n/navigation";
-import { ApiError } from "@/lib/api/client";
-import { voteDuel } from "@/lib/api/duels";
-import type { Duel } from "@/lib/api/schemas/duels";
-import type { DuelEntityType, DuelSide } from "@/lib/duels";
+import { Link } from "@/i18n/navigation";
+import type { DuelEntityType } from "@/lib/duels";
 import type { LiveMatchView } from "@/services/live/live";
+import { useLiveVote, type OnLocalVote } from "./use-live-vote";
 
 // Cruce de la ronda de un torneo en vivo (openspec: add-tournaments-phase6; forma de redesign-live-page): dos fotos o portadas, y se vota
 // tocando una. El reparto aparece al votar. Los comentarios y retirar el voto quedan en la página del duelo. Sin sesión, tocar un lado invita
@@ -46,76 +43,19 @@ const SIZE = {
   },
 } as const;
 
-/** Cuánto manda en pantalla el voto recién emitido sobre un refresco que no lo trae: uno pedido antes de votar puede llegar después. */
-const LOCAL_VOTE_MS = 10_000;
-
 interface LiveMatchCardProps {
   match: LiveMatchView;
   entityType: DuelEntityType;
   authenticated: boolean;
   size?: keyof typeof SIZE;
-  /** El voto que la página todavía no trae; `null` cuando ya lo trae. */
-  onLocalVote?: (duelId: string, side: DuelSide | null) => void;
+  onLocalVote?: OnLocalVote;
 }
 
 export function LiveMatchCard({ match, entityType, authenticated, size = "regular", onLocalVote }: LiveMatchCardProps) {
   const t = useTranslations("duels.live");
   const tDuel = useTranslations("duels");
   const tErrors = useTranslations("errors");
-  const router = useRouter();
-  // El voto recién emitido, hasta que el refresco de la página trae el cruce al día.
-  const [latest, setLatest] = useState<Duel | null>(null);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [invite, setInvite] = useState<DuelSide | null>(null);
-  const [pending, setPending] = useState(false);
-  const pendingVote = useRef(false);
-  const [announcement, setAnnouncement] = useState("");
-
-  const votedAt = useRef(0);
-
-  // Llegó un refresco: manda el servidor, salvo que sea anterior al voto.
-  useEffect(() => {
-    if (!latest) return;
-    if (match.state === "open" && match.viewerSide !== latest.viewerSide && Date.now() - votedAt.current < LOCAL_VOTE_MS) return;
-    setLatest(null);
-    onLocalVote?.(match.duelId, null);
-    // Solo al llegar el cruce: `latest` cambia al votar, y ahí todavía no hay nada que comparar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [match]);
-
-  const open = match.state === "open" && latest?.window?.state !== "closed";
-  const viewerSide = latest ? latest.viewerSide : match.viewerSide;
-  const totalVotes = latest ? latest.totalVotes : match.totalVotes;
-  const percentOf = (side: DuelSide, initial: number | null) => (latest ? (latest.results?.[side].percent ?? null) : initial);
-  const nameOf = (side: DuelSide) => match.sides.find((item) => item.side === side)!.entry.name;
-
-  async function vote(side: DuelSide) {
-    if (!open || pendingVote.current || viewerSide === side) return;
-    if (!authenticated) {
-      setInvite(side);
-      return;
-    }
-    pendingVote.current = true;
-    setPending(true);
-    setErrorCode(null);
-    try {
-      const { duel } = await voteDuel(match.duelId, side);
-      votedAt.current = Date.now();
-      setLatest(duel);
-      onLocalVote?.(match.duelId, duel.viewerSide);
-      if (duel.results) setAnnouncement(tDuel("announceVote", { name: nameOf(side), percent: duel.results[side].percent }));
-      // Para que volver desde la página del duelo no muestre la versión de antes del voto.
-      router.refresh();
-    } catch (error) {
-      const code = error instanceof ApiError ? error.code : "INTERNAL_ERROR";
-      setErrorCode(code);
-      // La ronda cerró mientras miraba: el refresco trae la siguiente.
-      if (code === "DUEL_CLOSED") router.refresh();
-    } finally {
-      pendingVote.current = false;
-      setPending(false);
-    }
-  }
+  const { open, viewerSide, totalVotes, percentOf, nameOf, vote, pending, errorCode, invite, announcement } = useLiveVote({ match, authenticated, onLocalVote });
 
   const styles = SIZE[size];
   const [top, bottom] = match.sides;
@@ -123,8 +63,8 @@ export function LiveMatchCard({ match, entityType, authenticated, size = "regula
   return (
     <article className="flex min-w-0 flex-col" data-live-match={match.duelId} data-voted={viewerSide ?? undefined} aria-busy={pending}>
       <div role="group" aria-label={tDuel("groupLabel", { a: top.entry.name, b: bottom.entry.name })} className={`relative flex gap-0.5 ${styles.box}`}>
-        {match.sides.map(({ side, entry, percent: initial, listen }, index) => {
-          const percent = percentOf(side, initial);
+        {match.sides.map(({ side, entry, listen }, index) => {
+          const percent = percentOf(side);
           const chosen = viewerSide === side;
           const left = index === 0;
           const corners = left ? "rounded-l-xl" : "rounded-r-xl";
@@ -217,7 +157,7 @@ export function LiveMatchCard({ match, entityType, authenticated, size = "regula
           </p>
         ))}
       {errorCode ? <p role="alert" className="font-data text-xs text-danger">{tErrors(`${errorCode}.description`)}</p> : null}
-      {invite && !authenticated ? <VoteInvite duelId={match.duelId} side={invite} name={nameOf(invite)} /> : null}
+      {invite ? <VoteInvite duelId={match.duelId} side={invite} name={nameOf(invite)} /> : null}
     </article>
   );
 }

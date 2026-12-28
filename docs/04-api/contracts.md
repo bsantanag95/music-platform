@@ -2869,8 +2869,11 @@ preferencias la clave fija `catalog_report`. La descarga de datos pasa a `versio
   `VALIDATION_ERROR` (400), `INVALID_TARGET` (404), `LIVE_NOT_ELIGIBLE` (403, cuenta de menos de 30 días sin `editorial.author`),
   `LIVE_LIMIT_REACHED` (409, ya tiene uno sin terminar), `SOCIAL_SUSPENSION_ACTIVE` (403).
 - Los cruces se votan por `/api/duels/{id}/vote`; su `kind` es `"live"`.
+- «Canción por canción» en vivo (`add-versus-live`, ADR 0101): el mismo `POST` con `versus: { mode: "albumSongs"|"artistSongs"|"artistAlbums", sides: { a, b } }`.
+  `entries` son entonces los participantes de a pares (A, B, A, B…), de 6 a 40, `roundLength` es la duración total y `entityType` tiene que ser el del modo
+  (`recording` o, en `artistAlbums`, `release-group`). `VALIDATION_ERROR` (400) también si un participante no es de su lado o es de los dos.
 - `PATCH /api/moderation/content/live/{id}`: `{ action: "hide"|"restore", reason }`, como una lista. `404 LIVE_NOT_FOUND`.
-- `GET /api/share/image/live/{id}`: el cuadro, solo texto (`post`, `story`, `link`).
+- `GET /api/share/image/live/{id}`: el cuadro, solo texto (`post`, `story`, `link`); en un «Canción por canción», sus dos lados, sin marcador hasta el cierre.
 - Los datos de compartir (`GET /api/share/payload/{kind}/{ref}` y los que la página pasa a la hoja) suman `video` en un cuadro o un torneo en vivo con
   campeón: el guion de textos que el navegador dibuja y graba. `POST /api/share/events` admite `format: "video"`.
 

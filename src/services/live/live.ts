@@ -1,11 +1,13 @@
-// Torneos en vivo (openspec add-tournaments-phase6, ADR 0086): eliminación directa pública que vota todo el mundo a la vez, ronda a ronda.
+// Torneos en vivo (openspec add-tournaments-phase6, ADR 0086): eliminación directa pública que vota todo el mundo a la vez, ronda a ronda, o un
+// «Canción por canción» con todos sus cruces abiertos a la vez (add-versus-live, ADR 0101).
 // Cada cruce es un duelo de tipo `live`; las rondas se cierran al leer (`close.ts`). Las reglas puras viven en `src/lib/live/rules.ts`.
 
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appUser, duel, duelVote, liveEntry, liveMatch, liveTournament } from "@/db/schema";
+import { appUser, duel, duelVote, liveEntry, liveMatch, liveSide, liveTournament } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { roundCount } from "@/lib/brackets/seed";
+import { versusCommunity, versusEntryType, versusSideType, type VersusCommunity, type VersusMode, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
 import { duelResults, type DuelEntityType, type DuelSide } from "@/lib/duels";
 import {
   LIVE_LIMITS,
@@ -18,13 +20,15 @@ import {
   validateLiveShape,
   type LiveCalendar,
   type LiveDecidedBy,
+  type LiveFormat,
   type LiveRoundLength,
   type LiveStatus,
 } from "@/lib/live/rules";
 import { userHasPermission } from "@/services/auth/authorization";
 import { assertEntitiesExist, duelWindowState, resolveSides, type DuelSideView, type DuelWindowState } from "@/services/duels/duels";
 import { listenLinksOf, type ListenLinkView } from "@/services/listen-links/read";
-import { closeDueRounds, firstRoundPairs, insertRound } from "./close";
+import { liveVersusSidesOf, requireVersusEntries, type VersusSides } from "@/services/tournaments/versus";
+import { closeDueRounds, firstRoundPairs, insertRound, versusPairs } from "./close";
 
 const ENTRY_COLUMN = { artist: "artistId", "release-group": "releaseGroupId", recording: "recordingId" } as const;
 
@@ -34,8 +38,10 @@ export interface CreateLiveInput {
   roundLength: LiveRoundLength;
   /** Inicio pedido (ISO); `null` para empezar ya. */
   startsAt: string | null;
-  /** Participantes en orden de siembra. */
+  /** Participantes en orden de siembra; en un duelo, de a pares (A, B, A, B…). */
   entries: string[];
+  /** Un «Canción por canción» en vivo: qué se enfrenta y sus dos lados (add-versus-live). */
+  versus?: { mode: VersusMode; sides: Record<VersusSide, string> };
 }
 
 /** Si una cuenta puede crear torneos en vivo (decisión T8) y, si no, por qué. */
@@ -66,7 +72,8 @@ export async function getLiveEligibility(userId: string): Promise<LiveEligibilit
 /** Crea un torneo en vivo con los cruces de su primera ronda. El llamador verificó sesión y suspensión social. */
 export async function createLive(userId: string, input: CreateLiveInput): Promise<{ id: string }> {
   const entries = input.entries.map((id) => id.toLowerCase());
-  const problem = validateLiveShape({ title: input.title, entries });
+  const format: LiveFormat = input.versus ? "versus" : "knockout";
+  const problem = validateLiveShape({ title: input.title, entries }, format);
   if (problem) throw new ApiError("VALIDATION_ERROR", 400, `El torneo no es válido (${problem})`);
   const startsAt = resolveStart(input.startsAt ? new Date(input.startsAt) : null, new Date());
   if (!startsAt) throw new ApiError("VALIDATION_ERROR", 400, "El inicio no es válido (start)");
@@ -74,7 +81,14 @@ export async function createLive(userId: string, input: CreateLiveInput): Promis
   if (eligibility.reason === "age") {
     throw new ApiError("LIVE_NOT_ELIGIBLE", 403, `Hacen falta ${LIVE_LIMITS.minAccountAgeDays} días de antigüedad`);
   }
-  await assertEntitiesExist(input.entityType, entries);
+  const sides = input.versus ? { a: input.versus.sides.a.toLowerCase(), b: input.versus.sides.b.toLowerCase() } : null;
+  if (input.versus && sides) {
+    if (sides.a === sides.b) throw new ApiError("VALIDATION_ERROR", 400, "Un duelo necesita dos lados distintos");
+    if (input.entityType !== versusEntryType(input.versus.mode)) throw new ApiError("VALIDATION_ERROR", 400, "Los participantes no son del tipo de este duelo");
+    await requireVersusEntries(input.versus.mode, sides, entries);
+  } else {
+    await assertEntitiesExist(input.entityType, entries);
+  }
   return db.transaction(async (tx) => {
     if (!eligibility.editorial) {
       // Dos altas a la vez de la misma cuenta se cuentan en orden.
@@ -89,21 +103,30 @@ export async function createLive(userId: string, input: CreateLiveInput): Promis
         ownerId: userId,
         title: input.title.trim(),
         entityType: input.entityType,
+        format,
         size: entries.length,
         roundLength: input.roundLength,
         startsAt,
-        endsAt: liveEnd(startsAt, input.roundLength, entries.length),
+        endsAt: liveEnd(startsAt, input.roundLength, format, entries.length),
       })
       .returning({ id: liveTournament.id });
     const id = row!.id;
     const column = ENTRY_COLUMN[input.entityType];
     await tx.insert(liveEntry).values(entries.map((ref, position) => ({ tournamentId: id, position, [column]: ref })));
-    await insertRound(tx, { id, ownerId: userId, entityType: input.entityType, roundLength: input.roundLength, startsAt }, 1, firstRoundPairs(entries));
+    if (input.versus && sides) {
+      const sideKey = versusSideType(input.versus.mode) === "artist" ? "artistId" : "releaseGroupId";
+      await tx.insert(liveSide).values([
+        { tournamentId: id, side: "a", [sideKey]: sides.a },
+        { tournamentId: id, side: "b", [sideKey]: sides.b },
+      ]);
+    }
+    const pairs = format === "versus" ? versusPairs(entries) : firstRoundPairs(entries);
+    await insertRound(tx, { id, ownerId: userId, entityType: input.entityType, roundLength: input.roundLength, startsAt }, 1, pairs);
     return { id };
   });
 }
 
-/** Un lado de un cruce, en el orden del cuadro (arriba, abajo). */
+/** Un lado de un cruce, en el orden del cuadro (arriba, abajo); en un duelo, el lado A y el B. */
 export interface LiveMatchSide {
   /** Lado del duelo por el que se vota. */
   side: DuelSide;
@@ -134,6 +157,7 @@ export interface LivePage {
   ownerId: string | null;
   title: string;
   entityType: DuelEntityType;
+  format: LiveFormat;
   size: number;
   roundLength: LiveRoundLength;
   status: LiveStatus;
@@ -146,6 +170,8 @@ export interface LivePage {
   /** Cruces conocidos, por ronda y posición. */
   matches: LiveMatchView[];
   champion: DuelSideView | null;
+  /** Solo en un duelo canción por canción. `result` no existe hasta el cierre: el marcador no se adelanta ni a quien mira la respuesta (ADR 0101). */
+  versus: { sides: VersusSides; result: (VersusCommunity & { crossings: VersusVotes[] }) | null } | null;
 }
 
 /** Lados con señal de voto inflado, por `duelo:lado`: se compara la antigüedad de cada cuenta al votar. */
@@ -197,6 +223,9 @@ export async function getLivePage(id: string, viewerId: string | null, options: 
       .orderBy(asc(liveMatch.round), asc(liveMatch.slot)),
   ]);
   if (!target) return null;
+  const versusSides = target.format === "versus" ? ((await liveVersusSidesOf([id])).get(id) ?? null) : null;
+  // Un duelo sin sus dos lados no se puede mostrar; los guarda el alta, en la misma transacción.
+  if (target.format === "versus" && !versusSides) return null;
 
   const refs = entryRows.map((row) => row.ref!);
   const seedOf = new Map(refs.map((ref, index) => [ref, index + 1]));
@@ -207,7 +236,7 @@ export async function getLivePage(id: string, viewerId: string | null, options: 
   ]);
 
   // Quién va arriba: en la ronda 1 la siembra del cuadro; después, el ganador del cruce par de la ronda anterior.
-  const firstPairs = firstRoundPairs(refs);
+  const firstPairs = target.format === "versus" ? versusPairs(refs) : firstRoundPairs(refs);
   const winnerAt = new Map<string, string>();
   for (const row of matchRows) {
     if (row.winnerSide) winnerAt.set(`${row.round}:${row.slot}`, row.winnerSide === "a" ? row.aRef! : row.bRef!);
@@ -245,12 +274,14 @@ export async function getLivePage(id: string, viewerId: string | null, options: 
 
   const openRow = matchRows.find((row) => row.closedAt === null);
   const state = openRow ? duelWindowState(openRow.opensAt!, openRow.closesAt!) : "closed";
-  const champion = winnerAt.get(`${roundCount(target.size)}:0`);
+  const champion = target.format === "versus" ? undefined : winnerAt.get(`${roundCount(target.size)}:0`);
+  const crossings = matchRows.map((row): VersusVotes => (row.aRef === refs[row.slot * 2] ? { a: row.votesA, b: row.votesB } : { a: row.votesB, b: row.votesA }));
   return {
     id: target.id,
     ownerId: target.ownerId,
     title: target.title,
     entityType: target.entityType,
+    format: target.format,
     size: target.size,
     roundLength: target.roundLength,
     status: target.status,
@@ -263,6 +294,7 @@ export async function getLivePage(id: string, viewerId: string | null, options: 
     entries: refs.flatMap((ref) => sides.get(ref) ?? []),
     matches,
     champion: champion ? (sides.get(champion) ?? null) : null,
+    versus: versusSides && { sides: versusSides, result: target.status === "finished" ? { ...versusCommunity(crossings), crossings } : null },
   };
 }
 
@@ -271,8 +303,9 @@ export interface DuelLiveContext {
   tournamentId: string;
   /** `null` si el torneo está oculto: la miga queda sin título ni enlace. */
   title: string | null;
-  /** Participantes que llegan a la ronda del duelo (2 = final). */
-  participants: number;
+  /** Participantes que llegan a la ronda del duelo (2 = final); `null` en un «Canción por canción», que dice qué cruce es en `versus`. */
+  participants: number | null;
+  versus: { entityType: DuelEntityType; crossing: number; crossings: number } | null;
   winnerSide: DuelSide | null;
   decidedBy: LiveDecidedBy | null;
 }
@@ -283,8 +316,11 @@ export async function getDuelLiveContext(duelId: string): Promise<DuelLiveContex
       tournamentId: liveTournament.id,
       title: liveTournament.title,
       moderationStatus: liveTournament.moderationStatus,
+      entityType: liveTournament.entityType,
+      format: liveTournament.format,
       size: liveTournament.size,
       round: liveMatch.round,
+      slot: liveMatch.slot,
       winnerSide: liveMatch.winnerSide,
       decidedBy: liveMatch.decidedBy,
     })
@@ -296,7 +332,8 @@ export async function getDuelLiveContext(duelId: string): Promise<DuelLiveContex
   return {
     tournamentId: row.tournamentId,
     title: row.moderationStatus === "hidden" ? null : row.title,
-    participants: row.size / 2 ** (row.round - 1),
+    participants: row.format === "versus" ? null : row.size / 2 ** (row.round - 1),
+    versus: row.format === "versus" ? { entityType: row.entityType, crossing: row.slot + 1, crossings: row.size / 2 } : null,
     winnerSide: row.winnerSide,
     decidedBy: row.decidedBy,
   };
@@ -307,6 +344,7 @@ export interface LiveListItem extends LiveCalendar {
   id: string;
   title: string;
   entityType: DuelEntityType;
+  format: LiveFormat;
   size: number;
   votes: number;
 }
@@ -320,6 +358,7 @@ export async function listLiveTournaments(limit: number): Promise<LiveListItem[]
       id: liveTournament.id,
       title: liveTournament.title,
       entityType: liveTournament.entityType,
+      format: liveTournament.format,
       size: liveTournament.size,
       roundLength: liveTournament.roundLength,
       startsAt: liveTournament.startsAt,
@@ -340,6 +379,7 @@ export async function listLiveTournaments(limit: number): Promise<LiveListItem[]
     id: row.id,
     title: row.title,
     entityType: row.entityType,
+    format: row.format,
     size: row.size,
     ...liveCalendar(row, now),
     votes: row.votes,

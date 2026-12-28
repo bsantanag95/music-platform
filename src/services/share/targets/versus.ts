@@ -1,5 +1,5 @@
 import { localeHref } from "@/lib/catalog-links";
-import { decodeVersus, versusLanes, versusState, type VersusMode, type VersusSide } from "@/lib/brackets/versus";
+import { decodeVersus, versusLanes, versusState, type VersusCommunity, type VersusMode, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
 import type { BracketPick } from "@/lib/brackets/seed";
 import type { ShareFormat, ShareLocale } from "@/lib/share/kinds";
 import type { TournamentPage } from "@/services/tournaments/tournaments";
@@ -45,11 +45,16 @@ export function versusGameCard(
 }
 
 /** Lo que dice la comunidad, con las canciones que ganaron por más diferencia. Antes de tener resultado, solo los dos lados. */
-function communityCard(sides: VersusSides, page: TournamentPage, locale: ShareLocale, byline: string): ShareVersusCard {
+export function versusCommunityCard(
+  sides: VersusSides,
+  entries: readonly { id: string; name: string }[],
+  community: (VersusCommunity & { crossings: VersusVotes[] }) | null,
+  locale: ShareLocale,
+  byline: string,
+): ShareVersusCard {
   const t = shareTranslator(locale);
-  const community = page.versus?.community ?? null;
   const winner = community?.winner ?? null;
-  const lane = winner ? versusLanes(page.entries)[winner] : [];
+  const lane = winner ? versusLanes(entries)[winner] : [];
   const lead = (slot: number) => {
     const votes = community!.crossings[slot]!;
     return (winner === "a" ? votes.a - votes.b : votes.b - votes.a) / Math.max(votes.a + votes.b, 1);
@@ -97,7 +102,7 @@ export function versusTournamentTarget(page: TournamentPage, sides: VersusSides,
   const crossings = page.entries.length / 2;
   const plays = t("share.image.tournament.plays", { count: page.plays });
   if (code === null) {
-    const card = communityCard(sides, page, locale, plays);
+    const card = versusCommunityCard(sides, page.entries, page.versus?.community ?? null, locale, plays);
     return {
       kind: "tournament",
       ref: page.id,

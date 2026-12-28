@@ -1653,6 +1653,11 @@ atómicas desde `src/db/shared-limits.ts`.
 - `live_match`: PK `(tournament_id, round, slot)`, `duel_id` único (RESTRICT) y el resultado congelado (`votes_a`, `votes_b`, `winner_side`,
   `decided_by` `votes`/`head_to_head`/`rating`/`seed`, `closed_at`), todo nulo o todo lleno (`chk_live_match_result`). Los cruces de una ronda se
   crean al cerrar la anterior.
+- **«Canción por canción» en vivo** (migración `0133`, `add-versus-live`, ADR 0101): `live_tournament.format` (`knockout` por defecto, o `versus`), y
+  `chk_live_tournament_size` admite en `versus` un número par de 6 a 40; `chk_live_tournament_versus_entries`: canciones o discos.
+  `live_side (tournament_id, side)`: los dos lados, con la forma de `tournament_side` (un disco o un artista, `RESTRICT`, sin repetirse). En `live_entry` los
+  participantes van de a pares: el cruce de `slot` _i_ es entre las posiciones `2i` (lado A) y `2i + 1` (lado B), siempre en la ronda 1. Un cruce
+  empatado se cierra con `winner_side` nulo y `decided_by = 'tie'`; que solo pase en este formato lo garantiza `close.ts`, no la base.
 - `moderation_action.live_tournament_id` (SET NULL) entra en `moderation_action_target_check`; `share_event.target_kind` admite `live` y
   `share_event.format`, `video`.
 

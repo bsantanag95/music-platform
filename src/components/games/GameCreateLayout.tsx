@@ -30,8 +30,8 @@ export function GameCreateLayout({
   children,
 }: {
   kind: GameKind;
-  /** Qué textos de «quién lo ve» y del botón usar: los de `kind` salvo un torneo oficial, que nace sin publicar. */
-  copy?: GameKind | "officialBracket";
+  /** Qué textos de «quién lo ve» y del botón usar: los de `kind`, salvo un torneo oficial (nace sin publicar) y un duelo en vivo (es público). */
+  copy?: GameKind | "officialBracket" | "versusLive";
   title: string;
   titleMax?: number;
   onTitle: (title: string) => void;
