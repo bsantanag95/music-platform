@@ -168,6 +168,9 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   de la gente con una sola jugada y dice cuántas faltan. Sin cuenta se juega lo mismo y el torneo sigue con sus jugadas.
 - **Entre artistas** (cambio `add-versus-artists`): ficha de un artista → «Enfrentar con…» → otro artista → «Canción por canción»; quitar una canción
   propuesta y volver a agregarla desde su disco, crear y jugar. Gana el artista. Con un solo disco cada uno, «Disco por disco» dice cuántos faltan.
+- **En vivo** (cambio `add-versus-live`): `/live/new` → «Arma un «Canción por canción» en vivo» → dos discos → «1 hora» → «Publicar duelo» → votar un cruce →
+  «Siguiente sin votar» → votar los demás. El marcador sigue tapado, el reparto se ve al votar y la barra cuenta los que faltan; sin sesión, tocar una canción
+  invita a entrar. El cierre y el resultado los cubre el smoke test `live-versus`.
 
 ## Flujos solo manuales (aún sin E2E)
 

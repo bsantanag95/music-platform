@@ -1,6 +1,6 @@
 import type { getFormatter, getTranslations } from "next-intl/server";
 import { SideImage } from "@/components/duels/SideImage";
-import { kindKey, statusOf } from "@/components/play/MyGameCard";
+import { kindName, statusOf } from "@/components/play/MyGameCard";
 import { Link } from "@/i18n/navigation";
 import type { DuelSideView } from "@/services/duels/duels";
 import type { MyGame } from "@/services/play/my-games";
@@ -50,6 +50,7 @@ function chipOf(game: MyGame, texts: ProfileGameTexts): { text: string; tone: "c
   const { t } = texts;
   const champion = championOf(game);
   if (game.kind === "bracket" && game.versus && game.remaining === 0) return { text: statusOf(game, texts), tone: champion ? "champion" : "plain" };
+  if (game.kind === "live" && game.versus?.score) return { text: statusOf(game, texts), tone: champion ? "champion" : "plain" };
   if (champion) return { text: t("status.champion", { name: champion.name }), tone: "champion" };
   if (game.kind === "bracket" && game.remaining > 0) return { text: t(game.layout === "winner_stays" ? "status.duelsLeft" : "status.remaining", { count: game.remaining }), tone: "plain" };
   if (game.kind === "live" && game.calendar.state === "open") return { text: t("profile.votingNow"), tone: "live" };
@@ -72,14 +73,14 @@ export function ProfileGameCard({ game, username, own, texts }: { game: MyGame; 
   const chip = chipOf(game, texts);
   const single = faces.length === 1;
   // «Canción por canción» se ve por sus dos lados.
-  const versus = game.kind === "bracket" && game.versus !== null;
+  const versus = (game.kind === "bracket" || game.kind === "live") && game.versus !== null;
   const title = game.kind === "duel" ? t("duelTitle", { a: game.a.name, b: game.b.name }) : game.title;
   // Un cuadro dice cuántos participantes tiene; lo demás, su estado (ronda, jornada, votos).
   // Un cuadro de músicos ya dice cuántos e instrumento en el tipo («32 guitarristas»).
   const meta =
-    game.kind === "bracket" ? (game.instrument ? null : game.versus ? t("profile.crossings", { count: game.size / 2 }) : t(`profile.entrants.${game.entityType}`, { count: game.size })) : statusOf(game, texts);
+    game.kind === "bracket" ? (game.instrument ? null : game.versus ? t("profile.crossings", { count: game.size / 2 }) : t(`profile.entrants.${game.entityType}`, { count: game.size })) : game.kind === "live" && game.versus?.score ? t("profile.crossings", { count: game.versus.crossings }) : statusOf(game, texts);
   const kind =
-    game.kind === "bracket" && game.instrument ? tLamina(`bracket.summary.${game.instrument}`, { count: game.size }) : t(`kinds.${kindKey(game)}`);
+    game.kind === "bracket" && game.instrument ? tLamina(`bracket.summary.${game.instrument}`, { count: game.size }) : kindName(game, t);
 
   const body = (
     <>
@@ -95,7 +96,7 @@ export function ProfileGameCard({ game, username, own, texts }: { game: MyGame; 
               <span key={`${face.id}-${index}`} className="relative overflow-hidden" style={{ backgroundColor: face.color }}>
                 <SideImage
                   view={face}
-                  entityType={(game.kind === "bracket" && game.versus?.sideType) || game.entityType}
+                  entityType={((game.kind === "bracket" || game.kind === "live") && game.versus?.sideType) || game.entityType}
                   dimmed={false}
                   sizes={single ? SIZES.full : SIZES.half}
                   coverClass={single ? "size-28 sm:size-32" : faces.length === 4 ? "size-12 sm:size-14" : "size-20 sm:size-24"}

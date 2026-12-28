@@ -68,6 +68,7 @@ const item = (format: string, id: string, overrides: object = {}) => ({
   a: side(`${id}a`, "Chappell Roan"),
   b: side(`${id}b`, "Lorde"),
   round: null,
+  crossings: null,
   startsAt: null,
   closesAt: null,
   total: 3,
@@ -281,6 +282,17 @@ describe("Lista de torneos", () => {
     expect(mocks.list).toHaveBeenCalledWith({ filters: { q: "", type: undefined, state: "open", genre: undefined, sort: "date" }, view: "duels", page: 1, viewerId: null });
     expect(screen.getByText(/Todavía no hay enfrentamientos/)).toBeInTheDocument();
     expect(screen.queryByRole("search")).not.toBeInTheDocument();
+  });
+
+  it("un «Canción por canción» en vivo dice sus cruces, sin ronda, y quién ganó solo al cierre (add-versus-live)", async () => {
+    mocks.hub.mockResolvedValue(EMPTY);
+    const duel = { entityType: "recording" as const, crossings: 4, closesAt: "2026-12-20T00:00:00.000Z" };
+    mocks.list.mockResolvedValue(
+      listing({ ...many, items: [item("live", "a", { ...duel, title: "Abierto" }), item("live", "b", { ...duel, title: "Cerrado", state: "finished", winner: side("w", "Melodrama") })] }),
+    );
+    await renderPage(TournamentsPage(search()));
+    expect(screen.getByRole("link", { name: /Abierto/ })).toHaveTextContent("En vivo · Canción por canción · 4 cruces · Cierra en 2 días · 3 votos");
+    expect(screen.getByRole("link", { name: /Cerrado/ })).toHaveTextContent("Gana Melodrama");
   });
 
   it("separa lo que cierra de lo que no, y dice ronda, jornada y ganador", async () => {

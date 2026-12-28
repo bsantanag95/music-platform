@@ -37,7 +37,7 @@ import type { VersusSide } from "@/lib/brackets/versus";
 import type { EntryOrder } from "@/lib/brackets/winner-stays";
 import type { Instrument } from "../lib/musicians";
 import type { LeagueCadence, LeagueSeasonStatus } from "../lib/leagues/rules";
-import type { LiveDecidedBy, LiveRoundLength, LiveStatus } from "../lib/live/rules";
+import type { LiveDecidedBy, LiveFormat, LiveRoundLength, LiveStatus } from "../lib/live/rules";
 import type {
   CatalogReportField,
   ArtistPhotoOrigin,
@@ -3523,6 +3523,8 @@ export const liveTournament = pgTable(
     ownerId: uuid("owner_id").references(() => appUser.id, { onDelete: "set null" }),
     title: text("title").notNull(),
     entityType: text("entity_type").$type<DuelEntityType>().notNull(),
+    /** `versus`: «Canción por canción» en vivo (migración 0133), con sus lados en `live_side`. */
+    format: text("format").$type<LiveFormat>().notNull().default("knockout"),
     size: smallint("size").notNull(),
     roundLength: text("round_length").$type<LiveRoundLength>().notNull(),
     status: text("status").$type<LiveStatus>().notNull().default("active"),
@@ -3544,7 +3546,9 @@ export const liveTournament = pgTable(
       .where(sql`${t.status} = 'active'`),
     check("chk_live_tournament_title", sql`char_length(${t.title}) BETWEEN 1 AND 100`),
     check("chk_live_tournament_entity_type", sql`${t.entityType} IN ('artist', 'release-group', 'recording')`),
-    check("chk_live_tournament_size", sql`${t.size} IN (4, 8, 16, 32, 64)`),
+    check("chk_live_tournament_format", sql`${t.format} IN ('knockout', 'versus')`),
+    check("chk_live_tournament_size", sql`(${t.format} = 'knockout' AND ${t.size} IN (4, 8, 16, 32, 64)) OR (${t.format} = 'versus' AND ${t.size} BETWEEN 6 AND 40 AND ${t.size} % 2 = 0)`),
+    check("chk_live_tournament_versus_entries", sql`${t.format} <> 'versus' OR ${t.entityType} IN ('recording', 'release-group')`),
     check("chk_live_tournament_round_length", sql`${t.roundLength} IN ('hour', 'day', 'three_days')`),
     check("chk_live_tournament_status", sql`${t.status} IN ('active', 'finished')`),
     check("chk_live_tournament_window", sql`${t.startsAt} < ${t.endsAt}`),
@@ -3553,6 +3557,30 @@ export const liveTournament = pgTable(
 );
 
 export type LiveTournamentRow = typeof liveTournament.$inferSelect;
+
+/** Los dos discos o artistas de un «Canción por canción» en vivo (migración 0133), como `tournament_side`. */
+export const liveSide = pgTable(
+  "live_side",
+  {
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => liveTournament.id, { onDelete: "cascade" }),
+    side: text("side").$type<VersusSide>().notNull(),
+    releaseGroupId: uuid("release_group_id").references(() => releaseGroup.id, { onDelete: "restrict" }),
+    artistId: uuid("artist_id").references(() => artist.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tournamentId, t.side] }),
+    unique("uq_live_side_album").on(t.tournamentId, t.releaseGroupId),
+    unique("uq_live_side_artist").on(t.tournamentId, t.artistId),
+    index("idx_live_side_album").on(t.releaseGroupId).where(sql`${t.releaseGroupId} IS NOT NULL`),
+    index("idx_live_side_artist").on(t.artistId).where(sql`${t.artistId} IS NOT NULL`),
+    check("chk_live_side_side", sql`${t.side} IN ('a', 'b')`),
+    check("chk_live_side_single", sql`num_nonnulls(${t.releaseGroupId}, ${t.artistId}) = 1`),
+  ],
+);
+
+export type LiveSideRow = typeof liveSide.$inferSelect;
 
 export const liveEntry = pgTable(
   "live_entry",
@@ -3597,7 +3625,7 @@ export const liveMatch = pgTable(
     unique("uq_live_match_duel").on(t.duelId),
     check("chk_live_match_round", sql`${t.round} BETWEEN 1 AND 6`),
     check("chk_live_match_slot", sql`${t.slot} BETWEEN 0 AND 31`),
-    // chk_live_match_result (gana quien tiene más votos; con igualdad, un criterio de desempate) vive en la migración.
+    // chk_live_match_result (gana quien tiene más votos; con igualdad, un criterio de desempate o, en un duelo, nadie) vive en la migración 0133.
   ],
 );
 

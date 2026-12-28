@@ -87,6 +87,10 @@ async function DuelPage({ params }: DuelPageProps) {
         ? tLeague("windowOpen", { closes: when(duel.window.closesAt) })
         : duel.window.state === "upcoming"
           ? tLeague("windowUpcoming", { opens: when(duel.window.opensAt) })
+          : live?.versus && live.decidedBy
+            ? live.winnerSide
+              ? tLive("versus.crossingWon", { name: duel[live.winnerSide].name })
+              : tLive("versus.crossingTied")
           : live?.winnerSide && live.decidedBy
             ? tLive("advances", { name: duel[live.winnerSide].name, reason: tLive(`decidedBy.${live.decidedBy}`) })
           : league?.points
@@ -101,7 +105,9 @@ async function DuelPage({ params }: DuelPageProps) {
           {league
             ? tLeague("matchKicker", { season: league.season, division: tLeague(`division.${league.level as 1 | 2 | 3 | 4}`), matchday: league.matchday })
             : live
-              ? tLive("matchKicker", { stage: tBracket(`stages.${stageKey(live.participants)}`) })
+              ? live.versus
+                ? tLive("versus.kicker", { name: t(`play.list.format.${live.versus.entityType === "release-group" ? "versusAlbums" : "versus"}`), number: live.versus.crossing, total: live.versus.crossings })
+                : tLive("matchKicker", { stage: tBracket(`stages.${stageKey(live.participants ?? 2)}`) })
               : t(`kicker.${duel.entityType}`)}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">

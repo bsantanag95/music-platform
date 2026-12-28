@@ -17,7 +17,7 @@ export type GameStatus =
   | { ok: false; field: GameField; message: "album" | "loadingSongs"; values?: undefined }
   | { ok: false; field: GameField; message: "failedSongs"; values: { side: VersusSide } }
   | { ok: false; field: GameField; message: "missingSongs"; values: { count: number; side: VersusSide } }
-  | { ok: true; message: "versus"; values: { crossings: number } }
+  | { ok: true; message: "versus" | "versusLive"; values: { crossings: number } }
   | { ok: true; message: "bracketFull"; values: { size: number } }
   | { ok: true; message: "bracketByes"; values: { size: number; byes: number } }
   | { ok: true; message: "groups"; values: { groups: number } }
@@ -27,6 +27,7 @@ export type GameStatus =
   | { ok: true; message: "league"; values: { matchdays: number } };
 
 const NO_NAME = { ok: false, field: "name", message: "name" } as const;
+const badStart = (start: "missing" | "range") => ({ ok: false, field: "start", message: start === "missing" ? "start" : "startRange" }) as const;
 
 export interface BracketDraft {
   count: number;
@@ -58,17 +59,20 @@ export interface VersusDraft {
   sides: Record<VersusSide, "album" | "loading" | "failed" | number>;
   crossings: number;
   title: string;
+  /** Solo en vivo (add-versus-live): si el inicio vale, como en `LiveDraft`. */
+  start?: LiveDraft["start"];
 }
 
-export function versusStatus({ sides, crossings, title }: VersusDraft): GameStatus {
+export function versusStatus({ sides, crossings, title, start }: VersusDraft): GameStatus {
   const { a, b } = sides;
   if (a === "album" || b === "album") return { ok: false, field: "entrants", message: "album" };
   const failed = VERSUS_SIDES.find((side) => sides[side] === "failed");
   if (failed) return { ok: false, field: "entrants", message: "failedSongs", values: { side: failed } };
   if (typeof a !== "number" || typeof b !== "number") return { ok: false, field: "entrants", message: "loadingSongs" };
   if (versusLimit(a, b) < VERSUS_MIN) return { ok: false, field: "entrants", message: "missingSongs", values: a <= b ? { count: VERSUS_MIN - a, side: "a" } : { count: VERSUS_MIN - b, side: "b" } };
+  if (start && start !== "ok") return badStart(start);
   if (!title.trim()) return NO_NAME;
-  return { ok: true, message: "versus", values: { crossings } };
+  return { ok: true, message: start ? "versusLive" : "versus", values: { crossings } };
 }
 
 export interface LiveDraft {
@@ -83,7 +87,7 @@ export function liveStatus({ count, title, start }: LiveDraft): GameStatus {
   if (count < min) return { ok: false, field: "entrants", message: "missing", values: { count: min - count } };
   const up = BRACKET_SIZES.find((size) => size >= count) ?? BRACKET_MAX_SIZE;
   if (up !== count) return { ok: false, field: "entrants", message: "toSize", values: { add: up - count, up, remove: count - up / 2, down: up / 2 } };
-  if (start !== "ok") return { ok: false, field: "start", message: start === "missing" ? "start" : "startRange" };
+  if (start !== "ok") return badStart(start);
   if (!title.trim()) return NO_NAME;
   return { ok: true, message: "live", values: { rounds: roundCount(count) } };
 }

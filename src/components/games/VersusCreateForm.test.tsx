@@ -5,12 +5,13 @@ import { renderWithIntl } from "@/test/i18n-test-utils";
 
 // Alta de «Canción por canción» (openspec: add-versus-albums, D5, D6 y D11; add-versus-artists, D3 a D6).
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), push: vi.fn(), resolve: vi.fn(), pair: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), live: vi.fn(), push: vi.fn(), resolve: vi.fn(), pair: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@/lib/api/laminas", () => ({ createVersus: mocks.create }));
+vi.mock("@/lib/api/live", () => ({ createLive: mocks.live }));
 vi.mock("@/lib/api/games", () => ({ resolveGameEntrants: mocks.resolve, suggestGameEntrants: async () => [], getVersusPair: mocks.pair }));
 vi.mock("@/components/quick-actions/use-target-search", () => ({ useTargetSearch: () => ({ candidates: [], searchable: false, pending: false, failed: false }) }));
 
@@ -107,6 +108,41 @@ describe("VersusCreateForm", () => {
     failing = false;
     await user.click(within(alert).getByRole("button"));
     expect(await screen.findByRole("list", { name: "Los cruces" })).toBeInTheDocument();
+  });
+
+  it("en vivo publica los mismos cruces, y cambiar de modo no los pierde (add-versus-live)", async () => {
+    mocks.live.mockResolvedValue({ id: "v1" });
+    mocks.pair.mockResolvedValue({ versus: { id: "t1", title: "Uno contra Dos", plays: 7 }, tones });
+    const user = userEvent.setup();
+    renderWithIntl(<VersusCreateForm preset={ALBUMS} />);
+    await screen.findByRole("link", { name: "Jugar ese" });
+    await user.click(press(/^A1, /));
+    await user.click(press(/^A4/));
+    await user.click(press("En vivo"));
+    expect(crossings()).toEqual(["A41B1", "A22B2", "A33B3"]);
+    expect(screen.queryByRole("link", { name: "Jugar ese" })).not.toBeInTheDocument();
+    await user.click(press("3 días"));
+    expect(screen.getByText(/^3 cruces, termina /)).toBeInTheDocument();
+    await user.click(press("Publicar duelo"));
+    expect(mocks.live).toHaveBeenCalledWith({
+      title: "Uno contra Dos",
+      entityType: "recording",
+      roundLength: "three_days",
+      startsAt: null,
+      entries: [uuid(1, 5), uuid(2, 1), uuid(1, 3), uuid(2, 2), uuid(1, 4), uuid(2, 3)],
+      versus: { mode: "albumSongs", sides: { a: ALBUMS.a.id, b: ALBUMS.b.id } },
+    });
+    expect(mocks.create).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/live/v1"));
+  });
+
+  it("si la cuenta no puede crear en vivo dice por qué y deja crearlo a tu ritmo", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<VersusCreateForm preset={ALBUMS} live liveBlocked="limit" />);
+    await screen.findByRole("list", { name: "Los cruces" });
+    expect(document.querySelector("[data-live-ineligible='limit']")).toHaveTextContent("Ya tienes un torneo en vivo sin terminar");
+    await user.click(press("Crear duelo"));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/me/cards/g1"));
   });
 
   it("sin discos pide elegirlos", async () => {

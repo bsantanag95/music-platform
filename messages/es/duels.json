@@ -106,6 +106,7 @@
     "voted": "Ya votaste",
     "plays": "{count, plural, =0 {Sin jugadas} one {# jugada} other {# jugadas}}",
     "champion": "Campeón: {name}",
+    "liveWinner": "Gana {name}",
     "inPlay": "En juego",
     "featuredTitle": "Duelo del momento",
     "featuredDescription": "Toca a quien gana. Para votar, entra o crea tu cuenta: tu voto se guarda al volver.",
@@ -137,7 +138,7 @@
       },
       "versus": {
         "title": "Canción por canción",
-        "text": "Dos discos o dos artistas, canción contra canción o disco contra disco."
+        "text": "Dos discos o dos artistas, canción contra canción o disco contra disco. A tu ritmo o en vivo."
       },
       "live": {
         "title": "Torneo en vivo",
@@ -397,7 +398,8 @@
       "votes": "por votos",
       "head_to_head": "por enfrentamiento directo",
       "rating": "por nota media",
-      "seed": "por siembra"
+      "seed": "por siembra",
+      "tie": "empate"
     },
     "hidden": "Torneo no disponible",
     "matchKicker": "Torneo en vivo · {stage}",
@@ -408,7 +410,9 @@
         "age": "Para crear un torneo en vivo, tu cuenta necesita al menos {days} días.",
         "limit": "Ya tienes un torneo en vivo sin terminar. Podrás crear otro cuando acabe."
       },
-      "backToPlay": "Volver a Torneos"
+      "backToPlay": "Volver a Torneos",
+      "versusText": "¿Prefieres enfrentar dos discos o dos artistas?",
+      "versusLink": "Arma un «Canción por canción» en vivo"
     },
     "yourVote": "Tu voto",
     "opensAtStart": "Se abre al empezar",
@@ -434,7 +438,20 @@
     "boardDone": "Así terminó el cuadro",
     "tieHelp": "quién avanza",
     "rivalResult": "{a} % a {b} %",
-    "hits": "Votaste al que avanzó en {hits} de {voted, plural, one {# cruce} other {# cruces}}."
+    "hits": "Votaste al que avanzó en {hits} de {voted, plural, one {# cruce} other {# cruces}}.",
+    "versus": {
+      "subtitle": "{summary} Votación de {length}.",
+      "scoreAtClose": "El marcador se revela al cierre",
+      "hint": "Todos los cruces están abiertos. Toca el que gana: el reparto se ve al votar, y puedes cambiar tu voto hasta el cierre. El número del medio abre los comentarios de cada cruce.",
+      "upcomingHint": "Estos son los cruces. Se votan todos a la vez cuando empiece.",
+      "vote": "Votar por {name}, de {side}",
+      "done": "Votaste todo. El resultado sale el {closes}.",
+      "winner": "Gana {name}",
+      "draw": "Terminó en empate",
+      "kicker": "{name} en vivo · cruce {number} de {total}",
+      "crossingWon": "Votación cerrada · gana {name}",
+      "crossingTied": "Votación cerrada · empate: no suma para nadie"
+    }
   },
   "games": {
     "title": "Mis juegos",
@@ -476,7 +493,9 @@
       "starts": "Empieza el {date}",
       "closes": "cierra el {date}",
       "ended": "Terminó el {date}",
-      "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}"
+      "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
+      "versusDraw": "Empate a {own}",
+      "versusByVotes": "Empate a {own}, gana {name} por votos"
     },
     "actions": {
       "continue": "Seguir armando",
@@ -486,7 +505,8 @@
       "table": "Ver la tabla",
       "follow": "Seguir la ronda",
       "view": "Ver el torneo",
-      "votes": "Ver votos y comentarios"
+      "votes": "Ver votos y comentarios",
+      "crossings": "Ver los cruces"
     },
     "pending": {
       "bracket": "{count, plural, one {Te queda # cruce} other {Te quedan # cruces}} en {title}",
@@ -784,7 +804,14 @@
       "suggestedTitle": "{a} contra {b}",
       "previewEmpty": "{mode, select, albumSongs {Elige dos discos y aquí se arman los cruces.} other {Elige dos artistas y aquí se arman los cruces.}}",
       "existing": "Este duelo ya existe. {count, plural, =0 {Nadie lo jugó todavía.} one {Lo jugó # persona.} other {Lo jugaron # personas.}}",
-      "playExisting": "Jugar ese"
+      "playExisting": "Jugar ese",
+      "how": "Cómo se juega",
+      "howHelp": "A tu ritmo, cada quien lo juega cuando quiere y nace privado. En vivo, todos votan los mismos cruces a la vez y el marcador se revela al cierre.",
+      "ownPace": "A tu ritmo",
+      "live": "En vivo",
+      "liveFallback": "Mientras tanto, puedes crearlo a tu ritmo.",
+      "length": "La votación dura",
+      "lengthHelp": "Todos los cruces se abren y se cierran juntos. Un cruce empatado no suma para nadie; si el marcador queda igualado, decide el total de votos."
     },
     "preview": {
       "label": "Así queda",
@@ -824,7 +851,8 @@
       "live": "{rounds} rondas, termina {date}",
       "league": "{matchdays} jornadas, lista para empezar",
       "winnerStays": "{duels} duelos, un campeón",
-      "versus": "{crossings} cruces, listo para jugar"
+      "versus": "{crossings} cruces, listo para jugar",
+      "versusLive": "{crossings} cruces, termina {date}"
     },
     "visibility": {
       "bracket": "Solo lo ves tú",
@@ -832,7 +860,8 @@
       "live": "Es público y no se edita después",
       "league": "Es pública y empieza al crearla",
       "winnerStays": "Solo lo ves tú",
-      "versus": "Solo lo ves tú"
+      "versus": "Solo lo ves tú",
+      "versusLive": "Es público y no se edita después"
     },
     "visibilityField": "quién lo ve",
     "visibilityHelp": {
@@ -849,7 +878,8 @@
       "live": "Publicar torneo",
       "league": "Publicar liga",
       "winnerStays": "Crear partida",
-      "versus": "Crear duelo"
+      "versus": "Crear duelo",
+      "versusLive": "Publicar duelo"
     },
     "pending": "Creando…",
     "failed": "No se pudo crear. Inténtalo de nuevo.",

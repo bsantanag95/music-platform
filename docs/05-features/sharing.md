@@ -380,6 +380,8 @@ Un ranking corto, numerado, con carátulas grandes. Formato propio, no la grilla
 
 - Tipo de objetivo `live` (Publicación, Historia, Enlace): el marco del cuadro, **solo texto**, con la ronda que se vota o el campeón. Se arma
   como anónimo: ningún reparto abierto llega a la imagen.
+- Un «Canción por canción» en vivo (`add-versus-live`) usa la imagen de ese formato: los dos lados sin marcador mientras se vota y, al cierre, el marcador con las
+  canciones ganadas por más diferencia. Sin video.
 - **Video** (9:16, 1080×1920, unos 10 s, sin audio): el título, cada ronda con quién avanza y el campeón. Se ofrece en la hoja de compartir de un
   cuadro o un torneo en vivo con campeón, también de un cuadro privado propio. Con 8 cruces o menos se ven los dos nombres; con más, quiénes
   avanzan. La marca y la dirección están en todos los fotogramas.

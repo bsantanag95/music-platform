@@ -4,18 +4,19 @@
 
 import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { duel, league, leagueEntry, leagueSeason, liveEntry, liveMatch, liveTournament, userList, userListItem } from "@/db/schema";
+import { duel, league, leagueEntry, leagueSeason, liveEntry, liveTournament, userList, userListItem } from "@/db/schema";
 import type { Instrument } from "@/lib/musicians";
-import { bracketLayoutOf, roundCount, type BracketFormat, type BracketLayout } from "@/lib/brackets/seed";
-import type { VersusSide } from "@/lib/brackets/versus";
+import { bracketLayoutOf, type BracketFormat, type BracketLayout } from "@/lib/brackets/seed";
+import { versusSideType, type VersusSide } from "@/lib/brackets/versus";
 import type { DuelEntityType } from "@/lib/duels";
 import { LISTING_PAGE_SIZE } from "@/lib/listing";
 import { liveCalendar, type LiveCalendar } from "@/lib/live/rules";
 import { LAMINA_CAPACITY, type LaminaFormat } from "@/services/laminas/laminas";
 import { resolveSides, type DuelSideView } from "@/services/duels/duels";
 import { BRACKET_FINISHED_SQL } from "@/services/laminas/final-round";
+import { liveResults } from "@/services/live/results";
 import { bracketProgress, type BracketStage } from "@/services/tournaments/tournaments";
-import { versusSidesOf, type VersusSides, type VersusSideType } from "@/services/tournaments/versus";
+import { liveVersusSidesOf, versusSidesOf, type VersusSides, type VersusSideType } from "@/services/tournaments/versus";
 import type { Audience } from "@/services/social/types";
 
 export const GAME_TABS = ["brackets", "rankings", "leagues", "live", "duels"] as const;
@@ -61,7 +62,16 @@ export type MyGame =
       /** Jornada abierta y total; `null` sin jornada abierta. */
       matchday: { number: number; total: number } | null;
     })
-  | (GameBase & { kind: "live"; title: string; hidden: boolean; calendar: LiveCalendar; champion: DuelSideView | null })
+  | (GameBase & {
+      kind: "live";
+      title: string;
+      hidden: boolean;
+      calendar: LiveCalendar;
+      /** En «Canción por canción», el disco o el artista que ganó. */
+      champion: DuelSideView | null;
+      /** Solo en un «Canción por canción» en vivo; `score` no existe hasta el cierre y `winnerSide` es nulo si terminó empatado. */
+      versus: { sideType: VersusSideType; crossings: number; score: Record<VersusSide, number> | null; winnerSide: VersusSide | null } | null;
+    })
   | (GameBase & { kind: "duel"; a: DuelSideView; b: DuelSideView; votes: number });
 
 export type MyGameCounts = Record<GameTab, number>;
@@ -185,7 +195,9 @@ async function withFaces(games: MyGame[]): Promise<MyGame[]> {
     refsOf.set(row.id, [...(refsOf.get(row.id) ?? []), row.ref]);
   }
   // «Canción por canción» muestra sus dos lados, no lo que compite.
-  const versus = await versusFaces(games.flatMap((game) => (game.kind === "bracket" && game.versus ? [game.id] : [])));
+  const versusIds = (kind: "bracket" | "live") => games.flatMap((game) => (game.kind === kind && game.versus ? [game.id] : []));
+  const [played, live] = await Promise.all([versusFaces(versusIds("bracket")), liveVersusSidesOf(versusIds("live"))]);
+  const versus = new Map([...played, ...live]);
   const sides = await sidesOf(games.flatMap((game) => (versus.has(game.id) ? [] : (refsOf.get(game.id) ?? []).map((ref) => ({ entityType: game.entityType, ref })))));
   return games.map((game) => {
     const pair = versus.get(game.id);
@@ -298,35 +310,25 @@ async function leagueGames(ids: string[]): Promise<MyGame[]> {
 
 async function liveGames(ids: string[]): Promise<MyGame[]> {
   if (ids.length === 0) return [];
-  const [rows, won] = await Promise.all([
-    db.select().from(liveTournament).where(inArray(liveTournament.id, ids)),
-    db
-      .select({
-        tournamentId: liveMatch.tournamentId,
-        round: liveMatch.round,
-        ref: sql<string>`CASE ${liveMatch.winnerSide} WHEN 'a' THEN ${duel.aRef} ELSE ${duel.bRef} END`,
-      })
-      .from(liveMatch)
-      .innerJoin(duel, eq(duel.id, liveMatch.duelId))
-      // Solo la final: la ronda más alta del cuadro, que no siempre se jugó.
-      .where(and(inArray(liveMatch.tournamentId, ids), eq(liveMatch.slot, 0), sql`${liveMatch.winnerSide} IS NOT NULL`)),
-  ]);
-  const championOf = new Map<string, string>();
-  for (const row of rows) {
-    const final = won.find((match) => match.tournamentId === row.id && match.round === roundCount(row.size));
-    if (final) championOf.set(row.id, final.ref);
-  }
-  const sides = await sidesOf(rows.map((row) => ({ entityType: row.entityType, ref: championOf.get(row.id) })));
+  const [rows, results] = await Promise.all([db.select().from(liveTournament).where(inArray(liveTournament.id, ids)), liveResults(ids)]);
+  const duels = await liveVersusSidesOf(rows.flatMap((row) => (row.format === "versus" ? [row.id] : [])));
+  const champions = await sidesOf(rows.flatMap((row) => (row.format === "versus" ? [] : [{ entityType: row.entityType, ref: results.get(row.id)?.winnerRef }])));
   const now = new Date();
-  return rows.map((row) => ({
-    kind: "live",
-    id: row.id,
-    title: row.title,
-    entityType: row.entityType,
-    hidden: row.moderationStatus === "hidden",
-    calendar: liveCalendar(row, now),
-    champion: sides.get(championOf.get(row.id) ?? "") ?? null,
-  }));
+  return rows.map((row) => {
+    const sides = duels.get(row.id);
+    const result = results.get(row.id);
+    const winnerSide = result?.versus?.winner ?? null;
+    return {
+      kind: "live",
+      id: row.id,
+      title: row.title,
+      entityType: row.entityType,
+      hidden: row.moderationStatus === "hidden",
+      calendar: liveCalendar(row, now),
+      champion: sides ? winnerSide && sides[winnerSide] : (champions.get(result?.winnerRef ?? "") ?? null),
+      versus: sides ? { sideType: versusSideType(sides.mode), crossings: row.size / 2, score: result?.versus?.score ?? null, winnerSide } : null,
+    };
+  });
 }
 
 async function duelGames(ids: string[]): Promise<MyGame[]> {

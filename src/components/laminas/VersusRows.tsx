@@ -53,6 +53,113 @@ export function VersusScore({ sides, score, children }: { sides: VersusSidesView
   );
 }
 
+/** Un cruce: lo de cada lado en su columna y, al medio, su número o el reparto. */
+export function VersusRow({
+  sides,
+  slot,
+  pair,
+  choice,
+  vote,
+  busy = false,
+  onPick,
+  pickLabel,
+  discuss,
+  children,
+}: {
+  sides: VersusSidesView;
+  slot: number;
+  pair: Record<VersusSide, VersusSongView>;
+  choice: VersusChoice;
+  /** Votos o porcentajes de cada lado: solo importa la proporción. */
+  vote?: VersusVotes;
+  busy?: boolean;
+  onPick?: (side: VersusSide) => void;
+  /** Nombre del botón; sin él, el título. */
+  pickLabel?: (side: VersusSide) => string;
+  /** Página del cruce, con sus comentarios: el medio pasa a ser un enlace. */
+  discuss?: { href: string; label: string };
+  /** Avisos del cruce, a lo ancho. */
+  children?: ReactNode;
+}) {
+  const t = useTranslations("laminas.versus");
+  const total = vote ? vote.a + vote.b : 0;
+  const share = vote && total > 0 ? Math.round((vote.a / total) * 100) : null;
+  const middle =
+    share !== null ? (
+      <span className="whitespace-nowrap font-display font-semibold tabular-nums text-paper">
+        <span className="sr-only">{t("shareLabel", { a: share, b: 100 - share })}</span>
+        <span aria-hidden="true">
+          {share}
+          <span className="px-0.5 text-paper-muted">–</span>
+          {100 - share}
+        </span>
+      </span>
+    ) : choice === "skip" ? (
+      t("skipped")
+    ) : (
+      <span aria-hidden="true">{slot + 1}</span>
+    );
+  return (
+    <li data-crossing={choice ?? "open"} className="flex flex-col gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_3.25rem_minmax(0,1fr)] items-stretch sm:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)]">
+        {VERSUS_SIDES.map((side, index) => {
+          const song = pair[side];
+          const won = choice === side;
+          const lost = choice !== null && !won;
+          const cell = `flex min-h-[3.25rem] min-w-0 items-center gap-2 rounded-[7px] px-3 py-1.5 font-display text-[15px] leading-tight sm:px-4 sm:text-[17px] ${index === 0 ? "order-1 flex-row-reverse text-right" : "order-3 text-left"} ${won ? "font-semibold" : lost ? "font-medium text-paper-muted" : "bg-ink-surface font-medium text-paper"}`;
+          const content = (
+            <>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{song.title}</span>
+              {/* La marca acompaña al color: quien no lo distingue ve igual cuál ganó. */}
+              {won ? (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+              ) : null}
+              {won && !onPick ? <span className="sr-only">{t("won")}</span> : null}
+            </>
+          );
+          const style = won ? tone(sides[side]) : undefined;
+          if (onPick) {
+            return (
+              <button
+                key={side}
+                type="button"
+                aria-label={pickLabel?.(side)}
+                aria-pressed={won}
+                aria-disabled={busy || undefined}
+                onClick={() => (busy ? undefined : onPick(side))}
+                style={style}
+                className={`${cell} outline-offset-[-2px] hover:outline hover:outline-2 hover:outline-paper-muted`}
+              >
+                {content}
+              </button>
+            );
+          }
+          return song.href ? (
+            <Link key={side} href={song.href} style={style} className={`${cell} underline-offset-4 hover:underline`}>
+              {content}
+            </Link>
+          ) : (
+            <span key={side} style={style} className={cell}>
+              {content}
+            </span>
+          );
+        })}
+        {discuss ? (
+          <Link href={discuss.href} className="order-2 grid place-items-center text-center font-data text-[13px] text-paper-muted underline decoration-dotted underline-offset-4 hover:text-paper sm:text-sm">
+            {middle}
+            <span className="sr-only">{discuss.label}</span>
+          </Link>
+        ) : (
+          <span className="order-2 grid place-items-center text-center font-data text-[13px] text-paper-muted sm:text-sm">{middle}</span>
+        )}
+      </div>
+      {children}
+    </li>
+  );
+}
+
 /** Los cruces en dos columnas. Con `votes` muestra el reparto; con `onPick`, cada canción es un botón. */
 export function VersusRows({
   sides,
@@ -74,66 +181,18 @@ export function VersusRows({
   const t = useTranslations("laminas.versus");
   return (
     <ol className="flex flex-col gap-1" aria-label={t("rows")}>
-      {choices.map((choice, slot) => {
-        const vote = votes?.[slot];
-        const total = vote ? vote.a + vote.b : 0;
-        const share = vote && total > 0 ? Math.round((vote.a / total) * 100) : null;
-        return (
-          <li key={slot} data-crossing={choice ?? "open"} className="grid grid-cols-[minmax(0,1fr)_3.25rem_minmax(0,1fr)] items-stretch sm:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)]">
-            {VERSUS_SIDES.map((side, index) => {
-              const song = songs[slot * 2 + index]!;
-              const won = choice === side;
-              const lost = choice !== null && !won;
-              const cell = `flex min-h-[3.25rem] min-w-0 items-center gap-2 rounded-[7px] px-3 py-1.5 font-display text-[15px] leading-tight sm:px-4 sm:text-[17px] ${index === 0 ? "order-1 flex-row-reverse text-right" : "order-3 text-left"} ${won ? "font-semibold" : lost ? "font-medium text-paper-muted" : "bg-ink-surface font-medium text-paper"}`;
-              const content = (
-                <>
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{song.title}</span>
-                  {/* La marca acompaña al color: quien no lo distingue ve igual cuál ganó. */}
-                  {won ? (
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m5 12.5 4.5 4.5L19 7.5" />
-                    </svg>
-                  ) : null}
-                  {won && !onPick ? <span className="sr-only">{t("won")}</span> : null}
-                </>
-              );
-              const style = won ? tone(sides[side]) : undefined;
-              if (onPick) {
-                return (
-                  <button key={side} type="button" aria-pressed={won} aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onPick(slot, side))} style={style} className={`${cell} outline-offset-[-2px] hover:outline hover:outline-2 hover:outline-paper-muted`}>
-                    {content}
-                  </button>
-                );
-              }
-              return song.href ? (
-                <Link key={side} href={song.href} style={style} className={`${cell} underline-offset-4 hover:underline`}>
-                  {content}
-                </Link>
-              ) : (
-                <span key={side} style={style} className={cell}>
-                  {content}
-                </span>
-              );
-            })}
-            <span className="order-2 grid place-items-center text-center font-data text-[13px] text-paper-muted sm:text-sm">
-              {share !== null ? (
-                <span className="whitespace-nowrap font-display font-semibold tabular-nums text-paper">
-                  <span className="sr-only">{t("shareLabel", { a: share, b: 100 - share })}</span>
-                  <span aria-hidden="true">
-                    {share}
-                    <span className="px-0.5 text-paper-muted">–</span>
-                    {100 - share}
-                  </span>
-                </span>
-              ) : choice === "skip" ? (
-                t("skipped")
-              ) : (
-                <span aria-hidden="true">{slot + 1}</span>
-              )}
-            </span>
-          </li>
-        );
-      })}
+      {choices.map((choice, slot) => (
+        <VersusRow
+          key={slot}
+          sides={sides}
+          slot={slot}
+          pair={{ a: songs[slot * 2]!, b: songs[slot * 2 + 1]! }}
+          choice={choice}
+          vote={votes?.[slot]}
+          busy={busy}
+          onPick={onPick && ((side) => onPick(slot, side))}
+        />
+      ))}
     </ol>
   );
 }

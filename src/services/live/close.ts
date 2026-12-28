@@ -7,9 +7,9 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { duel, duelVote, liveEntry, liveMatch, liveTournament } from "@/db/schema";
-import { roundCount, seedBracket } from "@/lib/brackets/seed";
+import { seedBracket } from "@/lib/brackets/seed";
 import { DUEL_SIDE_COLUMNS, canonicalPair, type DuelEntityType } from "@/lib/duels";
-import { decideMatch, roundWindow, type LiveRoundLength } from "@/lib/live/rules";
+import { decideCrossing, decideMatch, liveRounds, roundWindow, type LiveRoundLength } from "@/lib/live/rules";
 import { houseScores } from "@/services/tournaments/recompute";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -49,6 +49,11 @@ export async function insertRound(tx: Tx, target: LiveSchedule, round: number, p
 export function firstRoundPairs(entries: readonly string[]): Array<[string, string]> {
   const order = seedBracket(entries.length);
   return Array.from({ length: entries.length / 2 }, (_, slot) => [entries[order[slot * 2]! - 1]!, entries[order[slot * 2 + 1]! - 1]!]);
+}
+
+/** Los cruces de un duelo canción por canción: `entries` va de a pares (A, B, A, B…). */
+export function versusPairs(entries: readonly string[]): Array<[string, string]> {
+  return Array.from({ length: entries.length / 2 }, (_, slot) => [entries[slot * 2]!, entries[slot * 2 + 1]!]);
 }
 
 /** Votos de cada lado de varios duelos. */
@@ -92,7 +97,7 @@ async function headToHead(tx: Tx, entityType: DuelEntityType, pairs: Array<{ a: 
   return new Map(found.map((row) => [`${row.aRef}:${row.bRef}`, votes.get(row.id)!]));
 }
 
-/** Cierra en orden las rondas vencidas de un torneo; tras la final, lo da por terminado. */
+/** Cierra en orden las rondas vencidas de un torneo; tras la final, lo da por terminado. Un duelo canción por canción tiene una sola ronda. */
 export async function closeDueRounds(tournamentId: string): Promise<void> {
   // Comprobación barata sin bloquear: casi todas las lecturas no tienen nada que cerrar.
   const due = and(eq(liveMatch.tournamentId, tournamentId), isNull(liveMatch.closedAt), sql`${duel.closesAt} <= now()`);
@@ -107,7 +112,8 @@ export async function closeDueRounds(tournamentId: string): Promise<void> {
       .from(liveEntry)
       .where(eq(liveEntry.tournamentId, tournamentId));
     const seedOf = new Map(entries.map((entry) => [entry.ref!, entry.position + 1]));
-    const rounds = roundCount(target.size);
+    const versus = target.format === "versus";
+    const rounds = liveRounds(target.format, target.size);
 
     for (let pass = 0; pass < rounds; pass += 1) {
       const matches = await tx
@@ -121,9 +127,10 @@ export async function closeDueRounds(tournamentId: string): Promise<void> {
         tx,
         matches.map((match) => match.duelId),
       );
-      const tied = matches
-        .filter((match) => votes.get(match.duelId)!.a === votes.get(match.duelId)!.b)
-        .map((match) => ({ a: match.aRef!, b: match.bRef! }));
+      // En un duelo un cruce empatado no es de nadie: no hay desempate que buscar.
+      const tied = versus
+        ? []
+        : matches.filter((match) => votes.get(match.duelId)!.a === votes.get(match.duelId)!.b).map((match) => ({ a: match.aRef!, b: match.bRef! }));
       const history = tied.length ? await headToHead(tx, target.entityType, tied) : new Map<string, { a: number; b: number }>();
       const ratings = tied.length
         ? await houseScores(
@@ -140,15 +147,17 @@ export async function closeDueRounds(tournamentId: string): Promise<void> {
         const b = match.bRef!;
         const count = votes.get(match.duelId)!;
         const past = history.get(`${a}:${b}`);
-        const { winner, decidedBy } = decideMatch(
-          { votes: count.a, headToHead: past?.a ?? 0, rating: ratings.get(a) ?? null, seed: seedOf.get(a)! },
-          { votes: count.b, headToHead: past?.b ?? 0, rating: ratings.get(b) ?? null, seed: seedOf.get(b)! },
-        );
+        const { winner, decidedBy } = versus
+          ? decideCrossing(count.a, count.b)
+          : decideMatch(
+              { votes: count.a, headToHead: past?.a ?? 0, rating: ratings.get(a) ?? null, seed: seedOf.get(a)! },
+              { votes: count.b, headToHead: past?.b ?? 0, rating: ratings.get(b) ?? null, seed: seedOf.get(b)! },
+            );
         await tx
           .update(liveMatch)
           .set({ votesA: count.a, votesB: count.b, winnerSide: winner, decidedBy, closedAt })
           .where(eq(liveMatch.duelId, match.duelId));
-        winners.push(winner === "a" ? a : b);
+        if (winner) winners.push(winner === "a" ? a : b);
       }
 
       const round = matches[0]!.round;

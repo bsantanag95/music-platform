@@ -2,7 +2,7 @@
 // cruces, se juega hasta empatar, se dice con cuál se queda, se publica y se juega el mismo duelo sin cuenta. Y desde la de un artista, por canciones.
 
 import { expect, test } from "./lib/test";
-import { ALBUM_TITLE, ARTIST_NAME, RIVAL_ALBUM, TRACK_TITLES } from "./lib/fixtures";
+import { ALBUM_TITLE, ARTIST_NAME, RIVAL_ALBUM, TRACK_TITLES, USER } from "./lib/fixtures";
 import { fillWhenHydrated, waitForHydration } from "./lib/hydration";
 import { es, seedPaths } from "./lib/paths";
 
@@ -127,4 +127,72 @@ test("enfrenta dos artistas: por discos dice cuántos faltan; por canciones agre
   }
   await expect(game).toBeHidden();
   await expect(page.getByRole("region", { name: `Resultado de ${title}` }).getByRole("heading", { name: ARTIST_NAME })).toBeVisible();
+});
+
+// En vivo (cambio add-versus-live). Lo crea `e2e_invitada`: el usuario de prueba ya tiene en curso el torneo en vivo de F12, y el tope es uno.
+test("publica un «Canción por canción» en vivo, lo vota y el marcador sigue tapado", async ({ browser }) => {
+  const LIVE_TITLE = "Duelo en vivo E2E";
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto(es("/auth/login"));
+  const submit = page.getByRole("button", { name: "Iniciar sesión", exact: true });
+  await waitForHydration(submit);
+  await page.getByLabel("Email o nombre de usuario").fill(USER.guestUsername);
+  await page.getByLabel("Contraseña", { exact: true }).fill(USER.password);
+  await submit.click();
+  await expect(page).not.toHaveURL(/\/auth\/login/);
+
+  await page.goto(es("/live/new"));
+  // Un reintento encuentra el duelo del intento anterior en curso: se sigue desde él.
+  if ((await page.locator("[data-live-ineligible='limit']").count()) > 0) {
+    await page.goto(es("/live"));
+    await page.getByRole("link", { name: new RegExp(LIVE_TITLE) }).first().click();
+  } else {
+    await page.getByRole("link", { name: "Arma un «Canción por canción» en vivo" }).click();
+    await expect(page).toHaveURL(/\/es\/versus\/new\?live=1$/);
+    const form = page.locator("form[data-game-create='versus']");
+    await expect(form.getByRole("button", { name: "En vivo", exact: true })).toHaveAttribute("aria-pressed", "true");
+    for (const title of [ALBUM_TITLE, RIVAL_ALBUM.title]) {
+      const field = form.getByRole("searchbox").first();
+      const option = form.getByRole("button", { name: new RegExp(`^${title}`) });
+      await fillWhenHydrated(field, title, () => expect(option.first()).toBeVisible({ timeout: 5_000 }));
+      await option.first().click();
+    }
+    await expect(form.getByRole("list", { name: "Los cruces" }).getByRole("listitem")).toHaveCount(4);
+    await form.getByRole("button", { name: "1 hora", exact: true }).click();
+    await form.getByRole("textbox", { name: "Nombre" }).fill(LIVE_TITLE);
+    await expect(form.getByText(/^4 cruces, termina /)).toBeVisible();
+    await form.getByRole("button", { name: "Publicar duelo" }).click();
+  }
+
+  await expect(page).toHaveURL(/\/es\/live\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1, name: LIVE_TITLE })).toBeVisible();
+  await expect(page.locator("[data-live-clock]")).toContainText("Cierra en");
+  const progress = page.locator("[data-live-progress]");
+  const vote = page.getByRole("button", { name: `Votar por ${TRACK_TITLES[0]}, de ${ALBUM_TITLE}` });
+  await waitForHydration(vote);
+  await vote.click();
+  await expect(progress).toHaveText("Te faltan 3 de 4");
+  await page.getByRole("button", { name: "Siguiente sin votar" }).click();
+  await page.keyboard.press("Enter");
+  await expect(progress).toHaveText("Te faltan 2 de 4");
+  for (const index of [2, 3]) await page.getByRole("button", { name: `Votar por ${TRACK_TITLES[index]}, de ${ALBUM_TITLE}` }).click();
+  await expect(progress).toContainText("Votaste todo. El resultado sale el");
+  await expect(page.getByText("El marcador se revela al cierre")).toBeVisible();
+  const url = page.url();
+  await context.close();
+
+  // Sin sesión: se ve en la lista, sin quién va ganando, y tocar una canción invita a entrar.
+  const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const guest = await visitor.newPage();
+  await guest.goto(es("/live"));
+  const row = guest.getByRole("link", { name: new RegExp(LIVE_TITLE) }).first();
+  await expect(row).toContainText("4 cruces");
+  await expect(row).not.toContainText("Gana");
+  await guest.goto(url);
+  const first = guest.getByRole("button", { name: `Votar por ${TRACK_TITLES[0]}, de ${ALBUM_TITLE}` });
+  await waitForHydration(first);
+  await first.click();
+  await expect(guest.locator("[data-duel-invite]")).toBeVisible();
+  await visitor.close();
 });

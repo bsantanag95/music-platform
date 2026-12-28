@@ -4,10 +4,11 @@
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { credit, recording, release, releaseGroup, tournament, tournamentSide, track } from "@/db/schema";
+import { credit, liveSide, liveTournament, recording, release, releaseGroup, tournament, tournamentSide, track } from "@/db/schema";
 import { ApiError } from "@/lib/api/errors";
 import { otherSide, versusEntryType, versusLanes, versusModeOf, versusSideType, type VersusMode, type VersusSide, type VersusVotes } from "@/lib/brackets/versus";
 import { versusPalette, type VersusTone } from "@/lib/brackets/versus-palette";
+import type { DuelEntityType } from "@/lib/duels";
 import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { currentCoverColor, scheduleCoverColors } from "@/services/catalog/cover-color";
 import { findOrIngestTracklist } from "@/services/catalog/ingest-release";
@@ -49,14 +50,37 @@ export async function versusTones(sideType: VersusSideType, a: string, b: string
   return versusPalette(colors.get(a) ?? null, colors.get(b) ?? null);
 }
 
+interface SideRow {
+  tournamentId: string;
+  side: VersusSide;
+  albumId: string | null;
+  artistId: string | null;
+  entityType: DuelEntityType;
+}
+
 /** Los dos lados de cada torneo, en lote. Un torneo sin sus dos lados no está. */
 export async function versusSidesOf(tournamentIds: readonly string[]): Promise<Map<string, VersusSides>> {
   if (tournamentIds.length === 0) return new Map();
-  const rows = await db
+  const rows: SideRow[] = await db
     .select({ tournamentId: tournamentSide.tournamentId, side: tournamentSide.side, albumId: tournamentSide.releaseGroupId, artistId: tournamentSide.artistId, entityType: tournament.entityType })
     .from(tournamentSide)
     .innerJoin(tournament, eq(tournament.id, tournamentSide.tournamentId))
     .where(inArray(tournamentSide.tournamentId, [...new Set(tournamentIds)]));
+  return viewSides(rows);
+}
+
+/** Lo mismo para los duelos en vivo (add-versus-live). */
+export async function liveVersusSidesOf(liveIds: readonly string[]): Promise<Map<string, VersusSides>> {
+  if (liveIds.length === 0) return new Map();
+  const rows: SideRow[] = await db
+    .select({ tournamentId: liveSide.tournamentId, side: liveSide.side, albumId: liveSide.releaseGroupId, artistId: liveSide.artistId, entityType: liveTournament.entityType })
+    .from(liveSide)
+    .innerJoin(liveTournament, eq(liveTournament.id, liveSide.tournamentId))
+    .where(inArray(liveSide.tournamentId, [...new Set(liveIds)]));
+  return viewSides(rows);
+}
+
+async function viewSides(rows: readonly SideRow[]): Promise<Map<string, VersusSides>> {
   const [albumIds, artistIds] = [rows.flatMap((row) => row.albumId ?? []), rows.flatMap((row) => row.artistId ?? [])];
   const maps = await Promise.all([resolveSides("release-group", albumIds), resolveSides("artist", artistIds)]);
   const tints = await Promise.all([sideColors("release-group", albumIds), artistIds.length > 0 ? sideColors("artist", artistIds) : new Map<string, string>()]);

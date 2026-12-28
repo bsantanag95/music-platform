@@ -215,6 +215,10 @@ mira `performance.now()`/`hrtime`):
   interrumpió, aplicar las sentencias de la cabecera del script. Verifica la migración 0117, quién puede crear, la ventana de voto, el cierre
   perezoso con sus cuatro criterios (también con dos lecturas a la vez y con dos rondas vencidas), la señal de voto inflado, la moderación, la
   imagen y el guion del video.
+- `smoke-test-live-versus.ts` (cambio `add-versus-live`) crea dos artistas y dos discos sintéticos con sus canciones (MBID `5e0ce000-0000-4000-8000-0000000e5a**`)
+  y usuarios `smoke_livevs_*`, con duelos `Duelo en vivo smoke *`, y los borra al terminar (también si falla). Si se interrumpió, aplicar las sentencias de la
+  cabecera del script. Verifica la migración 0133, qué compite, el tope compartido, el marcador que no sale antes del cierre, el cierre con un cruce empatado, el
+  desempate por votos, el empate sin votos, y cómo lo ven la lista de Torneos, Mis juegos, la página del cruce y la imagen.
 - `smoke-test-listen-links.ts` (cambio `add-tournament-listen-links`) crea cuatro artistas sintéticos (MBID `5e0ce000-0000-4000-8000-0000000018a1…4`) y
   cuatro usuarios `smoke_listen_*` (uno moderador), con un cuadro, una liga `Liga escuchar smoke *` y un torneo `En vivo escuchar smoke *`, y los borra al
   terminar (también si falla): primero la auditoría de moderación y los usuarios, después los torneos, los duelos y al final los artistas. Si se interrumpió,

@@ -10,6 +10,8 @@ import { ListenLinksButton } from "@/components/listen/ListenLinksEditor";
 import { LiveClock } from "@/components/live/LiveClock";
 import { LiveRound } from "@/components/live/LiveRound";
 import { LiveSchedule } from "@/components/live/LiveSchedule";
+import { LiveVersus } from "@/components/live/LiveVersus";
+import { LiveVersusResult } from "@/components/live/LiveVersusResult";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { withClientMessages } from "@/i18n/client-messages";
@@ -23,6 +25,7 @@ import { buildShareMetadata } from "@/services/share/metadata";
 
 // Página de un torneo en vivo (openspec: add-tournaments-phase6 y redesign-live-page, spec live-tournament-page): el reloj y el calendario
 // de rondas, los cruces de la ronda abierta para votar aquí mismo, el cuadro completo y, al terminar, el campeón. Pública; quien modera ve además la señal de voto inflado.
+// Un «Canción por canción» en vivo (add-versus-live) muestra en su lugar sus dos lados y todos sus cruces.
 
 interface LivePageProps {
   params: Promise<{ id: string }>;
@@ -45,16 +48,61 @@ async function LiveTournamentPage({ params }: LivePageProps) {
   const page = await getLivePage(id, viewerId, { moderator });
   if (!page) notFound();
 
-  const [t, tBracket, tCommon, tPlay, format] = await Promise.all([
+  const [t, tBracket, tCommon, tPlay, tVersus, format] = await Promise.all([
     getTranslations("duels.live"),
     getTranslations("laminas.bracket"),
     getTranslations("common"),
     getTranslations("duels.play"),
+    getTranslations("laminas.versus"),
     getFormatter(),
   ]);
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
   const whenShort = (date: Date) => format.dateTime(date, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  const { current, champion } = page;
+  const { current, champion, versus } = page;
+  const share = <ShareAction kind="live" refId={page.id} />;
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/tournaments" }, { label: tPlay("tabs.live"), href: "/live" }, { label: page.title }]}
+      action={
+        <div className="flex flex-wrap justify-end gap-2">
+          {viewerId !== null && viewerId === page.ownerId ? <ListenLinksButton container="live" id={page.id} /> : null}
+          {share}
+        </div>
+      }
+    />
+  );
+  const header = (
+    <header className="grid items-end gap-x-10 gap-y-3 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="flex min-w-0 flex-col gap-2">
+        <h1 className="text-balance break-words font-display text-3xl font-bold tracking-tight text-paper md:text-5xl">{page.title}</h1>
+        <p className="font-body text-base text-paper-muted">
+          {versus
+            ? t("versus.subtitle", { summary: tVersus("summary", { mode: versus.sides.mode, count: page.size / 2 }), length: t(`roundLength.${page.roundLength}`) })
+            : t("subtitle", { kind: t(`kind.${page.entityType}`, { count: page.size }), rounds: t(`rounds.${page.roundLength}`) })}
+        </p>
+        {current?.state === "open" ? null : (
+          <p className="font-data text-sm text-paper-muted">
+            {current ? t("upcomingStatus", { opens: when(current.opensAt) }) : t("finishedStatus", { date: when(page.endsAt) })}
+          </p>
+        )}
+      </div>
+      {current ? <LiveClock target={current.state === "open" ? current.closesAt : current.opensAt} state={current.state} /> : null}
+    </header>
+  );
+  const main = "mx-auto flex min-h-screen w-full flex-col gap-6 px-4 py-8 [--site-header-h:4.25rem] sm:px-6 sm:py-10 md:gap-8 lg:[--site-header-h:4rem]";
+  if (versus) {
+    return (
+      <main className={`${main} max-w-[62rem]`}>
+        {breadcrumbs}
+        {header}
+        {current ? (
+          <LiveVersus sides={versus.sides} matches={page.matches} state={current.state} authenticated={viewerId !== null} closes={when(current.closesAt)} share={share} />
+        ) : (
+          <LiveVersusResult page={page} versus={versus} />
+        )}
+      </main>
+    );
+  }
   const participantsIn = (round: number) => page.size / 2 ** (round - 1);
   const stageOf = (round: number) => tBracket(`stages.${stageKey(participantsIn(round))}`);
   const schedule = liveSchedule(new Date(page.startsAt), page.roundLength, page.size);
@@ -72,30 +120,9 @@ async function LiveTournamentPage({ params }: LivePageProps) {
   const hits = viewerHits(page.matches);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[78rem] flex-col gap-6 px-4 py-8 [--site-header-h:4.25rem] sm:px-6 sm:py-10 md:gap-8 lg:[--site-header-h:4rem]">
-      <Breadcrumbs
-        items={[{ label: tCommon("home"), href: "/" }, { label: tPlay("pageTitle"), href: "/tournaments" }, { label: tPlay("tabs.live"), href: "/live" }, { label: page.title }]}
-        action={
-          <div className="flex flex-wrap justify-end gap-2">
-            {viewerId !== null && viewerId === page.ownerId ? <ListenLinksButton container="live" id={page.id} /> : null}
-            <ShareAction kind="live" refId={page.id} />
-          </div>
-        }
-      />
-      <header className="grid items-end gap-x-10 gap-y-3 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-balance break-words font-display text-3xl font-bold tracking-tight text-paper md:text-5xl">{page.title}</h1>
-          <p className="font-body text-base text-paper-muted">
-            {t("subtitle", { kind: t(`kind.${page.entityType}`, { count: page.size }), rounds: t(`rounds.${page.roundLength}`) })}
-          </p>
-          {current?.state === "open" ? null : (
-            <p className="font-data text-sm text-paper-muted">
-              {current ? t("upcomingStatus", { opens: when(current.opensAt) }) : t("finishedStatus", { date: when(page.endsAt) })}
-            </p>
-          )}
-        </div>
-        {current ? <LiveClock target={current.state === "open" ? current.closesAt : current.opensAt} state={current.state} /> : null}
-      </header>
+    <main className={`${main} max-w-[78rem]`}>
+      {breadcrumbs}
+      {header}
 
       {current ? (
         <>
@@ -114,7 +141,7 @@ async function LiveTournamentPage({ params }: LivePageProps) {
             entityType={page.entityType}
             authenticated={viewerId !== null}
             after={next ? t("afterRound", { stage: stageOf(next.round), opens: when(next.opensAt.toISOString()) }) : t("afterFinal", { closes: when(current.closesAt) })}
-            share={<ShareAction kind="live" refId={page.id} />}
+            share={share}
           />
         </>
       ) : null}

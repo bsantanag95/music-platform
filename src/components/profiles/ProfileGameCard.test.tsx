@@ -81,9 +81,19 @@ describe("ProfileGameCard", () => {
   });
 
   it("un torneo en vivo abierto dice «Se vota ahora» y lleva a su página", () => {
-    const card = show({ kind: "live", id: "l1", title: "Rock 2000", entityType: "artist", hidden: false, calendar: calendar("open"), champion: null, faces });
+    const card = show({ kind: "live", id: "l1", title: "Rock 2000", entityType: "artist", hidden: false, calendar: calendar("open"), champion: null, versus: null, faces });
     expect(card.text).toContain("Se vota ahora");
     expect(card.href).toBe("/live/l1");
+  });
+
+  it("un «Canción por canción» en vivo muestra sus dos lados y, al cierre, el marcador", () => {
+    const versus = { sideType: "release-group" as const, crossings: 12, score: null, winnerSide: null };
+    const game: MyGame = { kind: "live", id: "l2", title: "Brat o Crash", entityType: "recording", hidden: false, calendar: { ...calendar("open"), participants: null }, champion: null, versus, faces: [side("Brat"), side("Crash")] };
+    expect(show(game).text).toContain("VS");
+    expect(show(game).text).toContain("12 cruces");
+    const closed: MyGame = { ...game, calendar: calendar("finished"), champion: side("Brat"), versus: { ...versus, score: { a: 7, b: 5 }, winnerSide: "a" } };
+    expect(show(closed).text).toContain("Gana Brat, 7 a 5");
+    expect(shownFaces(closed).map((face) => face.name)).toEqual(["Brat"]);
   });
 
   it("una liga con jornada abierta dice «Se vota ahora»; oculta, la ve su dueña marcada y sin enlace", () => {

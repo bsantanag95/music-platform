@@ -51,7 +51,8 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-26 cubre «El que gana sigue» (add-winner-stays-format), también en Privacidad y Cookies.
   // 2026-12-27 cubre «Canción por canción» (add-versus-albums), también en Privacidad y Cookies.
   // 2026-12-27 cubre además «Canción por canción» entre artistas y «Disco por disco» (add-versus-artists), también en Cookies.
-  help: { namespace: "info", path: "/help", updated: "2026-12-27", pendingLegalReview: false },
+  // 2026-12-28 cubre «Canción por canción» en vivo (add-versus-live). Privacidad y Cookies ya describen los torneos en vivo y sus votos: no cambian.
+  help: { namespace: "info", path: "/help", updated: "2026-12-28", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",

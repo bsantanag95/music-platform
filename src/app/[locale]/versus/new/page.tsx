@@ -7,12 +7,14 @@ import { VERSUS_MODES, versusSideType, type VersusMode } from "@/lib/brackets/ve
 import { isValidUuid } from "@/lib/validation";
 import { requirePageUser } from "@/services/auth/page-auth";
 import { getDuelCandidate } from "@/services/duels/duels";
+import { getLiveEligibility } from "@/services/live/live";
 
 // Alta de «Canción por canción» (openspec: add-versus-albums y add-versus-artists, spec versus-duels). `?a=&b=` trae puestos los dos discos, o los dos artistas con
-// `?mode=artistSongs|artistAlbums`, desde «Enfrentar con…» de una ficha; uno que no existe o repetido se ignora y se elige a mano.
+// `?mode=artistSongs|artistAlbums`, desde «Enfrentar con…» de una ficha; uno que no existe o repetido se ignora y se elige a mano. `?live=1` lo
+// abre en vivo (add-versus-live).
 
 interface NewVersusPageProps {
-  searchParams: Promise<{ mode?: string | string[]; a?: string | string[]; b?: string | string[] }>;
+  searchParams: Promise<{ mode?: string | string[]; a?: string | string[]; b?: string | string[]; live?: string | string[] }>;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,13 +29,13 @@ async function presetSide(mode: VersusMode, id: string | string[] | undefined): 
 }
 
 async function NewVersusPage({ searchParams }: NewVersusPageProps) {
-  await requirePageUser();
+  const user = await requirePageUser();
   const query = await searchParams;
   const mode = VERSUS_MODES.find((value) => value === query.mode) ?? "albumSongs";
-  const [a, b] = await Promise.all([presetSide(mode, query.a), presetSide(mode, query.b)]);
+  const [a, b, eligibility] = await Promise.all([presetSide(mode, query.a), presetSide(mode, query.b), getLiveEligibility(user.id)]);
   return (
     <GameCreateShell kind="versus">
-      <VersusCreateForm mode={mode} preset={{ a, b: b?.id === a?.id ? null : b }} />
+      <VersusCreateForm mode={mode} preset={{ a, b: b?.id === a?.id ? null : b }} live={query.live === "1"} liveBlocked={eligibility.reason} />
     </GameCreateShell>
   );
 }

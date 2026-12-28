@@ -47,14 +47,18 @@ export function PlayDuelTile({ duel, t }: { duel: DuelListItem; t: PlayT }) {
 export function PlayLiveTile({ live, t, stage, when }: { live: LiveListItem; t: PlayT; stage: (key: ReturnType<typeof stageKey>) => string; when: (iso: string) => string }) {
   return (
     <Link href={`/live/${live.id}`} className={TILE} data-play-live>
-      <span className="font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">{t(`tournamentKind.${live.entityType}`, { count: live.size })}</span>
+      <span className="font-data text-[0.7rem] uppercase tracking-wider text-paper-muted">
+        {live.format === "versus"
+          ? `${t(`list.format.${live.entityType === "release-group" ? "versusAlbums" : "versus"}`)} · ${t("crossings", { count: live.size / 2 })}`
+          : t(`tournamentKind.${live.entityType}`, { count: live.size })}
+      </span>
       <span className="font-display text-lg font-semibold leading-snug text-paper">{live.title}</span>
       <span className="mt-auto flex flex-col gap-0.5 font-data text-xs text-paper-muted">
-        {live.participants === null ? (
+        {live.state !== "open" ? (
           <span>{live.state === "finished" ? t("liveEnded", { date: when(live.closesAt) }) : t("liveStarts", { date: when(live.startsAt) })}</span>
         ) : (
           <>
-            <span className="text-amber">{stage(stageKey(live.participants))}</span>
+            <span className="text-amber">{live.participants === null ? t("liveNow") : stage(stageKey(live.participants))}</span>
             <span>{t("liveCloses", { date: when(live.closesAt) })}</span>
           </>
         )}

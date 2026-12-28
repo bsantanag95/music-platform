@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import type { DuelEntityType, DuelSide } from "@/lib/duels";
+import type { DuelEntityType } from "@/lib/duels";
 import { nextUnvoted } from "@/lib/live/view";
 import type { LiveMatchView } from "@/services/live/live";
 import { LiveMatchCard } from "./LiveMatchCard";
+import { useVoted } from "./use-live-vote";
 
 // La ronda en curso de un torneo en vivo (openspec: redesign-live-page, mockups/live-2026-12, propuesta B): todos sus cruces a la vista y,
 // fijo arriba al bajar, cuántos faltan por votar. Los votos recién emitidos se cuentan aquí mismo, sin esperar el refresco de la página.
@@ -30,7 +31,7 @@ interface LiveRoundProps {
 
 export function LiveRound({ round, stage, state, matches, entityType, authenticated, after, share }: LiveRoundProps) {
   const t = useTranslations("duels.live");
-  const [local, setLocal] = useState<ReadonlyMap<string, DuelSide>>(new Map());
+  const { voted, onLocalVote } = useVoted(matches);
   // El último cruce que se tocó o al que se saltó: de ahí sigue «Siguiente sin votar».
   const cursor = useRef(-1);
   const [passed, setPassed] = useState<string[] | null>(null);
@@ -38,15 +39,6 @@ export function LiveRound({ round, stage, state, matches, entityType, authentica
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const focusInside = useRef(false);
-
-  const onLocalVote = useCallback((duelId: string, side: DuelSide | null) => {
-    setLocal((current) => {
-      const next = new Map(current);
-      if (side) next.set(duelId, side);
-      else next.delete(duelId);
-      return next;
-    });
-  }, []);
 
   // Cambió la ronda con la página abierta: quiénes pasaron. El foco solo se mueve si estaba en un cruce que ya no existe.
   useEffect(() => {
@@ -59,7 +51,6 @@ export function LiveRound({ round, stage, state, matches, entityType, authentica
   }, [round, matches]);
 
   const open = state === "open";
-  const voted = matches.map((match) => (local.get(match.duelId) ?? match.viewerSide) !== null);
   const total = matches.length;
   const missing = voted.filter((done) => !done).length;
   const tracking = open && authenticated;

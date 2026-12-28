@@ -92,12 +92,22 @@ describe("MyGamesPage", () => {
       href: "/leagues/l1",
     });
     expect((await card({ ...league, finished: true, matchday: null })).text).toContain("Terminó la temporada 2");
-    const live = { kind: "live" as const, id: "v1", title: "En vivo pop", entityType: "artist" as const, hidden: false, champion: null };
+    const live = { kind: "live" as const, id: "v1", title: "En vivo pop", entityType: "artist" as const, hidden: false, champion: null, versus: null };
     const open = await card({ ...live, calendar: calendar("open", 8) });
     expect(open.text).toContain("Cuartos de final · cierra el 2026-12-21");
     expect(open.text).toContain("Seguir la ronda");
     expect((await card({ ...live, calendar: calendar("upcoming") })).text).toContain("Empieza el 2026-12-20");
     expect((await card({ ...live, calendar: calendar("finished") })).text).toContain("Terminó el 2026-12-21");
+    const versus = { ...live, entityType: "recording" as const, versus: { sideType: "release-group" as const, crossings: 12, score: null, winnerSide: null } };
+    const voting = await card({ ...versus, calendar: { ...calendar("open"), participants: null } });
+    expect(voting.text).toContain("En vivo · Canción por canción");
+    expect(voting.text).toContain("12 cruces · cierra el 2026-12-21");
+    expect(voting.text).toContain("Ver los cruces");
+    const closed = (score: { a: number; b: number }, winnerSide: "a" | "b" | null) =>
+      card({ ...versus, calendar: calendar("finished"), champion: winnerSide && side("Brat"), versus: { ...versus.versus, score, winnerSide } });
+    expect((await closed({ a: 5, b: 7 }, "b")).text).toContain("Gana Brat, 7 a 5");
+    expect((await closed({ a: 6, b: 6 }, "a")).text).toContain("Empate a 6, gana Brat por votos");
+    expect((await closed({ a: 6, b: 6 }, null)).text).toContain("Empate a 6");
     const duel = await card({ kind: "duel", id: "d1", entityType: "artist", a: side("Björk"), b: side("Robyn"), votes: 1 });
     expect(duel).toEqual({ text: "EnfrentamientoPúblicaBjörk o Robyn1 votoVer votos y comentarios", href: "/duels/d1" });
   });

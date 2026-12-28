@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCreateLive, decideMatch, isSuspicious, liveCalendar, liveEnd, liveSchedule, resolveStart, roundWindow, validateLiveShape, type LiveTally } from "./rules";
+import { canCreateLive, decideCrossing, decideMatch, isSuspicious, liveCalendar, liveEnd, liveSchedule, resolveStart, roundWindow, validateLiveShape, type LiveTally } from "./rules";
 
 const START = new Date("2026-12-12T12:00:00Z");
 const HOUR = 60 * 60_000;
@@ -14,7 +14,7 @@ describe("calendario (spec live-tournaments)", () => {
   });
 
   it("el estado y la ronda en curso salen del calendario", () => {
-    const live = { size: 8, roundLength: "hour" as const, status: "active" as const, startsAt: START, endsAt: liveEnd(START, "hour", 8) };
+    const live = { format: "knockout" as const, size: 8, roundLength: "hour" as const, status: "active" as const, startsAt: START, endsAt: liveEnd(START, "hour", "knockout", 8) };
     const at = (hours: number) => liveCalendar(live, new Date(START.getTime() + hours * HOUR));
     expect(at(-1)).toMatchObject({ state: "upcoming", participants: null, closesAt: new Date(START.getTime() + HOUR).toISOString() });
     expect(at(0)).toMatchObject({ state: "open", participants: 8 });
@@ -24,7 +24,7 @@ describe("calendario (spec live-tournaments)", () => {
   });
 
   it("un cuadro de 8 por horas termina a las 3 horas", () => {
-    expect(liveEnd(START, "hour", 8).getTime() - START.getTime()).toBe(3 * HOUR);
+    expect(liveEnd(START, "hour", "knockout", 8).getTime() - START.getTime()).toBe(3 * HOUR);
   });
 });
 
@@ -57,7 +57,7 @@ describe("liveSchedule", () => {
     const rounds = liveSchedule(START, "day", 8);
     expect(rounds.map((round) => round.round)).toEqual([1, 2, 3]);
     expect(rounds[1]!.opensAt).toEqual(rounds[0]!.closesAt);
-    expect(rounds[2]!.closesAt).toEqual(liveEnd(START, "day", 8));
+    expect(rounds[2]!.closesAt).toEqual(liveEnd(START, "day", "knockout", 8));
   });
 });
 
@@ -86,5 +86,28 @@ describe("isSuspicious", () => {
     expect(isSuspicious(9, 9)).toBe(false);
     expect(isSuspicious(10, 5)).toBe(true);
     expect(isSuspicious(12, 5)).toBe(false);
+  });
+});
+
+describe("«Canción por canción» en vivo (add-versus-live)", () => {
+  const entries = (count: number) => Array.from({ length: count }, (_, index) => `e${index}`);
+  it("tiene una sola ronda, sin participantes que nombrar", () => {
+    const endsAt = liveEnd(START, "day", "versus", 24);
+    expect(endsAt.getTime() - START.getTime()).toBe(24 * HOUR);
+    const duel = { format: "versus" as const, size: 24, roundLength: "day" as const, status: "active" as const, startsAt: START, endsAt };
+    const open = liveCalendar(duel, new Date(START.getTime() + 5 * HOUR));
+    expect(open).toMatchObject({ state: "open", participants: null, closesAt: endsAt.toISOString() });
+    expect(liveCalendar(duel, endsAt).state).toBe("finished");
+  });
+  it("admite de 3 a 20 cruces completos", () => {
+    const shape = (count: number) => validateLiveShape({ title: "Pop", entries: entries(count) }, "versus");
+    expect([6, 10, 40].map(shape)).toEqual([null, null, null]);
+    expect([4, 7, 42].map(shape)).toEqual(["size", "size", "size"]);
+    expect(validateLiveShape({ title: "Pop", entries: entries(6) })).toBe("size");
+  });
+  it("un cruce empatado no es de nadie", () => {
+    expect(decideCrossing(3, 1)).toEqual({ winner: "a", decidedBy: "votes" });
+    expect(decideCrossing(1, 3)).toEqual({ winner: "b", decidedBy: "votes" });
+    expect(decideCrossing(0, 0)).toEqual({ winner: null, decidedBy: "tie" });
   });
 });

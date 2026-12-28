@@ -7,6 +7,7 @@ import { isValidUuid } from "@/lib/validation";
 import { getLivePage, type LivePage } from "@/services/live/live";
 import { shareAppName, shareTranslator } from "../i18n";
 import type { ShareTarget } from "../types";
+import { VERSUS_SHARE_FORMATS, versusCommunityCard, versusKicker, versusShareCard } from "./versus";
 import { clipDescription, downloadName } from "./shared";
 
 // Objetivo de un torneo en vivo (openspec: add-tournaments-phase6, spec live-tournament-page): el cuadro, solo con texto, con el marco
@@ -32,10 +33,30 @@ function liveRounds(page: LivePage) {
   );
 }
 
+/** «Canción por canción» en vivo (add-versus-live): sus dos lados, sin marcador hasta el cierre y sin video. */
+function liveVersusTarget(page: LivePage, versus: NonNullable<LivePage["versus"]>, locale: ShareLocale): ShareTarget {
+  const t = shareTranslator(locale);
+  const { mode } = versus.sides;
+  const card = versusCommunityCard(versus.sides, page.entries, versus.result, locale, t("share.image.kicker.live"));
+  return {
+    kind: "live",
+    ref: page.id,
+    locale,
+    canonicalPath: localeHref(locale, `/live/${page.id}`),
+    title: page.title,
+    description: clipDescription(`${t("share.image.kicker.live")} · ${versusKicker(mode, locale)} · ${card.label}`),
+    imageAlt: page.title,
+    downloadName: downloadName("en-vivo", page.title),
+    formats: VERSUS_SHARE_FORMATS,
+    card: versusShareCard(mode, card, page.title, page.size / 2, locale),
+  };
+}
+
 export async function loadLiveTarget(id: string, locale: ShareLocale): Promise<ShareTarget | null> {
   if (!isValidUuid(id)) return null;
   const page = await getLivePage(id, null);
   if (!page || page.entries.length !== page.size) return null;
+  if (page.versus) return liveVersusTarget(page, page.versus, locale);
 
   const t = shareTranslator(locale);
   const stageLabel = (participants: number) => t(`share.image.bracket.stages.${STAGE_KEYS[participants]!}`);
