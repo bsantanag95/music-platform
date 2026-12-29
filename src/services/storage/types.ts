@@ -17,5 +17,7 @@ export interface PutOptions {
 export interface StorageProvider {
   put(key: string, body: Buffer, contentType: string, options?: PutOptions): Promise<void>;
   delete(key: string): Promise<void>;
+  /** Si el objeto existe. Lanza ante cualquier error que no sea "no está": una caída del storage no es una ausencia. */
+  exists(key: string): Promise<boolean>;
   publicUrl(key: string): string;
 }

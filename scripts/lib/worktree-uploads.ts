@@ -57,6 +57,16 @@ function pointsTo(linkPath: string, targetDir: string): boolean {
 }
 
 /**
+ * Motivo por el que un script no debe leer ni escribir `public/uploads/` desde este checkout, o `null` si puede: en un
+ * worktree sin enlazar, todas las carátulas parecen ausentes y lo que se guarde se pierde con el worktree.
+ */
+export function unlinkedUploadsReason(checkout: string, mainRoot: string): string | null {
+  if (resolve(checkout) === resolve(mainRoot)) return null;
+  if (pointsTo(join(checkout, "public", "uploads"), join(mainRoot, "public", "uploads"))) return null;
+  return "public/uploads de este worktree no está enlazado al checkout principal: corre `pnpm run uploads:link` y reintenta.";
+}
+
+/**
  * Vuelca `linkPath` en `targetDir` sin sobrescribir nada y deja `linkPath` como enlace a `targetDir`.
  * Un archivo que ya existe en el destino con el mismo contenido se descarta (las carátulas llevan el hash en el
  * nombre); con contenido distinto no se toca nada y se devuelve el conflicto para resolverlo a mano.
