@@ -40,7 +40,13 @@ respetar la visibilidad de cada objeto y MUST NOT incluir tier lists ni Tops.
 Torneos SHALL ofrecer en la portada y en sus vistas un único acceso "Crear" con seis opciones, cada una con una línea que la explica: cuadro, «El que
 gana sigue», «Canción por canción», torneo en vivo, liga y enfrentamiento. El menú MUST operarse con teclado y cerrarse con Escape. Cada opción MUST llevar a su propio editor: cuadro, a
 `/brackets/new`; «El que gana sigue», a `/winner-stays/new`; «Canción por canción», a `/versus/new`; en vivo, a `/live/new`; liga, a `/leagues/new`; enfrentamiento, a `/duels/new`, que pide elegir el primer lado. Sin sesión,
-las seis MUST llevar a entrar.
+las seis MUST llevar a entrar. Las opciones MUST ir en dos grupos con título, «Para jugar tú» (cuadro, «El que gana sigue», «Canción por canción» y, en
+Mis juegos, tier list y Top) y «Con la comunidad» (en vivo, liga, enfrentamiento), con una línea corta cada una, para que el menú entre en la pantalla;
+si no cabe, MUST desplazarse por dentro (fix/compact-create-menu).
+
+#### Scenario: Grupos del menú
+- **WHEN** alguien abre "Crear"
+- **THEN** ve «Para jugar tú» y «Con la comunidad», cada opción con una sola línea, y «Enfrentamiento» a la vista sin desplazar la página
 
 #### Scenario: Sin sesión
 - **WHEN** alguien sin sesión elige "Cuadro"
@@ -111,7 +117,7 @@ filtros puestos, destacados incluidos, y MUST conservar esos filtros en sus enla
 ### Requirement: Mis juegos desde Torneos
 
 Con sesión, la portada de Torneos y sus vistas SHALL enlazar a Mis juegos junto a "Crear". Sin sesión MUST NOT mostrarlo. El menú "Crear" de
-Torneos conserva sus cuatro opciones.
+Torneos conserva sus seis opciones.
 
 #### Scenario: Con sesión
 - **WHEN** alguien con sesión abre `/es/leagues`

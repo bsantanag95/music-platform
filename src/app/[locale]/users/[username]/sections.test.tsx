@@ -101,7 +101,7 @@ vi.mock("@/services/play/profile-games", () => ({
   totalOf: (counts: { brackets: number; live: number; leagues: number; duels: number } | null) => (counts ? counts.brackets + counts.live + counts.leagues + counts.duels : 0),
 }));
 vi.mock("@/components/play/CreateMenu", () => ({ CreateMenu: () => null }));
-vi.mock("@/components/play/TournamentsShell", () => ({ createOptions: () => [] }));
+vi.mock("@/components/play/TournamentsShell", () => ({ createOptions: () => [], createGroups: () => ({ solo: "", community: "" }) }));
 vi.mock("@/services/profiles/stats", () => ({ getTasteFingerprint: svc.getTasteFingerprint }));
 vi.mock("@/services/profiles/showcase", () => ({ getShowcase: svc.getShowcase }));
 vi.mock("@/services/profiles/in-rotation", () => ({

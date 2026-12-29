@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { stageKey } from "@/components/laminas/BracketRoundsView";
 import { CreateMenu, type CreateOption } from "@/components/play/CreateMenu";
+import { createGroups } from "@/components/play/TournamentsShell";
 import { MyGameCard } from "@/components/play/MyGameCard";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PageNav } from "@/components/ui/PageNav";
@@ -44,15 +45,15 @@ export default async function MyGamesPage({ searchParams }: { searchParams: Prom
   ]);
 
   const options: CreateOption[] = [
-    { key: "bracket", href: "/brackets/new", title: tPlay("create.bracket.title"), text: tPlay("create.bracket.text") },
-    { key: "winnerStays", href: "/winner-stays/new", title: tPlay("create.winnerStays.title"), text: tPlay("create.winnerStays.text") },
-    { key: "versus", href: "/versus/new", title: tPlay("create.versus.title"), text: tPlay("create.versus.text") },
-    { key: "tier", href: "/tier-lists/new", title: t("create.tier.title"), text: t("create.tier.text") },
-    { key: "top", href: "/tops/new", title: t("create.top.title"), text: t("create.top.text") },
-    { key: "live", href: "/live/new", title: tPlay("create.live.title"), text: tPlay("create.live.text") },
-    { key: "league", href: "/leagues/new", title: tPlay("create.league.title"), text: tPlay("create.league.text") },
+    { key: "bracket", href: "/brackets/new", group: "solo", title: tPlay("create.bracket.title"), text: tPlay("create.bracket.text"), short: tPlay("create.bracket.short") },
+    { key: "winnerStays", href: "/winner-stays/new", group: "solo", title: tPlay("create.winnerStays.title"), text: tPlay("create.winnerStays.text"), short: tPlay("create.winnerStays.short") },
+    { key: "versus", href: "/versus/new", group: "solo", title: tPlay("create.versus.title"), text: tPlay("create.versus.text"), short: tPlay("create.versus.short") },
+    { key: "tier", href: "/tier-lists/new", group: "solo", title: t("create.tier.title"), text: t("create.tier.text"), short: t("create.tier.short") },
+    { key: "top", href: "/tops/new", group: "solo", title: t("create.top.title"), text: t("create.top.text"), short: t("create.top.short") },
+    { key: "live", href: "/live/new", group: "community", title: tPlay("create.live.title"), text: tPlay("create.live.text"), short: tPlay("create.live.short") },
+    { key: "league", href: "/leagues/new", group: "community", title: tPlay("create.league.title"), text: tPlay("create.league.text"), short: tPlay("create.league.short") },
     // Un duelo parte de uno de sus lados (ADR 0082).
-    { key: "duel", href: "/duels/new", title: tPlay("create.duel.title"), text: tPlay("create.duel.text") },
+    { key: "duel", href: "/duels/new", group: "community", title: tPlay("create.duel.title"), text: tPlay("create.duel.text"), short: tPlay("create.duel.short") },
   ];
   const missing = (game: PendingGame) =>
     game.kind === "tier" ? t("pending.tier", { count: game.tray, title: game.title }) : t(typeof game.next?.stage === "object" ? "pending.winnerStays" : "pending.bracket", { count: game.remaining, title: game.title });
@@ -73,7 +74,7 @@ export default async function MyGamesPage({ searchParams }: { searchParams: Prom
             <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-4xl">{t("title")}</h1>
             <p className="max-w-[60ch] font-body text-base text-paper-muted">{t("description")}</p>
           </div>
-          {total > 0 ? <CreateMenu label={tPlay("createLabel")} options={options} /> : null}
+          {total > 0 ? <CreateMenu label={tPlay("createLabel")} groups={createGroups(tPlay)} options={options} /> : null}
         </header>
         {total > 0 ? (
           <SectionTabs

@@ -11,7 +11,7 @@ import { getCollectionPreview } from "@/services/collection/collection";
 import { getConcertPreview } from "@/services/concerts/concerts";
 import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { CreateMenu } from "@/components/play/CreateMenu";
-import { createOptions } from "@/components/play/TournamentsShell";
+import { createGroups, createOptions } from "@/components/play/TournamentsShell";
 import { creditedFaces, ProfileGameCard } from "@/components/profiles/ProfileGameCard";
 import { countProfileGames, listProfileGames, PROFILE_GAMES_SHOWN, totalOf } from "@/services/play/profile-games";
 import { getTasteFingerprint } from "@/services/profiles/stats";
@@ -524,7 +524,7 @@ export async function TournamentsRail({ username, viewerId, isOwn }: SectionProp
     getTranslations("duels.play"),
     getFormatter(),
   ]);
-  const create = isOwn ? <CreateMenu label={tPlay("createLabel")} options={createOptions(tPlay, true)} align="end" /> : undefined;
+  const create = isOwn ? <CreateMenu label={tPlay("createLabel")} groups={createGroups(tPlay)} options={createOptions(tPlay, true)} align="end" /> : undefined;
   return (
     <ProfileRail
       id="torneos"

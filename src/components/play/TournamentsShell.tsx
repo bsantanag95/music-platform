@@ -5,24 +5,29 @@ import { SectionTabs } from "@/components/ui/SectionTabs";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_TOURNAMENT_FILTERS, TOURNAMENT_FORMATS, tournamentsHref, type TournamentFilters, type TournamentFormatKey } from "@/lib/tournaments/listing";
 import type { TournamentCounts } from "@/services/tournaments/listing";
-import { CreateMenu, type CreateOption } from "./CreateMenu";
+import { CreateMenu, type CreateGroups, type CreateOption } from "./CreateMenu";
 import type { PlayT } from "./PlayTiles";
 
 // Marco de Torneos (openspec: split-play-hub-phase1, spec play-hub): título, «Crear» y las pestañas que comparten la portada y las
 // vistas por tipo. Cada pestaña dice cuántos torneos hay con los filtros puestos y los conserva (redesign-tournaments-home-phase2).
 
-/** Las seis opciones de «Crear», también para la portada cuando falta un formato. */
+/** Las seis opciones de «Crear», también para la portada cuando falta un formato (que muestra `text`; el menú, `short`). */
 export function createOptions(t: PlayT, signedIn: boolean): CreateOption[] {
   const withSession = (href: string) => (signedIn ? href : "/auth/login");
   return [
-    { key: "bracket", href: withSession("/brackets/new"), title: t("create.bracket.title"), text: t("create.bracket.text") },
-    { key: "winnerStays", href: withSession("/winner-stays/new"), title: t("create.winnerStays.title"), text: t("create.winnerStays.text") },
-    { key: "versus", href: withSession("/versus/new"), title: t("create.versus.title"), text: t("create.versus.text") },
-    { key: "live", href: withSession("/live/new"), title: t("create.live.title"), text: t("create.live.text") },
-    { key: "league", href: withSession("/leagues/new"), title: t("create.league.title"), text: t("create.league.text") },
+    { key: "bracket", href: withSession("/brackets/new"), group: "solo", title: t("create.bracket.title"), text: t("create.bracket.text"), short: t("create.bracket.short") },
+    { key: "winnerStays", href: withSession("/winner-stays/new"), group: "solo", title: t("create.winnerStays.title"), text: t("create.winnerStays.text"), short: t("create.winnerStays.short") },
+    { key: "versus", href: withSession("/versus/new"), group: "solo", title: t("create.versus.title"), text: t("create.versus.text"), short: t("create.versus.short") },
+    { key: "live", href: withSession("/live/new"), group: "community", title: t("create.live.title"), text: t("create.live.text"), short: t("create.live.short") },
+    { key: "league", href: withSession("/leagues/new"), group: "community", title: t("create.league.title"), text: t("create.league.text"), short: t("create.league.short") },
     // Un duelo parte de uno de sus lados (ADR 0082): `/duels/new` pide el primero.
-    { key: "duel", href: withSession("/duels/new"), title: t("create.duel.title"), text: t("create.duel.text") },
+    { key: "duel", href: withSession("/duels/new"), group: "community", title: t("create.duel.title"), text: t("create.duel.text"), short: t("create.duel.short") },
   ];
+}
+
+/** Títulos de los dos grupos del menú «Crear». */
+export function createGroups(t: PlayT): CreateGroups {
+  return { solo: t("createGroups.solo"), community: t("createGroups.community") };
 }
 
 interface TournamentsShellProps {
@@ -63,6 +68,7 @@ export async function TournamentsShell({ view, signedIn, filters = DEFAULT_TOURN
             ) : null}
             <CreateMenu
               label={t("createLabel")}
+              groups={createGroups(t)}
               options={createOptions(t, signedIn)}
             />
           </div>

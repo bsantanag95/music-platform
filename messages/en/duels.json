@@ -85,6 +85,10 @@
     "pageTitle": "Tournaments",
     "pageDescription": "Vote on duels, play brackets and follow the community's leagues and live tournaments.",
     "createLabel": "Create",
+    "createGroups": {
+      "solo": "Play on your own",
+      "community": "With the community"
+    },
     "empty": "Nothing to vote on yet. Make the first bracket or pit two of your favorites against each other.",
     "duelKind": {
       "artist": "Artists",
@@ -130,27 +134,33 @@
     "create": {
       "bracket": {
         "title": "Bracket",
-        "text": "Knockout or groups: you decide who wins each match."
+        "text": "Knockout or groups: you decide who wins each match.",
+        "short": "Knockout or groups, match by match."
       },
       "winnerStays": {
         "title": "Winner stays on",
-        "text": "Choose between two: the winner stays and the next one steps in."
+        "text": "Choose between two: the winner stays and the next one steps in.",
+        "short": "The winner stays and the next one steps in."
       },
       "versus": {
         "title": "Track by track",
-        "text": "Two albums or two artists, song against song or album against album. At your own pace or live."
+        "text": "Two albums or two artists, song against song or album against album. At your own pace or live.",
+        "short": "Two albums or artists, face to face."
       },
       "live": {
         "title": "Live tournament",
-        "text": "Everyone votes on the same matches and the most voted go through."
+        "text": "Everyone votes on the same matches and the most voted go through.",
+        "short": "Everyone votes on the same matches."
       },
       "league": {
         "title": "League",
-        "text": "Everyone plays everyone, with a table, promotion and relegation."
+        "text": "Everyone plays everyone, with a table, promotion and relegation.",
+        "short": "Everyone plays everyone, with a table."
       },
       "duel": {
         "title": "Head-to-head",
-        "text": "Pick two artists, albums or songs and let the community vote."
+        "text": "Pick two artists, albums or songs and let the community vote.",
+        "short": "Two rivals, the community votes."
       }
     },
     "views": {
@@ -519,11 +529,13 @@
     "create": {
       "tier": {
         "title": "Tier list",
-        "text": "Albums or songs in tiers, from S to F."
+        "text": "Albums or songs in tiers, from S to F.",
+        "short": "Rank them in tiers, from S to F."
       },
       "top": {
         "title": "Top",
-        "text": "Your 5, 9 or 10 favorites, in order."
+        "text": "Your 5, 9 or 10 favorites, in order.",
+        "short": "Your 5, 9 or 10 favorites, in order."
       }
     },
     "empty": "You haven't built anything yet. Pit your artists against each other, sort a discography or create something for others to vote on.",

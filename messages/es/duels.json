@@ -85,6 +85,10 @@
     "pageTitle": "Torneos",
     "pageDescription": "Vota duelos, juega cuadros y sigue las ligas y los torneos en vivo de la comunidad.",
     "createLabel": "Crear",
+    "createGroups": {
+      "solo": "Para jugar tú",
+      "community": "Con la comunidad"
+    },
     "empty": "Todavía no hay nada para votar. Arma el primer cuadro o enfrenta a dos de tus favoritos.",
     "duelKind": {
       "artist": "Artistas",
@@ -130,27 +134,33 @@
     "create": {
       "bracket": {
         "title": "Cuadro",
-        "text": "Eliminatorias o grupos: tú decides quién gana cada cruce."
+        "text": "Eliminatorias o grupos: tú decides quién gana cada cruce.",
+        "short": "Eliminatorias o grupos, cruce a cruce."
       },
       "winnerStays": {
         "title": "El que gana sigue",
-        "text": "Eliges entre dos: quien gana se queda y entra el siguiente."
+        "text": "Eliges entre dos: quien gana se queda y entra el siguiente.",
+        "short": "Quien gana se queda y entra el siguiente."
       },
       "versus": {
         "title": "Canción por canción",
-        "text": "Dos discos o dos artistas, canción contra canción o disco contra disco. A tu ritmo o en vivo."
+        "text": "Dos discos o dos artistas, canción contra canción o disco contra disco. A tu ritmo o en vivo.",
+        "short": "Dos discos o artistas, cara a cara."
       },
       "live": {
         "title": "Torneo en vivo",
-        "text": "Todos votan los mismos cruces y avanzan los más votados."
+        "text": "Todos votan los mismos cruces y avanzan los más votados.",
+        "short": "Todos votan los mismos cruces."
       },
       "league": {
         "title": "Liga",
-        "text": "Todos contra todos, con tabla, ascensos y descensos."
+        "text": "Todos contra todos, con tabla, ascensos y descensos.",
+        "short": "Todos contra todos, con tabla."
       },
       "duel": {
         "title": "Enfrentamiento",
-        "text": "Elige dos artistas, discos o canciones y que la comunidad vote."
+        "text": "Elige dos artistas, discos o canciones y que la comunidad vote.",
+        "short": "Dos rivales, vota la comunidad."
       }
     },
     "views": {
@@ -519,11 +529,13 @@
     "create": {
       "tier": {
         "title": "Tier list",
-        "text": "Discos o canciones en niveles, de S a F."
+        "text": "Discos o canciones en niveles, de S a F.",
+        "short": "Ordena en niveles, de S a F."
       },
       "top": {
         "title": "Top",
-        "text": "Tus 5, 9 o 10 favoritos, en orden."
+        "text": "Tus 5, 9 o 10 favoritos, en orden.",
+        "short": "Tus 5, 9 o 10 favoritos, en orden."
       }
     },
     "empty": "Todavía no armaste nada. Enfrenta a tus artistas, ordena una discografía o crea algo para que voten los demás.",
