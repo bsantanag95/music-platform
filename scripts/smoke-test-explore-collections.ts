@@ -24,6 +24,7 @@ export {};
 //   DELETE FROM user_list WHERE title IN ('Smoke CHECK', 'Smoke CHECK 2', 'Smoke CHECK 3', 'Smoke manual');
 //   DELETE FROM app_user WHERE username LIKE 'smoke_feat_%';
 //   DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000009c%' OR mbid::text LIKE '5e0ce000-0000-4000-8000-0000000009e%' OR mbid::text LIKE '5e0ce000-0000-4000-8000-0000000006d%' OR mbid::text LIKE '5e0ce000-0000-4000-8000-000000009d%';
+//   DELETE FROM release_group WHERE mbid::text LIKE '5e0ce000-0000-4000-8000-0000000009b%'; (y lo mismo en genre y artist, en ese orden)
 //   DELETE FROM award WHERE slug = 'smoke-premio';
 //   DELETE FROM release_calendar_entry WHERE release_group_mbid::text LIKE '5e0ce000-0000-4000-8000-000000009d%';
 // Necesita las migraciones 0069 y 0070 aplicadas. Correr contra una BD de scratch:
@@ -34,7 +35,11 @@ import { assertSmokeAllowed } from "./assert-smoke-allowed";
 import { db } from "../src/db";
 import {
   appUser,
+  artist,
+  credit,
   favorite,
+  genre,
+  genreFamilyMember,
   listenEntry,
   rating,
   review,
@@ -48,6 +53,7 @@ import {
   exploreCollectionTemplateState,
   releaseCalendarEntry,
   releaseGroup,
+  releaseGroupGenreSeed,
   userList,
   userListFeatured,
   userListItem,
@@ -87,6 +93,7 @@ import { findGeneratedCollection, generatedRefsFor } from "../src/services/disco
 import { collectionTitle } from "../src/services/discovery/collections/titles";
 import { presentCollection } from "../src/services/discovery/collections/presenters";
 import { listCollectionSummaries } from "../src/services/discovery/collections/summaries";
+import { getExploreCross, listCrossAlbums, resetCrossCache } from "../src/services/discovery/cross";
 import { COVERS_PER_DECADE, listDecadeCovers, resetDecadeCoversCache } from "../src/services/discovery/decade-covers";
 import { DECADE_GENRES_LIMIT, listDecadeGenres, resetDecadeGenresCache } from "../src/services/discovery/decade-genres";
 import { FAMILY_GENRES_LIMIT, listFamilyGenres, resetFamilyGenresCache } from "../src/services/discovery/family-genres";
@@ -141,7 +148,7 @@ const offlineCovers: CoverResolver = {
 };
 
 /** Prefijos de MBID de los discos sintéticos de este smoke test. */
-const SMOKE_ALBUM_MBID_PREFIXES = ["0000000009c", "000000009d", "0000000009e", "0000000009f", "0000000006d"].map(
+const SMOKE_ALBUM_MBID_PREFIXES = ["0000000009b", "0000000009c", "000000009d", "0000000009e", "0000000009f", "0000000006d"].map(
   (suffix) => `5e0ce000-0000-4000-8000-${suffix}%`,
 );
 
@@ -193,7 +200,14 @@ async function cleanup(): Promise<void> {
   await db.delete(releaseGroup).where(like(sql`${releaseGroup.mbid}::text`, "5e0ce000-0000-4000-8000-000000009d%"));
   await db.delete(releaseGroup).where(like(sql`${releaseGroup.mbid}::text`, "5e0ce000-0000-4000-8000-0000000009e%"));
   await db.delete(releaseGroup).where(like(sql`${releaseGroup.mbid}::text`, "5e0ce000-0000-4000-8000-0000000006d%"));
+  await cleanupCross();
   if (createdCurator) await db.delete(appUser).where(eq(appUser.username, CURATOR_USERNAME));
+}
+
+/** Discos, géneros y artistas del cruce de género y década, en ese orden (los discos llevan los géneros con RESTRICT). */
+async function cleanupCross(): Promise<void> {
+  const prefix = "5e0ce000-0000-4000-8000-0000000009b%";
+  for (const table of [releaseGroup, genre, artist]) await db.delete(table).where(like(sql`${table.mbid}::text`, prefix));
 }
 
 async function main() {
@@ -1388,6 +1402,60 @@ async function main() {
       check(rockCategories.includes("studio"), "los tipos del corte década × género incluyen el estudio");
     }
     check((await listAlbumsByGenre("no-existe-este-genero", 1, { decade: 1980 })).albums.length === 0, "un género desconocido dentro de una década muestra el estado vacío");
+  }
+
+  console.log("Cruce de género y década (redesign-explore-cross-phase1):");
+  {
+    resetCrossCache();
+    const startedAt = Date.now();
+    const base = await listCrossAlbums("hip-hop", "1950");
+    console.log(`  (todos los cruces en frío: ${Date.now() - startedAt} ms)`);
+    // Hip hop de los años 50: sin discos en el catálogo real ni en una base virgen, así que solo compiten los sembrados.
+    check(base.length === 0, "la década elegida para la prueba está vacía");
+    const id = (n: string) => `5e0ce000-0000-4000-8000-0000000009b${n}`;
+    try {
+      const genres = await db
+        .insert(genre)
+        .values(["hip-hop", "uno", "dos", "tres"].map((name, i) => ({ mbid: id(String(i)), slug: `smoke-cruce-${name}`, name: `smoke cruce ${name}` })))
+        .returning({ id: genre.id });
+      const [target, ...others] = genres.map((row) => row.id) as [string, string, string, string];
+      await db.insert(genreFamilyMember).values({ genreId: target, familyKey: "hip-hop" });
+      const artists = await db
+        .insert(artist)
+        .values(["4", "5"].map((n) => ({ mbid: id(n), type: "person" as const, name: `Smoke cruce ${n}` })))
+        .returning({ id: artist.id });
+      const seedAlbum = async (n: string, by: number, genreIds: string[], over: Partial<typeof releaseGroup.$inferInsert> = {}) => {
+        const [album] = await db
+          .insert(releaseGroup)
+          .values({ mbid: id(n), title: `Smoke cruce ${n}`, category: "studio", firstReleaseYear: 1955, coverThumbUrl: `https://coverartarchive.org/smoke-cruce-${n}.jpg`, ...over })
+          .returning({ id: releaseGroup.id });
+        await db.insert(credit).values({ artistId: artists[by]!.id, releaseGroupId: album!.id, position: 0, role: "primary" });
+        await db.insert(releaseGroupGenreSeed).values(genreIds.map((genreId, position) => ({ releaseGroupId: album!.id, genreId, position })));
+        return album!.id;
+      };
+      const first = [await seedAlbum("6", 0, [target]), await seedAlbum("7", 0, [target]), await seedAlbum("8", 0, [target])];
+      const third = await seedAlbum("9", 1, [others[0]!, others[1]!, target]);
+      const fourth = await seedAlbum("a", 1, [...others, target]);
+      await seedAlbum("b", 1, [target], { category: "single_ep" });
+      await seedAlbum("c", 1, [target], { coverThumbUrl: null });
+      await seedAlbum("d", 1, [target], { coverBlockedAt: new Date() });
+
+      check((await listCrossAlbums("hip-hop", "1950")).length === 0, "los cruces salen de la caché en memoria");
+      resetCrossCache();
+      const albums = await listCrossAlbums("hip-hop", "1950");
+      const ids = albums.map((album) => album.id);
+      check(ids.length === 3, "solo entran discos de estudio con carátula sin retirar, con dos por artista como mucho");
+      check(ids.includes(third) && !ids.includes(fourth), "cuenta el tercer género del disco y no el cuarto");
+      check(ids.filter((albumId) => first.includes(albumId)).length === 2 && ids.indexOf(third) < 2, "el segundo disco de un artista va después del primero de los demás");
+      check(albums.every((album) => album.artistName?.startsWith("Smoke cruce")), "cada disco trae su artista");
+      const view = await getExploreCross({ sound: "hip-hop", decade: 1950 }, ["hip-hop"]);
+      check(view?.current.decade === 1950 && view.offered.includes("hip-hop-1950") && !view.full.includes("hip-hop-1950"), "con tres discos la década se ofrece, y no cuenta como completa");
+      await db.update(releaseGroup).set({ coverThumbUrl: null, coverBlockedAt: new Date() }).where(eq(releaseGroup.id, third));
+      check((await listCrossAlbums("hip-hop", "1950")).length === 2, "una carátula retirada sale del cruce sin esperar a la caché");
+    } finally {
+      await cleanupCross();
+      resetCrossCache();
+    }
   }
 
   console.log("Plantillas reales (solo lectura, sin red):");

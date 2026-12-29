@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   listDecadeCovers: vi.fn(),
   listDecadeCategories: vi.fn(),
   listAlbumsByGenre: vi.fn(),
+  listAlbumsByFamily: vi.fn(),
+  getExploreCross: vi.fn(),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -42,6 +44,7 @@ vi.mock("@/services/awards/read", () => ({
 vi.mock("@/services/discovery/collections/sync", () => ({ ensureCollectionsFresh: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/services/discovery/decade-genres", () => ({ listDecadeGenres: mocks.listDecadeGenres }));
 vi.mock("@/services/discovery/decade-covers", () => ({ listDecadeCovers: mocks.listDecadeCovers }));
+vi.mock("@/services/discovery/cross", () => ({ getExploreCross: mocks.getExploreCross }));
 vi.mock("@/services/discovery/discovery", async () => {
   const actual = await vi.importActual<typeof import("@/services/discovery/discovery")>("@/services/discovery/discovery");
   return {
@@ -56,6 +59,7 @@ vi.mock("@/services/discovery/discovery", async () => {
     listDecadeYears: mocks.listDecadeYears,
     listDecadeCategories: mocks.listDecadeCategories,
     listAlbumsByGenre: mocks.listAlbumsByGenre,
+    listAlbumsByFamily: mocks.listAlbumsByFamily,
   };
 });
 
@@ -67,8 +71,8 @@ const { CollectionFamilyFilter } = await import("@/components/discovery/Collecti
 const { ExploreJumpNav } = await import("@/components/discovery/ExploreJumpNav");
 const { PopularNow } = await import("@/components/discovery/PopularNow");
 const { CollectionMosaic } = await import("@/components/discovery/CollectionMosaic");
-const { GenreFamilies } = await import("@/components/discovery/GenreFamilies");
-const { DecadeTimeline } = await import("@/components/discovery/DecadeTimeline");
+const { GenreScenes } = await import("@/components/discovery/GenreScenes");
+const { ExploreCross } = await import("@/components/discovery/ExploreCross");
 const { FilteredAlbumList } = await import("@/components/discovery/FilteredAlbumList");
 const { SectionHeading } = await import("@/components/ui/SectionHeading");
 const { ReleaseTimetable } = await import("@/components/discovery/ReleaseTimetable");
@@ -114,6 +118,8 @@ const empty = {
   popular: { albums: null, artists: null, songs: null },
 };
 
+const crossView = { current: { sound: "rock", decade: 1970 }, albums: [], offered: ["rock-1970"], full: ["rock-1970"], surprise: null };
+
 const params = Promise.resolve({ locale: "es" });
 
 beforeEach(() => {
@@ -124,6 +130,8 @@ beforeEach(() => {
   mocks.listCollectionArchive.mockResolvedValue({ collections: [], page: 1, pageSize: 24, hasNext: false });
   mocks.listCollectionFamilies.mockResolvedValue([]);
   mocks.listCollectionSummaries.mockResolvedValue(new Map());
+  // Como el servicio: sin sonidos no hay cruce.
+  mocks.getExploreCross.mockImplementation(async (_requested: unknown, sounds: string[]) => (sounds.length > 0 ? crossView : null));
 });
 
 describe("/explore: una sola sección de colecciones", () => {
@@ -163,7 +171,7 @@ describe("/explore: una sola sección de colecciones", () => {
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
     const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
 
-    expect(nav.items.map((item) => item.id)).toEqual(["colecciones", "generos"]);
+    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones"]);
   });
 
   it("Popular ahora va después de Colecciones y la navegación rápida la enlaza solo si tiene contenido", async () => {
@@ -183,7 +191,7 @@ describe("/explore: una sola sección de colecciones", () => {
     const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
     const section = findAll(element, PopularNow)[0]!.props as { section: unknown };
 
-    expect(nav.items.map((item) => item.id)).toEqual(["colecciones", "popular", "generos"]);
+    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "popular"]);
     expect(section.section).toBe(popular);
     // Ya no hay un riel «Más reseñados».
     expect(nav.items.some((item) => item.id === "mas-resenados")).toBe(false);
@@ -199,32 +207,64 @@ describe("/explore: una sola sección de colecciones", () => {
   });
 });
 
-describe("/explore: Explorar por década (openspec: redesign-explore-decades)", () => {
-  const card = (decade: number, covers: string[] = []) => ({ decade, count: 100, covers });
+describe("/explore: el cruce de género y década (openspec: redesign-explore-cross-phase1)", () => {
+  const card = (decade: number) => ({ decade, count: 100 });
+  type CrossProps = {
+    initial: unknown;
+    sounds: { key: string; portrait: { id: string } | null }[];
+    decades: number[];
+    earlier: { label: string; href: string }[];
+    earlierLabel: string;
+  };
+  const crossOf = async (searchParams: Record<string, string | string[]> = {}) => {
+    const element = await ExplorePage({ params, searchParams: Promise.resolve(searchParams as Record<string, string>) });
+    return { element, cross: findAll(element, ExploreCross)[0]?.props as CrossProps | undefined };
+  };
 
-  it("pinta las décadas en la línea de tiempo, de la más reciente a la más antigua, y las anteriores a 1950 van juntas", async () => {
+  it("lleva las décadas desde 1950 como opciones y las anteriores como enlaces a su vista", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       families: [{ key: "rock", axis: "sound", count: 3 }],
-      decades: [card(2020, ["a", "b"]), card(1990), card(1950), card(1940), card(1890)],
+      decades: [card(2020), card(1990), card(1950), card(1940), card(1890)],
     });
 
-    const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
-    const timeline = findAll(element, DecadeTimeline)[0]!.props as {
-      decades: { decade: number; label: string; href: string; covers: string[] }[];
-      earlier: { decade: number; label: string }[];
-      earlierLabel: string;
-    };
+    const { cross } = await crossOf();
 
-    expect(timeline.decades.map((entry) => entry.decade)).toEqual([2020, 1990, 1950]);
-    expect(timeline.decades[0]).toMatchObject({ href: "/explore?decada=2020", covers: ["a", "b"] });
-    // En español la década se llama "Años 90", no "1990s".
-    expect(timeline.decades.map((entry) => entry.label)).toEqual(["Años 2020", "Años 90", "Años 50"]);
-    expect(timeline.earlier.map((entry) => entry.label)).toEqual(["Años 40", "Años 1890"]);
-    expect(timeline.earlierLabel).toBe("beforeDecade");
+    expect(cross!.initial).toBe(crossView);
+    expect(cross!.decades).toEqual([2020, 1990, 1950]);
+    expect(cross!.earlier).toEqual([
+      { decade: 1940, label: "Años 40", href: "/explore?decada=1940" },
+      { decade: 1890, label: "Años 1890", href: "/explore?decada=1890" },
+    ]);
+    expect(cross!.earlierLabel).toBe("beforeDecade");
   });
 
-  it("géneros: los sonidos y las escenas en bloques distintos, con sus fotos y con los artistas y géneros de cada escena", async () => {
+  it.each([
+    [{}, null],
+    [{ cruce: "hip-hop-1990" }, { sound: "hip-hop", decade: 1990 }],
+    [{ cruce: ["jazz", "rock"] }, { sound: "jazz", decade: null }],
+    [{ cruce: "inventado-1970" }, null],
+  ])("%j pide el cruce %j", async (searchParams, expected) => {
+    mocks.getExplorePage.mockResolvedValue({ ...empty, families: [{ key: "rock", axis: "sound", count: 3 }, { key: "korean", axis: "scene", count: 3 }] });
+
+    await crossOf(searchParams);
+
+    expect(mocks.getExploreCross).toHaveBeenCalledWith(expected, ["rock"]);
+  });
+
+  it("va primero, con el título de la página; si no se pudo calcular, el título es «Explorar» y no se enlaza", async () => {
+    mocks.getExplorePage.mockResolvedValue({ ...empty, collections: [collection("a1")], families: [{ key: "rock", axis: "sound", count: 3 }] });
+    expect(findAll((await crossOf()).element, "h1")).toHaveLength(0);
+
+    mocks.getExploreCross.mockResolvedValue(null);
+    const { element, cross } = await crossOf();
+    expect(cross).toBeUndefined();
+    expect(findAll(element, "h1")).toHaveLength(1);
+    const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
+    expect(nav.items.map((item) => item.id)).toEqual(["colecciones"]);
+  });
+
+  it("los sonidos van en el cruce y las escenas en su sección, con sus fotos y con los artistas y géneros de cada escena", async () => {
     const fam = (key: string, axis: "sound" | "scene" | "other" = "sound", sceneArtists: number | null = null) => ({ key, axis, count: 3, sceneArtists });
     const genre = (slug: string, nameEs: string | null = null) => ({ slug, name: slug, nameEs });
     mocks.getExplorePage.mockResolvedValue({
@@ -243,15 +283,15 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
       portraits: { sounds: new Map([["rock", { id: "rs", name: "The Rolling Stones" }]]), scenes: new Map([["latin", [{ id: "bb", name: "Bad Bunny" }]]]) },
     });
 
-    const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
-    type Entry = { key: string; href: string; artists: string[]; genres: string[]; portrait: { id: string } | null; portraits: { id: string }[] };
-    const section = findAll(element, GenreFamilies)[0]!.props as Record<"sounds" | "scenes" | "moreScenes" | "other", Entry[]>;
-    const keys = (list: Entry[]) => list.map((f) => f.key);
+    const { element, cross } = await crossOf();
+    type Entry = { key: string; href: string; artists: string[]; genres: string[]; portraits: { id: string }[] };
+    const section = findAll(element, GenreScenes)[0]!.props as Record<"scenes" | "moreScenes" | "other", Entry[]>;
+    const keys = (list: { key: string }[]) => list.map((f) => f.key);
 
-    expect(keys(section.sounds)).toEqual(["rock", "metal", "punk", "pop", "electronic", "hip-hop", "rnb", "jazz"]);
-    expect(section.sounds[0]!.href).toBe("/explore?familia=rock");
-    expect(section.sounds.map((sound) => sound.portrait?.id ?? null)).toEqual(["rs", ...Array(7).fill(null)]);
+    expect(keys(cross!.sounds)).toEqual(["rock", "metal", "punk", "pop", "electronic", "hip-hop", "rnb", "jazz"]);
+    expect(cross!.sounds.map((sound) => sound.portrait?.id ?? null)).toEqual(["rs", ...Array(7).fill(null)]);
     expect(keys(section.scenes)).toEqual(["korean", "japanese", "latin"]);
+    expect(section.scenes[0]!.href).toBe("/explore?familia=korean");
     expect(keys(section.other)).toEqual(["religious"]);
     // Un único género repetiría el nombre de la escena; sin destacados, solo el nombre.
     expect(section.scenes[0]).toMatchObject({ artists: ["JENNIE"], genres: [] });
@@ -259,11 +299,11 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
     expect(section.scenes[2]).toMatchObject({ portraits: [{ id: "bb" }], artists: ["Bad Bunny", "Santana", "Farruko"], genres: ["Reguetón", "salsa"] });
   });
 
-  it("la navegación rápida enlaza Décadas justo después de Géneros", async () => {
+  it("la navegación rápida enlaza el cruce y las escenas antes que lo demás, sin entrada propia para las décadas", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
-      families: [{ key: "rock", axis: "sound", count: 3 }],
+      families: [{ key: "rock", axis: "sound", count: 3 }, { key: "korean", axis: "scene", count: 3 }],
       newReleases: [{ id: "n1", title: "Nuevo", coverThumbUrl: null, firstReleaseDate: "2026-11-10" }],
       decades: [card(2020)],
     });
@@ -271,7 +311,7 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
     const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
 
-    expect(nav.items.map((item) => item.id)).toEqual(["colecciones", "generos", "decadas", "lanzamientos"]);
+    expect(nav.items.map((item) => item.id)).toEqual(["generos", "escenas", "colecciones", "lanzamientos"]);
   });
 
   describe("vista de década", () => {
@@ -295,6 +335,7 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
     beforeEach(() => {
       mocks.listAlbumsByDecade.mockResolvedValue({ albums: [], page: 1, pageSize: 24, hasNext: false });
       mocks.listAlbumsByGenre.mockResolvedValue({ albums: [], page: 1, pageSize: 24, hasNext: false, genre: hardRock });
+      mocks.listAlbumsByFamily.mockResolvedValue({ albums: [], page: 1, pageSize: 24, hasNext: false, family: "rock" });
       mocks.listDecades.mockResolvedValue([{ decade: 2000, count: 5 }, { decade: 1990, count: 9 }]);
       mocks.listDecadeYears.mockResolvedValue([1990, 1994, 1999]);
       mocks.listDecadeGenres.mockResolvedValue([
@@ -364,7 +405,7 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
       // Los chips conservan el tipo elegido; los de género conservan además el año.
       expect(facet(props, "facetYear").links[0]!.href).toBe("/explore?decada=1990&tipo=studio");
       expect(facet(props, "facetGenre").links[1]!.href).toBe("/explore?decada=1990&anio=1994&genero=grunge&tipo=studio");
-      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1990, { year: 1994, genreId: undefined });
+      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1990, { year: 1994, genreId: undefined, family: undefined });
     });
 
     it.each(["1985", "2000", "abc", "", "1994.5"])("un año inválido (%j) se ignora y muestra la década completa", async (anio) => {
@@ -387,7 +428,7 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
       expect(props.baseHref).toBe("/explore?decada=1990&genero=hard-rock");
       expect(props.related).toEqual({ href: "/genre/hard-rock?tab=albums&decada=1990", label: "genrePageLink" });
       expect(props.clearHref).toBe("/explore?decada=1990");
-      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1990, { year: undefined, genreId: "g-hr" });
+      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1990, { year: undefined, genreId: "g-hr", family: undefined });
       const genres = facet(props, "facetGenre");
       expect(genres.links[0]).toMatchObject({ current: false });
       expect(genres.links.find((link) => link.current)?.key).toBe("hard-rock");
@@ -448,21 +489,63 @@ describe("/explore: Explorar por década (openspec: redesign-explore-decades)", 
       expect(props.crumb).toBe("no-existe");
       expect(props.clearHref).toBe("/explore?decada=1990");
       expect(facet(props, "facetGenre").links.map((link) => link.key)).toEqual(["all", "grunge", "hard-rock"]);
-      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1990, { year: undefined, genreId: undefined });
+      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1990, { year: undefined, genreId: undefined, family: undefined });
     });
 
-    it("una familia junto a la década se ignora", async () => {
-      await open({ decada: "1990", familia: "rock" });
+    describe("familia dentro de la década (openspec: redesign-explore-cross-phase1)", () => {
+      it("lista los discos de la familia en la década, con su título, su miga y «Todo Rock» marcado", async () => {
+        const props = await open({ decada: "1990", familia: "rock", orden: "az" });
 
-      expect(mocks.listAlbumsByDecade).toHaveBeenCalledTimes(1);
-      expect(mocks.listAlbumsByGenre).not.toHaveBeenCalled();
+        expect(mocks.listAlbumsByFamily).toHaveBeenCalledWith("rock", 1, expect.objectContaining({ decade: 1990, year: undefined, sort: "az" }));
+        expect(mocks.listAlbumsByDecade).not.toHaveBeenCalled();
+        expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1990, { year: undefined, genreId: undefined, family: "rock" });
+        expect(props.heading).toBe("decadeGenreHeading");
+        expect(props.crumb).toBe("families.rock");
+        expect(props.parentCrumbs).toEqual([{ label: "Años 90", href: "/explore?decada=1990" }]);
+        expect(props.baseHref).toBe("/explore?decada=1990&familia=rock");
+        expect(props.clearHref).toBe("/explore?decada=1990");
+        expect(props.related).toBeUndefined();
+        const genres = facet(props, "facetGenre").links;
+        expect(genres.map((link) => link.key)).toEqual(["all", "familia-rock", "grunge", "hard-rock"]);
+        expect(genres.filter((link) => link.current).map((link) => link.key)).toEqual(["familia-rock"]);
+        // Elegir un género sustituye a la familia; «Todos» la quita.
+        expect(genres[2]!.href).toBe("/explore?decada=1990&genero=grunge&orden=az");
+        expect(genres[0]!.href).toBe("/explore?decada=1990&orden=az");
+      });
+
+      it("el año y las demás décadas conservan la familia", async () => {
+        const props = await open({ decada: "1990", anio: "1994", familia: "rock" });
+        const years = facet(props, "facetYear");
+
+        expect(mocks.listAlbumsByFamily).toHaveBeenCalledWith("rock", 1, expect.objectContaining({ decade: 1990, year: 1994 }));
+        expect(props.heading).toBe("decadeGenreYearHeading");
+        expect(years.links[0]!.href).toBe("/explore?decada=1990&familia=rock");
+        expect(years.links[1]!.href).toBe("/explore?decada=1990&anio=1990&familia=rock");
+        expect(years.menu!.links[1]!.href).toBe("/explore?decada=2000&familia=rock");
+      });
+
+      it("con género y familia manda el género", async () => {
+        const props = await open({ decada: "1990", familia: "jazz", genero: "hard-rock" });
+
+        expect(mocks.listAlbumsByFamily).not.toHaveBeenCalled();
+        expect(props.baseHref).toBe("/explore?decada=1990&genero=hard-rock");
+      });
+
+      it("una familia desconocida se ignora", async () => {
+        const props = await open({ decada: "1990", familia: "inventada" });
+
+        expect(mocks.listAlbumsByDecade).toHaveBeenCalledTimes(1);
+        expect(mocks.listAlbumsByFamily).not.toHaveBeenCalled();
+        expect(props.baseHref).toBe("/explore?decada=1990");
+        expect(props.heading).toBe("decadeResultsHeading");
+      });
     });
 
     it("pasa los tipos con discos en el corte para deshabilitar los demás", async () => {
       mocks.listDecadeCategories.mockResolvedValue(["single_ep"]);
 
       expect((await open({ decada: "1910" })).availableCategories).toEqual(["single_ep"]);
-      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1910, { year: undefined, genreId: undefined });
+      expect(mocks.listDecadeCategories).toHaveBeenCalledWith(1910, { year: undefined, genreId: undefined, family: undefined });
     });
 
     it("sin carátulas de la década la cabecera no lleva mosaico", async () => {
@@ -644,21 +727,21 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
     expect(props.seeAll.upcoming.href).toBe("/explore?proximos=1");
     expect(props.status({ section: "upcoming", releaseDate: soon }).tone).toBe("upcoming");
     expect(props.status({ section: "recent", releaseDate: "2026-11-10" })).toEqual({ label: "releasesPublished", tone: "published" });
-    expect(nav.items.map((item) => item.id)).toEqual(["colecciones", "generos", "lanzamientos"]);
+    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "lanzamientos"]);
   });
 
-  it("Mejor valorados va justo después de Popular, antes de los géneros", async () => {
+  it("Mejor valorados va después de las colecciones", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
       families: [{ key: "rock", axis: "sound", count: 3 }],
-      decades: [{ decade: 2020, count: 1, covers: [] }],
+      decades: [{ decade: 2020, count: 1 }],
       topRated: [{ id: "t1", title: "Top", coverThumbUrl: null, avgStars: 4.5 }],
     });
 
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
     const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
 
-    expect(nav.items.map((item) => item.id)).toEqual(["colecciones", "mejor-valorados", "generos", "decadas"]);
+    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "mejor-valorados"]);
   });
 });

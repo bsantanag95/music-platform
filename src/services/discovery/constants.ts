@@ -121,3 +121,15 @@ export const MOSAIC_FIRST_DECADE = 1950;
 
 /** Cuántos géneros de un artista cuentan para su escena: los mismos tres que heredan sus álbumes (migración 0060). */
 export const SCENE_GENRES_PER_ARTIST = 3;
+
+/** Cruce de género y década de la portada (openspec: redesign-explore-cross-phase1): discos que muestra. */
+export const CROSS_SIZE = 5;
+
+/** Con menos discos, la década de un cruce sale apagada. "Todas" se ofrece siempre. */
+export const MIN_ALBUMS_PER_CROSS = 3;
+
+/** Discos de un mismo artista en un cruce: con uno solo, muchos cruces de un catálogo chico quedarían incompletos. */
+export const CROSS_ALBUMS_PER_ARTIST = 2;
+
+/** Un disco entra en el cruce de una familia si la tiene entre estos primeros géneros; uno secundario sorprendería. */
+export const CROSS_GENRES_PER_ALBUM = 3;

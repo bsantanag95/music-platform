@@ -55,6 +55,13 @@ export const GROUP_ARTISTS = Array.from({ length: 8 }, (_, index) => `Solista E2
 export const GROUPS_BRACKET_TITLE = "Grupos E2E de prueba";
 export const groupArtistMbid = (n: number) => e2eMbid(0x200 + n);
 
+/** F17: tres discos de los años 50 en dos sonidos que aún no existían, así ningún disco real de la base compite con los sembrados. */
+export const CROSS_SEED = [
+  { family: "metal", genreMbid: e2eMbid(0x400), slug: "e2e-metal-sembrado", artistMbid: (n: number) => e2eMbid(0x410 + n), albumMbid: (n: number) => e2eMbid(0x420 + n) },
+  { family: "punk", genreMbid: e2eMbid(0x401), slug: "e2e-punk-sembrado", artistMbid: (n: number) => e2eMbid(0x430 + n), albumMbid: (n: number) => e2eMbid(0x440 + n) },
+];
+export const CROSS_ALBUMS_PER_SOUND = 3;
+
 /** Dónde guarda la sesión del usuario de prueba el setup global. */
 export const STORAGE_STATE = "e2e/.auth/user.json";
 

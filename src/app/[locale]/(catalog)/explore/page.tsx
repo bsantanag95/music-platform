@@ -7,8 +7,9 @@ import { topRatedRail } from "@/components/home/top-rated";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { ReleaseTimetable } from "@/components/discovery/ReleaseTimetable";
 import type { HomeRelease } from "@/services/home/home";
-import { DecadeTimeline, type DecadeEntry } from "@/components/discovery/DecadeTimeline";
-import { GenreFamilies, splitFamilies, type FamilyLink, type SceneEntry, type SoundEntry } from "@/components/discovery/GenreFamilies";
+import { ExploreCross } from "@/components/discovery/ExploreCross";
+import { GenreScenes, splitFamilies, type FamilyLink, type SceneEntry } from "@/components/discovery/GenreScenes";
+import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { daysUntilRelease, releaseDateLabel } from "@/components/discovery/release-date-label";
 import { AwardsExploreSection } from "@/components/awards/AwardsExploreSection";
@@ -45,6 +46,8 @@ import {
   type FamilyBucket,
 } from "@/services/discovery/discovery";
 import { ensureCollectionsFresh } from "@/services/discovery/collections/sync";
+import { getExploreCross } from "@/services/discovery/cross";
+import { parseCross } from "@/services/discovery/cross-params";
 import { decadeLabel } from "@/services/discovery/decade-label";
 import { listDecadeCovers } from "@/services/discovery/decade-covers";
 import { listDecadeGenres } from "@/services/discovery/decade-genres";
@@ -52,6 +55,7 @@ import { listFamilyGenres } from "@/services/discovery/family-genres";
 import { sceneArtistNames } from "@/services/discovery/family-portraits";
 import { exploreListHref, parseExploreListParams } from "@/services/discovery/explore-params";
 import { AXIS_LABEL_KEY, groupFamiliesByAxis } from "@/services/genres/families";
+import { parseFamilyKey } from "@/services/genres/read";
 import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 import type { GenreRow } from "@/db/schema";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
@@ -59,7 +63,7 @@ import { withClientMessages } from "@/i18n/client-messages";
 
 interface ExplorePageProps {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ proximos?: string; novedades?: string; decada?: string; anio?: string; familia?: string; genero?: string; tipo?: string; orden?: string; page?: string }>;
+  searchParams: Promise<{ cruce?: string | string[]; proximos?: string; novedades?: string; decada?: string; anio?: string; familia?: string; genero?: string; tipo?: string; orden?: string; page?: string }>;
 }
 
 /** Primera letra en mayúscula según el idioma: los nombres de género van en minúscula en MusicBrainz. */
@@ -116,7 +120,7 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
   };
   const listProps = { params: listParams, categoryLabels, coverLabel, authenticated };
 
-  // --- Vista filtrada: un corte a la vez; prioridad década > familia > género. Los cortes hermanos
+  // --- Vista filtrada: prioridad década > familia > género; solo la década se refina. Los cortes hermanos
   // conservan el tipo y el orden elegidos. ---
   if (decada !== undefined) {
     const decade = Number(decada);
@@ -125,9 +129,12 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     const rawYear = Array.isArray(raw.anio) ? raw.anio[0] : raw.anio;
     const yearValue = rawYear === undefined || rawYear.trim() === "" ? Number.NaN : Number(rawYear);
     const year = Number.isInteger(yearValue) && yearValue >= decade && yearValue <= decade + 9 ? yearValue : undefined;
-    // El género refina la década (`?decada=1980&genero=hard-rock`); una `familia` junto a la década se ignora.
+    // El género y la familia refinan la década (`?decada=1980&genero=hard-rock`, `?decada=1980&familia=rock`); si vienen los dos manda el
+    // género, que es más preciso, y una familia desconocida se ignora (openspec: redesign-explore-cross-phase1).
     const rawGenre = (Array.isArray(genero) ? genero[0] : genero)?.trim();
     const genreSlug = rawGenre ? rawGenre : undefined;
+    const family = genreSlug ? null : parseFamilyKey((Array.isArray(familia) ? familia[0] : familia) ?? "");
+    const familyName = family ? tGenres(`families.${family}`) : "";
     const ifInvalid = <T,>(empty: T) => (error: unknown) => {
       if (error instanceof ApiError && error.code === "VALIDATION_ERROR") return empty;
       throw error;
@@ -136,7 +143,9 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     const emptyListing: DecadeListing = { albums: [], page: listParams.page, pageSize: 0, hasNext: false, genre: null };
     const listing: Promise<DecadeListing> = genreSlug
       ? listAlbumsByGenre(genreSlug, listParams.page, { ...listOptions, decade, year })
-      : listAlbumsByDecade(decade, listParams.page, { ...listOptions, year }).then((found) => ({ ...found, genre: null }));
+      : family
+        ? listAlbumsByFamily(family, listParams.page, { ...listOptions, decade, year }).then((found) => ({ ...found, genre: null }))
+        : listAlbumsByDecade(decade, listParams.page, { ...listOptions, year }).then((found) => ({ ...found, genre: null }));
     const [result, decades, decadeYears, decadeGenres, decadeCovers] = await Promise.all([
       listing.catch(ifInvalid(emptyListing)),
       listDecades(),
@@ -146,20 +155,23 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     ]);
     const genre = result.genre ?? null;
     const currentGenre = genre?.slug ?? genreSlug;
-    const genreName = genre ? genreDisplayName(genre, genreLocaleOf(locale)) : (genreSlug ?? "");
+    // Lo que refina la década además del año: el género o la familia. El título y la miga lo nombran igual.
+    const refinement = genre ? genreDisplayName(genre, genreLocaleOf(locale)) : (genreSlug ?? familyName);
     // Tipos con discos en el corte actual: los demás chips de tipo salen deshabilitados.
-    const availableCategories = await listDecadeCategories(decade, { year, genreId: genre?.id }).catch(ifInvalid([] as ReleaseGroupCategory[]));
+    const availableCategories = await listDecadeCategories(decade, { year, genreId: genre?.id, family: family ?? undefined }).catch(ifInvalid([] as ReleaseGroupCategory[]));
 
     // Cada chip conserva el resto de refinamientos y el tipo y el orden elegidos; la página vuelve a la 1.
-    const cutHref = (cut: { decade?: number; year?: number; genre?: string }) => {
+    const cutHref = (cut: { decade?: number; year?: number; genre?: string; family?: string }) => {
       const parts = [`decada=${cut.decade ?? decade}`];
       if (cut.year !== undefined) parts.push(`anio=${cut.year}`);
       if (cut.genre !== undefined) parts.push(`genero=${encodeURIComponent(cut.genre)}`);
+      if (cut.family !== undefined) parts.push(`familia=${cut.family}`);
       return `/explore?${parts.join("&")}`;
     };
     const chipHref = (cut: Parameters<typeof cutHref>[0]) => exploreListHref(cutHref(cut), listParams, { page: 1 });
     const decadePlainHref = cutHref({});
-    const baseHref = cutHref({ year, genre: currentGenre });
+    const kept = { genre: currentGenre, family: family ?? undefined };
+    const baseHref = cutHref({ year, ...kept });
 
     // Con mayúscula inicial, como las familias de la portada ("Rock", no "rock"): la taxonomía guarda los nombres en minúscula.
     const genreLinks = decadeGenres.map((item) => ({
@@ -170,8 +182,11 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     }));
     // Un género de la URL que no está entre los de la fila se agrega al final, marcado.
     if (genre && !genreLinks.some((link) => link.key === genre.slug)) {
-      genreLinks.push({ key: genre.slug, label: capitalize(genreName, locale), href: chipHref({ year, genre: genre.slug }), current: true });
+      genreLinks.push({ key: genre.slug, label: capitalize(refinement, locale), href: chipHref({ year, genre: genre.slug }), current: true });
     }
+
+    // Con una familia, «Todo Rock» va antes que los géneros: elegir uno la sustituye.
+    if (family) genreLinks.unshift({ key: `familia-${family}`, label: t("facetWholeFamily", { family: familyName }), href: chipHref({ year, family }), current: true });
 
     // Datos de la portada: cuántos álbumes tiene la década en el catálogo y qué años abarca.
     const numberFormat = new Intl.NumberFormat(locale, { useGrouping: "always" });
@@ -188,20 +203,20 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
       <FilteredAlbumList
         {...listProps}
         heading={
-          genreSlug && year !== undefined
-            ? t("decadeGenreYearHeading", { genre: genreName, year })
-            : genreSlug
-              ? t("decadeGenreHeading", { genre: genreName, decade: decadeName.toLowerCase() })
+          refinement && year !== undefined
+            ? t("decadeGenreYearHeading", { genre: refinement, year })
+            : refinement
+              ? t("decadeGenreHeading", { genre: refinement, decade: decadeName.toLowerCase() })
               : year !== undefined
                 ? t("yearResultsHeading", { year })
                 : t("decadeResultsHeading", { decade: decadeName.toLowerCase() })
         }
         // Un nivel por refinamiento: Explorar / década / año / género, con el último sin enlace.
         parentCrumbs={[
-          ...(genreSlug || year !== undefined ? [{ label: decadeName, href: decadePlainHref }] : []),
-          ...(genreSlug && year !== undefined ? [{ label: String(year), href: cutHref({ year }) }] : []),
+          ...(refinement || year !== undefined ? [{ label: decadeName, href: decadePlainHref }] : []),
+          ...(refinement && year !== undefined ? [{ label: String(year), href: cutHref({ year }) }] : []),
         ]}
-        crumb={genreSlug ? genreName : year !== undefined ? String(year) : decadeName}
+        crumb={refinement ? refinement : year !== undefined ? String(year) : decadeName}
         result={result}
         artistNames={await albumArtistNames(result.albums.map((album) => album.id))}
         baseHref={baseHref}
@@ -218,7 +233,7 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
                   key: "genero",
                   label: t("facetGenre"),
                   options: [
-                    { key: "all", label: t("facetAllGenres"), href: chipHref({ year }), current: !currentGenre },
+                    { key: "all", label: t("facetAllGenres"), href: chipHref({ year }), current: !currentGenre && !family },
                     ...genreLinks,
                   ],
                 },
@@ -226,17 +241,17 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
             : undefined
         }
         availableCategories={availableCategories}
-        related={genre ? { href: `${genreHref(genre.slug)}?tab=albums&decada=${decade}`, label: t("genrePageLink", { genre: genreName }) } : undefined}
-        clearHref={genreSlug || year !== undefined ? decadePlainHref : undefined}
+        related={genre ? { href: `${genreHref(genre.slug)}?tab=albums&decada=${decade}`, label: t("genrePageLink", { genre: refinement }) } : undefined}
+        clearHref={refinement || year !== undefined ? decadePlainHref : undefined}
         facets={[
           {
             label: t("facetYear"),
             links: [
-              { key: "all", label: t("decadeAllYears"), href: chipHref({ genre: currentGenre }), current: year === undefined },
+              { key: "all", label: t("decadeAllYears"), href: chipHref(kept), current: year === undefined },
               ...decadeYears.map((value) => ({
                 key: String(value),
                 label: String(value),
-                href: chipHref({ year: value, genre: currentGenre }),
+                href: chipHref({ year: value, ...kept }),
                 current: value === year,
               })),
             ],
@@ -248,7 +263,7 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
                 .map((bucket) => ({
                   key: String(bucket.decade),
                   label: decadeLabel(bucket.decade, locale),
-                  href: chipHref({ decade: bucket.decade, genre: currentGenre }),
+                  href: chipHref({ decade: bucket.decade, ...kept }),
                   current: bucket.decade === decade,
                 })),
             },
@@ -379,19 +394,25 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     listHallOfFameClasses(),
     ensureCollectionsFresh(),
   ]);
-  const railArtistNames = await albumArtistNames(
-    [explore.newReleases, explore.upcoming, explore.topRated, explore.popular.albums?.items ?? []].flat().map((album) => album.id),
-  );
+  const families = splitFamilies(explore.families);
+  const [cross, railArtistNames] = await Promise.all([
+    getExploreCross(parseCross(Array.isArray(raw.cruce) ? raw.cruce[0] : raw.cruce), families.sounds.map((bucket) => bucket.key)),
+    albumArtistNames([explore.newReleases, explore.upcoming, explore.topRated, explore.popular.albums?.items ?? []].flat().map((album) => album.id)),
+  ]);
   // Cifra que ubica a cada disco en su riel, sobre la carátula: el promedio en "Mejor valorados" (estrellas o 1–100 a elección).
   const topRatedCommunity = await topRatedRail(explore.topRated);
   const hasPopular = Boolean(explore.popular.albums || explore.popular.artists || explore.popular.songs);
-  // Géneros en dos bloques, sonido y escena, con fotos de artistas (openspec: redesign-explore-genre-portraits).
   const familyLink = (bucket: FamilyBucket): FamilyLink => ({
     key: bucket.key,
     label: tGenres(`families.${bucket.key}`),
     href: `/explore?familia=${bucket.key}`,
   });
-  const soundEntry = (bucket: FamilyBucket): SoundEntry => ({ ...familyLink(bucket), portrait: explore.portraits.sounds.get(bucket.key) ?? null });
+  // Cruce de género y década (openspec: redesign-explore-cross-phase1): los sonidos con su foto y las décadas con álbumes.
+  const crossSounds = families.sounds.map((bucket) => ({
+    key: bucket.key,
+    label: tGenres(`families.${bucket.key}`),
+    portrait: explore.portraits.sounds.get(bucket.key) ?? null,
+  }));
   const sceneEntry = (bucket: FamilyBucket): SceneEntry => {
     const { artists = [], genres = [] } = explore.sceneHighlights.get(bucket.key) ?? {};
     const portraits = explore.portraits.scenes.get(bucket.key) ?? [];
@@ -400,16 +421,10 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     const genreNames = names.length > 1 ? names.map((name, i) => (i === 0 ? capitalize(name, locale) : name)) : [];
     return { ...familyLink(bucket), portraits, artists: sceneArtistNames(portraits, artists), genres: genreNames };
   };
-  const families = splitFamilies(explore.families);
-  // Décadas: de la más reciente a la más antigua; desde 1950 tienen entrada propia y las anteriores van juntas en "Antes de 1950".
-  const decadeEntry = (bucket: (typeof explore.decades)[number]): DecadeEntry => ({
-    decade: bucket.decade,
-    label: decadeLabel(bucket.decade, locale),
-    href: `/explore?decada=${bucket.decade}`,
-    covers: bucket.covers,
-  });
-  const decadeEntries = explore.decades.filter((bucket) => bucket.decade >= MOSAIC_FIRST_DECADE).map(decadeEntry);
-  const earlierDecadeEntries = explore.decades.filter((bucket) => bucket.decade < MOSAIC_FIRST_DECADE).map(decadeEntry);
+  const crossDecades = explore.decades.filter((bucket) => bucket.decade >= MOSAIC_FIRST_DECADE).map((bucket) => bucket.decade);
+  const earlierDecades = explore.decades
+    .filter((bucket) => bucket.decade < MOSAIC_FIRST_DECADE)
+    .map((bucket) => ({ decade: bucket.decade, label: decadeLabel(bucket.decade, locale), href: `/explore?decada=${bucket.decade}` }));
   // Navegación rápida: una entrada por cada sección que se renderiza (mismos datos que cada sección usa para omitirse),
   // en el orden de la página.
   // Lanzamientos (openspec: redesign-explore-phase3): novedades y próximos como las dos partes del horario de Inicio, con la
@@ -436,11 +451,11 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
       : { label: t("releasesPublished"), tone: "published" as const };
   };
   const jumpItems = [
+    { id: "generos", label: t("jump.cross"), visible: cross !== null },
+    { id: "escenas", label: t("jump.scenes"), visible: families.scenes.length + families.other.length > 0 },
     { id: "colecciones", label: t("jump.collections"), visible: explore.collections.length > 0 },
     { id: "popular", label: t("jump.popular"), visible: hasPopular },
     { id: "mejor-valorados", label: t("jump.topRated"), visible: explore.topRated.length > 0 },
-    { id: "generos", label: t("jump.genres"), visible: explore.families.length > 0 },
-    { id: "decadas", label: t("jump.decades"), visible: explore.decades.length > 0 },
     { id: "lanzamientos", label: t("jump.releases"), visible: releaseRows.length > 0 },
     { id: "premios", label: t("jump.awards"), visible: recentCeremonies.length > 0 },
     { id: "salon-de-la-fama", label: t("jump.hallOfFame", { count: hallClasses.length }), visible: hallClasses.length > 0 },
@@ -450,16 +465,36 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     // Mismo contenedor ancho que Inicio (openspec: redesign-explore-phase1). Las secciones guardan espacio arriba para la
     // cabecera global y la barra de pasillos al saltar a su ancla.
     <main className="mx-auto flex min-h-screen w-full max-w-[88rem] flex-col items-start gap-16 px-4 pb-16 pt-10 sm:px-8 lg:gap-24 xl:px-12 [&_section[id]]:scroll-mt-32">
-      {/* Miga de pan, título y una frase de entrada; la barra de pasillos va aparte, como hija directa del `main`,
-          para quedar fija durante toda la portada. */}
-      <div className="-mb-8 flex w-full flex-col gap-3 lg:-mb-16">
+      {/* El cruce lleva el título de la página (openspec: redesign-explore-cross-phase1). La barra de pasillos va después y como hija
+          directa del `main`, para quedar fija durante el resto de la portada. */}
+      <div className="-mb-10 flex w-full flex-col gap-3 lg:-mb-[4.5rem]">
         <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: t("heading") }]} />
-        <h1 className="font-display text-[clamp(2.5rem,5vw,4rem)] font-bold leading-[0.95] tracking-[-0.035em] text-paper">
-          {t("heading")}
-        </h1>
-        <p className="max-w-[52ch] font-body text-lg text-paper-muted">{t("intro")}</p>
+        {cross ? (
+          <ExploreCross
+            initial={cross}
+            sounds={crossSounds}
+            decades={crossDecades}
+            earlier={earlierDecades}
+            earlierLabel={t("beforeDecade", { year: String(MOSAIC_FIRST_DECADE) })}
+            coverLabel={coverLabel}
+            authenticated={authenticated}
+            credits={<PhotoCredits collapsed sides={crossSounds.flatMap((sound) => sound.portrait ?? [])} />}
+          />
+        ) : (
+          <h1 className="font-display text-[clamp(2.5rem,5vw,4rem)] font-bold leading-[0.95] tracking-[-0.035em] text-paper">{t("heading")}</h1>
+        )}
       </div>
       <ExploreJumpNav label={t("jump.label")} items={jumpItems} />
+
+      {/* Escenas después de los sonidos del cruce: el otro eje del catálogo (ADR 0097). */}
+      <GenreScenes
+        heading={t("scenesHeading")}
+        description={t("genreBlocks.scenesDescription")}
+        labels={{ moreScenes: t("genreBlocks.moreScenes"), other: t("genreBlocks.other") }}
+        scenes={families.scenes.map(sceneEntry)}
+        moreScenes={families.moreScenes.map(familyLink)}
+        other={families.other.map(familyLink)}
+      />
 
       {/* Colecciones en el mosaico de Inicio (ADR 0038, openspec: redesign-explore-phase2): las curadas a mano y las generadas por
           plantilla mezcladas, hasta seis, con su familia como sello. Las demás, en "Ver todas". */}
@@ -508,31 +543,6 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
         headerActions={topRatedCommunity.headerActions}
         categoryLabels={categoryLabels}
         coverLabel={coverLabel}
-      />
-      <GenreFamilies
-        heading={t("genresHeading")}
-        description={t("genresDescription")}
-        labels={{
-          sounds: t("genreBlocks.sounds"),
-          scenes: t("genreBlocks.scenes"),
-          scenesDescription: t("genreBlocks.scenesDescription"),
-          moreScenes: t("genreBlocks.moreScenes"),
-          other: t("genreBlocks.other"),
-        }}
-        sounds={families.sounds.map(soundEntry)}
-        scenes={families.scenes.map(sceneEntry)}
-        moreScenes={families.moreScenes.map(familyLink)}
-        other={families.other.map(familyLink)}
-      />
-
-      {/* Décadas (openspec: redesign-explore-decades, redesign-explore-phase2): justo después de los géneros, los dos ejes del
-          catálogo juntos; línea de tiempo en escritorio e índice en el teléfono, sin cifras. */}
-      <DecadeTimeline
-        heading={t("decadesHeading")}
-        description={t("decadesDescription")}
-        decades={decadeEntries}
-        earlier={earlierDecadeEntries}
-        earlierLabel={t("beforeDecade", { year: String(MOSAIC_FIRST_DECADE) })}
       />
 
       {releaseRows.length > 0 ? (

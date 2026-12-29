@@ -506,13 +506,25 @@ minúsculas; inexistente o que no es un estilo visible → `404`.
 
 ## Descubrimiento `/explore` (cambio `add-album-discovery`)
 
-**No expone endpoints.** La superficie `/[locale]/explore` y sus listados filtrados
-(`?decada=` con `?anio=` y `?genero=` opcionales, o `?familia=` / `?genero=` / `?page=`) se resuelven en Server Components llamando directo a
+**La portada y sus listados no usan endpoints**, salvo el cambio de cruce en el sitio (abajo). La superficie `/[locale]/explore` y sus listados filtrados
+(`?decada=` con `?anio=` y `?genero=` o `?familia=` opcionales, o `?familia=` / `?genero=` / `?page=`) se resuelven en Server Components llamando directo a
 `src/services/discovery/discovery.ts`. Desde `add-genre-taxonomy`, `?familia=<clave>` lista los álbumes
 con algún género efectivo de esa familia y `?genero=<slug>` los de ese género **o un subgénero**
-(prioridad `decada` > `familia` > `genero`; `anio` y `genero` refinan la década (`?decada=1980&genero=hard-rock`; `anio` se ignora si no es de ella) y una `familia` junto a la década se ignora; una clave o un slug desconocido muestra el estado vacío). La paginación de los listados filtrados es
+(prioridad `decada` > `familia` > `genero`; `anio` y `genero` refinan la década (`?decada=1980&genero=hard-rock`; `anio` se ignora si no es de ella), y también `familia` (`?decada=1970&familia=rock`; con las dos manda `genero`, y una familia desconocida se ignora); una clave o un slug desconocido muestra el estado vacío). La paginación de los listados filtrados es
 server-side (anterior / siguiente por `?page=`), sin fetch de cliente. Ver
 `docs/05-features/explore.md`.
+
+### `GET /api/explore/cross` — ✅ Existe
+
+Discos de un cruce de género y década de la portada (cambio `redesign-explore-cross-phase1`, ADR 0102). Pública: no lee la sesión ni sale a
+MusicBrainz.
+
+**Query:** `sound` (obligatorio), una de las 15 familias de sonido (`rock`, `hip-hop`…); `decade` (opcional), una década válida (`1970`). Sin
+`decade` son los discos de todas las épocas.
+
+**200 OK:** `{ albums: (ReleaseGroup & { artistName: string | null })[] }`, hasta cinco, en orden. Un cruce válido sin discos devuelve `[]`.
+
+**Errores:** `400 VALIDATION_ERROR` (familia ausente, desconocida o que no es de sonido; década inválida).
 
 ## `GET /api/catalog/artist/[id]/journey-albums` — ✅ Existe
 

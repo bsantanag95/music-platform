@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>B · Cruce</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="shared.css">
+<style>
+.say { font-size: clamp(36px, 4.6vw, 64px); max-width: 24ch; } .say em { font-style: normal; color: var(--amber); }
+.ttl { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; }
+.pick { margin-top: 26px; } .pick h2 { font: 500 15px var(--display); letter-spacing: 0; color: var(--muted); margin-bottom: 8px; }
+.gs { display: grid; grid-template-columns: repeat(15, minmax(0,1fr)); gap: 6px; } .gs button { display: block; width: 100%; text-align: left; border-radius: 6px; } .gs img { width: 100%; height: 92px; object-fit: cover; object-position: 50% 20%; border-radius: 6px; filter: grayscale(.7) brightness(.62); transition: filter .2s; } .gs span { display: block; margin-top: 6px; font: 500 13.5px/1.15 var(--display); letter-spacing: -.02em; color: var(--muted); }
+.gs button:hover img { filter: none; } .gs button:hover span { color: var(--paper); } .gs [aria-pressed="true"] img { filter: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--amber); } .gs [aria-pressed="true"] span { color: var(--amber); }
+.ds { display: grid; grid-template-columns: repeat(9, minmax(0,1fr)); border-top: 1px solid var(--border-2); } .ds button { position: relative; min-height: 48px; text-align: left; font: 600 clamp(15px,1.5vw,20px) var(--display); color: var(--muted); } .ds button::before { content: ""; position: absolute; top: -2px; left: 0; right: 0; height: 3px; background: transparent; } .ds button:hover { color: var(--paper); } .ds [aria-pressed="true"] { color: var(--amber); } .ds [aria-pressed="true"]::before { background: var(--amber); } .ds button:disabled { opacity: .38; cursor: not-allowed; }
+.res { margin-top: 26px; display: grid; grid-template-columns: repeat(5, minmax(0, 250px)); gap: 20px; } .acts { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+.res .al { animation: in .32s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 35ms); } @keyframes in { from { opacity: .25; clip-path: inset(0 0 22% 0); } }
+@media (max-width: 1023px) { .gs { display: flex; overflow-x: auto; margin: 0 calc(var(--pad)*-1); padding: 5px var(--pad); scrollbar-width: none; gap: 10px; } .gs li { flex: 0 0 96px; } .gs img { height: 84px; } }
+@media (max-width: 700px) { .say { min-height: 2em; } .ds { display: flex; overflow-x: auto; margin: 0 calc(var(--pad)*-1); padding: 3px var(--pad) 0; scrollbar-width: none; } .ds button { flex: 0 0 76px; } .res { display: flex; overflow-x: auto; margin-right: calc(var(--pad)*-1); padding-right: var(--pad); gap: 14px; scrollbar-width: none; } .res .al { flex: 0 0 150px; } }
+</style></head><body data-page="b-cruce"><main>
+<div class="wrap" id="cruce"><div class="ttl"><h1 class="say" id="say" aria-live="polite"></h1><button class="btn" id="dice" type="button"></button></div>
+<div class="pick"><h2 class="sr-only">Sonido</h2><ul class="gs" id="gs"></ul></div>
+<div class="pick" style="margin-top:18px"><h2 class="sr-only">Década</h2><div class="ds" id="ds"></div></div>
+<div class="res" id="res"></div><div class="acts"><a class="lnk" id="all" href="#"></a><a class="lnk" href="#">Todos los géneros, de la A a la Z</a></div><div id="cr"></div></div>
+<nav class="jump" aria-label="En esta página"><ul class="wrap"><li><a href="#cruce">Género y década</a></li><li><a href="#escenas">Escenas</a></li><li><a href="#colecciones">Colecciones</a></li><li><a href="#comunidad">Comunidad</a></li><li><a href="#lanzamientos">Lanzamientos</a></li><li><a href="#premios">Premios</a></li></ul></nav>
+<section class="wrap" id="escenas" style="margin-top:36px"><div class="hd"><h2>Escenas</h2><p class="rule" style="margin:0">Un país, una región o una cultura, con varios sonidos dentro.</p></div><div data-sec="escenas"></div></section>
+<section class="wrap" id="colecciones" data-sec="colecciones"></section>
+<section class="wrap" id="comunidad" data-sec="comunidad"></section>
+<section class="wrap" id="lanzamientos" data-sec="lanzamientos"></section>
+<section class="wrap" id="premios" data-sec="premios"></section></main>
+<script src="data.js"></script><script src="albums.js"></script><script src="shared.js"></script>
+<script>
+let g = "rock", d = 1970;
+const SAY = { rnb: "R&B, soul y funk", punk: "Punk y hardcore" };
+const pool = (g, d) => { if (d) return CELLS[`${g}|${d}`] || []; const out = [], seen = new Set(); for (let r = 0; r < 5; r++) for (const x of DEC) { const id = (CELLS[`${g}|${x}`] || [])[r]; if (id && !seen.has(ALBUMS[id].a)) { seen.add(ALBUMS[id].a); out.push(id); } } return out.slice(0, 5); };
+$("#dice").innerHTML = DICE + "Sorpréndeme";
+$("#gs").innerHTML = SOUNDS.map((s) => `<li><button type="button" data-g="${s.k}"><img src="img/${s.ar[0].f}.webp" alt=""><span>${esc(s.n)}</span></button></li>`).join("");
+$("#ds").innerHTML = [0, ...DEC].map((x) => `<button type="button" data-d="${x}">${x ? x + "s" : "Todas"}</button>`).join("");
+function draw(center) {
+  $("#say").innerHTML = d ? `Explora <em>${esc(NAMES[g])}</em> de los <em>${decName(d)}</em>` : `Explora <em>${esc(NAMES[g])}</em> de todas las épocas`;
+  $$("[data-g]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === g)));
+  $$("[data-d]").forEach((b) => { const x = +b.dataset.d; b.setAttribute("aria-pressed", String(x === d)); b.disabled = !pool(g, x).length; });
+  $("#res").innerHTML = pool(g, d).map((id, i) => card(id).replace('class="al"', `class="al" style="--i:${i}"`)).join("");
+  $("#all").textContent = `Ver todos los discos de ${NAMES[g]}${d ? ` de los ${decName(d)}` : ""}`;
+  if (center) for (const s of ["#gs", "#ds"]) { const box = $(s), on = $('[aria-pressed="true"]', box); box.scrollLeft = on.offsetLeft - box.clientWidth / 2 + on.clientWidth / 2; }
+}
+document.addEventListener("click", (e) => { const a = e.target.closest("[data-g]"), b = e.target.closest("[data-d]"); if (a) { g = a.dataset.g; if (!pool(g, d).length) d = 0; draw(); } if (b) { d = +b.dataset.d; draw(); } });
+$("#dice").onclick = () => { shuffleTurn($("#dice")); const ks = Object.keys(CELLS).filter((k) => CELLS[k].length >= 3 && SOUNDS.some((s) => s.k === k.split("|")[0]) && k !== `${g}|${d}`); const [a, b] = ks[Math.floor(Math.random() * ks.length)].split("|"); g = a; d = +b; draw(true); };
+draw(true); credits($("#cr"), [...SOUNDS.map((s) => s.ar[0]), ...SCENES.flatMap((s) => s.ar.slice(0, 3))]);
+</script></body></html>

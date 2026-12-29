@@ -1210,6 +1210,19 @@
     },
     {
       "method": "GET",
+      "route": "/api/explore/cross",
+      "schemas": [
+        {
+          "module": "@/lib/api/schemas/explore",
+          "name": "ExploreCrossResponseSchema"
+        }
+      ],
+      "callers": [
+        "src/lib/api/explore.ts:12"
+      ]
+    },
+    {
+      "method": "GET",
       "route": "/api/genres/search",
       "schemas": [
         {

@@ -172,6 +172,13 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   «Siguiente sin votar» → votar los demás. El marcador sigue tapado, el reparto se ve al votar y la barra cuenta los que faltan; sin sesión, tocar una canción
   invita a entrar. El cierre y el resultado los cubre el smoke test `live-versus`.
 
+### F17 — Explorar cruzando un género con una década
+
+- **Entrada:** `/es/explore`, sin sesión. **E2E:** `e2e/explore.e2e.ts` (cambio `redesign-explore-cross-phase1`).
+- **Pasos:** abrir `?cruce=metal-1950` (con discos sembrados) → «Punk y hardcore» → abrir el primer disco → Atrás → «Ver todos los discos de Punk y hardcore de los años 50».
+- **Esperado:** el título, los discos y la dirección cambian sin recargar y conservan la década; al volver sigue el mismo cruce; el listado combina
+  familia y década. Una década con menos de tres discos sale apagada. Sin JavaScript cada opción es un enlace que lleva al mismo resultado.
+
 ## Flujos solo manuales (aún sin E2E)
 
 Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya motivo (un incidente o un cambio frecuente).
