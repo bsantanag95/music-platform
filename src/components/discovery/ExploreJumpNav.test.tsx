@@ -10,11 +10,11 @@ import { ExploreJumpNav, type JumpItem } from "./ExploreJumpNav";
 const items = (labels: Record<string, string>, ids: string[]): JumpItem[] => ids.map((id) => ({ id, label: labels[id]! }));
 
 const es = {
+  generos: catalogEs.explore.jump.cross,
+  escenas: catalogEs.explore.jump.scenes,
   colecciones: catalogEs.explore.jump.collections,
   popular: catalogEs.explore.jump.popular,
   "mejor-valorados": catalogEs.explore.jump.topRated,
-  generos: catalogEs.explore.jump.genres,
-  decadas: catalogEs.explore.jump.decades,
   lanzamientos: catalogEs.explore.jump.releases,
   premios: catalogEs.explore.jump.awards,
   // Con un solo salón (la etiqueta es un mensaje con plural: la página le pasa cuántos hay).
@@ -28,11 +28,11 @@ describe("ExploreJumpNav", () => {
     const nav = screen.getByRole("navigation", { name: "En esta página" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual([
+      "Género y década",
+      "Escenas",
       "Colecciones",
       "Popular",
       "Mejor valorados",
-      "Géneros",
-      "Décadas",
       "Lanzamientos",
       "Premios",
       "Salón de la Fama",

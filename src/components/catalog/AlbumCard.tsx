@@ -13,7 +13,8 @@ import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 
 interface AlbumCardProps {
   releaseGroup: ReleaseGroup;
-  categoryLabel: string;
+  /** Sin él, la línea de datos es solo el año (cuando todos los discos de la sección son del mismo tipo). */
+  categoryLabel?: string;
   coverLabel: string;
   /** Hay sesión: el menú de acciones pide las marcas del disco y habilita Guardar/Seguir en "Ver en listas". */
   authenticated?: boolean;
@@ -112,11 +113,7 @@ export function AlbumCard({
           <h3 className="truncate font-display text-sm text-paper">{releaseGroup.title}</h3>
           {artistName ? <p className="truncate font-body text-xs text-paper-muted">{artistName}</p> : null}
           <p className="font-data text-xs text-paper-muted">
-            {releaseDateLabel
-              ? `${releaseDateLabel} · ${categoryLabel}`
-              : releaseGroup.firstReleaseYear !== null
-                ? `${releaseGroup.firstReleaseYear} · ${categoryLabel}`
-                : categoryLabel}
+            {[releaseDateLabel ?? releaseGroup.firstReleaseYear, categoryLabel].filter(Boolean).join(" · ")}
           </p>
           {note ? <p className="mt-1 text-pretty font-body text-xs text-paper">{note}</p> : null}
         </div>

@@ -21,7 +21,6 @@ import { escapeLike } from "@/services/catalog/search/normalize";
 import { GENRE_FAMILIES, type FamilyAxis, type FamilyKey } from "@/services/genres/families";
 import { albumInFamily, albumInGenreTree, findStyleGenreBySlug, parseFamilyKey } from "@/services/genres/read";
 import { enrichLists } from "@/services/lists/lists";
-import { listDecadeCovers } from "./decade-covers";
 import { competitionNominations } from "@/services/awards/competition";
 import { listFamilyPortraits, type FamilyPortraits } from "./family-portraits";
 import { allTimeAlbumRanking, listPopularNow, type PopularResult, type PopularWindow } from "./popularity";
@@ -83,11 +82,6 @@ export interface DecadeBucket {
   count: number; // álbumes con año en la década (solo para omitir las vacías: no se muestra)
 }
 
-/** Década de la portada con las carátulas de su tarjeta (hasta 4 de discos de estudio; vacío si no hay ninguna). */
-export interface DecadeCard extends DecadeBucket {
-  covers: string[];
-}
-
 export interface FamilyBucket {
   key: FamilyKey;
   axis: FamilyAxis;
@@ -108,7 +102,7 @@ export interface ExplorePage {
   collections: FeaturedCollection[];
   newReleases: ReleaseGroup[];
   upcoming: ReleaseGroup[];
-  decades: DecadeCard[];
+  decades: DecadeBucket[];
   families: FamilyBucket[];
   /** Artistas y géneros que presentan cada escena, por clave de familia. */
   sceneHighlights: SceneHighlights;
@@ -500,12 +494,6 @@ export async function listDecades(): Promise<DecadeBucket[]> {
   return rows.map((row) => ({ decade: Number(row.decade), count: Number(row.count) }));
 }
 
-/** Décadas de la portada con las carátulas de su tarjeta (openspec: redesign-explore-decades), de la más reciente a la más antigua. */
-async function listDecadeCards(): Promise<DecadeCard[]> {
-  const [decades, covers] = await Promise.all([listDecades(), listDecadeCovers()]);
-  return decades.map((bucket) => ({ ...bucket, covers: covers.get(bucket.decade) ?? [] }));
-}
-
 /**
  * Disco ya publicado: con fecha, no posterior a hoy; sin fecha completa, de un año no posterior al actual. Un año cuyos discos están
  * todos por salir no es un año para recorrer (openspec: redesign-decade-view).
@@ -748,7 +736,7 @@ export async function getExplorePage(): Promise<ExplorePage> {
     listCollections(),
     listNewReleases(),
     listUpcomingReleases(),
-    listDecadeCards(),
+    listDecades(),
     listExploreFamilies(),
     listSceneHighlights(),
     listFamilyPortraits(),
@@ -957,18 +945,18 @@ export async function listCategoriesIn(
 }
 
 /**
- * Tipos con discos en una década, refinada por año y por género (con sus subgéneros): los chips de tipo de la vista de década
+ * Tipos con discos en una década, refinada por año y por género (con sus subgéneros) o por familia: los chips de tipo de la vista de década
  * deshabilitan los demás (openspec: redesign-decade-view).
  */
 export async function listDecadeCategories(
   decade: number,
-  scope: { year?: number; genreId?: string } = {},
+  scope: { year?: number; genreId?: string; family?: FamilyKey } = {},
 ): Promise<ReleaseGroupCategory[]> {
-  const condition = scope.genreId ? albumInGenreTree(scope.genreId) : isNotNull(releaseGroup.firstReleaseYear);
+  const condition = scope.genreId ? albumInGenreTree(scope.genreId) : scope.family ? albumInFamily(scope.family) : isNotNull(releaseGroup.firstReleaseYear);
   return listCategoriesIn(condition, { decade, year: scope.year });
 }
 
-/** Tipo y orden opcionales de los listados de Explorar (la paginación va aparte); la década solo la usa el listado por género. */
+/** Tipo y orden opcionales de los listados de Explorar (la paginación va aparte); la década refina los listados por género y por familia. */
 export type ExploreListOptions = Pick<AlbumFilterOptions, "category" | "sort" | "year" | "decade">;
 
 /**

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A · Índice primero</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="shared.css">
+<style>
+.ttl { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 32px; }
+.wall { display: grid; gap: 8px; } .r { display: flex; gap: 8px; } .r li { flex: var(--w,1) 1 0; min-width: 0; }
+.p { position: relative; display: block; border-radius: 8px; overflow: hidden; height: 190px; background: var(--surface); } .r2 .p { height: 150px; } .r3 .p { height: 122px; }
+.p img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos,50% 22%); filter: saturate(.82) brightness(.94); transition: filter .25s, transform .5s cubic-bezier(.2,.8,.2,1); }
+.p::after { content: ""; position: absolute; inset: 30% 0 0; background: linear-gradient(to top, rgba(20,18,15,.94), rgba(20,18,15,.5) 50%, transparent); }
+.p b { position: absolute; z-index: 1; left: 14px; right: 10px; bottom: 11px; font: 700 18px/1.1 var(--display); letter-spacing: -.01em; } .r1 .p b { font-size: 26px; } .r2 .p b { font-size: 20px; }
+.p:hover img { filter: none; transform: scale(1.025); } .p:hover b { color: var(--amber); }
+.sub { margin: 30px 0 12px; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; } .sub p { color: var(--muted); font-size: 15px; }
+.tl { display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 14px; } .tl a { display: block; } .tl b { display: block; font: 700 clamp(18px,1.9vw,26px) var(--display); letter-spacing: -.02em; margin-bottom: 8px; } .q { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: 6px; overflow: hidden; } .tl a:hover b { color: var(--amber); }
+#drawn { margin-top: 26px; padding: 18px; background: var(--surface); border-radius: 10px; display: grid; grid-template-columns: 132px minmax(0,1fr) auto; gap: 22px; align-items: center; } #drawn[hidden] { display: none; } #drawn img { width: 132px; border-radius: 6px; } #drawn h2 { overflow-wrap: anywhere; } #drawn p { color: var(--muted); margin-top: 4px; } #drawn div.go { display: flex; flex-wrap: wrap; gap: 0 18px; }
+@media (max-width: 1023px) { .p { height: 150px; } .r2 .p { height: 128px; } .r3 .p { height: 104px; } .r1 .p b { font-size: 20px; } .r2 .p b { font-size: 16px; } .r3 .p b { font-size: 14px; } }
+@media (max-width: 700px) { .wall { grid-template-columns: repeat(2, minmax(0,1fr)); } .r { display: contents; } .p, .r2 .p, .r3 .p { height: 78px; } .r .p b, .r1 .p b, .r2 .p b, .r3 .p b { font-size: 17px; left: 11px; bottom: 9px; } .r1 li:first-child { grid-column: 1/-1; } .r1 li:first-child .p { height: 120px; } .r1 li:first-child .p b { font-size: 26px; }
+ .tl { display: flex; overflow-x: auto; margin: 0 calc(var(--pad)*-1); padding: 0 var(--pad); scrollbar-width: none; } .tl li { flex: 0 0 112px; } #drawn { grid-template-columns: 92px minmax(0,1fr); gap: 14px; } #drawn img { width: 92px; } #drawn .go { grid-column: 1/-1; } }
+</style></head><body data-page="a-indice"><main>
+<div class="wrap"><div class="ttl"><h1>Explorar</h1><button class="btn" id="dice" type="button"></button></div><div id="drawn" hidden aria-live="polite"></div></div>
+<nav class="jump" aria-label="En esta página"><ul class="wrap"><li><a href="#generos">Géneros</a></li><li><a href="#decadas">Décadas</a></li><li><a href="#colecciones">Colecciones</a></li><li><a href="#comunidad">Comunidad</a></li><li><a href="#lanzamientos">Lanzamientos</a></li><li><a href="#premios">Premios</a></li></ul></nav>
+<section class="wrap" id="generos" style="margin-top:32px"><div class="hd"><h2>Géneros</h2><a class="lnk" href="#">Todos los géneros, de la A a la Z</a></div><div class="wall" id="wall"></div>
+<div class="sub"><h3>Por escena</h3><p>Un país, una región o una cultura, con varios sonidos dentro.</p></div><div data-sec="escenas"></div><div id="cr"></div></section>
+<section class="wrap" id="decadas" style="margin-top:44px"><div class="hd"><h2>Décadas</h2><a class="lnk" href="#">Antes de 1950</a></div><ul class="tl" id="tl"></ul></section>
+<section class="wrap" id="colecciones" data-sec="colecciones"></section>
+<section class="wrap" id="comunidad" data-sec="comunidad"></section>
+<section class="wrap" id="lanzamientos" data-sec="lanzamientos"></section>
+<section class="wrap" id="premios" data-sec="premios"></section></main>
+<script src="data.js"></script><script src="albums.js"></script><script src="shared.js"></script>
+<script>
+const POS = { classical: "50% 12%", punk: "50% 45%", metal: "50% 25%", rock: "50% 30%", experimental: "50% 10%", ambient: "50% 55%", folk: "50% 25%" }, W = { rock: 1.6, metal: 1.3, "hip-hop": 1.1 };
+$("#wall").innerHTML = [["rock","metal","pop","hip-hop"],["punk","electronic","rnb","jazz","reggae"],["blues","folk","country","classical","experimental","ambient"]].map((r, i) => `<ul class="r r${i + 1}">${r.map(fam).map((g) => `<li style="--w:${W[g.k] || 1};--pos:${POS[g.k] || "50% 22%"}"><a class="p" href="#"><img src="img/${g.ar[0].f}.webp" alt=""><b>${esc(g.n)}</b></a></li>`).join("")}</ul>`).join("");
+const dec = { 2020: ["a116f810","6b06f91a","7efe5c4e","ba48c5ba"], 2010: ["0b351e46","287513d7","dc7ce4d4","4283242c"], 2000: ["1957cfc4","862176c2","0442f7db","12ef5830"], 1990: ["b8afe43f","46196b5a","364dd16a","01c55a95"], 1980: ["42508ad3","9504e7c5","093ee550","852aa3eb"], 1970: ["f191e1ed","2f8cad71","342b16b4","41757c51"], 1960: ["d2a9b47d","d3dfe892","2e7fbc0a","01ddead0"], 1950: ["781a4ce9","badddd11"] };
+$("#tl").innerHTML = DEC.map((d) => `<li><a href="#" aria-label="${decName(d)}"><b>${d}s</b><div class="q">${dec[d].map(cov).join("")}</div></a></li>`).join("");
+credits($("#cr"), [...SOUNDS.map((g) => g.ar[0]), ...SCENES.flatMap((g) => g.ar.slice(0, 3))]);
+const ids = Object.keys(ALBUMS); $("#dice").innerHTML = DICE + "Sorpréndeme";
+$("#dice").onclick = () => { shuffleTurn($("#dice")); const id = ids[Math.floor(Math.random() * ids.length)], a = ALBUMS[id], d = Math.floor(a.y / 10) * 10; $("#drawn").hidden = false; $("#drawn").innerHTML = `${cov(id)}<div style="min-width:0"><h2>${esc(a.t)}</h2><p>${esc(a.a)}, ${a.y}</p></div><div class="go"><a class="lnk" href="#">Abrir el disco</a><a class="lnk" href="#">Más de los ${decName(d)}</a></div>`; };
+</script></body></html>

@@ -7,8 +7,7 @@ import { parseExploreListParams } from "@/services/discovery/explore-params";
 import { CollectionRail } from "./CollectionRail";
 import { CoverMosaic } from "./CoverMosaic";
 import { ExploreFilterBar } from "./ExploreFilterBar";
-import { DecadeTimeline } from "./DecadeTimeline";
-import { GenreFamilies, rowSpans, splitFamilies, wallRows } from "./GenreFamilies";
+import { GenreScenes, splitFamilies } from "./GenreScenes";
 
 // jsdom no implementa ResizeObserver ni matchMedia (el riel desplazable los usa para las flechas y el movimiento).
 vi.stubGlobal("matchMedia", (query: string) => ({
@@ -73,29 +72,7 @@ describe("splitFamilies", () => {
   });
 });
 
-describe("muro de sonidos", () => {
-  it("filas de 4, 5 y 6, y ninguna con una sola tarjeta", () => {
-    expect(wallRows(15)).toEqual([4, 5, 6]);
-    expect(wallRows(16)).toEqual([4, 5, 5, 2]);
-    expect(wallRows(10)).toEqual([4, 4, 2]);
-    expect(wallRows(5)).toEqual([3, 2]);
-    expect(wallRows(1)).toEqual([1]);
-    for (let n = 1; n <= 30; n++) {
-      const rows = wallRows(n);
-      expect(rows.reduce((sum, length) => sum + length, 0)).toBe(n);
-      if (n > 1) expect(Math.min(...rows)).toBeGreaterThan(1);
-    }
-  });
-
-  it("los carriles de cada fila suman siempre 60", () => {
-    expect(rowSpans(0, 4)).toEqual([20, 15, 13, 12]);
-    for (const row of [0, 1, 2, 3]) {
-      for (let length = 1; length <= 6; length++) expect(rowSpans(row, length).reduce((sum, span) => sum + span, 0)).toBe(60);
-    }
-  });
-});
-
-describe("GenreFamilies", () => {
+describe("GenreScenes", () => {
   const link = (key: string) => ({ key, label: key, href: `/explore?familia=${key}` });
   const portrait = (id: string) => ({
     id,
@@ -104,18 +81,14 @@ describe("GenreFamilies", () => {
     focus: null,
     imageCredit: { author: `Autor ${id}`, license: "CC BY 4.0", sourceUrl: `https://commons.wikimedia.org/${id}`, licenseUrl: null },
   });
-  const sound = (key: string, photo: string | null = null) => ({ ...link(key), portrait: photo ? portrait(photo) : null });
   const labels = {
-    sounds: "Por sonido",
-    scenes: "Por escena",
-    scenesDescription: "Con varios sonidos dentro.",
     moreScenes: "Más escenas",
     other: "Otras formas",
   };
   const props = {
-    heading: "Géneros",
+    heading: "Escenas",
+    description: "Con varios sonidos dentro.",
     labels,
-    sounds: [sound("rock", "r"), sound("jazz", "j"), sound("pop")],
     scenes: [
       { ...link("korean"), portraits: [], artists: ["BTS", "JENNIE"], genres: [] },
       { ...link("latin"), portraits: [portrait("b"), portrait("s"), portrait("r")], artists: ["Santana"], genres: ["Reguetón", "salsa"] },
@@ -128,27 +101,19 @@ describe("GenreFamilies", () => {
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
 
-  it("dos bloques con título y las otras formas al final, en el ancla de géneros", () => {
-    const { container } = renderWithIntl(<GenreFamilies {...props} />);
+  it("las escenas, su índice y las otras formas al final, en su ancla", () => {
+    const { container } = renderWithIntl(<GenreScenes {...props} />);
 
-    expect(container.querySelector("section#generos")).toHaveAttribute("aria-labelledby", "explore-genres-heading");
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Por sonido", "Por escena", "Otras formas"]);
-    expect(hrefs("Por sonido")).toEqual(["/es/explore?familia=rock", "/es/explore?familia=jazz", "/es/explore?familia=pop"]);
-    expect(hrefs("Por escena")).toEqual(["/es/explore?familia=korean", "/es/explore?familia=latin"]);
+    expect(container.querySelector("section#escenas")).toHaveAttribute("aria-labelledby", "explore-scenes-heading");
+    expect(screen.getByRole("heading", { level: 2, name: "Escenas" })).toBeInTheDocument();
+    expect(screen.getByText("Con varios sonidos dentro.")).toBeInTheDocument();
+    expect(hrefs("Escenas")).toEqual(["/es/explore?familia=korean", "/es/explore?familia=latin"]);
     expect(hrefs("Más escenas")).toEqual(["/es/explore?familia=african"]);
     expect(hrefs("Otras formas")).toEqual(["/es/explore?familia=religious"]);
   });
 
-  it("cada sonido lleva una foto decorativa, y la tarjeta es plana si no hay ninguna", () => {
-    renderWithIntl(<GenreFamilies {...props} />);
-
-    const photo = screen.getByRole("link", { name: "rock" }).querySelector("img");
-    expect(photo).toHaveAttribute("alt", "");
-    expect(screen.getByRole("link", { name: "pop" }).querySelector("img")).toBeNull();
-  });
-
   it("la escena lleva hasta tres fotos y dice sus artistas y géneros fuera del nombre del enlace", () => {
-    renderWithIntl(<GenreFamilies {...props} />);
+    renderWithIntl(<GenreScenes {...props} />);
 
     const latin = screen.getByRole("link", { name: "latin" });
     expect(latin).toHaveTextContent(/^latin$/);
@@ -160,85 +125,33 @@ describe("GenreFamilies", () => {
   });
 
   it("los créditos nombran una vez a cada artista mostrado, con enlace a su archivo", () => {
-    const { container } = renderWithIntl(<GenreFamilies {...props} />);
+    const { container } = renderWithIntl(<GenreScenes {...props} />);
 
     const credits = container.querySelector("details[data-photo-credits]")!;
-    expect([...credits.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["r", "j", "b", "s"].map((id) => `https://commons.wikimedia.org/${id}`));
+    expect([...credits.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["b", "s", "r"].map((id) => `https://commons.wikimedia.org/${id}`));
     expect(credits).toHaveTextContent("Artista r");
     expect(credits).toHaveTextContent("Autor r");
     expect(credits).toHaveTextContent("CC BY 4.0");
   });
 
   it("sin fotos, artistas ni géneros, la escena es solo su nombre", () => {
-    renderWithIntl(<GenreFamilies {...props} scenes={[{ ...link("korean"), portraits: [], artists: [], genres: [] }]} />);
+    renderWithIntl(<GenreScenes {...props} scenes={[{ ...link("korean"), portraits: [], artists: [], genres: [] }]} />);
 
-    expect(screen.getByRole("list", { name: "Por escena" })).toHaveTextContent(/^korean$/);
+    expect(screen.getByRole("list", { name: "Escenas" })).toHaveTextContent(/^korean$/);
   });
 
-  it("omite los bloques vacíos con su título, sin cifras; sin fotos no hay créditos", () => {
-    const { container } = renderWithIntl(<GenreFamilies {...props} sounds={[sound("pop")]} scenes={[]} moreScenes={[]} other={[]} />);
+  it("sin escenas quedan las otras formas, sin descripción, cifras ni créditos", () => {
+    const { container } = renderWithIntl(<GenreScenes {...props} scenes={[]} moreScenes={[]} />);
 
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Por sonido"]);
     expect(screen.getAllByRole("list")).toHaveLength(1);
+    expect(screen.queryByText("Con varios sonidos dentro.")).not.toBeInTheDocument();
     expect(screen.queryByText(/\d/)).not.toBeInTheDocument();
     expect(container.querySelector("details")).toBeNull();
   });
 
-  it("sin familias no hay sección", () => {
-    const { container } = renderWithIntl(<GenreFamilies {...props} sounds={[]} scenes={[]} moreScenes={[]} other={[]} />);
-    expect(container.querySelector("#generos")).toBeNull();
-  });
-});
-
-describe("DecadeTimeline", () => {
-  const cover = (n: number) => `https://coverartarchive.org/release-group/${n}/front-250`;
-  const decade = (year: number, covers: string[] = []) => ({ decade: year, label: `Años ${year % 100}`, href: `/explore?decada=${year}`, covers });
-  const renderTimeline = () =>
-    renderWithIntl(
-      <DecadeTimeline
-        heading="Décadas"
-        decades={[decade(2020, [1, 2, 3, 4].map(cover)), decade(1990, [5, 6].map(cover)), decade(1950)]}
-        earlier={[decade(1940), decade(1890)]}
-        earlierLabel="Antes de 1950"
-      />,
-    );
-  // jsdom no aplica `display: none`: las dos formas están en el DOM y cada prueba mira la suya.
-  const timeline = (container: HTMLElement) => container.querySelector<HTMLElement>("section#decadas > ol")!;
-  const indexList = (container: HTMLElement) => container.querySelector<HTMLElement>("section#decadas > ul")!;
-
-  it("línea de tiempo de la más reciente a la más antigua, con el año en grande y el nombre como nombre del enlace", () => {
-    const { container } = renderTimeline();
-
-    const entries = within(timeline(container)).getAllByRole("link");
-    expect(entries.map((a) => a.getAttribute("aria-label") ?? a.textContent)).toEqual(["Años 20", "Años 90", "Años 50", "Años 40", "Años 90"]);
-    expect(entries[0]).toHaveTextContent("2020s");
-    expect(entries[0]!.querySelectorAll("img")).toHaveLength(4);
-    expect(entries[2]!.querySelectorAll("img")).toHaveLength(0);
-    expect(entries[1]).toHaveAttribute("href", "/es/explore?decada=1990");
-    expect(timeline(container)).toHaveClass("hidden", "lg:grid");
-  });
-
-  it("índice de nombres sin carátulas por debajo de lg", () => {
-    const { container } = renderTimeline();
-
-    const list = indexList(container);
-    expect(list).toHaveClass("lg:hidden");
-    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual(["Años 20", "Años 90", "Años 50", "Años 40", "Años 90"]);
-    expect(list.querySelectorAll("img")).toHaveLength(0);
-  });
-
-  it("las décadas anteriores van juntas al final, visibles sin desplegar y sin cifras", () => {
-    const { container } = renderTimeline();
-
-    expect(within(timeline(container)).getByText("Antes de 1950")).toBeInTheDocument();
-    expect(within(indexList(container)).getByRole("link", { name: "Años 40" })).toHaveAttribute("href", "/es/explore?decada=1940");
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByText(/álbum/i)).not.toBeInTheDocument();
-  });
-
-  it("sin décadas anteriores no hay entrada «Antes de»", () => {
-    renderWithIntl(<DecadeTimeline heading="Décadas" decades={[decade(2020)]} earlier={[]} earlierLabel="Antes de 1950" />);
-    expect(screen.queryByText("Antes de 1950")).not.toBeInTheDocument();
+  it("sin escenas ni otras formas no hay sección", () => {
+    const { container } = renderWithIntl(<GenreScenes {...props} scenes={[]} moreScenes={[]} other={[]} />);
+    expect(container.querySelector("#escenas")).toBeNull();
   });
 });
 

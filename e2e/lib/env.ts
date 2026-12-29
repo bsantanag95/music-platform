@@ -39,5 +39,7 @@ export function serverEnv(): Record<string, string> {
   // El build de producción exige decidir los proxies de confianza (src/instrumentation.ts): el navegador de los tests
   // habla directo con el servidor, sin proxy.
   env.AUTH_TRUSTED_PROXY ??= "0";
+  // Explorar viene apagado en producción (src/lib/config/discovery.ts) y los tests corren sobre un build de producción (F17).
+  env.EXPLORE_ENABLED = "1";
   return env;
 }

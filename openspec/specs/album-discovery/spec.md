@@ -9,95 +9,6 @@ poca data. Descubrimiento editorial y por reglas, nunca personalizado por afinid
 pieza de la Fase 0 de `redefine-content-hierarchy` que hace visible al álbum como unidad
 cultural. En Fase 1 solo álbumes; artistas, canciones y listas son pestañas futuras.
 ## Requirements
-### Requirement: Superficie de descubrimiento de álbumes
-
-El sistema SHALL exponer una vista pública en `/{locale}/explore` para los locales
-soportados, accesible con y sin sesión, que presenta el descubrimiento de álbumes. La vista
-SHALL componer, en este orden, las secciones que tengan contenido:
-
-1. Colecciones
-2. Popular ahora
-3. Mejor valorados de la comunidad
-4. Exploración por género
-5. Exploración por década
-6. Lanzamientos (Novedades y Próximos lanzamientos)
-7. Premios
-8. Salón de la Fama
-
-Colecciones SHALL ser **una sola sección**, con un único orden, un único tope y un único enlace "Ver todas" a la
-página de colecciones: la vista SHALL NOT separar las colecciones curadas de las generadas por plantilla, porque la
-forma en que se mantiene una colección no es información para quien mira. Exploración por década y Exploración por género SHALL ser
-**secciones independientes**, cada una con su propia lógica de navegación (abren listados filtrados con parámetros
-distintos). Novedades y Próximos lanzamientos SHALL ser **las dos partes de una sola sección Lanzamientos** (ancla
-`lanzamientos`), cada parte con su propio listado completo. Las dos secciones de la comunidad (Popular ahora y Mejor valorados)
-SHALL ir juntas, una detrás de otra. Premios SHALL mostrar una entrada por premio competitivo, con su ceremonia más reciente y su
-ganador destacado **como texto**, enlazada a su página de ceremonia, y un enlace al hub de premios (capacidad `music-awards`). Salón de la Fama SHALL mostrar la última clase cerrada de cada salón de la fama, sin mezclarse con Premios. El descubrimiento SHALL ser editorial y por reglas: SHALL
-NOT usar recomendación algorítmica ni personalización por afinidad. La vista SHALL centrarse en
-álbumes; la única sección que muestra artistas y canciones SHALL ser Popular ahora, con sus pestañas,
-y la vista SHALL NOT ofrecer listas como objetivo de descubrimiento.
-
-#### Scenario: Visita pública
-
-- **WHEN** una persona con o sin sesión abre `/es/explore` o `/en/explore`
-- **THEN** ve las secciones de descubrimiento de álbumes con las etiquetas de interfaz en
-  el locale activo y los datos musicales sin traducir
-
-#### Scenario: Sección sin contenido se omite
-
-- **WHEN** una sección de la vista no tiene contenido que mostrar
-- **THEN** esa sección no se renderiza — la vista se compone solo con las que sí tienen
-  contenido, sin huecos ni mensajes de "vacío"
-
-#### Scenario: Sin recomendación personalizada
-
-- **WHEN** dos usuarios distintos con sesión abren `/explore`
-- **THEN** ambos ven la misma composición: el contenido no depende de a quién siguen ni de
-  su actividad
-
-#### Scenario: Sección Premios
-
-- **WHEN** hay ceremonias de premios cargadas
-- **THEN** `/explore` muestra, después de Lanzamientos, una fila con una entrada por cada premio, con su ceremonia más reciente y su
-  ganador destacado como texto, sin carátula, y un enlace a `/awards`; sin ceremonias, la sección se omite
-
-#### Scenario: Premios de varios premios
-
-- **WHEN** hay cargadas ceremonias de cinco premios, tres de ellas de febrero
-- **THEN** la sección muestra cinco entradas, una por premio, de la ceremonia más reciente a la más antigua, y ningún premio queda fuera por haber otros con ceremonias más recientes
-
-#### Scenario: Sección Salón de la Fama
-
-- **WHEN** hay una clase cerrada de un salón de la fama cargada
-- **THEN** `/explore` muestra, inmediatamente después de Premios y como última sección, la sección Salón de la Fama con la última
-  clase de cada salón y un enlace a todas las clases; sin clases cerradas, la sección se omite
-
-#### Scenario: Premios sin salones de la fama
-
-- **WHEN** hay cargados premios competitivos y un salón de la fama
-- **THEN** la sección Premios muestra una entrada por cada premio competitivo y ninguna del salón
-
-#### Scenario: La comunidad antes que la década
-
-- **WHEN** `/explore` muestra Popular ahora, Mejor valorados, Exploración por década y Salón de la Fama
-- **THEN** el riel de mejor valorados aparece justo después de Popular ahora y antes de la exploración por década, y Salón de la
-  Fama cierra la página
-
-#### Scenario: Lanzamientos en una sola sección
-
-- **WHEN** hay novedades y próximos lanzamientos
-- **THEN** `/explore` muestra una sola sección Lanzamientos, después de la exploración por década, con Novedades y Próximos
-  lanzamientos como sus dos partes
-
-#### Scenario: Colecciones abre la página
-
-- **WHEN** `/explore` renderiza la sección Colecciones
-- **THEN** es la primera sección de la página y encabeza el recorrido, antes de Popular ahora y de la exploración por género
-
-#### Scenario: Popular ahora después de Colecciones
-
-- **WHEN** `/explore` renderiza Colecciones y Popular ahora
-- **THEN** Popular ahora es la segunda sección, antes de la exploración por género
-
 ### Requirement: Colecciones destacadas
 
 La vista `/explore` SHALL mostrar las colecciones destacadas en **una sola sección**, con las filas **vigentes** de
@@ -456,9 +367,10 @@ década, familia, género y próximos lanzamientos cuando se combinan en la URL.
 
 ### Requirement: Navegación rápida de Explorar
 
-La vista `/explore` SHALL mostrar, bajo el título, una fila de enlaces ("En esta página") con un enlace por cada
-sección que se renderiza, en el mismo orden de la página, cada uno hacia el ancla de su sección: `colecciones`,
-`popular`, `mejor-valorados`, `generos`, `decadas`, `lanzamientos`, `premios` y `salon-de-la-fama`. La fila SHALL NOT
+La vista `/explore` SHALL mostrar, después del cruce de género y década, una fila de enlaces ("En esta página") con un enlace por cada
+sección que se renderiza, en el mismo orden de la página, cada uno hacia el ancla de su sección: `generos` (el
+cruce), `escenas`, `colecciones`, `popular`, `mejor-valorados`, `lanzamientos`, `premios` y `salon-de-la-fama`. El ancla anterior `decadas` SHALL
+seguir llevando al cruce. La fila SHALL NOT
 enlazar a una sección omitida y SHALL omitirse por completo cuando se rendericen menos de 4 secciones. La fila SHALL
 quedar fija bajo la cabecera global mientras se recorre la portada, sin tapar el título de la sección a la que se salta, y SHALL
 marcar como actual (`aria-current`) el enlace de la sección que está a la vista. Sin JavaScript, la fila SHALL seguir funcionando como
@@ -468,7 +380,7 @@ enlace marcado. Las etiquetas SHALL ser cortas y estar en el locale activo.
 #### Scenario: Fila con todas las secciones
 
 - **WHEN** `/es/explore` renderiza las 8 secciones
-- **THEN** la fila muestra "Colecciones, Popular, Mejor valorados, Géneros, Décadas, Lanzamientos, Premios, Salón de la Fama",
+- **THEN** la fila muestra "Género y década, Escenas, Colecciones, Popular, Mejor valorados, Lanzamientos, Premios, Salón de la Fama",
   cada una enlazada a su ancla
 
 #### Scenario: Sección omitida
@@ -493,13 +405,18 @@ enlace marcado. Las etiquetas SHALL ser cortas y estar en el locale activo.
 
 #### Scenario: La fila acompaña al bajar
 
-- **WHEN** una persona baja hasta la sección Décadas
-- **THEN** la fila sigue visible bajo la cabecera global y el enlace "Décadas" está marcado como actual
+- **WHEN** una persona baja hasta la sección Colecciones
+- **THEN** la fila sigue visible bajo la cabecera global y el enlace "Colecciones" está marcado como actual
 
 #### Scenario: Sin JavaScript
 
 - **WHEN** la portada de Explorar se carga sin JavaScript
 - **THEN** la fila muestra los enlaces a las anclas y ninguno aparece marcado
+
+#### Scenario: Ancla anterior de décadas
+
+- **WHEN** una persona abre un enlace guardado a `/explore#decadas`
+- **THEN** la página se sitúa en el cruce de género y década
 
 ### Requirement: Vista de familia de géneros
 
@@ -593,65 +510,6 @@ accesibles por teclado (`tablist`, flechas). La cifra "N personas" SHALL aparece
 - **WHEN** se abre `/explore` a 390 px
 - **THEN** el top de álbumes es una fila que se desliza con el gesto táctil, con el siguiente disco asomando y sin desbordar la página
 
-### Requirement: Sección Explorar por década
-
-La vista `/explore` SHALL mostrar la sección **Explorar por década** (ancla `decadas`) justo después de "Explorar por
-género", con una entrada por década que tiene álbumes, de la más reciente a la más antigua, en dos formas según el ancho. Desde
-`lg` SHALL ser una **línea de tiempo**: una fila con una marca por década sobre una línea, cada una con el año de la década en
-cifras grandes ("1990s"), un mosaico de hasta cuatro carátulas de discos de estudio de la década y su nombre como texto del enlace.
-Por debajo de `lg` SHALL ser un **índice tipográfico**: los nombres de las décadas como enlaces de texto grande en dos columnas,
-sin carátulas. Ninguna forma SHALL mostrar número de álbumes ni barra de tamaño. El nombre de la década SHALL ser el de su idioma: en español "Años 80" (de 1920 a
-1990; con cuatro cifras en las décadas anteriores a 1920 y desde 2000, "Años 1910", "Años 2000", "Años 2020", para que "Años 10" no se
-lea como los 2010 y dos décadas no compartan nombre) y en inglés "1980s". Una década sin discos de estudio con carátula SHALL mostrarse en la línea de tiempo sin
-mosaico, solo con su marca y su nombre. Las décadas desde 1950 SHALL tener su propia entrada; las anteriores a 1950 SHALL
-agruparse al final en una entrada "Antes de 1950" con un enlace de texto por cada una, visibles sin desplegar nada y sin cifras. Cada entrada SHALL enlazar a `/{locale}/explore?decada=`.
-Las carátulas SHALL elegirse por la señal de calidad de las colecciones (valoración de la comunidad, premio y calendario, con
-desempate por id) entre los discos de estudio con carátula de la década, de forma estable entre visitas, y SHALL calcularse una
-vez y reutilizarse unas horas. La sección SHALL omitirse si no hay ninguna década con álbumes.
-
-#### Scenario: Tarjeta de década con carátulas
-
-- **WHEN** la década de 1990 tiene discos de estudio con carátula
-- **THEN** su entrada de la línea de tiempo muestra "1990s" en grande y un mosaico de hasta cuatro de esas carátulas, se nombra "Años 90"
-  (en inglés, "1990s"), sin número de álbumes ni barra, y lleva a `/explore?decada=1990`
-
-#### Scenario: Nombre de la década en español
-
-- **WHEN** se muestran las décadas de 1890, 1900, 1910, 1920, 1990, 2000 y 2020 en español
-- **THEN** se llaman "Años 1890", "Años 1900", "Años 1910", "Años 20", "Años 90", "Años 2000" y "Años 2020"
-
-#### Scenario: Más reciente primero
-
-- **WHEN** se abre `/explore`
-- **THEN** la línea de tiempo (y el índice en el teléfono) va de los años 2020 hacia atrás, con "Antes de 1950" al final
-
-#### Scenario: Décadas anteriores a 1950
-
-- **WHEN** hay álbumes de los 1890s a los 1940s
-- **THEN** esas décadas no tienen entrada propia, sino que la entrada "Antes de 1950" enlaza a cada una con su nombre, sin
-  desplegar nada y sin cifras
-
-#### Scenario: Década sin carátulas
-
-- **WHEN** una década tiene álbumes pero ninguno de estudio con carátula
-- **THEN** su entrada se muestra sin mosaico, con su marca y su nombre, y sigue llevando a su listado
-
-#### Scenario: Década sin álbumes
-
-- **WHEN** una década no tiene ningún álbum con año
-- **THEN** no tiene entrada en la línea de tiempo ni en el índice
-
-#### Scenario: Carátulas estables
-
-- **WHEN** se abre `/explore` dos veces sin que cambien los datos
-- **THEN** cada década muestra las mismas carátulas
-
-#### Scenario: Índice de décadas en el teléfono
-
-- **WHEN** se abre `/explore` a 390 px
-- **THEN** las décadas se ven como un índice de nombres en dos columnas, sin carátulas, con "Antes de 1950" y sus enlaces al final,
-  y no hay línea de tiempo
-
 ### Requirement: Vista de década
 
 El listado de una década (`/{locale}/explore?decada=<año>`) SHALL mostrar, en este orden: la miga de pan, la **cabecera de la
@@ -665,17 +523,21 @@ publicado (fecha de lanzamiento no posterior a hoy o, sin fecha, un año no post
 solo lanzamientos por salir SHALL NOT tener chip, aunque `?anio=` con ese año siga funcionando. Elegir un año SHALL filtrar con
 `?anio=<año>` (título "Álbumes de <año>") y "Toda la década" SHALL quitarlo. Un `anio` que no sea un año de la década SHALL
 ignorarse. Al final de la misma fila SHALL ir un menú **Otras décadas**, cerrado por defecto, que lista las demás décadas con álbumes
-(nombradas como en "Sección Explorar por década") y marca la actual; en pantallas angostas el menú ocupa su propia línea bajo la fila.
+y marca la actual; en pantallas angostas el menú ocupa su propia línea bajo la fila. El nombre de una década SHALL ser el de su idioma: en español
+"Años 80" (de 1920 a 1990; con cuatro cifras en las décadas anteriores a 1920 y desde 2000, "Años 1910", "Años 2000", "Años 2020", para que "Años 10"
+no se lea como los 2010 y dos décadas no compartan nombre) y en inglés "1980s".
 
 La fila **Género** SHALL ofrecer un primer chip "Todos" y hasta 12 chips con los géneros de estilo con más álbumes de esa década (por
 género efectivo, con herencia), con como mucho 3 de una misma familia para que una familia no ocupe la fila. Los chips SHALL mostrarse
 ordenados por familia, en el orden de la taxonomía, y por tamaño dentro de cada familia (un género sin familia, al final), con el
 nombre en el idioma activo y sin ninguna cifra. Elegir un género SHALL filtrar con `?genero=<slug>` los álbumes de la década con ese
-género o un subgénero; "Todos" SHALL quitarlo. Si el género de la URL no está entre los 12, SHALL agregarse como chip marcado. La
+género o un subgénero; "Todos" SHALL quitarlo. Con `?familia=<clave>` y sin género elegido, SHALL filtrar los álbumes de la década con algún género efectivo
+de esa familia y ofrecer en el filtro Género la opción "Todo <familia>", marcada; elegir un género SHALL sustituir a la familia y "Todos" SHALL quitarla. Si el género de la URL no está entre los 12, SHALL agregarse como chip marcado. La
 fila SHALL omitirse si la década no tiene géneros y, en pantallas angostas, SHALL ser una sola línea desplazable. Con un género
 elegido, bajo el título SHALL haber un enlace "Ir a la página de <género>" a `/{locale}/genre/<slug>?tab=albums&decada=<año>`.
 
-Los títulos SHALL ser "Álbumes de los <década>" (en inglés "Albums from the <década>"), "Álbumes de <año>", "Álbumes de <género> de
+Con una familia, los títulos SHALL ser "Álbumes de <familia> de los <década>" y "Álbumes de <familia> de <año>", y cambiar de década o de año SHALL
+conservarla. En los demás casos, los títulos SHALL ser "Álbumes de los <década>" (en inglés "Albums from the <década>"), "Álbumes de <año>", "Álbumes de <género> de
 los <década>" y "Álbumes de <género> de <año>", y la miga de pan SHALL tener un nivel por cada refinamiento (Explorar / década /
 año / género), con el último sin enlace. En los chips de tipo, los que no tengan ningún álbum en el corte actual (década, año y
 género) SHALL mostrarse deshabilitados, sin enlace; "Todos" y el tipo elegido SHALL permanecer activos. Si el listado queda vacío con
@@ -780,6 +642,21 @@ un género elegido, el estado vacío SHALL ofrecer "Quitar filtros" hacia la dé
 - **WHEN** la década de 1910 solo tiene álbumes en dos años
 - **THEN** la fila de años muestra "Toda la década" y esos dos años
 
+#### Scenario: Década refinada por familia
+
+- **WHEN** se abre `/es/explore?familia=rock&decada=1970`
+- **THEN** el título es "Álbumes de Rock de los años 70", el filtro Género marca "Todo Rock" y la miga de pan es Explorar / Años 70 / Rock
+
+#### Scenario: Nombre de la década en español
+
+- **WHEN** se nombran las décadas de 1890, 1900, 1910, 1920, 1990, 2000 y 2020 en español
+- **THEN** se llaman "Años 1890", "Años 1900", "Años 1910", "Años 20", "Años 90", "Años 2000" y "Años 2020"
+
+#### Scenario: De la familia a un género
+
+- **WHEN** en ese listado la persona elige "hard rock" en el filtro Género
+- **THEN** llega a `/explore?decada=1970&genero=hard-rock`, sin la familia
+
 ### Requirement: Cabecera de la vista de década
 
 La vista de década SHALL abrir con una cabecera que dice qué se está viendo: el título y, a la derecha en pantallas anchas, un mosaico
@@ -855,37 +732,117 @@ las incorporaciones de la clase (eso es de la página de la clase).
 - **WHEN** ningún salón de la fama tiene una clase cerrada cargada
 - **THEN** `/explore` no renderiza la sección ni un mensaje de vacío
 
-### Requirement: Exploración por década y por género con retratos
+### Requirement: Portada de Explorar con el catálogo primero
+
+El sistema SHALL exponer una vista pública en `/{locale}/explore` para los locales
+soportados, accesible con y sin sesión, que presenta el descubrimiento de álbumes. La vista
+SHALL componer, en este orden, las secciones que tengan contenido:
+
+1. Cruce de género y década (capacidad `explore-cross`)
+2. Escenas
+3. Colecciones
+4. Popular ahora
+5. Mejor valorados de la comunidad
+6. Lanzamientos (Novedades y Próximos lanzamientos)
+7. Premios
+8. Salón de la Fama
+
+Colecciones SHALL ser **una sola sección**, con un único orden, un único tope y un único enlace "Ver todas" a la
+página de colecciones: la vista SHALL NOT separar las colecciones curadas de las generadas por plantilla, porque la
+forma en que se mantiene una colección no es información para quien mira. El catálogo SHALL ir antes que los rankings: el
+cruce y las escenas abren la página. Novedades y Próximos lanzamientos SHALL ser **las dos partes de una sola sección Lanzamientos** (ancla
+`lanzamientos`), cada parte con su propio listado completo. Las dos secciones de la comunidad (Popular ahora y Mejor valorados)
+SHALL ir juntas, una detrás de otra. Premios SHALL mostrar una entrada por premio competitivo, con su ceremonia más reciente y su
+ganador destacado **como texto**, enlazada a su página de ceremonia, y un enlace al hub de premios (capacidad `music-awards`). Salón de la Fama SHALL mostrar la última clase cerrada de cada salón de la fama, sin mezclarse con Premios. El descubrimiento SHALL ser editorial y por reglas: SHALL
+NOT usar recomendación algorítmica ni personalización por afinidad. La vista SHALL centrarse en
+álbumes; la única sección que muestra artistas y canciones SHALL ser Popular ahora, con sus pestañas,
+y la vista SHALL NOT ofrecer listas como objetivo de descubrimiento.
+
+#### Scenario: Visita pública
+
+- **WHEN** una persona con o sin sesión abre `/es/explore` o `/en/explore`
+- **THEN** ve las secciones de descubrimiento de álbumes con las etiquetas de interfaz en
+  el locale activo y los datos musicales sin traducir
+
+#### Scenario: Sección sin contenido se omite
+
+- **WHEN** una sección de la vista no tiene contenido que mostrar
+- **THEN** esa sección no se renderiza — la vista se compone solo con las que sí tienen
+  contenido, sin huecos ni mensajes de "vacío"
+
+#### Scenario: Sin recomendación personalizada
+
+- **WHEN** dos usuarios distintos con sesión abren `/explore`
+- **THEN** ambos ven la misma composición: el contenido no depende de a quién siguen ni de
+  su actividad
+
+#### Scenario: Sección Premios
+
+- **WHEN** hay ceremonias de premios cargadas
+- **THEN** `/explore` muestra, después de Lanzamientos, una fila con una entrada por cada premio, con su ceremonia más reciente y su
+  ganador destacado como texto, sin carátula, y un enlace a `/awards`; sin ceremonias, la sección se omite
+
+#### Scenario: Premios de varios premios
+
+- **WHEN** hay cargadas ceremonias de cinco premios, tres de ellas de febrero
+- **THEN** la sección muestra cinco entradas, una por premio, de la ceremonia más reciente a la más antigua, y ningún premio queda fuera por haber otros con ceremonias más recientes
+
+#### Scenario: Sección Salón de la Fama
+
+- **WHEN** hay una clase cerrada de un salón de la fama cargada
+- **THEN** `/explore` muestra, inmediatamente después de Premios y como última sección, la sección Salón de la Fama con la última
+  clase de cada salón y un enlace a todas las clases; sin clases cerradas, la sección se omite
+
+#### Scenario: Premios sin salones de la fama
+
+- **WHEN** hay cargados premios competitivos y un salón de la fama
+- **THEN** la sección Premios muestra una entrada por cada premio competitivo y ninguna del salón
+
+#### Scenario: Lanzamientos en una sola sección
+
+- **WHEN** hay novedades y próximos lanzamientos
+- **THEN** `/explore` muestra una sola sección Lanzamientos, después de Mejor valorados, con Novedades y Próximos
+  lanzamientos como sus dos partes
+
+#### Scenario: El catálogo abre la página
+
+- **WHEN** `/explore` renderiza todas sus secciones
+- **THEN** el cruce de género y década es la primera y Escenas la segunda, antes de Colecciones, Popular ahora y Mejor valorados
+
+#### Scenario: La comunidad después de Colecciones
+
+- **WHEN** `/explore` renderiza Colecciones, Popular ahora y Mejor valorados
+- **THEN** Popular ahora va justo después de Colecciones, y Mejor valorados justo después de Popular ahora
+
+### Requirement: Exploración por década, género y familia
 
 La vista `/explore` SHALL ofrecer navegación por **década** (derivada de
 `release_group.first_release_year`), por **familia** de géneros y por **género** (derivados de
-los géneros efectivos de cada álbum, ver capability `genre-seeds`). La sección de géneros (ancla
-`generos`) SHALL mostrar las familias con álbumes en dos bloques, cada uno con su título. El bloque **Por sonido** SHALL mostrar **todas** las familias
-de sonido con álbumes, en el orden de la taxonomía, como tarjetas con la foto de un artista y el nombre de la familia encima, en filas de tamaño
-decreciente. El bloque **Por escena** SHALL mostrar con detalle hasta **cuatro escenas**, las de más
+los géneros efectivos de cada álbum, ver capability `genre-seeds`). Las familias de sonido SHALL ofrecerse en
+el cruce de género y década (capacidad `explore-cross`), cada una con la foto de un artista. La sección **Escenas** (ancla `escenas`) SHALL mostrar las
+escenas y las otras formas. La sección SHALL mostrar con detalle hasta **cuatro escenas**, las de más
 artistas, en el orden de la taxonomía: las fotos de hasta tres artistas, su nombre, hasta tres artistas y hasta tres géneros de la escena; las
 escenas restantes SHALL ir debajo en un **índice tipográfico**: una lista de enlaces de texto con solo el nombre, en columnas, sin desplegable y
-siempre visible. Las **otras formas** SHALL ir al final, en una línea aparte. Un bloque sin familias SHALL omitirse con su
-título, y una escena SHALL NOT aparecer en el bloque de sonido.
+siempre visible. Las **otras formas** SHALL ir al final, en una línea aparte. La sección SHALL omitirse si no hay
+escenas ni otras formas, y una escena SHALL NOT aparecer entre los sonidos del cruce.
 Los artistas de cada familia SHALL salir primero de una **lista elegida a mano**, con varios candidatos en orden, y después de un **orden
 automático** entre los que tienen un género de la familia entre sus 3 primeros de estilo, empezando por los que la tienen en el primero. Una foto
 SHALL mostrarse solo si tiene autor, licencia y archivo de origen y no está bloqueada. Un artista SHALL NOT representar a dos familias de sonido. Los
 artistas nombrados en una escena SHALL seguir el orden de sus fotos. La sección SHALL ofrecer, en un desplegable al final, el autor y la licencia de cada foto
 mostrada, con enlace al archivo. La línea de géneros
-SHALL omitirse si la escena tiene uno solo entre sus artistas. Una familia sin álbumes SHALL NOT aparecer en ningún bloque. Una **escena** SHALL aparecer
+SHALL omitirse si la escena tiene uno solo entre sus artistas. Una familia sin álbumes SHALL NOT aparecer. Una **escena** SHALL aparecer
 solo si al menos 5 artistas tienen un género suyo entre sus 3 primeros géneros de estilo; su listado SHALL poder abrirse por su
 dirección aunque no aparezca. Una familia de sonido sin ninguna foto
-utilizable SHALL mostrarse como tarjeta plana con su nombre, y una escena sin fotos, con su nombre, artistas y géneros. Ningún bloque SHALL mostrar número de álbumes ni de artistas, ni barra de tamaño: el conteo dice qué se
+utilizable SHALL mostrarse en el cruce con su nombre sobre un fondo plano, y una escena sin fotos, con su nombre, artistas y géneros. Ni el cruce ni Escenas SHALL mostrar número de álbumes ni de artistas, ni barra de tamaño: el conteo dice qué se
 ha explorado, no cuánto pesa la familia. Cada
-familia, en cualquier bloque, SHALL enlazar a `/{locale}/explore?familia=<clave>`. Las décadas se describen en
-"Sección Explorar por década". Al elegir una década,
+escena y cada una de las otras formas SHALL enlazar a `/{locale}/explore?familia=<clave>`. Al elegir una década,
 una familia o un género, el sistema SHALL mostrar
 un listado paginado de álbumes de ese corte en `/{locale}/explore` acotado por un parámetro de
 consulta (`?decada=`, `?familia=<clave>` o `?genero=<slug>`), con prioridad `decada` > `familia` > `genero`.
-La década es un corte que se **refina**: el año (`?anio=`) y el género (`?genero=`) acotan el listado de la
+La década es un corte que se **refina**: el año (`?anio=`), la familia (`?familia=`) y el género (`?genero=`) acotan el listado de la
 década y no son cortes aparte, de modo que `?decada=1980&genero=hard-rock` lista los álbumes de hard rock (y
 sus subgéneros) de los años 80. Fuera de la década, familia y género siguen siendo cortes que se aplican **de
-uno en uno**, y una `familia` junto a una `decada` SHALL ignorarse. El listado por familia SHALL incluir los álbumes con
+uno en uno**. Junto a una década, `genero` SHALL mandar sobre `familia`, y una familia desconocida SHALL ignorarse. El listado por familia SHALL incluir los álbumes con
 algún género efectivo de la familia; el listado por género SHALL incluir los álbumes con ese género
 o con cualquiera de sus subgéneros. Una familia o un slug desconocido SHALL mostrar el estado vacío.
 El listado SHALL ordenarse de forma determinista. El orden por defecto, llamado **"Destacados"**
@@ -914,12 +871,6 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 - **WHEN** una persona elige un género en `/explore`
 - **THEN** ve un listado paginado de álbumes etiquetados con ese género, con orden
   determinista
-
-#### Scenario: Un corte a la vez
-
-- **WHEN** la URL incluye tanto `decada` como `familia`
-- **THEN** el sistema aplica la década y descarta la familia (la década es el corte prioritario) y
-  compone el listado sin combinarlos
 
 #### Scenario: Década con género
 
@@ -962,17 +913,17 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 #### Scenario: Sonido con artista elegido
 
 - **WHEN** el primer candidato de Jazz está en la base con una foto utilizable
-- **THEN** la tarjeta de Jazz muestra su foto con el nombre de la familia, sin cifras, y lleva a `/explore?familia=jazz`
+- **THEN** Jazz aparece en el selector del cruce con su foto y su nombre, sin cifras
 
 #### Scenario: Elegido sin foto
 
 - **WHEN** el primer candidato de una familia no está en la base o no tiene foto utilizable, y el segundo sí
-- **THEN** la tarjeta muestra al segundo
+- **THEN** la familia muestra al segundo
 
 #### Scenario: Ningún elegido disponible
 
 - **WHEN** ningún candidato de una familia tiene foto utilizable y otros artistas de la familia sí
-- **THEN** la tarjeta muestra al primero del orden automático
+- **THEN** la familia muestra al primero del orden automático
 
 #### Scenario: Foto bloqueada
 
@@ -982,7 +933,7 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 #### Scenario: Familia sin fotos
 
 - **WHEN** una familia de sonido tiene álbumes y ninguno de sus artistas tiene foto utilizable
-- **THEN** su tarjeta es plana, con el nombre de la familia, y lleva a su listado
+- **THEN** aparece en el selector del cruce con su nombre sobre un fondo plano y puede elegirse
 
 #### Scenario: Sin repetir artista entre sonidos
 
@@ -994,12 +945,6 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 - **WHEN** se abre `/explore` dos veces sin que cambien los datos
 - **THEN** cada familia muestra a los mismos artistas
 
-#### Scenario: Todas las familias
-
-- **WHEN** las 15 familias de sonido, las 13 escenas y las 2 de otras formas tienen álbumes, y cada escena llega a 5 artistas
-- **THEN** el bloque Por sonido muestra 15 tarjetas en filas de 4, 5 y 6 en el orden de la taxonomía, empezando por Rock, Metal, Punk y hardcore y
-  Pop; el bloque Por escena muestra 4 escenas con detalle y 9 en su índice; y Religiosa y Palabra y escena van en la línea de otras formas
-
 #### Scenario: Índice de escenas sin cifras
 
 - **WHEN** hay más de cuatro escenas que mostrar
@@ -1009,7 +954,7 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 #### Scenario: Escena con pocos artistas
 
 - **WHEN** la escena África tiene álbumes, pero solo 2 artistas la tienen entre sus 3 primeros géneros
-- **THEN** no aparece en la sección de géneros, y `/explore?familia=african` muestra sus álbumes
+- **THEN** no aparece en la sección Escenas, y `/explore?familia=african` muestra sus álbumes
 
 #### Scenario: Género secundario no cuenta para la escena
 
@@ -1020,16 +965,6 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 
 - **WHEN** la URL es `/explore?familia=world`
 - **THEN** la vista muestra el estado vacío del listado
-
-#### Scenario: Familia de sonido sin álbumes
-
-- **WHEN** la familia Punk y hardcore no tiene álbumes
-- **THEN** no aparece, y las siguientes ocupan su lugar en el mismo orden
-
-#### Scenario: Pocas familias
-
-- **WHEN** solo cinco familias de sonido y una escena tienen álbumes que mostrar
-- **THEN** los cinco sonidos se reparten sin dejar una fila con una sola tarjeta, y la escena va en su bloque
 
 #### Scenario: Escena con detalle
 
@@ -1048,7 +983,7 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 
 #### Scenario: Créditos de las fotos
 
-- **WHEN** la sección muestra fotos
+- **WHEN** la sección Escenas muestra fotos
 - **THEN** «Créditos de las fotos» lista a cada artista mostrado una sola vez, con el autor y la licencia de su foto y el enlace al archivo
 
 #### Scenario: Escena con un solo género
@@ -1056,15 +991,10 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 - **WHEN** todos los artistas de K-pop y Corea que cuentan tienen solo "k-pop" de esa escena
 - **THEN** la escena muestra sus artistas y no la línea de géneros
 
-#### Scenario: Sin escenas que mostrar
-
-- **WHEN** ninguna escena llega a 5 artistas
-- **THEN** la sección no muestra el bloque Por escena ni su título
-
 #### Scenario: Retratos no disponibles
 
 - **WHEN** falla la lectura de los retratos
-- **THEN** los sonidos se muestran como tarjetas planas y las escenas con los datos que haya, y todos siguen llevando a su listado
+- **THEN** los sonidos se muestran sin foto y pueden elegirse, y las escenas se muestran con los datos que haya y llevan a su listado
 
 #### Scenario: Estudio antes que sencillos en el orden por defecto
 
@@ -1086,4 +1016,29 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 - **WHEN** se abre el listado de una década sin elegir orden y ninguno de sus discos tiene valoraciones ni premios
 - **THEN** los discos de distintos años de la década aparecen mezclados en un orden estable, y la primera página no contiene
   solo discos del último año
+
+#### Scenario: Familia y década
+
+- **WHEN** la URL es `/explore?familia=rock&decada=1970`
+- **THEN** el listado trae los álbumes de los años 70 con algún género efectivo de Rock, con el orden determinista y la paginación de siempre
+
+#### Scenario: Género y familia con década
+
+- **WHEN** la URL es `/explore?decada=1980&familia=rock&genero=hard-rock`
+- **THEN** el listado aplica el género y descarta la familia
+
+#### Scenario: Familia desconocida con década
+
+- **WHEN** la URL es `/explore?decada=1980&familia=inexistente`
+- **THEN** el listado muestra la década completa
+
+#### Scenario: Sección Escenas
+
+- **WHEN** 13 escenas llegan a 5 artistas y las 2 otras formas tienen álbumes
+- **THEN** la sección muestra 4 escenas con detalle, 9 en su índice, y Religiosa y Palabra y escena en la línea de otras formas
+
+#### Scenario: Sin escenas ni otras formas
+
+- **WHEN** ninguna escena llega a 5 artistas y las otras formas no tienen álbumes
+- **THEN** la sección Escenas no se renderiza
 
