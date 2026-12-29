@@ -46,6 +46,7 @@ export const CI_SMOKES: readonly string[] = [
   "share-relation",
   "share-user-content",
   "profile-access",
+  "access-matrix",
   "artist-tier-lists",
   "duels",
   "brackets",
