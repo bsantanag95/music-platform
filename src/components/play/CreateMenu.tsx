@@ -3,21 +3,33 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 
-// «Crear» de Torneos (openspec: split-play-hub-phase1, spec play-hub): un solo acceso que explica las cuatro opciones. Es un botón que
-// despliega enlaces, no un `menu`: Tab los recorre y Escape cierra y devuelve el foco. Los textos llegan resueltos desde el servidor.
+// «Crear» de Torneos (openspec: split-play-hub-phase1, spec play-hub): un solo acceso que explica cada opción. Es un botón que despliega
+// enlaces, no un `menu`: Tab los recorre y Escape cierra y devuelve el foco. Los textos llegan resueltos desde el servidor.
+// Con ocho formatos, las opciones van en dos grupos con título («Para jugar tú», «Con la comunidad») y una línea corta cada una, para que el
+// panel entre en la pantalla; si aun así no cabe, se desplaza por dentro (fix/compact-create-menu).
+
+export type CreateGroup = "solo" | "community";
 
 export interface CreateOption {
   key: string;
   href: string;
+  group: CreateGroup;
   title: string;
+  /** La explicación completa, para la portada cuando falta un formato. */
   text: string;
+  /** La línea del menú. */
+  short: string;
 }
+
+export type CreateGroups = Record<CreateGroup, string>;
+
+const GROUP_ORDER: CreateGroup[] = ["solo", "community"];
 
 /**
  * `align="end"`: en el teléfono el panel se ancla al borde derecho del contenedor posicionado más cercano (el encabezado de una sección del
  * perfil), no al botón, que no está pegado al borde; desde `sm`, al botón como siempre.
  */
-export function CreateMenu({ label, options, align = "start" }: { label: string; options: CreateOption[]; align?: "start" | "end" }) {
+export function CreateMenu({ label, groups, options, align = "start" }: { label: string; groups: CreateGroups; options: CreateOption[]; align?: "start" | "end" }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -63,25 +75,39 @@ export function CreateMenu({ label, options, align = "start" }: { label: string;
           <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      <ul
+      <div
         id={panelId}
         data-create-menu
         hidden={!open}
-        className={`absolute z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-ink-border bg-ink-surface p-1.5 ${align === "end" ? "right-0" : "left-0 sm:left-auto sm:right-0"}`}
+        className={`absolute z-20 mt-2 flex max-h-[calc(100dvh-7rem)] w-[min(22rem,calc(100vw-2rem))] flex-col gap-1 overflow-y-auto overscroll-contain rounded-xl border border-ink-border bg-ink-surface p-1.5 ${align === "end" ? "right-0" : "left-0 sm:left-auto sm:right-0"}`}
       >
-        {options.map((option) => (
-          <li key={option.key}>
-            <Link
-              href={option.href}
-              onClick={() => setOpen(false)}
-              className="flex flex-col gap-0.5 rounded-lg px-3 py-2.5 transition-colors hover:bg-ink focus-visible:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber"
-            >
-              <span className="font-display text-sm font-semibold text-paper">{option.title}</span>
-              <span className="font-body text-sm text-paper-muted">{option.text}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+        {GROUP_ORDER.map((group) => {
+          const items = options.filter((option) => option.group === group);
+          if (items.length === 0) return null;
+          const headingId = `${panelId}-${group}`;
+          return (
+            <section key={group} aria-labelledby={headingId} className="flex flex-col">
+              <h3 id={headingId} className="px-3 pb-1 pt-2 font-data text-xs uppercase tracking-wider text-paper-muted">
+                {groups[group]}
+              </h3>
+              <ul className="flex flex-col">
+                {items.map((option) => (
+                  <li key={option.key}>
+                    <Link
+                      href={option.href}
+                      onClick={() => setOpen(false)}
+                      className="flex flex-col rounded-lg px-3 py-2 transition-colors hover:bg-ink focus-visible:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber"
+                    >
+                      <span className="font-display text-sm font-semibold text-paper">{option.title}</span>
+                      <span className="font-body text-[13px] leading-snug text-paper-muted">{option.short}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
