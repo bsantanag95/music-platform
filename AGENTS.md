@@ -144,6 +144,9 @@ de cuál de las filas con el mismo título haya en la BD.
 - Todo route handler se envuelve con `src/lib/with-error-handling.ts` →
   respuesta uniforme `{ error, code }` ante excepciones no controladas
   (`docs/04-api/errors.md`). También abre el contexto de la petición (`requestId`, `x-request-id`) y mide latencia.
+- Toda ruta y método de la API se clasifica por quién puede llamarla en `scripts/smoke-lib/access-matrix.ts` (un test lo exige). Si nombra
+  un recurso con dueño (`owned`) o una clave compartida (`scoped`), suma su caso a `scripts/smoke-test-access-matrix.ts`: un pedido válido
+  que al dueño le funciona y a otra cuenta no. Detalle en `docs/06-operations/access-matrix.md`.
 - Registro y métricas (ADR 0071, `docs/06-operations/observability.md`): en el servidor se registra con `log` de
   `@/lib/log` (ESLint prohíbe `console` en `src/`), con campos en vez de datos en el mensaje (`log.error("…", { error })`)
   y sin datos personales en el texto. Una métrica nueva se define con `@/lib/metrics` y etiquetas de valores acotados (nunca
