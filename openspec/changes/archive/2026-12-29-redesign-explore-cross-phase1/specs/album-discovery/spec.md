@@ -1,87 +1,5 @@
 ## MODIFIED Requirements
 
-### Requirement: Superficie de descubrimiento de álbumes
-
-El sistema SHALL exponer una vista pública en `/{locale}/explore` para los locales
-soportados, accesible con y sin sesión, que presenta el descubrimiento de álbumes. La vista
-SHALL componer, en este orden, las secciones que tengan contenido:
-
-1. Cruce de género y década (capacidad `explore-cross`)
-2. Escenas
-3. Colecciones
-4. Popular ahora
-5. Mejor valorados de la comunidad
-6. Lanzamientos (Novedades y Próximos lanzamientos)
-7. Premios
-8. Salón de la Fama
-
-Colecciones SHALL ser **una sola sección**, con un único orden, un único tope y un único enlace "Ver todas" a la
-página de colecciones: la vista SHALL NOT separar las colecciones curadas de las generadas por plantilla, porque la
-forma en que se mantiene una colección no es información para quien mira. El catálogo SHALL ir antes que los rankings: el
-cruce y las escenas abren la página. Novedades y Próximos lanzamientos SHALL ser **las dos partes de una sola sección Lanzamientos** (ancla
-`lanzamientos`), cada parte con su propio listado completo. Las dos secciones de la comunidad (Popular ahora y Mejor valorados)
-SHALL ir juntas, una detrás de otra. Premios SHALL mostrar una entrada por premio competitivo, con su ceremonia más reciente y su
-ganador destacado **como texto**, enlazada a su página de ceremonia, y un enlace al hub de premios (capacidad `music-awards`). Salón de la Fama SHALL mostrar la última clase cerrada de cada salón de la fama, sin mezclarse con Premios. El descubrimiento SHALL ser editorial y por reglas: SHALL
-NOT usar recomendación algorítmica ni personalización por afinidad. La vista SHALL centrarse en
-álbumes; la única sección que muestra artistas y canciones SHALL ser Popular ahora, con sus pestañas,
-y la vista SHALL NOT ofrecer listas como objetivo de descubrimiento.
-
-#### Scenario: Visita pública
-
-- **WHEN** una persona con o sin sesión abre `/es/explore` o `/en/explore`
-- **THEN** ve las secciones de descubrimiento de álbumes con las etiquetas de interfaz en
-  el locale activo y los datos musicales sin traducir
-
-#### Scenario: Sección sin contenido se omite
-
-- **WHEN** una sección de la vista no tiene contenido que mostrar
-- **THEN** esa sección no se renderiza — la vista se compone solo con las que sí tienen
-  contenido, sin huecos ni mensajes de "vacío"
-
-#### Scenario: Sin recomendación personalizada
-
-- **WHEN** dos usuarios distintos con sesión abren `/explore`
-- **THEN** ambos ven la misma composición: el contenido no depende de a quién siguen ni de
-  su actividad
-
-#### Scenario: Sección Premios
-
-- **WHEN** hay ceremonias de premios cargadas
-- **THEN** `/explore` muestra, después de Lanzamientos, una fila con una entrada por cada premio, con su ceremonia más reciente y su
-  ganador destacado como texto, sin carátula, y un enlace a `/awards`; sin ceremonias, la sección se omite
-
-#### Scenario: Premios de varios premios
-
-- **WHEN** hay cargadas ceremonias de cinco premios, tres de ellas de febrero
-- **THEN** la sección muestra cinco entradas, una por premio, de la ceremonia más reciente a la más antigua, y ningún premio queda fuera por haber otros con ceremonias más recientes
-
-#### Scenario: Sección Salón de la Fama
-
-- **WHEN** hay una clase cerrada de un salón de la fama cargada
-- **THEN** `/explore` muestra, inmediatamente después de Premios y como última sección, la sección Salón de la Fama con la última
-  clase de cada salón y un enlace a todas las clases; sin clases cerradas, la sección se omite
-
-#### Scenario: Premios sin salones de la fama
-
-- **WHEN** hay cargados premios competitivos y un salón de la fama
-- **THEN** la sección Premios muestra una entrada por cada premio competitivo y ninguna del salón
-
-#### Scenario: Lanzamientos en una sola sección
-
-- **WHEN** hay novedades y próximos lanzamientos
-- **THEN** `/explore` muestra una sola sección Lanzamientos, después de Mejor valorados, con Novedades y Próximos
-  lanzamientos como sus dos partes
-
-#### Scenario: El catálogo abre la página
-
-- **WHEN** `/explore` renderiza todas sus secciones
-- **THEN** el cruce de género y década es la primera y Escenas la segunda, antes de Colecciones, Popular ahora y Mejor valorados
-
-#### Scenario: La comunidad después de Colecciones
-
-- **WHEN** `/explore` renderiza Colecciones, Popular ahora y Mejor valorados
-- **THEN** Popular ahora va justo después de Colecciones, y Mejor valorados justo después de Popular ahora
-
 ### Requirement: Navegación rápida de Explorar
 
 La vista `/explore` SHALL mostrar, después del cruce de género y década, una fila de enlaces ("En esta página") con un enlace por cada
@@ -282,7 +200,112 @@ un género elegido, el estado vacío SHALL ofrecer "Quitar filtros" hacia la dé
 - **WHEN** en ese listado la persona elige "hard rock" en el filtro Género
 - **THEN** llega a `/explore?decada=1970&genero=hard-rock`, sin la familia
 
+## REMOVED Requirements
+
+### Requirement: Sección Explorar por década
+
+**Reason**: la sección repetía, en otra parte de la página, un eje que ahora se elige junto al género en el cruce.
+
+**Migration**: las décadas se eligen en el cruce de género y década (capacidad `explore-cross`), que enlaza las
+anteriores a 1950 y recibe el ancla `#decadas`. La regla de los nombres por idioma pasa a "Vista de década". Las vistas `/explore?decada=` siguen igual.
+
+### Requirement: Superficie de descubrimiento de álbumes
+
+**Reason**: la portada abre ahora con el cruce y las escenas, así que los escenarios que ponían Colecciones primero y la comunidad antes que las décadas ya no valen.
+
+**Migration**: el resto de la regla sigue, con los mismos escenarios, en "Portada de Explorar con el catálogo primero".
+
 ### Requirement: Exploración por década y por género con retratos
+
+**Reason**: la portada deja el muro «Por sonido» y el listado admite familia y década a la vez, así que los escenarios del muro y el de un solo corte ya no valen.
+
+**Migration**: el resto de la regla sigue, con los mismos escenarios, en "Exploración por década, género y familia".
+
+## ADDED Requirements
+
+### Requirement: Portada de Explorar con el catálogo primero
+
+El sistema SHALL exponer una vista pública en `/{locale}/explore` para los locales
+soportados, accesible con y sin sesión, que presenta el descubrimiento de álbumes. La vista
+SHALL componer, en este orden, las secciones que tengan contenido:
+
+1. Cruce de género y década (capacidad `explore-cross`)
+2. Escenas
+3. Colecciones
+4. Popular ahora
+5. Mejor valorados de la comunidad
+6. Lanzamientos (Novedades y Próximos lanzamientos)
+7. Premios
+8. Salón de la Fama
+
+Colecciones SHALL ser **una sola sección**, con un único orden, un único tope y un único enlace "Ver todas" a la
+página de colecciones: la vista SHALL NOT separar las colecciones curadas de las generadas por plantilla, porque la
+forma en que se mantiene una colección no es información para quien mira. El catálogo SHALL ir antes que los rankings: el
+cruce y las escenas abren la página. Novedades y Próximos lanzamientos SHALL ser **las dos partes de una sola sección Lanzamientos** (ancla
+`lanzamientos`), cada parte con su propio listado completo. Las dos secciones de la comunidad (Popular ahora y Mejor valorados)
+SHALL ir juntas, una detrás de otra. Premios SHALL mostrar una entrada por premio competitivo, con su ceremonia más reciente y su
+ganador destacado **como texto**, enlazada a su página de ceremonia, y un enlace al hub de premios (capacidad `music-awards`). Salón de la Fama SHALL mostrar la última clase cerrada de cada salón de la fama, sin mezclarse con Premios. El descubrimiento SHALL ser editorial y por reglas: SHALL
+NOT usar recomendación algorítmica ni personalización por afinidad. La vista SHALL centrarse en
+álbumes; la única sección que muestra artistas y canciones SHALL ser Popular ahora, con sus pestañas,
+y la vista SHALL NOT ofrecer listas como objetivo de descubrimiento.
+
+#### Scenario: Visita pública
+
+- **WHEN** una persona con o sin sesión abre `/es/explore` o `/en/explore`
+- **THEN** ve las secciones de descubrimiento de álbumes con las etiquetas de interfaz en
+  el locale activo y los datos musicales sin traducir
+
+#### Scenario: Sección sin contenido se omite
+
+- **WHEN** una sección de la vista no tiene contenido que mostrar
+- **THEN** esa sección no se renderiza — la vista se compone solo con las que sí tienen
+  contenido, sin huecos ni mensajes de "vacío"
+
+#### Scenario: Sin recomendación personalizada
+
+- **WHEN** dos usuarios distintos con sesión abren `/explore`
+- **THEN** ambos ven la misma composición: el contenido no depende de a quién siguen ni de
+  su actividad
+
+#### Scenario: Sección Premios
+
+- **WHEN** hay ceremonias de premios cargadas
+- **THEN** `/explore` muestra, después de Lanzamientos, una fila con una entrada por cada premio, con su ceremonia más reciente y su
+  ganador destacado como texto, sin carátula, y un enlace a `/awards`; sin ceremonias, la sección se omite
+
+#### Scenario: Premios de varios premios
+
+- **WHEN** hay cargadas ceremonias de cinco premios, tres de ellas de febrero
+- **THEN** la sección muestra cinco entradas, una por premio, de la ceremonia más reciente a la más antigua, y ningún premio queda fuera por haber otros con ceremonias más recientes
+
+#### Scenario: Sección Salón de la Fama
+
+- **WHEN** hay una clase cerrada de un salón de la fama cargada
+- **THEN** `/explore` muestra, inmediatamente después de Premios y como última sección, la sección Salón de la Fama con la última
+  clase de cada salón y un enlace a todas las clases; sin clases cerradas, la sección se omite
+
+#### Scenario: Premios sin salones de la fama
+
+- **WHEN** hay cargados premios competitivos y un salón de la fama
+- **THEN** la sección Premios muestra una entrada por cada premio competitivo y ninguna del salón
+
+#### Scenario: Lanzamientos en una sola sección
+
+- **WHEN** hay novedades y próximos lanzamientos
+- **THEN** `/explore` muestra una sola sección Lanzamientos, después de Mejor valorados, con Novedades y Próximos
+  lanzamientos como sus dos partes
+
+#### Scenario: El catálogo abre la página
+
+- **WHEN** `/explore` renderiza todas sus secciones
+- **THEN** el cruce de género y década es la primera y Escenas la segunda, antes de Colecciones, Popular ahora y Mejor valorados
+
+#### Scenario: La comunidad después de Colecciones
+
+- **WHEN** `/explore` renderiza Colecciones, Popular ahora y Mejor valorados
+- **THEN** Popular ahora va justo después de Colecciones, y Mejor valorados justo después de Popular ahora
+
+### Requirement: Exploración por década, género y familia
 
 La vista `/explore` SHALL ofrecer navegación por **década** (derivada de
 `release_group.first_release_year`), por **familia** de géneros y por **género** (derivados de
@@ -509,12 +532,3 @@ el orden pasa de la carátula resuelta directamente al identificador, para que l
 
 - **WHEN** ninguna escena llega a 5 artistas y las otras formas no tienen álbumes
 - **THEN** la sección Escenas no se renderiza
-
-## REMOVED Requirements
-
-### Requirement: Sección Explorar por década
-
-**Reason**: la sección repetía, en otra parte de la página, un eje que ahora se elige junto al género en el cruce.
-
-**Migration**: las décadas se eligen en el cruce de género y década (capacidad `explore-cross`), que enlaza las
-anteriores a 1950 y recibe el ancla `#decadas`. La regla de los nombres por idioma pasa a "Vista de década". Las vistas `/explore?decada=` siguen igual.
