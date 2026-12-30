@@ -13,6 +13,10 @@ catálogo, formatos y las relaciones artista ↔ edición/grabación de los cré
 (instrumentos, voz, producción, ingeniería, arte) son datos centrales de MusicBrainz (CC0). No
 se ingieren anotaciones, tags ni ratings de MusicBrainz, que son los datos suplementarios.
 
+**Índice local de búsqueda (cambio `add-mb-search-index-phase1`):** se carga solo de `mbdump.tar.bz2`, el volcado central (CC0). El
+cargador rechaza las tablas de `mbdump-derived` (CC BY-NC-SA); el número de ediciones y la fecha de cada disco se calculan desde las
+tablas centrales.
+
 **Implicancia práctica:** no bloquea el MVP. El riesgo aparece solo si el proyecto monetiza usando específicamente esos datos suplementarios a gran escala — en ese punto, MetaBrainz ofrece licenciamiento comercial directo.
 
 ## B) El servicio API en vivo (distinto de los dumps descargables)

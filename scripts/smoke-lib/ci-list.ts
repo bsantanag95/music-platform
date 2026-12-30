@@ -27,6 +27,8 @@ export const CI_SMOKES: readonly string[] = [
   "artist-photo-suggestions",
   "catalog-corrections",
   "concert-videos",
+  // Crea y borra su propia base al lado de la de scratch; necesita `bzip2`.
+  "mb-index",
   // Cuentas y sesión
   "account-settings",
   "email-verification",
