@@ -64,7 +64,7 @@ gestionado (que suele traer PITR por defecto) — ver sección "Migración futur
 | Script de backup | `scripts/backup-db.ts` | `pg_dump` (custom) de principal y scratch a `backups/` + retención. |
 | Wrapper | `scripts/backup-db.cmd` | Fija el cwd y ejecuta el script vía `node` + `tsx` (evita el shim `.CMD` de pnpm que Task Scheduler no resuelve bien). |
 | Simulacro de restauración | `scripts/restore-drill.ts` | `pnpm run db:restore-drill`: restaura una copia en una base nueva, la compara y la borra. |
-| Tarea agendada | `music-platform-db-backup` | Ejecuta el wrapper a diario, 03:30. |
+| Tarea agendada | `music-platform-db-backup` | Ejecuta el wrapper a diario, 03:30, con la ventana oculta; si el equipo estaba apagado, al volver a encenderlo. |
 | Salida | `backups/<db>.<timestamp>.dump` | Dumps custom-format. `backups/` está en `.gitignore`. |
 | Log | `backups/backup.log` | Salida de cada corrida. |
 | Comando manual | `pnpm run db:backup` | Equivalente a ejecutar el backup a mano. |
@@ -74,6 +74,20 @@ gestionado (que suele traer PITR por defecto) — ver sección "Migración futur
 > porque `backups/` es local y está en `.gitignore`. **Advertencia futura:** si estos dumps se
 > sincronizan a un destino remoto (backup externo, bucket, etc.), eso deja de ser trivial y
 > requiere cifrado en tránsito y en reposo — evaluar antes de mover los dumps fuera de la máquina.
+
+## Tarea agendada
+
+`music-platform-db-backup`, en el Programador de tareas de Windows, con la cuenta de la sesión (solo corre con la sesión iniciada).
+
+- **Acción:** `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "& '<repo>\scripts\backup-db.cmd'; exit $LASTEXITCODE"`. El
+  `exit` importa: conserva el código de error en «Último resultado». `conhost --headless` también oculta la ventana, pero devuelve siempre 0.
+- **Ajustes:** recupera la corrida perdida (`StartWhenAvailable`) y corre también con batería.
+
+Ver cómo terminó la última corrida (`LastTaskResult` 0 = bien):
+
+```powershell
+Get-ScheduledTaskInfo -TaskName music-platform-db-backup
+```
 
 ## Hacer un backup manual
 
@@ -188,9 +202,9 @@ una temporal, validar, y luego `ALTER DATABASE ... RENAME` / desmontar la vieja.
 | Las 7 copias diarias guardadas | ❌ **2 dañadas**: la del 28-12 (0 bytes) y la del 29-12 (peso normal, cortada al final) |
 
 **Causa de las dañadas:** la corrida se cortó a medias y el archivo quedó con nombre de copia buena. `backup.log` tiene 23 interrupciones
-(`^C`) desde noviembre: la tarea abre una ventana de consola en la sesión y lo que la interrumpe no quedó registrado. El script ya no deja
-copias dañadas, pero **esa noche se queda sin copia** mientras la tarea siga pudiendo interrumpirse. Además, la tarea no recupera las noches en
-que el equipo estaba apagado (`StartWhenAvailable` desactivado).
+(`^C`) desde noviembre: la tarea abría una ventana de consola en la sesión, y un Ctrl+C o cerrarla la detenía. Es la causa probable, no
+comprobada: si vuelve a aparecer `^C` en el registro, es otra. El script ya no deja copias dañadas y la tarea se cambió ese mismo día (ver
+«Tarea agendada»).
 
 ### 2026-08-31
 
