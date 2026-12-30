@@ -11,6 +11,7 @@ modelo de datos vive en `03-data/sql-model.md` (sección "Géneros") y las decis
 | Identidad del **álbum** | hasta 5 chips de géneros efectivos (principal destacado, secundarios y el resto en "+N") y, en una fila aparte sin enlace, los descriptores (Instrumental, Navideña, Orquestal, Banda sonora) | vista `release_group_effective_genre` (semillas + votos) + tipo `Soundtrack` |
 | Identidad de la **canción** | los géneros del disco principal, atenuados ("Del álbum") | idem, vía el disco principal |
 | `/genre/<slug>` | cabecera + pestañas Resumen, Subgéneros, Álbumes, Artistas y Listas (ver "Página de género") | `genre_relation`, semillas, valoraciones, listas, reseñas, `genre_localized_text` |
+| `/genres` | los géneros con música, de la A a la Z, con buscador y filtro por familia (ver "Géneros de la A a la Z") | `src/services/genres/genre-index.ts` |
 | `/explore` | familias de sonido, escenas y otras formas (`?familia=`, ADR 0097) y listado por género con subgéneros | ver `explore.md` |
 | Perfil | "Géneros que me mueven" (ficha de la Placa) y la cresta de la huella con la marca de declarado | `app_user.genres`, ver `user-profile.md` |
 
@@ -270,6 +271,20 @@ agregados públicos 5 minutos (`unstable_cache`); no una vista materializada.
 
 El primer byte baja de 84–170 ms a 31–63 ms: el árbol en memoria reemplaza los conteos recursivos de la cabecera. La primera visita tras arrancar, sin
 nada en memoria, cuesta lo mismo que antes. El HTML del Resumen crece entre 25 y 48 KB.
+
+## Géneros de la A a la Z
+
+Cambio `redesign-explore-cross-phase3`. `/{locale}/genres`, pública; se llega desde el cruce de Explorar y desde cada familia con más géneros que los de su fila.
+
+- **Qué lista**: los géneros de estilo con al menos un álbum o un artista, propio o de un descendiente (la regla `hasMusic` del árbol). En una sola página y sin
+  cifras. Los demás solo salen al buscar, con «Aún sin música en el catálogo».
+- **Letras** (`src/services/genres/alphabet.ts`): por el nombre en el idioma activo, sin acentos ni signos; lo que no empieza por A–Z va en «#». El índice de letras se
+  omite si solo hay un grupo.
+- **Dirección**: `q` (se recorta a 60 caracteres; mira los dos idiomas, sin acentos, mayúsculas ni guiones) y `familia` (desconocida: se ignora). Se
+  combinan. Es un formulario GET: funciona sin JavaScript.
+- **Segundo nombre**: el del otro idioma si la búsqueda coincidió con él, o el de MusicBrainz si dos géneros se ven igual.
+- **Rendimiento**: dos consultas para toda la taxonomía, unos 300 ms en frío (2026-12-30), y diez minutos en memoria. Un error se propaga a la página de
+  error: una lista vacía sería falsa. Los enlaces van sin precarga.
 
 ## Selector de géneros del perfil
 

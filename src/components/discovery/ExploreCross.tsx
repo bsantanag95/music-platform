@@ -39,6 +39,9 @@ interface ExploreCrossProps {
 // Cruces ya vistos en esta visita. Fuera del componente: al volver desde un disco, el cruce elegido reaparece sin esperar a la red.
 const seen = new Map<string, ExploreCrossAlbum[]>();
 
+const TEXT_LINK =
+  "inline-flex min-h-11 w-fit items-center font-display text-[0.9375rem] text-paper underline decoration-ink-border underline-offset-4 transition-colors hover:text-amber";
+
 /** Clic que el navegador debe resolver solo: otra pestaña, otra ventana, descarga. */
 const opensElsewhere = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 
@@ -267,12 +270,14 @@ export function ExploreCross({ initial, sounds, decades, earlier, earlierLabel, 
       )}
 
       <div className="flex flex-col gap-1">
-        <Link
-          href={crossListHref(shown.cross)}
-          className="inline-flex min-h-11 w-fit items-center font-display text-[0.9375rem] text-paper underline decoration-ink-border underline-offset-4 transition-colors hover:text-amber"
-        >
-          {decadeName === null ? t("crossSeeAllAll", { sound: soundLabel }) : t("crossSeeAll", { sound: soundLabel, decade: decadeName })}
-        </Link>
+        <div className="flex flex-wrap gap-x-8">
+          <Link href={crossListHref(shown.cross)} className={TEXT_LINK}>
+            {decadeName === null ? t("crossSeeAllAll", { sound: soundLabel }) : t("crossSeeAll", { sound: soundLabel, decade: decadeName })}
+          </Link>
+          <Link href="/genres" className={TEXT_LINK}>
+            {t("crossAllGenres")}
+          </Link>
+        </div>
         {credits}
       </div>
     </section>

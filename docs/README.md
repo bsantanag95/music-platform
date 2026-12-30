@@ -46,6 +46,7 @@ Este directorio es la fuente de verdad técnica y de producto del proyecto. Se p
 | `06-operations/security.md` | Seguridad de la aplicación: dependencias (`pnpm audit` en CI, Dependabot, overrides), headers de seguridad, tope de tamaño de los cuerpos, y la auditoría de 2026-12-03 con lo pendiente | ✅ Prioridades crítica y alta implementadas; media y baja pendientes |
 | `06-operations/deployment.md` | Plan del primer despliegue a producción: Railway (web + cron), Neon (Postgres con PITR), R2 y Resend; costo estimado del primer mes, variables de entorno, pasos, carga inicial, trabajos programados, páginas legales a actualizar y vuelta atrás | 📝 Plan (2026-12-24); nada configurado todavía |
 | `06-operations/backup-restore.md` | Operación de backup y restore de la base de datos local, con simulacro de restauración repetible (`pnpm run db:restore-drill`; item A.7 del checklist de infraestructura) | ✅ Backup nocturno + simulacro que compara todo (2026-12-30); PITR diferido |
+| `06-operations/migrations.md` | Migraciones sobre una base con datos: simulacro repetible (`pnpm run db:migration-drill`), límite de espera y cómo escribir las que tocan filas |
 
 ## Regla de mantenimiento
 

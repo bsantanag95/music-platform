@@ -38,6 +38,8 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
   cada push. Resultados en `load/.results/`; la línea base y cómo leerla en `docs/06-operations/load-testing.md`.
 - `pnpm run db:restore-drill` — restaura la última copia diaria en una base aparte y la compara con la original, que solo se lee (`-- --exact`:
   copia nueva, todo idéntico). Detalle en `docs/06-operations/backup-restore.md`.
+- `pnpm run db:migration-drill` — aplica las migraciones pendientes sobre una copia de la base principal, que solo se lee, y comprueba datos,
+  bloqueos y esquema final. Correrlo antes de aplicar una migración nueva a la base real (`docs/06-operations/migrations.md`).
 - `pnpm run api:contracts` — regenera `src/lib/api/contracts/manifest.json` (qué esquema zod usa el cliente para cada ruta y método, ADR 0073).
   Correrlo tras añadir o cambiar una llamada a `apiFetch`; `manifest.test.ts` falla si quedó viejo. Cada respuesta de un route handler en los tests y
   de los E2E se valida contra ese esquema: los mocks de servicios devuelven datos con la forma real (`sampleOf(Schema, overrides)` de
@@ -231,7 +233,7 @@ guía completa y mapa de "qué cambio obliga a tocar qué página" en `docs/05-f
       artistas tocados y se borraron los fixtures** antes de cerrar (ver
       `docs/06-operations/smoke-tests.md`).
 - [ ] Si se tocó el esquema, hay un `.sql` nuevo (no editado) + `schema.ts`
-      sincronizado.
+      sincronizado, y `pnpm run db:migration-drill` pasa.
 - [ ] Si se tocó un contrato de `/api/catalog/*`, `docs/04-api/contracts.md` y/o
       `errors.md` quedaron actualizados en el mismo cambio.
 - [ ] Si el cambio afecta una regla de negocio, el modelo de dominio, un
