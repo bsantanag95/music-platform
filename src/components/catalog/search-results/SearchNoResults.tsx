@@ -51,7 +51,7 @@ export async function SearchNoResults({
           <p className="rounded-lg border border-amber/40 bg-ink px-4 py-3 font-body text-base text-paper">
             {t.rich("results.didYouMean", {
               suggestion: () => (
-                <Link href={searchHref(type, suggestion)} className="text-amber underline-offset-2 hover:underline">
+                <Link href={searchHref(type, suggestion)} className="text-amber underline underline-offset-4 hover:text-amber-hover">
                   {suggestion}
                 </Link>
               ),

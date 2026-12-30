@@ -66,7 +66,7 @@ export function UserResults({ query, authenticated, initialUsers, initialHasNext
         <p className="font-body text-sm text-paper-muted">
           {tResults.rich("users.signInNotice", {
             link: (chunks) => (
-              <Link href="/auth/login" className="text-amber hover:underline">
+              <Link href="/auth/login" className="text-amber underline underline-offset-4 hover:text-amber-hover">
                 {chunks}
               </Link>
             ),
