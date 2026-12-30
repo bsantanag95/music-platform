@@ -1,4 +1,4 @@
-# ADR 0103 — Cada regla una vez en la portada de Explorar, y un disco por artista en sus rankings
+# ADR 0104 — Cada regla una vez en la portada de Explorar, y un disco por artista en sus rankings
 
 ## Estado
 

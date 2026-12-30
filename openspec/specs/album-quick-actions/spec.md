@@ -83,3 +83,8 @@ acciones de colección "Lo busco" y "Ya la tengo", con el mismo comportamiento q
 - **WHEN** una persona abre "…" en una tarjeta de un disco que ya es favorito
 - **THEN** Favorito aparece activado, a diferencia del menú anterior
 
+#### Scenario: Rankings de la comunidad
+
+- **WHEN** una persona abre "…" en un disco de la pestaña Álbumes o Mejor valorados de `/explore`
+- **THEN** ve el mismo menú de acciones que en las demás tarjetas de álbum de Explorar, y abrirlo no navega a la página del disco
+

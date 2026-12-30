@@ -357,7 +357,7 @@ para los rankings de «Lo que mueve a la comunidad», el orden "Populares" de lo
   y la interfaz dice qué ventana usó.
 - En los rankings de discos de `/explore` (los populares de "ahora" y los mejor valorados) entra **un disco por artista**: el mejor colocado de su primer artista
   principal. "Various Artists" y los discos sin artista principal no se agrupan. El mínimo de 6 se cuenta después de descartar los demás. El orden "Populares", "Lo más
-  popular del mes" y los mejor valorados de Inicio no tienen ese límite (ADR 0103).
+  popular del mes" y los mejor valorados de Inicio no tienen ese límite (ADR 0104).
 
 ## Conversación de la semana (`/activity`)
 
