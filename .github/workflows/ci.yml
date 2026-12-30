@@ -161,7 +161,7 @@ jobs:
         env:
           E2E_DEVICE: ${{ matrix.device }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: e2e-evidencia-${{ matrix.suite }}
