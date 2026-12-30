@@ -25,4 +25,4 @@
 
 - [x] 5.1 ADR, `deployment.md` con pasos, permisos y costo, y el resto de documentos
 - [x] 5.2 `pnpm run verify`, build y smoke tests contra scratch
-- [ ] 5.3 Tras fusionar: corrida de prueba en GitHub y sus cifras en los documentos (D6)
+- [x] 5.3 Tras fusionar: corrida de prueba en GitHub y sus cifras en los documentos (D6)

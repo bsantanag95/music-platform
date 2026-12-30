@@ -55,7 +55,18 @@ Ensayo completo en la máquina de desarrollo, ocupada por otras tareas, con el v
 - **La base donde se arma llega a 7,5 GB**, sin contar archivos temporales. El ejecutor de GitHub garantiza 14 GB.
 - Mismas filas y mismos aciertos que la carga desde carpeta (50/50 y 28/29), antes y después de publicar. Las tablas publicadas tienen el mismo contenido.
 - Repetir la recarga con el mismo volcado no hace nada.
-- **Sin medir:** la velocidad de descarga desde GitHub (0,4 MB/s ese día desde la máquina de desarrollo; hacen falta unos 0,5 para caber en 6 h) y el rendimiento en Neon.
+- **Sin medir:** el rendimiento en Neon.
+
+Corrida de prueba en GitHub, sin publicar, con el mismo volcado leído de MusicBrainz (2026-12-30, ejecución 52833949796):
+
+| Paso | Tiempo |
+| --- | --- |
+| Descarga, descompresión y copia (7,9 GB a 0,8 MB/s) | 168,5 min |
+| Armado de tablas e índices | 4 min |
+| Total, de un máximo de 355 min | 172,5 min |
+
+- Mismos aciertos (50/50 y 28/29) y mismo tamaño máximo de la base (7,5 GB). El ejecutor tenía 84 GB libres al empezar.
+- **Casi todo el tiempo es la descarga**, y su velocidad no depende de nosotros: por debajo de unos 0,4 MB/s el trabajo ya no cabe. Es una sola medición.
 
 El ensayo destapó dos bloqueos que los datos pequeños no mostraban: Node 24 y 25 en Windows con procesos hijos (ADR 0108), y `postgres.js`, que deja la conexión en
 pausa si una lectura con `COPY` termina con el búfer lleno. Por eso cada tabla publicada usa su propia conexión, y el smoke test copia 20 000 filas.

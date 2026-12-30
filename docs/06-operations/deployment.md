@@ -249,7 +249,7 @@ La app funciona sin él: buscar espera el turno de MusicBrainz. Activarlo cuando
 | GitHub Actions (repositorio público) | 0 USD |
 | Si las búsquedas mantienen Neon en 0,5 o 1 CU en vez de 0,25 | 19 o 58 USD más |
 
-Si el trabajo no cabe en las 6 h de GitHub, el mismo comando corre en un cron de Railway con un Postgres temporal al lado: estimar entonces su costo.
+La corrida de prueba en GitHub tardó 2 h 52 min, sin publicar (2026-12-30). Si algún día el trabajo no cabe en sus 6 h, el mismo comando corre en un cron de Railway con un Postgres temporal al lado: estimar entonces su costo.
 
 ## 5. Por confirmar en el primer despliegue
 
