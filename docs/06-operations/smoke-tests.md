@@ -135,7 +135,7 @@ mira `performance.now()`/`hrtime`):
   `DROP DATABASE IF EXISTS "<base>_smoke_search_mbindex";`,
   `DELETE FROM release_group WHERE mbid::text LIKE '5e0ce0d0-%';` y `DELETE FROM artist WHERE mbid::text LIKE '5e0ce0d0-%';`.
 - `smoke-test-mb-index.ts` (`docs/03-data/musicbrainz-local-index.md`) no escribe en la base de `DATABASE_URL`: crea al lado
-  `<esa base>_smoke_mbindex` y la borra al terminar. Si se interrumpió, `DROP DATABASE IF EXISTS "<base>_smoke_mbindex";`. Carga un volcado mínimo
+  `<esa base>_smoke_mbindex` y `<esa base>_smoke_mbindex_dest`, y el rol sin acceso `smoke_mbindex_reader`, y los borra al terminar. Si se interrumpió, `DROP DATABASE IF EXISTS "<base>_smoke_mbindex";`, lo mismo con `…_dest`, y `DROP ROLE IF EXISTS smoke_mbindex_reader;`. Carga un volcado mínimo
   inventado desde un `.tar.bz2` (necesita `bzip2`), busca artistas y discos, y comprueba que las cargas fallidas (menos filas, tabla que
   falta, columnas distintas, volcado derivado, dos a la vez) dejan respondiendo el índice anterior. Está en el CI.
 - `smoke-test-keep-signed-in.ts` crea un usuario `smoke_keep_*` y lo borra al terminar (el `ON DELETE

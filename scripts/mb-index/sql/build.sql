@@ -1,4 +1,4 @@
--- Arma las tablas del índice a partir de las crudas. Corre con `search_path = mb_index_next, public`.
+-- Llena las tablas del índice (`tables.sql`) a partir de las crudas. Corre con `search_path = mb_index_next, public`.
 
 CREATE INDEX ON raw_artist (id);
 CREATE INDEX ON raw_artist_credit_name (artist_credit);
@@ -64,18 +64,6 @@ ANALYZE tmp_group_stats, tmp_credit, tmp_secondary, tmp_area_country;
 -- Discos. `base_key` (título sin artículo) sirve la igualdad; `full_key` (artistas y título), el «contiene» y las erratas. Va entre
 -- espacios para que «% u2 %» encuentre la palabra también en los extremos.
 -- Las tres tablas se guardan de más a menos notorio: con una palabra común, los 200 primeros salen de pocas páginas seguidas.
-CREATE TABLE release_group (
-    mbid UUID NOT NULL,
-    title TEXT NOT NULL,
-    primary_type TEXT,
-    secondary_types TEXT[],
-    first_release_date TEXT,
-    credit JSONB NOT NULL,
-    base_key TEXT NOT NULL,
-    full_key TEXT NOT NULL,
-    editions INTEGER NOT NULL,
-    signal REAL NOT NULL
-);
 INSERT INTO release_group
 SELECT grp.gid, grp.name, kind.name, secondary.names,
        regexp_replace(stats.first_date, '(-99)+$', ''),
@@ -102,22 +90,6 @@ LEFT JOIN tmp_group_stats stats ON stats.release_group = grp.id
 GROUP BY credit.artist;
 CREATE UNIQUE INDEX ON tmp_artist_stats (artist);
 
-CREATE TABLE artist (
-    mbid UUID NOT NULL,
-    name TEXT NOT NULL,
-    type TEXT,
-    country TEXT,
-    begin_area_mbid UUID,
-    begin_area TEXT,
-    begin_date TEXT,
-    end_date TEXT,
-    ended BOOLEAN NOT NULL,
-    disambiguation TEXT,
-    key TEXT NOT NULL,
-    base_key TEXT NOT NULL,
-    discs INTEGER NOT NULL,
-    signal REAL NOT NULL
-);
 INSERT INTO artist
 SELECT artist.gid, artist.name, kind.name, country.code, begin_area.gid, begin_area.name,
        mb_partial_date(artist.begin_y, artist.begin_m, artist.begin_d), mb_partial_date(artist.end_y, artist.end_m, artist.end_d),
@@ -131,7 +103,6 @@ LEFT JOIN tmp_artist_stats stats ON stats.artist = artist.id
 ORDER BY 14 DESC;
 
 -- Alias, solo los que se buscan distinto del nombre. `signal` se repite aquí para acotar sin cruzar tablas.
-CREATE TABLE artist_alias (artist_mbid UUID NOT NULL, key TEXT NOT NULL, signal REAL NOT NULL);
 INSERT INTO artist_alias
 SELECT DISTINCT artist.gid, search_key(alias.name), coalesce(stats.signal, 0)::real
 FROM raw_artist_alias alias
@@ -144,21 +115,3 @@ DROP TABLE raw_area, raw_artist, raw_artist_alias, raw_artist_credit_name, raw_a
     raw_release_country, raw_release_group, raw_release_group_primary_type, raw_release_group_secondary_type,
     raw_release_group_secondary_type_join, raw_release_unknown_country, tmp_area_country, tmp_release_event, tmp_group_stats, tmp_credit,
     tmp_secondary, tmp_artist_stats;
-
-ALTER TABLE artist ADD PRIMARY KEY (mbid);
-CREATE INDEX artist_base_key ON artist (base_key);
--- El «contiene» va en dos tramos: primero los notorios (el 8 % de los artistas), que casi siempre bastan, y el resto solo si faltan. Una
--- palabra común leería si no miles de filas dispersas. `signal >= 0.5` equivale a tener algún disco con más de una edición.
-CREATE INDEX artist_known_trgm ON artist USING gin (key gin_trgm_ops) WHERE signal >= 0.5;
-CREATE INDEX artist_rest_trgm ON artist USING gin (key gin_trgm_ops) WHERE signal < 0.5;
-CREATE INDEX artist_signal ON artist (signal DESC);
-CREATE INDEX artist_alias_key ON artist_alias (key);
-CREATE INDEX artist_alias_known_trgm ON artist_alias USING gin (key gin_trgm_ops) WHERE signal >= 0.5;
-CREATE INDEX artist_alias_rest_trgm ON artist_alias USING gin (key gin_trgm_ops) WHERE signal < 0.5;
-ALTER TABLE release_group ADD PRIMARY KEY (mbid);
-CREATE INDEX release_group_base_key ON release_group (base_key);
--- Los mismos dos tramos: los discos con dos ediciones o más son el 14 %.
-CREATE INDEX release_group_known_trgm ON release_group USING gin (full_key gin_trgm_ops) WHERE editions >= 2;
-CREATE INDEX release_group_rest_trgm ON release_group USING gin (full_key gin_trgm_ops) WHERE editions < 2;
-CREATE INDEX release_group_signal ON release_group (signal DESC);
-ANALYZE artist, artist_alias, release_group;

@@ -32,7 +32,7 @@ vi.mock("./activity", () => ({
 
 const index = vi.hoisted(() => ({ client: vi.fn(() => null as unknown), artists: vi.fn() }));
 vi.mock("@/db/mb-index", () => ({ MB_INDEX_TIMEOUT_MS: 1000, mbIndexClient: index.client }));
-vi.mock("../../musicbrainz-index", () => ({ searchIndexArtists: index.artists, searchIndexReleaseGroups: vi.fn() }));
+vi.mock("../../musicbrainz-index", () => ({ noteIndexAge: () => {}, searchIndexArtists: index.artists, searchIndexReleaseGroups: vi.fn() }));
 
 const { musicbrainz } = await import("@/services/musicbrainz/client");
 const { upsertArtistStubsFromSearch } = await import("../ingest-artist");

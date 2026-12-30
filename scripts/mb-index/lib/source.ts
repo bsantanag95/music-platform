@@ -1,10 +1,12 @@
 // De dónde salen las tablas: el `mbdump.tar.bz2` publicado, o una carpeta con sus tablas ya extraídas (para repetir la carga
 // mientras se ajusta el índice, sin volver a descomprimir 7,9 GB).
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync, type ChildProcessByStdio } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import type { Readable, Writable } from "node:stream";
+import { publishedSum } from "./remote";
 import { readTar } from "./tar";
 
 /** Tablas del volcado principal (CC0) que usa el índice. */
@@ -75,39 +77,102 @@ function decompressor(): string {
   return found;
 }
 
+type Decompressor = ChildProcessByStdio<Writable | null, Readable, null>;
+
+/** Las tablas del índice según salen del descompresor. Termina en cuanto están todas: el resto del volcado no hace falta. */
+async function* tablesOf(child: Decompressor, onTimestamp: (value: string | null) => void, cause: () => unknown = () => undefined): AsyncGenerator<DumpFile> {
+  const exited = new Promise<number | null>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", resolve);
+  });
+  exited.catch(() => {});
+  /** Si lo que falló fue el origen de los datos, ese es el error que importa y no el «archivo cortado» que provoca. */
+  async function* explained(body: AsyncIterable<Buffer>): AsyncGenerator<Buffer> {
+    try {
+      yield* body;
+    } catch (error) {
+      throw cause() ?? error;
+    }
+  }
+  const seen = new Set<string>();
+  try {
+    for await (const entry of readTar(child.stdout as AsyncIterable<Buffer>)) {
+      const name = path.posix.basename(entry.name);
+      if (name === "TIMESTAMP") {
+        const parts: Buffer[] = [];
+        for await (const part of entry.body) parts.push(part);
+        onTimestamp(Buffer.concat(parts).toString("utf8").trim() || null);
+        continue;
+      }
+      if (!entry.name.startsWith("mbdump/")) continue;
+      rejectDerived(name);
+      if (!isDumpTable(name)) continue;
+      seen.add(name);
+      yield { table: name, body: explained(entry.body) };
+      if (seen.size === DUMP_TABLES.length) return;
+    }
+    const code = await exited;
+    if (code !== 0) throw new Error(`La descompresión falló (código ${code})`);
+    assertComplete(seen);
+  } catch (error) {
+    throw cause() ?? error;
+  }
+}
+
 export function archiveSource(file: string): DumpSource {
   let stamp: string | null = null;
   return {
     timestamp: () => stamp,
     async *files() {
       const child = spawn(decompressor(), ["-dc", file], { stdio: ["ignore", "pipe", "inherit"] });
-      const exited = new Promise<number | null>((resolve, reject) => {
-        child.once("error", reject);
-        child.once("close", resolve);
-      });
-      exited.catch(() => {});
-      const seen = new Set<string>();
       try {
-        for await (const entry of readTar(child.stdout as AsyncIterable<Buffer>)) {
-          const name = path.posix.basename(entry.name);
-          if (name === "TIMESTAMP") {
-            const parts: Buffer[] = [];
-            for await (const part of entry.body) parts.push(part);
-            stamp = Buffer.concat(parts).toString("utf8").trim() || null;
-            continue;
-          }
-          if (!entry.name.startsWith("mbdump/")) continue;
-          rejectDerived(name);
-          if (!isDumpTable(name)) continue;
-          seen.add(name);
-          yield { table: name, body: entry.body };
-          // Ya están todas: no hace falta descomprimir el resto.
-          if (seen.size === DUMP_TABLES.length) return;
-        }
-        const code = await exited;
-        if (code !== 0) throw new Error(`La descompresión falló (código ${code})`);
-        assertComplete(seen);
+        yield* tablesOf(child, (value) => (stamp = value));
       } finally {
+        child.kill();
+      }
+    },
+  };
+}
+
+/**
+ * El mismo archivo según llega de la red, sin guardarlo (openspec: add-mb-search-index-phase3, D2). La suma cubre el archivo entero: después
+ * de la última tabla útil se sigue leyendo, ya sin descomprimir. Quien consume no debe dar nada por bueno hasta que `files()` termine.
+ */
+export function streamSource(bytes: AsyncIterable<Buffer>, sha256: string): DumpSource {
+  let stamp: string | null = null;
+  return {
+    timestamp: () => stamp,
+    async *files() {
+      const child = spawn(decompressor(), ["-dc"], { stdio: ["pipe", "pipe", "inherit"] });
+      const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
+      // Al detener el descompresor a propósito, lo que quede por escribirle falla: no es un error de la carga.
+      child.stdin.on("error", () => {});
+      const hash = createHash("sha256");
+      let decompressing = true;
+      let abandoned = false;
+      let failure: unknown;
+      const feeding = (async () => {
+        for await (const part of bytes) {
+          if (abandoned) return;
+          hash.update(part);
+          if (decompressing && !child.stdin.write(part)) {
+            await Promise.race([new Promise<void>((resolve) => child.stdin.once("drain", () => resolve())), closed]);
+          }
+        }
+        child.stdin.end();
+      })();
+      feeding.catch((error: unknown) => {
+        failure = error;
+        child.kill();
+      });
+      try {
+        yield* tablesOf(child, (value) => (stamp = value), () => failure);
+        decompressing = false;
+        child.kill();
+        await feeding;
+        if (hash.digest("hex") !== sha256) throw new Error("La suma SHA-256 del volcado no coincide con la publicada: la descarga está dañada.");
+      } finally {
+        abandoned = true;
         child.kill();
       }
     },
@@ -117,12 +182,7 @@ export function archiveSource(file: string): DumpSource {
 /** Compara el archivo con la suma publicada en `SHA256SUMS`. */
 export async function verifySha256(file: string, sums: string): Promise<void> {
   const name = path.basename(file);
-  const expected = sums
-    .split(/\r?\n/)
-    .map((line) => /^([0-9a-f]{64})\s+\*?(\S+)$/i.exec(line.trim()))
-    .find((match) => match?.[2] === name)?.[1]
-    ?.toLowerCase();
-  if (!expected) throw new Error(`SHA256SUMS no trae la suma de ${name}`);
+  const expected = publishedSum(sums, name);
   const hash = createHash("sha256");
   for await (const part of createReadStream(file, { highWaterMark: 4 << 20 })) hash.update(part as Buffer);
   const actual = hash.digest("hex");

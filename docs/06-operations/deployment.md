@@ -88,6 +88,7 @@ repositorio.
 | `METRICS_TOKEN` | `openssl rand -hex 32` | Para que Grafana Alloy lea `/api/metrics`. |
 | `SHUTDOWN_DRAIN_DELAY_MS`, `SHUTDOWN_TIMEOUT_MS` | `0`, `25000` | El plazo de gracia de Railway entre `SIGTERM` y `SIGKILL` (`RAILWAY_DEPLOYMENT_DRAINING_SECONDS`) debe superar al plazo: fijarlo en `30`. |
 | `EXPLORE_ENABLED` | Sin valor (apagado) | Hasta tener contenido semilla suficiente (`explore.md`). |
+| `MB_INDEX_DATABASE_URL` | Sin valor hasta el paso 12 | Índice de búsqueda de MusicBrainz, con la cuenta de solo lectura. Quitarla es la vuelta atrás. |
 | `ALLOW_SMOKE_ON_REAL_DB` | **Nunca** | Ni en la web ni en los cron. |
 
 ## 4. Plan paso a paso
@@ -211,6 +212,45 @@ cambio y en ambos idiomas (`messages/{es,en}/legal.json`, fecha en `src/lib/info
 - **Datos:** restaurar en Neon a un momento previo **en una rama nueva**, comprobarla y solo entonces moverle el tráfico.
   Nunca restaurar encima de `main` a ciegas.
 
+### Paso 12 — Índice de búsqueda de MusicBrainz (después del primer despliegue)
+
+La app funciona sin él: buscar espera el turno de MusicBrainz. Activarlo cuando lo demás esté estable, para poder ver su efecto (ADR 0108).
+
+1. **Corrida de prueba**, sin nada configurado: Actions → «Índice de MusicBrainz» → *Run workflow* sin marcar «Publicar». Informa velocidad, disco, tiempo y aciertos.
+2. **Base y cuentas**, por SQL y no desde la consola de Neon, que da a sus roles permiso para leer todas las bases. Conectado a la rama principal como dueño del proyecto:
+
+   ```sql
+   CREATE ROLE mbindex_loader LOGIN PASSWORD '<una>';
+   CREATE ROLE mbindex_reader LOGIN PASSWORD '<otra>';
+   GRANT mbindex_loader TO CURRENT_USER;
+   CREATE DATABASE music_platform_mbindex OWNER mbindex_loader;
+   REVOKE CONNECT ON DATABASE <base principal> FROM PUBLIC;   -- el dueño conserva su acceso
+   ```
+
+   Dentro de `music_platform_mbindex`, para que valga en los esquemas que cree cada recarga:
+
+   ```sql
+   CREATE EXTENSION IF NOT EXISTS pg_prewarm;   -- opcional: precarga lo más usado antes del cambio
+   GRANT EXECUTE ON FUNCTION pg_prewarm(regclass, text, text, int8, int8) TO mbindex_loader;
+   ALTER DEFAULT PRIVILEGES FOR ROLE mbindex_loader GRANT USAGE ON SCHEMAS TO mbindex_reader;
+   ALTER DEFAULT PRIVILEGES FOR ROLE mbindex_loader GRANT SELECT ON TABLES TO mbindex_reader;
+   ```
+3. **GitHub:** entorno `mb-index` limitado a la rama `main`, con el secreto `MB_INDEX_PUBLISH_URL` (cadena **directa** de `mbindex_loader`, con `sslmode=require`).
+4. **Primera publicación:** el mismo flujo, marcando «Publicar».
+5. **Activar:** `MB_INDEX_DATABASE_URL` en el servicio web, con `mbindex_reader`, y la variable de repositorio `MB_INDEX_RELOAD=on`, que enciende el horario (domingos 07:23 UTC).
+6. **Decidir tras una semana.** Se queda si menos del 5 % de las búsquedas se pierde por tiempo (`catalog_search_source_total`) y Neon no pasa de 0,5 CU de media. Si no, quitar la
+   variable de la web: vuelve a MusicBrainz sin desplegar código.
+
+| Costo del índice (precios del 2026-12-30) | Al mes |
+|---|---|
+| Almacenamiento: 3,2 GB a 0,35 USD | 1,1 USD |
+| Historial de restauración de cada recarga: unos 4 GB a 0,20 USD | 0,8 USD |
+| Cómputo de la publicación semanal | 0,2 USD |
+| GitHub Actions (repositorio público) | 0 USD |
+| Si las búsquedas mantienen Neon en 0,5 o 1 CU en vez de 0,25 | 19 o 58 USD más |
+
+Si el trabajo no cabe en las 6 h de GitHub, el mismo comando corre en un cron de Railway con un Postgres temporal al lado: estimar entonces su costo.
+
 ## 5. Por confirmar en el primer despliegue
 
 - Que el build use Node 22 desde `.nvmrc` (hay reportes de Railway ignorando la versión pedida; si pasa, fijarla con
@@ -218,7 +258,7 @@ cambio y en ambos idiomas (`messages/{es,en}/legal.json`, fecha en `src/lib/info
 - El valor por defecto de `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` (se fija en 30 de todos modos).
 - El número de saltos de `X-Forwarded-For` que añade Railway.
 - `max_connections` de Neon con 0,25 CU frente a `DATABASE_POOL_MAX` (20) × instancias + los cron. Si no alcanza, bajar el pool del servicio web antes que subir el cómputo, y mirar `db_pool_queries_in_flight` en `/api/metrics`.
-- El costo del historial de restauración en Neon (la página de precios no publica una tarifa aparte).
+- El costo del historial de restauración en Neon: 0,20 USD/GB-mes de cambios guardados (consultado el 2026-12-30).
 
 ## Fuentes de precios (consultadas el 2026-12-24)
 

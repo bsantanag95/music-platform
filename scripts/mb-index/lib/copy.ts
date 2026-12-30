@@ -8,6 +8,8 @@ import { pipeline } from "node:stream/promises";
 import type postgres from "postgres";
 
 const WATCH_INTERVAL_MS = 1_000;
+/** Sin poder preguntar durante este tiempo, se da por perdida la conexión con la base (solo pasa si está en otra máquina). */
+const LOST_MS = 180_000;
 
 /** Pasa los datos tal cual, después de comprobar que la primera fila tiene las columnas de la tabla. */
 async function* withColumns(body: AsyncIterable<Buffer>, expected: number, table: string): AsyncGenerator<Buffer> {
@@ -21,31 +23,35 @@ async function* withColumns(body: AsyncIterable<Buffer>, expected: number, table
     const end = head.indexOf(10);
     if (end === -1) continue;
     const columns = head.subarray(0, end).toString("latin1").split("\t").length;
-    if (columns !== expected) throw new Error(`La tabla «${table}» del volcado trae ${columns} columnas y se esperaban ${expected}: cambió el formato.`);
+    if (columns !== expected) throw new Error(`La tabla «${table}» trae ${columns} columnas y se esperaban ${expected}: cambió el formato.`);
     yield head;
     head = null;
   }
-  if (head && head.length > 0) throw new Error(`La tabla «${table}» del volcado está cortada.`);
+  if (head && head.length > 0) throw new Error(`La tabla «${table}» está cortada.`);
 }
 
-/** Copia `body` en `raw_<table>` por `sql` (una sola conexión), vigilada desde `watcher`. */
+/** Copia `body` en `table` por `sql` (una sola conexión), vigilada desde `watcher`. */
 export async function copyTable(sql: postgres.Sql, watcher: postgres.Sql, table: string, body: AsyncIterable<Buffer>): Promise<void> {
   const [target] = await sql`SELECT pg_backend_pid() AS pid, count(*)::int AS columns FROM pg_attribute
-                             WHERE attrelid = ${`raw_${table}`}::regclass AND attnum > 0 AND NOT attisdropped`;
-  const stream = await sql.unsafe(`COPY raw_${table} FROM STDIN`).writable();
+                             WHERE attrelid = ${table}::regclass AND attnum > 0 AND NOT attisdropped`;
+  const stream = await sql.unsafe(`COPY ${table} FROM STDIN`).writable();
   const abort = new AbortController();
   let idle = 0;
   let checking = false;
+  let answeredAt = Date.now();
   const timer = setInterval(() => {
     if (checking) return;
     checking = true;
     void watcher`SELECT 1 FROM pg_stat_activity WHERE pid = ${target?.pid} AND state = 'active'`
       .then((rows) => {
+        answeredAt = Date.now();
         // Dos veces seguidas: justo al terminar bien, el servidor queda libre un instante antes de que llegue el aviso.
         idle = rows.length === 0 ? idle + 1 : 0;
         if (idle >= 2) abort.abort();
       })
-      .catch(() => {})
+      .catch(() => {
+        if (Date.now() - answeredAt > LOST_MS) abort.abort();
+      })
       .finally(() => {
         checking = false;
       });

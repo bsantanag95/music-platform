@@ -105,6 +105,28 @@ groups:
           summary: "Se descartaron tareas de segundo plano por saturación"
           description: "Seguro (la próxima visita las reprograma), pero si es sostenido el catálogo tarda en refrescarse."
 
+  # Índice de búsqueda de MusicBrainz (ADR 0108). Sin índice configurado estas series no existen y las reglas no se disparan.
+  - name: music-platform-indice-musicbrainz
+    rules:
+      - alert: MbIndexStale
+        expr: time() - max(mb_index_dump_timestamp_seconds{job="music-platform"}) > 16 * 86400
+        for: 2h
+        labels: { severity: ticket }
+        annotations:
+          summary: "El índice de búsqueda tiene más de 16 días: se perdieron dos recargas semanales"
+          description: "Mirar las corridas de «Índice de MusicBrainz» en GitHub Actions. GitHub apaga los horarios tras 60 días sin cambios en el repositorio. La búsqueda sigue funcionando."
+
+      - alert: MbIndexNotAnswering
+        expr: |
+          sum(increase(catalog_search_source_total{job="music-platform", reason=~"timeout|error|paused"}[1h]))
+            / clamp_min(sum(increase(catalog_search_source_total{job="music-platform", reason=~"timeout|error|paused|matched|not_found"}[1h])), 1) > 0.1
+          and sum(increase(catalog_search_source_total{job="music-platform", reason=~"timeout|error|paused|matched|not_found"}[1h])) > 20
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Más del 10 % de las búsquedas no obtiene respuesta del índice y pasa a MusicBrainz"
+          description: "La base del índice falla o tarda más de 1 s (memoria insuficiente). Si no se arregla, quitar MB_INDEX_DATABASE_URL: la búsqueda vuelve a MusicBrainz."
+
   # Requiere postgres_exporter (https://github.com/prometheus-community/postgres_exporter) con el trabajo `postgres`.
   - name: music-platform-base-de-datos
     rules:

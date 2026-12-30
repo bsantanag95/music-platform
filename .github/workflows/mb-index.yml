@@ -1,0 +1,84 @@
+# Recarga semanal del índice de búsqueda de MusicBrainz (change add-mb-search-index-phase3, ADR 0108, docs/06-operations/deployment.md).
+# Arma el índice en el Postgres de este trabajo y publica solo las tablas terminadas en la base de producción.
+#
+# El repositorio es público: nunca se dispara desde un push ni un pull request, y el secreto solo lo ve el paso que publica. El horario
+# no hace nada hasta que exista la variable de repositorio MB_INDEX_RELOAD=on. A mano, por defecto, es una corrida de prueba.
+# Un test (scripts/mb-index/workflow.test.ts) exige estas condiciones.
+
+name: Índice de MusicBrainz
+
+on:
+  schedule:
+    # Domingo de madrugada en América. Fuera de la hora en punto, cuando GitHub retrasa o descarta trabajos.
+    - cron: "23 7 * * 0"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publicar en producción (sin marcar, solo prueba)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mb-index
+  cancel-in-progress: false
+
+jobs:
+  reload:
+    if: github.event_name == 'workflow_dispatch' || vars.MB_INDEX_RELOAD == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    # Entorno limitado a la rama main, donde vive el secreto. Una corrida de prueba no lo usa.
+    environment: ${{ (github.event_name == 'schedule' || inputs.publish) && 'mb-index' || '' }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        # Los 64 MB de memoria compartida por defecto no alcanzan para crear índices en paralelo.
+        options: >-
+          --shm-size 2g
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      MB_INDEX_DATABASE_URL: postgres://postgres:postgres@localhost:5432/music_platform_mbindex
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Descomprime con todos los núcleos; bzip2, con uno.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq lbzip2
+
+      - run: df -h / /mnt || true
+
+      - name: Corrida de prueba
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        run: pnpm exec tsx scripts/mb-index/reload.ts --dry-run
+
+      - name: Recargar y publicar
+        if: github.event_name == 'schedule' || inputs.publish
+        env:
+          MB_INDEX_PUBLISH_URL: ${{ secrets.MB_INDEX_PUBLISH_URL }}
+        run: pnpm exec tsx scripts/mb-index/reload.ts
+
+      - if: always()
+        run: df -h / /mnt || true

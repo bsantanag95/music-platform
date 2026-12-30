@@ -9,7 +9,7 @@ import { log } from "@/lib/log";
 import { defineCounter } from "@/lib/metrics";
 import { musicbrainz } from "../../musicbrainz/client";
 import type { MBArtistSearchItem, MBReleaseGroupSearchItem, MBReleaseGroupSearchResponse } from "../../musicbrainz/types";
-import { searchIndexArtists, searchIndexReleaseGroups, type IndexRank } from "../../musicbrainz-index";
+import { noteIndexAge, searchIndexArtists, searchIndexReleaseGroups, type IndexRank } from "../../musicbrainz-index";
 import type { SearchSource } from "./types";
 import { artistQuery, releaseGroupFieldQuery, releaseGroupQuery, type ArtistQueryFilters, type ReleaseGroupQueryOptions } from "./mb-query";
 import { normalizeSearchText, splitExplicit } from "./normalize";
@@ -94,6 +94,7 @@ async function askIndex<Item>(
     if (Date.now() < pausedUntil) return "paused";
     const page = await withinTimeout(search(sql));
     failures = 0;
+    noteIndexAge(sql);
     return page;
   } catch (error) {
     if (++failures >= FAILURES_TO_PAUSE) {

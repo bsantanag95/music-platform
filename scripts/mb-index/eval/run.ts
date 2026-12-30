@@ -6,20 +6,15 @@
 // La primera vuelta, si se corre recién reiniciado Postgres, da los tiempos en frío.
 
 import { mbIndexClient } from "@/db/mb-index";
-import { normalizeSearchText } from "@/services/catalog/search/normalize";
-import type { MBArtistSearchItem, MBReleaseGroupSearchItem } from "@/services/musicbrainz/types";
+import type { MBReleaseGroupSearchItem } from "@/services/musicbrainz/types";
 import { searchIndexArtists, searchIndexReleaseGroups } from "@/services/musicbrainz-index";
+import { isExpectedAlbum, isExpectedArtist } from "./accuracy";
 import { ALBUMS, ALBUM_TYPOS, ARTISTS, ARTIST_AND_TITLE, ARTIST_TYPOS, type AlbumExpectation, type ArtistExpectation } from "./queries";
 
 const CONCURRENCY = 20;
 const ROUNDS = 3;
 /** Mínimo de aciertos en el primer lugar: el nivel del estudio (49/50 y 27/29). */
 const FLOOR = { Artistas: 49, Discos: 27 } as const;
-
-const same = (a: string, b: string) => normalizeSearchText(a) === normalizeSearchText(b);
-const isArtist = (item: MBArtistSearchItem, want: ArtistExpectation) => same(item.name, want.name) && (!want.country || item.country === want.country);
-const isAlbum = (item: MBReleaseGroupSearchItem, want: AlbumExpectation) =>
-  same(item.title, want.title) && item["primary-type"] === "Album" && (item["artist-credit"] ?? []).some((credit) => same(credit.artist.name, want.artist));
 
 interface Case {
   query: string;
@@ -40,7 +35,7 @@ async function main(): Promise<void> {
     query: want.query,
     run: async () => {
       const { artists } = await searchIndexArtists(sql, want.query);
-      return { rank: artists.findIndex((item) => isArtist(item, want)), top: artists.slice(0, 3).map((item) => `${item.name} [${item.country ?? "?"}]`).join(" · ") };
+      return { rank: artists.findIndex((item) => isExpectedArtist(item, want)), top: artists.slice(0, 3).map((item) => `${item.name} [${item.country ?? "?"}]`).join(" · ") };
     },
   });
   const albumCase = (want: AlbumExpectation): Case => ({
@@ -48,7 +43,7 @@ async function main(): Promise<void> {
     run: async () => {
       const groups = (await searchIndexReleaseGroups(sql, want.query))["release-groups"];
       const label = (item: MBReleaseGroupSearchItem) => `${item.title} — ${item["artist-credit"]?.[0]?.name} (${item["primary-type"]}, ${item.count})`;
-      return { rank: groups.findIndex((item) => isAlbum(item, want)), top: groups.slice(0, 3).map(label).join(" · ") };
+      return { rank: groups.findIndex((item) => isExpectedAlbum(item, want)), top: groups.slice(0, 3).map(label).join(" · ") };
     },
   });
   const sets: Record<string, Case[]> = {
