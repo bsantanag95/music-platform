@@ -44,6 +44,7 @@ vi.mock("@/db", () => ({ db: { select: () => mocks.startSelect(), selectDistinct
 vi.mock("@/services/lists/lists", () => ({ enrichLists: mocks.enrichLists }));
 
 import { ARCHIVE_PAGE_SIZE, COLLECTION_RAIL_LIMIT, HUB_COLLECTION_LIMIT } from "./constants";
+import { OWN_SECTION_TEMPLATE_KEYS } from "./collections/families";
 import { listCollectionArchive, listCollectionFamilies, listCollections, listCollectionsHub } from "./discovery";
 
 const render = (condition: unknown) => {
@@ -67,6 +68,15 @@ describe("listCollections", () => {
     // La condición de riel menciona `source` solo para exigir que una curada esté publicada como oficial;
     // lo que no hace es acotar el riel a uno de los dos orígenes.
     expect(render(where).sql).not.toContain('"user_list_featured"."source" = $');
+  });
+
+  it("deja fuera, en la consulta y antes del tope, las generadas cuya regla ya tiene sección; una curada nunca", async () => {
+    await listCollections();
+    const { sql, params } = render(mocks.calls[0]!.where);
+    // La salvedad del origen conserva una curada de la familia Premios aunque comparta tema con una plantilla.
+    expect(sql).toMatch(/"source" <> 'template' or coalesce\("user_list_featured"\."template_key", ''\) not in/);
+    for (const key of OWN_SECTION_TEMPLATE_KEYS) expect(params).toContain(key);
+    expect(params).not.toContain("anniversaries");
   });
 
   it("exige la condición de riel (vigencia, lista pública y visible)", async () => {
@@ -125,6 +135,8 @@ describe("listCollectionsHub", () => {
     expect(mocks.calls).toHaveLength(1);
     expect(mocks.calls[0]!.limit).toBe(HUB_COLLECTION_LIMIT);
     expect(hub.collections).toEqual([]);
+    // La página de colecciones las muestra todas, también las que la portada deja fuera.
+    expect(render(mocks.calls[0]!.where).params).not.toContain("new-releases");
   });
 });
 

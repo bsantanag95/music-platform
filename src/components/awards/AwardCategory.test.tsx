@@ -174,21 +174,22 @@ describe("AwardCategory", () => {
 
 describe("AwardsExploreSection", () => {
   it("no se renderiza sin ceremonias", () => {
-    const { container } = renderWithIntl(<AwardsExploreSection ceremonies={[]} />);
+    const { container } = renderWithIntl(<AwardsExploreSection ceremonies={[]} halls={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("enlaza cada ceremonia y el índice", () => {
     renderWithIntl(
-      <AwardsExploreSection ceremonies={[{ awardSlug: "grammy", year: 2025, edition: 67, heldOn: "2025-02-02", voting: null, years: [2025], headline: null }]} />,
+      <AwardsExploreSection halls={[]} ceremonies={[{ awardSlug: "grammy", year: 2025, edition: 67, heldOn: "2025-02-02", voting: null, years: [2025], headline: null }]} />,
     );
     expect(screen.getByRole("link", { name: /Premios Grammy\s*2025/ })).toHaveAttribute("href", "/awards/grammy/2025");
     expect(screen.getByRole("link", { name: /Ver todos/ })).toHaveAttribute("href", "/awards");
   });
 
-  it("muestra una tarjeta por premio, con su nombre traducido", () => {
+  it("muestra una fila por premio, con su nombre traducido", () => {
     renderWithIntl(
       <AwardsExploreSection
+        halls={[]}
         ceremonies={[
           { awardSlug: "brit-awards", year: 2026, edition: 46, heldOn: "2026-02-28", voting: null, years: [2026], headline: null },
           { awardSlug: "grammy", year: 2026, edition: 68, heldOn: "2026-02-01", voting: null, years: [2026], headline: null },
@@ -218,6 +219,7 @@ describe("AwardsExploreSection", () => {
   it("muestra el ganador destacado con título y artista del álbum del catálogo", () => {
     renderWithIntl(
       <AwardsExploreSection
+        halls={[]}
         ceremonies={[
           {
             awardSlug: "grammy",
@@ -256,10 +258,11 @@ describe("AwardsExploreSection", () => {
   });
 });
 
-describe("AwardsExploreSection: fila de ceremonias (openspec: redesign-explore-phase3)", () => {
+describe("AwardsExploreSection: lista de premios (openspec: redesign-explore-cross-phase2)", () => {
   it("muestra el ganador como texto, sin carátulas, también cuando no está en el catálogo", () => {
     renderWithIntl(
       <AwardsExploreSection
+        halls={[]}
         ceremonies={[
           {
             awardSlug: "mercury-prize",
@@ -279,7 +282,6 @@ describe("AwardsExploreSection: fila de ceremonias (openspec: redesign-explore-p
     const entry = screen.getByRole("link", { name: /2025/ });
     expect(entry).toHaveTextContent("People Watching");
     expect(entry).toHaveTextContent("Sam Fender");
-    expect(entry).toHaveTextContent("34.ª edición");
     expect(within(entry).queryByTestId("cover")).not.toBeInTheDocument();
     expect(entry.querySelectorAll("img")).toHaveLength(0);
   });

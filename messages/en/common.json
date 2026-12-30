@@ -185,6 +185,7 @@
       "status": {
         "in_rail": "In the rail",
         "beyond_limit": "Beyond the rail limit",
+        "own_section": "Has its own section in Explore",
         "scheduled": "Scheduled",
         "expired": "Expired",
         "withdrawn": "Out of the rail: list withdrawn",
@@ -208,7 +209,7 @@
         "awards": "Awards",
         "releases": "Releases",
         "discovery": "Discovery",
-        "rankings": "Top rated"
+        "rankings": "Rankings"
       },
       "addFamily": "Collection kind",
       "addSelect": "Official list",

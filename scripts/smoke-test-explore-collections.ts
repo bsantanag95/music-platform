@@ -82,6 +82,7 @@ import {
   listCollectionFamilies,
   listCollections,
   listCollectionsHub,
+  listTopRated,
   listFeaturedCollections,
 } from "../src/services/discovery/discovery";
 import { listFeaturedLists } from "../src/services/lists/community";
@@ -89,6 +90,7 @@ import { listEditorialLists } from "../src/services/lists/editorial";
 import { listUserLists } from "../src/services/lists/lists";
 import { listSavedLists, saveList } from "../src/services/lists/saved-lists";
 import { listAlbumsByDecade, listAlbumsByGenre, listDecadeCategories, listDecadeYears } from "../src/services/discovery/discovery";
+import { OWN_SECTION_TEMPLATE_KEYS } from "../src/services/discovery/collections/families";
 import { findGeneratedCollection, generatedRefsFor } from "../src/services/discovery/collections/generated";
 import { collectionTitle } from "../src/services/discovery/collections/titles";
 import { presentCollection } from "../src/services/discovery/collections/presenters";
@@ -583,7 +585,7 @@ async function main() {
     check((await listFeaturedAdmin()).filter((row) => row.orderable)[0]?.listId === listB, "un conflicto no cambia nada");
 
     // Una automática puede quedar por delante de una curada: el orden cruza los dos orígenes.
-    const automaticOrderable = (await listFeaturedAdmin()).find((row) => row.group === "automatic" && row.orderable);
+    const automaticOrderable = (await listFeaturedAdmin()).find((row) => row.group === "automatic" && row.orderable && row.status !== "own_section");
     if (automaticOrderable) {
       const mixed = [automaticOrderable.listId, ...wanted.filter((id) => id !== automaticOrderable.listId)];
       await reorderFeatured(adminId, mixed);
@@ -613,7 +615,17 @@ async function main() {
       hub.collections.some((c) => c.id === listB) && hub.collections.some((c) => c.source === "template"),
       "la página de colecciones trae una sola secuencia con los dos orígenes",
     );
-    const generatedIds = railNow.filter((c) => c.source === "template").map((c) => c.id);
+    // La portada no repite otra de sus secciones (redesign-explore-cross-phase2); la página de colecciones y la consola sí las tienen.
+    const own = hub.collections.filter((c) => c.templateKey && OWN_SECTION_TEMPLATE_KEYS.includes(c.templateKey));
+    check(own.every((c) => !railIdsNow.includes(c.id)), `la portada deja fuera las ${own.length} generadas cuya regla ya tiene sección`);
+    const consoleRows = await listFeaturedAdmin();
+    check(own.every((c) => consoleRows.find((row) => row.listId === c.id)?.status === "own_section"), "y la consola las marca `own_section`");
+    const shownIds = (await listCollections()).map((c) => c.id);
+    check(
+      consoleRows.filter((row) => row.status === "in_rail").map((row) => row.listId).join() === shownIds.join(),
+      "la consola marca en el riel las mismas que muestra la portada",
+    );
+    const generatedIds = hub.collections.filter((c) => c.source === "template").map((c) => c.id);
     const lists = await listFeaturedLists(null);
     check(
       lists.lists.every((l) => !generatedIds.includes(l.id) && l.id !== listB),
@@ -1216,6 +1228,57 @@ async function main() {
       await db.delete(appUser).where(inArray(appUser.id, people));
       await db.delete(releaseGroup).where(inArray(releaseGroup.id, [P, Q, R]));
       resetAllTimeRankingCache();
+    }
+  }
+
+  console.log("Un disco por artista en los rankings (redesign-explore-cross-phase2):");
+  {
+    // A tiene dos discos y el recopilatorio de varios artistas, dos; uno no tiene crédito. Tres personas valoran los siete.
+    const id = (n: number) => `5e0ce000-0000-4000-8000-0000000009b${n}`;
+    const suffix = Date.now().toString(36);
+    const users = await db
+      .insert(appUser)
+      .values([1, 2, 3].map((n) => ({ username: `smoke_feat_uno_${n}_${suffix}`, email: `smoke_feat_uno_${n}_${suffix}@example.test`, displayName: `Smoke uno ${n}`, passwordHash: null })))
+      .returning({ id: appUser.id });
+    try {
+      const [solo, various] = (
+        await db
+          .insert(artist)
+          .values([
+            { mbid: id(0), type: "group", name: "Smoke uno A" },
+            { mbid: id(1), type: "various", name: "Smoke uno varios" },
+          ])
+          .returning({ id: artist.id })
+      ).map((row) => row.id) as [string, string];
+      const [best, second, various1, various2, uncredited] = (
+        await db
+          .insert(releaseGroup)
+          .values([2, 3, 4, 5, 6].map((n) => ({ mbid: id(n), title: `Smoke uno ${n}`, category: "studio" as const, firstReleaseYear: 2001, coverThumbUrl: `https://coverartarchive.org/smoke-uno-${n}.jpg` })))
+          .returning({ id: releaseGroup.id })
+      ).map((row) => row.id) as [string, string, string, string, string];
+      await db.insert(credit).values(
+        [[best, solo], [second, solo], [various1, various], [various2, various]].map(([releaseGroupId, artistId]) => ({ releaseGroupId: releaseGroupId!, artistId: artistId!, position: 0, role: "primary" as const })),
+      );
+      const all = [best, second, various1, various2, uncredited];
+      await db.insert(rating).values(users.flatMap((user) => all.map((releaseGroupId) => ({ userId: user.id, releaseGroupId, stars: releaseGroupId === second ? "4.5" : "5.0" }))));
+
+      const scored = async (onePerArtist: boolean, limit?: number) =>
+        ((await db.execute(popularityScoreQuery("album", { ids: all, minPeople: 1, onePerArtist, limit }))) as unknown as { id: string }[]).map((row) => row.id);
+      check((await scored(false)).length === 5, "sin pedirlo, la popularidad trae los cinco discos");
+      const popular = await scored(true);
+      check(popular.length === 4 && [best, second].filter((x) => popular.includes(x)).length === 1, "uno por artista: de los dos discos de A queda uno");
+      check([various1, various2, uncredited].every((x) => popular.includes(x)), "los de varios artistas y el que no tiene crédito no se agrupan");
+      check((await scored(true, 4)).length === 4, "el tope se aplica después de descartar");
+
+      const only = sql`"release_group"."id" in (${sql.join(all.map((x) => sql`${x}`), sql`, `)})`;
+      check((await listTopRated(12, only)).length === 0, "cinco discos no llegan al mínimo de la sección");
+      const ratedIds = (await listTopRated(500, undefined, { onePerArtist: true })).map((album) => album.id);
+      const everyone = (await listTopRated(500)).map((album) => album.id);
+      check(everyone.length === 0 || all.every((x) => everyone.includes(x)), "Mejor valorados de Inicio no limita por artista");
+      check(ratedIds.length === 0 || (ratedIds.includes(best) && !ratedIds.includes(second)), "en Explorar, de A queda el mejor valorado");
+    } finally {
+      await db.delete(appUser).where(inArray(appUser.id, users.map((user) => user.id)));
+      await cleanupCross();
     }
   }
 

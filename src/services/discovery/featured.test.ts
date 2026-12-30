@@ -60,9 +60,9 @@ describe("listFeaturedAdmin: vigencia según la base", () => {
     isOfficial: false,
     officialWithdrawnAt: null,
     source: "template",
-    templateKey: "new-releases",
+    templateKey: "anniversaries",
     periodKey: "2026",
-    family: "releases",
+    family: "ephemeris",
     rank: 1,
     weight: 0,
     startsAt: new Date(Date.now() - 60_000),
@@ -95,6 +95,22 @@ describe("listFeaturedAdmin: vigencia según la base", () => {
     expect(rows.map((item) => [item.listId, item.status, item.orderable])).toEqual([
       ["vigente", "in_rail", true],
       ["programada", "scheduled", true],
+      ["vencida", "expired", false],
+    ]);
+  });
+
+  it("una generada con sección propia lleva su estado, no «fuera del tope», y sigue en el orden; una curada no", async () => {
+    selectReturns([
+      row("novedades", { templateKey: "new-releases" }),
+      row("premiada", { source: "curated", templateKey: null, family: "awards", isOfficial: true }),
+      row("vencida", { expired: true }),
+    ]);
+
+    const rows = await listFeaturedAdmin();
+
+    expect(rows.map((item) => [item.listId, item.status, item.orderable])).toEqual([
+      ["novedades", "own_section", true],
+      ["premiada", "in_rail", true],
       ["vencida", "expired", false],
     ]);
   });

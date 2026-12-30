@@ -183,6 +183,24 @@ describe("rieles por reglas: degradación grácil", () => {
     expect(result[0]).toMatchObject({ title: "Álbum a0", firstReleaseYear: 1994 });
   });
 
+  it("listTopRated deja un disco por artista solo si se lo piden (Explorar): Inicio y el onboarding no cambian", async () => {
+    const whereOf = async (run: () => Promise<unknown>) => {
+      let where: SQL | undefined;
+      const q: Record<string, unknown> = {};
+      for (const method of ["from", "innerJoin", "groupBy", "having", "orderBy", "limit"]) q[method] = () => q;
+      q.where = (condition: SQL) => ((where = condition), q);
+      q.then = (resolve: (rows: unknown[]) => unknown) => Promise.resolve([]).then(resolve);
+      mocks.db.select.mockReturnValue(q);
+      await run();
+      return new PgDialect().sqlToQuery(where!).sql;
+    };
+
+    expect(await whereOf(() => listTopRated())).not.toContain("row_number()");
+    const explore = await whereOf(() => listTopRated(RAIL_SIZE, undefined, { onePerArtist: true }));
+    expect(explore).toContain("row_number() over (partition by");
+    expect(explore).toContain("having count(*) >=");
+  });
+
 });
 
 describe("listNewReleases", () => {

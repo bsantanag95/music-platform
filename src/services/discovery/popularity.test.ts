@@ -66,6 +66,17 @@ describe("popularityScoreQuery", () => {
     expect(album.sql).toContain("order by sum(p.person_score) desc, count(*) desc, max(p.last_at) desc, p.target_id");
   });
 
+  it("con uno por artista descarta los demás antes del tope; sin pedirlo, la consulta no cambia", () => {
+    const one = render(popularityScoreQuery("album", { minPeople: 2, limit: 12, onePerArtist: true })).sql;
+    expect(one).toMatch(/row_number\(\) over \(partition by coalesce\(/);
+    expect(one).toContain("c.role = 'primary'");
+    // "Various Artists" y los discos sin crédito principal se agrupan por su propio id: no se agrupan.
+    expect(one).toMatch(/when a\.type = 'various' then null .* s\."id"\)/);
+    expect(one).toMatch(/where s\.turn = 1 order by .* limit \$\d+ $/);
+    expect(one.match(/limit \$/g)).toHaveLength(1);
+    expect(album.sql).not.toContain("row_number()");
+  });
+
   it("solo cuenta cuentas activas", () => {
     expect(album.sql).toContain("join app_user au on au.id = g.user_id and au.deactivated_at is null");
   });
@@ -136,6 +147,17 @@ describe("popularNow: ventana que se agranda", () => {
     expect(quarter!.params).toContain("2026-07-18T12:00:00.000Z");
     expect(all!.sql).not.toContain("g.at >=");
     expect(all!.params).toContain(1);
+  });
+
+  it("solo los álbumes llevan un disco por artista", async () => {
+    mocks.execute.mockResolvedValue(rows(12));
+
+    await popularNow("album", now);
+    await popularNow("artist", now);
+    await popularNow("song", now);
+
+    const queries = mocks.execute.mock.calls.map((call) => render(call[0]).sql.includes("row_number()"));
+    expect(queries).toEqual([true, false, false]);
   });
 
   it("si ningún escalón llega, el tipo queda sin resultado", async () => {

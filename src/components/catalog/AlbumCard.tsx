@@ -1,14 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { albumHref } from "@/lib/catalog-links";
-import { ListsContainingItemPanel } from "@/components/lists/ListsContainingItemPanel";
-import { AlbumQuickActions } from "./AlbumQuickActions";
+import { AlbumCardMenu } from "./AlbumCardMenu";
 import { CoverThumb } from "./CoverThumb";
 import { LazyCoverImage } from "./LazyCoverImage";
-import { addWantedEntries } from "@/lib/api/wanted";
 import type { ReleaseGroup } from "@/lib/api/schemas/catalog";
 
 interface AlbumCardProps {
@@ -32,9 +28,7 @@ interface AlbumCardProps {
 
 // Tarjeta de álbum de Explorar. Usa `Link` de next-intl para preservar el locale activo. El
 // menú "…" de acciones del disco (openspec: extend-album-quick-actions) va en la esquina de la
-// portada, fuera del `Link` (no anidado dentro de él); reemplaza al menú "···" anterior y
-// conserva lo que solo tenía ese menú: "Ver en listas" y las acciones de colección (el spec
-// `collection-wishlist` exige "Lo busco" en el menú de la ficha de álbum).
+// portada, fuera del `Link` (no anidado dentro de él): `AlbumCardMenu`.
 export function AlbumCard({
   releaseGroup,
   categoryLabel,
@@ -46,44 +40,6 @@ export function AlbumCard({
   stat,
   note,
 }: AlbumCardProps) {
-  const t = useTranslations("lists");
-  const tCollection = useTranslations("collection");
-  const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [showingInLists, setShowingInLists] = useState(false);
-  const [wantedBusy, setWantedBusy] = useState(false);
-  const [status, setStatus] = useState<"wantedAdded" | "wantedError" | null>(null);
-
-  const target = { type: "release-group" as const, id: releaseGroup.id };
-
-  // Alta rápida a la wishlist: una sola variante sin formato ni atributos, sin abrir ningún
-  // formulario (openspec: add-collection-wishlist). Cierra el menú para que se vea el resultado.
-  const handleWantIt = async () => {
-    setMenuOpen(false);
-    if (!authenticated) {
-      router.push("/auth/login");
-      return;
-    }
-    if (wantedBusy) return;
-    setWantedBusy(true);
-    try {
-      await addWantedEntries({ releaseGroupId: releaseGroup.id, entries: [{}] });
-      setStatus("wantedAdded");
-    } catch {
-      setStatus("wantedError");
-    } finally {
-      setWantedBusy(false);
-    }
-  };
-
-  // Lleva al flujo de "Ya la tengo" en la página de álbum, ya abierto.
-  const handleHaveIt = () => {
-    setMenuOpen(false);
-    router.push(authenticated ? `${albumHref(null, releaseGroup.title, releaseGroup.id)}?collection=have` : "/auth/login");
-  };
-
-  const extraButton = "font-data text-xs text-amber underline-offset-2 hover:underline disabled:opacity-50";
-
   return (
     <div className="group/card relative flex w-full flex-col gap-2 rounded-lg border border-ink-border bg-ink-surface p-3 transition-colors hover:border-amber">
       <Link href={albumHref(null, releaseGroup.title, releaseGroup.id)} className="flex flex-col gap-2">
@@ -118,51 +74,7 @@ export function AlbumCard({
           {note ? <p className="mt-1 text-pretty font-body text-xs text-paper">{note}</p> : null}
         </div>
       </Link>
-      <AlbumQuickActions
-        item={releaseGroup}
-        authenticated={authenticated}
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-        variant="cover"
-        positioning={menuPositioning}
-        className={`!absolute right-4 top-4 ${
-          menuOpen
-            ? "opacity-100"
-            : "opacity-0 focus-within:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
-        }`}
-        extraActions={
-          <>
-            <button
-              type="button"
-              className={extraButton}
-              onClick={() => {
-                setMenuOpen(false);
-                setShowingInLists((current) => !current);
-              }}
-            >
-              {t("showInLists")}
-            </button>
-            <button type="button" className={extraButton} disabled={wantedBusy} onClick={() => void handleWantIt()}>
-              {tCollection("menuWantIt")}
-            </button>
-            <button type="button" className={extraButton} onClick={handleHaveIt}>
-              {tCollection("menuHaveIt")}
-            </button>
-          </>
-        }
-      />
-      {showingInLists && (
-        <ListsContainingItemPanel
-          target={target}
-          canSave={authenticated}
-          onClose={() => setShowingInLists(false)}
-        />
-      )}
-      {status && (
-        <span role="status" aria-live="polite" className="font-data text-xs text-paper-muted">
-          {status === "wantedAdded" ? tCollection("quickWantedAdded") : tCollection("saveError")}
-        </span>
-      )}
+      <AlbumCardMenu item={releaseGroup} authenticated={authenticated} positioning={menuPositioning} />
     </div>
   );
 }

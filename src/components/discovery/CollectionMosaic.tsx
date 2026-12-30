@@ -6,8 +6,9 @@ import { FAMILY_STAMP_CLASS, SleeveStack } from "@/components/discovery/Collecti
 import type { CollectionFamily } from "@/services/discovery/collections/families";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { DiscPlaceholder } from "@/components/catalog/DiscPlaceholder";
+import { COLLECTION_RAIL_LIMIT } from "@/services/discovery/constants";
 
-export const MOSAIC_LIMIT = 6;
+export const MOSAIC_LIMIT = COLLECTION_RAIL_LIMIT;
 
 type Tile = "featured" | "medium" | "wide";
 

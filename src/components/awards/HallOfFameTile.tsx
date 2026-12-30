@@ -133,9 +133,18 @@ export function HallOfFameTile({ hall, wide = false, compact = false }: { hall: 
 }
 
 /** Una tarjeta por salón (la clase más reciente primero): en la cuadrícula de Premios o, con pocos salones, dos anchas por fila. */
-export function HallOfFameTileGrid({ halls, compact = false }: { halls: HallOfFameClass[]; compact?: boolean }) {
+export function HallOfFameTileGrid({
+  halls,
+  compact = false,
+  stacked = false,
+}: {
+  halls: HallOfFameClass[];
+  compact?: boolean;
+  /** Las compactas, una sobre otra: comparten la sección de Explorar con los premios. */
+  stacked?: boolean;
+}) {
   const wide = halls.length <= WIDE_TILES_MAX;
-  const cols = compact ? "md:grid-cols-2" : wide ? "sm:grid-cols-2" : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5";
+  const cols = compact ? (stacked ? "" : "md:grid-cols-2") : wide ? "sm:grid-cols-2" : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5";
   return (
     <ul className={`grid w-full grid-cols-1 gap-3 ${cols}`}>
       {halls.map((hall) => (

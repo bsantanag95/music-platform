@@ -13,12 +13,9 @@ const es = {
   generos: catalogEs.explore.jump.cross,
   escenas: catalogEs.explore.jump.scenes,
   colecciones: catalogEs.explore.jump.collections,
-  popular: catalogEs.explore.jump.popular,
-  "mejor-valorados": catalogEs.explore.jump.topRated,
+  comunidad: catalogEs.explore.jump.community,
   lanzamientos: catalogEs.explore.jump.releases,
   premios: catalogEs.explore.jump.awards,
-  // Con un solo salón (la etiqueta es un mensaje con plural: la página le pasa cuántos hay).
-  "salon-de-la-fama": "Salón de la Fama",
 };
 const ALL = Object.keys(es);
 
@@ -31,11 +28,9 @@ describe("ExploreJumpNav", () => {
       "Género y década",
       "Escenas",
       "Colecciones",
-      "Popular",
-      "Mejor valorados",
+      "Comunidad",
       "Lanzamientos",
       "Premios",
-      "Salón de la Fama",
     ]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(ALL.map((id) => `#${id}`));
   });
