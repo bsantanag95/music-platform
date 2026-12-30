@@ -74,7 +74,7 @@ export function FilterSelect({
     <div className="flex flex-col">
       <span
         aria-hidden="true"
-        className="pl-0.5 font-data text-[0.65rem] uppercase tracking-wide text-paper-muted/70"
+        className="pl-0.5 font-data text-[0.65rem] uppercase tracking-wide text-paper-muted"
       >
         {label}
       </span>

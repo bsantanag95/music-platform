@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { NamedContent } from "@/components/ui/NamedContent";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { ListenMenu } from "@/components/listen/ListenMenu";
 import { VERSUS_SIDES, versusState, type VersusSide } from "@/lib/brackets/versus";
@@ -139,29 +140,30 @@ export function VersusPlay({ game, attribution, onLeave }: { game: BracketGame; 
                 type="button"
                 data-autofocus={index === 0 ? "" : undefined}
                 aria-pressed={chosen}
-                aria-label={match ? t("choose", { name, album: album.name }) : t("tie.choose", { name: album.name })}
                 // Sin `disabled`: el foco no debe perderse mientras se guarda.
                 aria-disabled={locked || undefined}
                 onClick={() => (locked ? undefined : choose(side))}
                 className={`absolute inset-0 flex flex-col justify-end overflow-hidden p-[1.125rem] text-left [container-type:inline-size] hover:brightness-105 focus-visible:z-[5] focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[8px] focus-visible:outline-current md:p-[clamp(1.125rem,3vw,2.75rem)] ${index === 1 ? "max-md:justify-start max-md:pt-4 md:items-end md:text-right" : "max-md:pb-5"}`}
               >
-                <span
-                  data-points
-                  className={`absolute font-display text-[5.25rem] font-bold leading-[.8] tracking-[-.05em] tabular-nums max-md:right-4 md:top-[clamp(4.5rem,9vh,6rem)] md:text-[clamp(6rem,26vh,13.75rem)] ${index === 0 ? "max-md:bottom-5 md:left-[clamp(1.125rem,3vw,2.75rem)]" : "max-md:top-4 md:right-[clamp(1.125rem,3vw,2.75rem)]"}`}
-                >
-                  {score[side]}
-                </span>
-                <span className={`mb-2.5 flex max-w-full items-center gap-3 max-md:max-w-[calc(100%-5.5rem)] md:mb-[1.125rem] ${index === 1 ? "md:flex-row-reverse" : ""}`}>
-                  <CoverThumb cover={cover} label="" priority className={`shrink-0 rounded ${sides.mode === "artistAlbums" ? "size-16 md:size-36" : "size-9 md:size-16"}`} fallback={null} />
-                  {match ? <span className="line-clamp-2 min-w-0 break-words font-display text-[15px] font-semibold leading-tight md:text-[17px]">{album.name}</span> : null}
-                </span>
-                <span
-                  className={`max-w-full text-balance font-display font-bold leading-[.98] tracking-[-.03em] [overflow-wrap:anywhere] max-md:max-w-[calc(100%-5.5rem)] ${
-                    name.length > 44 ? "line-clamp-5 text-xl md:text-[clamp(1.375rem,6cqi,2.75rem)]" : name.length > 22 ? "line-clamp-4 text-[1.75rem] md:text-[clamp(1.625rem,9cqi,4.5rem)]" : "text-[2.25rem] md:text-[clamp(2.125rem,13cqi,6.5rem)]"
-                  }`}
-                >
-                  {name}
-                </span>
+                <NamedContent name={match ? t("choose", { name, album: album.name }) : t("tie.choose", { name: album.name })}>
+                  <span
+                    data-points
+                    className={`absolute font-display text-[5.25rem] font-bold leading-[.8] tracking-[-.05em] tabular-nums max-md:right-4 md:top-[clamp(4.5rem,9vh,6rem)] md:text-[clamp(6rem,26vh,13.75rem)] ${index === 0 ? "max-md:bottom-5 md:left-[clamp(1.125rem,3vw,2.75rem)]" : "max-md:top-4 md:right-[clamp(1.125rem,3vw,2.75rem)]"}`}
+                  >
+                    {score[side]}
+                  </span>
+                  <span className={`mb-2.5 flex max-w-full items-center gap-3 max-md:max-w-[calc(100%-5.5rem)] md:mb-[1.125rem] ${index === 1 ? "md:flex-row-reverse" : ""}`}>
+                    <CoverThumb cover={cover} label="" priority className={`shrink-0 rounded ${sides.mode === "artistAlbums" ? "size-16 md:size-36" : "size-9 md:size-16"}`} fallback={null} />
+                    {match ? <span className="line-clamp-2 min-w-0 break-words font-display text-[15px] font-semibold leading-tight md:text-[17px]">{album.name}</span> : null}
+                  </span>
+                  <span
+                    className={`max-w-full text-balance font-display font-bold leading-[.98] tracking-[-.03em] [overflow-wrap:anywhere] max-md:max-w-[calc(100%-5.5rem)] ${
+                      name.length > 44 ? "line-clamp-5 text-xl md:text-[clamp(1.375rem,6cqi,2.75rem)]" : name.length > 22 ? "line-clamp-4 text-[1.75rem] md:text-[clamp(1.625rem,9cqi,4.5rem)]" : "text-[2.25rem] md:text-[clamp(2.125rem,13cqi,6.5rem)]"
+                    }`}
+                  >
+                    {name}
+                  </span>
+                </NamedContent>
               </button>
               {/* Hermano del botón de elegir, no hijo: escuchar nunca elige. */}
               {item && !reveal ? (

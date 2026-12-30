@@ -100,8 +100,9 @@ The palette is a warm, darkened material world — ink-toned grounds with paper-
 - **VU Gold Hover** (#f2c866) — role: `primary-hover` · CSS: `--color-amber-hover`: A brighter lift on the primary accent for hover/pressed states.
 
 ### Secondary
-- **Vintage Teal** (#4a7c7c) — role: `secondary` · CSS: `--color-petrol`: A low-luminance teal evoking vintage hi-fi. Used for secondary status signals — success notices (`text-secondary-hover`), and reserved, rare emphasis where gold would shout.
+- **Vintage Teal** (#4a7c7c) — role: `secondary` · CSS: `--color-petrol`: A low-luminance teal evoking vintage hi-fi. Used for secondary status signals — success notices (`text-petrol-text`), and reserved, rare emphasis where gold would shout.
 - **Vintage Teal Hover** (#5b9494) — role: `secondary-hover` · CSS: `--color-petrol-hover`: Brighter teal for hover states on teal elements.
+- **Vintage Teal Text** (#6ba6a6) — role: `secondary-text` · CSS: `--color-petrol-text`: The only teal for text. The other two fall below 4.5:1 on ink and are for borders and fills.
 
 ### Neutral
 - **Ink** (#14120f) — role: `ink` · CSS: `--color-ink`: The page background — warm near-black, never `#000`. All surfaces rest on it.

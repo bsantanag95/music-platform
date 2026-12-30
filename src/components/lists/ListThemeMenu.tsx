@@ -109,6 +109,10 @@ export function ListThemeMenu({
     <div
       ref={menuRef}
       id={menuId}
+      // En el teléfono es una hoja modal fuera de los landmarks de la página.
+      role={sheet ? "dialog" : undefined}
+      aria-modal={sheet || undefined}
+      aria-labelledby={sheet ? titleId : undefined}
       className={
         sheet
           ? "fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-xl border-t border-ink-border bg-ink-surface px-2 pb-6 pt-2"

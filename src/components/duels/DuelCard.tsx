@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
+import { NamedContent } from "@/components/ui/NamedContent";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ListenMenu } from "@/components/listen/ListenMenu";
 import { PhotoCredits } from "./PhotoCredits";
@@ -218,7 +219,6 @@ function SideButton({ duel, side, pending, locked, onVote }: { duel: Duel; side:
     <button
       type="button"
       aria-pressed={chosen}
-      aria-label={result ? t("sideLabelResult", { name: view.name, percent: result.percent }) : t("sideLabel", { name: view.name })}
       onClick={() => onVote(side)}
       disabled={pending || locked}
       data-side={side}
@@ -226,24 +226,26 @@ function SideButton({ duel, side, pending, locked, onVote }: { duel: Duel; side:
       className="group relative flex w-full flex-1 items-end overflow-hidden text-left focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-amber disabled:cursor-wait data-[locked]:cursor-default"
       style={{ backgroundColor: view.color }}
     >
-      <SideImage view={view} entityType={duel.entityType} dimmed={other} />
-      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/80" />
-      <span className="relative flex w-full items-end justify-between gap-3 px-4 py-4">
-        <span className="min-w-0">
-          <span className="block truncate font-display text-2xl font-bold leading-tight text-white">
-            {view.name}
-            {chosen ? <span aria-hidden="true" className="text-amber"> ✓</span> : null}
+      <NamedContent name={result ? t("sideLabelResult", { name: view.name, percent: result.percent }) : t("sideLabel", { name: view.name })}>
+        <SideImage view={view} entityType={duel.entityType} dimmed={other} />
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/80" />
+        <span className="relative flex w-full items-end justify-between gap-3 px-4 py-4">
+          <span className="min-w-0">
+            <span className="block truncate font-display text-2xl font-bold leading-tight text-white">
+              {view.name}
+              {chosen ? <span aria-hidden="true" className="text-amber"> ✓</span> : null}
+            </span>
+            {view.artistName ? <span className="block truncate font-data text-xs text-white/80">{view.artistName}</span> : null}
+            {duel.viewerSide === null && !locked ? (
+              <span className="mt-1.5 block font-data text-[0.7rem] text-white/75 group-hover:text-amber">{t("tapToVote")}</span>
+            ) : null}
           </span>
-          {view.artistName ? <span className="block truncate font-data text-xs text-white/80">{view.artistName}</span> : null}
-          {duel.viewerSide === null && !locked ? (
-            <span className="mt-1.5 block font-data text-[0.7rem] text-white/75 group-hover:text-amber">{t("tapToVote")}</span>
-          ) : null}
+          {result ? <span className="shrink-0 font-display text-4xl font-bold tabular-nums text-white">{result.percent}%</span> : null}
         </span>
-        {result ? <span className="shrink-0 font-display text-4xl font-bold tabular-nums text-white">{result.percent}%</span> : null}
-      </span>
-      {result ? (
-        <span aria-hidden="true" className="absolute bottom-0 left-0 h-1 bg-amber transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${result.percent}%` }} />
-      ) : null}
+        {result ? (
+          <span aria-hidden="true" className="absolute bottom-0 left-0 h-1 bg-amber transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${result.percent}%` }} />
+        ) : null}
+      </NamedContent>
     </button>
   );
 }

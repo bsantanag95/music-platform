@@ -29,7 +29,7 @@ export const CONCERT_ROW_BUTTON =
 
 /** Campo de un formulario de concierto: sobre el fondo del diálogo, con el borde en rojo si el dato es inválido. */
 export const CONCERT_FIELD =
-  "w-full rounded border border-ink-border bg-ink px-2.5 py-2 font-body text-base text-paper transition-colors placeholder:text-paper-muted/70 hover:border-paper-muted/50 disabled:opacity-50 aria-[invalid=true]:border-danger sm:text-sm";
+  "w-full rounded border border-ink-border bg-ink px-2.5 py-2 font-body text-base text-paper transition-colors placeholder:text-paper-muted hover:border-paper-muted/50 disabled:opacity-50 aria-[invalid=true]:border-danger sm:text-sm";
 
 /** Etiqueta de un campo, con el campo debajo. */
 export const CONCERT_LABEL = "flex flex-col gap-1.5 font-data text-xs text-paper-muted";

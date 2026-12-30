@@ -101,7 +101,7 @@ function SliceNav({ siblings, className = "" }: { siblings: { label: string; lin
       <nav aria-label={siblings.label} className={`flex w-full flex-col gap-3 ${className}`}>
         {groups.map((group) => (
           <div key={group} className="flex flex-col gap-1">
-            <p className="font-data text-xs text-paper-muted/80">{group}</p>
+            <p className="font-data text-xs text-paper-muted">{group}</p>
             <ul aria-label={group} className="-mx-2.5 flex flex-wrap gap-1.5">
               {siblings.links
                 .filter((link) => link.group === group)

@@ -11,7 +11,7 @@ const [, ...RIVALS] = RIVAL_ALBUM.tracks as [string, string, string, string, str
 
 test("enfrenta dos discos canción por canción, empata, elige con cuál se queda, lo publica y se juega sin cuenta", async ({ page, browser }) => {
   await page.goto(es(seedPaths().albumPath));
-  await page.getByRole("link", { name: "Enfrentar con…" }).first().click();
+  await page.getByRole("link", { name: "VS: Enfrentar con…" }).first().click();
   await expect(page).toHaveURL(/\/es\/duels\/new\?a=release-group:/);
   const option = page.getByRole("button", { name: new RegExp(RIVAL_ALBUM.title) });
   await fillWhenHydrated(page.getByRole("main").getByRole("searchbox"), RIVAL_ALBUM.title, () => expect(option).toBeVisible({ timeout: 5_000 }));
@@ -89,7 +89,7 @@ test("enfrenta dos discos canción por canción, empata, elige con cuál se qued
 test("enfrenta dos artistas: por discos dice cuántos faltan; por canciones agrega una desde un disco y gana el artista", async ({ page }) => {
   const title = "Duelo de artistas E2E";
   await page.goto(es(seedPaths().artistPath));
-  await page.getByRole("link", { name: "Enfrentar con…" }).first().click();
+  await page.getByRole("link", { name: "VS: Enfrentar con…" }).first().click();
   await expect(page).toHaveURL(/\/es\/duels\/new\?a=artist:/);
   const option = page.getByRole("button", { name: new RegExp(RIVAL_ALBUM.artist) });
   await fillWhenHydrated(page.getByRole("main").getByRole("searchbox"), RIVAL_ALBUM.artist, () => expect(option).toBeVisible({ timeout: 5_000 }));

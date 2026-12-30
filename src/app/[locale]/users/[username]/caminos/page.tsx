@@ -70,7 +70,7 @@ async function ProfileCaminosPage({ params, searchParams }: PageProps) {
             <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
               {result.caminos.map((camino) => (
                 <li key={camino.id}>
-                  <CaminoProfileCard camino={camino} username={profile.username} canTrack={canTrack} />
+                  <CaminoProfileCard camino={camino} username={profile.username} canTrack={canTrack} headingLevel={2} />
                 </li>
               ))}
             </ul>

@@ -58,7 +58,7 @@ export function WelcomeShelf({ picked, busyIds, onRemove }: WelcomeShelfProps) {
             <li
               key={`empty-${index}`}
               aria-hidden="true"
-              className={`grid aspect-square place-items-center rounded-md border border-paper-muted/25 font-data text-xs text-paper-muted/60 ${
+              className={`grid aspect-square place-items-center rounded-md border border-paper-muted/25 font-data text-xs text-paper-muted ${
                 index >= SUGGESTED_MAX ? "border-dotted" : "border-dashed"
               }`}
             >

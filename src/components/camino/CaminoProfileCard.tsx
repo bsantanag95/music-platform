@@ -16,6 +16,7 @@ export function CaminoProfileCard({
   canTrack = true,
   className,
   showAudience = false,
+  headingLevel,
 }: {
   camino: CaminoProfileSummary;
   username: string;
@@ -24,6 +25,7 @@ export function CaminoProfileCard({
   className?: string;
   /** Vista del dueño: marca el Camino si no es público (redesign-owner-profile-phase2). */
   showAudience?: boolean;
+  headingLevel?: 2 | 3;
 }) {
   const t = useTranslations("camino");
 
@@ -35,6 +37,7 @@ export function CaminoProfileCard({
       itemCount={camino.itemCount}
       entityType="release-group"
       className={className}
+      headingLevel={headingLevel}
       meta={
         <>
           <span>{t("itemsCount", { count: camino.itemCount })}</span>

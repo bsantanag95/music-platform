@@ -1,8 +1,90 @@
-# Índice local de artistas y discos desde el volcado de MusicBrainz (estudio)
+# Índice local de artistas y discos desde el volcado de MusicBrainz
 
-Estudio de viabilidad del 2026-12-28, con medición sobre el volcado real del 2026-12-26. **No hay decisión tomada ni código
-en la app**: este documento reúne lo investigado y medido, y propone cómo seguir. Si se aprueba, la decisión irá en un ADR
-nuevo y el cambio, en OpenSpec.
+**Estado: fase 1 de 3 (2026-12-30, ADR 0105, cambio `add-mb-search-index-phase1`).** El índice se carga, se consulta y se evalúa, pero
+la búsqueda de la app todavía no lo usa. Lo construido y sus resultados están en la primera sección; el resto es el estudio previo del
+2026-12-28, que se conserva como se escribió.
+
+## Fase 1: lo construido y medido (2026-12-30)
+
+| Pieza | Dónde |
+| --- | --- |
+| Conexión opcional (`MB_INDEX_DATABASE_URL`), de solo lectura | `src/db/mb-index.ts` |
+| Consulta de artistas y discos, con la forma de la API de MusicBrainz | `src/services/musicbrainz-index/` |
+| Carga desde el volcado y cambio de una vez | `scripts/mb-index/run.ts` (guía en `06-operations/catalog-scripts.md`) |
+| Evaluación con respuesta conocida | `scripts/mb-index/eval/` |
+
+Tablas, en el esquema `mb_index` de su propia base (sin migraciones: cada carga las crea de nuevo):
+
+- `artist`: mbid, nombre, tipo, país, lugar y fechas de inicio y fin, aclaración, claves de búsqueda, discos y notoriedad (`signal`).
+- `artist_alias`: mbid del artista, clave y notoriedad; solo los alias que se buscan distinto del nombre.
+- `release_group`: mbid, título, tipos, fecha, crédito, claves de búsqueda, ediciones y notoriedad.
+- `meta`: fecha del volcado, de la carga y filas.
+
+### Aciertos
+
+Volcado `20261230-002619` (SHA-256 comprobado): 3 086 165 artistas, 489 347 alias y 4 760 358 discos. La evaluación no es la del estudio, cuyas
+listas no se guardaron: se rehízo con el mismo tamaño, y lo esperado se escribió antes de cargar.
+
+| Grupo | Primero | Entre 3 |
+| --- | --- | --- |
+| Artistas | 50 / 50 | 50 / 50 |
+| Discos | 28 / 29 | 29 / 29 |
+| Artista con título | 12 / 15 | 13 / 15 |
+| Erratas, artistas | 5 / 8 | 5 / 8 |
+| Erratas, discos | 2 / 8 | 2 / 8 |
+
+La regla de orden y la señal se ajustaron mirando estas mismas consultas: el resultado es optimista para consultas nuevas.
+
+La primera versión daba 48 y 16. Lo que más cambió los discos fue la regla de orden: `coverageLevel`, la de Álbumes, pone los discos de una banda
+llamada «Rumours» antes que el «Rumours» de Fleetwood Mac. Dejar que ahí decida la notoriedad subió de 16 a 27. Después se compararon las señales:
+
+| Señal del disco | Primero, de 29 | | Señal del artista (suma por disco) | Primero, de 50 |
+| --- | --- | --- | --- | --- |
+| `ln(1 + ediciones)` | 27 | | `ln(1 + ediciones)` | 48 |
+| `ln(1 + países)` | 20 | | **`ln(ediciones)`** | **50** |
+| `ln(1 + años)` | 28 | | `ln(1 + países)` o `ln(países)` | 48 |
+| ediciones + años | 27 | | `ln(1 + años)` | 48 |
+| **ediciones × años** | **28** | | `ln(años)` | 50 |
+
+Lo que sigue fallando:
+
+- «discovery» da primero el de Electric Light Orchestra y Mike Oldfield; Daft Punk, tercero.
+- «metallica black album» y «weezer blue album»: son apodos. El volcado trae alias de discos, que el índice no carga.
+- «radiohead» da primero *Pablo Honey* y no *OK Computer*, que se había anotado como esperado: es discutible que sea un fallo.
+- **Erratas, el punto débil.** Las letras cambiadas de sitio («bjrok», «shakria») no se parecen lo suficiente en trigramas. Y si existe algo con la
+  errata en el nombre («thriler», «rumors», «nirvanna»), los parecidos no se buscan.
+
+### Tiempos
+
+En la máquina de desarrollo, con otras tareas en marcha y los 128 MB de `shared_buffers` por defecto:
+
+| | p50 | p95 | Máximo |
+| --- | --- | --- | --- |
+| Artistas, repetida | 8 ms | 38–50 ms | 336 ms |
+| Discos, repetida | 16–17 ms | 36–47 ms | 53 ms |
+| Erratas en discos, repetida | 30–48 ms | 266–285 ms | 285 ms |
+| 20 búsquedas a la vez, sin pausa | 149–152 ms | 1,3 s | 1,6–2,1 s |
+
+- Con 20 a la vez salen de 45 a 57 búsquedas por segundo; la cola de MusicBrainz deja pasar una. El máximo roza los 2 s en que se corta la consulta.
+- Las más lentas son palabras muy comunes («mana», «a ha», «la»), que obligan a revisar miles de filas, y las erratas largas.
+- **No se midió en frío de verdad:** habría que reiniciar Postgres, que usaban otras tareas. La primera pasada tras cargar dio un p95 de 315 ms en artistas
+  y 73 ms en discos.
+
+### Tamaño y carga
+
+- **3,1 GB en total**: discos 2,3 GB, artistas 754 MB, alias 77 MB. Más que los 1,87 GB del estudio, porque cada disco guarda su crédito completo y una clave
+  con artista y título.
+- Cargar las tablas extraídas tardó de 19 a 28 min con la máquina ocupada (unos 3 min de copia y el resto de armado); el estudio midió 7 min.
+- El lector del `.tar.bz2` se comparó con las tablas extraídas solo en las cinco primeras del volcado real (idénticas), y entero con el volcado mínimo del smoke test. **No se
+  ha hecho una carga real completa con `--archive`.**
+
+### Qué queda
+
+1. **Fase 2:** usarlo en la búsqueda, con MusicBrainz cuando no encuentra nada. Hay que conciliar la regla de orden de Álbumes y Canciones (`coverageLevel`) con
+   la del índice.
+2. **Fase 3:** recarga programada, aviso si el índice envejece y costo en el proveedor elegido.
+
+# Estudio previo (2026-12-28)
 
 ## Por qué
 
@@ -189,7 +271,7 @@ mismas consultas.
 Límites de la medición: una máquina de desarrollo y una conexión, no carga concurrente. 79 consultas elegidas a mano. La
 caché caliente favorece al índice: en frío, la primera búsqueda lee del disco.
 
-## Recomendación y siguiente paso
+## Recomendación del estudio
 
 **Seguir con el índice reducido de artistas y discos.** Ocupa 1,9 GB, responde en milisegundos y ordena los discos mucho
 mejor que la API. La búsqueda dejaría de depender de la cola de MusicBrainz para artistas y discos.

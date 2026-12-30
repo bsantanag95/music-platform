@@ -31,7 +31,7 @@ export function ArtistTierCta({
   return (
     <aside className="flex flex-wrap items-center justify-between gap-4 rounded border border-ink-border bg-ink-surface p-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="font-display text-base text-paper">{ownTierListId ? t("ownTitle") : title}</h3>
+        <h2 className="font-display text-base text-paper">{ownTierListId ? t("ownTitle") : title}</h2>
         <p className="font-body text-sm text-paper-muted">{ownTierListId ? t("ownDescription") : description}</p>
       </div>
       {ownTierListId ? (

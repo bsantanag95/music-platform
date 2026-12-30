@@ -15,7 +15,7 @@ export function EmptyState({ title, description, action, compact = false }: Empt
         compact ? "px-5 py-8" : "px-6 py-12"
       }`}
     >
-      <h3 className="font-display text-lg text-paper">{title}</h3>
+      <h2 className="font-display text-lg text-paper">{title}</h2>
       <p className="max-w-sm font-body text-sm text-paper-muted">{description}</p>
       {action}
     </div>

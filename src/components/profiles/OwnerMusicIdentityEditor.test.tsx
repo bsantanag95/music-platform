@@ -42,7 +42,7 @@ function renderEditor(ui: ReactElement) {
 const group = (name: string) => screen.getByRole("group", { name: new RegExp(name) });
 const chip = (groupName: string, label: string) => within(group(groupName)).getByRole("button", { name: label });
 const addGenre = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
-  user.click(await screen.findByRole("button", { name: `Agregar ${name}` }));
+  user.click(await screen.findByRole("option", { name: `Agregar ${name}` }));
 const genreChip = (name: string) => screen.getByRole("button", { name: `Quitar ${name}` });
 const save = () => screen.getByRole("button", { name: "Guardar" });
 
@@ -141,14 +141,14 @@ describe("OwnerMusicIdentityEditor", () => {
     const user = userEvent.setup();
     renderEditor(<OwnerMusicIdentityEditor genreLabels={genreLabels} initial={empty} />);
 
-    await screen.findByRole("button", { name: "Agregar rock" });
+    await screen.findByRole("option", { name: "Agregar rock" });
     const search = screen.getByRole("combobox");
     await user.click(search);
     await user.keyboard("{ArrowDown}{Enter}");
 
     // El segundo resultado (rock) queda elegido y sale de las opciones.
     expect(screen.getByRole("button", { name: "Quitar Rock" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Agregar rock" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Agregar rock" })).toBeNull();
     expect(group("Géneros que me mueven")).toHaveTextContent("1 de 5");
   });
 

@@ -101,8 +101,18 @@ jobs:
   # (docs/06-operations/contract-testing.md). Misma BD efímera; el servidor de prueba es un build de producción sin
   # user agents externos, así que ningún flujo sale a internet.
   e2e:
+    name: e2e (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Dos partes a la vez, cada una con su base: la auditoría de accesibilidad tarda más que todos los flujos juntos.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: flujos
+            args: --grep-invert accesibilidad
+          - suite: accesibilidad
+            args: a11y
     services:
       postgres:
         image: postgres:18
@@ -134,16 +144,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm exec tsx src/db/migrate.ts
-      - run: pnpm run test:e2e
+      - run: pnpm run test:e2e ${{ matrix.args }}
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-evidencia
+          name: e2e-evidencia-${{ matrix.suite }}
           path: |
             e2e/.report
             e2e/.results
             e2e/.contracts
-          # Las dos carpetas empiezan con punto: sin esto la acción las descarta y no sube nada.
+            e2e/.a11y
+          # Las carpetas empiezan con punto: sin esto la acción las descarta y no sube nada.
           include-hidden-files: true
           retention-days: 7

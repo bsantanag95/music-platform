@@ -88,7 +88,7 @@ export function SessionsCard({ sessions: initial }: SessionsCardProps) {
                 <div className="flex flex-wrap items-center gap-2 font-display text-base text-paper">
                   <span className="truncate">{device}</span>
                   {item.current && (
-                    <span className="rounded-sm bg-petrol/20 px-1.5 py-0.5 font-data text-xs text-petrol-hover">
+                    <span className="rounded-sm bg-petrol/20 px-1.5 py-0.5 font-data text-xs text-petrol-text">
                       {t("settings.account.sessions.current")}
                     </span>
                   )}

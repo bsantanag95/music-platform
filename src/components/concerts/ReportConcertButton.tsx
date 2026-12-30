@@ -47,7 +47,7 @@ export function ReportConcertButton({ concertId }: { concertId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline"
+        className="-my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline"
       >
         {t("open")}
       </button>

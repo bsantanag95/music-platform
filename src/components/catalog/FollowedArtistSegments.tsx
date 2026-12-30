@@ -39,7 +39,7 @@ export function FollowedArtistSegments({
             }`}
           >
             {t(`segment.${segment}`)}{" "}
-            <span className={selected ? "text-amber/80" : "text-paper-muted/70"}>{counts[segment]}</span>
+            <span className={selected ? "text-amber/80" : "text-paper-muted"}>{counts[segment]}</span>
           </button>
         );
       })}

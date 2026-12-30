@@ -915,7 +915,7 @@ describe("FeedActivityList", () => {
       renderWithIntl(<FeedActivityList entries={[comment(), rating()]} dateSections />);
 
       const heading = screen.getByRole("heading", { level: 3, name: "Antes" });
-      expect(heading.closest("li")).toHaveAttribute("role", "presentation");
+      expect(heading.closest("li")).not.toHaveAttribute("role");
       // Las dos entradas de agosto caen en el mismo bloque: un solo encabezado.
       expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
     });
@@ -1181,7 +1181,7 @@ describe("bloques intercalados (redesign-activity-phase3)", () => {
     const items = [...container.querySelectorAll(":scope > ul > li")];
     expect(items).toHaveLength(7);
     expect(items[4]).toHaveTextContent("TIRA");
-    expect(items[4]).toHaveAttribute("role", "presentation");
+    expect(items[4]).not.toHaveAttribute("role");
     expect(items[4]).toHaveClass("lg:hidden");
   });
 

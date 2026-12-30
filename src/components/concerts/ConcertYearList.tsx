@@ -89,7 +89,7 @@ export function ConcertYearList({ entries, renderActions, showAudience = false, 
                         </span>
                       )}
                       {showAudience && entry.audience === "followers" && (
-                        <span title={t("audience.followers")} className="inline-flex text-paper-muted/70">
+                        <span title={t("audience.followers")} className="inline-flex text-paper-muted">
                           <ConcertAudienceIcon audience="followers" />
                           <span className="sr-only">{t("audience.followers")}</span>
                         </span>

@@ -68,7 +68,7 @@ export function AccountDataCard({
               <span className="truncate font-display text-base text-paper">{email}</span>
               <span
                 className={`rounded-sm px-1.5 py-0.5 font-data text-xs ${
-                  emailVerified ? "bg-petrol/20 text-petrol-hover" : "bg-amber/15 text-amber"
+                  emailVerified ? "bg-petrol/20 text-petrol-text" : "bg-amber/15 text-amber"
                 }`}
               >
                 {emailVerified ? t("settings.account.email.verified") : t("settings.account.email.unverified")}

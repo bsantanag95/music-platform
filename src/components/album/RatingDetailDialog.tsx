@@ -225,7 +225,7 @@ export function RatingDetailDialog({ open, onClose, target, own, onChange }: Rat
               disabled={pending}
               aria-pressed={own.isHighlighted ?? false}
               onClick={toggleHighlight}
-              className="font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
+              className="-my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
             >
               {own.isHighlighted ? t("unhighlight") : t("highlight")}
             </button>
@@ -233,7 +233,7 @@ export function RatingDetailDialog({ open, onClose, target, own, onChange }: Rat
               type="button"
               disabled={pending}
               onClick={() => setConfirmDelete(true)}
-              className="font-data text-xs text-danger underline-offset-2 hover:underline disabled:opacity-50"
+              className="-my-1 py-1 font-data text-xs text-danger underline-offset-2 hover:underline disabled:opacity-50"
             >
               {t("delete")}
             </button>

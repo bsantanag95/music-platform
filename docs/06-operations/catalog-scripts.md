@@ -202,6 +202,27 @@ discografía sincronizada; vuelve a recorrer el browse de MusicBrainz (una reque
 `--skip-browse` omite el recorrido; `--force` ignora la vigencia. Requiere `MUSICBRAINZ_USER_AGENT` y
 `WIKIMEDIA_USER_AGENT`. En simulación, la etapa 2 no ve las entidades nuevas (no se guardan).
 
+## `scripts/mb-index/run.ts`: índice de búsqueda de MusicBrainz
+
+Carga los nombres de todos los artistas y discos de MusicBrainz en una base aparte (`docs/03-data/musicbrainz-local-index.md`).
+No toca la base principal: escribe solo en `MB_INDEX_DATABASE_URL`, cuya base debe llevar `mbindex` en el nombre y se crea si falta.
+**La app todavía no lo consulta.**
+
+```bash
+# 1. Bajar mbdump.tar.bz2 (7,9 GB) y SHA256SUMS de https://data.metabrainz.org/pub/musicbrainz/data/fullexport/<LATEST>/
+curl -fLO -C - --retry 20 https://data.metabrainz.org/pub/musicbrainz/data/fullexport/<LATEST>/mbdump.tar.bz2   # se puede reanudar
+# 2. Cargar: comprueba la suma, lee el archivo una vez sin extraerlo y pone el índice en servicio al final
+npx tsx --env-file=.env scripts/mb-index/run.ts --archive <ruta>/mbdump.tar.bz2
+# 3. Evaluar aciertos y tiempos
+npx tsx --env-file=.env scripts/mb-index/eval/run.ts
+```
+
+- Necesita `lbzip2` (usa todos los núcleos) o `bzip2` (uno solo); `BZIP2_BIN` indica otra ruta.
+- Con las tablas ya extraídas, `--folder <carpeta>` evita descomprimir otra vez: sirve para ajustar el índice.
+- El índice anterior responde hasta el último momento. Si la carga falla, o trae menos del 95 % de las filas de antes, no se cambia nada.
+- `mbdump-derived.tar.bz2` se rechaza: su licencia no permite el uso comercial.
+- Dos cargas a la vez no se mezclan: la segunda termina sin hacer nada.
+
 ## `scripts/takedown-artist-photo.ts`
 
 **Retiro a pedido** de la foto de un artista: vacía la foto y su crédito y marca

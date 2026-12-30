@@ -217,12 +217,12 @@ export function DefaultAudienceSettings({ initialAudience }: DefaultAudienceSett
         </p>
       )}
       {saved && !saving && (
-        <p className="font-data text-xs text-petrol-hover" role="status">
+        <p className="font-data text-xs text-petrol-text" role="status">
           {t("edit.saved")}
         </p>
       )}
       {outcome && phase === "idle" && (
-        <p className="font-data text-xs text-petrol-hover" role="status">
+        <p className="font-data text-xs text-petrol-text" role="status">
           {outcome}
         </p>
       )}

@@ -38,7 +38,7 @@ export function AudienceIcon({ audience, className = "size-3" }: { audience: Dia
 
 const BADGE_TONE: Record<DiaryAudience, string> = {
   public: "border-ink-border text-paper-muted hover:text-paper",
-  followers: "border-petrol/50 text-petrol-hover hover:text-paper",
+  followers: "border-petrol/50 text-petrol-text hover:text-paper",
   private: "border-amber/40 text-amber hover:text-amber-hover",
 };
 
@@ -142,7 +142,7 @@ export function FavoriteActions({ favorite, busy, showBadge = true, onAudienceCh
           aria-label={t("actionsMenuLabel")}
           className="absolute right-0 top-full z-20 mt-1 min-w-48 rounded-lg border border-ink-border bg-ink-surface p-1"
         >
-          <p className="px-2.5 pb-1 pt-1.5 font-data text-[0.65rem] uppercase tracking-wide text-paper-muted/80">
+          <p className="px-2.5 pb-1 pt-1.5 font-data text-[0.65rem] uppercase tracking-wide text-paper-muted">
             {t("audienceLabel")}
           </p>
           {AUDIENCES.map((audience) => (

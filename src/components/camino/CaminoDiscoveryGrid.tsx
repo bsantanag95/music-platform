@@ -23,6 +23,7 @@ export async function CaminoDiscoveryGrid({ caminos, dense = false }: { caminos:
       <ListsGrid cols={3}>
         {caminos.map((camino) => (
           <ListCard
+            headingLevel={2}
             key={camino.id}
             dense
             href={caminoHref(camino)}
@@ -31,7 +32,7 @@ export async function CaminoDiscoveryGrid({ caminos, dense = false }: { caminos:
             itemCount={camino.itemCount}
             entityType="release-group"
             meta={<span>{t("ownedBy", { username: camino.owner.username })}</span>}
-            subMeta={<span className="text-petrol-hover">{t("trackingCount", { count: camino.trackingCount })}</span>}
+            subMeta={<span className="text-petrol-text">{t("trackingCount", { count: camino.trackingCount })}</span>}
           />
         ))}
       </ListsGrid>
@@ -51,7 +52,7 @@ export async function CaminoDiscoveryGrid({ caminos, dense = false }: { caminos:
             <span className="font-data text-xs text-paper-muted">
               {t("ownedBy", { username: camino.owner.username })}
             </span>
-            <span className="font-data text-xs text-petrol-hover">
+            <span className="font-data text-xs text-petrol-text">
               {t("trackingCount", { count: camino.trackingCount })}
             </span>
           </Link>

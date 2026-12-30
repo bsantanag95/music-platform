@@ -69,6 +69,8 @@ vi.mock("@/lib/api/want-to-listen", () => ({
 vi.mock("@/lib/api/client", () => ({ ApiError: mocks.ApiError }));
 
 // Sin `timeZone` en el proveedor de pruebas, el diario usa UTC (openspec: redesign-diary-page, D1).
+/** Lo que se ve, sin el texto para lectores de pantalla. */
+const visibleText = (node: Element | null) => Array.from(node?.querySelectorAll('[aria-hidden="true"]') ?? [], (part) => part.textContent).join("");
 const NO_FILTERS = { q: undefined, context: undefined, reaction: undefined, audience: undefined, timeZone: "UTC" };
 
 function renderWithQuery(ui: ReactElement) {
@@ -242,7 +244,7 @@ describe("DiaryActivityList", () => {
     const { container } = renderWithQuery(<DiaryActivityList initial={initial} />);
     const time = container.querySelector(`time[datetime="${liked.createdAt}"]`) as HTMLElement;
     // 15 de enero de 2026 (UTC) fue jueves
-    expect(time.textContent).toBe("15jue");
+    expect(visibleText(time)).toBe("15jue");
   });
 
   it("agrupa por mes y pide los filtros en la zona horaria del usuario", async () => {
@@ -257,7 +259,7 @@ describe("DiaryActivityList", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByRole("heading", { name: /septiembre de 2026/i })).toBeInTheDocument();
-    expect(container.querySelector("time")?.textContent).toBe("30mié");
+    expect(visibleText(container.querySelector("time"))).toBe("30mié");
     await waitFor(() => expect(mocks.getMyDiaryMonths).toHaveBeenCalledWith("America/Santiago"));
   });
 
@@ -293,8 +295,9 @@ describe("DiaryActivityList", () => {
     const { container } = renderWithQuery(<DiaryActivityList initial={initial} />);
     const time = container.querySelector("time");
     expect(time).toHaveAttribute("dateTime", liked.createdAt);
-    expect(time).toHaveAttribute("aria-label");
-    expect(time?.getAttribute("aria-label")).toMatch(/·/);
+    // `<time>` no admite `aria-label` (axe: aria-prohibited-attr): va como texto oculto.
+    expect(time).not.toHaveAttribute("aria-label");
+    expect(time?.querySelector(".sr-only")?.textContent).toMatch(/·/);
     expect(time?.getAttribute("title")).not.toBe("");
   });
 
@@ -321,7 +324,7 @@ describe("DiaryActivityList", () => {
   it("nunca muestra el mes dentro de una fila — solo en el encabezado del grupo", () => {
     renderWithQuery(<DiaryActivityList initial={initial} />);
     const list = screen.getByRole("list");
-    expect(within(list).queryByText(/ENE/i)).not.toBeInTheDocument();
+    expect(within(list).queryByText(/ENE/i, { ignore: ".sr-only" })).not.toBeInTheDocument();
   });
 
   it("3 o más escuchas sin nota consecutivas nunca se agrupan: cada una es su propia fila editable", () => {

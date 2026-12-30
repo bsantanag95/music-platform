@@ -32,7 +32,7 @@ function StateBadge({ state, t }: { state: CaminoDetail["state"]; t: ReturnType<
   }
   if (state === "complete") {
     return (
-      <span className="rounded-full border border-petrol/50 px-2 py-0.5 font-data text-[0.65rem] uppercase tracking-wider text-petrol">
+      <span className="rounded-full border border-petrol/50 px-2 py-0.5 font-data text-[0.65rem] uppercase tracking-wider text-petrol-text">
         {t("stateComplete")}
       </span>
     );
@@ -161,7 +161,7 @@ export function CaminoReadView({ camino, owner, tracking: initialTracking, track
               aria-pressed={tracking}
               className={`shrink-0 rounded border px-2.5 py-1 font-data text-xs transition-colors disabled:opacity-50 ${
                 tracking
-                  ? "border-petrol/50 text-petrol hover:border-petrol"
+                  ? "border-petrol/50 text-petrol-text hover:border-petrol"
                   : "border-ink-border text-paper-muted hover:border-paper hover:text-paper"
               }`}
             >

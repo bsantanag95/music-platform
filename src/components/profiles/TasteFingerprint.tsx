@@ -55,7 +55,7 @@ export async function TasteFingerprint({ fingerprint }: TasteFingerprintProps) {
 
   return (
     <section className="flex w-full max-w-2xl flex-col gap-6">
-      <h2 className="font-display text-xl text-paper">{t("fingerprint.heading")}</h2>
+      <h1 className="font-display text-xl text-paper">{t("fingerprint.heading")}</h1>
 
       {/* Curva de valoraciones */}
       <div className="flex flex-col gap-2">
@@ -233,7 +233,7 @@ function Ridge({
               </span>
             </span>
             {point.detail && (
-              <span className="truncate pl-35 font-body text-[0.6875rem] text-paper-muted/80 sm:pl-47">{point.detail}</span>
+              <span className="truncate pl-35 font-body text-[0.6875rem] text-paper-muted sm:pl-47">{point.detail}</span>
             )}
           </li>
         ))}

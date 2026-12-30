@@ -6,7 +6,7 @@ import { FavoriteActions } from "./FavoriteActions";
 import { favoriteTargetHref, formatFavoriteDate } from "./favorites-shared";
 import type { FavoritesRendererProps } from "./favorites-items-view";
 
-const HEAD = "px-2 py-1.5 text-left font-data text-[0.65rem] font-normal uppercase tracking-wide text-paper-muted/70";
+const HEAD = "px-2 py-1.5 text-left font-data text-[0.65rem] font-normal uppercase tracking-wide text-paper-muted";
 
 // Modo Índice como tabla (openspec: redesign-favorites-views): título (con el artista acreditado), fecha, y en la
 // vista propia la audiencia y las acciones, con las columnas alineadas entre filas. Los encabezados se ven desde

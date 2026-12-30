@@ -167,14 +167,14 @@ export const TuneTray = forwardRef<HTMLButtonElement, TuneTrayProps>(function Tu
           aria-expanded={open}
           aria-controls={id}
           // Nombre corto («Por afinar · 2»); el estado lo dice `aria-expanded` y la pista va como descripción.
-          aria-label={`${t("trayTitle")} · ${untuned}`}
           aria-describedby={hintId}
           onClick={() => onOpenChange(!open)}
           className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left"
         >
-          <span className="font-display text-sm font-medium text-paper">{t("trayTitle")}</span>
-          <span className="font-data text-xs tabular-nums text-paper-muted">{untuned}</span>
-          <span id={hintId} className="hidden font-data text-[0.7rem] text-paper-muted sm:inline">
+          <span className="sr-only">{`${t("trayTitle")} · ${untuned}`}</span>
+          <span aria-hidden className="font-display text-sm font-medium text-paper">{t("trayTitle")}</span>
+          <span aria-hidden className="font-data text-xs tabular-nums text-paper-muted">{untuned}</span>
+          <span id={hintId} aria-hidden className="hidden font-data text-[0.7rem] text-paper-muted sm:inline">
             {t("trayHint")}
           </span>
           <span aria-hidden className="ml-auto font-data text-[0.7rem] text-paper-muted">{open ? t("trayClose") : t("trayOpen")}</span>

@@ -87,7 +87,7 @@ export function RatingsScale({ total, counts, narrowed, scale, onOpenTray, trayI
                 style={{ backgroundColor: meanLevel.background, color: meanLevel.foreground }}
               >
                 <span className="text-4xl font-bold leading-none tracking-tight sm:text-5xl">{summary.mean}</span>
-                <span className="font-data text-xs opacity-70">/100</span>
+                <span className="font-data text-xs">/100</span>
               </span>
               <p className="font-data text-[0.7rem] leading-relaxed text-paper-muted">
                 <span aria-hidden>{t("scaleMean")}</span>
@@ -115,7 +115,7 @@ export function RatingsScale({ total, counts, narrowed, scale, onOpenTray, trayI
           {RULER_LABELS.map((value) => (
             <span
               key={value}
-              className="absolute bottom-1 -translate-x-1/2 font-data text-[0.6rem] text-paper-muted/70"
+              className="absolute bottom-1 -translate-x-1/2 font-data text-[0.6rem] text-paper-muted"
               style={{ left: `${value}%` }}
             >
               {value}
@@ -175,11 +175,11 @@ export function RatingsScale({ total, counts, narrowed, scale, onOpenTray, trayI
               key={level.id}
               data-testid="scale-level"
               data-level={level.id}
-              className={`flex min-w-0 flex-col gap-1 ${count === 0 ? "opacity-45" : ""}`}
+              className={`flex min-w-0 flex-col gap-1`}
             >
-              <span aria-hidden className="h-2 rounded-sm" style={{ backgroundColor: level.background }} />
+              <span aria-hidden className={`h-2 rounded-sm ${count === 0 ? "opacity-45" : ""}`} style={{ backgroundColor: level.background }} />
               <span className="sr-only">{t("scaleLevelA11y", { level: name, min: level.min, max: level.max, count })}</span>
-              <span aria-hidden className="truncate font-display text-xs text-paper">
+              <span aria-hidden className={`truncate font-display text-xs ${count === 0 ? "text-paper-muted" : "text-paper"}`}>
                 {name}
               </span>
               <span aria-hidden className="font-data text-[0.65rem] tabular-nums text-paper-muted">

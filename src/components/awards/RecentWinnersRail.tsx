@@ -135,7 +135,7 @@ export function RecentWinnersRail({ winners, personal }: { winners: RecentHeadli
                       {album?.title ?? unresolved?.title}
                     </span>
                     {credit ? <span className="block truncate font-data text-xs text-paper-muted">{credit}</span> : null}
-                    <span className="block truncate font-data text-[0.65rem] uppercase tracking-wide text-petrol">
+                    <span className="block truncate font-data text-[0.65rem] uppercase tracking-wide text-petrol-text">
                       {t("ceremonyTitle", { award: awardName(entry.awardSlug), year: entry.year })}
                     </span>
                   </span>

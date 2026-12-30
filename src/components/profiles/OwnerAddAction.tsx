@@ -48,7 +48,7 @@ export function OwnerAddAction({ kind }: { kind: OwnerAddKind }) {
         type="button"
         aria-label={t(`ownerAdd.${kind}Aria`)}
         onClick={() => setOpen(true)}
-        className="shrink-0 font-data text-xs text-amber transition-colors hover:text-amber-hover"
+        className="-my-1 shrink-0 py-1 font-data text-xs text-amber transition-colors hover:text-amber-hover"
       >
         <span aria-hidden="true">+ </span>
         {t(`ownerAdd.${kind}`)}

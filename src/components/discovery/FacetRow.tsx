@@ -37,7 +37,7 @@ export function FacetRow({ facet, scroll = false }: { facet: Facet; scroll?: boo
 
   return (
     <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
-      <span aria-hidden="true" className="w-12 shrink-0 font-data text-xs text-paper-muted/80">
+      <span aria-hidden="true" className="w-12 shrink-0 font-data text-xs text-paper-muted">
         {label}
       </span>
       <nav

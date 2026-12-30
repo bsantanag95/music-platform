@@ -22,3 +22,4 @@ e2e/.contracts/
 # Pruebas de carga (scripts/load, load/): ids sembrados y resultados de cada corrida
 /load/.data/
 /load/.results/
+e2e/.a11y/

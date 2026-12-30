@@ -31,6 +31,7 @@
 
   --color-petrol: #4a7c7c; /* acento secundario — hi-fi vintage */
   --color-petrol-hover: #5b9494;
+  --color-petrol-text: #6ba6a6; /* petróleo para texto: >= 4,5:1 también sobre su propio tinte; los otros dos son para bordes y fondos */
 
   --color-danger: #d96c5f;
 

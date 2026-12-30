@@ -82,7 +82,7 @@ export function ConnectionsToolbar({
                 }`}
               >
                 {t(`segment.${kind}.${value}`)}{" "}
-                <span className={selected ? "text-amber/80" : "text-paper-muted/70"}>{segmentCounts[value]}</span>
+                <span className={selected ? "text-amber/80" : "text-paper-muted"}>{segmentCounts[value]}</span>
               </button>
             );
           })}

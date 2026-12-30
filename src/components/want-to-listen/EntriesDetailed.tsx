@@ -45,10 +45,10 @@ export function EntriesDetailed({ entries, actions, priorityIds }: WantToListenR
                     facts(entry)
                   )}
                 </p>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-data text-[0.7rem] text-paper-muted/80">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-data text-[0.7rem] text-paper-muted">
                   <NotedAgo iso={entry.createdAt} prefix />
                   {journeyAdded ? (
-                    <span className="rounded-full border border-petrol/50 px-2 py-px text-petrol-hover">
+                    <span className="rounded-full border border-petrol/50 px-2 py-px text-petrol-text">
                       {t("journeyInProgress")}
                     </span>
                   ) : null}

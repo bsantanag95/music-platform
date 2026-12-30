@@ -1724,3 +1724,8 @@ atómicas desde `src/db/shared-limits.ts`.
   cuentas con cuadros en los mismos torneos fallaba con 23503: el trigger `fn_tournament_touch` actualiza un torneo ya actualizado en la
   transacción y Postgres vuelve a chequear la FK antes de que corra el `SET NULL` del cuadro de origen borrado. Diferida, se chequea al
   confirmar. Un origen inválido sigue fallando, al confirmar. `src/db/schema.ts` no puede expresarlo en `references` y lo anota en un comentario.
+
+## Fuera de esta base: el índice de búsqueda de MusicBrainz (ADR 0105)
+
+Vive en otra base (`MB_INDEX_DATABASE_URL`), sin migraciones ni tablas en `src/db/schema.ts`: cada carga lo crea de nuevo desde
+`scripts/mb-index/sql/`. Sus tablas están en `musicbrainz-local-index.md`.

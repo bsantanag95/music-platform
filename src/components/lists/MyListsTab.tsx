@@ -347,12 +347,11 @@ export function MyListsTab({
             </section>
           ) : null}
           {rest.length > 0 ? (
-            <section aria-labelledby={pinned.length > 0 ? "my-lists-all" : undefined} className="flex flex-col gap-3">
-              {pinned.length > 0 ? (
-                <h2 id="my-lists-all" className={SECTION_LABEL}>
-                  {t("allSection")}
-                </h2>
-              ) : null}
+            <section aria-labelledby="my-lists-all" className="flex flex-col gap-3">
+              {/* Sin fijadas no hay de qué distinguirlas: el rótulo queda solo para el orden de encabezados. */}
+              <h2 id="my-lists-all" className={pinned.length > 0 ? SECTION_LABEL : "sr-only"}>
+                {t("allSection")}
+              </h2>
               <ListsGrid cols="mine">{rest.map(card)}</ListsGrid>
             </section>
           ) : null}

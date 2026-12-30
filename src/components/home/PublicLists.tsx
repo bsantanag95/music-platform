@@ -85,7 +85,7 @@ async function CompactListRow({
         <div className="flex items-baseline justify-between gap-3">
           <Link
             href={listHref(username, entry.list.title, entry.list.id)}
-            className="min-w-0 truncate font-display text-sm text-paper transition-colors hover:text-amber"
+            className="-my-0.5 min-w-0 truncate py-0.5 font-display text-sm text-paper transition-colors hover:text-amber"
           >
             {entry.list.title}
           </Link>
@@ -99,7 +99,7 @@ async function CompactListRow({
           <UserHoverCard username={username}>
             <Link
               href={`/users/${encodeURIComponent(username)}`}
-              className="min-w-0 shrink truncate text-paper transition-colors hover:text-amber"
+              className="-mb-2.5 min-w-0 shrink truncate pb-2.5 text-paper transition-colors hover:text-amber"
             >
               {authorLabel}
             </Link>

@@ -55,7 +55,7 @@ export function ListRow({
         />
         <span className="flex min-w-0 flex-col gap-0.5">
           {entry.isOfficial ? (
-            <span className="mb-0.5 inline-flex w-fit items-center gap-1 rounded border border-petrol-hover/50 px-1.5 py-px font-data text-xs text-petrol-hover">
+            <span className="mb-0.5 inline-flex w-fit items-center gap-1 rounded border border-petrol-hover/50 px-1.5 py-px font-data text-xs text-petrol-text">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true" className="size-3">
                 <path d="M5 12.5 10 17.5 19 7" />
               </svg>

@@ -45,7 +45,7 @@ export function WantToListenTypeSegments({ value, onChange, counts }: WantToList
             }`}
           >
             {option.label}
-            <span className={selected ? "text-amber/80" : "text-paper-muted/70"}>{option.count}</span>
+            <span className={selected ? "text-amber/80" : "text-paper-muted"}>{option.count}</span>
           </button>
         );
       })}

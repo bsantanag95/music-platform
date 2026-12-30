@@ -35,7 +35,7 @@ export function ScoreChip({
       style={{ backgroundColor: level.background, color: level.foreground }}
     >
       {score}
-      <span className={`${sizes.scale} font-normal opacity-75`}>/100</span>
+      <span className={`${sizes.scale} font-normal`}>/100</span>
     </span>
   );
 }

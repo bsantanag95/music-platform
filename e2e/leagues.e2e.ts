@@ -47,7 +47,7 @@ test("crea una liga de artistas, vota un duelo de su jornada y pone un enlace pa
   await waitForHydration(sideA);
   await sideA.click();
   await expect(page.locator("[data-duel]")).toHaveAttribute("data-voted", "a");
-  await expect(sideA).toHaveAttribute("aria-label", /100 %|100%/);
+  await expect(sideA).toHaveAccessibleName(/100 %|100%/);
 
   // La tarjeta deja de estar ocupada cuando el voto ya llegó también a la página de la liga.
   await expect(page.locator("[data-duel]")).toHaveAttribute("aria-busy", "false");

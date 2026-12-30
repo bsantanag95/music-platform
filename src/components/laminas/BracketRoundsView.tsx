@@ -56,7 +56,7 @@ export function BracketRoundsView({
 
   function entrant(match: BracketMatch, id: string | null) {
     const item = id ? byId.get(id) : null;
-    if (!item) return <span className="block px-2 py-1.5 font-data text-xs text-paper-muted/60">{match.bye ? t("bye") : t("tbd")}</span>;
+    if (!item) return <span className="block px-2 py-1.5 font-data text-xs text-paper-muted">{match.bye ? t("bye") : t("tbd")}</span>;
     // Un pase directo no es una victoria: pasa sin jugar.
     const won = match.winner === item.id && !match.bye;
     const lost = match.winner !== null && !won && !match.bye;
@@ -65,11 +65,11 @@ export function BracketRoundsView({
     const content = (
       <>
         <span className="w-6 shrink-0 font-data text-[11px] text-paper-muted">{item.seed}</span>
-        <span className={`min-w-0 flex-1 truncate font-display text-sm ${won ? "text-amber" : "text-paper"}`}>{item.title}</span>
+        <span className={`min-w-0 flex-1 truncate font-display text-sm ${won ? "text-amber" : lost ? "text-paper-muted" : "text-paper"}`}>{item.title}</span>
         {status ? <span className="sr-only">, {status}</span> : null}
       </>
     );
-    const className = `flex w-full items-center gap-1.5 px-2 py-1.5 text-left ${lost ? "opacity-45" : ""}`;
+    const className = `flex w-full items-center gap-1.5 px-2 py-1.5 text-left`;
     return <span className={className}>{content}</span>;
   }
 

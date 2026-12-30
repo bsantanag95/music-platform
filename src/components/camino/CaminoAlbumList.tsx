@@ -209,7 +209,7 @@ export function CaminoAlbumList({
                     </span>
                   )}
                   {progressActions && album.listened && (
-                    <span className="shrink-0 font-data text-xs text-petrol">
+                    <span className="shrink-0 font-data text-xs text-petrol-text">
                       ✓ {t("selection.listened")}
                     </span>
                   )}
@@ -315,7 +315,7 @@ export function CaminoAlbumList({
                     {album.title}
                   </Link>
                   {album.artistName && (
-                    <span className="truncate font-data text-[0.65rem] text-paper-muted/80">
+                    <span className="truncate font-data text-[0.65rem] text-paper-muted">
                       {album.artistName}
                     </span>
                   )}
