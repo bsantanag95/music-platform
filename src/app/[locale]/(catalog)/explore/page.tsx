@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { AlbumRail } from "@/components/discovery/AlbumRail";
 import { topRatedRail } from "@/components/home/top-rated";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
 import { ReleaseTimetable } from "@/components/discovery/ReleaseTimetable";
@@ -13,7 +12,6 @@ import { PhotoCredits } from "@/components/duels/PhotoCredits";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { daysUntilRelease, releaseDateLabel } from "@/components/discovery/release-date-label";
 import { AwardsExploreSection } from "@/components/awards/AwardsExploreSection";
-import { HallOfFameExploreSection } from "@/components/awards/HallOfFameExploreSection";
 import { listHallOfFameClasses, listLatestCeremoniesByAward } from "@/services/awards/read";
 import { ExploreJumpNav } from "@/components/discovery/ExploreJumpNav";
 import { FilteredAlbumList } from "@/components/discovery/FilteredAlbumList";
@@ -65,6 +63,9 @@ interface ExplorePageProps {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ cruce?: string | string[]; proximos?: string; novedades?: string; decada?: string; anio?: string; familia?: string; genero?: string; tipo?: string; orden?: string; page?: string }>;
 }
+
+/** Filas de cada parte de Lanzamientos: el resto está en "Ver todo". */
+const EXPLORE_RELEASE_ROWS = 4;
 
 /** Primera letra en mayúscula según el idioma: los nombres de género van en minúscula en MusicBrainz. */
 function capitalize(text: string, locale: string): string {
@@ -399,9 +400,9 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     getExploreCross(parseCross(Array.isArray(raw.cruce) ? raw.cruce[0] : raw.cruce), families.sounds.map((bucket) => bucket.key)),
     albumArtistNames([explore.newReleases, explore.upcoming, explore.topRated, explore.popular.albums?.items ?? []].flat().map((album) => album.id)),
   ]);
-  // Cifra que ubica a cada disco en su riel, sobre la carátula: el promedio en "Mejor valorados" (estrellas o 1–100 a elección).
+  // La nota de cada disco de "Mejor valorados" (estrellas o 1–100 a elección) y su selector.
   const topRatedCommunity = await topRatedRail(explore.topRated);
-  const hasPopular = Boolean(explore.popular.albums || explore.popular.artists || explore.popular.songs);
+  const hasCommunity = Boolean(explore.popular.albums || explore.popular.artists || explore.popular.songs) || explore.topRated.length > 0;
   const familyLink = (bucket: FamilyBucket): FamilyLink => ({
     key: bucket.key,
     label: tGenres(`families.${bucket.key}`),
@@ -428,7 +429,7 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
   // Navegación rápida: una entrada por cada sección que se renderiza (mismos datos que cada sección usa para omitirse),
   // en el orden de la página.
   // Lanzamientos (openspec: redesign-explore-phase3): novedades y próximos como las dos partes del horario de Inicio, con la
-  // cuenta regresiva como estado de los próximos.
+  // cuenta regresiva como estado de los próximos. Una novedad no lleva estado: ya está publicada por definición.
   const toRelease = (section: HomeRelease["section"]) => (album: (typeof explore.newReleases)[number]): HomeRelease[] =>
     album.firstReleaseDate
       ? [
@@ -446,19 +447,19 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
   const releaseRows = [...explore.newReleases.flatMap(toRelease("recent")), ...explore.upcoming.flatMap(toRelease("upcoming"))];
   const releaseStatus = (release: HomeRelease) => {
     const days = release.section === "upcoming" ? daysUntilRelease(release.releaseDate) : undefined;
-    return days !== undefined
-      ? { label: t("countdown", { days }), tone: "upcoming" as const }
-      : { label: t("releasesPublished"), tone: "published" as const };
+    return days !== undefined ? { label: t("countdown", { days }), tone: "upcoming" as const } : null;
   };
   const jumpItems = [
     { id: "generos", label: t("jump.cross"), visible: cross !== null },
     { id: "escenas", label: t("jump.scenes"), visible: families.scenes.length + families.other.length > 0 },
     { id: "colecciones", label: t("jump.collections"), visible: explore.collections.length > 0 },
-    { id: "popular", label: t("jump.popular"), visible: hasPopular },
-    { id: "mejor-valorados", label: t("jump.topRated"), visible: explore.topRated.length > 0 },
+    { id: "comunidad", label: t("jump.community"), visible: hasCommunity },
     { id: "lanzamientos", label: t("jump.releases"), visible: releaseRows.length > 0 },
-    { id: "premios", label: t("jump.awards"), visible: recentCeremonies.length > 0 },
-    { id: "salon-de-la-fama", label: t("jump.hallOfFame", { count: hallClasses.length }), visible: hallClasses.length > 0 },
+    {
+      id: "premios",
+      label: recentCeremonies.length > 0 ? t("jump.awards") : t("jump.hallOfFame", { count: hallClasses.length }),
+      visible: recentCeremonies.length + hallClasses.length > 0,
+    },
   ].filter((item) => item.visible);
 
   return (
@@ -497,7 +498,8 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
       />
 
       {/* Colecciones en el mosaico de Inicio (ADR 0038, openspec: redesign-explore-phase2): las curadas a mano y las generadas por
-          plantilla mezcladas, hasta seis, con su familia como sello. Las demás, en "Ver todas". */}
+          plantilla mezcladas, hasta seis, con su familia como sello. Las demás, en "Ver todas",
+          también las que repetirían otra sección de esta página (redesign-explore-cross-phase2). */}
       {explore.collections.length > 0 ? (
         <section id="colecciones" aria-labelledby="explore-collections-heading" className="flex w-full flex-col gap-5">
           <SectionHeading
@@ -516,33 +518,29 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
         </section>
       ) : null}
 
-      {/* Popular ahora (openspec: explore-popular-now): justo después de Colecciones, como prueba de que hay gente usando la
-          plataforma. Reemplaza al antiguo riel "Más reseñados". */}
+      {/* Los cuatro rankings de la comunidad en una sección (openspec: redesign-explore-cross-phase2), después del catálogo. */}
       <PopularNow
         section={explore.popular}
-        heading={t("popularHeading")}
+        topRated={{
+          albums: explore.topRated,
+          stats: topRatedCommunity.stats,
+          actions: topRatedCommunity.headerActions,
+          description: t("topRatedDescription", { min: MIN_RATINGS_PER_ALBUM }),
+        }}
+        heading={t("communityHeading")}
         tabsLabel={t("popularTabsLabel")}
-        tabLabels={{ albums: t("popularTabs.albums"), artists: t("popularTabs.artists"), songs: t("popularTabs.songs") }}
+        tabLabels={{
+          albums: t("popularTabs.albums"),
+          artists: t("popularTabs.artists"),
+          songs: t("popularTabs.songs"),
+          topRated: t("topRatedHeading"),
+        }}
         windowDescription={(window) => t(`popularWindow.${window}`)}
+        onePerArtistLabel={t("onePerArtist")}
         peopleLabel={(count) => t("popularPeople", { count })}
         categoryLabels={categoryLabels}
         artistNames={railArtistNames}
-      />
-
-      {/* Las dos voces de la comunidad juntas (openspec: redesign-explore-phase3): Mejor valorados justo después de Popular. */}
-      <AlbumRail
-        layout="scroll"
-        headingSize="page"
-        id="mejor-valorados"
         authenticated={authenticated}
-        heading={t("topRatedHeading")}
-        description={t("topRatedDescription", { min: MIN_RATINGS_PER_ALBUM })}
-        albums={explore.topRated}
-        artistNames={railArtistNames}
-        stats={topRatedCommunity.stats}
-        headerActions={topRatedCommunity.headerActions}
-        categoryLabels={categoryLabels}
-        coverLabel={coverLabel}
       />
 
       {releaseRows.length > 0 ? (
@@ -558,6 +556,7 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
             labelledBy="explore-releases"
             partIds={{ recent: "novedades", upcoming: "proximos" }}
             status={releaseStatus}
+            visibleRows={EXPLORE_RELEASE_ROWS}
             seeAll={{
               recent: { href: "/explore?novedades=1", label: t("seeAll") },
               upcoming: { href: "/explore?proximos=1", label: t("seeAll") },
@@ -565,19 +564,12 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
             labels={{
               recent: t("newReleasesHeading"),
               upcoming: t("upcomingHeading"),
-              published: t("releasesPublished"),
-              upcomingBadge: t("upcomingHeading"),
-              showMore: (count) => t("releasesShowMore", { count }),
-              showLess: t("releasesShowLess"),
             }}
           />
         </section>
       ) : null}
 
-      <AwardsExploreSection ceremonies={recentCeremonies} />
-
-      <HallOfFameExploreSection halls={hallClasses} />
-
+      <AwardsExploreSection ceremonies={recentCeremonies} halls={hallClasses} />
     </main>
   );
 }

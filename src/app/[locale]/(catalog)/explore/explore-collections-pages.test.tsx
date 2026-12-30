@@ -76,7 +76,8 @@ const { ExploreCross } = await import("@/components/discovery/ExploreCross");
 const { FilteredAlbumList } = await import("@/components/discovery/FilteredAlbumList");
 const { SectionHeading } = await import("@/components/ui/SectionHeading");
 const { ReleaseTimetable } = await import("@/components/discovery/ReleaseTimetable");
-const { AlbumRail } = await import("@/components/discovery/AlbumRail");
+const { AwardsExploreSection } = await import("@/components/awards/AwardsExploreSection");
+const { listHallOfFameClasses, listLatestCeremoniesByAward } = await import("@/services/awards/read");
 
 /** Todos los elementos de `type` dentro del árbol devuelto por el componente. */
 function findAll(node: ReactNode, type: unknown, found: ReactElement[] = []): ReactElement[] {
@@ -174,7 +175,7 @@ describe("/explore: una sola sección de colecciones", () => {
     expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones"]);
   });
 
-  it("Popular ahora va después de Colecciones y la navegación rápida la enlaza solo si tiene contenido", async () => {
+  it("la sección de la comunidad va después de Colecciones y la navegación rápida la enlaza solo si tiene contenido", async () => {
     const popular = {
       albums: null,
       artists: { window: "month" as const, items: [{ id: "x", name: "Artista", photoUrl: null, people: 2 }] },
@@ -191,7 +192,7 @@ describe("/explore: una sola sección de colecciones", () => {
     const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
     const section = findAll(element, PopularNow)[0]!.props as { section: unknown };
 
-    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "popular"]);
+    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "comunidad"]);
     expect(section.section).toBe(popular);
     // Ya no hay un riel «Más reseñados».
     expect(nav.items.some((item) => item.id === "mas-resenados")).toBe(false);
@@ -714,23 +715,27 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
     const timetables = findAll(element, ReleaseTimetable);
     const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
 
-    expect(findAll(element, AlbumRail).map((rail) => (rail.props as { id: string }).id)).not.toContain("novedades");
     expect(timetables).toHaveLength(1);
     const props = timetables[0]!.props as {
       releases: { id: string; section: string }[];
       partIds: { recent: string; upcoming: string };
       seeAll: { recent: { href: string }; upcoming: { href: string } };
-      status: (release: { section: string; releaseDate: string }) => { label: string; tone: string };
+      status: (release: { section: string; releaseDate: string }) => { label: string; tone: string } | null;
+      visibleRows: number;
+      labels: { showMore?: unknown };
     };
     expect(props.releases.map((r) => [r.id, r.section])).toEqual([["n1", "recent"], ["u1", "upcoming"]]);
     expect(props.partIds).toEqual({ recent: "novedades", upcoming: "proximos" });
     expect(props.seeAll.upcoming.href).toBe("/explore?proximos=1");
-    expect(props.status({ section: "upcoming", releaseDate: soon }).tone).toBe("upcoming");
-    expect(props.status({ section: "recent", releaseDate: "2026-11-10" })).toEqual({ label: "releasesPublished", tone: "published" });
+    expect(props.status({ section: "upcoming", releaseDate: soon })?.tone).toBe("upcoming");
+    // Una novedad no lleva estado; cuatro filas y «Ver todo» como única salida (redesign-explore-cross-phase2).
+    expect(props.status({ section: "recent", releaseDate: "2026-11-10" })).toBeNull();
+    expect(props.visibleRows).toBe(4);
+    expect(props.labels.showMore).toBeUndefined();
     expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "lanzamientos"]);
   });
 
-  it("Mejor valorados va después de las colecciones", async () => {
+  it("Mejor valorados es una pestaña de la comunidad, no una sección, y basta para mostrarla", async () => {
     mocks.getExplorePage.mockResolvedValue({
       ...empty,
       collections: [collection("a1")],
@@ -742,6 +747,30 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
     const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
     const nav = findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string }[] };
 
-    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "mejor-valorados"]);
+    expect(nav.items.map((item) => item.id)).toEqual(["generos", "colecciones", "comunidad"]);
+    const community = findAll(element, PopularNow)[0]!.props as { topRated: { albums: { id: string }[]; stats: Record<string, unknown> } };
+    expect(community.topRated.albums.map((item) => item.id)).toEqual(["t1"]);
+    expect(community.topRated.stats).toHaveProperty("t1");
+  });
+
+  it("Premios y salones son una sola sección y una sola entrada de la barra; sin premios, la entrada nombra los salones", async () => {
+    const ceremony = { awardSlug: "grammy", year: 2026 } as never;
+    const hall = { awardSlug: "grammy-hall-of-fame", year: 2026, inductees: [] } as never;
+    const open = async () => {
+      const element = await ExplorePage({ params, searchParams: Promise.resolve({}) });
+      return {
+        items: (findAll(element, ExploreJumpNav)[0]!.props as { items: { id: string; label: string }[] }).items,
+        section: findAll(element, AwardsExploreSection)[0]!.props,
+      };
+    };
+
+    vi.mocked(listLatestCeremoniesByAward).mockResolvedValueOnce([ceremony]);
+    vi.mocked(listHallOfFameClasses).mockResolvedValueOnce([hall]);
+    const both = await open();
+    expect(both.items).toEqual([{ id: "premios", label: "jump.awards", visible: true }]);
+    expect(both.section).toEqual({ ceremonies: [ceremony], halls: [hall] });
+
+    vi.mocked(listHallOfFameClasses).mockResolvedValueOnce([hall]);
+    expect((await open()).items).toEqual([{ id: "premios", label: "jump.hallOfFame", visible: true }]);
   });
 });

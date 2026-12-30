@@ -46,7 +46,7 @@ interface AwardTileProps {
 /**
  * Título, crédito y carátula del ganador destacado de una ceremonia. Con el álbum resuelto en el catálogo, título y artista por
  * separado (el texto curado los junta: "Midnights — Taylor Swift"); sin resolver, el texto curado y su crédito. La comparten la
- * tarjeta y la fila de ceremonias de Explorar (`CeremonyRow`).
+ * tarjeta y la lista de premios de Explorar (`AwardList`).
  */
 export function headlineText(ceremony: LatestCeremony): { title: string | undefined; credit: string | null | undefined; backdrop: string | null } {
   const headline = ceremony.headline;

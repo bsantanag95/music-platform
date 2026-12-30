@@ -24,6 +24,27 @@ export const TEMPLATE_FAMILY: Record<string, CollectionFamily> = {
   "popular-month": "rankings",
 };
 
+/**
+ * Si la regla de cada plantilla ya tiene su propia sección en la portada de `/explore` (openspec: redesign-explore-cross-phase2, D3): ahí
+ * su colección repetiría la sección, así que la portada la deja fuera. Sigue en la página de colecciones, en el archivo y en Inicio. Toda
+ * plantilla lo declara (un test lo exige). El criterio es la plantilla, no la familia: una colección curada nunca se excluye.
+ */
+export const TEMPLATE_HAS_OWN_SECTION: Record<string, boolean> = {
+  "new-releases": true, // Lanzamientos
+  upcoming: true, // Lanzamientos
+  "grammy-winners": true, // Premios
+  "top-rated-quarter": true, // Lo que mueve a la comunidad
+  "popular-month": true, // Lo que mueve a la comunidad
+  anniversaries: false,
+  "genre-spotlight": false,
+  "one-per-decade": false,
+};
+
+/** Claves de las plantillas que la portada de `/explore` no muestra como colección. */
+export const OWN_SECTION_TEMPLATE_KEYS: readonly string[] = Object.keys(TEMPLATE_HAS_OWN_SECTION).filter(
+  (key) => TEMPLATE_HAS_OWN_SECTION[key],
+);
+
 export function isCollectionFamily(value: string | undefined | null): value is CollectionFamily {
   return (COLLECTION_FAMILIES as readonly string[]).includes(value ?? "");
 }

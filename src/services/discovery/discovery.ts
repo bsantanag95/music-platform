@@ -16,7 +16,8 @@ import { createTtlCache } from "@/lib/ttl-cache";
 import { ReleaseGroupCategorySchema, type ReleaseGroup, type ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { resolveArtistPortraitCovers } from "@/services/catalog/artist-portrait-covers";
 import { isCoverResolved } from "@/services/catalog/cover-resolution";
-import { COLLECTION_FAMILIES, type CollectionFamily } from "./collections/families";
+import { COLLECTION_FAMILIES, OWN_SECTION_TEMPLATE_KEYS, type CollectionFamily } from "./collections/families";
+import { leadArtistKey } from "./lead-artist";
 import { escapeLike } from "@/services/catalog/search/normalize";
 import { GENRE_FAMILIES, type FamilyAxis, type FamilyKey } from "@/services/genres/families";
 import { albumInFamily, albumInGenreTree, findStyleGenreBySlug, parseFamilyKey } from "@/services/genres/read";
@@ -232,6 +233,18 @@ export function featuredRailCondition(): SQL {
   ) as SQL;
 }
 
+/**
+ * Condición de la sección Colecciones de la portada de `/explore`: la del riel, sin las colecciones cuya plantilla ya tiene su propia
+ * sección en la misma página. Va en la consulta, antes del tope, para que no ocupen lugar.
+ */
+export function exploreCollectionsCondition(): SQL {
+  const own = sql.join(OWN_SECTION_TEMPLATE_KEYS.map((key) => sql`${key}`), sql`, `);
+  return and(
+    featuredRailCondition(),
+    sql`(${userListFeatured.source} <> 'template' or coalesce(${userListFeatured.templateKey}, '') not in (${own}))`,
+  ) as SQL;
+}
+
 interface FeaturedRow {
   id: string;
   title: string;
@@ -293,16 +306,21 @@ export async function listFeaturedCollections(): Promise<FeaturedCollection[]> {
 }
 
 /**
- * Riel de colecciones de `/explore` (openspec: unify-explore-collections, ADR 0038): un solo riel con las
+ * Colecciones de la portada de `/explore` (openspec: unify-explore-collections, ADR 0038): una sola secuencia con las
  * curadas y las generadas mezcladas, por `weight` desc y `rank` asc. Cómo se mantiene una colección no es
- * información para quien mira; lo que la distingue de las otras es su familia.
+ * información para quien mira; lo que la distingue de las otras es su familia. Sin las que repiten otra sección
+ * de la portada (`exploreCollectionsCondition`).
  */
-export async function listCollections(limit = COLLECTION_RAIL_LIMIT): Promise<FeaturedCollection[]> {
+export function listCollections(limit = COLLECTION_RAIL_LIMIT): Promise<FeaturedCollection[]> {
+  return readCollections(exploreCollectionsCondition(), limit);
+}
+
+async function readCollections(condition: SQL, limit: number): Promise<FeaturedCollection[]> {
   const rows = await db
     .select(featuredRowColumns)
     .from(userListFeatured)
     .innerJoin(userList, eq(userList.id, userListFeatured.listId))
-    .where(featuredRailCondition())
+    .where(condition)
     .orderBy(...featuredOrder())
     .limit(limit);
   return enrichFeatured(rows);
@@ -310,7 +328,7 @@ export async function listCollections(limit = COLLECTION_RAIL_LIMIT): Promise<Fe
 
 /** Todo lo vigente de `/explore/collections`, en una secuencia que la página agrupa por familia. */
 export async function listCollectionsHub(): Promise<CollectionsHub> {
-  return { collections: await listCollections(HUB_COLLECTION_LIMIT) };
+  return { collections: await readCollections(featuredRailCondition(), HUB_COLLECTION_LIMIT) };
 }
 
 /**
@@ -598,12 +616,34 @@ export async function listExploreFamilies(now: number = Date.now()): Promise<Fam
   return families.filter((f) => f.sceneArtists === null || f.sceneArtists >= MIN_ARTISTS_FOR_SCENE);
 }
 
+/** Ids del álbum mejor valorado de cada artista, entre los elegibles, con el mismo orden que `listTopRated`. */
+function bestRatedPerArtist(condition?: SQL): SQL {
+  return sql`
+    select s.id from (
+      select r.id, row_number() over (partition by ${leadArtistKey(sql`r.id`)} order by r.stars desc, r.people desc, r.id) as turn
+      from (
+        select ${releaseGroup.id} as id, avg(${rating.stars}) as stars, count(*) as people
+        from ${rating} inner join ${releaseGroup} on ${releaseGroup.id} = ${rating.releaseGroupId}
+        ${condition ? sql`where ${condition}` : sql.empty()}
+        group by ${releaseGroup.id}
+        having count(*) >= ${MIN_RATINGS_PER_ALBUM}
+      ) r
+    ) s
+    where s.turn = 1`;
+}
+
 /**
  * Mejor valorados: álbumes con ≥ `MIN_RATINGS_PER_ALBUM` valoraciones, por promedio
  * descendente. Devuelve `[]` (riel omitido) si hay menos de `MIN_ALBUMS_FOR_SECTION`
- * álbumes elegibles. `condition` (opcional, correlacionada con "release_group") acota el conjunto.
+ * álbumes elegibles. `condition` (opcional, correlacionada con "release_group") acota el conjunto. Con
+ * `onePerArtist` (la portada de Explorar) queda el mejor de cada artista, y el mínimo se cuenta después de descartar los demás.
  */
-export async function listTopRated(limit = RAIL_SIZE, condition?: SQL): Promise<TopRatedAlbum[]> {
+export async function listTopRated(
+  limit = RAIL_SIZE,
+  condition?: SQL,
+  { onePerArtist = false }: { onePerArtist?: boolean } = {},
+): Promise<TopRatedAlbum[]> {
+  const firstOfArtist = onePerArtist ? sql`${releaseGroup.id} in (${bestRatedPerArtist(condition)})` : undefined;
   const rows = await db
     .select({
       ...albumColumns,
@@ -612,7 +652,7 @@ export async function listTopRated(limit = RAIL_SIZE, condition?: SQL): Promise<
     })
     .from(rating)
     .innerJoin(releaseGroup, eq(releaseGroup.id, rating.releaseGroupId))
-    .where(and(isNotNull(rating.releaseGroupId), condition))
+    .where(and(isNotNull(rating.releaseGroupId), condition, firstOfArtist))
     .groupBy(releaseGroup.id)
     .having(sql`count(*) >= ${MIN_RATINGS_PER_ALBUM}`)
     .orderBy(sql`avg(${rating.stars}) desc`, sql`count(*) desc`, asc(releaseGroup.id))
@@ -740,7 +780,7 @@ export async function getExplorePage(): Promise<ExplorePage> {
     listExploreFamilies(),
     listSceneHighlights(),
     listFamilyPortraits(),
-    listTopRated(),
+    listTopRated(RAIL_SIZE, undefined, { onePerArtist: true }),
     listPopularSection(),
   ]);
   return { collections, newReleases, upcoming, decades, families, sceneHighlights, portraits, topRated, popular };

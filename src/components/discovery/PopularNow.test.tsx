@@ -1,11 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
 import type { PopularSection } from "@/services/discovery/discovery";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
+import { CommunityFormatSwitch, CommunityStat } from "@/components/ratings/community-format";
 import { PopularNow } from "./PopularNow";
 
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={`/es${href}`} {...rest}>
       {children}
@@ -28,13 +31,25 @@ const full: PopularSection = {
   songs: { window: "all", items: [{ id: "s", title: "Canción", artistName: "Zoe", coverThumbUrl: null, people: 1 }] },
 };
 
-const render = (section: PopularSection) =>
+type TopRated = ComponentProps<typeof PopularNow>["topRated"];
+const noTopRated: TopRated = { albums: [], stats: {}, description: "por promedio" };
+const topRated: TopRated = {
+  albums: [{ ...album("t", 0), avgStars: 4.5 }] as unknown as TopRated["albums"],
+  stats: { t: <CommunityStat averageStars={4.5} score={91} /> },
+  actions: <CommunityFormatSwitch />,
+  description: "por promedio",
+};
+const nothing: PopularSection = { albums: null, artists: null, songs: null };
+
+const render = (section: PopularSection, rated: TopRated = noTopRated) =>
   renderWithIntl(
     <PopularNow
       section={section}
-      heading="Popular ahora"
+      topRated={rated}
+      heading="Lo que mueve a la comunidad"
+      onePerArtistLabel="uno por artista"
       tabsLabel="Qué ver"
-      tabLabels={{ albums: "Álbumes", artists: "Artistas", songs: "Canciones" }}
+      tabLabels={{ albums: "Álbumes", artists: "Artistas", songs: "Canciones", topRated: "Mejor valorados" }}
       windowDescription={(window) => `ventana:${window}`}
       peopleLabel={(count) => `${count} personas`}
       categoryLabels={categoryLabels}
@@ -48,8 +63,8 @@ describe("PopularNow", () => {
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).toEqual(["Álbumes", "Artistas", "Canciones"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("ventana:month")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Popular ahora" })).toBeInTheDocument();
+    expect(screen.getByText("ventana:month uno por artista")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Lo que mueve a la comunidad" })).toBeInTheDocument();
   });
 
   it("la cifra de personas solo aparece desde 5", () => {
@@ -141,5 +156,69 @@ describe("PopularNow", () => {
 
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.getByText("ventana:quarter")).toBeInTheDocument();
+  });
+});
+
+describe("PopularNow: Mejor valorados como pestaña (openspec: redesign-explore-cross-phase2)", () => {
+  afterEach(() => {
+    window.location.hash = "";
+  });
+  const selected = () => screen.getAllByRole("tab").find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent;
+
+  it("con los cuatro rankings es la última pestaña, con su nota, su regla y el selector solo en su panel", () => {
+    render(full, topRated);
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Álbumes", "Artistas", "Canciones", "Mejor valorados"]);
+    expect(selected()).toBe("Álbumes");
+    expect(screen.queryByRole("group", { name: /formato/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Mejor valorados" }));
+
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getByText("por promedio uno por artista")).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: /Disco t/ })).toHaveTextContent("★ 4,5");
+    fireEvent.click(within(panel).getByRole("button", { name: /100/ }));
+    expect(within(panel).getByRole("link", { name: /Disco t/ })).toHaveTextContent("91");
+    // El formato es compartido por la página: se deja como estaba para los demás tests.
+    fireEvent.click(within(panel).getByRole("button", { name: /Estrellas/ }));
+  });
+
+  it("sola también se muestra, sin barra de pestañas", () => {
+    render(nothing, topRated);
+
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("list", { name: "Mejor valorados" })).toBeInTheDocument();
+  });
+
+  it("el enlace guardado #mejor-valorados abre su pestaña, al cargar y con la página ya abierta", () => {
+    window.location.hash = "#mejor-valorados";
+    const { container, unmount } = render(full, topRated);
+    expect(selected()).toBe("Mejor valorados");
+    expect(container.querySelector("#comunidad #mejor-valorados")).not.toBeNull();
+    unmount();
+
+    window.location.hash = "";
+    render(full, topRated);
+    expect(selected()).toBe("Álbumes");
+    window.location.hash = "#mejor-valorados";
+    act(() => void window.dispatchEvent(new HashChangeEvent("hashchange")));
+    expect(selected()).toBe("Mejor valorados");
+  });
+
+  it("sin ese ranking, el enlace llega a la sección con la primera pestaña; #popular también", () => {
+    window.location.hash = "#mejor-valorados";
+    const { container } = render(full);
+
+    expect(selected()).toBe("Álbumes");
+    expect(container.querySelector("#mejor-valorados")).not.toBeNull();
+    expect(container.querySelector("#popular")).not.toBeNull();
+  });
+
+  it("cada disco lleva el menú de acciones fuera de su enlace", () => {
+    render(full);
+
+    const menus = screen.getAllByRole("button", { name: /Disco [ab]/ });
+    expect(menus).toHaveLength(2);
+    for (const menu of menus) expect(menu.closest("a")).toBeNull();
   });
 });

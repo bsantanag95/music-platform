@@ -2356,7 +2356,7 @@ en el orden del riel y con las vencidas al final: `listId`, `title`, `source` (`
 (`curated` | `automatic`: grupo del panel de la consola, **no** un riel público —el riel es uno solo, ADR 0038),
 `templateKey`, `periodKey`, `family` (`ephemeris` | `awards` | `releases` | `discovery` | `rankings`),
 `rank`, `weight`, `startsAt`, `expiresAt`, `itemCount`, `orderable` (vigente o
-programada) y `status` (`in_rail` | `beyond_limit` | `scheduled` | `expired` | `withdrawn` | `hidden` |
+programada) y `status` (`in_rail` | `beyond_limit` | `own_section`: la portada no la muestra porque su regla ya tiene sección | `scheduled` | `expired` | `withdrawn` | `hidden` |
 `not_public` | `empty`). `status` se evalúa contra el **tope único** del riel, contando curadas y generadas juntas. `eligible` son las listas que se pueden destacar (`{ id, title }`): oficiales publicadas de
 `@exploracion`, de álbumes, públicas y visibles, aún sin fila destacada.
 

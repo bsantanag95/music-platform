@@ -116,6 +116,26 @@ describe("ReleaseTimetable en Explorar (openspec: redesign-explore-phase3)", () 
     expect(within(upcoming).queryByText("1")).not.toBeInTheDocument();
   });
 
+  it("con cuatro filas y sin texto de desplegable, muestra cuatro y ninguna forma de ver más que «Ver todo»; sin estado no deja hueco", () => {
+    const { container } = render(
+      <ReleaseTimetable
+        releases={Array.from({ length: 9 }, (_, i) => release(i + 1, "recent", i + 1))}
+        locale="es"
+        labels={{ recent: "Recientes", upcoming: "Próximos" }}
+        labelledBy="explore-releases"
+        visibleRows={4}
+        status={() => null}
+        seeAll={{ recent: { href: "/explore?novedades=1", label: "Ver todo" } }}
+      />,
+    );
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(container.querySelector("details")).toBeNull();
+    expect(screen.getByRole("link", { name: "Ver todo" })).toBeInTheDocument();
+    expect(screen.queryByText("Publicado")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Disco 9/ }).className).not.toContain("_auto]");
+  });
+
   it("sin opciones conserva los rótulos y la cifra de Inicio", () => {
     render(<ReleaseTimetable releases={both} locale="es" labels={labels} labelledBy="home-releases" />);
 

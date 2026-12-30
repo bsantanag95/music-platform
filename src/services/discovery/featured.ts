@@ -19,8 +19,8 @@ import { ApiError } from "@/lib/api/errors";
 import { requirePermissionForUser } from "@/services/auth/authorization";
 import { recordEditorialAction } from "@/services/lists/editorial";
 import { COLLECTION_RAIL_LIMIT, COLLECTION_REFRESH_DAYS, CURATOR_USERNAME } from "./constants";
-import { featuredRailCondition } from "./discovery";
-import { isCollectionFamily, type CollectionFamily } from "./collections/families";
+import { exploreCollectionsCondition } from "./discovery";
+import { isCollectionFamily, TEMPLATE_HAS_OWN_SECTION, type CollectionFamily } from "./collections/families";
 import { syncTemplate } from "./collections/sync";
 import { COLLECTION_TEMPLATES, findTemplate } from "./collections/templates";
 
@@ -30,6 +30,7 @@ const MAX_RANK = 32000;
 export type FeaturedStatus =
   | "in_rail"
   | "beyond_limit"
+  | "own_section"
   | "scheduled"
   | "expired"
   | "withdrawn"
@@ -91,7 +92,7 @@ export interface TemplateAdminRow {
 // --- Lecturas ---------------------------------------------------------------------------------
 
 /**
- * Ids de las listas que hoy muestra el riel de `/explore`: mismas condiciones, orden y tope que el riel público,
+ * Ids de las listas que hoy muestra la sección Colecciones de `/explore`: mismas condiciones, orden y tope que la portada,
  * sobre la secuencia completa. Desde el ADR 0038 hay un solo tope y los dos orígenes compiten por él.
  */
 async function railListIds(): Promise<Set<string>> {
@@ -99,7 +100,7 @@ async function railListIds(): Promise<Set<string>> {
     .select({ id: userList.id })
     .from(userListFeatured)
     .innerJoin(userList, eq(userList.id, userListFeatured.listId))
-    .where(featuredRailCondition())
+    .where(exploreCollectionsCondition())
     .orderBy(desc(userListFeatured.weight), asc(userListFeatured.rank), desc(userListFeatured.startsAt))
     .limit(COLLECTION_RAIL_LIMIT);
   return new Set(rows.map((row) => row.id));
@@ -145,6 +146,8 @@ export async function listFeaturedAdmin(): Promise<FeaturedAdminRow[]> {
     else if (row.audience !== "public") status = "not_public";
     else if (row.source === "curated" && (!row.isOfficial || row.officialWithdrawnAt)) status = "withdrawn";
     else if (Number(row.itemCount) === 0) status = "empty";
+    // La portada no la muestra porque repetiría otra sección: subirla de puesto no cambia nada, y "fuera del tope" lo sugeriría.
+    else if (row.source === "template" && row.templateKey && TEMPLATE_HAS_OWN_SECTION[row.templateKey]) status = "own_section";
     else status = inRail.has(row.listId) ? "in_rail" : "beyond_limit";
     return {
       listId: row.listId,

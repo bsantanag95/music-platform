@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { createTtlCache } from "@/lib/ttl-cache";
 import { POPULARITY_FIGURE_MIN, RAIL_SIZE, type PopularWindow } from "./constants";
+import { leadArtistKey } from "./lead-artist";
 
 export { POPULARITY_FIGURE_MIN, type PopularWindow };
 
@@ -144,10 +145,12 @@ export function gesturesOf(kind: PopularKind): SQL {
 /**
  * Puntuación por objetivo: un gesto por (persona, objetivo, tipo) —el más reciente—, la suma por persona con tope y la suma por
  * objetivo, con el número de personas y la actividad más reciente. Solo cuentas activas. `since` (ISO) acota los gestos a la ventana.
+ * `onePerArtist` (solo álbumes) deja el disco mejor puntuado de cada artista, antes del `limit`: con nueve discos de un artista arriba,
+ * recortar después dejaría la lista casi vacía aunque hubiera otros detrás.
  */
 export function popularityScoreQuery(
   kind: PopularKind,
-  options: { since?: string; until?: string; ids?: string[]; minPeople: number; limit?: number },
+  options: { since?: string; until?: string; ids?: string[]; minPeople: number; limit?: number; onePerArtist?: boolean },
 ): SQL {
   const since = options.since ? sql`and g.at >= ${options.since}::timestamptz` : sql``;
   const until = options.until ? sql`and g.at < ${options.until}::timestamptz` : sql``;
@@ -157,7 +160,7 @@ export function popularityScoreQuery(
       : sql``;
   const window = sql`${since} ${until} ${only}`;
   const limit = options.limit !== undefined ? sql`limit ${options.limit}` : sql``;
-  return sql`
+  const scored = sql`
     select p.target_id as "id", sum(p.person_score)::float as "score", count(*)::int as "people", max(p.last_at) as "lastAt"
     from (
       select d.user_id, d.target_id, least(sum(d.weight), ${POPULARITY_PERSON_CAP}) as person_score, max(d.at) as last_at
@@ -173,12 +176,29 @@ export function popularityScoreQuery(
     group by p.target_id
     having count(*) >= ${options.minPeople}
     order by sum(p.person_score) desc, count(*) desc, max(p.last_at) desc, p.target_id
+  `;
+  if (!options.onePerArtist) return sql`${scored} ${limit}`;
+  const order = sql`s."score" desc, s."people" desc, s."lastAt" desc, s."id"`;
+  return sql`
+    select s."id", s."score", s."people", s."lastAt"
+    from (
+      select s.*, row_number() over (partition by ${leadArtistKey(sql`s."id"`)} order by ${order}) as turn
+      from (${scored}) s
+    ) s
+    where s.turn = 1
+    order by ${order}
     ${limit}
   `;
 }
 
-async function scores(kind: PopularKind, since: string | undefined, minPeople: number, limit: number): Promise<PopularScore[]> {
-  const rows = (await db.execute(popularityScoreQuery(kind, { since, minPeople, limit }))) as unknown as {
+async function scores(
+  kind: PopularKind,
+  since: string | undefined,
+  minPeople: number,
+  limit: number,
+  onePerArtist = false,
+): Promise<PopularScore[]> {
+  const rows = (await db.execute(popularityScoreQuery(kind, { since, minPeople, limit, onePerArtist }))) as unknown as {
     id: string;
     score: number;
     people: number;
@@ -207,14 +227,15 @@ export async function popularPeopleOf(ids: string[], bounds: { start: string; en
 
 /**
  * Lo popular ahora de un tipo: el primer escalón de ventana (30 días, 90, siempre) que llega al mínimo del tipo. `null` si ninguno
- * llega (el tipo no se muestra).
+ * llega (el tipo no se muestra). Los álbumes son uno por artista, y el mínimo se cuenta después de descartar los demás: un artista
+ * muy escuchado agranda la ventana en vez de llenar la lista.
  */
 export async function popularNow(kind: PopularKind, now: Date = new Date()): Promise<PopularResult | null> {
   const min = POPULAR_MIN[kind];
   const limit = Math.max(POPULAR_LIMIT[kind], min);
   for (const step of POPULAR_WINDOWS) {
     const since = step.days === null ? undefined : new Date(now.getTime() - step.days * 24 * 3600 * 1000).toISOString();
-    const items = await scores(kind, since, step.minPeople, limit);
+    const items = await scores(kind, since, step.minPeople, limit, kind === "album");
     if (items.length >= min) return { window: step.window, items: items.slice(0, POPULAR_LIMIT[kind]) };
   }
   return null;

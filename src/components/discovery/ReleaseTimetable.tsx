@@ -4,16 +4,18 @@ import { albumHref } from "@/lib/catalog-links";
 import type { HomeRelease } from "@/services/home/home";
 import { formatReleaseDate } from "./release-dates";
 
-/** Filas visibles por parte; el resto queda dentro de «Ver N más», en la misma página. */
+/** Filas visibles por parte en Inicio; el resto queda dentro de «Ver N más», en la misma página. */
 export const TIMETABLE_VISIBLE = 6;
 
 export interface TimetableLabels {
   recent: string;
   upcoming: string;
-  published: string;
-  upcomingBadge: string;
-  showMore: (count: number) => string;
-  showLess: string;
+  /** Rótulos de estado, cuando no se pasa `status`. */
+  published?: string;
+  upcomingBadge?: string;
+  /** Texto del desplegable con el resto de filas. Sin él no hay desplegable: "Ver todo" es la salida. */
+  showMore?: (count: number) => string;
+  showLess?: string;
 }
 
 /** Estado de una fila: el texto y si va resaltado (próximo) o apagado (publicado). */
@@ -41,7 +43,7 @@ export function splitTimetable(releases: HomeRelease[]) {
 // sobre las carátulas. Seis filas por parte y el resto en un `<details>` nativo (sin JavaScript). El Inicio
 // con sesión sigue con `ReleaseRail`/`ReleaseSwitcher`. Explorar lo usa para su sección Lanzamientos
 // (openspec: redesign-explore-phase3) con la cuenta regresiva como estado, "Ver todo" por parte y las anclas
-// `novedades`/`proximos` en cada parte.
+// `novedades`/`proximos` en cada parte; desde redesign-explore-cross-phase2, con cuatro filas, sin desplegable y sin estado en las novedades.
 export function ReleaseTimetable({
   releases,
   locale,
@@ -50,18 +52,21 @@ export function ReleaseTimetable({
   status,
   seeAll,
   partIds,
+  visibleRows = TIMETABLE_VISIBLE,
 }: {
   releases: HomeRelease[];
   locale: string;
   labels: TimetableLabels;
   /** `id` del encabezado de la sección (prefijo de los `id` de cada parte). */
   labelledBy: string;
-  /** Estado de cada fila; por defecto, "Próximo" o "Publicado" según la parte. */
-  status?: (release: HomeRelease) => TimetableStatus;
+  /** Estado de cada fila (`null`: sin estado); por defecto, "Próximo" o "Publicado" según la parte. */
+  status?: (release: HomeRelease) => TimetableStatus | null;
   /** "Ver todo" de cada parte, en lugar de la cifra de filas de su encabezado. */
   seeAll?: { recent?: TimetableLink; upcoming?: TimetableLink };
   /** `id` de cada parte, para enlazarlas como anclas. */
   partIds?: { recent: string; upcoming: string };
+  /** Filas a la vista por parte. */
+  visibleRows?: number;
 }) {
   const { recent, upcoming } = splitTimetable(releases);
   const parts = [
@@ -74,8 +79,8 @@ export function ReleaseTimetable({
     <div className={`grid gap-10 ${parts.length === 2 ? "lg:grid-cols-2 lg:gap-14" : ""}`}>
       {parts.map((part) => {
         const headingId = `${labelledBy}-${part.key}`;
-        const visible = part.rows.slice(0, TIMETABLE_VISIBLE);
-        const rest = part.rows.slice(TIMETABLE_VISIBLE);
+        const visible = part.rows.slice(0, visibleRows);
+        const rest = labels.showMore ? part.rows.slice(visibleRows) : [];
         const link = seeAll?.[part.key];
         return (
           <section key={part.key} id={partIds?.[part.key]} aria-labelledby={headingId} className="flex min-w-0 scroll-mt-32 flex-col">
@@ -102,7 +107,7 @@ export function ReleaseTimetable({
             {rest.length > 0 ? (
               <details className="group">
                 <summary className="mt-1 inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md py-2 font-data text-sm text-paper-muted transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
-                  <span className="group-open:hidden">{labels.showMore(rest.length)}</span>
+                  <span className="group-open:hidden">{labels.showMore?.(rest.length)}</span>
                   <span className="hidden group-open:inline">{labels.showLess}</span>
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 transition-transform duration-150 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="m6 9 6 6 6-6" />
@@ -131,19 +136,20 @@ function Row({
   release: HomeRelease;
   locale: string;
   labels: TimetableLabels;
-  status?: (release: HomeRelease) => TimetableStatus;
+  status?: (release: HomeRelease) => TimetableStatus | null;
 }) {
-  const state: TimetableStatus = status
+  const state: TimetableStatus | null = status
     ? status(release)
     : release.section === "upcoming"
-      ? { label: labels.upcomingBadge, tone: "upcoming" }
-      : { label: labels.published, tone: "published" };
-  const upcoming = state.tone === "upcoming";
+      ? { label: labels.upcomingBadge ?? "", tone: "upcoming" }
+      : { label: labels.published ?? "", tone: "published" };
   return (
     <li>
       <Link
         href={albumHref(release.artist, release.title, release.id)}
-        className="group grid grid-cols-[4.5rem_2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 transition-colors hover:bg-ink-surface/60 sm:gap-4"
+        className={`group grid items-center gap-3 py-2.5 transition-colors hover:bg-ink-surface/60 sm:gap-4 ${
+          state ? "grid-cols-[4.5rem_2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[4.5rem_2.5rem_minmax(0,1fr)]"
+        }`}
       >
         <span className="font-data text-xs tabular-nums text-paper-muted">
           {formatReleaseDate(release.releaseDate, locale)}
@@ -155,13 +161,15 @@ function Row({
           </span>
           <span className="truncate font-body text-sm text-paper-muted">{release.artist}</span>
         </span>
-        <span
-          className={`rounded px-1.5 py-0.5 font-data text-[11px] ${
-            upcoming ? "bg-amber/15 text-amber" : "bg-ink-surface text-paper-muted"
-          }`}
-        >
-          {state.label}
-        </span>
+        {state ? (
+          <span
+            className={`rounded px-1.5 py-0.5 font-data text-[11px] ${
+              state.tone === "upcoming" ? "bg-amber/15 text-amber" : "bg-ink-surface text-paper-muted"
+            }`}
+          >
+            {state.label}
+          </span>
+        ) : null}
       </Link>
     </li>
   );

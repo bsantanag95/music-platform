@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { CeremonyPage, HallOfFameClass, NominationView } from "@/services/awards/read";
+import type { CeremonyPage, HallOfFameClass, LatestCeremony, NominationView } from "@/services/awards/read";
+import { AwardsExploreSection } from "./AwardsExploreSection";
 import { HallOfFameClassView } from "./HallOfFameClassView";
-import { HallOfFameExploreSection } from "./HallOfFameExploreSection";
 import { HallOfFameLatestRail } from "./HallOfFameLatestRail";
 import { HallOfFameTile, HallOfFameTileGrid, tileCovers } from "./HallOfFameTile";
 
@@ -167,24 +167,37 @@ const registry = (over: Partial<HallOfFameClass> = {}): HallOfFameClass =>
     ...over,
   });
 
-describe("HallOfFameExploreSection", () => {
-  it("no se renderiza sin clases cerradas", () => {
-    const { container } = renderWithIntl(<HallOfFameExploreSection halls={[]} />);
-    expect(container).toBeEmptyDOMElement();
+describe("AwardsExploreSection: la parte de los salones (openspec: redesign-explore-cross-phase2)", () => {
+  const grammy: LatestCeremony = { awardSlug: "grammy", year: 2026, edition: 68, heldOn: "2026-02-01", voting: null, years: [2026], headline: null };
+
+  it("con premios y salones, una sección con las dos partes, cada una con su «Ver todos», y las tarjetas una sobre otra", () => {
+    const { container } = renderWithIntl(<AwardsExploreSection ceremonies={[grammy]} halls={[hall(), registry()]} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Premios y Salones de la Fama" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Premios", "Salones de la Fama"]);
+    expect(screen.getAllByRole("link", { name: "Ver todos" }).map((a) => a.getAttribute("href"))).toEqual(["/awards", "/hall-of-fame"]);
+    expect(container.querySelectorAll("section#premios")).toHaveLength(1);
+    expect(container.querySelectorAll("#premios section#salon-de-la-fama li")).toHaveLength(2);
+    expect(container.querySelector("#salon-de-la-fama ul")?.className).not.toContain("md:grid-cols-2");
+  });
+
+  it("solo con premios se titula «Premios» y no hay parte de los salones", () => {
+    const { container } = renderWithIntl(<AwardsExploreSection ceremonies={[grammy]} halls={[]} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Premios" })).toBeInTheDocument();
+    expect(container.querySelector("#salon-de-la-fama")).toBeNull();
   });
 
   it("con un salón: ancla, encabezado en singular, una tarjeta y «Ver todos» al índice de salones", () => {
-    const { container } = renderWithIntl(<HallOfFameExploreSection halls={[hall()]} />);
-    expect(container.querySelector("section#salon-de-la-fama")).not.toBeNull();
+    const { container } = renderWithIntl(<AwardsExploreSection ceremonies={[]} halls={[hall()]} />);
+    expect(container.querySelector("section#premios #salon-de-la-fama")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Salón de la Fama" })).toBeInTheDocument();
     expect(container.querySelectorAll("li")).toHaveLength(1);
     expect(screen.getByRole("link", { name: /Ver todos/ })).toHaveAttribute("href", "/hall-of-fame");
   });
 
   it("con dos salones: encabezado en plural y una tarjeta por salón que abre su clase más reciente", () => {
-    const { container } = renderWithIntl(<HallOfFameExploreSection halls={[hall(), registry()]} />);
+    const { container } = renderWithIntl(<AwardsExploreSection ceremonies={[]} halls={[hall(), registry()]} />);
     expect(screen.getByRole("heading", { name: "Salones de la Fama" })).toBeInTheDocument();
-    expect(container.querySelectorAll("section#salon-de-la-fama > ul > li")).toHaveLength(2);
+    expect(container.querySelectorAll("#salon-de-la-fama > ul > li")).toHaveLength(2);
     expect(screen.getByRole("link", { name: /Salón de la Fama de los Grammy/ })).toHaveAttribute(
       "href",
       "/hall-of-fame/grammy-hall-of-fame/2026",
@@ -196,13 +209,13 @@ describe("HallOfFameExploreSection", () => {
   });
 
   it("no lista las incorporaciones de la clase: eso es de su página", () => {
-    renderWithIntl(<HallOfFameExploreSection halls={[hall()]} />);
+    renderWithIntl(<AwardsExploreSection ceremonies={[]} halls={[hall()]} />);
     expect(screen.queryByText("Orange Blossom Special — The Rouse Brothers")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /OK Computer/ })).not.toBeInTheDocument();
   });
 
   it("en inglés usa los textos en inglés", () => {
-    renderWithIntl(<HallOfFameExploreSection halls={[hall(), registry()]} />, "en");
+    renderWithIntl(<AwardsExploreSection ceremonies={[]} halls={[hall(), registry()]} />, "en");
     expect(screen.getByRole("heading", { name: "Halls of Fame" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /National Recording Registry/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /See all/ })).toBeInTheDocument();

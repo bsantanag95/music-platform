@@ -49,12 +49,20 @@ describe("FeaturedPanel", () => {
     expect(screen.getByText("Primera")).toBeInTheDocument();
     expect(screen.getByText("En el riel")).toBeInTheDocument();
     expect(screen.getByText("Fuera del riel: lista retirada")).toBeInTheDocument();
-    expect(screen.getByText("1 de 10 tarjetas en el riel ahora")).toBeInTheDocument();
+    expect(screen.getByText("1 de 6 tarjetas en el riel ahora")).toBeInTheDocument();
     // Un solo orden para todo el riel: ya no hay un bloque por origen (ADR 0038).
     expect(screen.queryByRole("heading", { name: "Selección editorial" })).toBeNull();
     expect(screen.getByText(/Un solo orden para todo el riel/)).toBeInTheDocument();
     // El origen de cada fila sigue visible: es lo que dice qué sobreescribe la próxima corrida.
     expect(screen.getAllByText(/Curada/).length).toBeGreaterThan(0);
+  });
+
+  it("una colección con sección propia lo dice y no cuenta para el tope", () => {
+    const own = row(B, "Novedades esenciales", { source: "template", templateKey: "new-releases", periodKey: "evergreen", status: "own_section" });
+    renderWithIntl(<FeaturedPanel initial={{ ...initial, featured: [own, row(A, "Primera")] }} canPublish />);
+
+    expect(screen.getByText("Tiene su propia sección en Explorar")).toBeInTheDocument();
+    expect(screen.getByText("1 de 6 tarjetas en el riel ahora")).toBeInTheDocument();
   });
 
   it("sin permiso de publicar es de solo lectura", () => {
@@ -140,7 +148,7 @@ describe("FeaturedPanel", () => {
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((item) => item.querySelector("h3")?.textContent)).toEqual(["Debuts", "Cumplen años", "Grammy"]);
     // El tope se cuenta sobre todo el riel, no por origen.
-    expect(screen.getByText("2 de 10 tarjetas en el riel ahora")).toBeInTheDocument();
+    expect(screen.getByText("2 de 6 tarjetas en el riel ahora")).toBeInTheDocument();
     // Cada fila dice su origen y su familia.
     expect(within(rows[0]!).getByText(/Curada/)).toBeInTheDocument();
     expect(within(rows[1]!).getByText(/Automática/)).toBeInTheDocument();

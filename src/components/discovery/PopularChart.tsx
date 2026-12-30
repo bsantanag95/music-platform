@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { AppImage } from "@/components/ui/AppImage";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
@@ -13,8 +14,8 @@ export interface PopularChartItem {
   meta?: string | null;
   /** Foto del artista (redonda) o carátula (cuadrada). */
   image: { src: string | null; shape: "round" | "square" };
-  /** "12 personas", solo desde el umbral; sin cifra por debajo. */
-  figure?: string;
+  /** "12 personas" (solo desde el umbral; sin cifra por debajo) o la nota de la comunidad. */
+  figure?: ReactNode;
 }
 
 function Picture({ item, className, sizes }: { item: PopularChartItem; className: string; sizes: string }) {

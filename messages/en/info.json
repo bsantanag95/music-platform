@@ -282,7 +282,7 @@
         "title": "What the community contributes",
         "paragraphs": [
           "Ratings, reviews, comments, lists and genre votes belong to the people who write them: they are not data from an external source or opinions of {appName}.",
-          "Averages and rankings (for example “Top rated” or “Popular now”) are calculated only from the activity of this community. They reflect the people who take part here, which is a small sample and not representative of the general public.",
+          "Averages and rankings (for example “Top rated” or the popular albums in Explore) are calculated only from the activity of this community. They reflect the people who take part here, which is a small sample and not representative of the general public.",
           "The featured collections in Explore are put together by hand by the team or generated automatically from templates (for example, by decade or genre) using this same data."
         ]
       },

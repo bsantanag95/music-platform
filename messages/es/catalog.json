@@ -1,12 +1,13 @@
 {
   "explore": {
     "navLabel": "Explorar",
-    "pageTitle": "Explorar álbumes",
+    "pageTitle": "Explorar",
     "heading": "Explorar",
     "newReleasesHeading": "Novedades",
     "topRatedHeading": "Mejor valorados",
-    "popularHeading": "Popular ahora",
+    "communityHeading": "Lo que mueve a la comunidad",
     "popularTabsLabel": "Qué ver",
+    "onePerArtist": "Un disco por artista.",
     "popularPeople": "{count, plural, one {# persona} other {# personas}}",
     "popularTabs": {
       "albums": "Álbumes",
@@ -14,7 +15,7 @@
       "songs": "Canciones"
     },
     "popularWindow": {
-      "month": "Lo que más se escucha, valora y guarda en la comunidad este mes.",
+      "month": "Lo que más se escucha, valora y guarda en la comunidad en los últimos 30 días.",
       "quarter": "Lo que más se escucha, valora y guarda en la comunidad en los últimos 3 meses.",
       "all": "Lo que más se ha escuchado, valorado y guardado en la comunidad desde el principio."
     },
@@ -56,24 +57,23 @@
     "countdown": "{days, plural, =0 {Hoy} =1 {Mañana} other {En # días}}",
     "jump": {
       "label": "En esta página",
-      "popular": "Popular",
+      "community": "Comunidad",
       "collections": "Colecciones",
       "awards": "Premios",
       "hallOfFame": "{count, plural, one {Salón de la Fama} other {Salones de la Fama}}",
-      "topRated": "Mejor valorados",
       "releases": "Lanzamientos",
       "cross": "Género y década",
       "scenes": "Escenas"
     },
     "collectionsHeading": "Colecciones",
-    "collectionsDescription": "Recorridos por el catálogo: efemérides, premios, rankings y hallazgos.",
+    "collectionsDescription": "Recorridos por el catálogo: efemérides, géneros y hallazgos.",
     "seeAllCollections": "Ver todas",
     "collectionFamilies": {
       "ephemeris": "Efemérides",
       "awards": "Premios",
       "releases": "Lanzamientos",
       "discovery": "Descubrimiento",
-      "rankings": "Más valorados"
+      "rankings": "Rankings"
     },
     "collectionsHub": {
       "pageTitle": "Colecciones",
@@ -95,7 +95,7 @@
       "awards": "Discos premiados en las ceremonias que sigue la plataforma.",
       "releases": "Lo nuevo y lo que viene en el catálogo.",
       "discovery": "Hallazgos para salir de lo de siempre.",
-      "rankings": "Los discos que la comunidad valora más alto."
+      "rankings": "Los discos que más mueven a la comunidad: los más populares y los mejor valorados."
     },
     "collectionContext": {
       "anniversary": "{years, plural, one {Cumple # año} other {Cumple # años}} · {date}",
@@ -142,9 +142,6 @@
     "beforeDecade": "Antes de {year}",
     "releasesHeading": "Lanzamientos",
     "releasesDescription": "Lo que salió en los últimos {recent} días y lo que sale en los próximos {upcoming} días.",
-    "releasesPublished": "Publicado",
-    "releasesShowMore": "{count, plural, one {Ver # más} other {Ver # más}}",
-    "releasesShowLess": "Ver menos",
     "crossTitle": "Explora <em>{sound}</em> de los <em>{decade}</em>",
     "crossTitleAll": "Explora <em>{sound}</em> de todas las épocas",
     "crossSounds": "Género",

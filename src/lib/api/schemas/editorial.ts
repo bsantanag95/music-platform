@@ -38,6 +38,7 @@ export const EditorialListsResponseSchema = z.object({ lists: z.array(EditorialL
 export const FeaturedStatusSchema = z.enum([
   "in_rail",
   "beyond_limit",
+  "own_section",
   "scheduled",
   "expired",
   "withdrawn",

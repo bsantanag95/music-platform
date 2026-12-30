@@ -1,12 +1,13 @@
 {
   "explore": {
     "navLabel": "Explore",
-    "pageTitle": "Explore albums",
+    "pageTitle": "Explore",
     "heading": "Explore",
     "newReleasesHeading": "New releases",
     "topRatedHeading": "Top rated",
-    "popularHeading": "Popular now",
+    "communityHeading": "What moves the community",
     "popularTabsLabel": "Show",
+    "onePerArtist": "One album per artist.",
     "popularPeople": "{count, plural, one {# person} other {# people}}",
     "popularTabs": {
       "albums": "Albums",
@@ -14,7 +15,7 @@
       "songs": "Songs"
     },
     "popularWindow": {
-      "month": "What the community is listening to, rating and saving most this month.",
+      "month": "What the community has listened to, rated and saved most in the last 30 days.",
       "quarter": "What the community has listened to, rated and saved most in the last 3 months.",
       "all": "What the community has listened to, rated and saved most since the start."
     },
@@ -56,24 +57,23 @@
     "countdown": "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
     "jump": {
       "label": "On this page",
-      "popular": "Popular",
+      "community": "Community",
       "collections": "Collections",
       "awards": "Awards",
       "hallOfFame": "{count, plural, one {Hall of Fame} other {Halls of Fame}}",
-      "topRated": "Top rated",
       "releases": "Releases",
       "cross": "Genre and decade",
       "scenes": "Scenes"
     },
     "collectionsHeading": "Collections",
-    "collectionsDescription": "Ways through the catalog: anniversaries, awards, rankings and finds.",
+    "collectionsDescription": "Ways through the catalog: anniversaries, genres and finds.",
     "seeAllCollections": "See all",
     "collectionFamilies": {
       "ephemeris": "Anniversaries",
       "awards": "Awards",
       "releases": "Releases",
       "discovery": "Discovery",
-      "rankings": "Top rated"
+      "rankings": "Rankings"
     },
     "collectionsHub": {
       "pageTitle": "Collections",
@@ -95,7 +95,7 @@
       "awards": "Albums awarded at the ceremonies the platform follows.",
       "releases": "What is new and what is coming in the catalog.",
       "discovery": "Finds to step outside the usual.",
-      "rankings": "The albums the community rates highest."
+      "rankings": "The albums that move the community most: the most popular and the top rated."
     },
     "collectionContext": {
       "anniversary": "{years, plural, one {Turns # year old} other {Turns # years old}} · {date}",
@@ -142,9 +142,6 @@
     "beforeDecade": "Before {year}",
     "releasesHeading": "Releases",
     "releasesDescription": "What came out in the last {recent} days and what comes out in the next {upcoming} days.",
-    "releasesPublished": "Out",
-    "releasesShowMore": "{count, plural, one {Show # more} other {Show # more}}",
-    "releasesShowLess": "Show less",
     "crossTitle": "Explore <em>{sound}</em> from the <em>{decade}</em>",
     "crossTitleAll": "Explore <em>{sound}</em> from every era",
     "crossSounds": "Genre",

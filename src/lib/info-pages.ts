@@ -56,7 +56,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",
-    updated: "2026-12-26",
+    updated: "2026-12-30",
     pendingLegalReview: false,
   },
   // La fecha de los Términos es también la versión que se guarda al aceptarlos (`src/lib/terms.ts`).
