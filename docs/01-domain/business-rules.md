@@ -169,6 +169,10 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
 - Los **nombres de las categorías de premios** se traducen (es/en) porque en español se conocen por su nombre
   traducido ("Álbum del año"); son datos curados con su nombre en cada idioma, no una traducción automática. Los
   títulos y artistas nominados no se traducen (ADR 0032).
+- Las **reseñas y los comentarios** conviven en cualquier idioma: el idioma no oculta, filtra ni reordena nada, y no se traducen. Cada texto guarda el
+  suyo, detectado en el servidor propio, o ninguno si es corto o dudoso; nunca se supone a partir de la interfaz, la cuenta o el país. Quien escribe
+  una reseña puede elegirlo, y su elección se conserva al editar. La interfaz marca el texto con su idioma y lo nombra solo si difiere del suyo
+  (ADR 0103).
 - La internacionalización (i18n) aplica únicamente al _chrome_ de la interfaz: etiquetas de UI, botones, mensajes de error, estados de carga, y demás texto no proveniente del dominio musical.
 - Ver `02-architecture/i18n.md` para la arquitectura completa del sistema de idiomas.
 

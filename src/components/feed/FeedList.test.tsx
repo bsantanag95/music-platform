@@ -59,6 +59,7 @@ function comment(overrides: Partial<Extract<FeedEntry, { kind: "comment" }>> = {
     kind: "comment",
     id: "a1b2c3d4-0000-4000-8000-000000000011",
     body: "Un discazo",
+    language: null,
     createdAt: "2026-01-02T00:00:00.000Z",
     target: { type: "release-group", id: "rg2", title: "Kid A", artistName: "Radiohead", coverThumbUrl: null },
     author,

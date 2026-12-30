@@ -26,6 +26,8 @@ function review(id: string, overrides: Partial<Review> = {}): Review {
     user: { id: `u-${id}`, username: `user${id}`, displayName: `Usuario ${id}` },
     title: `Título ${id}`,
     body: "Cuerpo",
+    language: null,
+    languageSource: "auto" as const,
     rating: { stars: 4.5, detailedScore: null },
     createdAt: "2026-08-01T00:00:00.000Z",
     updatedAt: "2026-08-01T00:00:00.000Z",

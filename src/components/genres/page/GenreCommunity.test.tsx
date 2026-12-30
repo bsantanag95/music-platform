@@ -29,6 +29,8 @@ const review = (over: Record<string, unknown> = {}, userOver: Record<string, unk
     id: "r1",
     title: "Un clásico",
     body: "cuerpo",
+    language: null,
+    languageSource: "auto" as const,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
     rating: { stars: 4.5, detailedScore: null },

@@ -1428,6 +1428,10 @@ desde 3; igual para todos, autor incluido) y `likedByMe` (si el visitante autent
 sin sesión). El `GET` es público: la sesión es opcional y solo sirve para `likedByMe`. Nunca hay
 identidades de quienes likearon. El `POST` devuelve `likeCount: null, likedByMe: false`.
 
+**Idioma (cambio `add-content-language`):** todo comentario trae `language`: el código ISO 639-1 del idioma de su texto, o `null` si no se sabe
+(texto corto o dudoso). Lo detecta el servidor al publicar y en cada `PATCH`; no se acepta en la petición. Lo traen también las respuestas del hilo,
+los comentarios de un duelo, las entradas `comment` y `review` del feed y de la actividad, y la cola de moderación.
+
 **Autor (cambio `redesign-comment-box-phase1`):** cada comentario trae `user: { id, username, displayName,
 deactivated, avatarUrl }`. `avatarUrl` es la dirección de la foto de perfil o `null` (sin foto, o cuenta
 desactivada); se resuelve con una consulta por página, nunca una por comentario. Vale igual para el hilo de
@@ -1501,12 +1505,14 @@ lo trae por `LEFT JOIN` con `rating` (refleja el valor **vigente** del autor, o 
 `400 { code: "VALIDATION_ERROR" }`) y devuelve `{ reviews, page, pageSize, hasNext }`. `recent`
 ordena por fecha de creación descendente; `best` / `worst` por las estrellas vigentes del autor
 (descendente / ascendente, reseñas sin rating al final) y luego por fecha. Cada entrada:
-`{ id, user: { id, username, displayName }, title: string | null, body, rating: { stars, detailedScore } | null, createdAt, updatedAt }`.
+`{ id, user: { id, username, displayName }, title: string | null, body, language: string | null, languageSource: "auto" | "author", rating: { stars, detailedScore } | null, createdAt, updatedAt }`.
 
-`POST` requiere sesión y recibe `{ body, title?, stars?, detailedScore? }`:
+`POST` requiere sesión y recibe `{ body, title?, language?, stars?, detailedScore? }`:
 
 - `title` ausente o `""` → se guarda `null`; en otro caso 1–120.
 - `body` obligatorio, 1–10000.
+- `language` (cambio `add-content-language`): un código de la lista cerrada (`src/lib/content-languages.ts`), que se guarda como elegido por su autor
+  (`languageSource: "author"`), o `"auto"`. Ausente equivale a `"auto"`: lo detecta el servidor. Otro valor → `400 { code: "VALIDATION_ERROR" }`.
 - Si llegan `stars`, hace upsert del rating del autor (misma validación que el endpoint de rating).
 - Si **no** llegan `stars` y el autor no tiene un rating del objetivo → `400 { code: "REVIEW_REQUIRES_RATING" }`.
 - Crea o **reemplaza** la reseña propia del objetivo (idempotente). Devuelve `201 { review }`.
@@ -1514,11 +1520,12 @@ ordena por fecha de creación descendente; `best` / `worst` por las estrellas vi
 
 ### `PATCH/DELETE /api/catalog/reviews/{reviewId}` (cambio `add-album-review`)
 
-`PATCH` recibe `{ title?, body?, stars?, detailedScore? }` (al menos un campo); `title: null` o `""`
+`PATCH` recibe `{ title?, body?, language?, stars?, detailedScore? }` (al menos un campo); `title: null` o `""`
 borra el título; si llegan `stars`, hace upsert del rating. Solo la reseña propia. `DELETE` borra
 físicamente la reseña propia y devuelve `204`; **no toca el `rating`** del autor. `404
 { code: "REVIEW_NOT_FOUND" }` si no existe (o el id no es UUID); `403 { code: "PERMISSION_DENIED" }`
-si es de otro usuario.
+si es de otro usuario. Sin `language`, un `body` nuevo se vuelve a detectar, salvo que el idioma lo haya elegido su autor; `"auto"` lo detecta de
+nuevo sobre el cuerpo vigente.
 
 **Feed:** las reseñas entran en `GET /api/me/feed` como `kind: "review"` (`rework-feed-tiers`).
 
@@ -2799,7 +2806,8 @@ abierto igual. Errores: `VALIDATION_ERROR` (400), `AUTH_REQUIRED` (401), `SOCIAL
   `409 CATALOG_REFRESH_UNAVAILABLE`.
 
 La bandeja de avisos suma el destino `{ "type": "catalog_report", status, code, note, reportKind, proposedName, entity }`, y las
-preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`.
+preferencias la clave fija `catalog_report`. La descarga de datos pasa a `version: 2` con `catalogReports`. Desde `add-content-language` es
+`version: 3`: cada reseña lleva `language` y `languageSource`, y cada comentario `language`.
 
 ### Sugerencias de foto de artista (`add-artist-photo-suggestions`, ADR 0070)
 

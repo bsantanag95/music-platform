@@ -52,7 +52,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-27 cubre «Canción por canción» (add-versus-albums), también en Privacidad y Cookies.
   // 2026-12-27 cubre además «Canción por canción» entre artistas y «Disco por disco» (add-versus-artists), también en Cookies.
   // 2026-12-28 cubre «Canción por canción» en vivo (add-versus-live). Privacidad y Cookies ya describen los torneos en vivo y sus votos: no cambian.
-  help: { namespace: "info", path: "/help", updated: "2026-12-28", pendingLegalReview: false },
+  help: { namespace: "info", path: "/help", updated: "2026-12-30", pendingLegalReview: false },
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",
@@ -61,7 +61,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   },
   // La fecha de los Términos es también la versión que se guarda al aceptarlos (`src/lib/terms.ts`).
   terms: { namespace: "legal", path: "/terms", updated: TERMS_VERSION, pendingLegalReview: true },
-  privacy: { namespace: "legal", path: "/privacy", updated: "2026-12-27", pendingLegalReview: true },
+  privacy: { namespace: "legal", path: "/privacy", updated: "2026-12-30", pendingLegalReview: true },
   cookies: { namespace: "legal", path: "/cookies", updated: "2026-12-27", pendingLegalReview: true },
   guidelines: {
     namespace: "legal",

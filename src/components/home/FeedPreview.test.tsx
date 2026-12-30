@@ -35,6 +35,7 @@ const comment = {
   kind: "comment",
   id: "c1",
   body: "Producción impecable de principio a fin.",
+  language: null,
   createdAt: "2026-08-01T00:00:00Z",
   target: {
     type: "release-group",

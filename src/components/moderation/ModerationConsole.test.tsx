@@ -41,7 +41,7 @@ const report: z.infer<typeof ModerationReportSchema> = {
   createdAt: "2026-01-01T00:00:00.000Z",
   targetType: "comment",
   reporter: { id: "00000000-0000-4000-8000-000000000002", username: "denunciante", displayName: null },
-  comment: { id: "00000000-0000-4000-8000-000000000003", body: "Contenido inapropiado", moderationStatus: "visible" },
+  comment: { id: "00000000-0000-4000-8000-000000000003", body: "Contenido inapropiado", language: null, moderationStatus: "visible" },
   review: null,
   user: null,
   reasonCode: null,

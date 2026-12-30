@@ -88,6 +88,8 @@ export const FeedCommentSchema = z.object({
   kind: z.literal("comment"),
   id: z.uuid(),
   body: z.string(),
+  // Idioma del texto (add-content-language); null si no se sabe.
+  language: z.string().nullable().default(null),
   // Tema del comentario de artista (add-artist-comment-topics); null/ausente en álbum y canción.
   topic: CommentTopicSchema.nullish(),
   createdAt: z.string(),
@@ -103,6 +105,8 @@ export const FeedReviewSchema = z.object({
   id: z.uuid(),
   title: z.string().nullable(),
   body: z.string(),
+  // Idioma del texto (add-content-language); null si no se sabe.
+  language: z.string().nullable().default(null),
   createdAt: z.string(),
   target: FeedTargetInfoSchema,
   author: AuthorSummarySchema,

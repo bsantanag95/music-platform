@@ -2,6 +2,7 @@
 
 import { useFormatter, useLocale, useNow, useTimeZone, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 
 // Piezas de presentación compartidas entre `FeedActivityList` y `DiaryActivityList`:
@@ -98,12 +99,15 @@ export function TargetTitle({
 // que hace falta (`collapsed` depende de `overflowing`, no al revés).
 export function ProsePanel({
   body,
+  language,
   variant,
   clamp = false,
   accent = "neutral",
   size = "sm",
 }: {
   body: string;
+  // Idioma de una reseña o un comentario (add-content-language). Sin pasarlo (notas del diario, que no lo guardan), el texto no se marca.
+  language?: string | null;
   variant: "impression" | "comment";
   clamp?: boolean;
   // "base": tamaño de lectura (16 px) de `/activity` (redesign-activity-phase2); el resto conserva 14 px.
@@ -154,6 +158,7 @@ export function ProsePanel({
         className={`whitespace-pre-wrap border-l-2 ${accent === "review" ? "border-petrol" : "border-ink-border"} pl-3 font-body ${size === "base" ? "text-base" : "text-sm"} text-paper${
           impression ? " italic" : ""
         }${collapsed ? " line-clamp-6" : ""}`}
+        {...(language === undefined ? {} : userTextProps(language))}
       >
         {impression ? <>“{body}”</> : body}
       </p>

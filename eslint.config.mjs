@@ -31,6 +31,12 @@ const NOT_FOUND_CATCH_SELECTOR = {
   message: "Antes de notFound() llamá a rethrowUnexpected(error) de @/lib/api/expected-error: solo un rechazo del servicio es un 404.",
 };
 
+// El detector de idioma se importa en un solo punto, que aplica el mínimo de texto y nunca lanza (ADR 0103).
+const ELD_SELECTORS = ["ImportDeclaration", "ImportExpression"].map((node) => ({
+  selector: `${node}[source.value=/^eld/]`,
+  message: "Detectá el idioma con detectContentLanguage de @/services/content-language: es el único punto que importa `eld`.",
+}));
+
 const eslintConfig = [
   ...compat.config({
     extends: ["next/core-web-vitals", "next/typescript"],
@@ -164,6 +170,11 @@ const eslintConfig = [
     // envuelto y `error.code` está en `cause`. Compararlo directo deja pasar la violación como un 500.
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
     ignores: ["src/db/errors.ts", "src/app/**/route.ts"],
+    rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR, HISTORY_STATE_SELECTOR, NOT_FOUND_CATCH_SELECTOR, ...ELD_SELECTORS] },
+  },
+  {
+    // El detector y su test son los únicos que importan `eld`; el resto de la regla sigue igual.
+    files: ["src/services/content-language.ts", "src/services/content-language.test.ts"],
     rules: { "no-restricted-syntax": ["error", PG_CODE_SELECTOR, RATE_LIMIT_AWAIT_SELECTOR, HISTORY_STATE_SELECTOR, NOT_FOUND_CATCH_SELECTOR] },
   },
   {
@@ -182,6 +193,7 @@ const eslintConfig = [
         },
         PG_CODE_SELECTOR,
         RATE_LIMIT_AWAIT_SELECTOR,
+        ...ELD_SELECTORS,
       ],
     },
   },

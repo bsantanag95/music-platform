@@ -11,6 +11,7 @@ vi.mock("@/i18n/navigation", () => ({
 const artistComment = (topic: PopularComment["topic"]): PopularComment => ({
   id: "c1",
   body: "Empezá por el primero",
+  language: null,
   topic,
   likeCount: 4,
   authorUsername: "ana",

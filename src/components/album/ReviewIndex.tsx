@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { ContentLanguageLabel } from "@/components/social/ContentLanguageLabel";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { albumHref, reviewHref } from "@/lib/catalog-links";
 import { getReviews } from "@/lib/api/social";
@@ -141,6 +143,8 @@ export function ReviewIndex({ releaseGroupId, initial, sort, albumTitle, albumAr
                   <Link
                     href={`${reviewHref(review.user.username, albumTitle ?? "", review.id)}${sortQuery}`}
                     scroll={false}
+                    // Sin título, el titular es el comienzo del texto.
+                    {...(review.title ? {} : userTextProps(review.language))}
                     className={`font-body hover:text-amber [overflow-wrap:anywhere] ${
                       review.title ? "text-paper" : "italic text-paper-muted"
                     }`}
@@ -150,10 +154,11 @@ export function ReviewIndex({ releaseGroupId, initial, sort, albumTitle, albumAr
                   <span className="font-data text-xs text-paper-muted">
                     <span>{author}</span>
                     <span aria-hidden="true"> · </span>
-                    <time dateTime={review.createdAt}>{date}</time>
+                    <time dateTime={review.createdAt}>{date}</time>{" "}
+                    <ContentLanguageLabel language={review.language} separator />
                   </span>
                   {review.title && (
-                    <p className="mt-1 line-clamp-2 font-body text-sm text-paper-muted [overflow-wrap:anywhere]">
+                    <p className="mt-1 line-clamp-2 font-body text-sm text-paper-muted [overflow-wrap:anywhere]" {...userTextProps(review.language)}>
                       {review.body}
                     </p>
                   )}

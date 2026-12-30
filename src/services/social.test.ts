@@ -160,6 +160,14 @@ describe("servicio social", () => {
       expect(values).toHaveBeenCalledWith(expect.objectContaining({ topic: "start" }));
     });
 
+    it("guarda el idioma detectado, o ninguno si el texto es corto (add-content-language)", async () => {
+      const values = mockInsert();
+      await createComment(album, userId, "Que disco maravilhoso, não canso de ouvir");
+      expect(values).toHaveBeenLastCalledWith(expect.objectContaining({ language: "pt" }));
+      await createComment(album, userId, "Temazo!!");
+      expect(values).toHaveBeenLastCalledWith(expect.objectContaining({ language: null }));
+    });
+
     it("un comentario de álbum se guarda sin tema", async () => {
       const values = mockInsert();
       await createComment(album, userId, "Texto");
@@ -261,7 +269,7 @@ describe("servicio social", () => {
 
       await updateComment(createdRow.id, userId, "Otro texto");
 
-      expect(set).toHaveBeenCalledWith({ body: "Otro texto" });
+      expect(set).toHaveBeenCalledWith({ body: "Otro texto", language: null });
     });
   });
 
@@ -292,7 +300,7 @@ describe("servicio social", () => {
 
       const created = await createReply(rootId, userId, "  Texto  ");
 
-      expect(values).toHaveBeenCalledWith({ userId, artistId, releaseGroupId: null, recordingId: null, parentId: rootId, body: "Texto", topic: null });
+      expect(values).toHaveBeenCalledWith({ userId, artistId, releaseGroupId: null, recordingId: null, parentId: rootId, body: "Texto", language: null, topic: null });
       expect(created).toMatchObject({ parentId: rootId, topic: "start" });
     });
 
@@ -336,7 +344,7 @@ describe("servicio social", () => {
 
       const created = await createReply(rootId, userId, "Texto");
 
-      expect(values).toHaveBeenCalledWith({ userId, ...target, parentId: rootId, body: "Texto", topic: null });
+      expect(values).toHaveBeenCalledWith({ userId, ...target, parentId: rootId, body: "Texto", language: null, topic: null });
       expect(created).toMatchObject({ parentId: rootId, topic: null });
     });
 

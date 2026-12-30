@@ -2584,6 +2584,8 @@ export const comment = pgTable(
     // Comentario de un duelo (0112, add-tournaments-phase1). Sin temas.
     duelId: uuid("duel_id").references((): AnyPgColumn => duel.id, { onDelete: "restrict" }),
     body: text("body").notNull(),
+    // Idioma del texto (0134, add-content-language); NULL si no se sabe.
+    language: text("language"),
     // Tema del comentario de artista (add-artist-comment-topics); NULL en álbum y canción.
     topic: text("topic").$type<CommentTopic>(),
     // Respuesta de un nivel (add-comment-replies): apunta a la RAÍZ (parent_id NULL). La respuesta
@@ -2606,6 +2608,7 @@ export const comment = pgTable(
       "chk_comment_topic_values",
       sql`${t.topic} IS NULL OR ${t.topic} IN ('start', 'albums', 'songs', 'general')`,
     ),
+    check("chk_comment_language", sql`${t.language} IS NULL OR ${t.language} ~ '^[a-z]{2,3}$'`),
     check("chk_comment_topic_artist_only", sql`${t.topic} IS NULL OR ${t.artistId} IS NOT NULL`),
     check(
       "chk_comment_artist_topic_required",
@@ -2874,6 +2877,9 @@ export const review = pgTable(
     recordingId: uuid("recording_id").references(() => recording.id, { onDelete: "restrict" }),
     title: text("title"),
     body: text("body").notNull(),
+    // Idioma del texto (0134, add-content-language); NULL si no se sabe. `author`: lo eligió quien la escribió y se conserva al editar.
+    language: text("language"),
+    languageSource: text("language_source").$type<"auto" | "author">().notNull().default("auto"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     moderationStatus: text("moderation_status").notNull().default("visible"),
@@ -2892,6 +2898,9 @@ export const review = pgTable(
       "chk_review_single_target",
       sql`num_nonnulls(${t.artistId}, ${t.releaseGroupId}, ${t.recordingId}) = 1`,
     ),
+    check("chk_review_language", sql`${t.language} IS NULL OR ${t.language} ~ '^[a-z]{2,3}$'`),
+    check("chk_review_language_source", sql`${t.languageSource} IN ('auto', 'author')`),
+    check("chk_review_language_author", sql`${t.languageSource} = 'auto' OR ${t.language} IS NOT NULL`),
     check("chk_review_moderation_status", sql`${t.moderationStatus} IN ('visible', 'hidden')`),
   ],
 );

@@ -7,10 +7,10 @@ const album = { type: "release-group" as const, id: "rg1", title: "Currents", ar
 const song = { type: "recording" as const, id: "rec1", title: "Let It Happen", artistName: "Tame Impala", coverThumbUrl: null };
 
 function comment(): FeedEntry {
-  return { kind: "comment", id: "c1", body: "Un discazo", createdAt: "2026-08-01T00:00:00Z", target: album, author };
+  return { kind: "comment", id: "c1", body: "Un discazo", language: null, createdAt: "2026-08-01T00:00:00Z", target: album, author };
 }
 function review(): FeedEntry {
-  return { kind: "review", id: "rv1", title: "Sobre Currents", body: "...", createdAt: "2026-08-01T00:00:00Z", target: album, author };
+  return { kind: "review", id: "rv1", title: "Sobre Currents", body: "...", language: null, createdAt: "2026-08-01T00:00:00Z", target: album, author };
 }
 function listen(body: string | null): FeedEntry {
   return {
