@@ -49,7 +49,8 @@ import { resolveImageUrl } from "@/services/storage/avatar-urls";
 // acompañan de un diccionario con sus nombres para que el archivo se pueda leer.
 
 // 2: se suman los reportes de datos del catálogo (openspec: add-catalog-data-reports).
-export const DATA_EXPORT_VERSION = 2;
+// 3: reseñas y comentarios llevan su idioma (openspec: add-content-language).
+export const DATA_EXPORT_VERSION = 3;
 
 type CatalogRefs = { artistId?: string | null; releaseGroupId?: string | null; recordingId?: string | null };
 
@@ -180,6 +181,8 @@ export async function buildDataExport(userId: string, now: Date = new Date()): P
           recordingId: review.recordingId,
           title: review.title,
           body: review.body,
+          language: review.language,
+          languageSource: review.languageSource,
           moderationStatus: review.moderationStatus,
           createdAt: review.createdAt,
           updatedAt: review.updatedAt,
@@ -196,6 +199,7 @@ export async function buildDataExport(userId: string, now: Date = new Date()): P
           releaseGroupId: comment.releaseGroupId,
           recordingId: comment.recordingId,
           body: comment.body,
+          language: comment.language,
           topic: comment.topic,
           parentId: comment.parentId,
           moderationStatus: comment.moderationStatus,

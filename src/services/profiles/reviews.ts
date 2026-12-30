@@ -19,6 +19,7 @@ export interface ProfileReview {
   id: string;
   title: string | null;
   body: string;
+  language: string | null;
   stars: string | null;
   detailedScore: number | null;
   updatedAt: string;
@@ -51,6 +52,7 @@ export const getProfileReviews = cache(
         id: review.id,
         title: review.title,
         body: review.body,
+        language: review.language,
         updatedAt: review.updatedAt,
         albumId: releaseGroup.id,
         albumTitle: releaseGroup.title,
@@ -79,6 +81,7 @@ export const getProfileReviews = cache(
         id: row.id,
         title: row.title,
         body: row.body,
+        language: row.language,
         stars: row.stars,
         detailedScore: row.detailedScore,
         updatedAt: row.updatedAt.toISOString(),

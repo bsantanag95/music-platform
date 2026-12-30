@@ -29,6 +29,7 @@ const comment = (overrides: Partial<CommentItem> = {}, user: Partial<CommentItem
   id: "c1",
   user: { id: "u-ana", username: "ana", displayName: "Ana R.", avatarUrl: null, ...user },
   body: "Un disco enorme.",
+  language: null,
   topic: "start",
   parentId: null,
   replyCount: 0,
@@ -195,6 +196,20 @@ describe("CommentRow", () => {
     expect(await within(screen.getByRole("listitem")).findByRole("alert")).toBeInTheDocument();
     expect(handlers.onDeleted).not.toHaveBeenCalled();
     expect(screen.getByText("Un disco enorme.")).toBeInTheDocument();
+  });
+
+  it("marca el texto con su idioma y lo nombra solo si difiere del de la interfaz (add-content-language)", () => {
+    const view = renderRow({ comment: comment({ language: "pt" }) });
+    expect(screen.getByText("Un disco enorme.")).toHaveAttribute("lang", "pt");
+    expect(screen.getByText("português")).toBeInTheDocument();
+    view.unmount();
+
+    const same = renderRow({ comment: comment({ language: "es" }) });
+    expect(same.container.querySelector("[data-content-language]")).toBeNull();
+    same.unmount();
+
+    renderRow({ comment: comment({ language: null }) });
+    expect(screen.getByText("Un disco enorme.")).toHaveAttribute("lang", "");
   });
 
   it("editar enfoca el campo y Escape cancela sin guardar", async () => {

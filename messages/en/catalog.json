@@ -1558,6 +1558,8 @@
     "reviewsHeading": "Reviews",
     "reviewFormLabel": "Write a review",
     "reviewBodyLabel": "Your review",
+    "reviewLanguageLabel": "Review language",
+    "reviewLanguageAuto": "Detect automatically",
     "reviewTitleLabel": "Title (optional)",
     "reviewTitlePlaceholder": "A title, if you want one",
     "reviewStarsHint": "Pick a rating to publish the review.",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
@@ -317,7 +318,7 @@ export function ModerationConsole({ initial, initialRestrictions }: { initial: R
                   ) : (
                     <>
                       {title ? <h2 className="mt-3 font-display text-lg text-paper">{title}</h2> : null}
-                      <p className="mt-2 whitespace-pre-wrap font-body text-paper">{body}</p>
+                      <p className="mt-2 whitespace-pre-wrap font-body text-paper" {...userTextProps(report.comment?.language ?? report.review?.language ?? null)}>{body}</p>
                     </>
                   )}
                   {report.reasonCode ? (

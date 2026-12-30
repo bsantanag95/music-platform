@@ -126,6 +126,7 @@ export async function listCommunityActivity(
       .select({
         id: comment.id,
         body: comment.body,
+        language: comment.language,
         topic: comment.topic,
         createdAt: comment.createdAt,
         sortAt: sortKeySql(comment.createdAt),
@@ -168,6 +169,7 @@ export async function listCommunityActivity(
         id: review.id,
         title: review.title,
         body: review.body,
+        language: review.language,
         updatedAt: review.updatedAt,
         sortAt: sortKeySql(review.updatedAt),
         artistId: review.artistId,
@@ -234,6 +236,7 @@ export async function listCommunityActivity(
     kind: "comment" as const,
     id: row.id,
     body: row.body,
+    language: row.language,
     topic: row.topic,
     createdAt: row.createdAt.toISOString(),
     target: {
@@ -252,6 +255,7 @@ export async function listCommunityActivity(
     id: row.id,
     title: row.title,
     body: row.body,
+    language: row.language,
     createdAt: row.updatedAt.toISOString(),
     target: {
       type: targetType(row.artistId, row.releaseGroupId),

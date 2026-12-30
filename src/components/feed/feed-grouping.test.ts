@@ -131,14 +131,14 @@ function albumSongFavorite(albumId: string, songId: string, author = ana): FeedE
 function comment(author = ana): FeedEntry {
   seq += 1;
   return {
-    kind: "comment", id: `c${seq}`, body: "Algo escrito", createdAt: iso(),
+    kind: "comment", id: `c${seq}`, body: "Algo escrito", language: null, createdAt: iso(),
     target: { type: "release-group", id: `rg${seq}`, title: `Disco ${seq}`, artistName: null, coverThumbUrl: null }, author,
   };
 }
 function review(author = ana): FeedEntry {
   seq += 1;
   return {
-    kind: "review", id: `rv${seq}`, title: null, body: "Reseña", createdAt: iso(),
+    kind: "review", id: `rv${seq}`, title: null, body: "Reseña", language: null, createdAt: iso(),
     target: { type: "release-group", id: `rg${seq}`, title: `Disco ${seq}`, artistName: null, coverThumbUrl: null }, author,
   };
 }
@@ -524,10 +524,10 @@ describe("groupFeedRuns", () => {
         kind: "rating", id: "op-r", stars: "4.5", detailedScore: 86, createdAt: at, target: disco, author,
       }),
       review: (author = ana, at = "2026-08-10T00:00:02Z"): FeedEntry => ({
-        kind: "review", id: "op-rv", title: "Título", body: "Cuerpo", createdAt: at, target: disco, author,
+        kind: "review", id: "op-rv", title: "Título", body: "Cuerpo", language: null, createdAt: at, target: disco, author,
       }),
       comment: (id = "op-c", at = "2026-08-10T00:00:01Z"): FeedEntry => ({
-        kind: "comment", id, body: "Comentario", createdAt: at, target: disco, author: ana,
+        kind: "comment", id, body: "Comentario", language: null, createdAt: at, target: disco, author: ana,
       }),
     };
 
@@ -601,8 +601,8 @@ describe("fila por persona, disco y día (redesign-feed-entries, D1)", () => {
     rating: (createdAt: string, author = ana): FeedEntry => ({ kind: "rating", id: `d-ra-${createdAt}`, stars: "4.5", detailedScore: null, createdAt, target: disc, author }),
     favorite: (createdAt: string, author = ana): FeedEntry => ({ kind: "favorite", id: `d-fa-${createdAt}`, targetType: "release-group", audience: "public", createdAt, target: { id: disc.id, title: disc.title, artistName: disc.artistName, coverThumbUrl: null }, author }),
     listen: (createdAt: string, author = ana): FeedEntry => ({ kind: "listen", id: `d-li-${createdAt}`, listenContext: "first_listen", body: null, reaction: null, audience: "public", createdAt, target: { ...disc, subtitle: null }, author }),
-    review: (createdAt: string, author = ana): FeedEntry => ({ kind: "review", id: `d-rv-${createdAt}`, title: "Discazo", body: "Reseña", createdAt, target: disc, author }),
-    comment: (createdAt: string, author = ana): FeedEntry => ({ kind: "comment", id: `d-co-${createdAt}`, body: "Un comentario", createdAt, target: disc, author }),
+    review: (createdAt: string, author = ana): FeedEntry => ({ kind: "review", id: `d-rv-${createdAt}`, title: "Discazo", body: "Reseña", language: null, createdAt, target: disc, author }),
+    comment: (createdAt: string, author = ana): FeedEntry => ({ kind: "comment", id: `d-co-${createdAt}`, body: "Un comentario", language: null, createdAt, target: disc, author }),
   };
   const opts = { albumDays: true, timeZone: "UTC" };
 

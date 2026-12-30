@@ -15,6 +15,7 @@ import { isScoreCoherent, starsFromScore } from "@/lib/rating-range";
 import { DUEL_LIMITS, type DuelSide } from "@/lib/duels";
 import { consumeAuthAttempt } from "@/services/auth/rate-limit";
 import { getDuelTitle } from "@/services/duels/duels";
+import { detectContentLanguage } from "@/services/content-language";
 import type { SocialTargetType } from "@/lib/api/schemas/common";
 import type { CommentSort } from "@/lib/api/schemas/social";
 
@@ -217,7 +218,7 @@ export async function listComments(target: CommentTarget, page = 1, pageSize = 2
     ? [desc(COMMENT_LIKES_FOR_SORT_SQL), desc(comment.createdAt), desc(comment.id)]
     : [desc(comment.createdAt), desc(comment.id)];
   const [rows, counts] = await Promise.all([
-    db.select({ id: comment.id, body: comment.body, topic: comment.topic, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, authorStars: publicAuthorRatingSql(target), authorDuelSide: authorDuelSideSql(target.type === "duel" ? target.id : null), user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(rootCommentsOnly(), commentTargetWhere(target), eq(comment.moderationStatus, "visible"), topicFilter ? eq(comment.topic, topicFilter) : undefined)).orderBy(...order).limit(pageSize + 1).offset((page - 1) * pageSize),
+    db.select({ id: comment.id, body: comment.body, language: comment.language, topic: comment.topic, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, authorStars: publicAuthorRatingSql(target), authorDuelSide: authorDuelSideSql(target.type === "duel" ? target.id : null), user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(rootCommentsOnly(), commentTargetWhere(target), eq(comment.moderationStatus, "visible"), topicFilter ? eq(comment.topic, topicFilter) : undefined)).orderBy(...order).limit(pageSize + 1).offset((page - 1) * pageSize),
     countComments(target),
   ]);
   const pageRows = rows.slice(0, pageSize);
@@ -266,13 +267,14 @@ export async function createComment(target: CommentTarget, userId: string, body:
   // Artista: tema pedido o `general`; álbum/canción/duelo: sin tema (pedir uno es un error).
   const resolvedTopic = parseTopic(target, topic) ?? (target.type === "artist" ? DEFAULT_COMMENT_TOPIC : null);
   if (target.type === "duel") await consumeDuelComment(userId);
-  const [created] = await db.insert(comment).values({ ...commentTargetValues(target), userId, body: value, topic: resolvedTopic }).returning();
+  const language = await detectContentLanguage(value);
+  const [created] = await db.insert(comment).values({ ...commentTargetValues(target), userId, body: value, language, topic: resolvedTopic }).returning();
   if (!created) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear el comentario");
   return getComment(created.id);
 }
 
 async function getComment(id: string) {
-  const [row] = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, authorDuelSide: AUTHOR_DUEL_SIDE_OWN_SQL, user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.id, id), eq(comment.moderationStatus, "visible"))).limit(1);
+  const [row] = await db.select({ id: comment.id, body: comment.body, language: comment.language, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, authorDuelSide: AUTHOR_DUEL_SIDE_OWN_SQL, user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.id, id), eq(comment.moderationStatus, "visible"))).limit(1);
   if (!row) throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
   return { ...serializeComment(row, undefined, await resolveCommentAvatars([row])), authorDuelSide: row.authorDuelSide };
 }
@@ -299,10 +301,11 @@ export async function createReply(commentId: string, userId: string, body: strin
   const root = await findVisibleRoot(commentId);
   if (await isBlockedBetween(userId, root.userId)) throw new ApiError("BLOCKED", 403, "No puedes realizar esta acción con esta cuenta");
   if (root.duelId) await consumeDuelComment(userId);
+  const language = await detectContentLanguage(value);
   // La respuesta y sus avisos van en la misma transacción (D3): si falla el
   // aviso, no queda una respuesta que nadie ve notificada, y viceversa.
   const created = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(comment).values({ userId, artistId: root.artistId, releaseGroupId: root.releaseGroupId, recordingId: root.recordingId, duelId: root.duelId, parentId: root.id, body: value, topic: null }).returning();
+    const [row] = await tx.insert(comment).values({ userId, artistId: root.artistId, releaseGroupId: root.releaseGroupId, recordingId: root.recordingId, duelId: root.duelId, parentId: root.id, body: value, language, topic: null }).returning();
     if (!row) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo crear la respuesta");
     await emitReplyNotifications(tx, {
       commentId: row.id,
@@ -321,7 +324,7 @@ export async function createReply(commentId: string, userId: string, body: strin
  */
 export async function listReplies(rootId: string, page = 1, pageSize = 20, viewerId: string | null = null) {
   const root = await findVisibleRoot(rootId, { strict: true });
-  const rows = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, authorDuelSide: authorDuelSideSql(root.duelId), user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.parentId, root.id), eq(comment.moderationStatus, "visible"))).orderBy(asc(comment.createdAt), asc(comment.id)).limit(pageSize + 1).offset((page - 1) * pageSize);
+  const rows = await db.select({ id: comment.id, body: comment.body, language: comment.language, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, authorDuelSide: authorDuelSideSql(root.duelId), user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(and(eq(comment.parentId, root.id), eq(comment.moderationStatus, "visible"))).orderBy(asc(comment.createdAt), asc(comment.id)).limit(pageSize + 1).offset((page - 1) * pageSize);
   const pageRows = rows.slice(0, pageSize);
   const avatars = await resolveCommentAvatars(pageRows);
   return { comments: pageRows.map((row) => ({ ...serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe }, avatars), authorDuelSide: row.authorDuelSide })), page, pageSize, hasNext: rows.length > pageSize };
@@ -334,14 +337,14 @@ export async function listReplies(rootId: string, page = 1, pageSize = 20, viewe
  */
 export async function getRootComment(commentId: string, viewerId: string | null = null) {
   const root = await findVisibleRoot(commentId, { strict: true });
-  const [row] = await db.select({ id: comment.id, body: comment.body, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, authorDuelSide: authorDuelSideSql(root.duelId), user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(eq(comment.id, root.id)).limit(1);
+  const [row] = await db.select({ id: comment.id, body: comment.body, language: comment.language, topic: COMMENT_EFFECTIVE_TOPIC_SQL, parentId: comment.parentId, replyCount: COMMENT_REPLY_COUNT_SQL, createdAt: comment.createdAt, likes: COMMENT_LIKE_COUNT_SQL, likedByMe: viewerId ? likedByViewerSql(viewerId) : sql<boolean>`false`, authorDuelSide: authorDuelSideSql(root.duelId), user: COMMENT_AUTHOR_COLUMNS }).from(comment).innerJoin(appUser, eq(comment.userId, appUser.id)).where(eq(comment.id, root.id)).limit(1);
   if (!row) throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
   return { ...serializeComment(row, { likes: row.likes, likedByMe: row.likedByMe }, await resolveCommentAvatars([row])), authorDuelSide: row.authorDuelSide };
 }
 
 /** Lo que necesita la dirección propia de un comentario (spec comment-permalink). */
 export interface CommentPermalink {
-  comment: { id: string; body: string; createdAt: string };
+  comment: { id: string; body: string; language: string | null; createdAt: string };
   author: { id: string; username: string; displayName: string | null };
   /** El objeto comentado, con `href` canónico: una redirección de layout perdería `?thread=`. */
   object: { type: CommentTargetType; id: string; title: string; href: string };
@@ -362,6 +365,7 @@ export async function getCommentPermalink(commentId: string, viewerId: string | 
     .select({
       id: comment.id,
       body: comment.body,
+      language: comment.language,
       createdAt: comment.createdAt,
       artistId: comment.artistId,
       releaseGroupId: comment.releaseGroupId,
@@ -385,7 +389,7 @@ export async function getCommentPermalink(commentId: string, viewerId: string | 
   const object = await commentObject(row);
   if (!object) return null;
   return {
-    comment: { id: row.id, body: row.body, createdAt: row.createdAt.toISOString() },
+    comment: { id: row.id, body: row.body, language: row.language, createdAt: row.createdAt.toISOString() },
     author: { id: row.user.id, username: row.user.username, displayName: row.user.displayName },
     object,
   };
@@ -439,7 +443,8 @@ export async function updateComment(id: string, userId: string, body: string) {
   const [existing] = await db.select({ id: comment.id, userId: comment.userId }).from(comment).where(eq(comment.id, id)).limit(1);
   if (!existing) throw new ApiError("COMMENT_NOT_FOUND", 404, "Comentario no encontrado");
   if (existing.userId !== userId) throw new ApiError("PERMISSION_DENIED", 403, "No puedes modificar este comentario");
-  await db.update(comment).set({ body: value }).where(eq(comment.id, id));
+  // El idioma se vuelve a detectar, también si ahora no se sabe (spec content-language).
+  await db.update(comment).set({ body: value, language: await detectContentLanguage(value) }).where(eq(comment.id, id));
   return getComment(id);
 }
 
@@ -454,8 +459,8 @@ export async function deleteComment(id: string, userId: string) {
 function serializeRating(row: typeof rating.$inferSelect) {
   return { ...row, stars: Number(row.stars), detailedScore: row.detailedScore, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
-function serializeComment(row: { id: string; body: string; topic: CommentTopic | null; parentId?: string | null; replyCount?: number; createdAt: Date; user: CommentAuthorRow }, likes: { likes: number; likedByMe: boolean } = { likes: 0, likedByMe: false }, avatars: ReadonlyMap<string, string> = new Map()) {
+function serializeComment(row: { id: string; body: string; language: string | null; topic: CommentTopic | null; parentId?: string | null; replyCount?: number; createdAt: Date; user: CommentAuthorRow }, likes: { likes: number; likedByMe: boolean } = { likes: 0, likedByMe: false }, avatars: ReadonlyMap<string, string> = new Map()) {
   // Una cuenta desactivada conserva sus comentarios, pero sin nombre ni usuario reales ni foto.
   const avatarUrl = row.user.deactivatedAt == null && row.user.avatarImageId ? (avatars.get(row.user.avatarImageId) ?? null) : null;
-  return { id: row.id, body: row.body, topic: row.topic, parentId: row.parentId ?? null, replyCount: row.replyCount ?? 0, user: { ...maskAuthor(row.user), avatarUrl }, createdAt: row.createdAt.toISOString(), likeCount: thresholdedLikeCount(likes.likes), likedByMe: likes.likedByMe, authorRating: null as { stars: number } | null, authorDuelSide: null as DuelSide | null };
+  return { id: row.id, body: row.body, language: row.language, topic: row.topic, parentId: row.parentId ?? null, replyCount: row.replyCount ?? 0, user: { ...maskAuthor(row.user), avatarUrl }, createdAt: row.createdAt.toISOString(), likeCount: thresholdedLikeCount(likes.likes), likedByMe: likes.likedByMe, authorRating: null as { stars: number } | null, authorDuelSide: null as DuelSide | null };
 }

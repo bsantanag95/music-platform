@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { ContentLanguageLabel } from "@/components/social/ContentLanguageLabel";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
 import { deleteComment, updateComment } from "@/lib/api/social";
@@ -226,6 +228,7 @@ export function CommentRow({
           ) : null}
           <span aria-hidden="true" className="font-data text-xs text-paper-muted">·</span>
           <RelativeDate iso={comment.createdAt} />
+          <ContentLanguageLabel language={comment.language} separator />
         </div>
 
         {editing ? (
@@ -246,7 +249,7 @@ export function CommentRow({
             </div>
           </div>
         ) : (
-          <p className="mt-1 whitespace-pre-wrap break-words font-body text-paper">{comment.body}</p>
+          <p className="mt-1 whitespace-pre-wrap break-words font-body text-paper" {...userTextProps(comment.language)}>{comment.body}</p>
         )}
 
         {!editing && (showLike || showReply || showShare || menuItems.length > 0) ? (

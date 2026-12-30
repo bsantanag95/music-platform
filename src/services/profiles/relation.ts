@@ -28,7 +28,7 @@ export interface RelationView {
   object: { title: string; artistName: string | null; coverThumbUrl: string | null; href: string };
   rating: { stars: string; detailedScore: number | null } | null;
   listens: RelationListen[];
-  review: { id: string; title: string | null; body: string } | null;
+  review: { id: string; title: string | null; body: string; language: string | null } | null;
   favorite: boolean;
   collectionFormats: string[];
 }
@@ -95,7 +95,7 @@ export async function getRelationView(
       .limit(LISTENS_MAX),
     album
       ? db
-          .select({ id: review.id, title: review.title, body: review.body })
+          .select({ id: review.id, title: review.title, body: review.body, language: review.language })
           .from(review)
           .where(and(eq(review.userId, profile.id), eq(review.releaseGroupId, objectId), eq(review.moderationStatus, "visible")))
           .limit(1)

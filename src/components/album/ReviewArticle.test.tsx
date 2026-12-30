@@ -25,6 +25,8 @@ function detail(over: { authorId?: string; stars?: number | null; detailedScore?
       user: { id: over.authorId ?? AUTHOR, username: "ana", displayName: "Ana" },
       title: "Un título",
       body: "Cuerpo de la reseña.",
+      language: null,
+      languageSource: "auto" as const,
       rating: stars === null ? null : { stars, detailedScore: over.detailedScore === undefined ? 86 : over.detailedScore },
       createdAt: "2026-09-08T00:00:00.000Z",
       updatedAt: "2026-09-08T00:00:00.000Z",
