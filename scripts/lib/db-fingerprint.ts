@@ -52,6 +52,27 @@ export async function dataFingerprint(sql: Sql): Promise<Fingerprint> {
   return result;
 }
 
+/** Un resumen por columna, atado a la clave de cada fila: sirve para comparar una tabla que ganó o perdió columnas. */
+export async function columnFingerprint(sql: Sql): Promise<Fingerprint> {
+  await sql.unsafe("set time zone 'UTC'");
+  const tables = await sql<{ name: string; columns: string[]; key: string[] | null }[]>`
+    select c.relname as name,
+      (select array_agg(a.attname::text order by a.attnum) from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped) as columns,
+      (select array_agg(a.attname::text order by a.attnum) from pg_index i join pg_attribute a on a.attrelid = c.oid and a.attnum = any (i.indkey)
+        where i.indrelid = c.oid and i.indisprimary) as key
+    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by 1`;
+  const identifier = (name: string) => `"${name.replaceAll('"', '""')}"`;
+  const result: Fingerprint = new Map();
+  for (const { name, columns, key } of tables) {
+    const rowKey = key ? `row(${key.map(identifier).join(", ")})::text` : "''";
+    const digests = columns.map((column) => `coalesce(sum(hashtextextended(${rowKey} || coalesce('=' || ${identifier(column)}::text, ' nulo'), 0)::numeric), 0)::text`);
+    const [row] = await sql.unsafe<{ rows: string; digests: string[] }[]>(`select count(*)::text as rows, array[${digests.join(", ")}] as digests from ${identifier(name)}`);
+    if (!row) throw new Error(`La tabla ${name} no devolvió su resumen`);
+    columns.forEach((column, i) => result.set(`${name}.${column}`, `${row.rows} filas, contenido ${row.digests[i]}`));
+  }
+  return result;
+}
+
 export interface Difference {
   key: string;
   source: string | undefined;

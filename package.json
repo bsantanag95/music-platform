@@ -11,6 +11,7 @@
     "db:cleanup-sessions": "tsx --env-file=.env scripts/cleanup-expired-sessions.ts",
     "db:backup": "tsx --env-file=.env scripts/backup-db.ts",
     "db:restore-drill": "tsx --env-file=.env scripts/restore-drill.ts",
+    "db:migration-drill": "tsx --env-file=.env scripts/migration-drill.ts",
     "db:maintenance": "tsx --env-file=.env scripts/db-maintenance.ts",
     "db:slow-queries": "tsx --env-file=.env scripts/db-slow-queries.ts",
     "start": "next start",

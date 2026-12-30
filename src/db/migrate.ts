@@ -4,49 +4,30 @@
 // transacción. Ver docs/02-architecture/adr/0005-orm-drizzle-migraciones-sql.md
 // para el porqué de no usar `drizzle-kit generate`.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import postgres from "postgres";
-
-const MIGRATIONS_DIR = join(process.cwd(), "drizzle");
+import { parseLockTimeoutMs } from "./pool-config";
+import { applyMigration, appliedMigrations, migrationFiles } from "./migrations";
 
 async function main() {
   if (!process.env.DATABASE_URL) {
     throw new Error("Falta DATABASE_URL en las variables de entorno");
   }
 
-  const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+  // Mientras una migración espera una tabla ocupada, todo lo que llega después a esa tabla espera detrás de ella: con la aplicación en uso
+  // conviene fallar pronto (no queda nada a medias) y volver a intentarlo.
+  const sql = postgres(process.env.DATABASE_URL, {
+    max: 1,
+    connection: { lock_timeout: parseLockTimeoutMs(process.env.DATABASE_LOCK_TIMEOUT_MS) },
+  });
+  const applied = await appliedMigrations(sql);
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS _migrations (
-      filename    TEXT PRIMARY KEY,
-      applied_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-
-  const applied = new Set(
-    (await sql<{ filename: string }[]>`SELECT filename FROM _migrations`).map(
-      (row) => row.filename,
-    ),
-  );
-
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
-
-  for (const file of files) {
+  for (const file of migrationFiles()) {
     if (applied.has(file)) {
       console.log(`  ↷ ya aplicada: ${file}`);
       continue;
     }
-
-    const content = readFileSync(join(MIGRATIONS_DIR, file), "utf-8");
     console.log(`  → aplicando: ${file}`);
-
-    await sql.begin(async (tx) => {
-      await tx.unsafe(content);
-      await tx`INSERT INTO _migrations (filename) VALUES (${file})`;
-    });
+    await applyMigration(sql, file);
   }
 
   console.log("Migraciones al día.");

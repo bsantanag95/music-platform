@@ -32,7 +32,7 @@ describe("matchesGlob", () => {
 
 describe("parseReviewMd (REVIEW.md real)", () => {
   it("carga todos los ítems con disparador, check y origen", () => {
-    expect(items.map((i) => i.id)).toEqual(["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10"]);
+    expect(items.map((i) => i.id)).toEqual(["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10", "R11"]);
     for (const item of items) {
       expect(item.paths.length).toBeGreaterThan(0);
       expect(item.check).not.toBe("");

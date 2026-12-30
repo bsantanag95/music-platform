@@ -134,7 +134,8 @@ repositorio.
 4. **Comando previo al despliegue** (pre-deploy): `pnpm exec tsx src/db/migrate.ts`. Sin `--env-file` (`db:migrate`
    lo lleva y fallaría sin `.env`). `tsx` está en `dependencies` (no en `devDependencies`) porque producción lo usa
    para las migraciones y los cron: sigue ahí aunque se active la poda de dependencias de desarrollo
-   (`RAILPACK_PRUNE_DEPS`, apagada por defecto).
+   (`RAILPACK_PRUNE_DEPS`, apagada por defecto). Si una tabla está ocupada, falla a los 10 s sin dejar nada a medias: volver a desplegar
+   (`migrations.md`).
 5. Healthcheck de despliegue: `/api/health/ready` (llega a la base; si falla, Railway no cambia el tráfico).
 6. `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30` y las variables de la sección 3.
 7. Dominio propio `<dominio>` y `www` (redirige). Cloudflare en modo **solo DNS** para no sumar un salto de proxy.
