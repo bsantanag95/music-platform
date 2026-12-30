@@ -104,14 +104,27 @@ jobs:
     name: e2e (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Dos partes a la vez, cada una con su base: la auditoría de accesibilidad tarda más que todos los flujos juntos.
+    # Partes a la vez, cada una con su base: la auditoría de accesibilidad tarda más que todos los flujos juntos, y cada dispositivo
+    # (e2e/lib/device.ts) necesita sus datos recién sembrados. iPhone corre en WebKit, el motor de Safari.
     strategy:
       fail-fast: false
       matrix:
         include:
           - suite: flujos
+            device: chromium
+            browser: chromium
+            args: --grep-invert accesibilidad
+          - suite: android
+            device: android
+            browser: chromium
+            args: --grep-invert accesibilidad
+          - suite: iphone
+            device: iphone
+            browser: webkit
             args: --grep-invert accesibilidad
           - suite: accesibilidad
+            device: chromium
+            browser: chromium
             args: a11y
     services:
       postgres:
@@ -142,9 +155,11 @@ jobs:
           cache: "pnpm"
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm exec tsx src/db/migrate.ts
       - run: pnpm run test:e2e ${{ matrix.args }}
+        env:
+          E2E_DEVICE: ${{ matrix.device }}
 
       - uses: actions/upload-artifact@v4
         if: failure()

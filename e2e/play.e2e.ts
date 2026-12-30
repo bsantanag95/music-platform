@@ -6,13 +6,14 @@ import { expect, test } from "./lib/test";
 import { RIVAL_BRACKET_TITLE, RIVAL_TIER_TITLE, TRACK_TITLES } from "./lib/fixtures";
 import { openCreateMenu } from "./lib/create-menu";
 import { waitForHydration } from "./lib/hydration";
+import { goToSection } from "./lib/main-nav";
 import { es } from "./lib/paths";
 
 const [, , third] = TRACK_TITLES as [string, string, string, string];
 
 test("Torneos reúne cuadros y duelos, y lleva al torneo", async ({ page }) => {
   await page.goto(es("/"));
-  await page.getByRole("link", { name: "Torneos", exact: true }).first().click();
+  await goToSection(page, "Torneos");
   await expect(page).toHaveURL(/\/es\/tournaments$/);
   await expect(page.getByRole("heading", { level: 1, name: "Torneos" })).toBeVisible();
   // Las vistas completas, por sus pestañas.

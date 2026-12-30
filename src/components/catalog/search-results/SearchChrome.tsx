@@ -194,7 +194,7 @@ export function SearchEmpty({
         <p className="font-body text-sm text-paper">
           {t.rich("results.didYouMean", {
             suggestion: () => (
-              <Link href={searchHref(type, suggestion)} className="text-amber hover:underline">
+              <Link href={searchHref(type, suggestion)} className="text-amber underline underline-offset-4 hover:text-amber-hover">
                 {suggestion}
               </Link>
             ),
@@ -230,7 +230,7 @@ export function DidYouMean({ type, suggestion }: { type: SearchType; suggestion:
     <p className="rounded-lg border border-amber/40 bg-ink-surface px-4 py-3 font-body text-sm text-paper">
       {t.rich("results.didYouMean", {
         suggestion: () => (
-          <Link href={searchHref(type, suggestion)} className="text-amber hover:underline">
+          <Link href={searchHref(type, suggestion)} className="text-amber underline underline-offset-4 hover:text-amber-hover">
             {suggestion}
           </Link>
         ),

@@ -10,7 +10,7 @@ El detalle de cada pieza está en `verification.md` (verify, E2E, propiedades, C
 |---|---|---|---|
 | **Unit** | Comportamiento individual | ✅ ~870 archivos de vitest y 17 de propiedades (`fast-check`, semilla fija) | `pnpm test`, job `build` del CI |
 | **Integration** | Integración entre componentes | ✅ 41 smoke tests contra un Postgres 18 efímero, con `fetch` mockeado | `pnpm run smoke:ci`, job `integration` (bloquea) |
-| **E2E** | Flujos completos | ✅ 9 flujos en Playwright contra un build de producción. **Bloquea desde 2026-12-06**: llevaba 22 corridas seguidas en verde con `continue-on-error` | `pnpm run test:e2e`, job `e2e` |
+| **E2E** | Flujos completos | ✅ 9 flujos en Playwright contra un build de producción. **Bloquea desde 2026-12-06**: llevaba 22 corridas seguidas en verde con `continue-on-error`. Desde 2026-12-30 los flujos corren también en Android y iPhone simulados (ver «Dispositivos de los E2E») | `pnpm run test:e2e`, job `e2e` |
 | **Contract** | Compatibilidad entre servicios | ✅ Desde 2026-12-06: cliente↔servidor (cada respuesta de los tests de rutas y de los E2E contra el esquema del cliente) y proveedores (MusicBrainz, Wikimedia, ListenBrainz) | `contract-testing.md` |
 | **Chaos** | Tolerancia a fallos | ✅ Desde 2026-12-06 (ADR 0074): `chaos-external` (MusicBrainz 503, sin red o colgado; Wikimedia caído; cola saturada) y `chaos-db` (pool agotado, `statement_timeout`, `lock_timeout`, conexiones terminadas), con los route handlers reales y Postgres real | `smoke-tests.md`, job `integration` (bloquea) |
 | **Permisos** | Que nadie lea ni cambie lo de otra persona | ✅ Desde 2026-12-29: toda ruta y método de la API clasificado por quién puede llamarlo; dos cuentas reales prueban cada recurso con dueño, con el pedido del propio dueño como control | `access-matrix.md`, job `integration` (bloquea) |
@@ -53,6 +53,30 @@ escrituras. Detalle en el ADR 0074.
 
 Ya tenían prueba propia: el drenaje ante `SIGTERM` (`pnpm run check:shutdown`, ADR 0069) y el tope del segundo plano
 (`src/lib/background.test.ts`).
+
+## Dispositivos de los E2E
+
+`E2E_DEVICE` elige el dispositivo (`e2e/lib/device.ts`). Va uno por corrida: los flujos dejan rastro en la cuenta de prueba (un duelo
+descartado no vuelve), así que cada dispositivo necesita sus datos recién sembrados.
+
+| `E2E_DEVICE` | Motor | En el CI |
+|---|---|---|
+| `chromium` (por defecto) | Chromium de escritorio | Sí |
+| `android` | Chromium, pantalla y toque de un Pixel 7 | Sí |
+| `iphone` | WebKit, pantalla y toque de un iPhone 15 | Sí |
+| `safari` | WebKit de escritorio | No, a mano: comparte motor con `iphone` |
+
+En local, WebKit se instala una vez con `pnpm exec playwright install webkit`. No es Safari ni un iPhone real: detecta diferencias del motor,
+no las del sistema (teclado en pantalla, barras del navegador, permisos).
+
+- **HTTPS:** el build de producción manda `upgrade-insecure-requests` y cookies `Secure`. Chrome exceptúa `localhost`, WebKit no: por http
+  la página queda sin estilos, sin JavaScript y sin sesión. Los dispositivos con WebKit pasan por `e2e/lib/https-proxy.ts`, con un certificado
+  de un día creado con `openssl`, en vez de relajar las cabeceras. Por lo mismo, un build de producción en `http://localhost` no se puede
+  probar a mano en Safari.
+- **Video:** el WebKit de Playwright puede no traer `MediaRecorder`. Ahí el test comprueba que la app no ofrezca crear el video.
+- **Contrato de la API:** WebKit entrega vacío el cuerpo de una respuesta que descartó al cambiar de página; esas no se validan.
+- **Límite conocido:** al recargar un cuadro en juego, «Atrás» pulsado antes de que la página termine de arrancar no sale del juego: todavía no
+  lo escuchan ni Next ni `usePlayView`. Medido en WebKit, son unas centésimas de segundo tras hidratar. Después funciona.
 
 ## Herramientas
 
