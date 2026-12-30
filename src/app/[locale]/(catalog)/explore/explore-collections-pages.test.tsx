@@ -24,6 +24,10 @@ const mocks = vi.hoisted(() => ({
   listAlbumsByGenre: vi.fn(),
   listAlbumsByFamily: vi.fn(),
   getExploreCross: vi.fn(),
+  listExploreFamilies: vi.fn(),
+  listFamilyGenres: vi.fn(),
+  listFamilyPortraits: vi.fn(),
+  listGenreIndex: vi.fn(),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -44,6 +48,12 @@ vi.mock("@/services/awards/read", () => ({
 vi.mock("@/services/discovery/collections/sync", () => ({ ensureCollectionsFresh: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/services/discovery/decade-genres", () => ({ listDecadeGenres: mocks.listDecadeGenres }));
 vi.mock("@/services/discovery/decade-covers", () => ({ listDecadeCovers: mocks.listDecadeCovers }));
+vi.mock("@/services/discovery/family-genres", () => ({ listFamilyGenres: mocks.listFamilyGenres }));
+vi.mock("@/services/discovery/family-portraits", async () => ({
+  ...(await vi.importActual<typeof import("@/services/discovery/family-portraits")>("@/services/discovery/family-portraits")),
+  listFamilyPortraits: mocks.listFamilyPortraits,
+}));
+vi.mock("@/services/genres/genre-index", () => ({ listGenreIndex: mocks.listGenreIndex }));
 vi.mock("@/services/discovery/cross", () => ({ getExploreCross: mocks.getExploreCross }));
 vi.mock("@/services/discovery/discovery", async () => {
   const actual = await vi.importActual<typeof import("@/services/discovery/discovery")>("@/services/discovery/discovery");
@@ -60,6 +70,7 @@ vi.mock("@/services/discovery/discovery", async () => {
     listDecadeCategories: mocks.listDecadeCategories,
     listAlbumsByGenre: mocks.listAlbumsByGenre,
     listAlbumsByFamily: mocks.listAlbumsByFamily,
+    listExploreFamilies: mocks.listExploreFamilies,
   };
 });
 
@@ -74,6 +85,7 @@ const { CollectionMosaic } = await import("@/components/discovery/CollectionMosa
 const { GenreScenes } = await import("@/components/discovery/GenreScenes");
 const { ExploreCross } = await import("@/components/discovery/ExploreCross");
 const { FilteredAlbumList } = await import("@/components/discovery/FilteredAlbumList");
+const { FamilyHero } = await import("@/components/discovery/FamilyHero");
 const { SectionHeading } = await import("@/components/ui/SectionHeading");
 const { ReleaseTimetable } = await import("@/components/discovery/ReleaseTimetable");
 const { AwardsExploreSection } = await import("@/components/awards/AwardsExploreSection");
@@ -772,5 +784,45 @@ describe("/explore: segunda mitad (openspec: redesign-explore-phase3)", () => {
 
     vi.mocked(listHallOfFameClasses).mockResolvedValueOnce([hall]);
     expect((await open()).items).toEqual([{ id: "premios", label: "jump.hallOfFame", visible: true }]);
+  });
+});
+
+describe("/explore?familia=: cabecera y todos sus géneros (openspec: redesign-explore-cross-phase3)", () => {
+  const indexed = (slug: string, family: string, hasMusic = true) => ({ slug, name: slug, nameEs: null, families: [family], hasMusic });
+  const face = { id: "q", name: "Queen" };
+  const open = async (family: string) => {
+    mocks.listAlbumsByFamily.mockResolvedValue({ albums: [], page: 1, pageSize: 24, hasNext: false, family: family === "inventada" ? null : family });
+    const element = await ExplorePage({ params, searchParams: Promise.resolve({ familia: family }) });
+    return findAll(element, FilteredAlbumList)[0]!.props as { header?: ReactElement; heading: string; topics: { links: unknown[]; more?: { href: string } } };
+  };
+  beforeEach(() => {
+    mocks.listExploreFamilies.mockResolvedValue([]);
+    mocks.listFamilyGenres.mockResolvedValue([{ slug: "rock", name: "rock", nameEs: null }]);
+    mocks.listFamilyPortraits.mockResolvedValue({ sounds: new Map(), scenes: new Map(), faces: new Map([["rock", [face]]]) });
+    mocks.listGenreIndex.mockResolvedValue([indexed("rock", "rock"), indexed("grunge", "rock"), indexed("surf", "rock", false), indexed("k-pop", "korean")]);
+  });
+
+  it("un sonido lleva sus fotos, la página de su género y el enlace a los que no caben en la fila", async () => {
+    const props = await open("rock");
+    expect(props.header!.type).toBe(FamilyHero);
+    expect(props.header!.props).toMatchObject({ name: "families.rock", portraits: [face], genrePage: { href: "/genre/rock" } });
+    expect(props.topics.more?.href).toBe("/genres?familia=rock");
+  });
+
+  it("una escena no enlaza a un género, y sin más géneros que los de la fila no hay enlace a la lista", async () => {
+    const props = await open("korean");
+    expect(props.header!.props).toMatchObject({ portraits: [], genrePage: undefined });
+    expect(props.topics.more).toBeUndefined();
+  });
+
+  it("si la lista de géneros falla, la vista sigue sin esos dos enlaces", async () => {
+    mocks.listGenreIndex.mockRejectedValue(new Error("caída"));
+    const props = await open("rock");
+    expect(props.header!.props).toMatchObject({ portraits: [face], genrePage: undefined });
+    expect(props.topics.more).toBeUndefined();
+  });
+
+  it("una familia desconocida conserva la cabecera de texto", async () => {
+    expect((await open("inventada")).header).toBeUndefined();
   });
 });

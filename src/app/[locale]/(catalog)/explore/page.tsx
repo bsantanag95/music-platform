@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { redirect } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { topRatedRail } from "@/components/home/top-rated";
 import { CollectionMosaic } from "@/components/discovery/CollectionMosaic";
@@ -14,6 +14,7 @@ import { daysUntilRelease, releaseDateLabel } from "@/components/discovery/relea
 import { AwardsExploreSection } from "@/components/awards/AwardsExploreSection";
 import { listHallOfFameClasses, listLatestCeremoniesByAward } from "@/services/awards/read";
 import { ExploreJumpNav } from "@/components/discovery/ExploreJumpNav";
+import { FamilyHero } from "@/components/discovery/FamilyHero";
 import { FilteredAlbumList } from "@/components/discovery/FilteredAlbumList";
 import { PopularNow } from "@/components/discovery/PopularNow";
 import { ApiError } from "@/lib/api/errors";
@@ -50,11 +51,14 @@ import { decadeLabel } from "@/services/discovery/decade-label";
 import { listDecadeCovers } from "@/services/discovery/decade-covers";
 import { listDecadeGenres } from "@/services/discovery/decade-genres";
 import { listFamilyGenres } from "@/services/discovery/family-genres";
-import { sceneArtistNames } from "@/services/discovery/family-portraits";
+import { listFamilyPortraits, sceneArtistNames } from "@/services/discovery/family-portraits";
 import { exploreListHref, parseExploreListParams } from "@/services/discovery/explore-params";
+import { countWithMusic } from "@/services/genres/alphabet";
 import { AXIS_LABEL_KEY, groupFamiliesByAxis } from "@/services/genres/families";
+import { SOUND_GENRE } from "@/services/genres/faces";
+import { listGenreIndex } from "@/services/genres/genre-index";
 import { parseFamilyKey } from "@/services/genres/read";
-import { genreDisplayName, genreLocaleOf } from "@/services/genres/names";
+import { capitalize, genreDisplayName, genreLocaleOf } from "@/services/genres/names";
 import type { GenreRow } from "@/db/schema";
 import type { ReleaseGroupCategory } from "@/lib/api/schemas/catalog";
 import { withClientMessages } from "@/i18n/client-messages";
@@ -66,11 +70,6 @@ interface ExplorePageProps {
 
 /** Filas de cada parte de Lanzamientos: el resto está en "Ver todo". */
 const EXPLORE_RELEASE_ROWS = 4;
-
-/** Primera letra en mayúscula según el idioma: los nombres de género van en minúscula en MusicBrainz. */
-function capitalize(text: string, locale: string): string {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-}
 
 export async function generateMetadata({ params }: ExplorePageProps): Promise<Metadata> {
   await params;
@@ -274,16 +273,37 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
     );
   }
   if (familia !== undefined) {
-    const [result, families, familyGenres] = await Promise.all([
+    const [result, families, familyGenres, portraits, genreIndex] = await Promise.all([
       listAlbumsByFamily(familia, listParams.page, listOptions),
       listExploreFamilies(),
       listFamilyGenres(familia.trim()),
+      listFamilyPortraits(),
+      // Solo para dos enlaces: sin él la vista sigue (el error ya queda registrado).
+      listGenreIndex().catch(() => []),
     ]);
     const family = result.family ? tGenres(`families.${result.family}`) : familia.trim();
+    const heading = t("familyResultsHeading", { family });
+    const familyGenreCount = countWithMusic(genreIndex, result.family);
+    const soundGenre = result.family ? genreIndex.find((item) => item.slug === SOUND_GENRE.get(result.family!)) : undefined;
     return (
       <FilteredAlbumList
         {...listProps}
-        heading={t("familyResultsHeading", { family })}
+        heading={heading}
+        header={
+          result.family ? (
+            <FamilyHero
+              name={family}
+              heading={heading}
+              portraits={portraits.faces.get(result.family) ?? []}
+              genrePage={
+                soundGenre && {
+                  href: genreHref(soundGenre.slug),
+                  label: t("familyGenrePage", { genre: capitalize(genreDisplayName(soundGenre, genreLocaleOf(locale)), locale) }),
+                }
+              }
+            />
+          ) : undefined
+        }
         crumb={family}
         result={result}
         artistNames={await albumArtistNames(result.albums.map((album) => album.id))}
@@ -296,6 +316,10 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
             label: genreDisplayName(item, genreLocaleOf(locale)),
             href: genreHref(item.slug),
           })),
+          more:
+            result.family && familyGenreCount > familyGenres.length
+              ? { href: `/genres?familia=${result.family}`, label: t("familyAllGenres", { count: familyGenreCount, family }) }
+              : undefined,
         }}
         siblings={{
           label: t("otherFamilies"),
@@ -482,7 +506,15 @@ async function ExplorePage({ params, searchParams }: ExplorePageProps) {
             credits={<PhotoCredits collapsed sides={crossSounds.flatMap((sound) => sound.portrait ?? [])} />}
           />
         ) : (
-          <h1 className="font-display text-[clamp(2.5rem,5vw,4rem)] font-bold leading-[0.95] tracking-[-0.035em] text-paper">{t("heading")}</h1>
+          <>
+            <h1 className="font-display text-[clamp(2.5rem,5vw,4rem)] font-bold leading-[0.95] tracking-[-0.035em] text-paper">{t("heading")}</h1>
+            <Link
+              href="/genres"
+              className="inline-flex min-h-11 w-fit items-center font-display text-[0.9375rem] text-paper underline decoration-ink-border underline-offset-4 transition-colors hover:text-amber"
+            >
+              {t("crossAllGenres")}
+            </Link>
+          </>
         )}
       </div>
       <ExploreJumpNav label={t("jump.label")} items={jumpItems} />

@@ -42,6 +42,8 @@ Reglas explícitas que gobiernan el comportamiento del producto, independientes 
 - Un género puede tener varias familias, también de ejes distintos (k-pop es Pop y K-pop y Corea), o **ninguna**: no hay una familia que
   haga de cajón. Sin familia conserva su página y se encuentra por búsqueda.
 - La escena es del género, nunca del país del artista. Latina agrupa Latinoamérica y el Caribe hispano; España y Portugal tienen la suya.
+- `/genres` lista los géneros **con música**: con al menos un álbum o un artista, propio o de un descendiente. Los demás se encuentran con su buscador,
+  marcados como sin música. Ni ahí ni en Explorar un género lleva cifras.
 - `/explore` ofrece una escena solo si al menos 5 artistas tienen un género suyo entre sus 3 primeros; su dirección abre siempre.
 - En la huella de gusto las escenas van aparte de los sonidos, y un género de escena suma solo a su **primer** sonido (un disco de k-pop cuenta
   en Pop y en K-pop y Corea, no en sus cuatro sonidos).

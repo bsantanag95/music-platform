@@ -196,13 +196,19 @@ de diseño no admite un eyebrow sobre el encabezado). Y:
   - **Nombre de la década** (`decade-label.ts`): en español "Años 80" (de 1920 a 1990; con cuatro cifras antes de 1920 y desde 2000,
     "Años 1910", "Años 2000", "Años 2020", porque "Años 10" se lee como los 2010), en inglés "1980s". Solo en Explorar: las colecciones, el
     perfil y la página de género conservan "1990s".
+- **Cabecera de familia** (`FamilyHero`, cambio `redesign-explore-cross-phase3`): el nombre en grande, hasta tres fotos de sus artistas con sus créditos y, en los sonidos,
+  la página completa de su género (`SOUND_GENRE`; una escena no equivale a un género). La primera foto es la del cruce; siguen las elegidas a mano y el orden
+  automático (`faces` de `family-portraits.ts`). Sin fotos, solo texto; sin cifras. La primera fila de discos no queda más abajo que en la vista de década. Con una
+  década manda la cabecera de la década.
+- **Todos los géneros de la familia**: «Ver los N géneros de Rock» lleva a `/genres?familia=rock` (ver `genres.md`) si son más que los de la fila. El cruce enlaza la
+  lista completa bajo sus discos, y también cuando falla.
 - **Géneros de la familia** (solo en `?familia=`): hasta 12 chips con los géneros de estilo más grandes de la familia
   (`listFamilyGenres`, `family-genres.ts`), cada uno hacia su página `/genre/<slug>` con el nombre en el idioma activo y
   **sin cifras**. Es la forma de seguir navegando hacia dentro (subgéneros) y de llegar a la ficha completa; incluye el
   género raíz (`rock` dentro de Rock). La consulta tarda ~0,4 s en frío y se guarda 6 horas en memoria por familia
   (`src/lib/ttl-cache.ts`, el mismo helper de las carátulas de las tarjetas de familia).
 - **Cortes hermanos**: las otras familias que muestra la portada, para saltar sin volver a la portada (conservan tipo y orden), en un desplegable cerrado
-  («Otras familias»; `<details>`, sin JavaScript), agrupadas por sonido, escena y otras formas: una fila con todas empujaba el primer disco bajo el pliegue. Las otras décadas son el menú de
+  («Otras familias»; `<details>`, sin JavaScript, en la misma línea que los géneros), agrupadas por sonido, escena y otras formas: una fila con todas empujaba el primer disco bajo el pliegue. Las otras décadas son el menú de
   la fila "Año" de la vista de década. El listado por género enlaza en su lugar a la página del género. Los chips de género de la vista
   de familia siguen enlazando a la página del género (queda pendiente unificarlos con los de la década).
 - **Tipo y orden** (`ExploreFilterBar`): el tipo es una fila de enlaces (`?tipo=studio|single_ep|

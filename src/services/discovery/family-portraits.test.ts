@@ -66,6 +66,21 @@ describe("assignPortraits", () => {
   });
 });
 
+describe("fotos de la cabecera de una familia", () => {
+  it("un sonido empieza por el del cruce, sigue con los elegidos y completa hasta tres con el orden automático", () => {
+    // «a» ya representa al rock: el cruce muestra a «b» en blues, y su cabecera también empieza por «b».
+    const { faces } = assignPortraits(picked("a", "b"), [candidate("blues", "b"), candidate("blues", "c"), candidate("blues", "d")], { rock: [pick("a")], blues: [pick("a"), pick("b")] });
+    expect(faces.get("blues")!.map((p) => p.id)).toEqual(["b", "a", "c"]);
+    expect(faces.get("rock")!.map((p) => p.id)).toEqual(["a"]);
+    expect(faces.has("jazz")).toBe(false);
+  });
+
+  it("una escena usa las mismas fotos que su tarjeta", () => {
+    const { faces, scenes } = assignPortraits(picked("a"), [candidate("latin", "b")], { latin: [pick("a")] });
+    expect(faces.get("latin")).toEqual(scenes.get("latin"));
+  });
+});
+
 describe("sceneArtistNames", () => {
   it("nombra primero a los de las fotos y completa hasta tres sin repetir", () => {
     expect(sceneArtistNames([portrait("b")], ["Artista a", "Artista b", "Artista c"])).toEqual(["Artista b", "Artista a", "Artista c"]);

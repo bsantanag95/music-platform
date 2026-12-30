@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { AppImage } from "@/components/ui/AppImage";
+import { PortraitFaces } from "@/components/genres/PortraitFaces";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { artistHref } from "@/lib/catalog-links";
 import type { ArtistPortrait } from "@/services/discovery/family-portraits";
 import { FAMILY_KEYS, GENRE_FAMILIES, groupFamiliesByAxis, type FamilyKey } from "@/services/genres/families";
 
@@ -34,36 +33,6 @@ const TEXT_LINK =
 /** Primera familia del género en el orden de la interfaz. */
 export function primaryFamily(families: readonly FamilyKey[]): FamilyKey | null {
   return GENRE_FAMILIES.find((f) => families.includes(f.key))?.key ?? null;
-}
-
-/** Columnas según cuántos retratos haya: el primero, más ancho. En el teléfono caben dos. */
-const FACE_COLUMNS = ["grid-cols-1", "grid-cols-[1.4fr_1fr]", "grid-cols-[1.5fr_1fr] sm:grid-cols-[1.55fr_1fr_1fr]"];
-
-function Faces({ portraits, label }: { portraits: ArtistPortrait[]; label: string }) {
-  return (
-    <ul aria-label={label} className={`grid h-60 gap-1.5 overflow-hidden rounded-lg sm:h-80 lg:h-[26rem] ${FACE_COLUMNS[portraits.length - 1] ?? ""}`}>
-      {portraits.map((portrait, i) => (
-        <li key={portrait.id} className={`relative min-w-0 overflow-hidden bg-ink-surface ${i === 2 ? "max-sm:hidden" : ""}`}>
-          <Link href={artistHref(portrait.name, portrait.id)} className="group absolute inset-0 isolate focus-visible:outline-offset-[-4px]">
-            <AppImage
-              src={portrait.photoUrl}
-              alt=""
-              fill
-              priority={i === 0}
-              sizes={i === 0 ? "(min-width: 1024px) 22rem, 60vw" : "(min-width: 1024px) 14rem, 40vw"}
-              className="-z-10 object-cover brightness-[.94] saturate-[.82] transition-[filter] duration-300 group-hover:brightness-100 group-hover:saturate-100"
-              style={{ objectPosition: portrait.focus ?? "50% 22%" }}
-            />
-            {/* Velo bajo el nombre: garantiza su contraste sobre cualquier foto. */}
-            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
-            <span className="absolute inset-x-0 bottom-0 p-3 font-display text-base font-medium leading-tight text-paper transition-colors group-hover:text-amber group-focus-visible:text-amber lg:p-3.5">
-              {portrait.name}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export function GenreHeader({ name, families, scenes = [], cover, share }: GenreHeaderProps) {
@@ -132,7 +101,7 @@ export function GenreHeader({ name, families, scenes = [], cover, share }: Genre
         </div>
         {portraits.length > 0 ? (
           <div className="max-lg:order-first">
-            <Faces portraits={portraits} label={tPage("portraitsLabel", { genre: name })} />
+            <PortraitFaces portraits={portraits} label={tPage("portraitsLabel", { genre: name })} className="h-60 sm:h-80 lg:h-[26rem]" />
           </div>
         ) : null}
       </div>

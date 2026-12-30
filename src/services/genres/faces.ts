@@ -4,7 +4,7 @@ import { createKeyedTtlCache } from "@/lib/ttl-cache";
 import { SCENE_GENRES_PER_ARTIST } from "@/services/discovery/constants";
 import { FAMILY_PORTRAITS_TTL_MS, listPickedPortraits, portraitColumns, usablePhoto, type ArtistPortrait } from "@/services/discovery/family-portraits";
 import { GENRE_FACES, GENRE_OVERVIEW_ARTISTS } from "./constants";
-import type { FamilyKey } from "./families";
+import { isSceneKey, type FamilyKey } from "./families";
 import { getGenreTree, hasMusic, subtreesOf } from "./tree";
 
 // Artistas que representan a un género y a cada subgénero de su Resumen (openspec: modernize-genre-page, D4 y D5). Los números
@@ -29,6 +29,11 @@ export const GENRE_PORTRAIT_FAMILY: Readonly<Record<string, FamilyKey>> = {
   reggae: "reggae",
   "k-pop": "korean",
 };
+
+/** El género que da nombre a cada sonido. Una escena no equivale a un género: K-pop no es toda la música de Corea. */
+export const SOUND_GENRE: ReadonlyMap<FamilyKey, string> = new Map(
+  Object.entries(GENRE_PORTRAIT_FAMILY).flatMap(([slug, family]) => (isSceneKey(family) ? [] : [[family, slug] as const])),
+);
 
 export interface GenreArtist {
   id: string;

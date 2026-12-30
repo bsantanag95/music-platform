@@ -395,6 +395,12 @@ Segundo párrafo de ${title}.`,
       check(trapPage?.subgenres[0]?.slug === "smoke-trap-latino" && trapPage.subgenres[0].albumCount === 2, "el árbol cuenta los álbumes del subgénero (smoke-trap-latino: 2)");
       check((await getGenrePage("smoke-rock"))?.subgenres[0]?.albumCount === 1, "el subgénero smoke-shoegaze cuenta 1 álbum");
 
+      // --- Géneros de la A a la Z: la misma regla de «con música» que el árbol ---
+      const { listGenreIndex, resetGenreIndexCache } = await import("../src/services/genres/genre-index");
+      resetGenreIndexCache();
+      const indexed = new Map((await listGenreIndex()).map((g) => [g.slug, g]));
+      check(["smoke-trap", "smoke-trap-latino", "smoke-rock", "smoke-shoegaze"].every((slug) => indexed.get(slug)?.hasMusic), "el índice lista los géneros con música propia o de un descendiente");
+
       // --- Listado filtrado y ordenado ---
       const tree = albumInGenreTree(trap);
       const page = (options: Parameters<typeof listAlbumsFiltered>[1]) => listAlbumsFiltered(tree, options).then((p) => smokeOnly(p.albums));

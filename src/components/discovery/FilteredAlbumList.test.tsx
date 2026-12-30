@@ -56,6 +56,8 @@ describe("FilteredAlbumList", () => {
 
     const heading = screen.getByRole("heading", { level: 1, name: "Álbumes · Rock" });
     expect(heading.previousElementSibling).toBeNull();
+    // Entre el `h1` y los `h3` de las tarjetas.
+    expect(screen.getByRole("heading", { level: 2, name: "Álbumes" })).toBeInTheDocument();
     expect(screen.queryByText(/familia de géneros/i)).toBeNull();
     expect(screen.queryByText(/^década$/i)).toBeNull();
   });
