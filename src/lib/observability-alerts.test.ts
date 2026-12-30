@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(__dirname, "../..");
 const ALERTS = readFileSync(path.join(ROOT, "docs/06-operations/observability-alerts.yml"), "utf8");
-const OWN_METRIC = /\b(?:app|http_server|external_api|background|nodejs|process)_[a-z_]+\b/g;
+const OWN_METRIC = /\b(?:app|http_server|external_api|background|nodejs|process|catalog_search|mb_index)_[a-z_]+\b/g;
 const HISTOGRAM_SUFFIX = /_(bucket|sum|count)$/;
 
 function sourceFiles(dir: string): string[] {

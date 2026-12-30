@@ -13,6 +13,18 @@ export const MB_INDEX_TIMEOUT_MS = 1_000;
 const SIMILARITY_THRESHOLD = 0.45;
 const WORD_SIMILARITY_THRESHOLD = 0.6;
 
+/** Ajustes de sesión con los que se consulta el índice. */
+export const MB_INDEX_CONNECTION = {
+  application_name: "music-platform-mb-index",
+  search_path: "mb_index,public",
+  statement_timeout: MB_INDEX_TIMEOUT_MS,
+  default_transaction_read_only: true,
+  // Cada texto pide un plan distinto (una palabra rara o una con miles de coincidencias): el plan genérico elige mal.
+  plan_cache_mode: "force_custom_plan",
+  "pg_trgm.similarity_threshold": SIMILARITY_THRESHOLD,
+  "pg_trgm.word_similarity_threshold": WORD_SIMILARITY_THRESHOLD,
+} as const;
+
 // En desarrollo, HMR re-evalúa este módulo en cada guardado: sin caché en globalThis cada vez abriría otro pool (ver `index.ts`).
 const globalForIndex = globalThis as unknown as { mbIndexClient?: postgres.Sql };
 
@@ -25,15 +37,6 @@ export function mbIndexClient(): postgres.Sql | null {
     idle_timeout: IDLE_CONNECTION_TIMEOUT_S,
     connect_timeout: 2,
     onnotice: () => {},
-    connection: {
-      application_name: "music-platform-mb-index",
-      search_path: "mb_index,public",
-      statement_timeout: MB_INDEX_TIMEOUT_MS,
-      default_transaction_read_only: true,
-      // Cada texto pide un plan distinto (una palabra rara o una con miles de coincidencias): el plan genérico elige mal.
-      plan_cache_mode: "force_custom_plan",
-      "pg_trgm.similarity_threshold": SIMILARITY_THRESHOLD,
-      "pg_trgm.word_similarity_threshold": WORD_SIMILARITY_THRESHOLD,
-    },
+    connection: MB_INDEX_CONNECTION,
   }));
 }

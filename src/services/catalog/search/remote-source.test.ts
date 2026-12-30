@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const index = vi.hoisted(() => ({ client: vi.fn(), artists: vi.fn(), groups: vi.fn() }));
+const index = vi.hoisted(() => ({ client: vi.fn(), artists: vi.fn(), groups: vi.fn(), age: vi.fn() }));
 vi.mock("@/db/mb-index", () => ({ MB_INDEX_TIMEOUT_MS: 1000, mbIndexClient: index.client }));
-vi.mock("../../musicbrainz-index", () => ({ searchIndexArtists: index.artists, searchIndexReleaseGroups: index.groups }));
+vi.mock("../../musicbrainz-index", () => ({ noteIndexAge: index.age, searchIndexArtists: index.artists, searchIndexReleaseGroups: index.groups }));
 vi.mock("@/services/musicbrainz/client", () => ({ musicbrainz: { searchArtist: vi.fn(), searchReleaseGroup: vi.fn() } }));
 
 const { musicbrainz } = await import("@/services/musicbrainz/client");

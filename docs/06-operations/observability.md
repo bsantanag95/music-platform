@@ -62,6 +62,7 @@ lee cada una.
 | `background_tasks` | gauge | `state` (`active`, `waiting`) | Segundo plano en curso y en espera |
 | `background_tasks_total` | counter | `result` | Tareas de segundo plano terminadas, bien o con error |
 | `catalog_search_source_total` | counter | `type`, `source`, `reason` | Quién respondió una búsqueda de Artistas o Álbumes. `source=index` con `reason=matched`; `source=musicbrainz` con `not_configured`, `criteria`, `requested`, `not_found`, `timeout`, `error` o `paused` (tras 3 fallos seguidos, 30 s sin consultar el índice) |
+| `mb_index_dump_timestamp_seconds` | gauge | — | Fecha del volcado del índice en servicio (ADR 0108). Se relee con una búsqueda, como mucho cada hora: ausente hasta la primera, y sin índice configurado |
 | `background_tasks_dropped_total` | counter | `reason` | Descartes por saturación o por el apagado |
 | `db_pool_size` | gauge | — | Conexiones máximas del pool de Postgres de la instancia (`DATABASE_POOL_MAX`) |
 | `db_pool_queries_in_flight`, `db_pool_queries_in_flight_peak` | gauge | — | Consultas mandadas y sin terminar (incluida la espera de conexión), y su máximo desde la lectura anterior: por encima de `db_pool_size` hay cola. El pico se reinicia al leerlo, así que con dos recolectores cada uno ve solo su tramo |
@@ -92,7 +93,7 @@ scrape_configs:
 
 Las reglas están en [`observability-alerts.yml`](./observability-alerts.yml), listas para Prometheus o Grafana: instancia
 caída o reiniciándose, tasa de 5xx, errores de render, ráfagas de errores, p95 alto, event loop bloqueado, memoria, colas
-hacia APIs externas saturadas, segundo plano descartado y, con `postgres_exporter`, Postgres caído o sin conexiones libres.
+hacia APIs externas saturadas, segundo plano descartado, índice de MusicBrainz viejo o sin responder y, con `postgres_exporter`, Postgres caído o sin conexiones libres.
 Dos niveles: `page` (mirar ya) y `ticket` (en horario). Los umbrales son para tráfico bajo; revisarlos con datos reales.
 
 ## Uptime

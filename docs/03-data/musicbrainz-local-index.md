@@ -39,9 +39,26 @@ subió a 13, así que **para discos ya no es una lista independiente**. Fallan �
 
 Los índices nuevos se crearon a mano sobre la carga de la fase 1. El armado con el SQL nuevo solo se ha probado con el volcado mínimo.
 
-### Qué queda (fase 3)
+## Fase 3: la recarga semanal (2026-12-30)
 
-Recarga programada, aviso si el índice envejece y costo en el proveedor elegido.
+Decisión en el ADR 0108; puesta en marcha en `06-operations/deployment.md`, paso 12. Un trabajo de GitHub Actions arma el índice en un Postgres temporal y publica solo
+las tablas terminadas. **Está apagada:** no hay producción todavía.
+
+Ensayo completo en la máquina de desarrollo, ocupada por otras tareas, con el volcado `20261230-002619` servido en local y la conexión cortada cada 2 GB:
+
+| Paso | Tiempo |
+| --- | --- |
+| Descarga, descompresión con un núcleo y copia de las 14 tablas (5,8 MB/s, 3 cortes reanudados, suma correcta) | 22,8 min |
+| Armado de tablas e índices | 9 min |
+| Publicación en otra base: 1,3 min de envío y 2,5 de índices | 3,8 min |
+
+- **La base donde se arma llega a 7,5 GB**, sin contar archivos temporales. El ejecutor de GitHub garantiza 14 GB.
+- Mismas filas y mismos aciertos que la carga desde carpeta (50/50 y 28/29), antes y después de publicar. Las tablas publicadas tienen el mismo contenido.
+- Repetir la recarga con el mismo volcado no hace nada.
+- **Sin medir:** la velocidad de descarga desde GitHub (0,4 MB/s ese día desde la máquina de desarrollo; hacen falta unos 0,5 para caber en 6 h) y el rendimiento en Neon.
+
+El ensayo destapó dos bloqueos que los datos pequeños no mostraban: Node 24 y 25 en Windows con procesos hijos (ADR 0108), y `postgres.js`, que deja la conexión en
+pausa si una lectura con `COPY` termina con el búfer lleno. Por eso cada tabla publicada usa su propia conexión, y el smoke test copia 20 000 filas.
 
 ## Fase 1: lo construido y medido (2026-12-30)
 
@@ -114,8 +131,8 @@ En la máquina de desarrollo, con otras tareas en marcha y los 128 MB de `shared
 - **3,1 GB en total**: discos 2,3 GB, artistas 754 MB, alias 77 MB. Más que los 1,87 GB del estudio, porque cada disco guarda su crédito completo y una clave
   con artista y título.
 - Cargar las tablas extraídas tardó de 19 a 28 min con la máquina ocupada (unos 3 min de copia y el resto de armado); el estudio midió 7 min.
-- El lector del `.tar.bz2` se comparó con las tablas extraídas solo en las cinco primeras del volcado real (idénticas), y entero con el volcado mínimo del smoke test. **No se
-  ha hecho una carga real completa con `--archive`.**
+- El lector del `.tar.bz2` se comparó con las tablas extraídas solo en las cinco primeras del volcado real (idénticas), y entero con el volcado mínimo del smoke test. La
+  carga real completa se hizo en la fase 3.
 
 # Estudio previo (2026-12-28)
 

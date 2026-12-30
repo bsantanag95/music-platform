@@ -46,6 +46,7 @@ const index = vi.hoisted(() => ({ client: vi.fn(() => null as unknown), groups: 
 vi.mock("@/db/mb-index", () => ({ MB_INDEX_TIMEOUT_MS: 1000, mbIndexClient: index.client }));
 vi.mock("../../musicbrainz-index", async () => ({
   releaseGroupLevel: (await vi.importActual<typeof import("../../musicbrainz-index/release-groups")>("../../musicbrainz-index/release-groups")).levelOf,
+  noteIndexAge: vi.fn(),
   searchIndexArtists: vi.fn(),
   searchIndexReleaseGroups: index.groups,
 }));

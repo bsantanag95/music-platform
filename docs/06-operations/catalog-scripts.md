@@ -206,7 +206,7 @@ discografía sincronizada; vuelve a recorrer el browse de MusicBrainz (una reque
 
 Carga los nombres de todos los artistas y discos de MusicBrainz en una base aparte (`docs/03-data/musicbrainz-local-index.md`).
 No toca la base principal: escribe solo en `MB_INDEX_DATABASE_URL`, cuya base debe llevar `mbindex` en el nombre y se crea si falta.
-**La app todavía no lo consulta.**
+La búsqueda de Artistas y Álbumes lo usa si la variable está configurada (ADR 0106).
 
 ```bash
 # 1. Bajar mbdump.tar.bz2 (7,9 GB) y SHA256SUMS de https://data.metabrainz.org/pub/musicbrainz/data/fullexport/<LATEST>/
@@ -222,6 +222,19 @@ npx tsx --env-file=.env scripts/mb-index/eval/run.ts
 - El índice anterior responde hasta el último momento. Si la carga falla, o trae menos del 95 % de las filas de antes, no se cambia nada.
 - `mbdump-derived.tar.bz2` se rechaza: su licencia no permite el uso comercial.
 - Dos cargas a la vez no se mezclan: la segunda termina sin hacer nada.
+
+### `scripts/mb-index/reload.ts`: la recarga semanal
+
+Lo que corre `.github/workflows/mb-index.yml` (ADR 0108): baja el último volcado sin guardarlo, arma el índice en `MB_INDEX_DATABASE_URL`, exige aciertos mínimos y
+publica en `MB_INDEX_PUBLISH_URL`. Las dos bases llevan `mbindex` en el nombre; la que recibe debe existir. Puesta en marcha en `deployment.md`, paso 12.
+
+```bash
+npx tsx --env-file=.env scripts/mb-index/reload.ts --dry-run   # todo menos publicar
+npx tsx --env-file=.env scripts/mb-index/reload.ts             # publica; si el último volcado ya está en servicio, no hace nada
+```
+
+`--from <url>` cambia el origen de los volcados, para ensayar con un servidor local. Una corrida de prueba también reemplaza el índice de la base donde se arma.
+En Windows necesita Node 22 (ADR 0108).
 
 ## `scripts/takedown-artist-photo.ts`
 
