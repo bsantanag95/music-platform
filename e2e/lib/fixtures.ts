@@ -2,7 +2,10 @@
 // poder borrarlo sin tocar el catálogo real: MBID `e2e00000-0000-4000-8000-*` y usuarios `e2e_*`.
 
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3417);
-export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
+/** Los dispositivos con WebKit van por HTTPS (e2e/lib/https-proxy.ts), en el puerto siguiente al de la app. */
+export const E2E_HTTPS = ["safari", "iphone"].includes(process.env.E2E_DEVICE ?? "");
+export const E2E_HTTPS_PORT = E2E_PORT + 1;
+export const E2E_BASE_URL = E2E_HTTPS ? `https://localhost:${E2E_HTTPS_PORT}` : `http://localhost:${E2E_PORT}`;
 
 /** MBID sintético determinista (hex válido, distinto del prefijo de los smoke tests `5e0ce000`). */
 export function e2eMbid(n: number): string {

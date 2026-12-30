@@ -3,12 +3,14 @@
 // user agents externos (MusicBrainz, Wikimedia y ListenBrainz fallan cerrados: ningún test sale a internet).
 //
 //   E2E_PORT=3417          puerto del servidor de prueba
+//   E2E_DEVICE=iphone      chromium (por defecto), android, safari o iphone; los dos últimos usan WebKit, el motor de Safari
 //   E2E_CHANNEL=msedge     usar Edge/Chrome instalado en lugar del Chromium de Playwright (evita descargarlo)
 //   E2E_SERVER=dev         usar `next dev` en vez del build de producción (más rápido de arrancar, pero inestable: ver abajo)
 //   E2E_SKIP_BUILD=1       reutilizar el `.next` ya construido (solo si no cambió el código)
 
-import { defineConfig, devices } from "@playwright/test";
-import { E2E_BASE_URL, E2E_PORT, STORAGE_STATE } from "./e2e/lib/fixtures";
+import { defineConfig } from "@playwright/test";
+import { DEVICE, DEVICE_NAME } from "./e2e/lib/device";
+import { E2E_BASE_URL, E2E_HTTPS, E2E_HTTPS_PORT, E2E_PORT, STORAGE_STATE } from "./e2e/lib/fixtures";
 import { assertScratchDatabase, loadE2eEnv, serverEnv } from "./e2e/lib/env";
 
 loadE2eEnv();
@@ -36,6 +38,7 @@ export default defineConfig({
   globalTeardown: "./e2e/global-teardown.ts",
   use: {
     baseURL: E2E_BASE_URL,
+    ignoreHTTPSErrors: E2E_HTTPS,
     // Sesión del usuario de prueba (la crea el setup global); login.e2e.ts la reemplaza por una vacía.
     storageState: STORAGE_STATE,
     locale: "es-CL",
@@ -47,21 +50,28 @@ export default defineConfig({
     actionTimeout: 15_000,
     navigationTimeout: 45_000,
   },
-  projects: [
+  // Un solo dispositivo por corrida (e2e/lib/device.ts).
+  projects: [{ name: DEVICE_NAME, use: DEVICE.use }],
+  webServer: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"], channel: process.env.E2E_CHANNEL || undefined },
+      command: serveBuild ? `${buildStep}pnpm exec next start -p ${E2E_PORT}` : `pnpm exec next dev -p ${E2E_PORT}`,
+      url: `http://localhost:${E2E_PORT}/es`,
+      reuseExistingServer: false,
+      timeout: serveBuild ? 600_000 : 180_000,
+      env: serverEnv(),
+      stdout: "ignore",
+      stderr: "pipe",
     },
+    ...(E2E_HTTPS
+      ? [
+          {
+            command: `node --import tsx e2e/lib/https-proxy.ts ${E2E_HTTPS_PORT} ${E2E_PORT}`,
+            url: `${E2E_BASE_URL}/es`,
+            ignoreHTTPSErrors: true,
+            reuseExistingServer: false,
+            stderr: "pipe" as const,
+          },
+        ]
+      : []),
   ],
-  webServer: {
-    command: serveBuild
-      ? `${buildStep}pnpm exec next start -p ${E2E_PORT}`
-      : `pnpm exec next dev -p ${E2E_PORT}`,
-    url: `${E2E_BASE_URL}/es`,
-    reuseExistingServer: false,
-    timeout: serveBuild ? 600_000 : 180_000,
-    env: serverEnv(),
-    stdout: "ignore",
-    stderr: "pipe",
-  },
 });
