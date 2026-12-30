@@ -32,13 +32,15 @@ export interface ArtistPortrait {
 export interface FamilyPortraits {
   sounds: Map<string, ArtistPortrait>;
   scenes: Map<string, ArtistPortrait[]>;
+  /** Hasta tres por familia para la cabecera de su vista: en un sonido, primero el del cruce (openspec: redesign-explore-cross-phase3). */
+  faces: Map<string, ArtistPortrait[]>;
 }
 
 export interface PortraitCandidate extends ArtistPortrait {
   familyKey: string;
 }
 
-export const emptyPortraits = (): FamilyPortraits => ({ sounds: new Map(), scenes: new Map() });
+export const emptyPortraits = (): FamilyPortraits => ({ sounds: new Map(), scenes: new Map(), faces: new Map() });
 
 const portraitOf = ({ id, name, photoUrl, imageCredit }: ArtistPortrait, focus: string | null = null): ArtistPortrait => ({ id, name, photoUrl, focus, imageCredit });
 
@@ -58,7 +60,7 @@ export function assignPortraits(
     });
   const automaticOf = (key: string) => candidates.filter((c) => c.familyKey === key).map((c) => portraitOf(c));
 
-  const { sounds, scenes } = emptyPortraits();
+  const { sounds, scenes, faces } = emptyPortraits();
   const used = new Set<string>();
   for (const optionsOf of [chosenOf, automaticOf]) {
     for (const key of SOUNDS) {
@@ -69,12 +71,16 @@ export function assignPortraits(
       sounds.set(key, portrait);
     }
   }
-  for (const key of SCENES) {
+  for (const key of [...SOUNDS, ...SCENES]) {
     const unique = new Map<string, ArtistPortrait>();
-    for (const option of [...chosenOf(key), ...automaticOf(key)]) if (!unique.has(option.id)) unique.set(option.id, option);
-    if (unique.size > 0) scenes.set(key, [...unique.values()].slice(0, PORTRAITS_PER_SCENE));
+    for (const option of [sounds.get(key) ?? [], chosenOf(key), automaticOf(key)].flat()) if (!unique.has(option.id)) unique.set(option.id, option);
+    if (unique.size > 0) faces.set(key, [...unique.values()].slice(0, PORTRAITS_PER_SCENE));
   }
-  return { sounds, scenes };
+  for (const key of SCENES) {
+    const found = faces.get(key);
+    if (found) scenes.set(key, found);
+  }
+  return { sounds, scenes, faces };
 }
 
 // Foto utilizable: sin retirar y con todo lo que exige su licencia para mostrarla (ADR 0021). El alias de `artist` es siempre `a`.

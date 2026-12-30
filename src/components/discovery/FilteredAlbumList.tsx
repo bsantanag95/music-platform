@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { AlbumCard } from "@/components/catalog/AlbumCard";
@@ -52,9 +53,9 @@ interface FilteredAlbumListProps {
   clearHref?: string;
   /**
    * Temas del corte (los géneros de una familia), cada uno con su página: la forma de seguir navegando hacia dentro. Sin
-   * cifras. No se pinta sin enlaces.
+   * cifras. No se pinta sin enlaces. `more` lleva a la lista completa.
    */
-  topics?: { label: string; links: TopicLink[] };
+  topics?: { label: string; links: TopicLink[]; more?: { href: string; label: string } };
   /** Enlace relacionado bajo el título (la página completa del género). */
   related?: { href: string; label: string };
   /** Fecha de lanzamiento ya formateada por id de álbum; reemplaza al año en la tarjeta. */
@@ -70,6 +71,8 @@ interface FilteredAlbumListProps {
    * primera difuminada. Reemplaza al mosaico chico de `headerCovers`.
    */
   hero?: { display: string; stats?: string; covers: string[] };
+  /** Cabecera propia del corte, con su `h1` (la de una familia). Reemplaza a la de texto y a `hero`. */
+  header?: ReactNode;
   /** Desplegables de la barra de filtros antes del tipo (el género en la década). */
   selects?: FilterSelectGroup[];
   /** El tipo como desplegable en lugar de chips. */
@@ -176,6 +179,7 @@ export function FilteredAlbumList({
   stats,
   hideSort = false,
   hero,
+  header,
   selects,
   typeAsSelect = false,
 }: FilteredAlbumListProps) {
@@ -200,7 +204,7 @@ export function FilteredAlbumList({
         ]}
       />
 
-      {hero ? (
+      {header ?? (hero ? (
         // Portada de la década, con el mismo lenguaje que las colecciones: así cada década tiene identidad propia en lugar de
         // leerse como un resultado de búsqueda con un mosaico chico suelto en la esquina.
         <header className="relative isolate flex w-full flex-col-reverse gap-6 overflow-hidden rounded-xl border border-ink-border bg-ink-surface p-5 sm:p-8 md:flex-row md:items-center md:justify-between">
@@ -255,7 +259,7 @@ export function FilteredAlbumList({
             <CoverMosaic covers={headerCovers} className="hidden size-24 shrink-0 overflow-hidden rounded-md border border-ink-border sm:grid" />
           ) : null}
         </header>
-      )}
+      ))}
 
       {facets && facets.some((facet) => facet.links.length > 0) ? (
         <div className="flex w-full flex-col gap-2.5">
@@ -265,45 +269,55 @@ export function FilteredAlbumList({
         </div>
       ) : null}
 
-      {topics && topics.links.length > 0 ? (
-        <nav aria-label={topics.label} className="w-full">
-          <ul className="flex flex-wrap gap-1.5">
-            {topics.links.map((link) => (
-              <li key={link.key}>
+      {(topics && topics.links.length > 0) || siblings?.collapsed ? (
+        // Los temas, la lista completa y los cortes hermanos plegados, en la misma línea: así la grilla empieza tan arriba como en la década.
+        <div className="flex w-full flex-wrap items-center gap-x-1.5 gap-y-1.5">
+          {topics && topics.links.length > 0 ? (
+            <nav aria-label={topics.label} className="contents">
+              <ul className="-mx-4 flex w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] md:contents [&::-webkit-scrollbar]:hidden">
+                {topics.links.map((link) => (
+                  <li key={link.key} className="shrink-0">
+                    <Link
+                      href={link.href}
+                      className="inline-flex rounded-full border border-ink-border px-3 py-1 font-data text-xs text-paper-muted transition-colors hover:border-amber hover:text-paper focus-visible:border-amber"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {topics.more ? (
                 <Link
-                  href={link.href}
-                  className="inline-flex rounded-full border border-ink-border px-3 py-1 font-data text-xs text-paper-muted transition-colors hover:border-amber hover:text-paper focus-visible:border-amber"
+                  href={topics.more.href}
+                  className="mr-4 inline-flex min-h-11 items-center font-display text-[0.9375rem] text-paper underline decoration-ink-border underline-offset-4 transition-colors hover:text-amber focus-visible:text-amber md:ml-2"
                 >
-                  {link.label}
+                  {topics.more.label}
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+              ) : null}
+            </nav>
+          ) : null}
+          {siblings?.collapsed && siblings.links.length > 1 ? (
+            <details className="group open:w-full">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-data text-sm text-paper-muted transition-colors hover:text-paper focus-visible:text-paper [&::-webkit-details-marker]:hidden">
+                {siblings.label}
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                  className="size-3.5 transition-transform group-open:rotate-180"
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </summary>
+              <SliceNav siblings={siblings} className="pt-3" />
+            </details>
+          ) : null}
+        </div>
       ) : null}
 
-      {siblings && siblings.links.length > 1 ? (
-        siblings.collapsed ? (
-          <details className="group w-full">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-data text-sm text-paper-muted transition-colors hover:text-paper focus-visible:text-paper [&::-webkit-details-marker]:hidden">
-              {siblings.label}
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-                className="size-3.5 transition-transform group-open:rotate-180"
-              >
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </summary>
-            <SliceNav siblings={siblings} className="pt-3" />
-          </details>
-        ) : (
-          <SliceNav siblings={siblings} />
-        )
-      ) : null}
+      {siblings && !siblings.collapsed && siblings.links.length > 1 ? <SliceNav siblings={siblings} /> : null}
 
       <ExploreFilterBar
         baseHref={baseHref}

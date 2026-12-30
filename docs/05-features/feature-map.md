@@ -180,6 +180,13 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Esperado:** el título, los discos y la dirección cambian sin recargar y conservan la década; al volver sigue el mismo cruce; el listado combina
   familia y década. Una década con menos de tres discos sale apagada. Sin JavaScript cada opción es un enlace que lleva al mismo resultado.
 
+### F18 — Encontrar un género por su nombre
+
+- **Entrada:** `/es/explore`, sin sesión. **E2E:** `e2e/genres.e2e.ts` (cambio `redesign-explore-cross-phase3`).
+- **Pasos:** «Géneros de la A a la Z» bajo los discos del cruce → buscar «E2E METAL» con la familia Metal → abrir el género → Atrás.
+- **Esperado:** la lista agrupa por letra los géneros con música; la búsqueda queda en la dirección y sigue al volver. Un género de la taxonomía sin
+  música se encuentra y lo dice. Sin JavaScript funciona igual.
+
 ## Flujos solo manuales (aún sin E2E)
 
 Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya motivo (un incidente o un cambio frecuente).

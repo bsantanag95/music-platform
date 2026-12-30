@@ -113,6 +113,7 @@ const publicPages = (): string[] => {
   const profile = `/users/${USER.a11yUsername}`;
   return [
     "/", "/search?q=E2E", "/search?type=album&q=E2E", "/search?q=zzzzqqq", "/search?q=Bamda+E2E+de+Prueva", "/search?type=user&q=e2e", "/search/advanced", "/explore", "/explore?cruce=metal-1950", "/explore/collections", "/genre/e2e-metal-sembrado",
+    "/explore?familia=metal", "/genres", "/genres?q=e2e", "/genres?q=zzzzqqq", "/genres?familia=metal",
     "/awards", "/hall-of-fame", "/activity", "/lists", "/lists/tier-lists", "/caminos", "/duels", "/leagues", "/live", "/tournaments", "/tournaments/brackets",
     "/tournaments/versus", "/tournaments/winner-stays", "/users", "/about", "/about/data-sources", "/help", "/guidelines", "/terms", "/privacy", "/cookies",
     a11y.albumPath, `${a11y.albumPath}/reviews`, `${a11y.albumPath}/lists`, a11y.songPath, `${a11y.songPath}/lists`,

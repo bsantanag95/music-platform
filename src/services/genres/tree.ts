@@ -204,11 +204,11 @@ async function countMusic(ids: readonly string[]): Promise<Map<string, GenreMusi
   return music;
 }
 
-const TREE_TTL_MS = 10 * 60 * 1000;
+export const TREE_TTL_MS = 10 * 60 * 1000;
 const TREE_CACHE_ENTRIES = 200;
 
 /** Sin árbol la página diría que el género no tiene subgéneros: mejor el error, que ofrece reintentar. */
-const unavailable = (): never => {
+export const unavailable = (): never => {
   throw new Error("No se pudo leer el árbol de géneros");
 };
 
@@ -224,6 +224,9 @@ const graphCache = createTtlCache<GenreGraph>({
   onError: unavailable,
   errorLabel: "No se pudo leer la taxonomía de géneros",
 });
+
+/** La taxonomía de estilos con todas sus relaciones. Hasta 10 minutos en memoria. */
+export const getGenreGraph = (): Promise<GenreGraph> => graphCache.get();
 
 const treeCache = createKeyedTtlCache<GenreTree>({
   ttlMs: TREE_TTL_MS,

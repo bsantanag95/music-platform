@@ -81,6 +81,7 @@ describe("ExploreCross", () => {
     expect(options("Década").getByRole("link", { name: "Todas" })).toHaveAttribute("href", "/es/explore?cruce=rock#generos");
     expect(options("Década").getByRole("link", { name: "1960s" })).toHaveAttribute("data-prefetch", "false");
     expect(screen.getByRole("link", { name: "Ver todos los discos de Rock de los años 70" })).toHaveAttribute("href", "/es/explore?familia=rock&decada=1970");
+    expect(screen.getByRole("link", { name: "Géneros de la A a la Z" })).toHaveAttribute("href", "/es/genres");
     expect(screen.getByRole("link", { name: "Años 40" })).toHaveAttribute("href", "/es/explore?decada=1940");
     expect(screen.getByText("Créditos")).toBeInTheDocument();
   });
