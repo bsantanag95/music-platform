@@ -26,7 +26,7 @@ Este directorio es la fuente de verdad técnica y de producto del proyecto. Se p
 | `02-architecture/frontend-plan/` | Plan de implementación del frontend (Fase 3): análisis de backend, arquitectura de frontend, etapas, buenas prácticas y riesgos — ver su propio índice en `frontend-plan/README.md` | 🟢 Fase 3 completa, lista para revisión con usuarios |
 | `03-data/sql-model.md` | Esquema SQL narrado: propósito y relaciones de cada tabla | ✅ |
 | `03-data/data-licensing.md` | Licencias de MusicBrainz y Cover Art Archive, y sus implicancias | ✅ |
-| `03-data/musicbrainz-local-index.md` | Índice local de artistas y discos desde el volcado CC0 de MusicBrainz (ADR 0105): qué hay, aciertos y tiempos medidos, y el estudio previo | 🟡 Fase 1 de 3: se carga y se evalúa; la app aún no lo usa |
+| `03-data/musicbrainz-local-index.md` | Índice local de artistas y discos desde el volcado CC0 de MusicBrainz (ADR 0105 y 0106): qué hay, aciertos y tiempos medidos, y el estudio previo | 🟡 Fase 2 de 3: Artistas y Álbumes lo usan si está configurado; falta la recarga programada |
 | `04-api/contracts.md` | Contrato real de los endpoints REST de catálogo, auth y funciones sociales | ✅ |
 | `04-api/errors.md` | Convención de errores de la API — código `code` machine-readable | ✅ Implementada |
 | `05-features/` | Especificaciones de producto por feature (catálogo, valoraciones, diario de escucha, listas, feed, notificaciones) — ver su propio índice en `05-features/README.md` | 🟡 Fases 3 y 4 implementadas; Fase 5: privacidad, seguimiento, diario, favoritos y listas, feed v1 y notificaciones in-app (Fases 1 y 2) implementados; scrobbling pendiente · 🟢 `sharing.md` (Compartir y Láminas): bloque A en curso (`add-share-foundation` implementado) |
@@ -45,7 +45,7 @@ Este directorio es la fuente de verdad técnica y de producto del proyecto. Se p
 | `06-operations/slow-queries.md` | Límites de tiempo por conexión (`statement_timeout`, `lock_timeout`) y cómo encontrar las consultas lentas (`log_min_duration_statement`, `pg_stat_statements`, `pnpm run db:slow-queries`) | ✅ Límites y script implementados; registro y extensión pendientes de activar en un servidor |
 | `06-operations/security.md` | Seguridad de la aplicación: dependencias (`pnpm audit` en CI, Dependabot, overrides), headers de seguridad, tope de tamaño de los cuerpos, y la auditoría de 2026-12-03 con lo pendiente | ✅ Prioridades crítica y alta implementadas; media y baja pendientes |
 | `06-operations/deployment.md` | Plan del primer despliegue a producción: Railway (web + cron), Neon (Postgres con PITR), R2 y Resend; costo estimado del primer mes, variables de entorno, pasos, carga inicial, trabajos programados, páginas legales a actualizar y vuelta atrás | 📝 Plan (2026-12-24); nada configurado todavía |
-| `06-operations/backup-restore.md` | Operación de backup y restore de la base de datos local, con prueba real de restauración (item A.7 del checklist de infraestructura) | ✅ Backup nocturno + prueba de restore real (2026-08-31); PITR diferido |
+| `06-operations/backup-restore.md` | Operación de backup y restore de la base de datos local, con simulacro de restauración repetible (`pnpm run db:restore-drill`; item A.7 del checklist de infraestructura) | ✅ Backup nocturno + simulacro que compara todo (2026-12-30); PITR diferido |
 
 ## Regla de mantenimiento
 

@@ -11,8 +11,13 @@ test("valora un álbum con estrellas, la nota persiste y aparece en sus valoraci
   const stars = panel.getByRole("group", { name: "Tu nota en estrellas" });
   await waitForHydration(stars.getByRole("radio").first());
 
-  await stars.getByRole("radio", { name: "4,0 estrellas" }).check({ force: true });
+  // Se pulsa la zona de la estrella, como una persona: el control en sí mide 1 px y no se ve.
+  const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/ratings"));
+  await stars.locator("label").filter({ has: page.getByRole("radio", { name: "4,0 estrellas" }) }).click();
   await expect(stars.getByRole("radio", { name: "4,0 estrellas" })).toBeChecked();
+
+  // La estrella se marca antes de que el servidor responda: recargar sin esperarlo cortaría el guardado.
+  expect((await saved).ok()).toBe(true);
 
   // Persistencia: tras recargar, la nota sigue ahí.
   await page.reload();

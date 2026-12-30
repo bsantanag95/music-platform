@@ -19,6 +19,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
   clientes fallan cerrados y ningún test sale a internet. Las páginas muestran "MusicBrainz no respondió" donde corresponde.
 - Sesión: los flujos F3 a F13 usan la sesión del usuario `e2e_tester` (creada por el setup global); F1 y el visitante de F5 usan una vacía.
 - Accesibilidad: `e2e/a11y.e2e.ts` no sigue un flujo; abre las páginas y los menús y los revisa con axe (`docs/06-operations/accessibility.md`).
+- Dispositivos: los flujos corren también en Android y iPhone simulados (`E2E_DEVICE`, `docs/06-operations/testing-strategy.md`). En pantallas
+  angostas la navegación está dentro del menú: se usa con `goToSection` y `goToOwnPage` (`e2e/lib/main-nav.ts`).
 - Sin reintentos automáticos: un test inestable se arregla en su causa o se elimina con su motivo.
 - Hidratación: antes de interactuar con un control de cliente, el test espera a que React lo haya hidratado
   (`e2e/lib/hydration.ts`). Sin eso, un clic temprano envía el formulario como un GET nativo. Al escribir en un campo, además comprueba que
@@ -38,7 +40,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Entrada:** `/es/search?type=album`. **E2E:** `e2e/catalog.e2e.ts`.
 - **Pasos:** escribir en el cuadro «Texto a buscar» → «Buscar» → abrir el álbum del resultado.
 - **Esperado:** la ficha `/es/album/<slug>-<id>` muestra el título (h1), el artista y la región «Canciones» con sus pistas enlazadas. Una
-  búsqueda sin coincidencias no rompe la página. Sin MusicBrainz, la búsqueda sigue mostrando lo que hay en el catálogo.
+  búsqueda sin coincidencias no rompe la página. Sin MusicBrainz, la búsqueda sigue mostrando lo que hay en el catálogo. Los filtros
+  rápidos (categoría, década) cambian la página en cada clic (ADR 0107).
 
 ### F3 — Valorar un álbum
 
@@ -50,7 +53,7 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 
 - **Entrada:** la ficha del álbum, con sesión. **E2E:** `e2e/lists.e2e.ts`.
 - **Pasos:** «Tu relación» → «Elegir listas» → marcar la lista → «Listo».
-- **Esperado:** el panel dice que está en una de tus listas, y la lista (`/es/users/<usuario>/lists/...`) contiene el álbum.
+- **Esperado:** el panel dice que está en una de tus listas, y la lista, abierta desde el menú de usuario → «Listas», contiene el álbum.
 
 ### F5 — Perfil propio y de otra persona
 

@@ -1,7 +1,8 @@
 // Búsqueda del tipo Álbumes (openspec: redesign-scoped-search).
 //
 // Presupuesto: UNA solicitud a MusicBrainz por página (dos solo con separador
-// explícito y el primer orden sin resultados). La consulta en texto libre de
+// explícito y el primer orden sin resultados), o ninguna si responde el índice
+// local (`remote-source.ts`). La consulta en texto libre de
 // MusicBrainz ya cubre artista + título ("kiss destroyer" → Destroyer de
 // KISS); el orden final lo decide la cobertura de términos, así que da igual
 // en qué orden se escriban.
@@ -9,13 +10,9 @@
 import { ApiError } from "@/lib/api/errors";
 import { coverFields } from "../cover-resolution";
 import type { ReleaseGroupRow } from "@/db/schema";
-import { musicbrainz } from "../../musicbrainz/client";
 import { mapReleaseGroupCategory, yearFromMbDate } from "../../musicbrainz/mappers";
-import type {
-  MBArtistCreditItem,
-  MBReleaseGroupSearchItem,
-  MBReleaseGroupSearchResponse,
-} from "../../musicbrainz/types";
+import type { MBArtistCreditItem, MBReleaseGroupSearchItem } from "../../musicbrainz/types";
+import { releaseGroupLevel } from "../../musicbrainz-index";
 import { ingestReleaseGroupCreditsBatch } from "../ingest-discography";
 import { upsertReleaseGroupStubs, type ReleaseGroupCategoryValue } from "../ingest-release-group";
 import { activityScores, albumCommunity, exploredScores } from "./activity";
@@ -39,14 +36,16 @@ import {
   releaseGroupsWithContent,
 } from "./local-match";
 import { correctedArtistNames, withCorrectedNames } from "./corrected";
-import { releaseGroupFieldQuery, releaseGroupQuery, type ReleaseGroupQueryOptions } from "./mb-query";
-import { isExactMatch, splitExplicit, tokenize, withoutSeparator } from "./normalize";
+import type { ReleaseGroupQueryOptions } from "./mb-query";
+import { isExactMatch, tokenize, withoutSeparator } from "./normalize";
 import { localOnlyIndex, sortByRank, topArtistNames, type RankKey } from "./rank";
+import { remoteReleaseGroups, type RemotePage } from "./remote-source";
 import {
   GENERIC_QUERY_THRESHOLD,
   REFINE_ARTIST_LIMIT,
   type AlbumSearchResponse,
   type AlbumSearchResult,
+  type SearchSource,
 } from "./types";
 
 const LOCAL_LIMIT = 10;
@@ -71,6 +70,8 @@ export interface AlbumSearchOptions {
    * página pinta al instante mientras la pata remota llega por streaming.
    */
   localOnly?: boolean;
+  /** Fuente pedida o con la que empezó la lista (openspec: add-mb-search-index-phase2). */
+  source?: SearchSource;
   /** Abandono de quien busca: descarta las requests en cola y evita escribir stubs. */
   signal?: AbortSignal;
   /**
@@ -135,30 +136,6 @@ async function localCandidates(text: string, filters: ReleaseGroupQueryOptions) 
   });
 }
 
-async function remotePage(
-  query: string,
-  filters: ReleaseGroupQueryOptions,
-  offset: number,
-  signal: AbortSignal | undefined,
-): Promise<MBReleaseGroupSearchResponse> {
-  // Con título exacto, la consulta es el título entero: sin lectura "Artista - Título".
-  const explicit = filters.exact ? null : splitExplicit(query);
-  if (!explicit) {
-    return musicbrainz.searchReleaseGroup(releaseGroupQuery(query, filters), { offset, signal });
-  }
-  // "Artista - Título" o "Título - Artista": se prueba el primer orden y,
-  // solo si no trae nada, el inverso.
-  const first = await musicbrainz.searchReleaseGroup(
-    releaseGroupFieldQuery(explicit.left, explicit.right, filters),
-    { offset, signal },
-  );
-  if (first["release-groups"].length > 0 || offset > 0) return first;
-  return musicbrainz.searchReleaseGroup(
-    releaseGroupFieldQuery(explicit.right, explicit.left, filters),
-    { offset, signal },
-  );
-}
-
 interface Entry {
   result: AlbumSearchResult;
   artistNames: string[];
@@ -180,6 +157,7 @@ export async function searchAlbums(
     localOnly = false,
     signal,
     catalog,
+    source,
   }: AlbumSearchOptions = {},
 ): Promise<AlbumSearchResponse> {
   const q = query.trim();
@@ -204,21 +182,13 @@ export async function searchAlbums(
   // Lo local solo acompaña a la primera página: "Cargar más" pagina MusicBrainz.
   const localRows = offset === 0 ? await localCandidates(text, filters) : [];
 
-  let remote: MBReleaseGroupSearchItem[] = [];
-  let total: number | null = null;
-  let remoteFailed = false;
-  if (!localOnly) {
-    try {
-      const page = await remotePage(q, filters, offset, signal);
-      remote = page["release-groups"];
-      total = page.count ?? null;
-    } catch {
-      remoteFailed = true;
-    }
-  }
+  const page: RemotePage<MBReleaseGroupSearchItem> = localOnly
+    ? { items: [], total: null, failed: false }
+    : await remoteReleaseGroups(q, filters, { offset, signal, source });
+  const { items: remote, total, failed: remoteFailed, ranks } = page;
   // Abandonada: ni stubs ni respuesta.
   signal?.throwIfAborted();
-  if (remoteFailed && localRows.length === 0) {
+  if (remoteFailed && localRows.length === 0 && remote.length === 0) {
     throw new ApiError("INTERNAL_ERROR", 502, "MusicBrainz no respondió y no hay coincidencias locales");
   }
 
@@ -323,18 +293,28 @@ export async function searchAlbums(
   const ids = filtered.map((entry) => entry.result.id);
   const [activity, explored, community] = await Promise.all([
     activityScores("release-group", ids),
-    exploredScores("release-group", ids),
+    // «Explorado» suplía la falta de una notoriedad fiable; con la del índice pondría «Ten» de Y&T antes que el de Pearl Jam solo porque
+    // alguien abrió la página de Y&T.
+    ranks ? new Map<string, number>() : exploredScores("release-group", ids),
     albumCommunity(ids),
   ]);
   for (const entry of filtered) {
-    entry.rank.level = coverageLevel(text, entry.result.title, entry.artistNames);
+    if (ranks) {
+      // Con el índice mandan su nivel y su notoriedad, y lo local se clasifica con la misma función: mezclar las dos reglas pondría los
+      // discos de una banda llamada Rumours antes que el de Fleetwood Mac.
+      const rank = entry.result.mbid ? ranks.get(entry.result.mbid) : undefined;
+      entry.rank.level = Math.min(releaseGroupLevel(text, entry.result.title, entry.artistNames), rank?.level ?? Infinity);
+      entry.rank.popularity = rank?.signal ?? 0;
+    } else {
+      entry.rank.level = coverageLevel(text, entry.result.title, entry.artistNames);
+    }
     entry.rank.activity = activity.get(entry.result.id) ?? 0;
     entry.rank.known = explored.get(entry.result.id) ?? 0;
     entry.result.community = community.get(entry.result.id) ?? { average: null, score: null, count: 0 };
   }
   const ranked = sortByRank(filtered);
 
-  const hasArtistMatch = ranked.some((entry) => entry.rank.level === 1);
+  const hasArtistMatch = ranked.some((entry) => coverageLevel(text, entry.result.title, entry.artistNames) === 1);
   const refine =
     q && offset === 0 && !hasArtistMatch && total !== null && total > GENERIC_QUERY_THRESHOLD
       ? {
@@ -355,6 +335,8 @@ export async function searchAlbums(
     nextOffset: total !== null && remote.length > 0 && fetched < total ? fetched : null,
     refine,
     catalogOnly: false,
+    source: page.source,
+    totalCapped: page.totalCapped,
   };
 }
 

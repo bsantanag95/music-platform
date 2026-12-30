@@ -5,6 +5,8 @@
 import type { ReleaseGroupCategoryValue } from "../ingest-release-group";
 
 export type SearchType = "artist" | "album" | "song" | "user";
+/** Quién respondió por lo que no está en el catálogo (openspec: add-mb-search-index-phase2). */
+export type SearchSource = "index" | "musicbrainz";
 export type CatalogSearchType = Exclude<SearchType, "user">;
 export type CatalogArtistType = "person" | "group" | "various" | "unknown";
 
@@ -50,8 +52,18 @@ export interface ArtistSearchResult {
   memberOf?: { id: string; name: string; more: number } | null;
 }
 
-export interface ArtistSearchResponse {
+/** De la fuente externa de Artistas y Álbumes (openspec: add-mb-search-index-phase2). */
+export interface SearchSourceInfo {
+  /** Con qué fuente sigue la lista («Cargar más»); ausente si solo hay catálogo propio o nombres parecidos. */
+  source?: SearchSource;
+  /** Hay más coincidencias que `total`: se muestra como «más de». */
+  totalCapped?: boolean;
+}
+
+export interface ArtistSearchResponse extends SearchSourceInfo {
   type: "artist";
+  /** Artistas con exactamente ese nombre en todo el índice, aunque no quepan en la página. */
+  exactNames?: number;
   results: ArtistSearchResult[];
   /** MusicBrainz falló: la lista tiene solo coincidencias locales. */
   remoteFailed: boolean;
@@ -98,7 +110,7 @@ export interface SearchRefineHint {
   artists: string[];
 }
 
-export interface AlbumSearchResponse {
+export interface AlbumSearchResponse extends SearchSourceInfo {
   type: "album";
   results: AlbumSearchResult[];
   remoteFailed: boolean;

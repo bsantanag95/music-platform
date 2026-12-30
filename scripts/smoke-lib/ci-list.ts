@@ -29,6 +29,7 @@ export const CI_SMOKES: readonly string[] = [
   "concert-videos",
   // Crea y borra su propia base al lado de la de scratch; necesita `bzip2`.
   "mb-index",
+  "mb-index-search",
   // Cuentas y sesión
   "account-settings",
   "email-verification",

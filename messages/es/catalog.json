@@ -236,6 +236,10 @@
         "retry": "Reintentar"
       },
       "pendingRemote": "Buscando en MusicBrainz...",
+      "alsoRemote": {
+        "question": "¿No aparece lo que buscas?",
+        "link": "Buscar también en MusicBrainz"
+      },
       "loadMore": "Cargar más",
       "loadingMore": "Cargando más resultados...",
       "loadMoreError": "No se pudieron cargar más resultados.",

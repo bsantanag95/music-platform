@@ -32,3 +32,28 @@ test("una búsqueda sin coincidencias en el catálogo no rompe la página", asyn
   await expect(page.getByRole("heading", { name: "Buscar", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: new RegExp(ALBUM_TITLE) })).toHaveCount(0);
 });
+
+// ADR 0107: React perdía a veces el aviso de que la página nueva ya estaba, y el filtro no hacía nada hasta recargar. Fallaba
+// uno de cada dos o tres clics, así que se repite: con el defecto, veinte seguidos no salen.
+test("los filtros rápidos de la búsqueda responden siempre", async ({ page }) => {
+  test.setTimeout(180_000);
+  const main = page.getByRole("main");
+  const choose = async (name: RegExp) => {
+    const filter = main.getByRole("link").filter({ hasText: name });
+    const toggle = main.getByRole("button", { name: /^\S*\s*Filtros/ });
+    // En pantallas pequeñas los filtros están plegados. El botón solo responde cuando React ya hidrató la página.
+    await expect(async () => {
+      if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+      await expect(filter).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+    await filter.click();
+  };
+  for (let click = 0; click < 10; click++) {
+    // Se carga de nuevo cada vez: el defecto depende de que la página llegue por partes a un router recién iniciado.
+    await page.goto(`/es/search?type=album&q=${encodeURIComponent(ALBUM_TITLE)}`);
+    await choose(/^De estudio$/);
+    await expect(page).toHaveURL(/category=studio/, { timeout: 8_000 });
+    await choose(/^1970s$/);
+    await expect(page).toHaveURL(/decade=1970/, { timeout: 8_000 });
+  }
+});

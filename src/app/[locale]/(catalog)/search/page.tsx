@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { effectiveDecade, parseDecade } from "@/services/catalog/search/params";
+import { effectiveDecade, parseDecade, parseSource } from "@/services/catalog/search/params";
 import {
   advancedSearchHref,
   fromRecord,
@@ -58,6 +58,7 @@ async function SearchPage({ searchParams }: SearchPageProps) {
   const type = parseSearchType(params.type);
   const query = first(params.q)?.trim() ?? "";
   const all = first(params.all) === "1";
+  const source = parseSource(params.source) === "musicbrainz" ? "musicbrainz" : undefined;
   const criteria = parseCriteria(type, fromRecord(params), query);
   const decade = effectiveDecade(parseDecade(params.decade), criteria);
 
@@ -96,9 +97,9 @@ async function SearchPage({ searchParams }: SearchPageProps) {
           {/* Esqueleto de resultados dentro de la página y no en un `loading.tsx` de la ruta (ADR 0068). */}
           <Suspense fallback={<SearchResultsSkeleton variant="quick" />}>
             {type === "artist" ? (
-              <ArtistSection query={query} all={all} criteria={criteria} />
+              <ArtistSection query={query} all={all} criteria={criteria} source={source} />
             ) : type === "album" ? (
-              <AlbumSection query={query} decade={decade} criteria={criteria} />
+              <AlbumSection query={query} decade={decade} criteria={criteria} source={source} />
             ) : type === "song" ? (
               <SongSection query={query} criteria={criteria} />
             ) : (
