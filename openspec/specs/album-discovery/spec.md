@@ -463,15 +463,41 @@ enlace marcado. Las etiquetas SHALL ser cortas y estar en el locale activo.
 
 ### Requirement: Vista de familia de géneros
 
-El listado de una familia (`/{locale}/explore?familia=<clave>`) SHALL mostrar, en este orden, el título de la familia sin rótulo
+El listado de una familia (`/{locale}/explore?familia=<clave>`) SHALL mostrar, en este orden, la **cabecera de la familia** sin rótulo
 de tipo de corte encima, una fila de **géneros de la familia**, un selector de **otras familias** plegado y los filtros de tipo y orden
 sobre la rejilla. La fila de géneros SHALL ofrecer hasta 12 chips con los géneros de estilo más grandes de la familia (por número de
 álbumes con ese género efectivo), cada uno enlazado a la página del género (`/{locale}/genre/<slug>`), con el nombre en el idioma activo
-y sin mostrar ninguna cifra. El selector de otras familias SHALL ser un desplegable cerrado por defecto que lista las familias que
+y sin mostrar ninguna cifra. Si la familia tiene más géneros con música que los de la fila, un enlace SHALL decir cuántos géneros son y llevar a
+`/{locale}/genres?familia=<clave>` (capacidad `genre-index`). El selector de otras familias SHALL ser un desplegable cerrado por defecto que lista las familias que
 muestra la portada (con álbumes y, si son escenas, con el mínimo de artistas) y marca la actual, agrupadas bajo «Por sonido»,
 «Por escena» y «Otras formas», sin títulos de grupos vacíos. Una escena abierta por su dirección que no
 llega al mínimo SHALL mostrar su listado y SHALL NOT sumarse al selector. Ningún listado de década, familia, género, novedades o próximos SHALL mostrar un rótulo de tipo de corte sobre
 su título.
+
+La **cabecera de la familia** SHALL mostrar su nombre, el título del listado y hasta tres fotos de sus artistas, cada una con el nombre del artista enlazado a su página. La primera foto SHALL ser la que la
+representa en el cruce, si es un sonido; las demás SHALL seguir el orden de los artistas de cada familia («Exploración por década, género y familia») y cumplir las mismas condiciones de foto, con su autor y
+licencia en un desplegable. Una familia de sonido SHALL enlazar además a la página completa del género que le da nombre; una escena u otra forma SHALL NOT hacerlo. Sin fotos utilizables, la cabecera SHALL
+mostrarse solo con texto, sin huecos. SHALL NOT mostrar cifras de álbumes ni de artistas. La primera fila de discos SHALL NOT quedar más abajo que en la vista de década. El listado de familia y década conserva la cabecera de la década.
+
+#### Scenario: Cabecera de un sonido
+
+- **WHEN** una persona elige Rock en el cruce y abre su listado completo
+- **THEN** la cabecera dice Rock, muestra primero al mismo artista del cruce y enlaza a la página completa de rock
+
+#### Scenario: Cabecera de una escena
+
+- **WHEN** abre `/es/explore?familia=latin`
+- **THEN** ve hasta tres artistas de la escena con su nombre, sin enlace a una página de género
+
+#### Scenario: Familia sin fotos
+
+- **WHEN** ninguna foto de la familia se puede mostrar
+- **THEN** la cabecera muestra el nombre y el título, sin huecos ni créditos
+
+#### Scenario: Todos los géneros de la familia
+
+- **WHEN** Rock tiene 75 géneros con música y la fila muestra 12
+- **THEN** un enlace dice que son 75 y lleva a `/genres?familia=rock`
 
 #### Scenario: Géneros de la familia
 

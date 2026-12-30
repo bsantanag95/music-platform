@@ -34,4 +34,4 @@
 
 - [x] 6.1 Navegador a 1440, 1024, 820 y 390 px, en español e inglés, con y sin JavaScript: salto a una letra, búsqueda, filtro y alto de la primera fila de discos frente a la vista de década
 - [x] 6.2 `pnpm run verify -- --smoke genres,explore-collections` en la base de prueba, `build`, `src/test`, `src/i18n` y los E2E, con la auditoría de accesibilidad
-- [ ] 6.3 Al archivar, copiar el `Purpose` de `genre-index`: `openspec archive` lo deja como «TBD»
+- [x] 6.3 Al archivar, copiar el `Purpose` de `genre-index`: `openspec archive` lo deja como «TBD»
