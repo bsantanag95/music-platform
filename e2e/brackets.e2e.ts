@@ -59,6 +59,13 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   // Recargar vuelve al juego y «Atrás» sale a la página, que dice cuánto falta.
   await page.reload();
   await expect(game.getByRole("button", { name: `Elige a ${third}` })).toBeVisible();
+  // «Atrás» se escucha recién cuando la página terminó de arrancar, unas centésimas después de hidratar los botones. Que el juego responda
+  // a un clic lo demuestra.
+  const board = game.getByRole("button", { name: "Cuadro", exact: true });
+  await expect(async () => {
+    await board.click();
+    await expect(board).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Así va el cuadro" })).toBeVisible();
   await expect(page.getByText("1 de 3 cruces")).toBeVisible();
@@ -104,7 +111,14 @@ test("arma un cuadro de canciones a mano, lo juega hasta el campeón y lo public
   const shareButton = page.getByRole("button", { name: "Compartir", exact: true }).first();
   await waitForHydration(shareButton);
   await shareButton.click();
-  await page.getByRole("button", { name: "Crear video" }).click();
+  const createVideo = page.getByRole("button", { name: "Crear video" });
+  // El WebKit de Playwright no siempre trae grabación (Safari sí): sin ella, la app no debe ofrecer el video.
+  if (!(await page.evaluate(() => typeof MediaRecorder !== "undefined"))) {
+    await expect(page.getByRole("button", { name: "Copiar enlace" }).first()).toBeVisible();
+    await expect(createVideo).toHaveCount(0);
+    return;
+  }
+  await createVideo.click();
   const video = page.getByRole("link", { name: "Descargar video" });
   await expect(video).toBeVisible({ timeout: 40_000 });
   await expect(video).toHaveAttribute("download", /\.(mp4|webm)$/);

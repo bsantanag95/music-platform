@@ -3,8 +3,9 @@
 
 import { mkdirSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
-import { chromium, request } from "@playwright/test";
-import { CONTRACT_SAMPLES, E2E_BASE_URL, STORAGE_STATE, USER } from "./lib/fixtures";
+import { request } from "@playwright/test";
+import { DEVICE } from "./lib/device";
+import { CONTRACT_SAMPLES, E2E_BASE_URL, E2E_HTTPS, STORAGE_STATE, USER } from "./lib/fixtures";
 import { assertScratchDatabase, loadE2eEnv } from "./lib/env";
 import { es, seedPaths } from "./lib/paths";
 import { runSeed } from "./lib/run-seed";
@@ -17,7 +18,7 @@ export default async function globalSetup(): Promise<void> {
   runSeed("seed");
 
   // Sesión por API (el flujo de login por formulario se prueba aparte en login.e2e.ts).
-  const context = await request.newContext({ baseURL: E2E_BASE_URL });
+  const context = await request.newContext({ baseURL: E2E_BASE_URL, ignoreHTTPSErrors: E2E_HTTPS });
   const response = await context.post("/api/auth/login", {
     data: { identifier: USER.username, password: USER.password, remember: true },
   });
@@ -37,9 +38,9 @@ export default async function globalSetup(): Promise<void> {
  */
 async function warmUp(): Promise<void> {
   const paths = seedPaths();
-  const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL || undefined });
+  const browser = await DEVICE.browser.launch({ channel: DEVICE.use.channel });
   try {
-    const context = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: STORAGE_STATE });
+    const context = await browser.newContext({ baseURL: E2E_BASE_URL, storageState: STORAGE_STATE, ignoreHTTPSErrors: E2E_HTTPS });
     const page = await context.newPage();
     const routes = [
       "/es",

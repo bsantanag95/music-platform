@@ -6,6 +6,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { test as base, expect, type Response } from "@playwright/test";
+import { DEVICE } from "./device";
 import { CONTRACT_SAMPLES } from "./fixtures";
 
 export interface ContractSample {
@@ -27,6 +28,8 @@ async function sampleOf(response: Response, title: string): Promise<ContractSamp
     // Redirecciones o respuestas que el navegador ya descartó: sin cuerpo que validar.
     return null;
   }
+  // WebKit entrega vacío, sin error, el cuerpo que descartó al cambiar de página. Un cuerpo vacío de verdad lo detecta la corrida en Chromium.
+  if (bodyText === "" && response.status() !== 204 && DEVICE.browser.name() === "webkit") return null;
   return {
     test: title,
     method: response.request().method(),

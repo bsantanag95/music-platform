@@ -30,7 +30,8 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
 - `pnpm run test:e2e` — flujos críticos en el navegador (Playwright), contra una BD de scratch y un build de producción sin salida a
   internet; rúbrica en `docs/05-features/feature-map.md`. No forma parte de `pnpm test` ni del hook `Stop`. Si cambias un flujo, actualiza el
   feature map y su test en el mismo cambio. Incluye `e2e/a11y.e2e.ts`: axe sobre las páginas y los menús abiertos (`docs/06-operations/accessibility.md`,
-  con las reglas de color, nombres y zonas táctiles). Texto petróleo: `text-petrol-text`.
+  con las reglas de color, nombres y zonas táctiles). Texto petróleo: `text-petrol-text`. `E2E_DEVICE=android|iphone|safari` corre los flujos en
+  otro dispositivo, uno por corrida (`docs/06-operations/testing-strategy.md`).
 - `pnpm run load -- <escenario>` — pruebas de carga con k6 (binario aparte; `smoke`, `load`, `stress`, `spike`, `soak`, ADR 0095)
   contra `next start` sin salida a internet, sobre una base dedicada `…loadtest…` (nunca la real ni la de scratch). La primera vez,
   `pnpm run load -- --setup` crea, migra y siembra esa base. Solo a mano o por `workflow_dispatch`, nunca en `pnpm test` ni en el CI de
