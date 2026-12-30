@@ -232,6 +232,10 @@
         "retry": "Retry"
       },
       "pendingRemote": "Searching MusicBrainz...",
+      "alsoRemote": {
+        "question": "Can't find it?",
+        "link": "Search MusicBrainz too"
+      },
       "loadMore": "Load more",
       "loadingMore": "Loading more results...",
       "loadMoreError": "Couldn't load more results.",

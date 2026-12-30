@@ -67,6 +67,7 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
   const type = parsed === "user" ? "artist" : parsed;
   const query = first(params.q)?.trim().slice(0, 200) ?? "";
   const criteria = parseCriteria(type, fromRecord(params), query);
+  const source = first(params.source) === "musicbrainz" ? "musicbrainz" : undefined;
   // Valores de la URL que no se entienden: se avisa en lugar de ignorarlos en silencio (openspec:
   // refine-advanced-search-phase2).
   const ignored = ignoredParams(type, fromRecord(params), criteria);
@@ -175,9 +176,9 @@ async function AdvancedSearchPage({ searchParams }: AdvancedSearchPageProps) {
                     {/* Esqueleto dentro de la página y no en un `loading.tsx` de la ruta (ADR 0068). */}
                     <Suspense fallback={<SearchResultsSkeleton variant="advanced" />}>
                       {type === "artist" ? (
-                        <ArtistSection query={query} criteria={criteria} advanced />
+                        <ArtistSection query={query} criteria={criteria} advanced source={source} />
                       ) : type === "album" ? (
-                        <AlbumSection query={query} criteria={criteria} advanced />
+                        <AlbumSection query={query} criteria={criteria} advanced source={source} />
                       ) : (
                         <SongSection query={query} criteria={criteria} advanced />
                       )}

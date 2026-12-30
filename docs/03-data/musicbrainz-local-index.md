@@ -1,8 +1,47 @@
 # Índice local de artistas y discos desde el volcado de MusicBrainz
 
-**Estado: fase 1 de 3 (2026-12-30, ADR 0105, cambio `add-mb-search-index-phase1`).** El índice se carga, se consulta y se evalúa, pero
-la búsqueda de la app todavía no lo usa. Lo construido y sus resultados están en la primera sección; el resto es el estudio previo del
-2026-12-28, que se conserva como se escribió.
+**Estado: fase 2 de 3 (2026-12-30, ADR 0105 y 0106, cambios `add-mb-search-index-phase1` y `add-mb-search-index-phase2`).** Si está configurado,
+Artistas y Álbumes buscan en el índice, y MusicBrainz responde cuando el índice no puede. No conviene activarlo en producción hasta la fase 3, que lo recarga
+sola. Cada sección se conserva como se escribió: primero la fase 2, después la 1 y el estudio previo del 2026-12-28.
+
+## Fase 2: la búsqueda lo usa (2026-12-30)
+
+`src/services/catalog/search/remote-source.ts` elige quién responde; las reglas están en el ADR 0106 y el contrato, en `04-api/contracts.md`.
+
+- **Tiempo máximo:** 1 s por búsqueda (antes 2 s). Tras tres fallos seguidos, 30 s sin consultarlo.
+- **Dos tramos:** primero lo notorio (discos con dos ediciones o más, el 14 %; artistas y alias con `signal >= 0.5`, el 8 %) y después el resto, si faltan
+  resultados. Cada tramo tiene su índice parcial de trigramas (`*_known_trgm`, `*_rest_trgm`), que sustituyen al completo: en discos, 402 MB en vez de 378.
+- **Con filtros** (Solista o Grupo, tipo de disco, década) el resto se recorre menos: solo si lo notorio no llena una página, o si no hay nada con dos filtros.
+- **El resto tiene 400 ms** si ya hay algo que mostrar. Lo que no se recorre se avisa: «más de N».
+
+### Aciertos a través de la búsqueda
+
+Con `scripts/mb-index/eval/search.ts`, que llama a la búsqueda real sobre una base de scratch, con los stubs de homónimos ya guardados y sin ellos:
+
+| Grupo | Primero |
+| --- | --- |
+| Artistas | 50 / 50 |
+| Discos | 28 / 29 |
+| Artista con título | 12 / 15 |
+| Lista de control, artistas | 15 / 15 |
+| Lista de control, discos | 13 / 15 |
+
+La lista de control se escribió antes de medir. En discos daba 10 / 15 y destapó que «artista explorado» ponía homónimos menores delante; al quitar esa señal
+subió a 13, así que **para discos ya no es una lista independiente**. Fallan «white album» (apodo) y «legend».
+
+### Tiempos de la fase 2
+
+- **Consulta completa:** p50 de 32 a 87 ms, máximo 633 ms, sin ninguna solicitud a MusicBrainz.
+- **23 palabras muy comunes en frío** («war», «live», «love»): máximo 876 ms sin filtros y 473 ms con uno; repetidas, de 17 a 50 ms. **Justo después de armar
+  los índices, con la caché vacía, varias pasaron de 1 s** y habrían ido a MusicBrainz.
+- **20 a la vez, sin pausa:** p50 137 ms, p95 534 ms, máximo 810 ms, 93 por segundo.
+- **Con 30 usuarios** (`06-operations/load-testing.md`), el p95 de la página de búsqueda completa baja de 4,04 s a 0,91 s.
+
+Los índices nuevos se crearon a mano sobre la carga de la fase 1. El armado con el SQL nuevo solo se ha probado con el volcado mínimo.
+
+### Qué queda (fase 3)
+
+Recarga programada, aviso si el índice envejece y costo en el proveedor elegido.
 
 ## Fase 1: lo construido y medido (2026-12-30)
 
@@ -77,12 +116,6 @@ En la máquina de desarrollo, con otras tareas en marcha y los 128 MB de `shared
 - Cargar las tablas extraídas tardó de 19 a 28 min con la máquina ocupada (unos 3 min de copia y el resto de armado); el estudio midió 7 min.
 - El lector del `.tar.bz2` se comparó con las tablas extraídas solo en las cinco primeras del volcado real (idénticas), y entero con el volcado mínimo del smoke test. **No se
   ha hecho una carga real completa con `--archive`.**
-
-### Qué queda
-
-1. **Fase 2:** usarlo en la búsqueda, con MusicBrainz cuando no encuentra nada. Hay que conciliar la regla de orden de Álbumes y Canciones (`coverageLevel`) con
-   la del índice.
-2. **Fase 3:** recarga programada, aviso si el índice envejece y costo en el proveedor elegido.
 
 # Estudio previo (2026-12-28)
 

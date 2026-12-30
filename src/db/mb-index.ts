@@ -6,8 +6,8 @@ import { IDLE_CONNECTION_TIMEOUT_S } from "./pool-config";
 
 /** Pool pequeño: el índice responde en milisegundos y no debe competir por conexiones con la base principal. */
 const POOL_MAX = 5;
-/** Una búsqueda que tarda más que esto se corta: quien llama tiene otra fuente. */
-const STATEMENT_TIMEOUT_MS = 2_000;
+/** Una búsqueda que tarda más que esto se corta: quien llama tiene otra fuente (openspec: add-mb-search-index-phase2, D2). */
+export const MB_INDEX_TIMEOUT_MS = 1_000;
 
 /** Parecido mínimo de un nombre completo y de un tramo del texto, para las erratas (D6). */
 const SIMILARITY_THRESHOLD = 0.45;
@@ -23,11 +23,12 @@ export function mbIndexClient(): postgres.Sql | null {
   return (globalForIndex.mbIndexClient ??= postgres(url, {
     max: POOL_MAX,
     idle_timeout: IDLE_CONNECTION_TIMEOUT_S,
+    connect_timeout: 2,
     onnotice: () => {},
     connection: {
       application_name: "music-platform-mb-index",
       search_path: "mb_index,public",
-      statement_timeout: STATEMENT_TIMEOUT_MS,
+      statement_timeout: MB_INDEX_TIMEOUT_MS,
       default_transaction_read_only: true,
       // Cada texto pide un plan distinto (una palabra rara o una con miles de coincidencias): el plan genérico elige mal.
       plan_cache_mode: "force_custom_plan",

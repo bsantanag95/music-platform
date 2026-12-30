@@ -1,6 +1,6 @@
 // Búsqueda del tipo Artistas (openspec: redesign-scoped-search).
 //
-// Presupuesto: UNA solicitud a MusicBrainz. No resuelve álbumes ni canciones:
+// Presupuesto: UNA solicitud a MusicBrainz, o ninguna si responde el índice local (`remote-source.ts`). No resuelve álbumes ni canciones:
 // buscar "Sabrina Carpenter" ya no dispara la pata de grabaciones ni la de
 // release-groups. Los candidatos de MusicBrainz aún no vistos se persisten
 // como stub (una operación) para que todo resultado enlace por id local.
@@ -8,7 +8,6 @@
 import { ApiError } from "@/lib/api/errors";
 import { resolveArtistPortraitCovers } from "../artist-portrait-covers";
 import type { ArtistRow } from "@/db/schema";
-import { musicbrainz } from "../../musicbrainz/client";
 import type { MBArtistSearchItem } from "../../musicbrainz/types";
 import { upsertArtistStubsFromSearch } from "../ingest-artist";
 import { activityScores, primaryDiscCounts } from "./activity";
@@ -23,10 +22,11 @@ import {
   type ResolvedCatalogFields,
 } from "./catalog-fields";
 import { matchLocalArtists } from "./local-match";
-import { artistQuery, type ArtistQueryFilters } from "./mb-query";
+import type { ArtistQueryFilters } from "./mb-query";
 import { isExactMatch, matchTier } from "./normalize";
 import { localOnlyIndex, sortByRank, type RankKey } from "./rank";
-import type { ArtistSearchResponse, ArtistSearchResult, CatalogArtistType } from "./types";
+import { remoteArtists, type RemotePage } from "./remote-source";
+import type { ArtistSearchResponse, ArtistSearchResult, CatalogArtistType, SearchSource } from "./types";
 
 const LOCAL_LIMIT = 10;
 
@@ -45,6 +45,8 @@ export interface ArtistSearchOptions {
    * MusicBrainz (openspec: speed-up-search).
    */
   localOnly?: boolean;
+  /** Fuente pedida o con la que empezó la lista (openspec: add-mb-search-index-phase2). */
+  source?: SearchSource;
   /**
    * Campos del catálogo (openspec: add-catalog-search-fields): con alguno válido, la búsqueda entera sale de la base
    * propia, paginada, sin MusicBrainz (`catalogOnly`).
@@ -127,7 +129,7 @@ function toResult(entry: Entry, query: string, { covers, discCounts, members, sp
  */
 export async function searchArtists(
   query: string,
-  { filters = {}, offset = 0, signal, localOnly = false, catalog }: ArtistSearchOptions = {},
+  { filters = {}, offset = 0, signal, localOnly = false, catalog, source }: ArtistSearchOptions = {},
 ): Promise<ArtistSearchResponse> {
   const q = query.trim();
   // Otras personas (integrantes, producción, sesión) solo lo distingue la base propia (openspec: split-person-search-types).
@@ -143,21 +145,13 @@ export async function searchArtists(
   // criterios (openspec: redesign-advanced-search).
   const localRows = offset === 0 ? await matchLocalArtists(q, { limit: LOCAL_LIMIT, ...filters }) : [];
 
-  let remote: MBArtistSearchItem[] = [];
-  let total: number | null = null;
-  let remoteFailed = false;
-  if (!localOnly) {
-    try {
-      const page = await musicbrainz.searchArtist(artistQuery(q, filters), { offset, signal });
-      remote = page.artists;
-      total = page.count ?? null;
-    } catch {
-      remoteFailed = true;
-    }
-  }
+  const page: RemotePage<MBArtistSearchItem> = localOnly
+    ? { items: [], total: null, failed: false }
+    : await remoteArtists(q, filters, { offset, signal, source });
+  const { items: remote, total, failed: remoteFailed, ranks } = page;
   // Abandonada: ni stubs ni respuesta.
   signal?.throwIfAborted();
-  if (remoteFailed && localRows.length === 0) {
+  if (remoteFailed && localRows.length === 0 && remote.length === 0) {
     throw new ApiError("INTERNAL_ERROR", 502, "MusicBrainz no respondió y no hay coincidencias locales");
   }
 
@@ -228,7 +222,10 @@ export async function searchArtists(
     filtered.map((entry) => entry.row.id),
   );
   for (const entry of filtered) {
-    entry.rank.level = matchTier(entry.row.name, q);
+    // El índice sabe por qué alias entró cada uno y su notoriedad: recalcular solo con el nombre perdería a R.E.M. buscando «rem».
+    const rank = entry.row.mbid ? ranks?.get(entry.row.mbid) : undefined;
+    entry.rank.level = Math.min(matchTier(entry.row.name, q), rank?.level ?? Infinity);
+    entry.rank.popularity = rank?.signal ?? 0;
     entry.rank.activity = activity.get(entry.row.id) ?? 0;
   }
 
@@ -243,6 +240,9 @@ export async function searchArtists(
     total,
     nextOffset: total !== null && remote.length > 0 && fetched < total ? fetched : null,
     catalogOnly: false,
+    source: page.source,
+    totalCapped: page.totalCapped,
+    exactNames: page.exactNames,
   };
 }
 
