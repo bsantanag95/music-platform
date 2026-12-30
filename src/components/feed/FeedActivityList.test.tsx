@@ -894,7 +894,7 @@ describe("FeedActivityList", () => {
         <FeedActivityList entries={[comment(), favorite(), follow(), review()]} />,
       );
 
-      const units = [...container.querySelectorAll("span.whitespace-nowrap")];
+      const units = [...container.querySelectorAll("[data-meta-unit], span.whitespace-nowrap")];
       expect(units.length).toBeGreaterThan(0);
       for (const unit of units) {
         expect(unit.textContent?.trimEnd().endsWith("·")).toBe(false);
@@ -905,7 +905,7 @@ describe("FeedActivityList", () => {
       const { container } = renderWithIntl(<FeedActivityList entries={[review()]} />);
 
       const icon = container.querySelector("span[aria-hidden='true'].translate-y-px");
-      const unit = icon?.closest("span.whitespace-nowrap");
+      const unit = icon?.closest("[data-meta-unit]");
       expect(unit?.textContent).toContain("Reseñó");
     });
   });
@@ -1245,7 +1245,8 @@ describe("Láminas, torneos en vivo y ligas (add-games-to-activity)", () => {
       list: { id: "00000000-0000-4000-8000-0000000000e2", title: "Mis discos", entityType: "release-group", lamina: true, laminaKind: "bracket", champion: "The Wall" },
     };
     const { unmount } = renderWithIntl(<FeedActivityList entries={[bracket]} />);
-    expect(screen.getByText(/Coronó a The Wall campeón de un cuadro/)).toBeInTheDocument();
+    // jsdom no mide: basta con que un nombre libre nunca quede en un `nowrap`, que ensanchaba la página en el teléfono.
+    expect(screen.getByText(/Coronó a The Wall campeón de un cuadro/).closest(".whitespace-nowrap")).toBeNull();
     expect(screen.getByRole("link", { name: "Mis discos" })).toBeInTheDocument();
     unmount();
 
