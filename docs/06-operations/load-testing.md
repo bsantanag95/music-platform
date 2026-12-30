@@ -430,3 +430,23 @@ Fijados por el dueño el 2026-12-25 a partir de la línea base con pool 20 y de 
 - **Los valores valen para la máquina de referencia** (i5-8300H, 8 hilos, 16 GB) o una equivalente, con 30 usuarios
   virtuales en `load` y el catálogo `m`. El runner del workflow `workflow_dispatch` es otra máquina: antes de usarlos ahí
   hace falta una corrida de calibración en él.
+
+## Búsqueda con el índice local (2026-12-30)
+
+`load` con 30 usuarios y 3 min de meseta, dos veces seguidas con el mismo build: sin `MB_INDEX_DATABASE_URL` y con ella (ADR 0106). Las búsquedas usan nombres
+reales, no los sembrados. Resultados en `load-20261230-142347` y `load-20261230-143020`.
+
+| p95 | Sin índice | Con índice |
+|---|---|---|
+| `search`, respuesta completa | 4,04 s | **0,91 s** |
+| `search`, p99 | 4,39 s | 1,42 s |
+| `home` | 873 ms | 516 ms |
+| `album` | 584 ms | 377 ms |
+| `artist` | 489 ms | 315 ms |
+| `suggest` | 190 ms | 88 ms |
+
+- De 297 búsquedas, 285 las respondió el índice y 12 fueron a MusicBrainz porque no tenía el nombre.
+- **Lo que mejoró fuera de la búsqueda no se le puede atribuir:** la corrida sin índice fue la primera, y su `explore`, `song` y `list-add` también salieron
+  por encima de lo habitual.
+- 0 peticiones fallidas en el servidor, pero **las dos corridas salieron con error**: la página de torneo respondió 404 siempre, porque los objetivos venían
+  de otra siembra (sus ids ya no existían en la base). También pasaron de su umbral `explore` (862 ms) y `list-add` (528 ms) con el índice.

@@ -13,14 +13,14 @@ import { searchSongs } from "./songs";
 import type { CatalogSearchResponse } from "./types";
 
 export function searchCatalogByType(
-  { type, q, offset, decade, criteria, purpose }: CatalogSearchParams,
+  { type, q, offset, decade, criteria, purpose, source }: CatalogSearchParams,
   signal?: AbortSignal,
 ): Promise<CatalogSearchResponse> {
   if (type === "artist") {
-    return searchArtists(q, { filters: artistFilters(criteria), catalog: artistCatalogFilters(criteria), offset, signal });
+    return searchArtists(q, { filters: artistFilters(criteria), catalog: artistCatalogFilters(criteria), offset, signal, source });
   }
   if (type === "album") {
-    return searchAlbums(q, { ...albumOptions(criteria), catalog: albumCatalogFilters(criteria), decade, offset, signal });
+    return searchAlbums(q, { ...albumOptions(criteria), catalog: albumCatalogFilters(criteria), decade, offset, signal, source });
   }
   return searchSongs(q, { offset, purpose, filters: songFilters(criteria), signal });
 }

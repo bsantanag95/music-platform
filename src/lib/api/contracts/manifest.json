@@ -272,7 +272,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:104"
+        "src/lib/api/catalog.ts:107"
       ]
     },
     {
@@ -285,7 +285,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:94"
+        "src/lib/api/catalog.ts:97"
       ]
     },
     {
@@ -571,7 +571,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:72"
+        "src/lib/api/catalog.ts:75"
       ]
     },
     {
@@ -584,7 +584,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:109"
+        "src/lib/api/catalog.ts:112"
       ]
     },
     {
@@ -701,7 +701,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:76"
+        "src/lib/api/catalog.ts:79"
       ]
     },
     {
@@ -714,7 +714,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:80"
+        "src/lib/api/catalog.ts:83"
       ]
     },
     {
@@ -727,7 +727,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:85"
+        "src/lib/api/catalog.ts:88"
       ]
     },
     {
@@ -787,9 +787,9 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:47",
-        "src/lib/api/catalog.ts:51",
-        "src/lib/api/catalog.ts:55"
+        "src/lib/api/catalog.ts:50",
+        "src/lib/api/catalog.ts:54",
+        "src/lib/api/catalog.ts:58"
       ]
     },
     {
@@ -2919,7 +2919,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:100"
+        "src/lib/api/catalog.ts:103"
       ]
     },
     {
@@ -3263,7 +3263,7 @@
         }
       ],
       "callers": [
-        "src/lib/api/catalog.ts:68"
+        "src/lib/api/catalog.ts:71"
       ]
     },
     {

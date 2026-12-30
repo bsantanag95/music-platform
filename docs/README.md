@@ -26,7 +26,7 @@ Este directorio es la fuente de verdad técnica y de producto del proyecto. Se p
 | `02-architecture/frontend-plan/` | Plan de implementación del frontend (Fase 3): análisis de backend, arquitectura de frontend, etapas, buenas prácticas y riesgos — ver su propio índice en `frontend-plan/README.md` | 🟢 Fase 3 completa, lista para revisión con usuarios |
 | `03-data/sql-model.md` | Esquema SQL narrado: propósito y relaciones de cada tabla | ✅ |
 | `03-data/data-licensing.md` | Licencias de MusicBrainz y Cover Art Archive, y sus implicancias | ✅ |
-| `03-data/musicbrainz-local-index.md` | Índice local de artistas y discos desde el volcado CC0 de MusicBrainz (ADR 0105): qué hay, aciertos y tiempos medidos, y el estudio previo | 🟡 Fase 1 de 3: se carga y se evalúa; la app aún no lo usa |
+| `03-data/musicbrainz-local-index.md` | Índice local de artistas y discos desde el volcado CC0 de MusicBrainz (ADR 0105 y 0106): qué hay, aciertos y tiempos medidos, y el estudio previo | 🟡 Fase 2 de 3: Artistas y Álbumes lo usan si está configurado; falta la recarga programada |
 | `04-api/contracts.md` | Contrato real de los endpoints REST de catálogo, auth y funciones sociales | ✅ |
 | `04-api/errors.md` | Convención de errores de la API — código `code` machine-readable | ✅ Implementada |
 | `05-features/` | Especificaciones de producto por feature (catálogo, valoraciones, diario de escucha, listas, feed, notificaciones) — ver su propio índice en `05-features/README.md` | 🟡 Fases 3 y 4 implementadas; Fase 5: privacidad, seguimiento, diario, favoritos y listas, feed v1 y notificaciones in-app (Fases 1 y 2) implementados; scrobbling pendiente · 🟢 `sharing.md` (Compartir y Láminas): bloque A en curso (`add-share-foundation` implementado) |

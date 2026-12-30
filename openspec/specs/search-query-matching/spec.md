@@ -30,8 +30,11 @@ en niveles, del mejor al peor:
 3. todas las palabras cubiertas por título ∪ artista;
 4. cobertura parcial.
 
+En Álbumes, cuando responde el índice local, un disco cuyo artista se llama como la consulta completa SHALL compartir el nivel 2 con
+los títulos exactos, y la notoriedad decide entre ellos.
+
 Dentro de cada nivel el orden SHALL ser: actividad en la plataforma, luego notoriedad (en Álbumes,
-el número de ediciones que informa MusicBrainz; en Canciones, las ediciones de la grabación más
+el número de ediciones que informa MusicBrainz o la notoriedad del índice local; en Canciones, las ediciones de la grabación más
 editada del grupo), luego contenido ya cacheado, luego el orden de relevancia de MusicBrainz. El sistema SHALL NOT exigir que la persona separe artista y título.
 
 #### Scenario: Artista delante
@@ -54,6 +57,10 @@ editada del grupo), luego contenido ya cacheado, luego el orden de relevancia de
 #### Scenario: Título con artículo inicial
 - **WHEN** una persona busca `dark side of the moon` en Álbumes
 - **THEN** *The Dark Side of the Moon* cuenta como título exacto y no cae al nivel de cobertura de palabras
+
+#### Scenario: Título famoso que también es el nombre de un artista
+- **WHEN** una persona busca `rumours` en Álbumes, responde el índice y existe una banda poco conocida llamada Rumours
+- **THEN** *Rumours* de Fleetwood Mac aparece antes que los discos de esa banda
 
 ### Requirement: Separador explícito opcional
 
@@ -166,9 +173,9 @@ las que no la tienen, de mayor a menor actividad. La señal SHALL calcularse sol
 ### Requirement: Notoriedad como señal de orden en Álbumes
 
 En Álbumes, entre candidatos del mismo nivel y con la misma actividad, el que tenga más ediciones
-según MusicBrainz SHALL aparecer antes. La señal SHALL salir de la misma respuesta de búsqueda, sin
-solicitudes adicionales, y los candidatos locales que MusicBrainz no devolvió SHALL tratarse como
-sin notoriedad conocida. Si la consulta es el nombre de un artista local, sus discos SHALL sumarse a
+según MusicBrainz, o más notoriedad según el índice local, SHALL aparecer antes. La señal SHALL salir de la misma respuesta de búsqueda, sin
+solicitudes adicionales. Los candidatos locales que MusicBrainz no devolvió SHALL tratarse como
+sin notoriedad conocida; con el índice, la suya SHALL leerse de él si está entre sus candidatos. Si la consulta es el nombre de un artista local, sus discos SHALL sumarse a
 los candidatos locales (de estudio primero, por año).
 
 #### Scenario: Homónimos exactos
@@ -216,6 +223,8 @@ cuenta si alguna de sus grabaciones (local o de MusicBrainz, por el MBID del art
 coincidencia local SHALL usar la misma señal para desempatar títulos igual de parecidos antes de aplicar su tope, de
 modo que el disco conocido no quede fuera de los candidatos por homónimos guardados en búsquedas anteriores.
 
+En Álbumes, cuando responde el índice local, esta señal SHALL NOT aplicarse: la notoriedad del índice decide.
+
 #### Scenario: Álbum conocido entre homónimos
 
 - **WHEN** una persona busca `the wall` en Álbumes y la primera página de MusicBrainz trae 25 sencillos homónimos sin
@@ -226,6 +235,10 @@ modo que el disco conocido no quede fuera de los candidatos por homónimos guard
 
 - **WHEN** una persona busca una canción con muchas versiones y una de ellas es de un artista explorado
 - **THEN** esa versión va antes que las demás del mismo nivel sin actividad
+
+#### Scenario: Disco homónimo de un artista explorado, con el índice
+- **WHEN** una persona busca `ten` en Álbumes, responde el índice y alguien abrió antes la página de Y&T, que tiene un disco con ese título
+- **THEN** *Ten* de Pearl Jam aparece antes que el de Y&T
 
 ### Requirement: Notoriedad como señal de orden en Canciones
 
@@ -245,4 +258,13 @@ de elección (`purpose=pick`).
 - **WHEN** una grabación muy editada solo cubre parcialmente la consulta y otra de una edición tiene
   exactamente el título buscado
 - **THEN** la de título exacto aparece primero
+
+### Requirement: Alias y artículo en Artistas con el índice
+
+En Artistas, cuando responde el índice local, un artista cuyo alias es igual a la consulta, o cuyo nombre lo es sin contar un artículo inicial, SHALL compartir
+el primer nivel con los nombres exactos. Dentro del nivel, el orden SHALL ser: actividad en la plataforma, contenido cacheado y notoriedad del índice.
+
+#### Scenario: Nombre con puntuación
+- **WHEN** una persona busca `rem` en Artistas y existe un artista poco conocido llamado «Rem»
+- **THEN** R.E.M. aparece primero
 

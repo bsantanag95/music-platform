@@ -42,6 +42,14 @@ vi.mock("./activity", () => ({
   albumCommunity: vi.fn(async () => new Map()),
 }));
 
+const index = vi.hoisted(() => ({ client: vi.fn(() => null as unknown), groups: vi.fn() }));
+vi.mock("@/db/mb-index", () => ({ MB_INDEX_TIMEOUT_MS: 1000, mbIndexClient: index.client }));
+vi.mock("../../musicbrainz-index", async () => ({
+  releaseGroupLevel: (await vi.importActual<typeof import("../../musicbrainz-index/release-groups")>("../../musicbrainz-index/release-groups")).levelOf,
+  searchIndexArtists: vi.fn(),
+  searchIndexReleaseGroups: index.groups,
+}));
+
 const { musicbrainz } = await import("@/services/musicbrainz/client");
 const { upsertReleaseGroupStubs } = await import("../ingest-release-group");
 const { ingestReleaseGroupCreditsBatch } = await import("../ingest-discography");
@@ -133,6 +141,34 @@ describe("searchAlbums — artista explorado (refine-search-results-phase1)", ()
       "buzzG studio",
     ]);
     expect(exploredScores).toHaveBeenCalledWith("release-group", expect.arrayContaining(["rg-pf", "rg-buzzg"]));
+  });
+});
+
+describe("searchAlbums — índice local (add-mb-search-index-phase2)", () => {
+  const items = [mbAlbum("fm", "Rumours", "Fleetwood Mac", { count: 90 }), mbAlbum("banda", "Shapes", "Rumours", { count: 1 }), mbAlbum("yt", "Rumours", "Y&T", { count: 3 })];
+  const ranks = new Map([["fm", { level: 2, signal: 12 }], ["yt", { level: 2, signal: 1.5 }], ["banda", { level: 2, signal: 0.1 }]]);
+
+  beforeEach(() => {
+    index.client.mockReturnValue({});
+    index.groups.mockResolvedValue({ "release-groups": items, count: 231, matched: true, capped: true, ranks });
+    return () => index.client.mockReturnValue(null);
+  });
+
+  it("conserva el orden del índice, también con lo ya guardado y con artistas explorados", async () => {
+    vi.mocked(localMatch.matchLocalReleaseGroups).mockResolvedValueOnce([rgRow({ mbid: "banda", title: "Shapes" }), rgRow({ mbid: "yt", title: "Rumours" })]);
+    vi.mocked(localMatch.primaryArtistsByReleaseGroup).mockResolvedValue(new Map([["rg-banda", [{ id: "a", name: "Rumours" }]], ["rg-yt", [{ id: "b", name: "Y&T" }]]]) as never);
+    vi.mocked(exploredScores).mockResolvedValue(new Map([["rg-yt", 2]]));
+
+    const response = await searchAlbums("rumours");
+
+    expect(response.results.map((album) => album.mbid)).toEqual(["fm", "yt", "banda"]);
+    expect(response).toMatchObject({ source: "index", totalCapped: true, total: 231, nextOffset: 3 });
+    expect(musicbrainz.searchReleaseGroup).not.toHaveBeenCalled();
+  });
+
+  it("la actividad en la plataforma sigue delante de la notoriedad", async () => {
+    vi.mocked(activityScores).mockResolvedValue(new Map([["rg-yt", 5]]));
+    expect((await searchAlbums("rumours")).results[0]?.mbid).toBe("yt");
   });
 });
 

@@ -40,7 +40,8 @@ nuevo y crítico entra aquí antes que en la suite. Decisión de fondo: ADR 0062
 - **Entrada:** `/es/search?type=album`. **E2E:** `e2e/catalog.e2e.ts`.
 - **Pasos:** escribir en el cuadro «Texto a buscar» → «Buscar» → abrir el álbum del resultado.
 - **Esperado:** la ficha `/es/album/<slug>-<id>` muestra el título (h1), el artista y la región «Canciones» con sus pistas enlazadas. Una
-  búsqueda sin coincidencias no rompe la página. Sin MusicBrainz, la búsqueda sigue mostrando lo que hay en el catálogo.
+  búsqueda sin coincidencias no rompe la página. Sin MusicBrainz, la búsqueda sigue mostrando lo que hay en el catálogo. Los filtros
+  rápidos (categoría, década) cambian la página en cada clic (ADR 0107).
 
 ### F3 — Valorar un álbum
 

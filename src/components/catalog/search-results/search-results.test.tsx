@@ -353,6 +353,11 @@ describe("encabezado compacto (refine-search-results-phase2, redesign-search-pha
     expect(screen.getByText("más de 1000")).toBeInTheDocument();
   });
 
+  it("con el total acotado dice «más de 200», no la cifra exacta (add-mb-search-index-phase2)", () => {
+    renderWithIntl(<SearchSummary query="love" type="album" count={231} capped />);
+    expect(screen.getByText("más de 200")).toBeInTheDocument();
+  });
+
   it("la avanzada no muestra pestañas", () => {
     renderWithIntl(<SearchSummary query="" type="album" count={3} advanced />);
     expect(screen.queryByRole("navigation", { name: labels.results.tabsLabel })).not.toBeInTheDocument();

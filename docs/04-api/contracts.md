@@ -59,6 +59,7 @@ de quien busca). Una respuesta con `remoteFailed: true` es parcial y sale `no-st
 | `genre` | `artist`, `album` | **Solo catálogo.** Slug de un género visible de la taxonomía propia, con sus subgéneros. Álbumes: género efectivo (votos, semillas y herencia); Artistas: semilla del artista o algún disco propio con el género. Un slug desconocido se ignora. |
 | `award`, `awardWon` | `artist`, `album` | **Solo catálogo.** `any` o el slug de un premio o salón de la fama cargado; `awardWon=1`, solo ganados (el salón de la fama cuenta como ganado). Álbumes: nominación del álbum o de una grabación anclada en él; Artistas: la del artista o de sus discos o grabaciones como principal. |
 | `artistCountry` | `album` | **Solo catálogo.** Repetible (hasta 10): país de algún artista principal acreditado. |
+| `source` | `artist`, `album` | Fuente externa (openspec `add-mb-search-index-phase2`). `musicbrainz`: preguntar ahí aunque el índice local pueda responder. `index`: seguir una lista que empezó en el índice; si el índice falla con `offset` > 0 → 502, sin mezclar fuentes. Otro valor se ignora. |
 | `purpose` | `song` | `pick`: modo de elección para los buscadores que eligen un objetivo (diálogo "Añadir", openspec `speed-up-quick-actions-search`). Ver abajo. Otro valor se ignora. |
 
 Los criterios inválidos, vacíos o de otro tipo se ignoran (sin `400`); un rango invertido se
@@ -66,6 +67,15 @@ intercambia. En los tres tipos la respuesta trae `total` y `nextOffset` (Artista
 `redesign-advanced-search`). Las cláusulas de MusicBrainz para categoría, década y años son una aproximación: el
 filtro exacto se reaplica sobre la categoría mapeada y el año conocido. Una fila sin el dato que
 pide un filtro no coincide. `nextOffset` corresponde a la consulta filtrada.
+
+**Fuente externa** (openspec `add-mb-search-index-phase2`, ADR 0106): con `MB_INDEX_DATABASE_URL` configurada, Artistas y Álbumes con
+texto y sin más criterios que `artistType`, `category` o `decade` responden con el índice local, sin solicitudes a MusicBrainz. Con otros
+criterios, «Artista - Título», un nombre que el índice no tiene o un fallo suyo, responde MusicBrainz. La respuesta trae:
+
+- `source`: `index` o `musicbrainz`. «Cargar más» debe devolverlo. Ausente en el modo solo catálogo, si MusicBrainz falló o si solo hay
+  nombres parecidos.
+- `totalCapped`: `true` si hay más coincidencias que `total` (el índice corta en unos cientos). Se muestra como «más de».
+- `exactNames` (solo Artistas, solo del índice): cuántos artistas se llaman exactamente así, aunque no quepan en la página.
 
 **Modo solo catálogo** (openspec `add-catalog-search-fields`): con algún campo marcado "solo catálogo" que resulte
 válido, Artistas y Álbumes se resuelven solo con la base propia, sin solicitudes a MusicBrainz ni stubs nuevos: todos

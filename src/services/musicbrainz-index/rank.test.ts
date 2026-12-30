@@ -9,7 +9,7 @@ const group = (mbid: string, title: string, artistName: string, signal: number):
   mbid, title, signal, primary_type: "Album", secondary_types: null, first_release_date: null, editions: 1,
   credit: [{ name: artistName, joinphrase: "", artist: { id: "x", name: artistName } }],
 });
-const ids = (rows: { mbid: string }[]) => rows.map((row) => row.mbid);
+const ids = (rows: { row: { mbid: string } }[]) => rows.map(({ row }) => row.mbid);
 
 describe("rankArtists", () => {
   it("pone el nombre exacto antes que uno más notorio que solo lo contiene", () => {

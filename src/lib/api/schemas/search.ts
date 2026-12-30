@@ -91,6 +91,12 @@ const SongInterpretationSchema = z.object({
 });
 export type SongInterpretation = z.infer<typeof SongInterpretationSchema>;
 
+/** Fuente externa de Artistas y Álbumes (openspec: add-mb-search-index-phase2). */
+const SearchSourceInfoShape = {
+  source: z.enum(["index", "musicbrainz"]).optional(),
+  totalCapped: z.boolean().optional(),
+};
+
 export const ArtistSearchResponseSchema = z.object({
   type: z.literal("artist"),
   results: z.array(ArtistSearchResultSchema),
@@ -98,6 +104,8 @@ export const ArtistSearchResponseSchema = z.object({
   total: z.number().int().nullable().optional(),
   nextOffset: z.number().int().nullable().optional(),
   catalogOnly: z.boolean().optional(),
+  exactNames: z.number().int().optional(),
+  ...SearchSourceInfoShape,
 });
 export type ArtistSearchResponse = z.infer<typeof ArtistSearchResponseSchema>;
 
@@ -109,6 +117,7 @@ export const AlbumSearchResponseSchema = z.object({
   nextOffset: z.number().int().nullable(),
   refine: SearchRefineHintSchema.nullable(),
   catalogOnly: z.boolean().optional(),
+  ...SearchSourceInfoShape,
 });
 export type AlbumSearchResponse = z.infer<typeof AlbumSearchResponseSchema>;
 

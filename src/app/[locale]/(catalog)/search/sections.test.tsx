@@ -288,6 +288,20 @@ describe("estado vacío (refine-search-results-phase1)", () => {
     expect(lists).toContainEqual(["arty"]);
   });
 
+  it("solo una lista del índice ofrece buscar en MusicBrainz, y «Cargar más» sigue en su fuente (add-mb-search-index-phase2)", async () => {
+    const list = { ...response([artist({ id: "a", name: "Kiss" })]), total: 231, nextOffset: 25 };
+    mocks.searchArtists.mockResolvedValue({ ...list, source: "index", totalCapped: true });
+    const fromIndex = flatten(await streamed(await ArtistSection({ query: "kiss", all: false })));
+    expect(named(fromIndex, "AlsoInMusicBrainz")[0]?.props).toEqual({ href: "/search?type=artist&q=kiss&source=musicbrainz" });
+    expect(named(fromIndex, "LoadMoreResults")[0]?.props).toMatchObject({ filters: { source: "index" } });
+    expect(named(fromIndex, "SearchSummary")[0]?.props).toMatchObject({ count: 231, capped: true });
+
+    mocks.searchArtists.mockResolvedValue({ ...list, source: "musicbrainz" });
+    const remote = flatten(await streamed(await ArtistSection({ query: "kiss", all: false, source: "musicbrainz" })));
+    expect(named(remote, "AlsoInMusicBrainz")).toEqual([]);
+    expect(mocks.searchArtists).toHaveBeenLastCalledWith("kiss", expect.objectContaining({ source: "musicbrainz" }));
+  });
+
   it("la cifra no es menor que la lista: total 0 con resultados locales (redesign-search-phase1)", async () => {
     mocks.searchArtists.mockResolvedValue({
       ...response([artist({ id: "a", name: "Radiohead" }), artist({ id: "b", name: "Radiohead Tribute" })]),
