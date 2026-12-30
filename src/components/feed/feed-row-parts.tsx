@@ -31,7 +31,7 @@ export function TargetTitle({
   const link = (
     <Link
       href={href}
-      className="font-display text-base text-paper decoration-amber/60 decoration-1 underline-offset-4 transition-colors hover:text-amber hover:underline"
+      className="-mt-[3px] pt-[3px] font-display text-base text-paper decoration-amber/60 decoration-1 underline-offset-4 transition-colors hover:text-amber hover:underline"
     >
       {label}
     </Link>
@@ -40,7 +40,7 @@ export function TargetTitle({
   const artistNode = artist
     ? artistHref
       ? (
-          <Link href={artistHref} className="transition-colors hover:text-paper">
+          <Link href={artistHref} className="pb-[9px] transition-colors hover:text-paper">
             {artist}
           </Link>
         )
@@ -243,7 +243,7 @@ export function dayKey(date: Date, timeZone?: string): string {
 // la fila anterior (`showDay=false`): la celda sigue reservando su ancho para
 // no correr el resto de la fila, pero queda visualmente en blanco. La fecha
 // completa y la relativa están siempre disponibles como valor accesible
-// (`aria-label`) y como texto al pasar el mouse (`title`), en cada fila,
+// (texto `sr-only`: `<time>` no admite `aria-label`) y como texto al pasar el mouse (`title`), en cada fila,
 // aunque el día no se muestre. `weekday` suma debajo el día de la semana
 // abreviado (openspec: redesign-diary-page, D3). Todo en la zona horaria del
 // usuario (`useTimeZone()`).
@@ -261,9 +261,9 @@ export function DiaryDateBlock({ iso, showDay, weekday = false }: { iso: string;
     <time
       dateTime={iso}
       title={relativeLabel}
-      aria-label={`${absoluteLabel} · ${relativeLabel}`}
-      className="flex shrink-0 flex-col items-center font-display text-base leading-tight text-paper"
+      className="relative flex shrink-0 flex-col items-center font-display text-base leading-tight text-paper"
     >
+      <span className="sr-only">{`${absoluteLabel} · ${relativeLabel}`}</span>
       {showDay ? (
         <>
           <span aria-hidden="true">{calendarParts(date, timeZone).day}</span>

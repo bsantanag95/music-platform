@@ -52,11 +52,14 @@ export function duelResults(votesA: number, votesB: number, viewerSide: DuelSide
   return { a: { votes: votesA, percent: percentA }, b: { votes: votesB, percent: 100 - percentA } };
 }
 
-/** Color estable de un lado sin imagen, derivado del id: el mismo en todos sus duelos y en la imagen para compartir. */
+/**
+ * Color estable de un lado sin imagen, derivado del id: el mismo en todos sus duelos y en la imagen para compartir. Con 30 % de
+ * luminosidad las iniciales en blanco llegan a 4,5:1 en cualquier tono (el amarillo es el peor caso, 4,7:1).
+ */
 export function duelSideColor(id: string): string {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return `hsl(${hash % 360} 55% 42%)`;
+  return `hsl(${hash % 360} 55% 30%)`;
 }
 
 /**

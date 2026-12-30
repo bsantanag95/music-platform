@@ -84,7 +84,7 @@ export function WantedRows({ entries, actions }: { entries: WantedEntry[]; actio
                   </span>
                 ))}
                 {owned[0] ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-petrol/50 px-2 py-0.5 text-petrol-hover">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-petrol/50 px-2 py-0.5 text-petrol-text">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="size-3">
                       <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
                     </svg>

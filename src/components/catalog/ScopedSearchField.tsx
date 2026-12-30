@@ -398,6 +398,8 @@ export function ScopedSearchField({
     <form
       onSubmit={handleSubmit}
       role="search"
+      // En Inicio y en /search convive con el buscador del encabezado: con nombre, son dos landmarks distintos.
+      aria-label={compact ? undefined : t("submit")}
       className={`relative flex flex-col gap-1.5 ${fluid || wide || !compact ? "w-full" : ""}`}
     >
       <label htmlFor={inputId} className={compact || labelHidden ? "sr-only" : "font-display text-sm text-paper-muted"}>

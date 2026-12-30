@@ -80,7 +80,7 @@ export function ListsList({ initial, username, empty }: ListsListProps) {
       ) : (
         <ListsGrid>
           {lists.map((list) => (
-            <ProfileListCard key={list.id} list={list} username={username} />
+            <ProfileListCard key={list.id} list={list} username={username} headingLevel={2} />
           ))}
         </ListsGrid>
       )}

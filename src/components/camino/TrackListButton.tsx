@@ -50,7 +50,7 @@ export function TrackListButton({ listId, initialTracking, initialProgress }: Tr
           aria-pressed={tracking}
           className={`rounded border px-2.5 py-1 font-data text-xs transition-colors disabled:opacity-50 ${
             tracking
-              ? "border-petrol/50 text-petrol hover:border-petrol"
+              ? "border-petrol/50 text-petrol-text hover:border-petrol"
               : "border-ink-border text-paper-muted hover:border-paper hover:text-paper"
           }`}
         >

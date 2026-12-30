@@ -58,11 +58,11 @@ export async function ActivityContextRail({
                   >
                     {album.title}
                   </Link>
-                  <p className="truncate font-data text-xs text-paper-muted">
+                  <p className="-mb-2 truncate pb-2 font-data text-xs text-paper-muted">
                     {album.artistName && album.artistId ? (
                       <Link
                         href={artistHref(album.artistName, album.artistId)}
-                        className="transition-colors hover:text-paper"
+                        className="pb-2 transition-colors hover:text-paper"
                       >
                         {album.artistName}
                       </Link>

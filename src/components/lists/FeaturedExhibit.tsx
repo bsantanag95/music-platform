@@ -73,7 +73,7 @@ export async function FeaturedExhibit({
     .filter(Boolean)
     .join(" · ");
   const badge = list.isOfficial ? (
-    <span className="inline-flex items-center gap-1 rounded border border-petrol-hover/50 px-1.5 py-px font-data text-xs text-petrol-hover">
+    <span className="inline-flex items-center gap-1 rounded border border-petrol-hover/50 px-1.5 py-px font-data text-xs text-petrol-text">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true" className="size-3">
         <path d="M5 12.5 10 17.5 19 7" />
       </svg>

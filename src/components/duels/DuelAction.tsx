@@ -10,7 +10,7 @@ import { duelCreateHref, type DuelIntentEntity } from "@/lib/laminas/intent";
 export function DuelAction({ entityType, id }: { entityType: DuelIntentEntity; id: string }) {
   const t = useTranslations("duels.action");
   return (
-    <Link href={duelCreateHref(entityType, id)} aria-label={t("label")} title={t("label")} className={HEADER_ICON_BUTTON} data-duel-action>
+    <Link href={duelCreateHref(entityType, id)} aria-label={`VS: ${t("label")}`} title={t("label")} className={HEADER_ICON_BUTTON} data-duel-action>
       <span aria-hidden="true" className="font-display text-sm font-bold text-amber">
         VS
       </span>

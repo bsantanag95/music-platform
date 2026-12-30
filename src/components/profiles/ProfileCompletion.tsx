@@ -74,7 +74,7 @@ export function ProfileCompletion({ parts }: { parts: CompletionPart[] }) {
               // En teléfono solo lo pendiente: el conteo y la barra ya dicen cuánto está hecho.
               className="hidden h-8 items-center gap-1.5 rounded-full border border-dashed border-ink-border px-3 font-data text-xs text-paper-muted sm:inline-flex"
             >
-              <span aria-hidden="true" className="text-petrol-hover">
+              <span aria-hidden="true" className="text-petrol-text">
                 ✓
               </span>
               <span className="sr-only">{t("completion.doneLabel")} </span>

@@ -674,7 +674,7 @@ conozca. Distinta de Favoritos ("lo que amo") y de la Tarjeta de Identidad ("lo 
 
 - **Presentación (`PinnedShowcase`, variante B de los mockups, cambio `simplify-profile-curation`):**
   un ítem por fila, sin cajas, separados por hairlines; miniatura de 88 px (64 px en móvil), etiqueta
-  de tipo (mono, `text-petrol`), título, artista y, si la hay, la **nota completa como cita**
+  de tipo (mono, `text-petrol-text`), título, artista y, si la hay, la **nota completa como cita**
   (`font-body` cursiva con filete ámbar de 2 px, sin recorte). Los artistas usan `ArtistPlate` y las
   canciones el `CoverThumb` de respaldo (disco de vinilo). Todo el ítem enlaza a la entidad. Solo el
   encabezado, sin subtítulo. Sin ítems, la sección colapsa (el dueño la ve enmarcada en modo edición).

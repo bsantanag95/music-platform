@@ -57,7 +57,7 @@ export async function ListsToComplete({ caminos }: { caminos: CaminoDiscoverySum
                     </Link>
                   </h3>
                   <p className="truncate font-body text-sm text-paper-muted">{t("byOwner", { name: owner })}</p>
-                  <p className="font-data text-xs text-petrol-hover">{tCamino("trackingCount", { count: camino.trackingCount })}</p>
+                  <p className="font-data text-xs text-petrol-text">{tCamino("trackingCount", { count: camino.trackingCount })}</p>
                 </div>
                 <Link
                   href={href}

@@ -34,9 +34,9 @@ export async function ConversationStrip({ conversations }: { conversations: Tren
               </span>
             </Link>
             {album.artistName ? (
-              <p className="truncate font-body text-[13px] text-paper-muted">
+              <p className="-mb-2 truncate pb-2 font-body text-[13px] text-paper-muted">
                 {album.artistId ? (
-                  <Link href={artistHref(album.artistName, album.artistId)} className="transition-colors hover:text-paper">
+                  <Link href={artistHref(album.artistName, album.artistId)} className="pb-2 transition-colors hover:text-paper">
                     {album.artistName}
                   </Link>
                 ) : (

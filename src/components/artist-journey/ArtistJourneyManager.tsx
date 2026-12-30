@@ -52,7 +52,7 @@ function StateBadge({
   }
   if (state === "complete") {
     return (
-      <span className="rounded-full border border-petrol/50 px-2 py-0.5 font-data text-[0.65rem] uppercase tracking-wider text-petrol">
+      <span className="rounded-full border border-petrol/50 px-2 py-0.5 font-data text-[0.65rem] uppercase tracking-wider text-petrol-text">
         {t("stateComplete")}
       </span>
     );

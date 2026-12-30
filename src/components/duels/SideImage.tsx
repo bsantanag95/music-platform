@@ -30,7 +30,7 @@ export function SideImage({
     return view.imageUrl ? (
       <AppImage src={view.imageUrl} alt="" fill sizes={sizes} className={`object-cover object-[center_25%] ${dim}`} />
     ) : (
-      <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center font-display font-bold text-white/85 ${initialsClass} ${dim}`}>
+      <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center font-display font-bold text-white ${initialsClass} ${dim}`}>
         {view.initials}
       </span>
     );
@@ -41,7 +41,7 @@ export function SideImage({
         cover={view.imageUrl}
         label=""
         className={`rounded shadow-lg ${coverClass}`}
-        fallback={<span className={`flex items-center justify-center rounded bg-black/25 font-display text-5xl font-bold text-white/85 ${coverClass}`}>{view.initials}</span>}
+        fallback={<span className={`flex items-center justify-center rounded bg-black/25 font-display text-5xl font-bold text-white ${coverClass}`}>{view.initials}</span>}
       />
     </span>
   );

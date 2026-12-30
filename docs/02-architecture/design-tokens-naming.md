@@ -23,6 +23,7 @@ Ninguno de los dos está "mal": son dos capas distintas de un mismo sistema (rol
 | `primary-hover` | `--color-amber-hover` | VU Gold Hover | `#f2c866` |
 | `secondary` | `--color-petrol` | Vintage Teal | `#4a7c7c` |
 | `secondary-hover` | `--color-petrol-hover` | Vintage Teal Hover | `#5b9494` |
+| `secondary-text` | `--color-petrol-text` | Vintage Teal Text | `#6ba6a6` |
 | `danger` | `--color-danger` | Wax Seal | `#d96c5f` |
 | `ink` | `--color-ink` | Ink | `#14120f` |
 | `ink-surface` | `--color-ink-surface` | Vinyl Surface | `#1f1b17` |

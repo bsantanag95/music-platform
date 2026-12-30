@@ -53,7 +53,7 @@ interface ArtistRelationPanelProps {
 const panelClass = "flex h-full flex-col gap-3 rounded border border-ink-border bg-ink-surface p-4";
 // Acciones de texto en gris: el ámbar del panel queda para los conmutadores activos.
 const linkButton =
-  "font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline disabled:cursor-not-allowed disabled:opacity-50";
+  "-my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline disabled:cursor-not-allowed disabled:opacity-50";
 // Con sesión el panel es una franja bajo la portada (openspec: refine-artist-stage): conmutadores a un lado, filas en columnas.
 const stripClass =
   "grid grid-cols-1 gap-5 rounded border border-ink-border bg-ink-surface p-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8 lg:p-5";

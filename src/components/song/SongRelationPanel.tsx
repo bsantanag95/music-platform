@@ -259,13 +259,13 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
           <ScoreStrip stars={stars} onPick={(score) => void rateScore(score)} disabled={ratingBusy} />
         )}
         {own && (
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
             <button
               type="button"
               disabled={ratingBusy}
               aria-pressed={own.isHighlighted ?? false}
               onClick={() => void toggleHighlight()}
-              className="font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
+              className="-my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
             >
               {own.isHighlighted ? tAlbum("detail.unhighlight") : tAlbum("detail.highlight")}
             </button>
@@ -273,7 +273,7 @@ function AuthenticatedPanel({ recordingId, state }: { recordingId: string; state
               type="button"
               disabled={ratingBusy}
               onClick={() => setClearOpen(true)}
-              className="font-data text-xs text-danger underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              className="-my-1 py-1 font-data text-xs text-danger underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
               {tAlbum("clearRating")}
             </button>

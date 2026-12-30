@@ -187,7 +187,7 @@ export function ListSubjectPicker({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={kind === "artist" ? t("subjectSearchArtist") : t("subjectSearchGenre")}
             autoComplete="off"
-            className="min-h-11 rounded border border-ink-border bg-ink px-3 font-body text-sm text-paper placeholder:text-paper-muted/70"
+            className="min-h-11 rounded border border-ink-border bg-ink px-3 font-body text-sm text-paper placeholder:text-paper-muted"
           />
           {searching ? (
             <ul className="flex flex-col rounded border border-ink-border bg-ink-surface" aria-busy={pending}>

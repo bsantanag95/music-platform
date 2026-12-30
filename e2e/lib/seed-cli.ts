@@ -4,8 +4,8 @@
 //   node --import tsx e2e/lib/seed-cli.ts seed|cleanup
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { albumHref, artistHref } from "../../src/lib/catalog-links";
-import { ALBUM_TITLE, ARTIST_NAME, SEED_FILE, USER } from "./fixtures";
+import { albumHref, artistHref, songHref } from "../../src/lib/catalog-links";
+import { ALBUM_TITLE, ARTIST_NAME, RIVAL_ALBUM, SEED_FILE, USER } from "./fixtures";
 import { assertScratchDatabase, loadE2eEnv } from "./env";
 import { cleanupE2eData, seedE2eData } from "./seed";
 
@@ -27,6 +27,15 @@ async function main(): Promise<void> {
         otherProfilePath: `/users/${USER.otherUsername}`,
         rivalBracketPath: `/users/${USER.otherUsername}/cards/${seeded.rivalBracketId}`,
         rivalTournamentPath: `/tournaments/${seeded.rivalTournamentId}`,
+        a11y: {
+          artistId: seeded.a11y.artistId,
+          artistPath: artistHref(RIVAL_ALBUM.artist, seeded.a11y.artistId),
+          albumId: seeded.a11y.albumId,
+          albumPath: albumHref(RIVAL_ALBUM.artist, RIVAL_ALBUM.title, seeded.a11y.albumId),
+          songPath: songHref(RIVAL_ALBUM.artist, RIVAL_ALBUM.tracks[1]!, seeded.a11y.recordingId),
+          duelPath: `/duels/${seeded.a11y.duelId}`,
+          albumIds: seeded.a11y.albumIds,
+        },
       }),
     );
     console.log("[e2e] Datos de prueba sembrados.");

@@ -40,7 +40,6 @@ export const RatingLevelBadge = forwardRef<HTMLButtonElement, RatingLevelBadgePr
         ref={ref}
         type="button"
         onClick={onActivate}
-        aria-label={t("badgeTune", { title, min, max })}
         aria-expanded={expanded}
         aria-controls={controls}
         data-testid="rating-level-badge"
@@ -49,6 +48,7 @@ export const RatingLevelBadge = forwardRef<HTMLButtonElement, RatingLevelBadgePr
         className={`${base} border-[1.5px] border-dashed bg-ink/85 px-1 text-paper backdrop-blur-sm ${className}`}
         style={{ borderColor: level.background }}
       >
+        <span className="sr-only">{t("badgeTune", { title, min, max })}</span>
         <span aria-hidden className="font-data text-[0.7rem] font-medium leading-tight">
           {t("badgeTuneWord")}
         </span>
@@ -64,17 +64,17 @@ export const RatingLevelBadge = forwardRef<HTMLButtonElement, RatingLevelBadgePr
       ref={ref}
       type="button"
       onClick={onActivate}
-      aria-label={t("badgeEdit", { title, score: entry.detailedScore, level: t(`levels.${level.id}`) })}
       data-testid="rating-level-badge"
       data-level={level.id}
       data-tuned="true"
       className={`${base} ${className}`}
       style={{ backgroundColor: level.background, color: level.foreground }}
     >
+      <span className="sr-only">{t("badgeEdit", { title, score: entry.detailedScore, level: t(`levels.${level.id}`) })}</span>
       <span aria-hidden className="text-2xl font-bold leading-none tracking-tight sm:text-[1.75rem]">
         {entry.detailedScore}
       </span>
-      <span aria-hidden className="font-data text-[0.5rem] leading-none opacity-70">
+      <span aria-hidden className="font-data text-[0.5rem] leading-none">
         /100
       </span>
     </button>

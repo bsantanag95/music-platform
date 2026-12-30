@@ -152,7 +152,8 @@ describe("MyListsTab", () => {
     expect(within(start).getByRole("button", { name: "Poner tema a «Sin canciones»" })).toBeInTheDocument();
     expect(within(start).getByRole("button", { name: "Acciones para Sin canciones" })).toBeInTheDocument();
     expect(within(start).queryByText("Con discos")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Todas" })).not.toBeInTheDocument();
+    // Sin fijadas el rótulo no se ve: queda para que los títulos de las tarjetas no salten del h1 al h3.
+    expect(screen.getByRole("heading", { name: "Todas" })).toHaveClass("sr-only");
   });
 
   it("una fijada vacía sigue en 'Fijadas' y no hay 'Por empezar'", () => {

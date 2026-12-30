@@ -23,7 +23,7 @@ export function caminoStateLabel(
 }
 
 export function CaminoStateLabel({ state, label }: { state: CaminoSummary["state"]; label: string }) {
-  const colorClass = state === "complete" ? "border-petrol/50 text-petrol" : "border-ink-border text-paper-muted";
+  const colorClass = state === "complete" ? "border-petrol/50 text-petrol-text" : "border-ink-border text-paper-muted";
   return (
     <span
       className={`shrink-0 rounded-full border px-2 py-0.5 font-data text-[0.65rem] uppercase tracking-wider ${colorClass}`}

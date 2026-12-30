@@ -31,7 +31,7 @@ export function ProfileSectionHeading({ title, count, more, id, ownerAction }: P
           {more && (
             <Link
               href={more.href}
-              className="shrink-0 font-data text-xs text-paper-muted transition-colors hover:text-amber"
+              className="-my-1 shrink-0 py-1 font-data text-xs text-paper-muted transition-colors hover:text-amber"
             >
               {more.label} <span aria-hidden="true">→</span>
             </Link>

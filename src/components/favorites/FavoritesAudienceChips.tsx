@@ -37,7 +37,7 @@ export function FavoritesAudienceChips({ value, onChange, facet }: FavoritesAudi
             }`}
           >
             {t(`audience.${audience}`)}
-            <span className={active ? "text-amber/80" : "text-paper-muted/70"}>{facet[audience]}</span>
+            <span className={active ? "text-amber/80" : "text-paper-muted"}>{facet[audience]}</span>
           </button>
         );
       })}

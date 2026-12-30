@@ -76,7 +76,7 @@ export function DisplayNameForm({ initialDisplayName, username }: DisplayNameFor
           {status === "saving" ? t("edit.saving") : t("edit.save")}
         </Button>
         {status === "saved" && (
-          <span role="status" className="font-data text-xs text-petrol-hover">
+          <span role="status" className="font-data text-xs text-petrol-text">
             {t("edit.saved")}
           </span>
         )}

@@ -175,7 +175,7 @@ export function WelcomeFlow({ userId, username, favoriteAudience, diaryAudience,
                     <span className={`font-display text-xs sm:text-sm ${index === step ? "text-paper" : "text-paper-muted"}`}>
                       {t(`steps.${name}`)}
                     </span>
-                    <span className={`hidden font-data text-xs sm:block ${done > 0 ? "text-petrol-hover" : "text-paper-muted"}`}>
+                    <span className={`hidden font-data text-xs sm:block ${done > 0 ? "text-petrol-text" : "text-paper-muted"}`}>
                       {done > 0 ? t(`stepCount.${name}`, { count: done }) : " "}
                     </span>
                   </button>

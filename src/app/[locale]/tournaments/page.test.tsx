@@ -163,7 +163,7 @@ describe("Portada de Torneos", () => {
     expect(document.querySelector("[data-play-formats]")).toBeNull();
     const tabs = within(screen.getByRole("navigation", { name: "Secciones de Torneos" })).getAllByRole("link");
     expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual(["/tournaments", "/live", "/tournaments/brackets", "/tournaments/winner-stays", "/tournaments/versus", "/duels", "/leagues"]);
-    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Todo, 7", "En vivo, 1", "Cuadros, 0", "El que gana sigue, 2", "Canción por canción, 0", "Enfrentamientos, 3", "Ligas, 1"]);
+    expect(tabs.map((tab) => tab.querySelector(".sr-only")?.textContent)).toEqual(["Todo, 7", "En vivo, 1", "Cuadros, 0", "El que gana sigue, 2", "Canción por canción, 0", "Enfrentamientos, 3", "Ligas, 1"]);
     expect(tabs[0]).toHaveAttribute("aria-current", "page");
   });
 

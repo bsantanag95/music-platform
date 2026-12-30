@@ -24,11 +24,13 @@ export async function cleanupE2eData(): Promise<void> {
   const { inArray, like, or, sql } = await import("drizzle-orm");
 
   // Los usuarios primero: su borrado en cascada limpia valoraciones, listas, escuchas y marcas.
-  await db.delete(schema.appUser).where(inArray(schema.appUser.username, [USER.username, USER.otherUsername, USER.guestUsername]));
+  await db.delete(schema.appUser).where(inArray(schema.appUser.username, [USER.username, USER.otherUsername, USER.guestUsername, USER.a11yUsername]));
   // Los duelos entre canciones sembradas (F6) y los partidos de las ligas de artistas sembrados (F11) impiden borrarlos: fuera antes,
   // con sus comentarios. Las ligas primero (sus partidos referencian los duelos con RESTRICT).
   const recordings = db.select({ id: schema.recording.id }).from(schema.recording).where(like(sql`${schema.recording.mbid}::text`, "e2e00000-%"));
   const artists = db.select({ id: schema.artist.id }).from(schema.artist).where(like(sql`${schema.artist.mbid}::text`, "e2e00000-%"));
+  // El recorrido de accesibilidad arma además una liga y un cuadro con los discos sembrados.
+  const releaseGroups = db.select({ id: schema.releaseGroup.id }).from(schema.releaseGroup).where(like(sql`${schema.releaseGroup.mbid}::text`, "e2e00000-%"));
   await db
     .delete(schema.league)
     .where(
@@ -38,7 +40,7 @@ export async function cleanupE2eData(): Promise<void> {
           .select({ id: schema.leagueSeason.leagueId })
           .from(schema.leagueSeason)
           .innerJoin(schema.leagueEntry, sql`${schema.leagueEntry.seasonId} = ${schema.leagueSeason.id}`)
-          .where(inArray(schema.leagueEntry.artistId, artists)),
+          .where(or(inArray(schema.leagueEntry.artistId, artists), inArray(schema.leagueEntry.releaseGroupId, releaseGroups))),
       ),
     );
   // Los torneos en vivo (F12, y los «Canción por canción» en vivo de F16), igual que las ligas: sus cruces referencian los duelos con RESTRICT.
@@ -55,6 +57,8 @@ export async function cleanupE2eData(): Promise<void> {
     inArray(schema.duel.bRecordingId, recordings),
     inArray(schema.duel.aArtistId, artists),
     inArray(schema.duel.bArtistId, artists),
+    inArray(schema.duel.aReleaseGroupId, releaseGroups),
+    inArray(schema.duel.bReleaseGroupId, releaseGroups),
   );
   await db.delete(schema.comment).where(inArray(schema.comment.duelId, db.select({ id: schema.duel.id }).from(schema.duel).where(ofSeed)));
   await db.delete(schema.duel).where(ofSeed);
@@ -67,7 +71,7 @@ export async function cleanupE2eData(): Promise<void> {
         db
           .select({ id: schema.tournamentEntry.tournamentId })
           .from(schema.tournamentEntry)
-          .where(or(inArray(schema.tournamentEntry.recordingId, recordings), inArray(schema.tournamentEntry.artistId, artists))),
+          .where(or(inArray(schema.tournamentEntry.recordingId, recordings), inArray(schema.tournamentEntry.artistId, artists), inArray(schema.tournamentEntry.releaseGroupId, releaseGroups))),
       ),
     );
   await db.delete(schema.releaseGroup).where(like(sql`${schema.releaseGroup.mbid}::text`, "e2e00000-%"));
@@ -84,6 +88,7 @@ export interface SeededData {
   /** Cuadro público de la otra persona, para «Arma la tuya» (F8). */
   rivalBracketId: string;
   rivalTournamentId: string;
+  a11y: { artistId: string; albumId: string; recordingId: string; duelId: string; albumIds: string[] };
 }
 
 export async function seedE2eData(): Promise<SeededData> {
@@ -173,13 +178,16 @@ export async function seedE2eData(): Promise<SeededData> {
     .insert(schema.release)
     .values({ mbid: RIVAL_ALBUM.releaseMbid, releaseGroupId: rivalAlbum.id, releaseDate: "2021-03-01", isRepresentative: true, creditsSyncedAt: now, personnelSyncedAt: now, worksSyncedAt: now })
     .returning();
+  const rivalRecordingIds: string[] = [];
   for (const [i, title] of RIVAL_ALBUM.tracks.entries()) {
     const [recording] = await db.insert(schema.recording).values({ mbid: RIVAL_ALBUM.recordingMbid(i + 1), title, durationSec: i === 0 ? 40 : 200 }).returning();
+    rivalRecordingIds.push(recording!.id);
     await db.insert(schema.track).values({ releaseId: rivalRelease!.id, recordingId: recording!.id, discNumber: 1, position: i + 1 });
     await db.insert(schema.credit).values({ artistId: rivalArtist.id, recordingId: recording!.id, position: 0, role: "primary" });
   }
 
   // F17: discos con carátula (local: ningún test sale a internet) y género para el cruce de Explorar.
+  const crossAlbumIds: string[] = [];
   for (const cross of CROSS_SEED) {
     const [genre] = await db.insert(schema.genre).values({ mbid: cross.genreMbid, slug: cross.slug, name: cross.slug.replaceAll("-", " ") }).returning({ id: schema.genre.id });
     await db.insert(schema.genreFamilyMember).values({ genreId: genre!.id, familyKey: cross.family });
@@ -189,6 +197,7 @@ export async function seedE2eData(): Promise<SeededData> {
         .insert(schema.releaseGroup)
         .values({ mbid: cross.albumMbid(n), title: `Disco ${cross.family} E2E ${n}`, category: "studio", primaryType: "Album", secondaryTypes: [], firstReleaseDate: `195${n}-01-01`, firstReleaseYear: 1950 + n, coverThumbUrl: "/hero/wall.webp", editionsSyncedAt: now, genresSyncedAt: now, coverCheckedAt: now })
         .returning({ id: schema.releaseGroup.id });
+      crossAlbumIds.push(album!.id);
       await db.insert(schema.credit).values({ artistId: author!.id, releaseGroupId: album!.id, position: 0, role: "primary" });
       await db.insert(schema.releaseGroupGenreSeed).values({ releaseGroupId: album!.id, genreId: genre!.id, position: 0 });
       await db.insert(schema.release).values({ mbid: cross.albumMbid(0x100 + n), releaseGroupId: album!.id, releaseDate: `195${n}-01-01`, isRepresentative: true, creditsSyncedAt: now, personnelSyncedAt: now, worksSyncedAt: now });
@@ -200,13 +209,17 @@ export async function seedE2eData(): Promise<SeededData> {
   const other = await registerUser({ username: USER.otherUsername, email: USER.otherEmail, password: USER.password });
   // F14: alguien que juega sin sesión y después entra a guardar.
   const guest = await registerUser({ username: USER.guestUsername, email: USER.guestEmail, password: USER.password });
-  if (!user || !other || !guest) throw new Error("No se pudieron crear los usuarios de prueba");
+  const accessible = await registerUser({ username: USER.a11yUsername, email: USER.a11yEmail, password: USER.password });
+  if (!user || !other || !guest || !accessible) throw new Error("No se pudieron crear los usuarios de prueba");
   // Sin onboarding pendiente: de lo contrario el login redirige a /welcome y ensucia los flujos.
   // Con 60 días de antigüedad: crear un torneo en vivo pide 30 (F12).
   const createdAt = new Date(now.getTime() - 60 * 24 * 60 * 60_000);
-  for (const id of [user.id, other.id, guest.id]) {
+  for (const id of [user.id, other.id, guest.id, accessible.id]) {
     await db.update(schema.appUser).set({ onboardedAt: now, createdAt }).where(eq(schema.appUser.id, id));
   }
+
+  // Con todos los roles: el recorrido de accesibilidad también abre administración, curaduría y moderación.
+  await db.insert(schema.userRole).values((["admin", "moderator", "editorial_curator"] as const).map((role) => ({ userId: accessible.id, role })));
 
   await createList({ theme: "recommendations", ownerId: user.id, entityType: "release-group", title: LIST_TITLE });
 
@@ -250,5 +263,12 @@ export async function seedE2eData(): Promise<SeededData> {
     source: { type: "picked", targetIds: soloists.map((row) => row.id) },
   });
 
-  return { userId: user.id, releaseGroupId: releaseGroup.id, artistId: artist.id, rivalBracketId: rival.id, rivalTournamentId: rival.tournamentId };
+  return {
+    userId: user.id,
+    releaseGroupId: releaseGroup.id,
+    artistId: artist.id,
+    rivalBracketId: rival.id,
+    rivalTournamentId: rival.tournamentId,
+    a11y: { artistId: rivalArtist.id, albumId: rivalAlbum.id, recordingId: rivalRecordingIds[1]!, duelId: playDuel.id, albumIds: crossAlbumIds },
+  };
 }

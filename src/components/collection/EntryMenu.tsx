@@ -116,7 +116,7 @@ export function EntryMenu({
           className={
             audience === "private"
               ? `inline-flex items-center gap-1.5 rounded-full border border-amber/40 px-2.5 py-1 font-data text-[0.7rem] text-amber transition-colors hover:text-amber-hover disabled:opacity-50 ${touch}`
-              : `inline-flex size-8 items-center justify-center rounded-md text-paper-muted/70 transition-colors hover:bg-ink-surface hover:text-paper disabled:opacity-50 [@media(pointer:coarse)]:size-11`
+              : `inline-flex size-8 items-center justify-center rounded-md text-paper-muted transition-colors hover:bg-ink-surface hover:text-paper disabled:opacity-50 [@media(pointer:coarse)]:size-11`
           }
         >
           <AudienceIcon audience={audience} />
@@ -163,7 +163,7 @@ export function EntryMenu({
             {t("editCopy")}
           </button>
           <div className="my-1 border-t border-ink-border" />
-          <p className="px-2.5 pb-1 pt-1.5 font-data text-[0.65rem] uppercase tracking-wide text-paper-muted/80">
+          <p className="px-2.5 pb-1 pt-1.5 font-data text-[0.65rem] uppercase tracking-wide text-paper-muted">
             {t("audienceLabel")}
           </p>
           {AUDIENCES.map((option) => (

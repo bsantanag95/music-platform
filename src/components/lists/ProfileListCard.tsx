@@ -18,6 +18,7 @@ export function ProfileListCard({
   className,
   canAct = true,
   showAudience = false,
+  headingLevel,
 }: {
   list: UserListSummary;
   username: string;
@@ -26,6 +27,7 @@ export function ProfileListCard({
   canAct?: boolean;
   /** Vista del dueño: marca la lista si no es pública (redesign-owner-profile-phase2). */
   showAudience?: boolean;
+  headingLevel?: 2 | 3;
 }) {
   const t = useTranslations("lists");
 
@@ -40,6 +42,7 @@ export function ProfileListCard({
       pinned={list.pinned}
       pinnedLabel={t("pinnedBadge")}
       className={className}
+      headingLevel={headingLevel}
       meta={
         <>
           <span>{t(entityTypeKey(list.entityType))}</span>

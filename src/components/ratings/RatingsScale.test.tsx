@@ -59,7 +59,9 @@ describe("RatingsScale", () => {
     ]);
     expect(items[2]).toHaveTextContent("Medio bajo, de 51 a 60: 2 valoraciones");
     expect(items[0]).toHaveTextContent("Muy bajo, de 1 a 20: ninguna valoración");
-    expect(items[0]!.className).toContain("opacity-45");
+    // Un nivel vacío apaga su barra, no su texto: con opacidad encima no llegaba al contraste mínimo.
+    expect(items[0]!.firstElementChild!.className).toContain("opacity-45");
+    expect(items[0]!.className).not.toContain("opacity");
     expect(screen.getByRole("button", { name: "2 sin afinar" })).toBeInTheDocument();
   });
 

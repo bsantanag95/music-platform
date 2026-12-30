@@ -32,6 +32,9 @@ export async function ProfileReviews({ data }: ProfileReviewsProps) {
             <Link
               href={albumHref(entry.album.artistName, entry.album.title, entry.album.id)}
               className="group shrink-0"
+              // El título de al lado enlaza al mismo disco: la carátula no repite la parada.
+              tabIndex={-1}
+              aria-hidden
             >
               <CoverThumb
                 cover={entry.album.coverThumbUrl}

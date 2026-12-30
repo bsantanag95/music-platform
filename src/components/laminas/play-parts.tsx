@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { useTranslations } from "next-intl";
+import { NamedContent } from "@/components/ui/NamedContent";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { ListenMenu } from "@/components/listen/ListenMenu";
 import { AppImage } from "@/components/ui/AppImage";
@@ -170,54 +171,55 @@ export function DuelHalf({
         type="button"
         data-autofocus={second ? undefined : ""}
         aria-pressed={chosen}
-        aria-label={chosen ? t("chosen", { name: target.title }) : (label ?? t("choose", { name: target.title }))}
         // Sin `disabled`: el foco no debe perderse mientras se guarda.
         aria-disabled={disabled || undefined}
         onClick={() => (disabled ? undefined : onPick())}
         className="group absolute inset-0 overflow-hidden text-left focus-visible:z-[5] focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[6px] focus-visible:outline-amber"
         style={{ backgroundColor: face.color }}
       >
-        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-          {isPhotoSide(entityType, face.imageKind) ? (
-            face.imageUrl ? (
-              <AppImage src={face.imageUrl} alt="" fill priority sizes={HALF_SIZES} className="object-cover object-[center_25%]" />
+        <NamedContent name={chosen ? t("chosen", { name: target.title }) : (label ?? t("choose", { name: target.title }))}>
+          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+            {isPhotoSide(entityType, face.imageKind) ? (
+              face.imageUrl ? (
+                <AppImage src={face.imageUrl} alt="" fill priority sizes={HALF_SIZES} className="object-cover object-[center_25%]" />
+              ) : (
+                <span className="pb-16 font-display text-[8rem] font-bold leading-none text-white/25 md:text-[14rem]">{face.initials}</span>
+              )
             ) : (
-              <span className="pb-16 font-display text-[8rem] font-bold leading-none text-white/25 md:text-[14rem]">{face.initials}</span>
-            )
-          ) : (
-            // La carátula a su tamaño de miniatura, nunca ampliada, sobre el color de su mitad.
-            <span className="pb-20 md:pb-32">
-              <CoverThumb
-                cover={face.imageUrl}
-                label=""
-                priority
-                className="size-36 rounded shadow-lg md:size-[250px] max-md:[@media(max-height:760px)]:size-24"
-                fallback={<span className="flex size-36 max-md:[@media(max-height:760px)]:size-24 items-center justify-center rounded bg-black/25 font-display text-5xl font-bold text-white/85 md:size-[250px] md:text-7xl">{face.initials}</span>}
-              />
+              // La carátula a su tamaño de miniatura, nunca ampliada, sobre el color de su mitad.
+              <span className="pb-20 md:pb-32">
+                <CoverThumb
+                  cover={face.imageUrl}
+                  label=""
+                  priority
+                  className="size-36 rounded shadow-lg md:size-[250px] max-md:[@media(max-height:760px)]:size-24"
+                  fallback={<span className="flex size-36 max-md:[@media(max-height:760px)]:size-24 items-center justify-center rounded bg-black/25 font-display text-5xl font-bold text-white md:size-[250px] md:text-7xl">{face.initials}</span>}
+                />
+              </span>
+            )}
+          </span>
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 via-40% to-transparent to-65%" />
+          <span className={`absolute inset-x-0 bottom-0 z-[1] flex flex-col gap-1 px-5 md:px-10 md:pb-10 ${second ? "pb-4 md:items-end md:text-right" : "pb-9"}`}>
+            {badge}
+            <span
+              className={`line-clamp-3 max-w-full text-balance break-words font-display font-bold leading-[1.15] tracking-tight ${chosen ? "text-amber" : "text-white"} ${
+                target.title.length > 24
+                  ? compact
+                    ? "text-2xl lg:text-3xl"
+                    : "text-2xl md:text-4xl"
+                  : compact
+                    ? "text-3xl lg:text-4xl xl:text-5xl"
+                    : entityType === "artist" ? "text-4xl md:text-6xl xl:text-7xl" : "text-3xl md:text-5xl"
+              }`}
+            >
+              {target.title}
             </span>
-          )}
-        </span>
-        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 via-40% to-transparent to-65%" />
-        <span className={`absolute inset-x-0 bottom-0 z-[1] flex flex-col gap-1 px-5 md:px-10 md:pb-10 ${second ? "pb-4 md:items-end md:text-right" : "pb-9"}`}>
-          {badge}
-          <span
-            className={`line-clamp-3 max-w-full text-balance break-words font-display font-bold leading-[1.15] tracking-tight ${chosen ? "text-amber" : "text-white"} ${
-              target.title.length > 24
-                ? compact
-                  ? "text-2xl lg:text-3xl"
-                  : "text-2xl md:text-4xl"
-                : compact
-                  ? "text-3xl lg:text-4xl xl:text-5xl"
-                  : entityType === "artist" ? "text-4xl md:text-6xl xl:text-7xl" : "text-3xl md:text-5xl"
-            }`}
-          >
-            {target.title}
+            <span className="max-w-full truncate font-data text-xs text-white md:text-sm">
+              {/* Las bandas al final: si no caben, se corta su nombre y no la siembra. */}
+              {[target.artistName, detail, ...item.bands].filter(Boolean).join(" · ")}
+            </span>
           </span>
-          <span className="max-w-full truncate font-data text-xs text-white/85 md:text-sm">
-            {/* Las bandas al final: si no caben, se corta su nombre y no la siembra. */}
-            {[target.artistName, detail, ...item.bands].filter(Boolean).join(" · ")}
-          </span>
-        </span>
+        </NamedContent>
       </button>
       {/* Hermano del botón de elegir, no hijo: escuchar nunca elige. Mientras crece el ganador no está. */}
       {state === "idle" ? (

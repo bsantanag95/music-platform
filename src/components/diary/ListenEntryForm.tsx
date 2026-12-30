@@ -221,7 +221,7 @@ export function ListenEntryForm({ entryId, target, initial, onSaved, onCancel, s
           </span>
         )}
         {saved && !errorCode && (
-          <span role="status" className="font-data text-xs text-petrol">
+          <span role="status" className="font-data text-xs text-petrol-text">
             {t("savedAnnouncement")}
           </span>
         )}

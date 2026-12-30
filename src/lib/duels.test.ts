@@ -32,7 +32,7 @@ describe("duelResults", () => {
 describe("color e iniciales de un lado sin imagen", () => {
   it("el color es estable por id", () => {
     expect(duelSideColor(LOW)).toBe(duelSideColor(LOW));
-    expect(duelSideColor(LOW)).toMatch(/^hsl\(\d+ 55% 42%\)$/);
+    expect(duelSideColor(LOW)).toMatch(/^hsl\(\d+ 55% 30%\)$/);
   });
 
   it("toma la primera y la última palabra, sin signos", () => {

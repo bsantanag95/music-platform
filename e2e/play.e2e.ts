@@ -129,7 +129,8 @@ test.describe("sin sesión", () => {
     const featured = page.getByRole("region", { name: "Duelo del momento" });
     const side = featured.getByRole("button", { name: /^Votar por / }).first();
     await waitForHydration(side);
-    const name = ((await side.getAttribute("aria-label")) ?? "").replace(/^Votar por /, "");
+    const name = ((await side.locator(".sr-only").first().textContent()) ?? "").replace(/^Votar por /, "");
+    expect(name).not.toBe("");
     await side.click();
     await expect(featured.getByText(`Entra para votar por ${name}`)).toBeVisible();
     await expect(featured.getByRole("link", { name: "Crear cuenta" })).toBeVisible();

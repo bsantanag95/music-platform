@@ -135,7 +135,7 @@ describe("CompactActivityRow — diferenciación visual por tipo (add-feed-kind-
     // El acento va en el snippet, no en la fila: la carátula queda alineada con el resto.
     expect(container.querySelector("li")!.className).not.toMatch(/border-petrol/);
     expect(screen.getByText("Corto.").className).toMatch(/border-petrol/);
-    expect(screen.getByText("Reseñó").closest(".text-petrol")).not.toBeNull();
+    expect(screen.getByText("Reseñó").closest(".text-petrol-text")).not.toBeNull();
   });
 
   it("un comentario no lleva acento petróleo", () => {

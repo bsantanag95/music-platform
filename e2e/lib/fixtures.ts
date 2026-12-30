@@ -41,6 +41,9 @@ export const USER = {
   /** Una cuenta que nunca jugó nada: guarda el torneo jugado sin sesión (F14). */
   guestUsername: "e2e_invitada",
   guestEmail: "e2e_invitada@example.test",
+  /** Una cuenta con todos los roles y contenido de cada tipo, para el recorrido de accesibilidad (a11y.e2e.ts). */
+  a11yUsername: "e2e_accesible",
+  a11yEmail: "e2e_accesible@example.test",
 };
 
 export const LIST_TITLE = "Lista E2E de Prueba";
@@ -80,4 +83,6 @@ export interface SeedPaths {
   rivalBracketPath: string;
   /** Página del torneo de ese cuadro (F14). */
   rivalTournamentPath: string;
+  /** Lo que usa el recorrido de accesibilidad: el disco rival (con canciones), una de sus canciones, un duelo y los discos del cruce. */
+  a11y: { artistId: string; artistPath: string; albumId: string; albumPath: string; songPath: string; duelPath: string; albumIds: string[] };
 }

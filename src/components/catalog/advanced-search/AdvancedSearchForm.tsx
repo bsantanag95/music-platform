@@ -592,7 +592,7 @@ export function AdvancedSearchForm({ type, query, criteria, awards = [], genreNa
                 {legend}
                 {/* El grupo del catálogo cambia lo que se busca: la etiqueta lo dice a la vista (redesign-advanced-search-phase1). */}
                 {groupHint ? (
-                  <span className="rounded border border-petrol/60 px-1.5 py-0.5 font-data text-xs text-petrol">
+                  <span className="rounded border border-petrol/60 px-1.5 py-0.5 font-data text-xs text-petrol-text">
                     {t("groups.catalogTag")}
                   </span>
                 ) : null}

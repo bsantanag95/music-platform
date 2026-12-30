@@ -134,7 +134,7 @@ export function CompactActivityRow({ entry }: { entry: CompactActivityEntry }) {
                 <CompactRatingValue stars={entry.stars} detailedScore={entry.detailedScore} locale={locale} />
               </span>
             ) : (
-              <span className={`inline-flex min-w-0 items-baseline gap-1 ${isReview ? "text-petrol" : ""}`}>
+              <span className={`inline-flex min-w-0 items-baseline gap-1 ${isReview ? "text-petrol-text" : ""}`}>
                 {icon ? (
                   <span aria-hidden="true" className="inline-flex translate-y-px self-center">
                     {icon}

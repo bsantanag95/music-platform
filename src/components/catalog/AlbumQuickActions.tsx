@@ -454,7 +454,7 @@ function MenuActions({
             type="button"
             disabled={loading || busy === "rating"}
             onClick={() => void openDetail()}
-            className="self-start font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline"
+            className="self-start -my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline"
           >
             {t("ratingOptions")}
           </button>

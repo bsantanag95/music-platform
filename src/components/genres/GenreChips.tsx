@@ -37,7 +37,7 @@ function Chip({ genre, inheritedLabel }: { genre: DisplayGenre; inheritedLabel: 
       data-rank={genre.rank}
       className={`${CHIP} ${
         genre.inherited
-          ? "border-ink-border/60 text-paper-muted/70 hover:border-amber hover:text-paper"
+          ? "border-ink-border/60 text-paper-muted hover:border-amber hover:text-paper"
           : primary
             ? "border-amber/70 bg-amber/10 text-paper hover:border-amber"
             : "border-ink-border text-paper-muted hover:border-amber hover:text-paper"
@@ -94,7 +94,7 @@ export function GenreChips({ genres, descriptors = [], max = GENRE_CHIPS_MAX, in
       {descriptors.length > 0 && (
         <ul aria-label={t("descriptorsLabel")} className="flex flex-wrap gap-1.5">
           {descriptors.map((key) => (
-            <li key={key} className={`${CHIP} border-dashed border-ink-border text-paper-muted/80`}>
+            <li key={key} className={`${CHIP} border-dashed border-ink-border text-paper-muted`}>
               {t(`descriptors.${key}`)}
             </li>
           ))}

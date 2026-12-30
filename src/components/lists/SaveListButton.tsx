@@ -98,7 +98,7 @@ export function SaveListButton({
               title={following ? t("following") : t("follow")}
               className={`${iconButton} ${
                 following
-                  ? "border-petrol/50 text-petrol hover:border-petrol"
+                  ? "border-petrol/50 text-petrol-text hover:border-petrol"
                   : "border-ink-border text-paper-muted hover:border-paper-muted/60 hover:text-paper"
               }`}
             >
@@ -161,7 +161,7 @@ export function SaveListButton({
             aria-pressed={following}
             className={`rounded border px-2.5 py-1 font-data text-xs transition-colors disabled:opacity-50 ${
               following
-                ? "border-petrol/50 text-petrol hover:border-petrol"
+                ? "border-petrol/50 text-petrol-text hover:border-petrol"
                 : "border-ink-border text-paper-muted hover:border-paper hover:text-paper"
             }`}
           >

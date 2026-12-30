@@ -78,6 +78,8 @@ export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail
 
   return (
     <section className="flex w-full flex-col gap-6">
+      {/* El título se ve en su campo; el encabezado es para el lector de pantalla. */}
+      <h1 className="sr-only">{lamina.title}</h1>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/me/games" className="font-data text-xs text-paper-muted transition-colors hover:text-amber">
           {t("back")}
@@ -255,7 +257,7 @@ export function LaminaEditor({ initial, ownerUsername }: { initial: LaminaDetail
         </p>
       ) : null}
 
-      <button type="button" onClick={() => setConfirmDelete(true)} className="self-start font-data text-xs text-danger underline-offset-2 hover:underline">
+      <button type="button" onClick={() => setConfirmDelete(true)} className="self-start -my-1 py-1 font-data text-xs text-danger underline-offset-2 hover:underline">
         {t("delete")}
       </button>
 

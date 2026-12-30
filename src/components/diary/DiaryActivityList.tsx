@@ -474,7 +474,7 @@ export function DiaryActivityList({ initial, initialFilters = EMPTY_DIARY_FILTER
                   {entry.target.artistId ? (
                     <Link
                       href={targetHref("artist", entry.target.artistId, entry.target.subtitle)}
-                      className="transition-colors hover:text-paper"
+                      className="-mb-[9px] pb-[9px] transition-colors hover:text-paper"
                     >
                       {entry.target.subtitle}
                     </Link>

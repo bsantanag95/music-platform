@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { NamedContent } from "@/components/ui/NamedContent";
 import { VoteInvite } from "@/components/duels/DuelCard";
 import { SideImage } from "@/components/duels/SideImage";
 import { ListenMenu } from "@/components/listen/ListenMenu";
@@ -75,46 +76,47 @@ export function LiveMatchCard({ match, entityType, authenticated, size = "regula
                 type="button"
                 data-vote={side}
                 aria-pressed={chosen}
-                aria-label={percent === null ? tDuel("sideLabel", { name: entry.name }) : tDuel("sideLabelResult", { name: entry.name, percent })}
                 disabled={!open}
                 onClick={() => void vote(side)}
                 className={`group absolute inset-0 flex w-full items-end overflow-hidden text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[5px] focus-visible:outline-amber disabled:cursor-default ${corners}`}
                 style={{ backgroundColor: entry.color }}
               >
-                <SideImage
-                  view={entry}
-                  entityType={entityType}
-                  dimmed={viewerSide !== null && !chosen}
-                  sizes={styles.sizes}
-                  coverClass={styles.cover}
-                  initialsClass={styles.initials}
-                />
-                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 via-45% to-transparent to-75%" />
-                {chosen ? <span aria-hidden="true" className={`absolute inset-0 border-[3px] border-amber ${corners}`} /> : null}
-                <span className="relative flex w-full min-w-0 flex-col items-start gap-1 px-3 pb-4 pt-2 md:px-4">
-                  {chosen ? (
-                    <span aria-hidden="true" className="rounded bg-amber px-2 py-0.5 font-display text-xs font-semibold text-ink">
-                      ✓ {t("yourVote")}
+                <NamedContent name={percent === null ? tDuel("sideLabel", { name: entry.name }) : tDuel("sideLabelResult", { name: entry.name, percent })}>
+                  <SideImage
+                    view={entry}
+                    entityType={entityType}
+                    dimmed={viewerSide !== null && !chosen}
+                    sizes={styles.sizes}
+                    coverClass={styles.cover}
+                    initialsClass={styles.initials}
+                  />
+                  <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 via-45% to-transparent to-75%" />
+                  {chosen ? <span aria-hidden="true" className={`absolute inset-0 border-[3px] border-amber ${corners}`} /> : null}
+                  <span className="relative flex w-full min-w-0 flex-col items-start gap-1 px-3 pb-4 pt-2 md:px-4">
+                    {chosen ? (
+                      <span aria-hidden="true" className="rounded bg-amber px-2 py-0.5 font-display text-xs font-semibold text-ink">
+                        ✓ {t("yourVote")}
+                      </span>
+                    ) : null}
+                    {percent !== null ? (
+                      <span className={`font-display font-bold leading-none tabular-nums tracking-tight text-white ${styles.percent}`}>{percent}%</span>
+                    ) : null}
+                    <span
+                      className={`line-clamp-2 max-w-full break-words font-display font-bold leading-tight tracking-tight text-white ${open ? "group-hover:text-amber" : ""} ${styles.name}`}
+                    >
+                      {entry.name}
+                    </span>
+                    {entry.artistName ? <span className="max-w-full truncate font-data text-xs text-white/80">{entry.artistName}</span> : null}
+                  </span>
+                  {percent !== null ? (
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-white/20">
+                      <span
+                        className={`block h-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${chosen ? "bg-amber" : "bg-white"}`}
+                        style={{ width: `${percent}%` }}
+                      />
                     </span>
                   ) : null}
-                  {percent !== null ? (
-                    <span className={`font-display font-bold leading-none tabular-nums tracking-tight text-white ${styles.percent}`}>{percent}%</span>
-                  ) : null}
-                  <span
-                    className={`line-clamp-2 max-w-full break-words font-display font-bold leading-tight tracking-tight text-white ${open ? "group-hover:text-amber" : ""} ${styles.name}`}
-                  >
-                    {entry.name}
-                  </span>
-                  {entry.artistName ? <span className="max-w-full truncate font-data text-xs text-white/80">{entry.artistName}</span> : null}
-                </span>
-                {percent !== null ? (
-                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-white/20">
-                    <span
-                      className={`block h-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${chosen ? "bg-amber" : "bg-white"}`}
-                      style={{ width: `${percent}%` }}
-                    />
-                  </span>
-                ) : null}
+                </NamedContent>
               </button>
               {/* En las esquinas de afuera, para que el menú quepa en un teléfono. */}
               <ListenMenu
