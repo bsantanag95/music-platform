@@ -101,7 +101,7 @@ export function ReleaseSwitcher({
         {showInvite ? (
           <p data-release-hint="" className={`font-body text-base text-paper-muted ${releases.length > 0 ? "mt-6" : ""}`}>
             {t("releasesFollowHint")}{" "}
-            <Link href="/search" className="text-amber hover:text-amber-hover hover:underline">
+            <Link href="/search" className="text-amber underline underline-offset-4 hover:text-amber-hover">
               {t("releasesFollowCta")}
             </Link>
           </p>

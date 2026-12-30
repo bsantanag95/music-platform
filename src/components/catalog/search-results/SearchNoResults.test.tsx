@@ -3,10 +3,13 @@ import { isValidElement, type ReactElement } from "react";
 
 const mocks = vi.hoisted(() => ({ findInAllOtherTypes: vi.fn() }));
 vi.mock("@/services/catalog/search/other-type", () => ({ findInAllOtherTypes: mocks.findInAllOtherTypes }));
-vi.mock("next-intl/server", () => ({ getTranslations: vi.fn().mockResolvedValue((key: string) => key) }));
+vi.mock("next-intl/server", () => {
+  const rich = (_key: string, tags: { suggestion: () => unknown }) => tags.suggestion();
+  return { getTranslations: vi.fn().mockResolvedValue(Object.assign((key: string) => key, { rich })) };
+});
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 
-const { OtherTypesFound } = await import("./SearchNoResults");
+const { OtherTypesFound, SearchNoResults } = await import("./SearchNoResults");
 
 const flatten = (node: unknown): ReactElement[] => {
   if (!isValidElement(node)) return Array.isArray(node) ? node.flatMap(flatten) : [];
@@ -28,5 +31,14 @@ describe("OtherTypesFound (redesign-search-phase3)", () => {
     const tree = flatten(await OtherTypesFound({ query: "qzxvbnmqk", type: "album" }));
     expect(named(tree, "OtherTypeRows")).toHaveLength(0);
     expect(named(tree, "SearchTypeSwitch")).toHaveLength(1);
+  });
+});
+
+describe("SearchNoResults", () => {
+  it("la sugerencia se reconoce como enlace sin depender del color", async () => {
+    // La auditoría de accesibilidad no abre este estado: exige que MusicBrainz responda y los E2E corren sin internet.
+    const tree = flatten(await SearchNoResults({ query: "pink floid", type: "artist", suggestion: "Pink Floyd", searchedRemote: true }));
+    const link = tree.find((el) => (el.props as { children?: unknown }).children === "Pink Floyd");
+    expect((link?.props as { className: string }).className.split(" ")).toContain("underline");
   });
 });

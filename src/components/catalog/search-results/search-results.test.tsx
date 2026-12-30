@@ -67,7 +67,10 @@ describe("SearchTypeSwitch / SearchEmpty", () => {
   it("¿Quisiste decir…? enlaza a la misma búsqueda con la sugerencia (refine-search-results-phase1)", () => {
     renderWithIntl(<SearchEmpty query="pink floid" type="album" suggestion="Pink Floyd" />);
 
-    expect(screen.getByRole("link", { name: "Pink Floyd" })).toHaveAttribute("href", "/search?type=album&q=Pink+Floyd");
+    const link = screen.getByRole("link", { name: "Pink Floyd" });
+    expect(link).toHaveAttribute("href", "/search?type=album&q=Pink+Floyd");
+    // Dentro de una frase no basta el color para reconocer un enlace.
+    expect(link).toHaveClass("underline");
   });
 
   it("con filtros activos ofrece quitarlos en lugar de sugerencias", () => {
