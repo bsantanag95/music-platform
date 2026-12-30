@@ -11,7 +11,7 @@ test("crea un duelo desde una canción, vota, ve el reparto y comenta con su vot
   await page.getByRole("region", { name: "Canciones" }).getByRole("link", { name: first }).click();
   await expect(page.getByRole("heading", { name: first, level: 1 })).toBeVisible();
 
-  await page.getByRole("link", { name: "Enfrentar con…" }).click();
+  await page.getByRole("link", { name: "VS: Enfrentar con…" }).click();
   await expect(page).toHaveURL(/\/es\/duels\/new\?a=recording:/);
   const field = page.getByRole("searchbox", { name: "Buscar una canción" });
   const option = page.getByRole("button", { name: new RegExp(second) });

@@ -209,7 +209,7 @@ export function CommentComposer({
               placeholder={prompt}
               aria-describedby={errorCode ? `${hintId} ${errorId}` : hintId}
               aria-invalid={errorCode ? true : undefined}
-              className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-3 font-body text-base leading-relaxed text-paper placeholder:text-paper-muted/70 focus:outline-none"
+              className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-3 font-body text-base leading-relaxed text-paper placeholder:text-paper-muted focus:outline-none"
             />
             <span id={hintId} className="sr-only">{t("composerShortcut", { key: shortcutKey === "⌘" ? "Cmd" : "Ctrl" })}</span>
             {page === "duel" ? (

@@ -201,7 +201,7 @@ export function FollowedArtistList({ initial, initialFilters }: FollowedArtistLi
                 id={`followed-section-${section.key}`}
                 className={`mb-2 font-data text-[11px] uppercase tracking-wider ${section.key === "news" ? "text-amber" : "text-paper-muted"}`}
               >
-                {section.title} <span className="text-paper-muted/70">{section.artists.length}</span>
+                {section.title} <span className="text-paper-muted">{section.artists.length}</span>
               </h2>
             ) : null}
             <ul

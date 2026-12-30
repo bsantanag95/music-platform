@@ -255,7 +255,7 @@ export function OwnerLinksEditor({ initialLinks, onSaved, onDirtyChange }: Owner
           <span className="font-data text-xs text-paper-muted">{t("edit.maxLinksReached")}</span>
         )}
         {!hosted && status === "saved" && (
-          <span role="status" className="font-data text-xs text-petrol-hover">
+          <span role="status" className="font-data text-xs text-petrol-text">
             {t("edit.saved")}
           </span>
         )}

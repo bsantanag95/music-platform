@@ -86,7 +86,7 @@ export function DuelEntitySearch({ entityType, onPick, confirmLabel, pending, pe
         placeholder={t(`searchPlaceholder.${entityType}`)}
         autoComplete="off"
         disabled={pending}
-        className="w-full rounded-md border border-ink-border bg-ink-surface px-3 py-2 font-body text-paper placeholder:text-paper-muted/70 focus:border-amber focus:outline-none"
+        className="w-full rounded-md border border-ink-border bg-ink-surface px-3 py-2 font-body text-paper placeholder:text-paper-muted focus:border-amber focus:outline-none"
       />
       <p aria-live="polite" className="font-data text-xs text-paper-muted">
         {pending ? pendingLabel : searching ? t("searching") : options && options.length === 0 ? t("noResults") : ""}

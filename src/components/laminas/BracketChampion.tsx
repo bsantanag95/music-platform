@@ -89,7 +89,7 @@ export function ChampionView({
 }) {
   const t = useTranslations("laminas.bracket");
   const { face, name, artistName, bands = [] } = champion;
-  const initials = <span className="font-display text-8xl font-bold text-white/85">{face.initials}</span>;
+  const initials = <span className="font-display text-8xl font-bold text-white">{face.initials}</span>;
 
   return (
     <section aria-labelledby="bracket-champion" className="grid grid-cols-1 items-center gap-x-12 gap-y-6 md:grid-cols-[5fr_6fr]">

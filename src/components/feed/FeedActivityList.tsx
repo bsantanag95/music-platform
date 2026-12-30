@@ -107,10 +107,10 @@ export function FeedActivityList({
     >
       {withInterludes(dateSections ? withDateSections(rows, now, timeZone, newSince) : rows, interludes, (row) => {
         if (row.kind === "date-section") {
-          // Encabezado de bloque: `role="presentation"` para no contarse como un elemento más de la lista; sin el
+          // Encabezado de bloque: un `<li>` corriente (con `role="presentation"` la lista tendría un hijo que no es un elemento); sin el
           // borde inferior de `divide-y`, así se lee pegado a las filas que agrupa.
           return (
-            <li key={row.id} role="presentation" className="border-b-0 pb-1 pt-6 first:pt-0">
+            <li key={row.id} className="border-b-0 pb-1 pt-6 first:pt-0">
               {row.afterNew ? (
                 // Cierre del bloque "Nuevo desde tu última visita" (redesign-feed-entries, D6).
                 <p className="mb-5 flex items-center gap-3 font-data text-xs text-paper-muted before:h-px before:flex-1 before:bg-ink-border after:h-px after:flex-1 after:bg-ink-border">
@@ -274,7 +274,7 @@ function withInterludes<R extends { kind: string }>(
 ): ReactNode[] {
   const pending = [...interludes].sort((a, b) => a.after - b.after);
   const block = (interlude: FeedInterlude) => (
-    <li key={`interlude-${interlude.key}`} role="presentation" className="py-4 first:pt-0 last:pb-0 lg:hidden">
+    <li key={`interlude-${interlude.key}`} className="py-4 first:pt-0 last:pb-0 lg:hidden">
       {interlude.node}
     </li>
   );

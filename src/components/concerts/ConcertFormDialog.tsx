@@ -160,7 +160,7 @@ export function ConcertFormDialog(props: ConcertFormDialogProps) {
               {canChangeArtist && (
                 <button
                   type="button"
-                  className="shrink-0 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline"
+                  className="shrink-0 -my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline"
                   onClick={() => {
                     setArtist(null);
                     setQuery("");

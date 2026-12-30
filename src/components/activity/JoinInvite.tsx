@@ -42,7 +42,7 @@ export async function JoinInvite({ variant }: { variant: "rail" | "compact" }) {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="mt-1 size-4 shrink-0 text-petrol-hover"
+              className="mt-1 size-4 shrink-0 text-petrol-text"
             >
               <path d="m5 12 5 5 9-10" />
             </svg>

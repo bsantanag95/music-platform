@@ -138,19 +138,17 @@ export function GenreMultiSelect({ title, hint, counterLabel, selected, labels, 
                   id={`${listId}-${g.slug}`}
                   role="option"
                   aria-selected={index === Math.min(active, results.length - 1)}
+                  aria-label={t("genreAdd", { genre: name })}
+                  // El foco se queda en el campo (`aria-activedescendant`): la opción no es otra parada ni lleva un botón dentro.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => add(g.slug, name)}
+                  className={`cursor-pointer rounded-full border px-3 py-1 font-display text-sm transition-colors ${
+                    index === Math.min(active, results.length - 1)
+                      ? "border-amber text-paper"
+                      : "border-ink-border text-paper-muted hover:border-amber hover:text-paper"
+                  }`}
                 >
-                  <button
-                    type="button"
-                    aria-label={t("genreAdd", { genre: name })}
-                    onClick={() => add(g.slug, name)}
-                    className={`rounded-full border px-3 py-1 font-display text-sm transition-colors ${
-                      index === Math.min(active, results.length - 1)
-                        ? "border-amber text-paper"
-                        : "border-ink-border text-paper-muted hover:border-amber hover:text-paper"
-                    }`}
-                  >
-                    {name}
-                  </button>
+                  {name}
                 </li>
               );
             })}

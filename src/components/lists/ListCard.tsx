@@ -49,6 +49,8 @@ interface ListCardProps {
   actionInline?: boolean;
   /** Fotos de artistas cuadradas (`/me/lists`, D4). */
   squareArtists?: boolean;
+  /** Nivel del título: 2 cuando las tarjetas cuelgan directamente del título de la página. */
+  headingLevel?: 2 | 3;
 }
 
 // Tarjeta de una lista: mosaico de portadas + título enlazado + metadatos, con
@@ -79,7 +81,9 @@ export function ListCard({
   footer,
   actionInline,
   squareArtists,
+  headingLevel = 3,
 }: ListCardProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   if (layout === "shelf") {
     return (
       <ShelfCard
@@ -121,13 +125,13 @@ export function ListCard({
         {/* La marca va en su propia línea, sobre el título (redesign-lists-page, D1): compartiendo la fila le quitaba ancho
             y en móvil truncaba el título ("Playlist d…"). El título se parte en hasta dos líneas en vez de truncarse. */}
         {badge ? <div className="flex">{badge}</div> : null}
-        <h3
+        <Heading
           className={`line-clamp-2 break-words font-display text-paper ${dense ? "text-sm" : large ? "text-lg" : "text-base"}`}
         >
           <Link href={href} className="transition-colors hover:text-amber">
             {title}
           </Link>
-        </h3>
+        </Heading>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-data text-xs text-paper-muted">
           {pinned && pinnedLabel ? <span className="text-amber">{pinnedLabel}</span> : null}

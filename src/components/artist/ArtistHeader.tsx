@@ -14,7 +14,7 @@ import { countryName, formatPartialDate, setlistFmSearchUrl, streamingName, year
 type ArtistType = "person" | "group" | "various" | "unknown";
 
 // Crédito de la foto: lo exige la licencia, pero no compite con la ficha.
-const creditText = "font-data text-[0.65rem] leading-snug text-paper-muted/70";
+const creditText = "font-data text-[0.65rem] leading-snug text-paper-muted";
 
 /** Crédito obligatorio de la licencia de la foto (ADR 0021): autor enlazado al archivo en Commons y licencia enlazada a
  *  su texto. Va en la esquina inferior derecha de la portada (openspec: modernize-artist-page-phase1). */

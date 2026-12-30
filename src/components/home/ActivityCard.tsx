@@ -124,7 +124,7 @@ export function ActivityCard({ entry, wide = false }: { entry: ActivityCardEntry
               <CompactRatingValue stars={entry.stars} detailedScore={entry.detailedScore} locale={locale} />
             </p>
           ) : (
-            <p className={`flex min-w-0 items-baseline gap-1.5 font-data text-xs ${isReview ? "text-petrol" : "text-paper-muted"}`}>
+            <p className={`flex min-w-0 items-baseline gap-1.5 font-data text-xs ${isReview ? "text-petrol-text" : "text-paper-muted"}`}>
               {icon ? (
                 <span aria-hidden="true" className="inline-flex translate-y-px self-center">
                   {icon}
@@ -142,7 +142,7 @@ export function ActivityCard({ entry, wide = false }: { entry: ActivityCardEntry
           {entry.kind === "listen-run" ? (
             <ul className="mt-0.5 flex min-w-0 flex-col gap-0.5">
               {entry.entries.slice(0, RUN_COVERS).map((listen) => (
-                <li key={listen.id} className="truncate">
+                <li key={listen.id} className="-mb-2 truncate pb-2">
                   <Link
                     href={targetHref(listen.target.type, listen.target.id, listen.target.title, listen.target.artistName ?? null)}
                     className="font-display text-sm text-paper transition-colors hover:text-amber"
@@ -187,7 +187,7 @@ export function ActivityCard({ entry, wide = false }: { entry: ActivityCardEntry
 function ArtistName({ name, id }: { name: string; id: string | null | undefined }) {
   if (!id) return <>{name}</>;
   return (
-    <Link href={targetHref("artist", id, name)} className="transition-colors hover:text-paper">
+    <Link href={targetHref("artist", id, name)} className="pb-[9px] transition-colors hover:text-paper">
       {name}
     </Link>
   );

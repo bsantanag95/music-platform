@@ -87,9 +87,9 @@ export function CreateMenu({ label, groups, options, align = "start" }: { label:
           const headingId = `${panelId}-${group}`;
           return (
             <section key={group} aria-labelledby={headingId} className="flex flex-col">
-              <h3 id={headingId} className="px-3 pb-1 pt-2 font-data text-xs uppercase tracking-wider text-paper-muted">
+              <h2 id={headingId} className="px-3 pb-1 pt-2 font-data text-xs uppercase tracking-wider text-paper-muted">
                 {groups[group]}
-              </h3>
+              </h2>
               <ul className="flex flex-col">
                 {items.map((option) => (
                   <li key={option.key}>

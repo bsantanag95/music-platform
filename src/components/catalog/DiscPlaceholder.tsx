@@ -10,11 +10,13 @@ interface DiscPlaceholderProps {
 export function DiscPlaceholder({ alt, className = "" }: DiscPlaceholderProps) {
   return (
     <div
-      role="img"
-      aria-label={alt}
+      // Sin texto alternativo es decorativo: un `role="img"` sin nombre se anunciaría como imagen vacía.
+      role={alt ? "img" : undefined}
+      aria-label={alt || undefined}
+      aria-hidden={alt ? undefined : true}
       className={`relative overflow-hidden rounded bg-ink-surface ${className}`}
     >
-      <span className="sr-only">{alt}</span>
+      {alt ? <span className="sr-only">{alt}</span> : null}
       {/* Anillo en paper-muted (no ink-border): a tamaño de celda de feed
           (size-11/12) ink-border-sobre-ink-surface es casi invisible —
           ambos tonos cálidos casi negros. paper-muted es el tono que

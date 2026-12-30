@@ -217,7 +217,7 @@ export function OwnerShowcaseEditor({ initial, onSaved, onDirtyChange }: OwnerSh
             {pinStatus === "saving" ? t("edit.saving") : t("showcase.edit.savePinned")}
           </Button>
           {pinStatus === "saved" && (
-            <span role="status" className="font-data text-xs text-petrol-hover">
+            <span role="status" className="font-data text-xs text-petrol-text">
               {t("edit.saved")}
             </span>
           )}

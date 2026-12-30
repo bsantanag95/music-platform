@@ -65,7 +65,7 @@ function Proposer({ existing, disabled, onPick }: { existing: Set<string>; disab
         disabled={disabled}
         placeholder={t("proposePlaceholder")}
         onChange={(e) => setText(e.target.value)}
-        className="rounded border border-ink-border bg-transparent px-2.5 py-1.5 font-body text-sm text-paper placeholder:text-paper-muted/60 disabled:opacity-50"
+        className="rounded border border-ink-border bg-transparent px-2.5 py-1.5 font-body text-sm text-paper placeholder:text-paper-muted disabled:opacity-50"
       />
       {debounced.length > 0 && !disabled && (
         <ul aria-label={t("proposeLabel")} className="flex flex-col">

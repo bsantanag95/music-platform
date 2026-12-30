@@ -62,7 +62,7 @@ const panelClass = "flex flex-col gap-3 rounded border border-ink-border bg-ink-
 // Acciones de texto en gris, como en el panel del artista: el ámbar queda para los conmutadores activos y las
 // estrellas (openspec: refine-album-page-phase2, D3).
 export const linkButton =
-  "font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline disabled:cursor-not-allowed disabled:opacity-50";
+  "-my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Fila del panel con el patrón del artista: la etiqueta y su acción en la primera línea, el estado debajo. La Nota
@@ -357,13 +357,13 @@ function AuthenticatedPanel({
           <ScoreStrip stars={stars} onPick={(score) => void rateScore(score)} disabled={ratingBusy} />
         )}
         {own && (
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
             <button
               type="button"
               disabled={ratingBusy}
               aria-pressed={own.isHighlighted ?? false}
               onClick={() => void toggleHighlight()}
-              className="font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
+              className="-my-1 py-1 font-data text-xs text-paper-muted underline-offset-2 hover:text-paper hover:underline aria-pressed:text-amber disabled:opacity-50"
             >
               {own.isHighlighted ? t("detail.unhighlight") : t("detail.highlight")}
             </button>
@@ -371,7 +371,7 @@ function AuthenticatedPanel({
               type="button"
               disabled={ratingBusy}
               onClick={() => setClearOpen(true)}
-              className="font-data text-xs text-danger underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              className="-my-1 py-1 font-data text-xs text-danger underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("clearRating")}
             </button>

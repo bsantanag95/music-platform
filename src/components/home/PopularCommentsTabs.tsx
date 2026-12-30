@@ -85,20 +85,17 @@ export function PopularCommentsTabs({
         })}
       </div>
 
-      <ul
-        id={`${baseId}-panel-${active}`}
-        role="tabpanel"
-        aria-labelledby={`${baseId}-tab-${active}`}
-        className="flex flex-col divide-y divide-ink-border"
-      >
-        {rows.length === 0 ? (
-          <li className="py-4 font-body text-sm text-paper-muted">{emptyText}</li>
-        ) : (
-          rows.map((comment) => (
-            <CommentRow key={comment.id} comment={comment} likeWord={likeWord} />
-          ))
-        )}
-      </ul>
+      <div id={`${baseId}-panel-${active}`} role="tabpanel" aria-labelledby={`${baseId}-tab-${active}`}>
+        <ul className="flex flex-col divide-y divide-ink-border">
+          {rows.length === 0 ? (
+            <li className="py-4 font-body text-sm text-paper-muted">{emptyText}</li>
+          ) : (
+            rows.map((comment) => (
+              <CommentRow key={comment.id} comment={comment} likeWord={likeWord} />
+            ))
+          )}
+        </ul>
+      </div>
     </div>
   );
 }

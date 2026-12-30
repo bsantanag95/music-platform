@@ -58,7 +58,7 @@ async function LoginPage({
         {t("noAccount")}{" "}
         <Link
           href={buildIntentAuthHref("/auth/register", intent)}
-          className="text-accent underline-offset-4 transition-colors duration-150 hover:text-accent-hover hover:underline"
+          className="text-accent underline underline-offset-4 transition-colors duration-150 hover:text-accent-hover"
         >
           {t("register")}
         </Link>

@@ -155,7 +155,7 @@ export function ChangeUsernameDialog({
             />
             <p
               aria-live="polite"
-              className={`min-h-4 font-data text-xs ${hintIsError ? "text-danger" : "text-petrol-hover"}`}
+              className={`min-h-4 font-data text-xs ${hintIsError ? "text-danger" : "text-petrol-text"}`}
             >
               {hint}
             </p>

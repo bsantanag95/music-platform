@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { NamedContent } from "@/components/ui/NamedContent";
 import { AlbumQuickActions } from "@/components/catalog/AlbumQuickActions";
 import { Link, useRouter } from "@/i18n/navigation";
 import { albumHref } from "@/lib/catalog-links";
@@ -43,24 +44,25 @@ export function UnrankedDiscs({
         <Link
           href={albumHref(item.primaryArtist?.name ?? (artistName || null), item.title, item.id)}
           title={label}
-          aria-label={label}
           className="group/disc flex flex-col gap-1.5"
         >
-          <span className="relative block">
-            <DiscCover item={item} className="aspect-square w-full rounded transition-opacity group-hover/disc:opacity-80" titleTile badged={item.isEp} />
-            {item.isEp && (
-              <span className="absolute left-1 top-1 rounded bg-ink/85 px-1 font-data text-[0.625rem] text-paper">{t("ep")}</span>
+          <NamedContent name={label}>
+            <span className="relative block">
+              <DiscCover item={item} className="aspect-square w-full rounded transition-opacity group-hover/disc:opacity-80" titleTile badged={item.isEp} />
+              {item.isEp && (
+                <span className="absolute left-1 top-1 rounded bg-ink/85 px-1 font-data text-[0.625rem] text-paper">{t("ep")}</span>
+              )}
+            </span>
+            <span aria-hidden="true" className="flex gap-0.5">
+              {Array.from({ length: COMMUNITY_MIN_COUNT }, (_, step) => (
+                <span key={step} className={`h-1 flex-1 rounded-full ${step < item.community.count ? "bg-paper" : "bg-ink-border"}`} />
+              ))}
+            </span>
+            {!compact && (
+              <span className="line-clamp-2 font-display text-sm leading-tight text-paper transition-colors group-hover/disc:text-amber">{item.title}</span>
             )}
-          </span>
-          <span aria-hidden="true" className="flex gap-0.5">
-            {Array.from({ length: COMMUNITY_MIN_COUNT }, (_, step) => (
-              <span key={step} className={`h-1 flex-1 rounded-full ${step < item.community.count ? "bg-paper" : "bg-ink-border"}`} />
-            ))}
-          </span>
-          {!compact && (
-            <span className="line-clamp-2 font-display text-sm leading-tight text-paper transition-colors group-hover/disc:text-amber">{item.title}</span>
-          )}
-          <span className="font-data text-xs text-paper-muted">{t("progress", { count: item.community.count, min: COMMUNITY_MIN_COUNT })}</span>
+            <span className="font-data text-xs text-paper-muted">{t("progress", { count: item.community.count, min: COMMUNITY_MIN_COUNT })}</span>
+          </NamedContent>
         </Link>
         {/* Fuera del enlace (no se anidan controles) y siempre visible: valorar es lo que falta aquí. */}
         <AlbumQuickActions

@@ -97,7 +97,7 @@ function SparkleIcon() {
 
 function CheckIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0 text-petrol-hover">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0 text-petrol-text">
       <path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -540,7 +540,7 @@ export function TrackList({
                     {rowStatus && (
                       <p
                         role={rowStatus.error ? "alert" : "status"}
-                        className={`mt-2 pl-[2.75rem] font-data text-xs ${rowStatus.error ? "text-danger" : "text-petrol-hover"}`}
+                        className={`mt-2 pl-[2.75rem] font-data text-xs ${rowStatus.error ? "text-danger" : "text-petrol-text"}`}
                       >
                         {rowStatus.message}
                       </p>
@@ -549,7 +549,7 @@ export function TrackList({
                     {openPanel && (
                       <div className="mt-2 flex flex-col gap-2 pl-[2.75rem]">
                         {openPanel.kind === "logged" && (
-                          <p role="status" className="font-data text-xs text-petrol-hover">
+                          <p role="status" className="font-data text-xs text-petrol-text">
                             {t("logged")} ·{" "}
                             <button
                               type="button"
@@ -607,7 +607,7 @@ export function TrackList({
                               <button
                                 type="button"
                                 onClick={() => setConfirmRemove(track)}
-                                className="font-data text-xs text-danger underline-offset-2 hover:underline"
+                                className="-my-1 py-1 font-data text-xs text-danger underline-offset-2 hover:underline"
                               >
                                 {t("removeRating")}
                               </button>

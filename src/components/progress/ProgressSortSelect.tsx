@@ -19,7 +19,7 @@ export function ProgressSortSelect<T extends string>({
   return (
     <div className="relative flex shrink-0 items-center gap-1.5 rounded-md border border-ink-border py-0.5 pl-2.5 pr-0.5 [@media(pointer:coarse)]:min-h-12">
       {/* En pantallas angostas la etiqueta queda solo para lectores de pantalla: así el orden cabe junto al conmutador. */}
-      <label htmlFor={id} className="sr-only font-data text-xs text-paper-muted/70 sm:not-sr-only">
+      <label htmlFor={id} className="sr-only font-data text-xs text-paper-muted sm:not-sr-only">
         {t("sortLabel")}
       </label>
       <select

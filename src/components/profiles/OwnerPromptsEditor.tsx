@@ -191,7 +191,7 @@ export function OwnerPromptsEditor({ initial, onSaved, onDirtyChange }: OwnerPro
           </Button>
         )}
         {!hosted && status === "saved" && (
-          <span role="status" className="font-data text-xs text-petrol-hover">
+          <span role="status" className="font-data text-xs text-petrol-text">
             {t("edit.saved")}
           </span>
         )}

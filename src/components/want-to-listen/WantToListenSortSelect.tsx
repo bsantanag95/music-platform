@@ -18,7 +18,7 @@ export function WantToListenSortSelect({
   const id = useId();
   return (
     <div className="relative flex shrink-0 items-center gap-1.5 rounded-md border border-ink-border py-0.5 pl-2.5 pr-0.5 [@media(pointer:coarse)]:min-h-12">
-      <label htmlFor={id} className="font-data text-xs text-paper-muted/70">
+      <label htmlFor={id} className="font-data text-xs text-paper-muted">
         {t("sortLabel")}
       </label>
       <select

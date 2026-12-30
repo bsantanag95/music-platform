@@ -55,7 +55,7 @@ export async function PinnedShowcase({ pinned }: PinnedShowcaseProps) {
                 />
               )}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-data text-[10px] uppercase tracking-wider text-petrol">
+                <span className="font-data text-[10px] uppercase tracking-wider text-petrol-text">
                   {t(`showcase.kind.${KIND_KEY[item.entity.type]}`)}
                 </span>
                 <span className="font-display text-base text-paper transition-colors group-hover:text-amber">

@@ -10,7 +10,7 @@ const FULL_STYLE =
 /** Acción principal de una página (el cierre de un cuadro). */
 const PROMINENT_STYLE =
   "inline-flex min-h-12 items-center gap-2 rounded bg-amber px-6 font-display text-base font-medium text-ink transition-colors hover:bg-amber-hover";
-const COMPACT_STYLE = "inline-flex items-center gap-1.5 font-data text-xs text-paper-muted transition-colors hover:text-paper";
+const COMPACT_STYLE = "-my-1 inline-flex items-center gap-1.5 py-1 font-data text-xs text-paper-muted transition-colors hover:text-paper";
 
 // Botón Compartir de las cabeceras y, en su versión compacta, de una fila (spec share-sheet). Visible con y sin
 // sesión; abre la hoja del objeto.

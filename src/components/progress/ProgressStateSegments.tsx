@@ -42,7 +42,7 @@ export function ProgressStateSegments({
             }`}
           >
             {t(`stateSegment.${state}`)}{" "}
-            <span className={selected ? "text-amber/80" : "text-paper-muted/70"}>{counts[state]}</span>
+            <span className={selected ? "text-amber/80" : "text-paper-muted"}>{counts[state]}</span>
           </button>
         );
       })}

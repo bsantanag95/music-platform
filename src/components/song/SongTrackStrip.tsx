@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { NamedContent } from "@/components/ui/NamedContent";
 import { Link } from "@/i18n/navigation";
 import { Chevron } from "@/components/ui/Chevron";
 import { songHref } from "@/lib/catalog-links";
@@ -17,7 +18,7 @@ function Neighbor({ track, multiDisc, direction }: { track: StripTrack | null; m
   // En los extremos del disco no hay a dónde ir: se dice, en lugar de dejar un hueco.
   if (!track) {
     return (
-      <span className={`flex flex-col justify-center py-1.5 font-data text-xs text-paper-muted/70 ${align}`}>
+      <span className={`flex flex-col justify-center py-1.5 font-data text-xs text-paper-muted ${align}`}>
         {t(direction === "previous" ? "discStart" : "discEnd")}
       </span>
     );
@@ -26,17 +27,18 @@ function Neighbor({ track, multiDisc, direction }: { track: StripTrack | null; m
   return (
     <Link
       href={songHref(null, track.title, track.recordingId)}
-      aria-label={t(direction, { number: trackNumber(track, multiDisc), title: track.title })}
       className={`group flex min-w-0 flex-col gap-0.5 py-1.5 ${align}`}
     >
-      <span className="inline-flex items-center gap-1 font-data text-[11px] uppercase tracking-wider text-paper-muted">
-        <Chevron direction={direction === "previous" ? "left" : "right"} className="size-3" />
-        {direction === "previous" ? t("previousLabel") : t("nextLabel")}
-      </span>
-      <span className="flex min-w-0 max-w-full items-baseline gap-1.5 font-body text-sm text-paper group-hover:text-amber">
-        <span className="shrink-0 font-data text-xs text-paper-muted">{trackNumber(track, multiDisc)} ·</span>
-        <span className="truncate">{track.title}</span>
-      </span>
+      <NamedContent name={t(direction, { number: trackNumber(track, multiDisc), title: track.title })}>
+        <span className="inline-flex items-center gap-1 font-data text-[11px] uppercase tracking-wider text-paper-muted">
+          <Chevron direction={direction === "previous" ? "left" : "right"} className="size-3" />
+          {direction === "previous" ? t("previousLabel") : t("nextLabel")}
+        </span>
+        <span className="flex min-w-0 max-w-full items-baseline gap-1.5 font-body text-sm text-paper group-hover:text-amber">
+          <span className="shrink-0 font-data text-xs text-paper-muted">{trackNumber(track, multiDisc)} ·</span>
+          <span className="truncate">{track.title}</span>
+        </span>
+      </NamedContent>
     </Link>
   );
 }

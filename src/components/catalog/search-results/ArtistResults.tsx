@@ -297,7 +297,7 @@ function AnswerCard({ query, candidate, genres }: { query: string; candidate: Ar
             {artist.name}
           </span>
           <MetaLine segments={meta} />
-          {reason ? <span className="font-data text-xs text-petrol">{reason}</span> : null}
+          {reason ? <span className="font-data text-xs text-petrol-text">{reason}</span> : null}
           <GenreChips genres={genres} />
         </span>
         <span className="hidden shrink-0 font-data text-xs text-paper-muted transition-colors group-hover:text-amber sm:inline">
@@ -342,7 +342,7 @@ function ChoiceCards({
                 </span>
                 <MetaLine segments={meta({ ...artist, discCount: null })} />
                 {reason ? (
-                  <span className={`font-data text-xs ${candidate.reason === "identical" ? "text-paper-muted" : "text-petrol"}`}>
+                  <span className={`font-data text-xs ${candidate.reason === "identical" ? "text-paper-muted" : "text-petrol-text"}`}>
                     {reason}
                   </span>
                 ) : null}

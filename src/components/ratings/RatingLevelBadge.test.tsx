@@ -57,7 +57,7 @@ describe("RatingLevelBadge", () => {
     expect(badge).toHaveTextContent("afinar61–70");
     expect(badge).not.toHaveTextContent("/100");
     // Solo aparecen los extremos de la banda, nunca una cifra elegida por la app.
-    const numbers = badge.textContent!.match(/\d+/g);
+    const numbers = badge.textContent!.replace(badge.querySelector(".sr-only")!.textContent!, "").match(/\d+/g);
     expect(numbers).toEqual(["61", "70"]);
   });
 

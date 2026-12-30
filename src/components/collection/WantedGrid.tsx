@@ -87,7 +87,7 @@ export function WantedGrid({
               byline={albumByline(entry.album)}
               detail={
                 owned ? (
-                  <span className="text-petrol-hover">
+                  <span className="text-petrol-text">
                     {t("alreadyHave")} <EditionSummary format={owned.format} attributes={owned.attributes} />
                     {entry.owned!.length > 1 ? ` (+${entry.owned!.length - 1})` : null}
                   </span>

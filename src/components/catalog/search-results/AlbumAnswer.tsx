@@ -87,7 +87,7 @@ export function AlbumAnswer({
             <ol className="grid grid-cols-1 gap-x-6 gap-y-1 font-body text-sm text-paper-muted sm:grid-cols-2">
               {tracks.titles.map((title, index) => (
                 <li key={`${index}-${title}`} className="flex min-w-0 gap-2">
-                  <span className="w-5 shrink-0 text-right font-data text-xs leading-5 text-paper-muted/70">{index + 1}</span>
+                  <span className="w-5 shrink-0 text-right font-data text-xs leading-5 text-paper-muted">{index + 1}</span>
                   <span className="truncate">{title}</span>
                 </li>
               ))}

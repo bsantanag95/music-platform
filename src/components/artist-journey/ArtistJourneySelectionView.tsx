@@ -233,7 +233,7 @@ export function ArtistJourneySelectionView({
                             </span>
                           )}
                           {album.listened && (
-                            <span className="shrink-0 font-data text-xs text-petrol">
+                            <span className="shrink-0 font-data text-xs text-petrol-text">
                               ✓ {t("selection.listened")}
                             </span>
                           )}

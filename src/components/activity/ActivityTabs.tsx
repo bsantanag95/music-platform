@@ -115,6 +115,7 @@ export function ActivityTabs({ tabs, tablistLabel, interludes }: ActivityTabsPro
         role="tabpanel"
         aria-labelledby={`${baseId}-tab-${activeTab.key}`}
       >
+        <h2 className="sr-only">{activeTab.label}</h2>
         <CommunityActivitySection
           key={activeTab.key}
           source={activeTab.key}

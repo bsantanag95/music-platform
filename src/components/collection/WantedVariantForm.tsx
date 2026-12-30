@@ -160,7 +160,7 @@ export function WantedVariantForm({
           {/* Mismos grupos que en el formulario de una copia. */}
           {groupedAttributes(availableAttributes).map((group) => (
             <div key={group.key} className="flex flex-col gap-1">
-              <span className="font-data text-[0.65rem] uppercase tracking-wide text-paper-muted/70">
+              <span className="font-data text-[0.65rem] uppercase tracking-wide text-paper-muted">
                 {t(`attributeGroup.${group.key}`)}
               </span>
               <div className="flex flex-wrap gap-1.5">

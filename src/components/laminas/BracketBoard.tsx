@@ -104,8 +104,8 @@ export function BracketBoard({
     const percent = result?.percents?.[item.id];
     const content = (
       <>
-        <BracketFace face={item.face} className={size === "large" ? "size-12 text-base" : "size-9 text-xs"} />
-        <span className={`min-w-0 flex-1 truncate font-display ${size === "large" ? "text-base" : "text-sm"} ${selected ? "text-ink" : won ? "text-amber" : "text-paper"}`}>
+        <BracketFace face={item.face} dimmed={lost} className={size === "large" ? "size-12 text-base" : "size-9 text-xs"} />
+        <span className={`min-w-0 flex-1 truncate font-display ${size === "large" ? "text-base" : "text-sm"} ${selected ? "text-ink" : won ? "text-amber" : lost ? "text-paper-muted" : "text-paper"}`}>
           {item.title}
         </span>
         {/* Fuera del nombre, que se corta en las columnas angostas. */}
@@ -120,7 +120,7 @@ export function BracketBoard({
         {status ? <span className="sr-only">, {status}</span> : null}
       </>
     );
-    const className = `flex w-full min-w-0 items-center gap-2 pr-2 text-left ${height} ${lost ? "opacity-45" : ""}`;
+    const className = `flex w-full min-w-0 items-center gap-2 pr-2 text-left ${height}`;
     const interactive = `${className} transition-colors focus-visible:relative focus-visible:z-10`;
     if (action?.type === "swap" && match.round === 1 && layout === "knockout") {
       return (

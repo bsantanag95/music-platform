@@ -50,11 +50,11 @@ export async function RecentListensShelf({
                 </span>
               </Link>
               {target.artistName ? (
-                <p className="truncate font-body text-sm text-paper-muted">
+                <p className="-mb-2 truncate pb-2 font-body text-sm text-paper-muted">
                   {target.artistId ? (
                     <Link
                       href={targetHref("artist", target.artistId, target.artistName)}
-                      className="transition-colors hover:text-paper"
+                      className="pb-[7px] transition-colors hover:text-paper"
                     >
                       {target.artistName}
                     </Link>

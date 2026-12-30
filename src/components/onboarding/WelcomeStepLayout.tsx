@@ -174,7 +174,7 @@ export function BuiltList({ items, empty }: { items: BuiltItem[]; empty: string 
               />
             </span>
           ) : (
-            <span aria-hidden="true" className="font-data text-sm text-petrol-hover">
+            <span aria-hidden="true" className="font-data text-sm text-petrol-text">
               ✓
             </span>
           )}

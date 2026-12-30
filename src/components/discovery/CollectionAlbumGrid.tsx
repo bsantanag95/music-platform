@@ -74,7 +74,7 @@ export function CollectionAlbumGrid({
             ) : null}
             {notes?.[item.id] ? (
               <span
-                className="line-clamp-2 font-data text-[0.65rem] uppercase tracking-wide text-petrol"
+                className="line-clamp-2 font-data text-[0.65rem] uppercase tracking-wide text-petrol-text"
                 title={notes[item.id]}
               >
                 {notes[item.id]}
