@@ -505,7 +505,7 @@ function FollowRow({
     <div className="flex items-baseline justify-between gap-3">
       <span className="min-w-0 font-data text-xs text-paper-muted">
         {/* Ícono, autor y verbo como una sola unidad: el ícono nunca queda solo al final de una línea. */}
-        <span className="whitespace-nowrap">
+        <MetaUnit>
           <span aria-hidden="true" className="mr-1 inline-flex translate-y-px align-middle">
             {FEED_KIND_ICONS.follow}
           </span>
@@ -516,7 +516,7 @@ function FollowRow({
             </>
           )}
           {t("followVerb")}
-        </span>{" "}
+        </MetaUnit>{" "}
         <UserHoverCard username={entry.followedUser.username}>
           <Link
             href={`/users/${encodeURIComponent(entry.followedUser.username)}`}
@@ -547,7 +547,7 @@ function FollowArtistRow({
   return (
     <div className="flex items-baseline justify-between gap-3">
       <span className="min-w-0 font-data text-xs text-paper-muted">
-        <span className="whitespace-nowrap">
+        <MetaUnit>
           <span aria-hidden="true" className="mr-1 inline-flex translate-y-px align-middle">
             {FEED_KIND_ICONS["follow-artist"]}
           </span>
@@ -558,7 +558,7 @@ function FollowArtistRow({
             </>
           )}
           {t("followArtistVerb")}
-        </span>{" "}
+        </MetaUnit>{" "}
         <Link href={targetHref("artist", entry.artist.id, entry.artist.name)} className="text-paper transition-colors hover:text-amber">
           {entry.artist.name}
         </Link>
@@ -880,12 +880,15 @@ function MetaLine({
 
 // Unidad indivisible de la línea de metadato (redesign-activity-page, D5): el salto de línea solo cae entre unidades
 // completas. El separador " · " va al inicio de la unidad, nunca al final de la anterior, así ninguna línea termina
-// en "·". El espacio previo queda fuera del `nowrap` para que el navegador pueda partir ahí.
+// en "·". El espacio previo queda fuera de la unidad para que el navegador pueda partir ahí.
+// Es `inline-block` con tope de ancho y no `nowrap`: baja entera a la línea siguiente si no cabe en la actual, pero una
+// que trae un nombre libre ("Coronó a … campeón de un cuadro") y no cabe ni en una línea propia se parte por dentro en
+// vez de ensanchar la página en el teléfono.
 function MetaUnit({ separator = false, children }: { separator?: boolean; children: ReactNode }) {
   return (
     <>
       {separator ? " " : null}
-      <span className="whitespace-nowrap">
+      <span data-meta-unit="" className="inline-block max-w-full break-words">
         {separator ? "· " : null}
         {children}
       </span>
