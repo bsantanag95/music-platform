@@ -1,4 +1,5 @@
 // Índice local de artistas y discos de MusicBrainz (openspec: add-mb-search-index-phase1). Se carga con `scripts/mb-index/`.
-// Todavía no lo usa la búsqueda: eso llega en la Fase 2, si la evaluación lo aprueba.
+// Lo usa la búsqueda de Artistas y Álbumes a través de `catalog/search/remote-source.ts` (openspec: add-mb-search-index-phase2).
 export { searchIndexArtists } from "./artists";
-export { searchIndexReleaseGroups } from "./release-groups";
+export { levelOf as releaseGroupLevel, searchIndexReleaseGroups } from "./release-groups";
+export { CANDIDATE_LIMIT, type IndexRank } from "./page";

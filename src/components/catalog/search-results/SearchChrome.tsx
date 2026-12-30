@@ -53,6 +53,9 @@ export function SearchTypeSwitch({
 /** Desde cuántos resultados la cifra se dice "más de 1.000": el total de MusicBrainz no es lo que se recorre. */
 export const COUNT_CAP = 1000;
 
+/** «más de 200», no «más de 231»: una cifra que solo es un mínimo no finge exactitud. */
+const roundedDown = (count: number) => (count >= 100 ? Math.floor(count / 100) * 100 : count >= 10 ? Math.floor(count / 10) * 10 : count);
+
 /**
  * Pestañas de tipo bajo el formulario (openspec: refine-search-results-phase2, design D1): la misma consulta en cada
  * tipo, con el actual marcado. Reemplazan a "Buscar «x» en:", que repetía lo que ya dice el selector del campo. Desde
@@ -104,12 +107,15 @@ export function SearchSummary({
   query,
   type,
   count,
+  capped = false,
   advanced = false,
   artistType,
 }: {
   query: string;
   type: SearchType;
   count: number | null;
+  /** Hay más que `count` (openspec: add-mb-search-index-phase2, D5): se dice «más de». */
+  capped?: boolean;
   advanced?: boolean;
   /** Búsqueda avanzada: el filtro de tipo de artista decide si se cuentan grupos, solistas o personas. */
   artistType?: ArtistTypeFilter;
@@ -124,14 +130,20 @@ export function SearchSummary({
       <header className="flex items-center justify-between gap-3">
         <h2 className="sr-only">{t("advanced.resultsTitle")}</h2>
         {/* Con 0, el estado sin coincidencias ya lo dice. */}
-        {count ? <p className="font-data text-sm text-paper-muted">{t(`advanced.count.${noun}`, { count })}</p> : null}
+        {count ? <p className="font-data text-sm text-paper-muted">{capped ? t("results.countOver", { count: roundedDown(count) }) : t(`advanced.count.${noun}`, { count })}</p> : null}
         {/* Lista o Tabla (openspec: refine-advanced-search-phase3), con resultados y desde `md`. */}
         {count ? <ResultsViewToggle /> : null}
       </header>
     );
   }
   const countLabel =
-    count === null ? null : count > COUNT_CAP ? t("results.countOver", { count: COUNT_CAP }) : t("results.count", { count });
+    count === null
+      ? null
+      : count > COUNT_CAP
+        ? t("results.countOver", { count: COUNT_CAP })
+        : capped
+          ? t("results.countOver", { count: roundedDown(count) })
+          : t("results.count", { count });
   // El campo ya muestra la consulta: «Resultados para «x»» queda para lectores de pantalla y la cifra va en la pestaña
   // activa (openspec: redesign-search-phase1, design D4).
   return (
@@ -331,11 +343,13 @@ export function RefineHint({
   kind,
   query,
   total,
+  capped = false,
   artists,
 }: {
   kind: "album" | "song";
   query: string;
   total: number;
+  capped?: boolean;
   artists: string[];
 }) {
   const t = useTranslations("catalog.search");
@@ -343,8 +357,8 @@ export function RefineHint({
   return (
     <aside className="flex flex-col gap-2.5 rounded-lg border border-ink-border bg-ink-surface/70 px-4 py-3">
       <p className="font-body text-sm text-paper-muted">
-        {total > COUNT_CAP
-          ? t(`results.refine.${kind}Over`, { total: COUNT_CAP, query })
+        {total > COUNT_CAP || capped
+          ? t(`results.refine.${kind}Over`, { total: capped ? roundedDown(total) : COUNT_CAP, query })
           : t(`results.refine.${kind}`, { total, query })}
       </p>
       <div className="flex flex-wrap gap-1.5">

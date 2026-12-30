@@ -12,5 +12,7 @@ import type { ArtistSearchResponse, ArtistSearchResult } from "./types";
 export function uniqueExactArtist(response: ArtistSearchResponse): ArtistSearchResult | null {
   if (response.remoteFailed) return null;
   const exact = response.results.filter((result) => result.exact);
+  // El índice cuenta los homónimos que no caben en la página (openspec: add-mb-search-index-phase2, D6).
+  if ((response.exactNames ?? 0) > 1) return null;
   return exact.length === 1 ? exact[0]! : null;
 }

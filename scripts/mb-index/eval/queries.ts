@@ -146,3 +146,41 @@ export const ALBUM_TYPOS: readonly AlbumExpectation[] = [
   { query: "master of pupets", artist: "Metallica", title: "Master of Puppets" },
   { query: "purpel rain", artist: "Prince", title: "Purple Rain" },
 ];
+
+// Lista de control de la fase 2 (openspec: add-mb-search-index-phase2, D9): escrita antes de medir y sin usarla para ajustar nada. La de
+// arriba guio las reglas de orden, así que es optimista. Si se ajusta algo por una de estas, deja de servir de control: escribir otra.
+export const CONTROL_ARTISTS: readonly ArtistExpectation[] = [
+  { query: "muse", name: "Muse", country: "GB" },
+  { query: "air", name: "Air", country: "FR" },
+  { query: "garbage", name: "Garbage" },
+  { query: "train", name: "Train", country: "US" },
+  { query: "sade", name: "Sade", country: "GB" },
+  { query: "the who", name: "The Who", country: "GB" },
+  { query: "doors", name: "The Doors", country: "US" },
+  { query: "tool", name: "TOOL", country: "US" },
+  { query: "heart", name: "Heart", country: "US" },
+  { query: "adele", name: "Adele", country: "GB" },
+  { query: "led zeppelin", name: "Led Zeppelin", country: "GB" },
+  { query: "rosalia", name: "ROSALÍA", country: "ES" },
+  { query: "charly garcia", name: "Charly García", country: "AR" },
+  { query: "violeta parra", name: "Violeta Parra", country: "CL" },
+  { query: "mozart", name: "Wolfgang Amadeus Mozart" },
+];
+
+export const CONTROL_ALBUMS: readonly AlbumExpectation[] = [
+  { query: "jagged little pill", artist: "Alanis Morissette", title: "Jagged Little Pill" },
+  { query: "born to run", artist: "Bruce Springsteen", title: "Born to Run" },
+  { query: "paranoid", artist: "Black Sabbath", title: "Paranoid" },
+  { query: "white album", artist: "The Beatles", title: "The Beatles" },
+  { query: "grace", artist: "Jeff Buckley", title: "Grace" },
+  { query: "legend", artist: "Bob Marley & The Wailers", title: "Legend" },
+  { query: "pet sounds", artist: "The Beach Boys", title: "Pet Sounds" },
+  { query: "hotel california", artist: "Eagles", title: "Hotel California" },
+  { query: "bad", artist: "Michael Jackson", title: "Bad" },
+  { query: "ride the lightning", artist: "Metallica", title: "Ride the Lightning" },
+  { query: "pies descalzos", artist: "Shakira", title: "Pies descalzos" },
+  { query: "el mal querer", artist: "ROSALÍA", title: "El mal querer" },
+  { query: "wish you were here", artist: "Pink Floyd", title: "Wish You Were Here" },
+  { query: "animals", artist: "Pink Floyd", title: "Animals" },
+  { query: "nirvana unplugged", artist: "Nirvana", title: "MTV Unplugged in New York" },
+];

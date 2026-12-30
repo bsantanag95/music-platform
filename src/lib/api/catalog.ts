@@ -23,6 +23,8 @@ export interface CatalogSearchFilters {
    * grabación identidad y sin apariciones (openspec: speed-up-quick-actions-search).
    */
   purpose?: "pick";
+  /** Fuente con la que sigue la lista (openspec: add-mb-search-index-phase2). */
+  source?: "index" | "musicbrainz";
   /** Abortar libera también el turno de la búsqueda en la cola de MusicBrainz del servidor. */
   signal?: AbortSignal;
 }
@@ -35,6 +37,7 @@ function searchParams(type: string, query: string, filters: CatalogSearchFilters
   if (filters.category) params.set("category", filters.category);
   if (filters.decade !== undefined) params.set("decade", String(filters.decade));
   if (filters.purpose) params.set("purpose", filters.purpose);
+  if (filters.source) params.set("source", filters.source);
   for (const [key, value] of criteriaToParams(filters.criteria ?? {})) params.append(key, value);
   return params;
 }

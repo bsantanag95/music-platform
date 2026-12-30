@@ -30,6 +30,10 @@ vi.mock("./activity", () => ({
   exploredArtistMbids: vi.fn(async () => new Set()),
 }));
 
+const index = vi.hoisted(() => ({ client: vi.fn(() => null as unknown), artists: vi.fn() }));
+vi.mock("@/db/mb-index", () => ({ MB_INDEX_TIMEOUT_MS: 1000, mbIndexClient: index.client }));
+vi.mock("../../musicbrainz-index", () => ({ searchIndexArtists: index.artists, searchIndexReleaseGroups: vi.fn() }));
+
 const { musicbrainz } = await import("@/services/musicbrainz/client");
 const { upsertArtistStubsFromSearch } = await import("../ingest-artist");
 const { matchLocalArtists } = await import("./local-match");
@@ -445,5 +449,36 @@ describe("searchArtists solo del catálogo (openspec: add-catalog-search-fields)
 
     expect(musicbrainz.searchArtist).toHaveBeenCalledTimes(1);
     expect(response.catalogOnly).toBe(false);
+  });
+});
+
+describe("searchArtists — índice local (add-mb-search-index-phase2)", () => {
+  const answer = (exactNames: number) => ({
+    artists: [{ id: "rem", name: "R.E.M.", type: "Group" }, { id: "otro", name: "Rem", type: "Person" }],
+    count: 2, matched: true, capped: false, exactNames,
+    ranks: new Map([["rem", { level: 0, signal: 200 }], ["otro", { level: 0, signal: 0.01 }]]),
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    index.client.mockReturnValue({});
+    vi.mocked(matchLocalArtists).mockResolvedValue([row({ mbid: "otro", name: "Rem" }), row({ mbid: "rem", name: "R.E.M." })]);
+    vi.mocked(upsertArtistStubsFromSearch).mockResolvedValue([]);
+    return () => index.client.mockReturnValue(null);
+  });
+
+  it("quien entra por un alias no baja de nivel al mezclarse con lo local", async () => {
+    index.artists.mockResolvedValue(answer(1));
+    const response = await searchArtists("rem");
+    expect(response.results.map((artist) => artist.name)).toEqual(["R.E.M.", "Rem"]);
+    expect(response.source).toBe("index");
+    expect(musicbrainz.searchArtist).not.toHaveBeenCalled();
+  });
+
+  it("no redirige si el índice conoce otro homónimo que no cabe en la página", async () => {
+    index.artists.mockResolvedValue(answer(1));
+    expect(uniqueExactArtist(await searchArtists("rem"))?.name).toBe("Rem");
+    index.artists.mockResolvedValue(answer(2));
+    expect(uniqueExactArtist(await searchArtists("rem"))).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import type {
   SongSearchResponse,
 } from "@/services/catalog/search/types";
 import {
+  advancedSearchHref,
   albumCatalogFilters,
   albumOptions,
   artistCatalogFilters,
@@ -64,6 +65,7 @@ import {
   SongResults,
 } from "@/components/catalog/search-results/SongResults";
 import { LoadMoreResults } from "@/components/catalog/search-results/LoadMoreResults";
+import { AlsoInMusicBrainz } from "@/components/catalog/search-results/AlsoInMusicBrainz";
 import {
   AdvancedEmpty,
   AlternativeCount,
@@ -78,7 +80,7 @@ import {
 import { ResultsViewSwitch } from "@/components/catalog/advanced-search/ResultsView";
 import { ResultsTable } from "@/components/catalog/advanced-search/ResultsTable";
 import { CommunityFormatSwitch } from "@/components/ratings/community-format";
-import type { SearchType } from "@/services/catalog/search/types";
+import type { SearchSource, SearchType } from "@/services/catalog/search/types";
 import { UserResults } from "@/components/catalog/search-results/UserResults";
 
 // Secciones de /search por tipo (openspec: redesign-scoped-search). Viven
@@ -104,6 +106,14 @@ interface SectionProps {
   criteria?: SearchCriteria;
   /** Página /search/advanced. */
   advanced?: boolean;
+  /** `musicbrainz`: la persona pidió buscar también ahí (openspec: add-mb-search-index-phase2). */
+  source?: SearchSource;
+}
+
+/** La misma búsqueda, en MusicBrainz. */
+function remoteHref(type: "artist" | "album", query: string, criteria: SearchCriteria, advanced: boolean, decade?: number): string {
+  if (advanced) return `${advancedSearchHref(type, query, criteria)}&source=musicbrainz`;
+  return searchHref(type, query, { artistType: criteria.artistType, category: criteria.category?.[0], decade, source: "musicbrainz" });
 }
 
 /**
@@ -121,6 +131,7 @@ export async function ArtistSection({
   all = false,
   criteria = {},
   advanced = false,
+  source,
 }: SectionProps & { all?: boolean }) {
   const t = await getTranslations("catalog.search.results.artists");
   // Solo del catálogo: una consulta local paginada, sin MusicBrainz que esperar ni streaming
@@ -189,7 +200,7 @@ export async function ArtistSection({
         </LocalFirst>
       }
     >
-      <ArtistRemote query={query} all={all} criteria={criteria} advanced={advanced} pills={pills} />
+      <ArtistRemote query={query} all={all} criteria={criteria} advanced={advanced} pills={pills} source={source} />
     </Suspense>
   );
 }
@@ -200,18 +211,21 @@ async function ArtistRemote({
   criteria,
   advanced,
   pills,
+  source,
 }: {
   query: string;
   all: boolean;
   criteria: SearchCriteria;
   advanced: boolean;
   pills: ReactNode;
+  source?: SearchSource;
 }) {
   let response: ArtistSearchResponse;
   try {
     response = await searchArtists(query, {
       filters: artistFilters(criteria),
       catalog: artistCatalogFilters(criteria),
+      source,
     });
   } catch (error) {
     logSearchFailure("artist", error);
@@ -223,7 +237,8 @@ async function ArtistRemote({
   // lista, no buscando un nombre: no se redirige. Se decide acá, con la
   // respuesta de MusicBrainz (sin ella no se sabe si hay homónimos), aunque lo
   // local ya se haya mostrado.
-  const unique = !advanced && !all && !hasCriteria(criteria) ? uniqueExactArtist(response) : null;
+  // Quien pidió buscar en MusicBrainz también está mirando la lista.
+  const unique = !advanced && !all && !source && !hasCriteria(criteria) ? uniqueExactArtist(response) : null;
   if (unique) {
     redirect({
       href: `${artistHref(unique.name, unique.id)}?${new URLSearchParams({ from: "search", q: query }).toString()}`,
@@ -256,6 +271,7 @@ async function ArtistRemote({
       query={query}
       type="artist"
       count={displayCount(response.total, response.results.length)}
+      capped={response.totalCapped}
       advanced={advanced}
       artistType={criteria.artistType}
     />
@@ -298,12 +314,13 @@ async function ArtistRemote({
             <LoadMoreResults
               kind="artist"
               query={query}
-              filters={{ criteria }}
+              filters={{ criteria, source: response.source }}
               initialNextOffset={response.nextOffset}
               seen={response.results.map((artist) => artist.id)}
               highlight={highlight}
             />
           ) : null}
+          {response.source === "index" ? <AlsoInMusicBrainz href={remoteHref("artist", query, criteria, advanced)} /> : null}
         </div>
       )}
     </>
@@ -327,6 +344,7 @@ export async function AlbumSection({
   decade,
   criteria = {},
   advanced = false,
+  source,
 }: SectionProps & {
   /** Ya resuelta: sin década si hay un rango de años (`effectiveDecade`). */
   decade?: number;
@@ -421,6 +439,7 @@ export async function AlbumSection({
         pills={pills}
         authenticated={authenticated}
         viewerId={viewer?.id ?? null}
+        source={source}
       />
     </Suspense>
   );
@@ -434,6 +453,7 @@ async function AlbumRemote({
   pills,
   authenticated,
   viewerId,
+  source,
 }: {
   query: string;
   decade?: number;
@@ -442,10 +462,11 @@ async function AlbumRemote({
   pills: ReactNode;
   authenticated: boolean;
   viewerId?: string | null;
+  source?: SearchSource;
 }) {
   let response: AlbumSearchResponse;
   try {
-    response = await searchAlbums(query, { ...albumOptions(criteria), catalog: albumCatalogFilters(criteria), decade });
+    response = await searchAlbums(query, { ...albumOptions(criteria), catalog: albumCatalogFilters(criteria), decade, source });
     response = { ...response, results: await withViewerStars(response.results, viewerId ?? null) };
   } catch (error) {
     logSearchFailure("album", error);
@@ -459,10 +480,16 @@ async function AlbumRemote({
     response.results.every((album) => coverageLevel(query, album.title, album.artistName ? [album.artistName] : []) === 4);
   const suggestion = (empty || weak) && !filtered && !advanced && query ? await suggestSpelling("album", query) : null;
   const summary = (
-    <SearchSummary query={query} type="album" count={displayCount(response.total, response.results.length)} advanced={advanced} />
+    <SearchSummary
+      query={query}
+      type="album"
+      count={displayCount(response.total, response.results.length)}
+      capped={response.totalCapped}
+      advanced={advanced}
+    />
   );
   // «Acotar» por artista: en la lateral (en la avanzada, en su lugar de siempre).
-  const refine = response.refine?.artists.length ? <RefineHint kind="album" query={query} {...response.refine} /> : null;
+  const refine = response.refine?.artists.length ? <RefineHint kind="album" query={query} {...response.refine} capped={response.totalCapped} /> : null;
   const shownPills = empty && !filtered ? null : pills;
   // Ficha del disco buscado en la rápida (openspec: redesign-search-phase2, design D3); su tracklist solo si ya está
   // guardada: la búsqueda no ingiere.
@@ -533,7 +560,7 @@ async function AlbumRemote({
             <LoadMoreResults
               kind="album"
               query={query}
-              filters={{ decade, criteria }}
+              filters={{ decade, criteria, source: response.source }}
               initialNextOffset={response.nextOffset}
               seen={response.results.map((album) => album.id)}
               authenticated={authenticated}
@@ -541,6 +568,7 @@ async function AlbumRemote({
               view={view}
             />
           ) : null}
+          {response.source === "index" ? <AlsoInMusicBrainz href={remoteHref("album", query, criteria, advanced, decade)} /> : null}
         </div>
       )}
     </>

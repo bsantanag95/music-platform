@@ -53,6 +53,7 @@ export const INFO_PAGES: Record<InfoPageId, InfoPageMeta> = {
   // 2026-12-27 cubre además «Canción por canción» entre artistas y «Disco por disco» (add-versus-artists), también en Cookies.
   // 2026-12-28 cubre «Canción por canción» en vivo (add-versus-live). Privacidad y Cookies ya describen los torneos en vivo y sus votos: no cambian.
   help: { namespace: "info", path: "/help", updated: "2026-12-30", pendingLegalReview: false },
+  // 2026-12-30 cubre la búsqueda de artistas y discos con la copia propia del volcado de MusicBrainz (add-mb-search-index-phase2).
   dataSources: {
     namespace: "info",
     path: "/about/data-sources",

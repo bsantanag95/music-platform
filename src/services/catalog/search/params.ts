@@ -5,7 +5,7 @@
 import { ApiError } from "@/lib/api/errors";
 import type { ReleaseGroupCategoryValue } from "../ingest-release-group";
 import { fromSearchParams, hasCriteria, parseCriteria, type SearchCriteria } from "./filters";
-import type { CatalogSearchType, SearchType } from "./types";
+import type { CatalogSearchType, SearchSource, SearchType } from "./types";
 
 export const SEARCH_TYPES: readonly SearchType[] = ["artist", "album", "song", "user"];
 export const DEFAULT_SEARCH_TYPE: SearchType = "artist";
@@ -57,6 +57,14 @@ export interface CatalogSearchParams {
    * speed-up-quick-actions-search); en los demás tipos no cambia nada.
    */
   purpose?: SearchPurpose;
+  /** Fuente pedida (openspec: add-mb-search-index-phase2); Canciones la ignora. */
+  source?: SearchSource;
+}
+
+/** `musicbrainz`: buscar también ahí aunque responda el índice; `index`: seguir una lista que empezó en él. */
+export function parseSource(value: string | string[] | null | undefined): SearchSource | undefined {
+  const raw = first(value);
+  return raw === "index" || raw === "musicbrainz" ? raw : undefined;
 }
 
 export type SearchPurpose = "pick";
@@ -91,5 +99,6 @@ export function parseCatalogSearchParams(params: URLSearchParams): CatalogSearch
     decade: effectiveDecade(parseDecade(params.get("decade")), criteria),
     criteria,
     purpose: parsePurpose(params.get("purpose")),
+    source: parseSource(params.get("source")),
   };
 }
