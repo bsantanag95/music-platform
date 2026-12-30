@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { targetHref } from "@/components/feed/feed-target";
 import { RelativeDate } from "@/components/feed/feed-row-parts";
@@ -161,6 +162,7 @@ export function ActivityCard({ entry, wide = false }: { entry: ActivityCardEntry
           {body ? (
             <p
               className={`mt-1 font-body text-sm leading-relaxed text-paper-muted ${wide ? "line-clamp-3" : "line-clamp-2"}`}
+              {...(entry.kind === "comment" || entry.kind === "review" ? userTextProps(entry.language) : {})}
             >
               {body}
             </p>

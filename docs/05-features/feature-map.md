@@ -188,7 +188,7 @@ Se recorren con `verify` cuando el cambio los toca. Candidatos a E2E cuando haya
 |---|---|---|
 | Registro con email y casilla de Términos | `/es/auth/register` | Crea cuentas; cubierto por `smoke-test-*` de auth y tests de componente. |
 | Inicio de sesión con Google | `/es/auth/login` | Depende de un proveedor externo; cubierto por `smoke-test-google-oauth.ts`. |
-| Escribir una reseña | álbum → «Escribir reseña» | Editor largo; cubierto por tests de componente. |
+| Escribir una reseña | álbum → «Escribir reseña» | Editor largo, con selector de idioma; cubierto por tests de componente. |
 | Registrar una escucha y ver el diario | álbum → «+ Registrar»; `/es/me/diary` | Depende de la zona horaria; cubierto por `smoke-test-diary.ts`. |
 | Colección física y lista de deseos | álbum → «Colección» | Varios formatos y estados. |
 | Ingesta bajo demanda desde MusicBrainz | cualquier artista nuevo | Requiere red real; cubierto por `smoke-test-ingestion.ts` con `fetch` mockeado. |

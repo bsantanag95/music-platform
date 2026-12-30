@@ -33,6 +33,7 @@
     "@tanstack/react-query": "^5.101.4",
     "argon2": "^0.45.1",
     "drizzle-orm": "^0.45.4",
+    "eld": "2.1.1",
     "jose": "^6.2.9",
     "next": "^15.5.29",
     "next-intl": "^4.13.5",

@@ -41,6 +41,7 @@ const comment = (id: string, topic: Topic | null, body = `texto ${id}`, replyCou
   id,
   user: { id: `u-${id}`, username: `ana${id}`, displayName: null, avatarUrl: null },
   body,
+  language: null,
   topic,
   parentId: null,
   replyCount,

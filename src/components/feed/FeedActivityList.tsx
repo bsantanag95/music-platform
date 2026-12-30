@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { userTextProps } from "@/lib/user-text";
 import { AppImage } from "@/components/ui/AppImage";
 import { useLocale, useNow, useTimeZone, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -598,6 +599,7 @@ function ReviewCard({
       ) : null}
       <p
         className={`line-clamp-4 whitespace-pre-wrap font-body ${weighted ? "text-base" : "text-sm"} text-paper${rating || review.title ? " mt-1" : ""}`}
+        {...userTextProps(review.language)}
       >
         {review.body}
       </p>
@@ -965,13 +967,13 @@ function OpinionRow({
           {row.review ? (
             <>
               <ReviewKicker title={row.review.title} />
-              <ProsePanel body={row.review.body} variant="comment" clamp={clamp} accent="review" />
+              <ProsePanel body={row.review.body} language={row.review.language} variant="comment" clamp={clamp} accent="review" />
             </>
           ) : null}
         </>
       )}
       {row.comment ? (
-        <ProsePanel body={row.comment.body} variant="comment" clamp={clamp} size={weighted ? "base" : "sm"} />
+        <ProsePanel body={row.comment.body} language={row.comment.language} variant="comment" clamp={clamp} size={weighted ? "base" : "sm"} />
       ) : null}
     </>
   );
@@ -1075,11 +1077,11 @@ function AlbumDayRow({
           ) : (
             <>
               <ReviewKicker title={row.review.title} />
-              <ProsePanel body={row.review.body} variant="comment" clamp={clamp} accent="review" />
+              <ProsePanel body={row.review.body} language={row.review.language} variant="comment" clamp={clamp} accent="review" />
             </>
           )
         ) : null}
-        {row.comment ? <ProsePanel body={row.comment.body} variant="comment" clamp={clamp} size={prose} /> : null}
+        {row.comment ? <ProsePanel body={row.comment.body} language={row.comment.language} variant="comment" clamp={clamp} size={prose} /> : null}
         {row.listen?.body ? (
           <ProsePanel body={row.listen.body} variant="impression" clamp={clamp} size={prose} />
         ) : null}

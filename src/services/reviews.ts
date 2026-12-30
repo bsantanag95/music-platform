@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/errors";
 import { reviewSegment } from "@/lib/catalog-links";
 import type { SocialTargetType } from "@/lib/api/schemas/common";
 import type { Review, ReviewRequest, ReviewSort, ReviewUpdate } from "@/lib/api/schemas/social";
+import { detectContentLanguage } from "@/services/content-language";
 import {
   resolveSocialTarget,
   targetValues,
@@ -52,6 +53,8 @@ function serializeReview(row: {
   id: string;
   title: string | null;
   body: string;
+  language: string | null;
+  languageSource: "auto" | "author";
   createdAt: Date;
   updatedAt: Date;
   user: { id: string; username: string | null; displayName: string | null; deactivatedAt: Date | null };
@@ -64,6 +67,8 @@ function serializeReview(row: {
     user: maskAuthor(row.user),
     title: row.title,
     body: row.body,
+    language: row.language,
+    languageSource: row.languageSource,
     rating:
       row.stars !== null
         ? { stars: Number(row.stars), detailedScore: row.detailedScore }
@@ -77,6 +82,8 @@ const reviewSelection = {
   id: review.id,
   title: review.title,
   body: review.body,
+  language: review.language,
+  languageSource: review.languageSource,
   createdAt: review.createdAt,
   updatedAt: review.updatedAt,
   user: { id: appUser.id, username: appUser.username, displayName: appUser.displayName, deactivatedAt: appUser.deactivatedAt },
@@ -263,6 +270,8 @@ async function getReviewResponse(reviewId: string): Promise<Review> {
       id: review.id,
       title: review.title,
       body: review.body,
+      language: review.language,
+      languageSource: review.languageSource,
       createdAt: review.createdAt,
       updatedAt: review.updatedAt,
       userId: review.userId,
@@ -325,12 +334,22 @@ async function ownRatingExists(
   return Boolean(own);
 }
 
+type StoredLanguage = Pick<ReviewRow, "language" | "languageSource">;
+
+/** Idioma que se guarda con una reseña: el que eligió su autor, o el detectado sobre `body` (openspec: add-content-language, D5). */
+async function resolveLanguage(requested: string | undefined, body: string): Promise<StoredLanguage> {
+  if (requested !== undefined && requested !== "auto") return { language: requested, languageSource: "author" };
+  return { language: await detectContentLanguage(body), languageSource: "auto" };
+}
+
 export async function createOrReplaceReview(
   target: SocialTarget,
   userId: string,
   input: ReviewRequest,
 ): Promise<Review> {
   assertReviewableTarget(target);
+  // Antes de abrir la transacción: la primera detección carga el modelo.
+  const language = await resolveLanguage(input.language, input.body);
 
   const savedId = await db.transaction(async (tx) => {
     if (input.stars !== undefined) {
@@ -346,11 +365,11 @@ export async function createOrReplaceReview(
     const targetColumn = review[target.column];
     const [saved] = await tx
       .insert(review)
-      .values({ ...targetValues(target), userId, title: input.title, body: input.body })
+      .values({ ...targetValues(target), userId, title: input.title, body: input.body, ...language })
       .onConflictDoUpdate({
         target: [review.userId, targetColumn],
         targetWhere: sql`${targetColumn} IS NOT NULL`,
-        set: { title: input.title, body: input.body },
+        set: { title: input.title, body: input.body, ...language },
       })
       .returning({ id: review.id });
     if (!saved) throw new ApiError("INTERNAL_ERROR", 500, "No se pudo guardar la reseña");
@@ -372,6 +391,8 @@ export async function updateReview(
       artistId: review.artistId,
       releaseGroupId: review.releaseGroupId,
       recordingId: review.recordingId,
+      body: review.body,
+      languageSource: review.languageSource,
     })
     .from(review)
     .where(eq(review.id, reviewId))
@@ -393,11 +414,15 @@ export async function updateReview(
     column,
   };
 
+  // Sin `language`, un cuerpo nuevo se vuelve a detectar salvo que el idioma lo haya elegido su autor.
+  const redetect = input.body !== undefined && existing.languageSource === "auto";
+  const language = input.language !== undefined || redetect ? await resolveLanguage(input.language, input.body ?? existing.body) : {};
+
   await db.transaction(async (tx) => {
     if (input.stars !== undefined) {
       await upsertRatingTx(tx, target, userId, input.stars, input.detailedScore);
     }
-    const set: Partial<Pick<ReviewRow, "title" | "body">> = {};
+    const set: Partial<Pick<ReviewRow, "title" | "body" | "language" | "languageSource">> = { ...language };
     if (input.title !== undefined) set.title = input.title;
     if (input.body !== undefined) set.body = input.body;
     if (Object.keys(set).length > 0) {

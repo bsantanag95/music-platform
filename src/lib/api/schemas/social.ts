@@ -4,6 +4,7 @@
 // docs/02-architecture/frontend-plan/03-best-practices.md.
 
 import { z } from "zod";
+import { isContentLanguage } from "@/lib/content-languages";
 import { REVIEW_SORTS } from "../rules/social";
 
 export const SocialTargetSchema = z
@@ -88,6 +89,8 @@ export const CommentSchema = z.object({
     avatarUrl: z.string().nullable().default(null),
   }),
   body: z.string(),
+  // Idioma del texto (add-content-language); null si no se sabe.
+  language: z.string().nullable().default(null),
   // Tema del comentario de artista; null en álbum y canción (add-artist-comment-topics).
   topic: CommentTopicSchema.nullable().default(null),
   // Respuestas (add-comment-replies): `parentId` es la raíz de una respuesta (null en una raíz);
@@ -126,6 +129,9 @@ export const CommentSortSchema = z.enum(COMMENT_SORTS);
 export type CommentSort = z.infer<typeof CommentSortSchema>;
 export type CommentsResponse = z.infer<typeof CommentsResponseSchema>;
 
+/** Idioma pedido para una reseña: un código de la lista cerrada, o `auto` para que lo detecte el servidor (add-content-language, D5). */
+const ReviewLanguageSchema = z.string().refine((value) => value === "auto" || isContentLanguage(value), { message: "Idioma no admitido" });
+
 // Reseña (openspec: add-album-review). `title` opcional: se acepta ausente o
 // cadena vacía y ambas se persisten como null. `stars`/`detailedScore`
 // opcionales: cuando llegan, el servicio hace upsert del rating del autor
@@ -140,6 +146,7 @@ export const ReviewRequestSchema = z.object({
     .nullish()
     .transform((value) => value || null),
   body: z.string().trim().min(1).max(10000),
+  language: ReviewLanguageSchema.optional(),
   stars: z.number().min(0.5).max(5).multipleOf(0.5).optional(),
   detailedScore: z.number().int().min(1).max(100).optional(),
 });
@@ -157,6 +164,7 @@ export const ReviewUpdateSchema = z
       )
       .optional(),
     body: z.string().trim().min(1).max(10000).optional(),
+    language: ReviewLanguageSchema.optional(),
     stars: z.number().min(0.5).max(5).multipleOf(0.5).optional(),
     detailedScore: z.number().int().min(1).max(100).optional(),
   })
@@ -176,6 +184,10 @@ export const ReviewSchema = z.object({
   }),
   title: z.string().nullable(),
   body: z.string(),
+  // Idioma del texto (add-content-language); null si no se sabe.
+  language: z.string().nullable().default(null),
+  // `author`: lo eligió quien la escribió; el formulario lo repone al editar.
+  languageSource: z.enum(["auto", "author"]).default("auto"),
   rating: z
     .object({ stars: z.number(), detailedScore: z.number().int().nullable() })
     .nullable(),

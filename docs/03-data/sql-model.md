@@ -838,6 +838,10 @@ borra sus respuestas y, por su propio FK, los likes de unas y otras. Índice par
 (parent_id, created_at) WHERE parent_id IS NOT NULL` para leer el hilo. Las lecturas de «comentarios como
 contenido de primer nivel» (listado, feed, actividad, populares) filtran `parent_id IS NULL`.
 
+**Idioma (`language`, migración `0134`, cambio `add-content-language`, ADR 0103):** código del idioma del texto, detectado al publicar y en cada
+edición, o `NULL` si no se sabe. `chk_comment_language` exige la forma (`^[a-z]{2,3}$`); la lista cerrada vive en `src/lib/content-languages.ts`.
+Sin índice: nada filtra por idioma.
+
 ## `comment_like`
 
 **Propósito:** likes en comentarios (migración `0062`, cambio `add-comment-likes`). Registro **anónimo**:
@@ -864,6 +868,10 @@ rating; borrar el rating deja la reseña con rating `null`.
 - `CHECK (title IS NULL OR char_length(title) BETWEEN 1 AND 120)` y `CHECK (char_length(body) BETWEEN 1 AND 10000)`.
 - Índices únicos parciales (`uq_review_user_*`): **una reseña vigente por usuario y objetivo** (como `rating`).
 - **Trigger `trg_review_touch`**: mantiene `updated_at`.
+- **Idioma (migración `0134`, cambio `add-content-language`):** `language` como en `comment`, y `language_source` (`auto` por defecto, o `author` si lo
+  eligió quien la escribió, que se conserva al editar el cuerpo). `chk_review_language`, `chk_review_language_source` y
+  `chk_review_language_author` (un idioma elegido nunca es `NULL`). El relleno (`scripts/backfill-content-language.ts`) desactiva
+  `trg_review_touch` dentro de su transacción para no cambiar `updated_at`.
 - **Índices de recencia (migración `0099`):** `idx_review_updated (updated_at DESC, id DESC)` e
   `idx_review_user_updated (user_id, updated_at DESC, id DESC)`, con el mismo uso que los de `rating`.
 

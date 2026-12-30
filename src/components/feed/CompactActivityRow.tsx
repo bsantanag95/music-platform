@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { targetHref } from "./feed-target";
 import { RelativeDate } from "./feed-row-parts";
@@ -29,7 +30,7 @@ const CLAMP_LINES = 2;
 // 2026-09-11).
 // `accent`: la reseña marca su tipo con el borde petróleo del snippet (antes
 // lo llevaba toda la fila, que desalineaba su carátula respecto del resto).
-function ClampedSnippet({ body, accent }: { body: string; accent: "review" | "neutral" }) {
+function ClampedSnippet({ body, language, accent }: { body: string; language: string | null; accent: "review" | "neutral" }) {
   const t = useTranslations("feed");
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
@@ -61,6 +62,7 @@ function ClampedSnippet({ body, accent }: { body: string; accent: "review" | "ne
       <p
         ref={ref}
         className={`mt-1 border-l-2 pl-2.5 font-body text-sm text-paper-muted ${accent === "review" ? "border-petrol" : "border-ink-border"}${collapsed ? " line-clamp-2" : ""}`}
+        {...userTextProps(language)}
       >
         {body}
       </p>
@@ -104,7 +106,7 @@ export function CompactActivityRow({ entry }: { entry: CompactActivityEntry }) {
   // criterio que `FeedActivityList` (openspec: add-feed-kind-differentiation).
   const icon = entry.kind === "comment" || entry.kind === "review" ? FEED_KIND_ICONS[entry.kind] : null;
 
-  const body = entry.kind === "comment" || entry.kind === "review" ? entry.body : null;
+  const prose = entry.kind === "comment" || entry.kind === "review" ? entry : null;
 
   return (
     <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
@@ -168,7 +170,7 @@ export function CompactActivityRow({ entry }: { entry: CompactActivityEntry }) {
             <span className="font-data text-xs text-paper-muted"> · {entry.target.artistName}</span>
           ) : null}
         </p>
-        {body ? <ClampedSnippet body={body} accent={isReview ? "review" : "neutral"} /> : null}
+        {prose?.body ? <ClampedSnippet body={prose.body} language={prose.language} accent={isReview ? "review" : "neutral"} /> : null}
       </div>
     </li>
   );

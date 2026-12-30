@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { StarRatingValue } from "@/components/social/StarRatingValue";
@@ -66,7 +67,7 @@ export async function ProfileReviews({ data }: ProfileReviewsProps) {
               {entry.title ? (
                 <p className="mt-0.5 font-display text-sm text-paper">{entry.title}</p>
               ) : null}
-              <p className="line-clamp-2 whitespace-pre-wrap font-body text-sm text-paper-muted">
+              <p className="line-clamp-2 whitespace-pre-wrap font-body text-sm text-paper-muted" {...userTextProps(entry.language)}>
                 {entry.body}
               </p>
             </div>

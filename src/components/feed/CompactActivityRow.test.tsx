@@ -56,6 +56,7 @@ describe("CompactActivityRow — plegado del snippet", () => {
           kind: "comment",
           id: "c1",
           body: "Un discazo.",
+          language: null,
           createdAt: "2026-01-01T00:00:00.000Z",
           target,
           author,
@@ -77,6 +78,7 @@ describe("CompactActivityRow — plegado del snippet", () => {
           id: "r1",
           title: null,
           body: "Un ensayo largo sobre el disco que excede el recorte de dos líneas.",
+          language: null,
           createdAt: "2026-01-01T00:00:00.000Z",
           target,
           author,
@@ -125,6 +127,7 @@ describe("CompactActivityRow — diferenciación visual por tipo (add-feed-kind-
           id: "r2",
           title: null,
           body: "Corto.",
+          language: null,
           createdAt: "2026-01-01T00:00:00.000Z",
           target,
           author,
@@ -145,6 +148,7 @@ describe("CompactActivityRow — diferenciación visual por tipo (add-feed-kind-
           kind: "comment",
           id: "c2",
           body: "Corto.",
+          language: null,
           createdAt: "2026-01-01T00:00:00.000Z",
           target,
           author,
@@ -157,7 +161,7 @@ describe("CompactActivityRow — diferenciación visual por tipo (add-feed-kind-
   });
 
   it("un comentario de artista muestra su tema; uno sin tema no muestra ninguno", () => {
-    const entry = { kind: "comment" as const, id: "c3", body: "Corto.", createdAt: "2026-01-01T00:00:00.000Z", target, author };
+    const entry = { kind: "comment" as const, id: "c3", body: "Corto.", language: null, createdAt: "2026-01-01T00:00:00.000Z", target, author };
     const { unmount } = renderWithIntl(<CompactActivityRow entry={{ ...entry, topic: "start" }} />);
     expect(screen.getByText("Para empezar")).toBeInTheDocument();
     unmount();
@@ -180,7 +184,7 @@ describe("CompactActivityRow — diferenciación visual por tipo (add-feed-kind-
   it("comentario y reseña muestran un glifo junto al verbo; el rating no", () => {
     const { container: commentContainer } = renderWithIntl(
       <CompactActivityRow
-        entry={{ kind: "comment", id: "c3", body: "Corto.", createdAt: "2026-01-01T00:00:00.000Z", target, author }}
+        entry={{ kind: "comment", id: "c3", body: "Corto.", language: null, createdAt: "2026-01-01T00:00:00.000Z", target, author }}
       />,
     );
     expect(commentContainer.querySelector("svg")).not.toBeNull();

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { languageOptions } from "@/lib/content-languages";
+import { userTextProps } from "@/lib/user-text";
 import { ShareOfferToast } from "@/components/share/ShareOfferToast";
 import type { SubmitEventHandler } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -60,6 +62,11 @@ interface ReviewComposerProps {
 const invite =
   "flex w-full max-w-3xl scroll-mt-32 flex-wrap items-center justify-between gap-3 rounded border border-dashed border-ink-border px-4 py-3";
 
+/** Valor del selector: solo repone un idioma elegido por la persona; uno detectado se vuelve a detectar al guardar. */
+function chosenLanguage(review: Review | null): string {
+  return review?.languageSource === "author" && review.language ? review.language : "auto";
+}
+
 export function ReviewComposer({
   releaseGroupId,
   authenticated,
@@ -79,6 +86,8 @@ export function ReviewComposer({
   const [editing, setEditing] = useState(ownReview === null);
   const [title, setTitle] = useState(ownReview?.title ?? "");
   const [body, setBody] = useState(ownReview?.body ?? "");
+  // `auto`, o el código que eligió su autor (openspec: add-content-language, D5).
+  const [language, setLanguage] = useState(chosenLanguage(ownReview));
   const [stars, setStars] = useState(0);
   const [offerId, setOfferId] = useState<string | null>(null);
   const tShare = useTranslations("share");
@@ -157,14 +166,16 @@ export function ReviewComposer({
     setErrorCode(null);
     try {
       const saved = review
-        ? await updateReview(review.id, { body, title: title.trim() || null })
+        ? await updateReview(review.id, { body, title: title.trim() || null, language })
         : await saveReview("release-group", releaseGroupId, {
             body,
             title: title.trim() || null,
+            language,
             ...(showStarPicker && stars ? { stars } : {}),
           });
       if (!review) setOfferId(saved.id);
       setReview(saved);
+      setLanguage(chosenLanguage(saved));
       setEditing(false);
       router.refresh();
     } catch (error) {
@@ -183,6 +194,7 @@ export function ReviewComposer({
       setReview(null);
       setTitle("");
       setBody("");
+      setLanguage("auto");
       setEditing(true);
       setOpen(false);
       router.refresh();
@@ -207,7 +219,7 @@ export function ReviewComposer({
       {review && !editing ? (
         <div className="flex flex-col gap-2 rounded border border-ink-border bg-ink-surface p-4">
           {review.title && <p className="font-display text-paper">{review.title}</p>}
-          <p className="line-clamp-4 whitespace-pre-wrap font-body text-sm text-paper">{review.body}</p>
+          <p className="line-clamp-4 whitespace-pre-wrap font-body text-sm text-paper" {...userTextProps(review.language)}>{review.body}</p>
           <div className="flex gap-3">
             <Link href={reviewHref(review.user.username, albumTitle ?? "", review.id)} className={`font-data text-xs ${SECONDARY_LINK}`}>
               {t("reviewShowMore")}
@@ -261,6 +273,22 @@ export function ReviewComposer({
             rows={6}
             className="rounded border border-ink-border bg-ink-surface px-3 py-2"
           />
+          <label htmlFor={`review-language-${releaseGroupId}`} className="font-data text-sm text-paper">
+            {t("reviewLanguageLabel")}
+          </label>
+          <select
+            id={`review-language-${releaseGroupId}`}
+            value={language}
+            onChange={(event) => setLanguage(event.target.value)}
+            className="w-fit max-w-full rounded border border-ink-border bg-ink-surface px-3 py-2 font-body text-sm text-paper"
+          >
+            <option value="auto">{t("reviewLanguageAuto")}</option>
+            {languageOptions(locale).map((option) => (
+              <option key={option.code} value={option.code}>
+                {option.name}
+              </option>
+            ))}
+          </select>
           <div className="flex gap-3">
             <button
               type="submit"
