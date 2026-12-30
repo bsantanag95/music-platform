@@ -340,6 +340,74 @@ prueba durante las dos corridas (152 muestras). Commit `332089ec`, catálogo `m`
   `app_aborted_stream_renders_total` y `app_server_errors_total` se quedan en 0, así que no disparan alertas. Son la línea
   que imprime el propio Next (hallazgo 4).
 
+## Estrés y pico (2026-12-29)
+
+Corridas de referencia de `spike` y `stress` con la máquina de la línea base. Un muestreo cada 5 s confirmó que ningún otro
+proceso de Node compitió por la CPU en ninguna de las dos. Commit `11c7af60`, catálogo `m` sembrado de nuevo antes de cada
+corrida, pool de 20. Resultados en `spike-20261229-192418` y `stress-20261229-193415`.
+
+En las dos: **0 respuestas fallidas** (4 987 y 41 637 peticiones), 100 % de los checks bien, ninguna 429 y nada en
+`app_server_errors_total`. Bajo saturación la app se vuelve lenta, pero no falla.
+
+### `stress`: escalones de 25 usuarios virtuales
+
+Medido en los 2 min 30 s estables de cada escalón. Tiempos p50 / p95.
+
+| Usuarios | Peticiones/s | `home` | `album` | `suggest` | `search`, primer byte | CPU servidor (núcleos) | Consultas en vuelo (media) |
+|---|---|---|---|---|---|---|---|
+| 25 | 12,1 | 212 / 452 ms | 68 / 267 ms | 20 / 77 ms | 20 / 43 ms | 0,52 | 5 |
+| 50 | 22,9 | 311 / 763 ms | 182 / 810 ms | 47 / 230 ms | 27 / 82 ms | 0,89 | 16 |
+| 75 | 27,0 | 759 ms / 1,19 s | 1,01 / 2,05 s | 267 / 582 ms | 50 / 104 ms | 1,06 | 58 |
+| 100 | 29,9 | 1,04 / 1,89 s | 1,68 / 3,13 s | 481 ms / 1,15 s | 45 / 116 ms | 1,10 | 124 |
+| 125 | 34,3 | 1,16 / 1,57 s | 2,10 / 3,44 s | 634 / 970 ms | 40 / 77 ms | 1,13 | 149 |
+| 150 | 35,0 | 1,52 / 2,11 s | 3,12 / 4,74 s | 875 ms / 1,33 s | 42 / 100 ms | 1,14 | 217 |
+| 175 | 31,7 | 2,20 / 3,60 s | 4,84 / 7,78 s | 1,32 / 2,12 s | 42 / 84 ms | 1,13 | 303 |
+| 200 | 29,9 | 2,82 / 3,98 s | 6,65 / 9,67 s | 1,82 / 2,61 s | 46 / 104 ms | 1,13 | 370 |
+
+- **El límite cómodo de una instancia en esta máquina está cerca de 50 usuarios virtuales** (unas 23 peticiones/s). Entre 50
+  y 75, el p50 del disco pasa de 182 ms a 1 s. Desde 75 el rendimiento casi no crece: el máximo son 35 peticiones/s, con 150.
+- **Un usuario virtual no equivale a una persona conectada**: espera solo 1–5 s entre páginas, menos que una persona que lee.
+- **Lo primero que se agota es el proceso de Node, no Postgres ni el pool.**
+  - La CPU del servidor se queda clavada en 1,1 núcleos desde 75 usuarios. El código de JavaScript corre en un solo hilo, así
+    que ese es su techo. La máquina seguía con cerca de la mitad de la CPU libre.
+  - La cola del pool crece hasta 370 consultas, pero **es un síntoma**. En `pg_stat_activity`, el 85 % de las conexiones activas
+    estaban en `ClientRead`: Postgres esperaba a que Node le mandara el siguiente mensaje. Otras 10 de las 20 conexiones
+    estaban ociosas mientras había cientos de consultas en cola. Casi no hubo esperas por bloqueos ni por disco.
+  - Postgres usó entre 1 y 1,8 núcleos y ninguna consulta domina. La que más aparece (6,8 % de las muestras de conexiones
+    activas) es la de discos mejor valorados, que agrupa toda la tabla `rating` en cada visita.
+- **Consecuencia: subir `DATABASE_POOL_MAX` por encima de 20 no ayudaría con esta carga.** Lo que da más capacidad es sumar
+  instancias (una por núcleo) o reducir el trabajo de JavaScript por página.
+- **La búsqueda aguanta**: el primer byte, con lo local, no pasa de 116 ms de p95 en ningún escalón. La respuesta completa sí
+  crece (p95 de 3,7 s a 15,7 s): el tope de 4 s del ADR 0096 solo cubre la espera de MusicBrainz, no la del render saturado.
+- **Memoria**: el RSS llega a 2,2 GB en el escalón de 75 y ya no sube. Con 16 GB V8 no tiene prisa por recolectar; cuánto
+  necesita un contenedor con menos memoria no está medido.
+- **Al retirar la carga se recupera**: la cola del pool volvió a 0 en unos 30 s.
+- Se descartaron 5 016 tareas en segundo plano y 1 637 búsquedas se quedaron con lo local por el tope de 4 s: es la
+  degradación prevista (ADR 0065 y 0096).
+
+### `spike`: de 5 a 150 usuarios en 10 s
+
+| Grupo | Antes (5) | Pico (150, 2 min) | Después (5) |
+|---|---|---|---|
+| `home` | 168 ms / 1,37 s | 3,71 / 5,55 s | 157 / 321 ms |
+| `album` | 62 / 144 ms | 4,46 / 7,58 s | 56 / 479 ms |
+| `artist` | 56 / 114 ms | 866 ms / 4,30 s | 54 / 339 ms |
+| `suggest` | 18 / 36 ms | 1,04 / 2,47 s | 13 / 60 ms |
+| `search`, primer byte | 19 / 39 ms | 65 / 126 ms | 15 / 51 ms |
+| Peticiones/s | 2,7 | 28,3 | 4,2 |
+| Consultas en vuelo (media) | 0 | 291 | 0,6 |
+
+- **Aguanta el pico sin errores y se recupera sola**: al bajar, los p50 vuelven a los de antes. Los p95 quedan algo más altos
+  en los 90 s siguientes, mientras drena lo pendiente. El p95 de `home` antes del pico es la primera visita en frío.
+- **El pico repentino sale peor que los mismos 150 usuarios en `stress`** (`home` p50 3,71 s frente a 1,52 s). Explicación
+  probable, no comprobada: la app llega en frío y todos piden Inicio a la vez.
+
+### Qué no dicen estas corridas
+
+- k6, el servidor y Postgres comparten la máquina, aunque k6 usó menos de 0,1 núcleos. En producción Postgres está en otra
+  máquina y cada consulta suma la latencia de red: el límite de ahí hay que medirlo ahí.
+- No se perfiló qué parte del render gasta la CPU. Es el paso siguiente si se quiere subir el límite por instancia.
+
 ## Umbrales (2026-12-25)
 
 Fijados por el dueño el 2026-12-25 a partir de la línea base con pool 20 y de `soak` (sección anterior). Están en

@@ -15,9 +15,9 @@ El detalle de cada pieza está en `verification.md` (verify, E2E, propiedades, C
 | **Chaos** | Tolerancia a fallos | ✅ Desde 2026-12-06 (ADR 0074): `chaos-external` (MusicBrainz 503, sin red o colgado; Wikimedia caído; cola saturada) y `chaos-db` (pool agotado, `statement_timeout`, `lock_timeout`, conexiones terminadas), con los route handlers reales y Postgres real | `smoke-tests.md`, job `integration` (bloquea) |
 | **Permisos** | Que nadie lea ni cambie lo de otra persona | ✅ Desde 2026-12-29: toda ruta y método de la API clasificado por quién puede llamarlo; dos cuentas reales prueban cada recurso con dueño, con el pedido del propio dueño como control | `access-matrix.md`, job `integration` (bloquea) |
 | **Load** | Rendimiento bajo carga | ✅ Desde 2026-12-24 (ADR 0095): k6 contra un build de producción sobre una base dedicada con catálogo sintético; línea base medida (30 usuarios, 0 errores; la búsqueda, limitada por la cola de MusicBrainz) | `load-testing.md`, `pnpm run load -- load` (a mano) |
-| **Stress** | Encontrar límites | 🟡 Escenario `stress` listo, sin corrida de referencia; `/api/metrics` ya publica el pool de Postgres (`db_pool_*`) | `load-testing.md` (a mano) |
-| **Spike** | Aumentos repentinos | 🟡 Escenario `spike` listo, sin corrida de referencia | `load-testing.md` (a mano) |
-| **Soak** | Degradación prolongada | 🟡 Escenario `soak` listo; la línea base vio el RSS estabilizarse en 1,5 GB, falta la corrida de 60 min | `load-testing.md` (a mano) |
+| **Stress** | Encontrar límites | ✅ Medido el 2026-12-29: hasta 200 usuarios virtuales sin errores; una instancia va cómoda hasta unos 50 y lo primero que se agota es la CPU del proceso de Node | `load-testing.md` (a mano) |
+| **Spike** | Aumentos repentinos | ✅ Medido el 2026-12-29: de 5 a 150 usuarios en 10 s, sin errores; lenta durante el pico y se recupera sola | `load-testing.md` (a mano) |
+| **Soak** | Degradación prolongada | ✅ Medido el 2026-12-24: 60 min con 20 usuarios, sin errores ni fuga de memoria | `load-testing.md` (a mano) |
 
 ## Plan
 
