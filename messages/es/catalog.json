@@ -1558,6 +1558,8 @@
     "reviewsHeading": "Reseñas",
     "reviewFormLabel": "Escribir una reseña",
     "reviewBodyLabel": "Tu reseña",
+    "reviewLanguageLabel": "Idioma de la reseña",
+    "reviewLanguageAuto": "Detectar automáticamente",
     "reviewTitleLabel": "Título (opcional)",
     "reviewTitlePlaceholder": "Un título, si quieres ponerle uno",
     "reviewStarsHint": "Elige una valoración para publicar la reseña.",

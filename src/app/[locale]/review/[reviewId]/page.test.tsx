@@ -66,6 +66,8 @@ const detail = {
     user: { id: "u1", username: "ana", displayName: "Ana" },
     title: "Menos conceptual de lo que dicen",
     body: "El cuerpo completo de la reseña.",
+    language: "pt",
+    languageSource: "auto",
     rating: { stars: 3.5, detailedScore: null },
     createdAt: "2026-08-01T00:00:00.000Z",
     updatedAt: "2026-08-01T00:00:00.000Z",

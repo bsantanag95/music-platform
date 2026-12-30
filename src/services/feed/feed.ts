@@ -139,6 +139,8 @@ export interface FeedComment {
   kind: "comment";
   id: string;
   body: string;
+  /** Idioma del texto (add-content-language); `null` si no se sabe. */
+  language: string | null;
   /** Tema del comentario de artista (add-artist-comment-topics); `null` en álbum y canción. */
   topic?: CommentTopic | null;
   createdAt: string;
@@ -162,6 +164,8 @@ export interface FeedReview {
   id: string;
   title: string | null;
   body: string;
+  /** Idioma del texto (add-content-language); `null` si no se sabe. */
+  language: string | null;
   createdAt: string;
   target: {
     type: "artist" | "release-group" | "recording";
@@ -1082,6 +1086,7 @@ export async function listFeed(
             id: comment.id,
             sortAt: sortKeySql(comment.createdAt),
             body: comment.body,
+            language: comment.language,
             topic: comment.topic,
             createdAt: comment.createdAt,
             artistId: comment.artistId,
@@ -1126,6 +1131,7 @@ export async function listFeed(
             sortAt: sortKeySql(review.updatedAt),
             title: review.title,
             body: review.body,
+            language: review.language,
             updatedAt: review.updatedAt,
             artistId: review.artistId,
             releaseGroupId: review.releaseGroupId,
@@ -1402,6 +1408,7 @@ export async function listFeed(
       kind: "comment" as const,
       id: row.id,
       body: row.body,
+      language: row.language,
       topic: row.topic,
       createdAt: row.createdAt.toISOString(),
       target: {
@@ -1427,6 +1434,7 @@ export async function listFeed(
       id: row.id,
       title: row.title,
       body: row.body,
+      language: row.language,
       createdAt: row.updatedAt.toISOString(),
       target: {
         type,

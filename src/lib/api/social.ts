@@ -10,6 +10,8 @@ const socialSchemas = lazySchemas(() => import("./schemas/social"));
 export interface ReviewInput {
   body: string;
   title?: string | null;
+  /** Código del idioma, o `auto` para que lo detecte el servidor. */
+  language?: string;
   stars?: number;
   detailedScore?: number;
 }

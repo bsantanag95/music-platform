@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { ContentLanguageLabel } from "@/components/social/ContentLanguageLabel";
+import { userTextProps } from "@/lib/user-text";
 import { ShareAction } from "@/components/share/ShareAction";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Link } from "@/i18n/navigation";
@@ -63,8 +65,9 @@ async function CommentPage({ params }: CommentPageProps) {
             {author.displayName ?? author.username}
           </Link>
           <time dateTime={comment.createdAt}>{format.dateTime(new Date(comment.createdAt), { dateStyle: "long" })}</time>
+          <ContentLanguageLabel language={comment.language} />
         </p>
-        <p className="whitespace-pre-wrap font-body text-lg text-paper">{comment.body}</p>
+        <p className="whitespace-pre-wrap font-body text-lg text-paper" {...userTextProps(comment.language)}>{comment.body}</p>
         <Link
           href={`${object.href}?thread=${comment.id}`}
           className="w-fit font-data text-sm text-amber underline-offset-4 hover:underline"

@@ -11,6 +11,7 @@ vi.mock("@/i18n/navigation", () => ({
 const comment = (id: string, likeCount: number | null): PopularComment => ({
   id,
   body: `texto ${id}`,
+  language: null,
   likeCount,
   authorUsername: "ana",
   authorDisplayName: null,

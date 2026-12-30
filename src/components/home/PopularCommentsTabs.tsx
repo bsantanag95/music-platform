@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, useId, useState } from "react";
 import { useLocale } from "next-intl";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { targetHref } from "@/components/feed/feed-target";
@@ -144,7 +145,7 @@ function CommentRow({ comment, likeWord }: { comment: PopularComment; likeWord: 
         </div>
         {/* El comentario es el protagonista del bloque: va en tono principal,
             como cita con borde, y el autor lo firma debajo. */}
-        <p className="mt-1.5 line-clamp-3 border-l-2 border-ink-border pl-3 font-body text-sm text-paper">
+        <p className="mt-1.5 line-clamp-3 border-l-2 border-ink-border pl-3 font-body text-sm text-paper" {...userTextProps(comment.language)}>
           {comment.body}
         </p>
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 pl-3 font-data text-xs text-paper-muted">

@@ -66,12 +66,14 @@ export async function listModerationReports(options: {
       comment: {
         id: comment.id,
         body: comment.body,
+        language: comment.language,
         moderationStatus: comment.moderationStatus,
       },
       review: {
         id: review.id,
         title: review.title,
         body: review.body,
+        language: review.language,
         moderationStatus: review.moderationStatus,
       },
       user: {

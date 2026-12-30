@@ -1,4 +1,5 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { userTextProps } from "@/lib/user-text";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { CommunityListCard } from "@/components/lists/CommunityListCard";
 import { ListsGrid } from "@/components/lists/lists-shared";
@@ -137,6 +138,8 @@ export function GenreRecentReviews({ reviews, artistNames = {} }: { reviews: Rev
                 <Link
                   href={reviewHref(review.user.username, album.title, review.id)}
                   scroll={false}
+                  // Sin título, el titular es el comienzo del texto.
+                  {...(review.title ? {} : userTextProps(review.language))}
                   className="line-clamp-2 font-body text-sm text-paper-muted hover:text-paper [overflow-wrap:anywhere]"
                 >
                   {reviewHeadline(review)}

@@ -26,6 +26,7 @@ function review(over: Partial<ProfileReview> = {}): ProfileReview {
     id: "rv1",
     title: "Un disco para volver",
     body: "La producción respira y cada tema encuentra su lugar sin apuro.",
+    language: null,
     stars: "4.5",
     detailedScore: 88,
     updatedAt: "2026-09-08T00:00:00.000Z",
