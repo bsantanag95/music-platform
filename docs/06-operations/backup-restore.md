@@ -63,6 +63,7 @@ gestionado (que suele traer PITR por defecto) — ver sección "Migración futur
 |---|---|---|
 | Script de backup | `scripts/backup-db.ts` | `pg_dump` (custom) de principal y scratch a `backups/` + retención. |
 | Wrapper | `scripts/backup-db.cmd` | Fija el cwd y ejecuta el script vía `node` + `tsx` (evita el shim `.CMD` de pnpm que Task Scheduler no resuelve bien). |
+| Simulacro de restauración | `scripts/restore-drill.ts` | `pnpm run db:restore-drill`: restaura una copia en una base nueva, la compara y la borra. |
 | Tarea agendada | `music-platform-db-backup` | Ejecuta el wrapper a diario, 03:30. |
 | Salida | `backups/<db>.<timestamp>.dump` | Dumps custom-format. `backups/` está en `.gitignore`. |
 | Log | `backups/backup.log` | Salida de cada corrida. |
@@ -89,6 +90,10 @@ backups/music_platform.2026-08-31T21-12-50.dump   (principal, Clase A + B)
 backups/music_platform_scratch.2026-08-31T21-12-50.dump   (scratch, Efímera)
 ```
 
+**Copias interrumpidas:** cada copia se escribe como `.partial` y recibe su nombre `.dump` solo después de leerla entera con
+`pg_restore`. Si algo la corta, no queda un archivo que parezca bueno, y los restos se borran en la siguiente corrida sin ocupar un lugar
+de la retención. `pg_restore --list` no alcanza para comprobar una copia: el índice va al principio y se lee bien aunque falte el final.
+
 **Retención:** se conservan los últimos `BACKUP_RETENTION` dumps por BD (default **7**); los más
 viejos se eliminan automáticamente al correr el script. Si querés más historia, subí la variable
 (no recomendado sin necesidad).
@@ -108,6 +113,32 @@ etapa actual (dev local, datos de prueba), perder hasta un día no es aceptable 
 tiene costo de oportunidad relevante. **Migración recomendada:** cuando el trigger de criticidad se
 dispare (staging compartido o producción), migrar a un proveedor gestionado que traiga PITR y
 backups automáticos por defecto, o activar WAL archiving local si se mantiene on-premise.
+
+## Simulacro de restauración
+
+```bash
+pnpm run db:restore-drill              # la copia diaria más reciente
+pnpm run db:restore-drill --exact      # copia nueva: todo debe ser idéntico al original
+pnpm run db:restore-drill --file <ruta>
+pnpm run db:restore-drill --keep       # no borra la base restaurada, para arrancar la app sobre ella
+```
+
+Restaura en una base propia (`music_platform_restore_test_<fecha>`), compara y la borra. La original solo se lee.
+
+- **Qué compara:** la definición de cada tabla, restricción, índice, trigger, función, vista y extensión, y por tabla la cantidad de filas
+  y un resumen de su contenido.
+- **`--exact`** toma la copia y el resumen sobre el mismo instante de la base (`pg_export_snapshot`), así que cualquier diferencia es un
+  fallo aunque la app esté escribiendo.
+- **Con la copia diaria** la base siguió cambiando: las diferencias se muestran y hay que poder explicarlas (una migración posterior, datos
+  nuevos). Falla si alguna copia está dañada o si la buena más reciente tiene más de 26 horas.
+- **Paréntesis:** Postgres reescribe `(a AND b) AND c` como `a AND b AND c` al restaurar un `CHECK`. Es la misma regla y se trata como igual
+  (`scripts/lib/sql-expression.ts`); cualquier otro cambio cuenta.
+
+**Arrancar la app sobre la copia:** con `--keep`, `pnpm run build` y `next start` con `DATABASE_URL` hacia la base restaurada y los tres
+`*_USER_AGENT` vacíos, para que no salga a internet. Un álbum que nunca se cargó dará error por eso, no por la copia. Al terminar, borrar la
+base con el `DROP DATABASE` que imprime el simulacro.
+
+Correrlo tras un cambio grande de esquema y antes de depender de las copias para algo.
 
 ## Restaurar (procedimiento probado)
 
@@ -144,7 +175,24 @@ Usar el mismo procedimiento pero con `CREATE DATABASE ... ` sobre la BD a recupe
 (no se puede restaurar sobre una BD con conexiones activas). Alternativa más segura: restaurar a
 una temporal, validar, y luego `ALTER DATABASE ... RENAME` / desmontar la vieja.
 
-## Registro de la prueba de restore (evidencia de A.7)
+## Registro de las pruebas de restore (evidencia de A.7)
+
+### 2026-12-30
+
+| Comprobación | Resultado |
+|---|---|
+| Copia nueva (`--exact`), 8,8 MB | ✅ 1.990 de 1.990 objetos del esquema y 116 de 116 tablas idénticos |
+| Tiempo de recuperación | 5 a 12 s para crear la base y restaurar |
+| Copia diaria del 30-12 | ✅ Restaura. Las únicas diferencias son las de la migración 0134, aplicada después |
+| App sobre la base restaurada | ✅ Readiness, Inicio, Listas, Explorar, Actividad, Torneos, búsqueda, artista, canción, perfil y 6 álbumes |
+| Las 7 copias diarias guardadas | ❌ **2 dañadas**: la del 28-12 (0 bytes) y la del 29-12 (peso normal, cortada al final) |
+
+**Causa de las dañadas:** la corrida se cortó a medias y el archivo quedó con nombre de copia buena. `backup.log` tiene 23 interrupciones
+(`^C`) desde noviembre: la tarea abre una ventana de consola en la sesión y lo que la interrumpe no quedó registrado. El script ya no deja
+copias dañadas, pero **esa noche se queda sin copia** mientras la tarea siga pudiendo interrumpirse. Además, la tarea no recupera las noches en
+que el equipo estaba apagado (`StartWhenAvailable` desactivado).
+
+### 2026-08-31
 
 | Campo | Valor |
 |---|---|

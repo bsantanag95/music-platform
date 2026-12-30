@@ -36,6 +36,8 @@ empezar por `/docs/README.md` antes de tocar código. Código y comentarios en e
   contra `next start` sin salida a internet, sobre una base dedicada `…loadtest…` (nunca la real ni la de scratch). La primera vez,
   `pnpm run load -- --setup` crea, migra y siembra esa base. Solo a mano o por `workflow_dispatch`, nunca en `pnpm test` ni en el CI de
   cada push. Resultados en `load/.results/`; la línea base y cómo leerla en `docs/06-operations/load-testing.md`.
+- `pnpm run db:restore-drill` — restaura la última copia diaria en una base aparte y la compara con la original, que solo se lee (`-- --exact`:
+  copia nueva, todo idéntico). Detalle en `docs/06-operations/backup-restore.md`.
 - `pnpm run api:contracts` — regenera `src/lib/api/contracts/manifest.json` (qué esquema zod usa el cliente para cada ruta y método, ADR 0073).
   Correrlo tras añadir o cambiar una llamada a `apiFetch`; `manifest.test.ts` falla si quedó viejo. Cada respuesta de un route handler en los tests y
   de los E2E se valida contra ese esquema: los mocks de servicios devuelven datos con la forma real (`sampleOf(Schema, overrides)` de
