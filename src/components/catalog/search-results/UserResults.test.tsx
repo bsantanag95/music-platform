@@ -36,7 +36,10 @@ describe("UserResults (refine-search-results-phase3)", () => {
         initialHasNext={false}
       />,
     );
-    expect(screen.getByRole("link", { name: "Inicia sesión" })).toHaveAttribute("href", "/auth/login");
+    const signIn = screen.getByRole("link", { name: "Inicia sesión" });
+    expect(signIn).toHaveAttribute("href", "/auth/login");
+    // Dentro de una frase no basta el color para reconocer un enlace.
+    expect(signIn).toHaveClass("underline");
     expect(screen.queryByRole("button", { name: /seguir/i })).not.toBeInTheDocument();
     expect(screen.getAllByText("12 seguidores")).toHaveLength(2);
   });

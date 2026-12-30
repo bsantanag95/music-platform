@@ -66,7 +66,10 @@ describe("ReleaseSwitcher", () => {
     expect(screen.getByText("Disco x1")).toBeInTheDocument();
     const hint = document.querySelector("[data-release-hint]") as HTMLElement;
     expect(hint).not.toBeNull();
-    expect(within(hint).getByRole("link", { name: "Buscar artistas" })).toHaveAttribute("href", "/search");
+    const link = within(hint).getByRole("link", { name: "Buscar artistas" });
+    expect(link).toHaveAttribute("href", "/search");
+    // Dentro de una frase no basta el color. La auditoría del CI no lo ve: su base no tiene calendario y no dibuja esta sección.
+    expect(link).toHaveClass("underline");
   });
 
   it("la vista personal vacía muestra solo la invitación, sin horario", () => {
