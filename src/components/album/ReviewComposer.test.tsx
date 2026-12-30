@@ -37,6 +37,8 @@ const ownReview: Review = {
   user: { id: "me", username: "me", displayName: "Me" },
   title: "Mi título",
   body: "Mi reseña anterior",
+  language: null,
+  languageSource: "auto" as const,
   rating: { stars: 4, detailedScore: null },
   createdAt: "2026-02-01T00:00:00.000Z",
   updatedAt: "2026-02-01T00:00:00.000Z",
@@ -124,7 +126,7 @@ describe("ReviewComposer", () => {
     await user.type(screen.getByLabelText(social.reviewBodyLabel), "Un texto nuevo");
     await user.click(screen.getByRole("button", { name: social.reviewSubmit }));
 
-    expect(mocks.saveReview).toHaveBeenCalledWith("release-group", RG, { body: "Un texto nuevo", title: "Mi título" });
+    expect(mocks.saveReview).toHaveBeenCalledWith("release-group", RG, { body: "Un texto nuevo", title: "Mi título", language: "auto" });
     expect(await screen.findByText("Un texto nuevo")).toBeInTheDocument();
     expect(mocks.refresh).toHaveBeenCalled();
     // Publicar por primera vez ofrece compartir, en un aviso y no en un diálogo.
@@ -150,6 +152,7 @@ describe("ReviewComposer", () => {
     expect(mocks.saveReview).toHaveBeenCalledWith("release-group", RG, {
       body: "Un texto nuevo",
       title: null,
+      language: "auto",
       stars: 4.5,
     });
   });
@@ -166,9 +169,31 @@ describe("ReviewComposer", () => {
     await user.type(body, "Texto corregido");
     await user.click(screen.getByRole("button", { name: social.reviewUpdate }));
 
-    expect(mocks.updateReview).toHaveBeenCalledWith(ownReview.id, { body: "Texto corregido", title: "Mi título" });
+    expect(mocks.updateReview).toHaveBeenCalledWith(ownReview.id, { body: "Texto corregido", title: "Mi título", language: "auto" });
     expect(await screen.findByText("Texto corregido")).toBeInTheDocument();
     expect(screen.queryByText("Tu reseña está publicada.")).not.toBeInTheDocument();
+  });
+
+  it("al editar repone el idioma elegido por su autor y permite volver a la detección (add-content-language)", async () => {
+    const user = userEvent.setup();
+    const chosen = { ...ownReview, language: "gl", languageSource: "author" as const };
+    mocks.updateReview.mockResolvedValue({ ...chosen, language: "es", languageSource: "auto" });
+    renderWithIntl(<ReviewComposer releaseGroupId={RG} authenticated ownStars={4} ownReview={chosen} />);
+    expect(screen.getByText("Mi reseña anterior")).toHaveAttribute("lang", "gl");
+    await user.click(screen.getByRole("button", { name: social.edit }));
+
+    const select = screen.getByLabelText(social.reviewLanguageLabel);
+    expect(select).toHaveValue("gl");
+    await user.selectOptions(select, social.reviewLanguageAuto);
+    await user.click(screen.getByRole("button", { name: social.reviewUpdate }));
+
+    expect(mocks.updateReview).toHaveBeenCalledWith(ownReview.id, expect.objectContaining({ language: "auto" }));
+  });
+
+  it("un idioma detectado por el sistema no se muestra como elegido", async () => {
+    renderWithIntl(<ReviewComposer releaseGroupId={RG} authenticated ownStars={4} ownReview={{ ...ownReview, language: "es" }} />);
+    await userEvent.click(screen.getByRole("button", { name: social.edit }));
+    expect(screen.getByLabelText(social.reviewLanguageLabel)).toHaveValue("auto");
   });
 
   // openspec: fix-review-rating-sync (D2). `router.refresh()` entrega `ownStars` nuevo pero el
@@ -188,7 +213,7 @@ describe("ReviewComposer", () => {
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: social.reviewSubmit }));
 
-    expect(mocks.saveReview).toHaveBeenCalledWith("release-group", RG, { body: "Un texto nuevo", title: null });
+    expect(mocks.saveReview).toHaveBeenCalledWith("release-group", RG, { body: "Un texto nuevo", title: null, language: "auto" });
   });
 
   it("si la valoración se borra, el selector reaparece y publicar exige elegir estrellas", async () => {

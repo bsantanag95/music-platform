@@ -380,6 +380,7 @@ export async function listMyRecentActivity(
         id: comment.id,
         sortAt: sortKeySql(comment.createdAt),
         body: comment.body,
+        language: comment.language,
         topic: comment.topic,
         createdAt: comment.createdAt,
         artistId: comment.artistId,
@@ -412,6 +413,7 @@ export async function listMyRecentActivity(
         sortAt: sortKeySql(review.updatedAt),
         title: review.title,
         body: review.body,
+        language: review.language,
         updatedAt: review.updatedAt,
         artistId: review.artistId,
         releaseGroupId: review.releaseGroupId,
@@ -554,6 +556,7 @@ export async function listMyRecentActivity(
     kind: "comment" as const,
     id: row.id,
     body: row.body,
+    language: row.language,
     topic: row.topic,
     createdAt: row.createdAt.toISOString(),
     target: {
@@ -572,6 +575,7 @@ export async function listMyRecentActivity(
     id: row.id,
     title: row.title,
     body: row.body,
+    language: row.language,
     createdAt: row.updatedAt.toISOString(),
     target: {
       type: targetType(row.artistId, row.releaseGroupId),
@@ -655,6 +659,7 @@ export { ensureReleaseCalendarFresh } from "./release-calendar-sync";
 export interface PopularComment {
   id: string;
   body: string;
+  language: string | null;
   /** Tema del comentario de artista (add-artist-comment-topics); `null` en álbum y canción. */
   topic?: CommentTopic | null;
   /** Likes visibles: `null` bajo el umbral de 3 (add-comment-likes). */
@@ -712,6 +717,7 @@ export async function listPopularComments(
       .select({
         id: comment.id,
         body: comment.body,
+        language: comment.language,
         topic: comment.topic,
         likes: COMMENT_LIKE_COUNT_SQL,
         authorUsername: appUser.username,
@@ -736,6 +742,7 @@ export async function listPopularComments(
       .select({
         id: comment.id,
         body: comment.body,
+        language: comment.language,
         likes: COMMENT_LIKE_COUNT_SQL,
         authorUsername: appUser.username,
         authorDisplayName: appUser.displayName,
@@ -763,6 +770,7 @@ export async function listPopularComments(
       .select({
         id: comment.id,
         body: comment.body,
+        language: comment.language,
         likes: COMMENT_LIKE_COUNT_SQL,
         authorUsername: appUser.username,
         authorDisplayName: appUser.displayName,
@@ -787,6 +795,7 @@ export async function listPopularComments(
     rows: {
       id: string;
       body: string;
+      language: string | null;
       topic?: CommentTopic | null;
       likes: number;
       authorUsername: string | null;
@@ -803,6 +812,7 @@ export async function listPopularComments(
       .map((row) => ({
         id: row.id,
         body: row.body,
+        language: row.language,
         topic: row.topic ?? null,
         likeCount: thresholdedLikeCount(row.likes),
         authorUsername: row.authorUsername ?? "",

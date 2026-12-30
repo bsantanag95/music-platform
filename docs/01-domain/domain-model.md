@@ -110,6 +110,8 @@ Un Usuario puede valorar un Artista, un Álbum, o una Canción — nunca más de
 
 Igual que la Valoración, un Comentario pertenece a exactamente un Artista, Álbum o Canción — pero, a diferencia de la Valoración, un mismo Usuario puede dejar más de un Comentario sobre el mismo objetivo.
 
+Un Comentario y una Reseña tienen un **idioma**, el de su texto, o ninguno cuando no se sabe. Es un dato del texto, no de la persona.
+
 ## Perfil
 
 Cada Usuario tiene un perfil cuya visibilidad es **pública** o **privada**. Un perfil público

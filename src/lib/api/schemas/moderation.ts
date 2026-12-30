@@ -54,8 +54,8 @@ export const ModerationReportSchema = z.object({
   /** Motivo cerrado de un reporte de concierto (openspec: add-shared-concerts-phase2); `null` en los demás. */
   reasonCode: z.enum(["did_not_happen", "duplicate", "wrong_data"]).nullable(),
   reporter: z.object({ id: z.uuid(), username: z.string(), displayName: z.string().nullable() }),
-  comment: z.object({ id: z.uuid().nullable(), body: z.string().nullable(), moderationStatus: z.string().nullable() }).nullable(),
-  review: z.object({ id: z.uuid().nullable(), title: z.string().nullable(), body: z.string().nullable(), moderationStatus: z.string().nullable() }).nullable(),
+  comment: z.object({ id: z.uuid().nullable(), body: z.string().nullable(), language: z.string().nullable().default(null), moderationStatus: z.string().nullable() }).nullable(),
+  review: z.object({ id: z.uuid().nullable(), title: z.string().nullable(), body: z.string().nullable(), language: z.string().nullable().default(null), moderationStatus: z.string().nullable() }).nullable(),
   user: z.object({ id: z.uuid().nullable(), username: z.string().nullable(), displayName: z.string().nullable() }).nullable(),
   concert: z
     .object({

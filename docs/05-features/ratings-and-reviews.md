@@ -220,6 +220,15 @@ La sección de comentarios es la misma en artista, álbum y canción (`Comments`
   dibuje. En álbum y canción, la valoración del autor aparece junto a su nombre solo si ya es pública (reseña visible,
   o destacada o compartida con perfil público), igual para todo visitante; nunca en artista ni en respuestas.
 
+## Idioma de reseñas y comentarios (cambio `add-content-language`)
+
+Conviven en cualquier idioma, sin filtro ni traducción. El servidor detecta el idioma al publicar y al editar; con menos de 20 letras o 4 palabras, o si
+el resultado no es fiable, queda sin idioma. Los títulos citados se descuentan antes de detectar. El formulario de reseña tiene «Idioma de la reseña»,
+en «Detectar automáticamente» por defecto; un idioma elegido se conserva. En un comentario no se puede corregir a mano. La fila de comentario, el índice
+de reseñas y las páginas de una reseña y de un comentario nombran el idioma («português») solo si difiere del de la interfaz.
+
+Lo publicado antes se rellena con `scripts/backfill-content-language.ts` (`--dry-run` para ver los conteos), que no cambia la fecha de edición.
+
 ## Valoraciones (antes «Mis valoraciones») (cambio `add-my-ratings-library`)
 
 Página propia `/me/ratings` con las valoraciones de álbumes y canciones del usuario en sesión.

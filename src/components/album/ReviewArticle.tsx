@@ -1,4 +1,6 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { ContentLanguageLabel } from "@/components/social/ContentLanguageLabel";
+import { userTextProps } from "@/lib/user-text";
 import { Link } from "@/i18n/navigation";
 import { albumHref } from "@/lib/catalog-links";
 import { StarRatingDisplay } from "@/components/social/StarRatingDisplay";
@@ -75,8 +77,9 @@ export function ReviewArticle({ detail, viewerId, canModerate, showTitle = true 
           </>
         )}
         <time dateTime={review.createdAt}>{format.dateTime(new Date(review.createdAt), { dateStyle: "long" })}</time>
+        <ContentLanguageLabel language={review.language} />
       </p>
-      <p className="whitespace-pre-wrap font-body text-paper">{review.body}</p>
+      <p className="whitespace-pre-wrap font-body text-paper" {...userTextProps(review.language)}>{review.body}</p>
       {viewerId && viewerId !== review.user.id && (
         <ContentActions
           targetType="review"

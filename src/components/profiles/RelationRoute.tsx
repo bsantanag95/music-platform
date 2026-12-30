@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { userTextProps } from "@/lib/user-text";
 import { formatStars } from "@/components/album/album-format";
 import { CoverThumb } from "@/components/catalog/CoverThumb";
 import { ReactionBadge } from "@/components/diary/ReactionBadge";
@@ -116,7 +117,7 @@ export async function RelationRoute({ type, ...props }: RelationRouteProps & { t
         <section aria-label={t("review")} className="flex flex-col gap-2">
           <h2 className="font-display text-sm text-paper-muted">{t("review")}</h2>
           {review.title ? <p className="font-display text-lg text-paper">{review.title}</p> : null}
-          <p className="line-clamp-4 whitespace-pre-wrap font-body text-paper">{review.body}</p>
+          <p className="line-clamp-4 whitespace-pre-wrap font-body text-paper" {...userTextProps(review.language)}>{review.body}</p>
           <Link href={reviewHref(owner.username, object.title, review.id)} className="w-fit font-data text-sm text-amber underline-offset-4 hover:underline">
             {t("readReview")}
           </Link>

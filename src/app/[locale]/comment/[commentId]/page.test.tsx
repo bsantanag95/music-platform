@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`NEXT_REDIRECT:${url}`);
   },
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "es", useTranslations: () => (key: string) => key }));
 vi.mock("next-intl/server", () => ({
   getLocale: vi.fn().mockResolvedValue("es"),
   getTranslations: vi.fn(async () => (key: string) => key),
@@ -33,7 +33,7 @@ import CommentPage, { generateMetadata } from "./page";
 
 const params = (commentId: string) => ({ params: Promise.resolve({ commentId }) });
 const permalink = {
-  comment: { id: ID, body: "Qué disco", createdAt: "2026-11-01T00:00:00.000Z" },
+  comment: { id: ID, body: "Qué disco", language: "pt", createdAt: "2026-11-01T00:00:00.000Z" },
   author: { id: "u1", username: "ana", displayName: "Ana" },
   object: { type: "release-group", id: "rg1", title: "Master of Puppets", href: "/album/metallica-master-of-puppets-abc" },
 };
@@ -49,7 +49,8 @@ describe("/comment/[commentId]", () => {
   it("muestra el comentario, su autor y el enlace a la conversación, sin sesión", async () => {
     render(await CommentPage(params(ID)));
     expect(mocks.permalink).toHaveBeenCalledWith(ID, null);
-    expect(screen.getByText("Qué disco")).toBeTruthy();
+    expect(screen.getByText("Qué disco").getAttribute("lang")).toBe("pt");
+    expect(screen.getByText("português")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ana" }).getAttribute("href")).toBe("/users/ana");
     expect(screen.getByRole("link", { name: "viewConversation" }).getAttribute("href")).toBe(
       `/album/metallica-master-of-puppets-abc?thread=${ID}`,

@@ -43,6 +43,7 @@ const item = (id: string, body: string, authorId: string, parentId: string | nul
   id,
   user: { id: authorId, username: `user${id}`, displayName: null, avatarUrl: null },
   body,
+  language: null,
   topic: "start" as const,
   parentId,
   replyCount,

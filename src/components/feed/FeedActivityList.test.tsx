@@ -33,6 +33,7 @@ function comment(overrides: Partial<Extract<FeedEntry, { kind: "comment" }>> = {
     kind: "comment",
     id: "c1",
     body: "Cada vez que lo vuelvo a poner encuentro algo nuevo.",
+    language: null,
     createdAt: "2026-08-01T00:00:00Z",
     target: {
       type: "release-group",
@@ -89,6 +90,7 @@ function review(overrides: Partial<Extract<FeedEntry, { kind: "review" }>> = {})
     id: "rev1",
     title: "Un disco para volver",
     body: "La producción respira y cada tema encuentra su lugar sin apuro.",
+    language: null,
     createdAt: "2026-08-05T00:00:00Z",
     target: {
       type: "release-group",
