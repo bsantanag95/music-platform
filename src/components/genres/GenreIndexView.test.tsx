@@ -27,6 +27,8 @@ describe("GenreIndexView", () => {
     expect(link).toHaveAttribute("href", "/es/genre/krautrock");
     expect(link).toHaveAttribute("data-prefetch", "false");
     expect(screen.queryByText("Zeuhl")).toBeNull();
+    // Con nombre propio: la cabecera del sitio ya tiene otra búsqueda.
+    expect(screen.getByRole("search", { name: "Buscar un género" })).toBeInTheDocument();
   });
 
   it("el índice enlaza a cada grupo; una letra vacía se ve y no es un enlace", () => {

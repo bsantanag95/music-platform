@@ -346,21 +346,25 @@ export function FilteredAlbumList({
           }
         />
       ) : (
-        <ul className="grid w-full grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {albums.map((album) => (
-            <li key={album.id}>
-              <AlbumCard
-                releaseGroup={album}
-                categoryLabel={categoryLabels[album.category]}
-                coverLabel={coverLabel}
-                authenticated={authenticated}
-                releaseDateLabel={dateLabels?.[album.id]}
-                artistName={artistNames?.[album.id]}
-                stat={stats?.[album.id]}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* Las tarjetas son `h3`: sin este nivel el orden de títulos salta del `h1`. */}
+          <h2 className="sr-only">{t("popularTabs.albums")}</h2>
+          <ul className="grid w-full grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            {albums.map((album) => (
+              <li key={album.id}>
+                <AlbumCard
+                  releaseGroup={album}
+                  categoryLabel={categoryLabels[album.category]}
+                  coverLabel={coverLabel}
+                  authenticated={authenticated}
+                  releaseDateLabel={dateLabels?.[album.id]}
+                  artistName={artistNames?.[album.id]}
+                  stat={stats?.[album.id]}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {(page > 1 || hasNext) && (

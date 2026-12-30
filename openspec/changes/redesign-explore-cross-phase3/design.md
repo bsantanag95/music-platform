@@ -116,6 +116,8 @@ No se suma una sección a la portada ni una entrada a la barra «En esta página
 ## Risks / Trade-offs
 
 - **La lista crece con el catálogo.** → Sin precarga y medida con los 2200 (1.4). Si el HTML comprimido supera 100 KB o la respuesta 500 ms en caché fría, se revisa D3 antes de seguir.
+  Medido el 2026-12-30 con el build de producción: la página pesa 72 KB comprimida con 344 géneros y responde en unos 190 ms en frío. **Con muchos más pasaría de 100 KB**: una búsqueda
+  de una sola letra (`q=a`, 1565 resultados) pesa 269 KB y tarda 0,3–0,4 s. Hoy la lista cabe; queda pendiente decidir un tope para las búsquedas muy amplias.
 - **Nombres en dos idiomas mezclados.** Con el sitio en español, 234 de los 344 solo tienen el nombre de MusicBrainz o se llaman igual. → El buscador mira ambos. Traducirlos a mano no es de este cambio.
 - **La cabecera empuja los discos.** → Límite de alto en D6, comprobado en el navegador.
 - **Dos vistas parecidas, familia y género.** → El enlace dice «página completa»; unirlas es otra decisión.

@@ -111,7 +111,7 @@ export function GenreIndexView({ genres, query, family }: GenreIndexViewProps) {
         </p>
       </header>
 
-      <form method="get" role="search" className="flex w-full flex-wrap items-end gap-3">
+      <form method="get" role="search" aria-label={t("searchLabel")} className="flex w-full flex-wrap items-end gap-3">
         <div className="flex w-full flex-col gap-1.5 sm:w-80">
           <label htmlFor="genre-index-search" className={LABEL}>
             {t("searchLabel")}
