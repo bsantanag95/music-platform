@@ -13,11 +13,12 @@ import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
-import postgres, { type Sql } from "postgres";
+import type { Sql } from "postgres";
 import { compareFingerprints, dataFingerprint, schemaFingerprint, type Difference, type Fingerprint } from "./lib/db-fingerprint";
+import { connectTo, createLike, dropTemp, restoreInto, tempDbName } from "./lib/temp-db";
 import { backupDir, connectionArgs, findPgBinDir, listDumps, parseDbUrl, principalDbName, runPgTool, tablesInDump } from "./lib/pg-tools";
 
-const RESTORE_PREFIX = "music_platform_restore_test_";
+const RESTORE_PREFIX = "music_platform_restore_test";
 /** La copia es diaria: con más de esto, faltó al menos una noche. */
 const MAX_AGE_HOURS = 26;
 
@@ -30,9 +31,6 @@ const connection = parseDbUrl(process.env.DATABASE_URL);
 const pgBin = findPgBinDir(connection.port);
 const principal = principalDbName();
 const problems: string[] = [];
-
-const connect = (database: string, readOnly: boolean): Sql =>
-  postgres({ ...connection, database, max: 1, onnotice: () => undefined, connection: { default_transaction_read_only: readOnly } });
 
 const seconds = (since: number) => `${((performance.now() - since) / 1000).toFixed(1)} s`;
 
@@ -78,10 +76,10 @@ function report(title: string, total: number, differences: Difference[]): void {
 
 async function main(): Promise<void> {
   if (options.exact && options.file) throw new Error("--exact toma su propia copia: no se combina con --file");
-  const target = `${RESTORE_PREFIX}${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`;
+  const target = tempDbName(RESTORE_PREFIX);
   const temp = mkdtempSync(join(tmpdir(), "restore-drill-"));
-  const source = connect(principal, true);
-  const admin = connect("postgres", false);
+  const source = connectTo(connection, principal, true);
+  const admin = connectTo(connection, "postgres");
   let created = false;
   try {
     let file = options.file ?? "";
@@ -98,19 +96,12 @@ async function main(): Promise<void> {
     console.log(`Copia: ${basename(file)} (${(statSync(file).size / 1024 / 1024).toFixed(1)} MB, ${tables} tablas con datos)`);
 
     const started = performance.now();
-    // `template0` y la misma configuración regional: una base creada a mano puede ordenar textos de otra forma.
-    const [locale] = await admin<{ collate: string; ctype: string; encoding: string }[]>`
-      select datcollate as collate, datctype as ctype, pg_encoding_to_char(encoding) as encoding from pg_database where datname = ${principal}`;
-    if (!locale) throw new Error(`No existe la base ${principal}`);
-    const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
-    await admin.unsafe(
-      `create database ${target} template template0 encoding ${quote(locale.encoding)} lc_collate ${quote(locale.collate)} lc_ctype ${quote(locale.ctype)}`,
-    );
+    await createLike(admin, target, principal);
     created = true;
-    runPgTool(pgBin, "pg_restore", ["--no-owner", "--no-privileges", "--exit-on-error", ...connectionArgs(connection, target), file], connection);
+    restoreInto(pgBin, connection, target, file);
     console.log(`Restaurada en ${target}: ${seconds(started)}`);
 
-    const restoredDb = connect(target, true);
+    const restoredDb = connectTo(connection, target, true);
     const restored = await snapshotOf(restoredDb).finally(() => restoredDb.end());
     const schemaDiff = compareFingerprints(original.schema, restored.schema);
     const dataDiff = compareFingerprints(original.data, restored.data);
@@ -120,7 +111,7 @@ async function main(): Promise<void> {
     if (!options.exact && schemaDiff.length + dataDiff.length > 0) console.log("La base siguió cambiando después de esta copia: revisar que las diferencias se expliquen por eso.");
   } finally {
     if (created && options.keep) console.log(`Se conserva ${target}. Para borrarla: DROP DATABASE ${target};`);
-    else if (created) await admin.unsafe(`drop database if exists ${target} with (force)`);
+    else if (created) await dropTemp(admin, target);
     rmSync(temp, { recursive: true, force: true });
     await Promise.all([source.end(), admin.end()]);
   }

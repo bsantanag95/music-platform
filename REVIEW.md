@@ -89,3 +89,10 @@ Poda: revisar este archivo cada cierto tiempo; un ítem que ya no evita nada se 
   salida fiel y limpieza en `finally`), crea fixtures con prefijo propio, y su entrada en `docs/06-operations/smoke-tests.md` incluye la sentencia de
   limpieza. Si debe correr en el CI, se agrega a `scripts/smoke-lib/ci-list.ts` (sin medir tiempos).
 - **Origen:** incidente Pink Floyd (2026-08): un smoke test dejó "congelada" la discografía con datos falsos.
+
+### R11 — Migración nueva sin probar con datos
+- **Rutas:** `drizzle/*.sql`
+- **Cambio:** A
+- **Check:** `pnpm run db:migration-drill` pasa y las columnas que lista como cambiadas son las que la migración buscaba cambiar (sin
+  `updated_at` por accidente). Detalle en `docs/06-operations/migrations.md`.
+- **Origen:** simulacro de migraciones del 2026-12-30: la 0107 marcó tier lists como recién editadas y el CI solo prueba una base vacía.
