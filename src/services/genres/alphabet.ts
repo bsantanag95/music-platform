@@ -29,6 +29,8 @@ export interface LetterGroup {
 }
 
 export const GENRE_INDEX_QUERY_MAX = 60;
+/** Resultados que se muestran. Una palabra completa trae menos de 100; solo un fragmento como «a» llega a más de mil. */
+export const GENRE_INDEX_RESULTS_MAX = 200;
 export const LETTERS: readonly string[] = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 /** Grupo de los nombres que no empiezan por una letra de la A a la Z. */
 export const OTHER_LETTER = "#";

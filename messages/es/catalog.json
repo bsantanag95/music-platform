@@ -1718,6 +1718,8 @@
       "searchHint": "El buscador encuentra también los que aún no la tienen.",
       "results": "{count, plural, one {# género} other {# géneros}} para «{query}».",
       "resultsInFamily": "{count, plural, one {# género} other {# géneros}} de {family} para «{query}».",
+      "tooMany": "Se muestran los {count} primeros: escribe más letras o elige una familia.",
+      "tooManyInFamily": "Se muestran los {count} primeros: escribe más letras.",
       "resultsLabel": "Géneros encontrados",
       "searchLabel": "Buscar un género",
       "familyLabel": "Familia",

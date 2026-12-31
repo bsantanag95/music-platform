@@ -67,8 +67,8 @@ SHALL verse apagada y SHALL NOT ser un enlace; con un solo grupo el índice SHAL
 La página SHALL ofrecer un buscador por nombre (`q`) y un filtro por familia (`familia`), combinables, que funcionan sin JavaScript y quedan en la dirección. La búsqueda SHALL mirar el nombre en los dos
 idiomas, sin distinguir acentos ni mayúsculas, e incluir los géneros **sin música**, marcados como tales. SHALL ordenar por nombre exacto, los que empiezan por el texto y el resto. Un resultado que
 coincide solo por el nombre del otro idioma SHALL mostrar también ese nombre. El filtro SHALL agrupar las familias por sonido, por escena y otras formas, y ofrecer solo las que tienen
-algún género con música; un género de varias familias SHALL salir en cada una. Una familia desconocida SHALL ignorarse y un texto de más de 60 caracteres SHALL recortarse. Sin resultados,
-la página SHALL decirlo y ofrecer quitar los filtros.
+algún género con música; un género de varias familias SHALL salir en cada una. Una familia desconocida SHALL ignorarse y un texto de más de 60 caracteres SHALL recortarse. Una búsqueda con más de 200 resultados SHALL mostrar los 200 primeros en ese orden, decir
+cuántos hay en total y sugerir escribir más letras o elegir una familia. Sin resultados, la página SHALL decirlo y ofrecer quitar los filtros.
 
 #### Scenario: Nombre en el otro idioma
 
@@ -89,6 +89,11 @@ la página SHALL decirlo y ofrecer quitar los filtros.
 
 - **WHEN** abre `/es/genres?familia=metal&q=doom`
 - **THEN** ve solo los géneros de Metal cuyo nombre contiene «doom»
+
+#### Scenario: Búsqueda muy amplia
+
+- **WHEN** abre `/es/genres?q=a`, que coincide con más de mil géneros
+- **THEN** ve los 200 primeros, el total y que puede escribir más letras o elegir una familia
 
 #### Scenario: Sin resultados
 

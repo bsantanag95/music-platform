@@ -282,6 +282,8 @@ Cambio `redesign-explore-cross-phase3`. `/{locale}/genres`, pública; se llega d
   omite si solo hay un grupo.
 - **Dirección**: `q` (se recorta a 60 caracteres; mira los dos idiomas, sin acentos, mayúsculas ni guiones) y `familia` (desconocida: se ignora). Se
   combinan. Es un formulario GET: funciona sin JavaScript.
+- **Tope**: una búsqueda muestra hasta 200 géneros, dice el total y sugiere escribir más letras o elegir una familia. Ninguna palabra completa pasa de 100; un
+  fragmento como «a» coincide con más de 1500. La lista sin búsqueda no tiene tope.
 - **Segundo nombre**: el del otro idioma si la búsqueda coincidió con él, o el de MusicBrainz si dos géneros se ven igual.
 - **Rendimiento**: dos consultas para toda la taxonomía, unos 300 ms en frío (2026-12-30), y diez minutos en memoria. Un error se propaga a la página de
   error: una lista vacía sería falsa. Los enlaces van sin precarga.

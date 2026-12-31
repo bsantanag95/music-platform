@@ -5,6 +5,7 @@ import {
   countWithMusic,
   familiesWithMusic,
   GENRE_INDEX_QUERY_MAX,
+  GENRE_INDEX_RESULTS_MAX,
   groupByLetter,
   LETTERS,
   OTHER_LETTER,
@@ -87,6 +88,7 @@ export function GenreIndexView({ genres, query, family }: GenreIndexViewProps) {
   const tBlocks = useTranslations("catalog.explore.genreBlocks");
   const locale = genreLocaleOf(useLocale());
   const results = query ? searchGenreIndex(genres, query, locale, family) : null;
+  const shown = results?.slice(0, GENRE_INDEX_RESULTS_MAX) ?? [];
   const groups = results ? [] : groupByLetter(genres, locale, family);
   const familyName = family ? tFamilies(family) : "";
   const offered = familiesWithMusic(genres);
@@ -102,12 +104,14 @@ export function GenreIndexView({ genres, query, family }: GenreIndexViewProps) {
       ? t("summaryFamily", { count: countWithMusic(genres, family), family: familyName })
       : t("summary", { count: countWithMusic(genres) });
 
+  const tooMany = results && results.length > shown.length ? t(family ? "tooManyInFamily" : "tooMany", { count: shown.length }) : null;
+
   return (
     <>
       <header className="flex w-full flex-col gap-3">
         <h1 className="text-balance font-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-bold leading-none tracking-[-0.035em] text-paper">{t("heading")}</h1>
         <p className="max-w-[60ch] text-pretty font-body text-base text-paper-muted">
-          {summary} {results ? null : t("searchHint")}
+          {summary} {results ? tooMany : t("searchHint")}
         </p>
       </header>
 
@@ -148,9 +152,9 @@ export function GenreIndexView({ genres, query, family }: GenreIndexViewProps) {
 
       {empty ? <p className="font-body text-base text-paper">{results ? t("noResults") : t("emptyList")}</p> : null}
 
-      {results && results.length > 0 ? (
+      {shown.length > 0 ? (
         <ul aria-label={t("resultsLabel")} className={COLUMNS}>
-          {results.map((genre) => (
+          {shown.map((genre) => (
             <GenreItem key={genre.slug} genre={genre} />
           ))}
         </ul>
