@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/i18n-test-utils";
-import type { IndexedGenre } from "@/services/genres/alphabet";
+import { GENRE_INDEX_RESULTS_MAX, type IndexedGenre } from "@/services/genres/alphabet";
 import { GenreIndexView } from "./GenreIndexView";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -45,6 +45,25 @@ describe("GenreIndexView", () => {
     expect(screen.getByRole("link", { name: "Rock progresivo progressive rock" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveValue("progressive");
     expect(screen.getByRole("link", { name: "Ver todos los géneros" })).toHaveAttribute("href", "/es/genres");
+  });
+
+  it("una búsqueda muy amplia se corta, dice el total y cómo afinarla; la que cabe justa no avisa", () => {
+    const many = (count: number) => Array.from({ length: count }, (_, i) => g(`wave ${i}`));
+    const draw = (count: number, family: Parameters<typeof view>[1] = null) => renderWithIntl(<GenreIndexView genres={many(count)} query="wave" family={family} />);
+    const items = () => within(screen.getByRole("list", { name: "Géneros encontrados" })).getAllByRole("listitem");
+
+    const exact = draw(GENRE_INDEX_RESULTS_MAX);
+    expect(items()).toHaveLength(GENRE_INDEX_RESULTS_MAX);
+    expect(screen.queryByText(/Se muestran/)).toBeNull();
+    exact.unmount();
+
+    const over = draw(GENRE_INDEX_RESULTS_MAX + 1);
+    expect(items()).toHaveLength(GENRE_INDEX_RESULTS_MAX);
+    expect(screen.getByText("201 géneros para «wave». Se muestran los 200 primeros: escribe más letras o elige una familia.")).toBeInTheDocument();
+    over.unmount();
+
+    draw(GENRE_INDEX_RESULTS_MAX + 1, "rock");
+    expect(screen.getByText("201 géneros de Rock para «wave». Se muestran los 200 primeros: escribe más letras.")).toBeInTheDocument();
   });
 
   it("un género sin música se encuentra y lo dice", () => {

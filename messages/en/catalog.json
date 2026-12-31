@@ -1718,6 +1718,8 @@
       "searchHint": "Search also finds the ones that have none yet.",
       "results": "{count, plural, one {# genre} other {# genres}} for “{query}”.",
       "resultsInFamily": "{count, plural, one {# {family} genre} other {# {family} genres}} for “{query}”.",
+      "tooMany": "Showing the first {count}: type more letters or choose a family.",
+      "tooManyInFamily": "Showing the first {count}: type more letters.",
       "resultsLabel": "Genres found",
       "searchLabel": "Search for a genre",
       "familyLabel": "Family",
